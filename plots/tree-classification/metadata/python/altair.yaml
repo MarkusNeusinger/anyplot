@@ -1,0 +1,250 @@
+library: altair
+language: python
+specification_id: tree-classification
+created: '2026-12-22T17:34:17Z'
+updated: '2026-12-22T17:37:50Z'
+generated_by: claude-opus
+workflow_run: 51123197576
+issue: 22871
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/python/altair/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Fits a real DecisionTreeClassifier to the scikit-learn wine data inside the file,
+    so every count and share falls out of the fit: children sum to their parents (178
+    = 111 + 67, 111 = 46 + 65, 67 = 8 + 59, 46 = 40 + 6, 65 = 55 + 10, 59 = 54 + 5)
+    and the root share 0.40 matches 71/178'
+  - Node text ink is picked per node from the WCAG contrast against the blended fill,
+    so rules and counts stay legible on every pale, saturated, light-theme and dark-theme
+    box
+  - 'Clear typographic hierarchy: the split rule (or the leaf''s prediction) in bold
+    above a smaller ''n · class · share'' line'
+  - Box widths follow the free space between neighbours on each level, so long rules
+    like 'magnesium ≤ 126.50' fit with no collisions and every edge leaves its parent's
+    bottom centre
+  - 'Idiomatic Altair layering: rule, text and rect marks share explicit x/y scales,
+    color encodes the predicted class with an Imprint range, an opacity channel encodes
+    purity with its own legend, and resolve_scale keeps the text-ink color scale independent'
+  - Tooltips on the boxes carry the split rule, samples, prediction and class share
+    in the HTML output
+  weaknesses:
+  - 'Suggestion: the yes/no edge labels sit right beside the upper edge lines; nudging
+    them a little further from the line at the first split would read more cleanly'
+  - 'Suggestion: the Class share legend uses neutral gray swatches; a note that the
+    tone applies to each class colour would make the key self-explanatory'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title "Wine Cultivar Classifier · tree-classification · python · altair · anyplot.ai" centred at top (~60% width); two framed legends on #FFFDF6 (Class share 0.4–1.0 gray opacity swatches top-left, Predicted cultivar Grignolino/Barbera/Barolo top-right); no axes or grid. All text readable.
+      Data: 4-level top-down tree, 13 rounded boxes; root "proline ≤ 755.00, n = 178 · Grignolino · share 0.40" in pale green; yes children on the left with bold gray yes/no edge labels on every edge. Fill = predicted class (Grignolino #009E73, Barbera #C475FD, Barolo #4467A3) with opacity rising with class share; text ink dark or light per fill for contrast.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: light title and legend text, legends on #242420 with light frames; edge lines and yes/no labels in light gray. No dark-on-dark text.
+      Data: identical class hues to the light render; low-share nodes blend toward the dark page (e.g. root becomes deep green) and switch to light text; pure nodes (Grignolino 1.00, Barbera 0.97) keep dark text on bright fills.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes; rule, counts and labels readable in both themes thanks
+          to per-fill text ink
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; boxes and edge labels clear
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Boxes, edges and legend swatches visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, purple and blue separable; text contrast computed per fill
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Tree fills the 3200x1800 canvas; legends in the empty top corners
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A axes (layout-positioned); readable node and legend text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint order, first class #009E73; correct theme backgrounds'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Per-fill WCAG text ink, bold rule over a smaller stats line, rounded
+          boxes, framed elevated legends
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Box widths sized to the free space on each level; edges attach bottom-centre
+          to top-centre; branch labels offset to the outside
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Leaves lead with the predicted cultivar in bold, so the outcome reads
+          first
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Top-down classification tree diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Rules on inner nodes, n/prediction/share on all, yes left and labelled,
+          class colour with purity tone and legend, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Positions from the tree layout; values from the fitted tree
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title with descriptive prefix; both encodings keyed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Mixed and pure nodes, leaves at different depths, 3 classes, 13 nodes
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Real wine cultivar dataset fitted in code
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Checked child sums add to parents and root share 0.40 = 71/178; the
+          Iris check values do not apply to the wine data
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; one short luminance helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data, random_state=42
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout computed by hand since Altair has no tree layout; nothing
+          a library call replaces
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered marks on shared explicit scales, declarative color/opacity/tooltip
+          encodings
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Opacity channel with its own legend and resolve_scale(color='independent')
+          for the text ink
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-22T17:34:52Z'
+impl_tags:
+  dependencies:
+  - scikit-learn
+  - pillow
+  techniques:
+  - layer-composition
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  patterns:
+  - dataset-loading
+  - explicit-figure
+  dataprep:
+  - tree-layout
+  styling:
+  - alpha-blending
+  - publication-ready
