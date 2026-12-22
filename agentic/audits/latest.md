@@ -3,37 +3,37 @@
 > **Status (2026-12-21):** a snapshot of this date, not updated afterwards. Findings are fixed in later pull requests; the changelog after this date says which.
 
 **Date:** 2026-12-21 | **Scope:** all | **Mode:** full | **Engine:** workflow
-**Health Score:** 30/100 | **Baseline:** ruff: 0 issues, format: 718 files already formatted
-**Auditors:** 79 ran (the roster of `/audit` with large areas split into slices, plus extra lenses), then a gap round of 3 | **Findings:** 450, plus 173 positive patterns | **Auto-fixable:** 13/450 (codemod)
+**Health Score:** 30/100 | **Baseline:** ruff: 0 issues, format: 724 files already formatted
+**Auditors:** 79 ran (the roster of `/audit` with large areas split into slices, plus extra lenses), then a gap round of 3 | **Findings:** 452, plus 173 positive patterns | **Auto-fixable:** 13/452 (codemod)
 **External sources:**
 - GitHub: MarkusNeusinger/anyplot (github-auditor, landing-auditor), security alerts not readable
 - Plausible site: anyplot.ai (plausible-auditor)
 - PageSpeed: 10 local Lighthouse 13.8.0 lab runs on 2026-12-10 instead of the PageSpeed API (pagespeed-auditor), no field data
 - Search Console mode: structural-only (seo-auditor)
-- Catalog: 325 specs / 4,863 implementations on the filesystem (catalog-auditor)
-- Site: anyplot.ai in light and dark theme at three widths, the chat page only in its first view (site-auditor)
+- Catalog: 325 specs / 4,863 implementations on the filesystem on 2026-12-10 (catalog-auditor)
+- Site: anyplot.ai in 51 page loads across light and dark theme and three widths, not every page in every combination, and the chat page only in its first view (site-auditor)
 - GCP project: not inspected, because the container had no credentials
 
-> **Reading the Health Score.** 30 is the formula's floor, not a verdict on the repository. The formula subtracts points for each finding, and this audit went much deeper than the one of 2026-07-15: 79 auditors instead of 16, and 450 findings instead of 95. The scores of the two reports are therefore not comparable. The severity is: July had 1 Critical and 14 High findings, this report has 0 and 7.
+> **Reading the Health Score.** 30 is the formula's floor, not a verdict on the repository. The formula subtracts points for each finding of Medium or higher, up to 70 points, and this audit went much deeper than the one of 2026-07-15: 79 auditors instead of 16, and 132 findings of Medium or higher instead of 60. With the Low ones, it is 452 instead of 95 (the July report's total of 109 also counts 14 positive patterns). The scores of the two reports are therefore not comparable. The severity compares better, because the scale is the same: July had 1 Critical and 14 High findings, this report has 0 and 7. Part of the drop comes from the stricter second check, which lowered 6 findings from High to Medium.
 
 ## Dimension Scorecard (how close to exemplary?)
 
 | Dimension | Grade | Score | Findings (C/H/M) | Biggest lever | July 2026 |
 |---|---|---|---|---|---|
-| Security | C+ | 65 | 0/5/20 | Bound public requests and close the gaps in the static code checks (classes A and C) | 89 A- |
+| Security | C | 64 | 0/5/21 | Bound public requests and close the gaps in the static code checks (classes A and C) | 89 A- |
 | Speed | A- | 89 | 0/0/11 | Load only the first row of `/plots` eagerly, and give the landing page a small endpoint | 93 A |
-| Looks | A- | 88 | 0/2/6 | Add theme-aware text colors for warnings and errors | 90 A |
+| Looks | A- | 88 | 0/2/6 | Add theme-aware text colors for warnings and errors, and dark-safe defaults for the MUI buttons | 90 A |
 | Modern | A+ | 100 | 0/0/0 | Nothing above Low | 91 A |
 | Correctness | F | 46 | 0/0/54 | Let CI fail where it now skips, and show errors on the site instead of empty states | 60 C |
 | Maintainability | C+ | 67 | 0/0/33 | Delete about 8,000 lines of unused scripts, helpers, and their tests | 80 B+ |
 
 ## Summary
 
-anyplot is a well-built repository without an acute problem. The audit found no Critical issue, no credential in the code or in the git history, and no known vulnerability in the production dependencies, and the files, the API, and the image bucket agree on all 4,863 implementations. Correctness has the lowest grade because 54 Medium findings add up, not because one of them is severe. Security holds five of the seven High findings.
+anyplot is a well-built repository, and none of the 452 findings is Critical. Six of them should be fixed soon: five belong to the security classes, and the sixth is `ds-chat-tools.02`. The files and the public API listed the same 4,863 implementations on 2026-12-10, and the production packages for Python and the frontend had no known vulnerability on 2026-12-21. Correctness has the lowest grade because 54 Medium findings add up, not because one of them is severe. Security holds five of the seven High findings.
 
-Start with five packages: bound public requests (class C), narrow the credentials in CI (class D), close the gaps in the static code checks (class A), bring low-contrast text to 4.5:1, and settle how licensed assets are stored (class F). Next come the errors that visitors, chat users, contributors, and the nightly pipeline meet. Documentation, load time, and the unused code can follow without a deadline. Leave the large files alone until a change takes you there: they work and are well tested.
+Start with five packages: bound public requests (class C), narrow the credentials in CI and update the packages with known advisories (classes D and H), close the gaps in the static code checks (class A), bring low-contrast text to 4.5:1, and settle how licensed assets are stored (class F). Next come the errors that visitors, chat users, contributors, and the nightly pipeline meet. The Medium findings of classes B, E, F, and G and the gaps in CI and the tests belong to the same second step. Documentation, load time, and the unused code can follow without a deadline. Splitting the large files can wait until a change takes you there: their size causes no defect, and the Python modules among them have high test coverage. Fix the errors listed for them without a split.
 
-The auditors read commit `0508c4de` on 2026-12-10. On 2026-12-21, a second session checked every finding against commit `71559f56`. The two pull requests merged later that day, #22826 and #22828, are taken into account: the first resolved a finding, which is no longer listed. Line numbers refer to commit `c118ba78`.
+The 79 auditors read commit `0508c4de` on 2026-12-10. On 2026-12-21, the gap round read commit `71559f56`, and a second session checked the findings against that commit. The three pull requests merged after it that change code outside `plots/`, #22826, #22828, and #22842, are taken into account: the first resolved a finding, which is no longer listed. Line numbers refer to commit `ed488d9a`.
 
 Each row carries an ID that starts with the name of the auditor slice. Use it when you refer to a finding, for example `audit 2026-12-21 fe-shell.01`.
 
@@ -155,18 +155,19 @@ Files and hints are in the row with the same ID further down. Three more finding
 
 ## Security findings by class
 
-This report is public, so it describes security findings only as classes. The 90 findings below are counted in the scorecard and in the statistics. The owner has the details in a private report. None of them is a known incident. To report a vulnerability, follow [`SECURITY.md`](../../SECURITY.md).
+This report is public, so it describes security findings only as classes. The 92 findings below are counted in the scorecard and in the statistics: 70 under Security, and 22 under Correctness, Maintainability, or Speed. The owner has the details in a private report. The audit found no sign that any of them was exploited, but it could not read the logs of the production services. To report a vulnerability, follow [`SECURITY.md`](../../SECURITY.md).
 
 | Class | High | Medium | Low | What it covers | Direction |
 |---|---|---|---|---|---|
 | **A. Static checks of generated plot code** | 2 | 5 | 9 | The rules that read model-written plot code before it runs, and their tests. They are one layer of several, and they are not complete. | Close the gaps, extend the refusal tests, and correct the docs that call a rule complete. |
-| **B. Render sandbox and its limits** | 0 | 2 | 16 | Resource limits, slot handling, output checks, and test coverage of the sandbox that runs the code. The auditors found no escape from it. | Report a limit that could not be set, pin the limits with tests, and let the docs state what each layer covers. |
+| **B. Render sandbox and its limits** | 0 | 2 | 16 | Resource limits, slot handling, output checks, and test coverage of the sandbox that runs the code. The auditors read the code and found no escape from it; they did not test the sandbox in production. | Report a limit that could not be set, pin the limits with tests, and let the docs state what each layer covers. |
 | **C. Resource limits of public routes and the chat** | 1 | 6 | 5 | Memory, time, and connection bounds of anonymous requests. | Bound the input, the memory, and the time of each request, and give each caller a share of its own. |
 | **D. Rights and credentials in CI and the pipeline** | 1 | 3 | 8 | Which workflow runs and steps hold which credentials, how outside text reaches a session, and helper tools that are installed without a fixed version. | Give each credential only to the runs and steps that need it, pass outside text on as data, and pin the helper tools. |
 | **E. Edge, headers, and service identity** | 0 | 4 | 12 | Headers of responses that the edge serves, the content security policy, proxy settings, runtime identities, and tests of the admin gate. | Limit the edge to the routes in use, narrow the policy, give each service its own least-privilege identity, and extend the tests of the gate. |
 | **F. Privacy text, licensed assets, and policy documents** | 1 | 3 | 6 | What the legal page and `SECURITY.md` say compared with what the code does, how long copies are kept, and how licensed assets are stored. | Bring the texts in line with the code, decide the retention periods, and store licensed assets as their licenses ask. |
-| **G. Infrastructure details in tracked files** | 0 | 1 | 5 | Addresses, account names, and local paths in tracked files, and gaps in the ignore rules. No credential was found in the code or in the git history. | Replace the details with placeholders, extend the ignore rules, and run a secret scan in CI. |
-| **Total** | 5 | 24 | 61 | | |
+| **G. Infrastructure details in tracked files** | 0 | 1 | 5 | Addresses, account names, and local paths in tracked files, and gaps in the ignore rules. A scan of the tracked files found no credential. | Replace the details with placeholders, extend the ignore rules, and run a secret scan in CI. |
+| **H. Pinned packages with known advisories** | 0 | 1 | 1 | Packages whose pinned version has a published advisory, and the checks that report a new one. The production packages for Python and the frontend are not affected. | Update the packages that have a fix, and compare every lockfile with the advisories on a schedule. |
+| **Total** | 5 | 25 | 62 | | |
 
 ## Critical (Importance 5)
 
@@ -183,7 +184,7 @@ None.
 
 ## Medium (Importance 3)
 
-124 findings: 100 listed here, 24 in the security classes.
+125 findings: 100 listed here, 25 in the security classes.
 
 ### Website
 
@@ -268,7 +269,7 @@ None.
 |---|---------|-----|--------|----------|-------|------|
 | gap-js-pipeline.01 | The smoke run's memory limit does not see Chromium, so it has no effect for the five JavaScript libraries | correctness | S | manual | `core/smoke_run.py:342`, `agents/anyplot/code/profiles/javascript/smoke.py:843`, `docs/concepts/adaptable-code.md:288` | In `core/smoke_run.py`, collect the descendants of the started process by parent process ID as well as by session, and remember their session IDs so that the stop still reaches Chromium. Add a test whose child process opens its own session. |
 | lp-adapt-retest.01 | In busy weeks, `gate-report` counts at most 500 pull requests per label and prints a skewed merge rate without a warning | correctness | S | manual | `automation/scripts/review_retest.py:1655`, `.claude/skills/review-regen-week/SKILL.md:52` | Query the pull requests in date slices, for example per day, and warn when a listing hits its limit. Count only markers written by the workflow itself for the matching pull request and pair. |
-| lp-prompts.02 | The shared generator, workflow, repair and tags prompts still treat Highcharts as a Python library that uses Selenium | correctness | S | manual | `prompts/workflow-prompts/impl-generate-claude.md:222`, `prompts/workflow-prompts/impl-repair-claude.md:59`, `prompts/plot-generator.md:223` | Move Highcharts to the JavaScript rules in all four prompts and replace the Selenium tags example. Also fix the reference to `highcharts.py` in `bokeh.md` and the list of nine libraries in `report-analysis.md`. |
+| lp-prompts.02 | The shared generator, workflow, repair and tags prompts still treat Highcharts as a Python library that uses Selenium | correctness | S | manual | `prompts/workflow-prompts/impl-generate-claude.md:222`, `prompts/workflow-prompts/impl-repair-claude.md:59`, `prompts/plot-generator.md:237` | Move Highcharts to the JavaScript rules in all four prompts and replace the Selenium tags example. Also fix the reference to `highcharts.py` in `bokeh.md` and the list of nine libraries in `report-analysis.md`. |
 | qa-scripts.01 | Twelve leftover scripts (1,869 lines) sit beside the needed ones in `scripts/`, and most no longer work on today's layout | maintainability | S | manual | `scripts/migrate_metadata_format.py:20`, `scripts/regenerate_thumbnails.py:27`, `docs/reference/repository.md:205` | Delete the finished one-off scripts, and decide whether `generate_catalog.py` stays. Update `docs/reference/repository.md`, which also lists a missing script and wrongly says that no automated workflow uses `scripts/`. |
 | lp-agentic-workflows.01 | `/regen` opens pull requests that `impl-merge.yml` refuses because their author is not the pipeline | correctness | M | manual | `agentic/workflows/modules/regen/pr_create.py:186`, `automation/scripts/pr_guard.py:202`, `agentic/commands/regen.md:7` | Retire `/regen` and its module, and point `docs/workflows/overview.md` at the working replacements: a forced dispatch with `regen_gate=false` and adopt mode with `source_ref`. (tracked: Todoist) |
 | lp-agentic-workflows.02 | The plan, build, test, review and ship scripts in `agentic/workflows` are unused but still documented as the way to work | maintainability | M | manual | `agentic/README.md:23`, `agentic/workflows/modules/agent.py:836`, `docs/workflows/overview.md:1615` | Delete the 17 files with their tests, the `cli_model_*` settings and `resolve_model`. Remove the matching sections from `agentic/README.md`, `docs/workflows/overview.md` and the audit prompts. |
@@ -289,7 +290,7 @@ None.
 | lp-wf-spec-regen.04 | In pair mode, the similarity audit of `daily-regen.yml` mostly flags libraries that are not regenerated that night | correctness | S | manual | `.github/workflows/daily-regen.yml:629`, `prompts/workflow-prompts/impl-similarity-claude.md:59` | Pass the libraries picked for the night to the audit prompt as an optional variable. Tell the prompt to flag a picked library whenever a cluster contains one. |
 | x-ci-efficiency.01 | Plot merges often cancel the running test workflow of a code merge on `main`, and the replacement run skips the tests | correctness | S | manual | `.github/workflows/ci-tests.yml:5` | Add the `paths-ignore` list of the pull request trigger to the push triggers of the four `ci-*` workflows. Give pushes to `main` a concurrency group per commit, and update `docs/workflows/overview.md`. |
 | catalog.02 | A failed verdict label step can let the watchdog merge an unreviewed plot, and one live plot has a null score | correctness | M | manual | `plots/calibration-beer-lambert/metadata/python/seaborn.yaml:18`, `.github/workflows/impl-review.yml:3219`, `.github/workflows/impl-merge.yml:345` | Make `impl-merge.yml` refuse a merge when the metadata score is null or differs from the `quality:N` label. Then review `calibration-beer-lambert` for seaborn again through the pipeline. |
-| lp-wf-generate-merge.02 | `impl-generate.yml` counts setup and preview comment failures as failed attempts of the model | correctness | M | manual | `.github/workflows/impl-generate.yml:2716` | Make the `Post preview to issue` step non-fatal so that the review still starts. Classify failed setup steps as infrastructure failures, and search only the session's error fields instead of the whole execution file. |
+| lp-wf-generate-merge.02 | `impl-generate.yml` counts setup and preview comment failures as failed attempts of the model | correctness | M | manual | `.github/workflows/impl-generate.yml:2718` | Make the `Post preview to issue` step non-fatal so that the review still starts. Classify failed setup steps as infrastructure failures, and search only the session's error fields instead of the whole execution file. |
 | x-ci-efficiency.03 | Required unit tests run in one job of about 17 to 28 minutes, and the E2E job waits for it without needing its result | speed | M | manual | `.github/workflows/ci-tests.yml:245` | Move change detection into a small job so that `test` and `test-e2e` run in parallel, and keep the author gate. Then split the suite into shards, with a final job named `Run Tests` because the ruleset requires that name. |
 | x-ci-efficiency.04 | About one in three Makie generation runs precompiles 298 Julia packages again, despite a restored cache | speed | M | manual | `.github/actions/setup-julia/action.yml:41`, `agents/renderer/toolchain.Dockerfile:47` | Print the CPU name and the precompile count in `.github/actions/setup-julia/action.yml` to confirm the cause. If the CPU differs between runs, try a portable `JULIA_CPU_TARGET` as in the renderer image. |
 | x-dx-onboarding.05 | The plot issue form lists 9 of 15 libraries, and its validator and docs expect fields and templates that do not exist | correctness | M | manual | `.github/ISSUE_TEMPLATE/report-plot-issue.yml:30`, `.github/workflows/report-validate.yml:161`, `prompts/workflow-prompts/report-analysis.md:23` | List all 15 libraries in the form and `report-analysis.md`, and compare them with `core/constants.py` in a test. Parse `Affected Libraries` with language-specific paths, create the missing labels and rewrite `report-issue.md`. |
@@ -342,7 +343,7 @@ None.
 
 ## Low (Importance 2)
 
-319 findings: 258 listed here, 61 in the security classes. The hint names only the first step. Fix most of these when a change takes you to the file anyway.
+320 findings: 258 listed here, 62 in the security classes. The hint names only the first step. The second session rates 124 of them as worth doing. Fix the others when a change takes you to the file anyway.
 
 For 20 of them, the second session advises to leave the code as it is, because the effort outweighs the gain: one in class C, and `ag-data-parse.05`, `ag-evals.06`, `be-api-core.08`, `catalog.06`, `cf-sections-a.04`, `cf-sections-b.05`, `cf-tests-core.06`, `cf-tests-core.07`, `fe-shell.08`, `fe-tests.05`, `fe-tests.06`, `lp-adapt-retest.02`, `qa-root-docs.09`, `qa-tests-automation.06`, `qa-tests-workflows-rules.03`, `site.04`, `x-api-contract.06`, `x-ci-efficiency.05`, `x-repo-hygiene.04`.
 
@@ -519,10 +520,10 @@ For 20 of them, the second session advises to leave the code as it is, because t
 | lp-automation-rest.04 | `sync_to_postgres.py` keeps six fallbacks for file layouts that no longer exist, and its header describes the old layout | maintainability | S | manual | `automation/scripts/sync_to_postgres.py:283` | Remove the six fallbacks and rewrite the script docstring and the `sync-postgres.yml` header for the current layout. |
 | lp-prompts.05 | The review prompt's auto-reject step omits AR-06, although the rubric assigns AR-06 to the AI review | correctness | S | manual | `prompts/workflow-prompts/ai-quality-review.md:126`, `prompts/quality-criteria.md:30` +1 | Add an AR-06 block to step 6 of `ai-quality-review.md` and to step 0 of `quality-evaluator.md`. |
 | lp-prompts.06 | The review's header rewrite removes the `// License:` line that the Highcharts guide promises in every snippet | maintainability | S | manual | `prompts/library/highcharts.md:15`, `automation/scripts/impl_header.py:81` +1 | Show the `// License:` line directly below `// Quality:` in both header examples of `highcharts.md`, where the rewrite leaves it alone. (tracked: Todoist) |
-| lp-prompts.07 | Generator prompt, style guide and library guides contradict each other on grid opacity, white marker edges and bokeh `export_png` | correctness | S | manual | `prompts/default-style-guide.md:279`, `prompts/plot-generator.md:610` | Set grid opacity to 10-15% and marker and bar edges to `PAGE_BG` in the style guide, `matplotlib.md` and `seaborn.md`. |
+| lp-prompts.07 | Generator prompt, style guide and library guides contradict each other on grid opacity, white marker edges and bokeh `export_png` | correctness | S | manual | `prompts/default-style-guide.md:279`, `prompts/plot-generator.md:624` | Set grid opacity to 10-15% and marker and bar edges to `PAGE_BG` in the style guide, `matplotlib.md` and `seaborn.md`. |
 | lp-prompts.08 | All eight Python library guides give an output path without the `python/` folder | maintainability | S | manual | `prompts/library/matplotlib.md:208`, `prompts/library/bokeh.md:267` +1 | Change the line in each guide to `plots/{spec-id}/implementations/python/{library}.py`. |
 | lp-prompts.10 | The multi-series example in `makie.md` spreads groups over the whole palette instead of using positions 1 to n | correctness | S | manual | `prompts/library/makie.md:190` | Change the example to `color = IMPRINT_PALETTE[group]`, the form that the same guide already recommends. |
-| lp-prompts.11 | Several prompts contain outdated versions, file names and examples, including a font-size example that contradicts its own table | maintainability | S | manual | `prompts/plot-generator.md:162`, `prompts/spec-tags-generator.md:188` +1 | Fix the lines in one sweep, starting with the font-size example in `plot-generator.md` and the `flow` example in `spec-tags-generator.md`. |
+| lp-prompts.11 | Several prompts contain outdated versions, file names and examples, including a font-size example that contradicts its own table | maintainability | S | manual | `prompts/plot-generator.md:176`, `prompts/spec-tags-generator.md:188` +1 | Fix the lines in one sweep, starting with the font-size example in `plot-generator.md` and the `flow` example in `spec-tags-generator.md`. |
 | lp-prompts.12 | `evaluate-plot.py` has an outdated auto-reject claim, a `pip` hint and a `tier` field that no document defines | maintainability | S | manual | `scripts/evaluate-plot.py:449`, `prompts/quality-evaluator.md:88` | Remove "library usage" from the prompt and the docstring, change the install hint to `uv sync`, and delete the provenance comment. |
 | lp-regen-gate.01 | In the regen gate, a confirmed change request lifts the criterion floor for a form-only conversion | correctness | S | manual | `automation/scripts/regen_gate.py:3094`, `docs/workflows/overview.md:742` | Let the owner decide whether the lift applies to the form path. |
 | lp-regen-gate.04 | Usage texts of the regen gate scripts omit flags and a subcommand, and `regen_pick_pairs.py` ends in a `KeyError` when run locally | maintainability | S | manual | `automation/scripts/regen_pick_pairs.py:658`, `automation/scripts/regen_gate.py:203` +1 | Add the missing flags and `own-open` to the docstrings, and correct the sentence about the system Python. |
@@ -666,93 +667,97 @@ For 20 of them, the second session advises to leave the code as it is, because t
 
 ## Positive Patterns (Importance 1)
 
-The auditors recorded 173 patterns to keep. These 47 are the ones to protect first. They were not checked a second time.
+The auditors recorded 173 patterns to keep. These 46 are the ones to protect first. On 2026-12-21, each sentence was checked against the code, and most were narrowed. The other patterns were not checked a second time.
 
 ### Website
 
-- Public numbers agree across all checked pages, and bad URLs are handled gracefully.
-- Every shared implementation link unfurls into a branded preview card with the real plot.
-- Hashed assets are cached permanently, layout shift is near zero and the SEO score is 100 in all runs.
+- Catalogue, score, and cost numbers agreed on the pages checked, unknown specs show a 404 page, and unknown implementations redirect to their spec page.
+- Implementation pages give recognized link-preview crawlers a branded 1200 × 630 card that shows the real plot.
+- Hashed assets are cached for a year, desktop layout shift stays below 0.02, and the SEO score is 100 in all ten Lighthouse runs.
 - Heavy pages load only on their routes, hashed assets are cached for a year, and the data grid stays out of eager chunks.
-- `apiGet` limits its retries, caps the `Retry-After` wait and stops when the visitor navigates away.
-- Every looping animation stops when the visitor prefers reduced motion.
-- All pages share one landmark structure, and custom controls keep a visible focus ring and keyboard support.
-- The sitemap, `llms-full.txt` and crawler pages match the catalogue exactly, guarded by tests and a daily check.
-- Pages set their head tags through React 19 without an extra library, and a test keeps the defaults in sync.
+- `apiGet` retries a failed request at most twice, caps the `Retry-After` wait at three seconds, and stops at once when its caller aborts.
+- The landing page's cursor, the dot loader, and the chat's ellipsis stop moving when the visitor prefers reduced motion.
+- All pages share one landmark structure, and the navigation search, the theme toggle, and the library cards keep a visible focus ring.
+- The sitemap and `llms-full.txt` listed every spec and implementation on 2026-12-10, and a daily check confirms that both are served.
+- Pages set their head tags through React 19 without an extra library, and tests check that page titles and descriptions replace the shell defaults.
 
 ### Chat
 
-- The model picks typed, validated operations and formulas but never writes data rows itself.
-- Data preparation computes whole numbers and decimals exactly and counts every rounded value.
-- The data parser reports ambiguous input with cell counts and a closed table of warning codes instead of guessing.
-- After a cut stream, the chat resumes from the last event id with capped retries and creates no duplicate plots.
-- The chat shows model output as text, and the one place that runs model-written HTML is isolated.
-- The chat keeps no user data in browser storage and clears its server session when the visitor leaves.
-- The public chat stays closed when a setting is missing or the visitor check is down, and tests cover each case.
+- In `prepare_data` and `generate_data`, the model picks typed, validated operations and formulas, and the server computes the rows.
+- Data preparation adds and subtracts whole-number columns exactly while every result fits in 64 bits, and otherwise counts the values it rounds.
+- The data parser counts padded short rows, names the order it assumes for ambiguous slash dates, and maps each warning to a closed code table.
+- After a cut stream, the chat resumes from the last event ID it received with capped retries, and rereading a turn starts no second plot.
+- The chat shows model-written text without parsing it as HTML, and its interactive preview runs in a sandboxed frame with an opaque origin.
+- The chat keeps no pasted data, messages, or plots in browser storage, and leaving the page sends a delete request for the open server session.
+- In production, the public chat opens only with its required settings, and tests confirm that no session starts while the visitor check is down.
 - The telemetry schema has no field for free text, so user content cannot enter it.
 
 ### Sandbox
 
-- Every sandbox limit is enforced outside the validator as well and configured in one named place.
-- The process execution block is verified by its effect before user code runs, and the run stops if that fails.
-- The host treats all sandbox output as untrusted and bases blocking decisions only on its own measurements.
-- The JavaScript sandbox restricts access in several layers, and tests prove it against an unrestricted control run.
-- Tests fail when an upgrade of an allowed library exposes new modules or banned objects, so each change gets reviewed.
+- Outside the validator, the sandbox has no network access, and the host stops runs at its time, disk, and free-memory limits.
+- For Python, R, and Julia, the process execution block is verified by its effect before user code runs, and the run stops if that fails.
+- The host treats the sandbox's plot probe as untrusted and blocks a render only on run results and image checks, never on that probe.
+- The JavaScript sandbox restricts network access in several layers, and tests check the refusals against a control run without sandbox mode.
+- Tests walk the installed Python libraries and fail when a reviewed package gains a submodule or re-exports a banned standard-library object.
 
 ### API and data
 
-- The catalogue's files, the live API and the image bucket agree on all 4863 plot pairs.
-- CI verifies migrations on a real PostgreSQL 18, including CHECK constraint parity and a full roundtrip.
-- Read endpoints share one cache helper with stampede protection, and scale settings rest on recorded measurements.
-- The API's central error handlers reveal no internal details, and their responses can always be encoded.
-- Safety guards block when they fail, and the budget guard re-raises errors so its trigger retries.
-- Services depend on `core/` and never on each other, and each image ships only what it imports.
+- On 2026-12-10, the catalogue's files and the live API listed the same 4,863 plot pairs.
+- CI runs the migration chain on a real PostgreSQL 18, compares named `CHECK` constraints with the models, and downgrades and reapplies each new revision.
+- The main read endpoints of the catalogue share one cache helper with stampede protection, and the API's single-instance limit rests on recorded measurements.
+- A validation error stays a 422 even when the input that it echoes contains a lone surrogate.
+- The chat's scope guard blocks a message when its check fails, and the budget guard re-raises a failed disable so its trigger retries.
+- `core/` imports no service code, `api/` and `agents/` never import each other, and the root `.dockerignore` is an allowlist.
 
 ### Pipeline
 
-- The regen gate keeps the existing version when in doubt, records every decision and has its decision table tested.
-- Frozen measurement sets are never rewritten, and unreadable or stale adaptability input counts as `unknown`.
+- The regen gate keeps the existing version when required inputs are missing or invalid, and every decision carries a reason code that tests cover.
+- The renders of frozen measurement sets are never rewritten, and unreadable or stale adaptability input never counts as a pass.
 - `review-retest` measures rubric changes on a frozen set without writing to the repository, and runs can be resumed.
-- `adaptable-code.md` is the single source for its convention, with reasons, an example and a per-language table.
-- Workflow copies of `core` logic are either generated or pinned by a test, so drift fails CI.
+- `adaptable-code.md` sets out its convention in one place, with reasons, an example, and a per-language table, and the generator and library prompts point to it.
+- The pipeline's adaptability checker is generated from `core`, and tests compare it and the scripts' library maps with `core`, so drift there fails CI.
 
 ### CI and deploys
 
-- Each deploy smoke-tests a candidate before it takes traffic, so a failed step leaves production untouched.
-- Image smoke tests run the real containers as in production and use negative controls to prove their checks can fail.
-- Every action is pinned to a commit, and the retest workflow runs its model session with least privilege.
-- Lockfiles are enforced throughout, and production dependencies have no known advisories.
+- Cloud Build deploys of the four services smoke-test a candidate revision before it takes traffic, so a failed smoke leaves the previous revision serving.
+- Image smoke tests start the API, app, renderer, and agents images as containers, and a negative control proves that the missing-glyph check can fail.
+- Every third-party action is pinned to a commit, and the retest workflow gives its model session a read-only repository token.
+- All four service images install Python and JavaScript dependencies from frozen lockfiles, and those production dependencies had no known advisories on 2026-12-21.
 - A ruleset protects `main` from deletion and force-push, and pull requests are squash-only with delete-on-merge.
-- Change detection keeps CI for plot-only merges to seconds, and `ci-image` does not skip when it cannot compute the diff.
+- Change detection keeps CI workflows for implementation merges to a median of about half a minute, and `ci-image` never skips on an uncomputable diff.
 
 ### Repository
 
-- No credentials exist in the current code or anywhere in the git history.
-- A dated log of 147 owner decisions documents how a human sets the project's direction.
-- Tests check README claims against the code, the changelog and the link targets.
-- Most facts in public copy are checked against their source in code, so a changed value fails CI until the text follows.
-- The code has no TODO markers or commented-out blocks, and visitor-facing prose has no real typos.
-- The product code contains almost no dead code; the few leftovers sit in helper scripts, settings and test wrappers.
-- Bundled fonts carry license, source, version and hash, and no commercial font was ever committed.
-- `tools/changelog` uses only the standard library, runs as a CI gate and has every rule pinned by tests.
+- A dated log of 148 owner decisions documents how a human sets the project's direction.
+- Tests check the README's rubric numbers, model names, release count, and relative links against the code, the changelog, and the tracked files.
+- Tests compare the about page's review bar, rubric size, MCP tool count, and model with the code, so a changed value fails CI.
+- The app, API, `core`, and agent code has no TODO markers or commented-out Python, and codespell finds no real typo in visitor-facing prose.
+- Every page and hook file in the frontend is reachable from the app's entry point, and the agents' code names every agent prompt file.
+- Bundled fonts carry license, source, version, and hash.
+- `tools/changelog` uses only the standard library, runs as a CI gate, and has 40 tests for parsing, the pull request check, and the release cut.
 
 ## Statistics
 
-- Total: 450 | Critical: 0, High: 7, Medium: 124, Low: 319
-- By Dimension: security 68, speed 22, looks 32, modern 5, correctness 145, maintainability 178
-- By Reader: site-visitor 81, repo-visitor 24, code-reader 210, internal 135
-- Effort: S 316, M 117, L 17, XL 0
-- By Need: must 5, should 243, could 182, leave as it is 20
-- Auto-fix: ruff 0, eslint 0, format 0, codemod 13, manual 437
-- By Auditor: backend 20, frontend 36, chat-frontend 26, design 19, infra 21, quality 56, llm-pipeline 38, db 5, security 7, observability 5, agentic 19, agents 30, sandbox 33, public-lane 12, gcloud 0, github 3, plausible 2, pagespeed 5, seo 5, catalog 3, site 6, landing 3, extra lenses 84, gap round 10, lead 2
-- Tracked already: 42 of 450 match an open issue or task
-- Cross-validation: all 450 findings were checked a second time, 447 confirmed and 3 plausible; 94 were downgraded and 8 dropped (3 refuted, 4 fixed since, 1 below the bar)
-- Coverage: 54 auditors complete, 25 partial, 1 blocked (gcloud, no credentials). Not covered:
+- Total: 452 | Critical: 0, High: 7, Medium: 125, Low: 320
+- By Dimension: security 70, speed 22, looks 32, modern 5, correctness 145, maintainability 178
+- By Reader: site-visitor 81, repo-visitor 24, code-reader 210, internal 137
+- Effort: S 318, M 117, L 17, XL 0
+- By Need: must 6, should 243, could 183, leave as it is 20
+- Auto-fix: ruff 0, eslint 0, format 0, codemod 13, manual 439
+- By Auditor: backend 20, frontend 36, chat-frontend 26, design 19, infra 21, quality 56, llm-pipeline 38, db 5, security 7, observability 5, agentic 19, agents 30, sandbox 33, public-lane 12, gcloud 0, github 3, plausible 2, pagespeed 5, seo 5, catalog 3, site 6, landing 3, extra lenses 84, gap round 10, lead 4
+- Tracked already: 42 of 452 match an open issue or task, 16 of them only in part or probably
+- Cross-validation: 450 of the 452 findings were checked a second time, and the other 2 are the lead's own measurements; 449 are confirmed and 3 plausible; 94 were downgraded and 8 dropped (3 refuted, 4 fixed since, 1 below the bar)
+- Coverage of the 79 auditors: 54 complete, 25 partial. The gcloud auditor could not run without credentials and is not one of them. Not covered:
   - Google Cloud itself: identities and grants, bucket access, the database network list, alerting, and restored backups
+  - the settings in the Cloudflare dashboard
   - known vulnerabilities inside the container images
   - Dependabot, code scanning, and secret scanning alerts, which answered 403
-  - the chat in a browser beyond its first view; its code and tests were read
+  - workflow logs and build artifacts
+  - the chat in a browser beyond its first view; its code was read, and its tests were read only in part
+  - implementation pages for R, Julia, and JavaScript in a browser
   - Search Console and field data for load times
   - how the pinned Claude action and the cloud login of CI are set up on the provider side
+  - code merged between 2026-12-10 and 2026-12-21, apart from the three areas of the gap round
+  - the full text of many test files, which the auditors sampled
   - three slices of test files that the owner cut to save cost: two for the agents service, one for the chat components
-  - the implementations in `plots/`, which the pipeline reviews one by one
+  - the code of the implementations in `plots/`; the pipeline reviews them one by one (for a gap, see `catalog.02`), and the audit scanned only their metadata
