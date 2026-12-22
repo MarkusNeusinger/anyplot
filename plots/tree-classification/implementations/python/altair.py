@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-classification: Fitted Classification Tree Diagram with Split Rules
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-22
@@ -157,8 +157,8 @@ position = layout.set_index("node")
 edges = layout[layout["parent"].isin(position.index)].copy()
 edges["px"] = edges["parent"].map(position["x"])
 edges["py"] = edges["parent"].map(position["y1"])
-edges["label_x"] = (edges["px"] + edges["x"]) / 2 + np.where(edges["answer"] == YES, -0.2, 0.2)
-edges["label_y"] = (edges["py"] + edges["y0"]) / 2
+edges["label_x"] = (edges["px"] + edges["x"]) / 2 + np.where(edges["answer"] == YES, -0.3, 0.3)
+edges["label_y"] = (edges["py"] + edges["y0"]) / 2 - 0.08
 
 x_scale = alt.Scale(domain=[layout["x0"].min() - 0.05, layout["x1"].max() + 0.05], nice=False, zero=False)
 y_scale = alt.Scale(domain=[layout["y0"].min() - 0.05, layout["y1"].max() + 0.05], reverse=True, nice=False, zero=False)
