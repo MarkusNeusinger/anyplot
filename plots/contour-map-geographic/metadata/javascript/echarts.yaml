@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: contour-map-geographic
 created: '2026-09-01T23:25:13Z'
-updated: '2026-12-22T02:49:49Z'
+updated: '2026-12-22T02:59:25Z'
 generated_by: claude-sonnet
-workflow_run: 50956284635
+workflow_run: 50957724598
 issue: 3772
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,50 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - 'Theme-adaptive throughout: imprint_div field with the theme''s own stops, contour
-    strokes and label plates flipping with the chrome, readable in both renders'
-  - Meaningful 4 hPa isobar interval with bold, labeled 20 hPa index lines — a standard
-    synoptic-chart hierarchy
+  - 'Isobars every 4 hPa with bold, labeled 20 hPa index lines: a meaningful, evenly
+    stepped synoptic interval'
   - Smooth isolines from marching squares, segment chaining and Chaikin smoothing,
     with closed loops around every low and high
-  - Realistic, neutral synoptic scenario (Icelandic Low, Azores High, continental
-    high, Mediterranean low) with a colorbar naming the variable and unit
+  - 'Theme-adaptive throughout: imprint_div field with the theme''s own stops, contour
+    strokes and label plates flipping with the chrome'
+  - Round, evenly stepped geographic ticks (every 10 deg lon, 5 deg lat) and a colorbar
+    with 10 hPa ticks, titled with variable and unit
+  - Coastline basemap covers the whole window, clipped to the grid by the custom series
   - Idiomatic ECharts heatmap + visualMap for the field and custom-series renderItem
-    groups for the labeled isobars and coastlines
+    groups for labeled isobars
   weaknesses:
-  - 'SC-02 (both): the coastline basemap covers only Iberia, France, the Low Countries,
-    Denmark, Norway and the British Isles; the French Mediterranean coast stops dead
-    near 7.5°E, and Italy, the Baltic, the Adriatic and the Balkans inside the 26°W–34°E
-    window are missing, so the eastern half of the map has no geography → coastlines
-    for the whole visible region. Likely cause: COASTLINES array ends at [7.5, 43.8]
-    and has no eastern/southern segments.'
-  - 'VQ-03 (both): coastlines (inkSoft, 2.5 px, opacity 0.9) and bold index isobars
-    (ink, 2.4 px, opacity 0.8) have nearly the same color and weight, so the basemap
-    reads as more isobars where they meet → give the basemap a clearly different treatment
-    (thinner or lighter, e.g. about 1.5 px at lower opacity, or a land tint). Likely
-    cause: coastline series style.'
-  - 'SC-03 (both): axis ticks fall at uneven non-round values (26°W, 16°W, 5°W, 5°E…
-    and 35°N, 40°N, 46°N, 51°N, 57°N, 62°N, steps of ~9.7° and ~5.2°) and the colorbar
-    shows only its two end values (984, 1042 hPa), so no value can be read off either
-    → round, evenly stepped ticks (every 10° lon, 5° lat) and intermediate colorbar
-    values. Likely cause: category axes with interval floor(NX/6) and a continuous
-    visualMap with text only at its ends.'
-  - 'Suggestion: an aspect closer to the region''s true proportions (about 1.2:1 at
-    50°N) would keep Britain from looking stretched.'
+  - 'VQ-03 (both): the coastlines (inkSoft, 1.4 px, opacity 0.65) look almost the
+    same as the thin 4 hPa isobars (ink, 1.2 px, opacity 0.4), so around Britain,
+    Italy and Scandinavia the basemap cannot be told from the isobars → give the basemap
+    a treatment no isobar shares (for example a dashed or clearly different-colored
+    stroke, or a subtle land fill). Likely cause: coastline series style stroke t.inkSoft,
+    lineWidth 1.4, opacity 0.65.'
+  - 'Suggestion: smoother heatmap cells (a finer grid) would remove the faint banding
+    visible near 51 deg N.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'Sea-Level Pressure · contour-map-geographic · javascript · echarts · anyplot.ai' centred at top (~63% width); Longitude/Latitude axis titles and degree ticks (26°W…26°E, 35°N…62°N) in dark grey; colorbar titled 'Sea-level pressure' with '1042 hPa' / '984 hPa' end labels. All readable.
-      Data: continuous imprint_div pressure field, red for the Icelandic Low (top left) and the shallow Mediterranean low, blue for the Azores High (bottom left) and the continental high (right), near-white around 1013 hPa. Thin grey isobars every 4 hPa, bold dark index isobars at 1000 and 1020 hPa with page-colored label plates ('1000 hPa', '1020 hPa' x3). Dark grey angular coastlines of Iceland, Ireland, Great Britain and the western European mainland (Iberia to Norway); the French Mediterranean coast ends abruptly near 7.5°E and Italy, the Baltic and the Balkans are absent. Coastlines and bold isobars share ink and weight.
+      Chrome: bold title 'Sea-Level Pressure · contour-map-geographic · javascript · echarts · anyplot.ai' centred at top (~63% width); Longitude/Latitude axis titles; round ticks 20°W, 10°W, 0°, 10°E, 20°E and 35°N to 65°N every 5°; colorbar titled 'Sea-level pressure (hPa)' with ticks 990 to 1040 every 10. All dark text, readable.
+      Data: continuous imprint_div pressure field, red Icelandic Low top left and pale-red Mediterranean low, blue Azores High bottom left and continental high right, near-white around 1013 hPa. Thin grey isobars every 4 hPa, bold dark 1000/1020 hPa index isobars with page-colored plates ('1000 hPa', '1020 hPa' x3). Thinner grey angular coastlines of Iceland, the British Isles, Iberia, France, Italy with Sicily/Sardinia/Corsica, the Adriatic, North Africa, the Baltic and Scandinavia; they resemble the thin isobars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and colorbar text flip to light ink; no dark-on-dark text anywhere.
-      Data: the same field with the dark divFields stops (red and blue poles, near-black centre), as a continuous ramp should; isobars and coastlines flip to light strokes, label plates to dark fill with light text. Same composition as light.
+      Chrome: title, axis titles, ticks and colorbar text flip to light ink; no dark-on-dark text.
+      Data: same field with the dark divFields stops (red and blue poles, near-black centre), as a continuous ramp should; isobars and coastlines flip to light strokes, label plates to dark fill with light text. Same composition as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,33 +57,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, ticks, colorbar text and contour labels all explicitly
-          sized and readable in both themes
+        comment: Title, axis titles, ticks, colorbar title/ticks and contour labels
+          explicitly sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Label plates sit just above their isobars; no text collisions
+        comment: No text collisions; contour label plates sit clear of other text
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Coastlines are drawn in the same ink at nearly the same weight as
-          the bold index isobars (defect line)
+        comment: Coastlines (inkSoft 1.4 px, 65%) look like the thin 4 hPa isobars
+          (ink 1.2 px, 40%), so basemap and isobars are hard to tell apart (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging ramp, CVD-safe, no red-green signal
+        comment: Red/blue diverging ramp, CVD-safe, no red-green signal; neutral centre
+          readable in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, map fills the plot area, nothing cut off
+        comment: Square 2400x2400 canvas; map fills the plot area, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,35 +98,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: imprint_div with the theme's field stops (divFields), centred on
-          1013 hPa; correct backgrounds and chrome in both themes
+        comment: 'imprint_div with the theme''s field stops (divFields), centred on
+          1013 hPa; #FAF8F1 / #1A1A17 backgrounds and theme-correct chrome'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean typography and theme tokens, nothing
-          decided beyond it'
+        comment: 'Deliberate two-tier hierarchy: bold 20 hPa index isobars at full
+          ink over thin 4 hPa lines at 40% opacity, page-colored label plates, bold
+          colorbar title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Two-tier line weights and opacities (thin 4 hPa, bold 20 hPa index)
-          plus page-colored label plates keep the field readable
+        comment: Label plates in the page color keep labels legible over the field;
+          tick-free category axes; beyond that the baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Bold index isobars give a clear hierarchy that leads to the Icelandic
-          Low / Azores High dipole
+        comment: Bold labeled index isobars (a synoptic-chart convention the Notes
+          do not prescribe) give a hierarchy that leads to the Icelandic Low / Azores
+          High dipole
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,25 +139,26 @@ review:
         comment: Contour lines over a coastline basemap on lat/lon
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Smooth labeled isobars, filled field, colorbar present; the coastline
-          basemap is incomplete (defect line)
+        passed: true
+        comment: Smooth labeled isobars, filled field, colorbar with variable and
+          unit, coastline basemap covering the whole window (Iberia to the Baltic,
+          Italy, North Africa, Iceland)
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Lat/lon ticks at uneven non-round values and a colorbar with end
-          values only (defect line)
+        passed: true
+        comment: Round ticks every 10 deg lon / 5 deg lat; colorbar with ticks every
+          10 hPa; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; colorbar titled 'Sea-level
-          pressure' with hPa end labels
+        comment: Title format correct with descriptive prefix 'Sea-Level Pressure';
+          colorbar titled with variable and unit
     data_quality:
       score: 15
       max: 15
@@ -173,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Deep low, two highs, a shallow secondary low, closed loops, steep
-          and flat gradients
+        comment: Deep low, two highs, shallow secondary low, closed loops, steep and
+          flat gradients, lines off the map edge
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible synoptic situation over the North Atlantic and Europe (Icelandic
-          Low, Azores High), neutral
+        comment: Plausible, neutral synoptic situation over the North Atlantic and
+          Europe (Icelandic Low, Azores High)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 984-1035 hPa range and 4 hPa isobar spacing are meteorologically
-          standard; no Check values in the spec'
+        comment: 'Checked: field spans about 983-1035 hPa, isobars every 4 hPa with
+          20 hPa index lines, meteorologically standard; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -198,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; contour helpers are math helpers above first
-          use, renderItem is the ECharts idiom
+        comment: Top-to-bottom script; marching squares, chaining and Chaikin are
+          math helpers above first use; renderItem is the ECharts idiom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,13 +213,14 @@ review:
         max: 2
         passed: true
         comment: ECharts has no contour computation; marching squares and Chaikin
-          are proportionate
+          smoothing are proportionate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container with animation: false'
+        comment: 'Renders into #container with echarts.init and animation: false;
+          current ECharts 6 API'
     library_mastery:
       score: 5
       max: 10
@@ -242,22 +238,25 @@ review:
         max: 5
         passed: false
         comment: Custom-series renderItem returning grouped polyline/rect/text elements
-          for labeled isobars
+          for labeled isobars, clipped to the cartesian grid
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
-  rendered_at: '2026-12-22T02:45:39Z'
+  rendered_at: '2026-12-22T02:55:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-legend
+  - manual-ticks
   - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - matrix-construction
   dataprep:
   - interpolation
   styling:
-  - alpha-blending
   - publication-ready
+  - alpha-blending
