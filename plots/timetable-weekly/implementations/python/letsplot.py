@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-22
@@ -24,7 +24,6 @@ from lets_plot import (
     labs,
     scale_color_identity,
     scale_fill_manual,
-    scale_size_identity,
     scale_x_continuous,
     scale_y_reverse,
     theme,
@@ -48,10 +47,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-COLUMN_SPAN = 0.92  # share of a day column the blocks fill
+COLUMN_SPAN = 0.95  # share of a day column the blocks fill
 LANE_GAP = 0.015  # gap between blocks standing side by side
 TALL_BLOCK = 1.25  # hours a block needs to carry its time range as well
 WRAP_CHARS = 16  # a full-width title longer than this breaks onto one line per word
+LABEL_SIZE = 4.4  # one block-label size for every lane width
 
 
 def relative_luminance(hex_color):
@@ -151,7 +151,6 @@ wrapped = [
     for t, n in zip(ev[TITLE], narrow, strict=True)
 ]
 times = start_t[ev.index].dt.strftime("%H:%M") + np.where(narrow, "–\n", "–") + end_t[ev.index].dt.strftime("%H:%M")
-ev["text_size"] = np.where(ev["lanes"] >= 3, 3.7, 4.4)
 tall = (ev["end_h"] - ev["start_h"]) >= TALL_BLOCK * ev["lanes"].clip(upper=2)
 ev["label"] = [f"{w}\n{t}" if is_tall else w for w, t, is_tall in zip(wrapped, times, tall, strict=True)]
 ev["ink"] = [DARK_INK if relative_luminance(fills.get(c, INK)) > 0.2 else LIGHT_INK for c in ev[CATEGORY]]
@@ -173,10 +172,9 @@ plot = (
         size=0.6,
         tooltips="none",
     )
-    + geom_text(aes(x="xmid", y="ymid", label="label", color="ink", size="text_size"), lineheight=1.05)
+    + geom_text(aes(x="xmid", y="ymid", label="label", color="ink"), size=LABEL_SIZE, lineheight=1.05)
     + scale_fill_manual(values=IMPRINT_PALETTE, breaks=categories)
     + scale_color_identity()
-    + scale_size_identity()
     + scale_x_continuous(
         breaks=list(range(len(days))), labels=list(days), limits=[-0.5, len(days) - 0.5], expand=[0, 0], position="top"
     )
