@@ -6,4 +6,4 @@
   directory with a contact sheet per theme, and `check_spec.js` lets three
   reviewers look at the pictures, one recompute the numbers, and one try to
   refute what they found. On 15 weekly timetables it confirmed defects in four
-  that had merged at 84 to 88 points.
+  that had merged at 84 to 88 points. (#22997)
