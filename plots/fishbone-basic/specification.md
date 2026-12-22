@@ -22,7 +22,8 @@ A fishbone (Ishikawa) diagram lays out all suspected causes of one problem along
 ## Notes
 
 - Every cause is attached to the bone of its category, and every sub-cause to its cause
-- Bones alternate above and below the spine at even spacing and lean away from the head
+- Bones alternate above and below the spine at even spacing, singly or in opposite pairs, and lean away from the head
+- Bones and their ribs may be colored by category, one color each; the color only repeats the category name and needs no legend
 - The problem statement sits at the head of the spine, set off by a box or a head shape
 - Each category name is labeled at the outer end of its bone
 - All text is horizontal and free of overlaps
@@ -34,6 +35,6 @@ A fishbone (Ishikawa) diagram lays out all suspected causes of one problem along
 - A good version shows: one horizontal spine ending in the boxed or head-shaped problem statement, with every category bone joining that spine and no axes, ticks or gridlines.
 - A good version shows: bones alternating above and below the spine at even spacing, each leaning away from the head, with its category name at the outer end.
 - A good version shows: every cause as a short rib on the bone of its own category and every sub-cause attached to its cause, all labels horizontal and readable.
-- A good version shows: the basic variant's category bones, cause ribs and sub-causes only, with no scores, rankings, reference lines, highlighted root causes or callouts added.
+- A good version shows: the basic variant's spine, problem statement, named category bones, cause ribs and sub-causes only, with color, if used, only repeating the category, and no scores, rankings, reference lines, highlighted root causes or callouts.
 - Expected, not a defect: a text-heavy diagram, bones of unequal length, categories with different numbers of causes, and empty space between bones.
 - A good version shows: where a bone carries more causes or sub-causes than its neighbours, the bone is longer or the ribs are spread so no label touches another label or a bone.
