@@ -25,8 +25,15 @@ WORKDIR /app
 # Copy package files
 COPY package.json yarn.lock ./
 
-# Install dependencies with yarn
-RUN yarn install --frozen-lockfile
+# Install dependencies with yarn. Yarn 1 retries a lost connection but gives up on
+# the first 5xx for a package tarball, so one bad answer from the registry would
+# fail the whole deploy. Another attempt resumes from the tarballs already cached.
+RUN for attempt in 1 2 3; do \
+      yarn install --frozen-lockfile && exit 0; \
+      echo "yarn install failed (attempt ${attempt} of 3)"; \
+      if [ "${attempt}" -lt 3 ]; then sleep 15; fi; \
+    done; \
+    exit 1
 
 # Copy source code
 COPY . .
