@@ -698,6 +698,24 @@ jobs:
             echo "regen_label=" >> $GITHUB_OUTPUT
           fi
 
+      # The spec names one example topic per library. The runs of a spec cannot
+      # see each other, and left alone most of them land on the same example.
+      # The topic goes into the prompt as a variable, because a first
+      # implementation overlooks a hint that only waits in a file. An existing
+      # implementation keeps its topic, so a regeneration gets none.
+      - name: Read the example topic (first implementation)
+        id: example_topic
+        if: steps.existing.outputs.is_regeneration == 'false'
+        env:
+          SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
+          LIBRARY: ${{ steps.inputs.outputs.library }}
+        run: |
+          TOPIC=$(yq '.example_topics[strenv(LIBRARY)] // ""' "plots/${SPEC_ID}/specification.yaml" 2>/dev/null || echo "")
+          # File content on its way into a step output and a prompt: one line, capped.
+          TOPIC=$(printf '%s' "$TOPIC" | tr -s '[:cntrl:][:space:]' ' ' | cut -c1-200)
+          echo "topic=${TOPIC}" >> "$GITHUB_OUTPUT"
+          echo "::notice::Example topic for ${LIBRARY}: ${TOPIC:-none in specification.yaml, the generator chooses}"
+
       - name: Extract previous review feedback (regeneration)
         id: prev_review
         if: steps.existing.outputs.is_regeneration == 'true'
@@ -1167,6 +1185,8 @@ jobs:
             - EXT: ${{ steps.inputs.outputs.ext }}
             - SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
             - IS_REGENERATION: ${{ steps.existing.outputs.is_regeneration }}
+            - EXAMPLE_TOPIC: ${{ steps.example_topic.outputs.topic || 'none' }}
+            - CHANGE_REQUEST: ${{ inputs.change_request != '' && 'yes, read /tmp/anyplot-change-request.txt' || 'none' }}
 
       # The session's cost (Claude Code's own estimate at API list price),
       # model and credential mode, for the weekly regen review, and whether
@@ -1255,6 +1275,8 @@ jobs:
             - EXT: ${{ steps.inputs.outputs.ext }}
             - SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
             - IS_REGENERATION: ${{ steps.existing.outputs.is_regeneration }}
+            - EXAMPLE_TOPIC: ${{ steps.example_topic.outputs.topic || 'none' }}
+            - CHANGE_REQUEST: ${{ inputs.change_request != '' && 'yes, read /tmp/anyplot-change-request.txt' || 'none' }}
 
       - name: Claude session summary (retry)
         id: claude_retry_cost

@@ -40,6 +40,8 @@ The `{EXT}` value depends on `{LANGUAGE}`:
 - LIBRARY: {LIBRARY}
 - SPEC_ID: {SPEC_ID}
 - Regeneration: {IS_REGENERATION}
+- Example topic: {EXAMPLE_TOPIC} (what the example data is about; see "Your example topic" in Step 1)
+- Change request: {CHANGE_REQUEST} (see "Change Request" in Step 1)
 
 ## Step 0: Canvas dimensions (HARD CONTRACT — applies before anything else)
 
@@ -105,19 +107,33 @@ source file or `.yaml` under `plots/{SPEC_ID}/implementations/` or
 with the catalog". Each library is an independent interpretation of the spec;
 identical charts rendered by different engines defeat the catalog's purpose.
 
-Pick your own example data scenario (the spec lists multiple applications),
-your own valid visual variant, your own aspect ratio within the spec's range,
-and your own idiomatic API. The shared anchors are only the spec, the library
+**Your example topic.** A new implementation (`IS_REGENERATION=false`) builds its
+example data about `{EXAMPLE_TOPIC}`. The spec assigns every library another
+topic, so the examples of a plot type stay apart although no run sees another
+one. The topic sets the subject only: the values, the names and the story are
+yours, and the spec's `Example:` line shows the shape and the size of the data,
+not the subject. If the topic cannot carry a column or a note of the spec, take
+the nearest subject that can and say so in the commit body. When the topic is
+`none`, choose a subject of your own that a reader of its field would recognize,
+and not the first one the spec suggests: every other library reads the same spec
+and tends to the same first idea. A regeneration keeps the topic of the previous
+file. A change request (below) outranks the topic. When the Notes give
+`Check values:` for a configuration your topic does not use, run your computation
+once on that configuration and compare; that run stays out of the file.
+
+Pick your own valid visual variant, your own aspect ratio within the spec's
+range, and your own idiomatic API. The shared anchors are only the spec, the library
 prompt, and the base style guide. See `prompts/plot-generator.md` →
 "Library Independence" for the full rule.
 
 ### Change Request — cross-library divergence hint
 
 If the file `/tmp/anyplot-change-request.txt` exists, read it. Its content is a
-**hard requirement** of this regen: the cross-library similarity audit (in
-`daily-regen` pre-flight) flagged this library as too close to a sibling on a
-dimension the spec didn't dictate, and produced a one-sentence direction hint
-to break the convergence.
+**hard requirement** of this run, on a first implementation as much as on a
+regeneration. It usually comes from the cross-library similarity audit (in
+`daily-regen` pre-flight), which flagged this library as too close to a sibling
+on a dimension the spec didn't dictate and produced a one-sentence direction
+hint to break the convergence; a person who starts a run can also set one.
 
 When a change_request is present:
 
