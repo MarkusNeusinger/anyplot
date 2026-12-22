@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -15,37 +14,54 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
 
-# Data — synthetic elevation grid over the Cascade Range stratovolcanoes (Washington, USA)
-const PEAKS = [
-    (name = "Mount Baker",      lat = 48.7768, lon = -121.8144, elev = 3286.0),
-    (name = "Glacier Peak",     lat = 48.1112, lon = -121.1141, elev = 3213.0),
-    (name = "Mount Rainier",    lat = 46.8529, lon = -121.7604, elev = 4392.0),
-    (name = "Mount Adams",      lat = 46.2024, lon = -121.4906, elev = 3743.0),
-    (name = "Mount St. Helens", lat = 46.1912, lon = -122.1944, elev = 2549.0),
-]
+# Imprint sequential ramp for filled fields (single-polarity elevation)
+const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
 
-const lon = range(-123.6, -120.7; length = 72)
-const lat = range(45.9, 49.1; length = 60)
+# Columns: set these to your table's column names
+const LON_COL  = "Longitude"      # role: x
+const LAT_COL  = "Latitude"       # role: y
+const ELEV_COL = "Elevation (m)"  # role: value
 
-# Rolling foothill baseline (west→east) plus a Gaussian bump per named summit
-const z = [
+# Data: replace this block with your own grid, for example df = CSV.read("elevation.csv", DataFrame)
+# Synthetic elevation grid over the Cascade Range stratovolcanoes (Washington, USA)
+Random.seed!(42)
+peaks = DataFrame(
+    name = ["Mount Baker", "Glacier Peak", "Mount Rainier", "Mount Adams", "Mount St. Helens"],
+    lat  = [48.7768, 48.1112, 46.8529, 46.2024, 46.1912],
+    lon  = [-121.8144, -121.1141, -121.7604, -121.4906, -122.1944],
+    elev = [3286.0, 3213.0, 4392.0, 3743.0, 2549.0],
+)
+grid_lon = range(-123.6, -120.7; length = 72)
+grid_lat = range(45.9, 49.1; length = 60)
+# Rolling foothill baseline (west to east) plus a Gaussian bump per named summit
+elevation(lo, la) =
     250.0 + 350.0 * clamp((lo + 123.2) / 2.5, 0.0, 1.0) +
-    sum((p.elev - 380.0) * exp(-(((lo - p.lon) / 0.22)^2 + ((la - p.lat) / 0.22)^2)) for p in PEAKS)
-    for lo in lon, la in lat
-]
+    sum((e - 380.0) * exp(-(((lo - plo) / 0.22)^2 + ((la - pla) / 0.22)^2))
+        for (e, plo, pla) in zip(peaks.elev, peaks.lon, peaks.lat))
+df = DataFrame(
+    LON_COL  => [lo for la in grid_lat for lo in grid_lon],
+    LAT_COL  => [la for la in grid_lat for lo in grid_lon],
+    ELEV_COL => [elevation(lo, la) for la in grid_lat for lo in grid_lon],
+)
+# Puget Sound coastline: a wavy west boundary marking land versus water
+coast_lat = collect(grid_lat)
+coast_lon = @. -123.35 + 0.20 * sin(2.3 * (coast_lat - 45.9)) - 0.05 * cos(4.1 * (coast_lat - 45.9))
 
-const LEVELS       = collect(0.0:500.0:4500.0)
-const LABEL_LEVELS = collect(0.0:500.0:2000.0)  # index contours — the tight rings near each
-                                                 # summit stay unlabeled since the peak marker
-                                                 # already states the exact elevation there
+# Plot: reads only df and the constants above
+lons = sort(unique(df[!, LON_COL]))
+lats = sort(unique(df[!, LAT_COL]))
+z = reshape(df[!, ELEV_COL], length(lons), length(lats))  # longitude varies fastest
 
-# Puget Sound coastline: a wavy west boundary marking land vs. water
-const lat_vec   = collect(lat)
-const coast_lon = @. -123.35 + 0.20 * sin(2.3 * (lat_vec - 45.9)) - 0.05 * cos(4.1 * (lat_vec - 45.9))
+step_m       = 500.0
+top_m        = ceil(maximum(skipmissing(df[!, ELEV_COL])) / step_m) * step_m
+levels       = collect(0.0:step_m:top_m)
+label_levels = collect(0.0:step_m:(step_m * 4))  # index contours; the tight rings near each
+                                                  # summit stay unlabeled since the peak marker
+                                                  # already states the exact elevation there
 
-# Plot
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -55,10 +71,10 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title              = "Cascade Range Volcanoes · contour-map-geographic · julia · makie · anyplot.ai",
-    titlesize          = 17,
+    titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Longitude",
-    ylabel             = "Latitude",
+    xlabel             = "Longitude (°W)",
+    ylabel             = "Latitude (°N)",
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -69,8 +85,8 @@ ax = Axis(
     yticklabelcolor    = INK_SOFT,
     xtickcolor         = INK_SOFT,
     ytickcolor         = INK_SOFT,
-    xtickformat        = vs -> ["$(round(abs(v), digits = 1))°W" for v in vs],
-    ytickformat        = vs -> ["$(round(v, digits = 1))°N" for v in vs],
+    xtickformat        = vs -> ["$(round(abs(v), digits = 1))°" for v in vs],
+    ytickformat        = vs -> ["$(round(v, digits = 1))°" for v in vs],
     backgroundcolor    = PAGE_BG,
     topspinevisible    = false,
     rightspinevisible  = false,
@@ -78,20 +94,18 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
-    limits             = (minimum(lon), maximum(lon), minimum(lat), maximum(lat)),
+    limits             = (minimum(lons), maximum(lons), minimum(lats), maximum(lats)),
 )
 
 # Filled elevation contours
-cf = contourf!(ax, lon, lat, z; levels = LEVELS, colormap = ANYPLOT_SEQ)
+cf = contourf!(ax, lons, lats, z; levels = levels, colormap = ANYPLOT_SEQ_FIELDS)
 
-# Contour lines at every 500 m
-contour!(ax, lon, lat, z; levels = LEVELS, color = INK, linewidth = 1.0)
+# Contour lines at every level
+contour!(ax, lons, lats, z; levels = levels, color = INK, linewidth = 1.0)
 
-# Index contours (every 500 m up to 2000 m) carry the value labels — the
-# tighter rings closer to each summit are left unlabeled to avoid crowding
-# the peak-name labels below
-contour!(ax, lon, lat, z;
-    levels         = LABEL_LEVELS,
+# Index contours carry the value labels
+contour!(ax, lons, lats, z;
+    levels         = label_levels,
     color          = INK,
     linewidth      = 1.4,
     labels         = true,
@@ -101,16 +115,16 @@ contour!(ax, lon, lat, z;
 )
 
 # Mask the water west of the coastline, then stroke the shoreline itself
-west_edge  = minimum(lon) - 0.3
+west_edge  = minimum(lons) - 0.3
 water_poly = vcat(
-    [Point2f(coast_lon[i], lat_vec[i]) for i in eachindex(lat_vec)],
-    [Point2f(west_edge, lat_vec[i]) for i in reverse(eachindex(lat_vec))],
+    [Point2f(coast_lon[i], coast_lat[i]) for i in eachindex(coast_lat)],
+    [Point2f(west_edge, coast_lat[i]) for i in reverse(eachindex(coast_lat))],
 )
 poly!(ax, water_poly; color = PAGE_BG, strokewidth = 0)
-lines!(ax, coast_lon, lat_vec; color = INK_SOFT, linewidth = 2.5, label = "Puget Sound coastline")
+lines!(ax, coast_lon, coast_lat; color = INK_SOFT, linewidth = 2.5, label = "Puget Sound coastline")
 
 # Volcanic summits, labeled with elevation
-scatter!(ax, [p.lon for p in PEAKS], [p.lat for p in PEAKS];
+scatter!(ax, peaks.lon, peaks.lat;
     marker      = :utriangle,
     markersize  = 16,
     color       = INK,
@@ -118,14 +132,14 @@ scatter!(ax, [p.lon for p in PEAKS], [p.lat for p in PEAKS];
     strokecolor = PAGE_BG,
     label       = "Volcanic peak",
 )
-for p in PEAKS
+for p in eachrow(peaks)
     text!(ax, p.lon, p.lat;
         text        = "$(p.name) ($(Int(round(p.elev))) m)",
         fontsize    = 12,
         font        = :bold,
         color       = INK,
         strokecolor = PAGE_BG,
-        strokewidth = 1.3,
+        strokewidth = 0.8,
         align       = (:center, :bottom),
         offset      = (0, 14),
     )
@@ -140,13 +154,13 @@ axislegend(ax;
 )
 
 Colorbar(fig[1, 2], cf;
-    label          = "Elevation (m)",
+    label          = ELEV_COL,
     labelcolor     = INK,
     labelsize      = 14,
     tickcolor      = INK_SOFT,
     ticklabelcolor = INK_SOFT,
     ticklabelsize  = 12,
-    ticks          = LEVELS,
+    ticks          = levels,
     width          = 20,
 )
 
