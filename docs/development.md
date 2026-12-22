@@ -128,10 +128,15 @@ run them locally against a container of your own:
 
    ```bash
    docker run --rm -d --name anyplot-e2e -e POSTGRES_USER=postgres \
-     -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=test -p 55433:5432 postgres:18
+     -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=test -p 127.0.0.1:55433:5432 postgres:18
+   docker exec anyplot-e2e sh -c 'until pg_isready -q -h 127.0.0.1; do sleep 0.2; done'
    ```
 
-2. Run the tests. With the flag, a container that isn't ready yet fails the
+   The second command returns when PostgreSQL accepts connections. The address
+   in `-p` keeps the container, whose password anyone can guess, off your
+   network.
+
+2. Run the tests. With the flag, a database that can't be reached fails the
    run instead of skipping it:
 
    ```bash

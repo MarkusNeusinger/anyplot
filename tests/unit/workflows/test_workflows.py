@@ -11,14 +11,15 @@ Best practices for workflow testing:
 """
 
 import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
-
-from tests.e2e.conftest import skip_or_fail as skip_or_fail_postgres
 
 
 # Base paths
@@ -614,8 +615,6 @@ class TestCiHoldsNoProductionCredential:
         workflow = json.dumps(self.TESTS)
         assert set(re.findall(r"\bsecrets\b(?:\.\w+)?", workflow)) == {"secrets.CODECOV_TOKEN"}
         assert "google-github-actions/auth" not in workflow
-        for author in ("dependabot[bot]", "google-labs-jules[bot]", "claude[bot]"):
-            assert f'"{author}"' in self.TESTS["env"]["UNTRUSTED_AUTHOR"], author
         uploads = [
             step
             for job in self.TESTS["jobs"].values()
@@ -624,7 +623,15 @@ class TestCiHoldsNoProductionCredential:
         ]
         assert uploads
         for step in uploads:
-            assert "env.UNTRUSTED_AUTHOR != 'true'" in step.get("if", ""), step["name"]
+            condition = step["if"]
+            # An earlier step can change any `env` variable, so the condition must not rest on one.
+            assert "env." not in condition, step["name"]
+            assert "github.actor != 'dependabot[bot]'" in condition, step["name"]
+            assert self._excluded_pr_authors(condition) >= {
+                "dependabot[bot]",
+                "google-labs-jules[bot]",
+                "claude[bot]",
+            }, step["name"]
 
     def test_only_the_sync_after_the_merge_names_the_database_secrets(self) -> None:
         pattern = re.compile(r"\bsecrets\.(DB_\w+|INSTANCE_CONNECTION_NAME)")
@@ -682,22 +689,37 @@ class TestCiHoldsNoProductionCredential:
             f"@localhost:5432/{login['POSTGRES_DB']}"
         )
 
+    @pytest.mark.parametrize("in_ci", [False, True], ids=["developer machine", "CI"])
+    @pytest.mark.parametrize(
+        ("url", "reason"),
+        [
+            ("", "neither TEST_DATABASE_URL nor DATABASE_URL is set"),
+            ("postgresql://postgres@127.0.0.1:1/test", "Database for the E2E tests unreachable"),
+            ("postgresql://postgres@127.0.0.1:1/test?no_such_option=1", "Database setup for the E2E tests failed"),
+        ],
+        ids=["no URL", "nothing listens", "setup fails"],
+    )
     def test_a_missing_e2e_database_fails_the_job_instead_of_skipping_its_tests(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, url: str, reason: str, in_ci: bool
     ) -> None:
-        """With every e2e test skipped, pytest exits 0, and the required check would pass without having run one.
-
-        Both outcomes are caught each time and then compared: a skip that `pytest.raises` does not expect would skip
-        this test too, and so hide the very thing it looks for."""
-        outcomes = (pytest.skip.Exception, pytest.fail.Exception)
-        monkeypatch.delenv("ANYPLOT_REQUIRE_POSTGRES", raising=False)
-        with pytest.raises(outcomes, match="no database") as on_a_developer_machine:
-            skip_or_fail_postgres("no database")
-        assert on_a_developer_machine.type is pytest.skip.Exception
-        monkeypatch.setenv("ANYPLOT_REQUIRE_POSTGRES", self._e2e()["env"]["ANYPLOT_REQUIRE_POSTGRES"])
-        with pytest.raises(outcomes, match="no database") as in_ci:
-            skip_or_fail_postgres("no database")
-        assert in_ci.type is pytest.fail.Exception
+        """With every e2e test skipped, pytest exits 0, and the required check would pass without having run one. So
+        the exit code of a real run of one e2e test is what counts here."""
+        # Both URLs are set, if only to nothing: the fixture would fill an absent one from this checkout's .env.
+        env = {**os.environ, "TEST_DATABASE_URL": url, "DATABASE_URL": "", "ANYPLOT_REQUIRE_POSTGRES": ""}
+        if in_ci:
+            env["ANYPLOT_REQUIRE_POSTGRES"] = self._e2e()["env"]["ANYPLOT_REQUIRE_POSTGRES"]
+        test = "tests/e2e/test_api_postgres.py::TestLibrariesEndpoints::test_get_libraries"
+        run = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", test],
+            cwd=WORKFLOWS_DIR.parents[1],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert reason in run.stdout, run.stdout + run.stderr
+        assert run.returncode == (1 if in_ci else 0), run.stdout
+        assert ("1 error" if in_ci else "1 skipped") in run.stdout
 
 
 class TestCiMigrationsWorkflow:
