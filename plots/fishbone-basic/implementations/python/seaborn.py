@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-22
@@ -127,8 +127,26 @@ seg_df = pd.DataFrame(
     ]
 )
 
+# Problem box at the head; the spine below runs to its measured left edge
+ax.set_xlim(0, ax_w)
+ax.set_ylim(-ax_h / 2, ax_h / 2)
+head = ax.text(
+    head_x,
+    0,
+    "\n".join(head_lines),
+    ha="center",
+    va="center",
+    fontsize=10,
+    fontweight="bold",
+    color=INK,
+    linespacing=1.3,
+    bbox={"boxstyle": "round,pad=0.6", "facecolor": ELEVATED_BG, "edgecolor": INK, "linewidth": 2.5},
+)
+fig.canvas.draw()
+head_left = ax.transData.inverted().transform((head.get_bbox_patch().get_window_extent().x0, 0))[0]
+
 # Spine leading into the head, then the category bones, ribs and sub-cause branches
-spine_df = pd.DataFrame({"x": [0.08, spine_end], "y": [0, 0]})
+spine_df = pd.DataFrame({"x": [0.08, head_left + 0.02], "y": [0, 0]})
 sns.lineplot(data=spine_df, x="x", y="y", color=INK, linewidth=4.5, ax=ax)
 sns.lineplot(
     data=seg_df,
@@ -164,22 +182,7 @@ for x, y, text, kind, cat in labels:
     else:
         ax.text(x, y, text, ha="right", va="center", fontsize=SUB_PT, style="italic", color=INK_SOFT)
 
-ax.text(
-    head_x,
-    0,
-    "\n".join(head_lines),
-    ha="center",
-    va="center",
-    fontsize=10,
-    fontweight="bold",
-    color=INK,
-    linespacing=1.3,
-    bbox={"boxstyle": "round,pad=0.6", "facecolor": ELEVATED_BG, "edgecolor": INK, "linewidth": 2.5},
-)
-
 # Style: positions carry no scale, so no axes, ticks or gridlines
-ax.set_xlim(0, ax_w)
-ax.set_ylim(-ax_h / 2, ax_h / 2)
 ax.set_axis_off()
 fig.suptitle("fishbone-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.965)
 
