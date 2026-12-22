@@ -1,0 +1,29 @@
+# Specification-level metadata for fishbone-basic
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: fishbone-basic
+title: Fishbone Diagram for Root Cause Analysis (Ishikawa)
+
+# Specification tracking
+created: "2026-12-22T12:43:25Z"
+updated: null
+issue: 22869
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - network
+  data_type:
+    - categorical
+    - hierarchical
+    - text
+  domain:
+    - engineering
+    - healthcare
+    - business
+  features:
+    - basic
+    - annotated
+    - diagnostic
