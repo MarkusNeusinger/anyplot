@@ -12,7 +12,7 @@ A Lorenz curve plots the cumulative share of income or wealth against the cumula
 
 ## Data
 
-- `group` (string) - the population a curve belongs to, for example Country A (invented)
+- `group` (string) - the population a curve belongs to, for example Veldania (an invented country)
 - `population_share` (numeric, 0 to 1) - cumulative share of the population, poorest first, for example 0.40
 - `income_share` (numeric, 0 to 1) - cumulative share of the income they receive, for example 0.18
 - Size: 2 or 3 groups with 20 to 100 rows each, every group including the points (0, 0) and (1, 1)
@@ -26,7 +26,7 @@ A Lorenz curve plots the cumulative share of income or wealth against the cumula
 - The gap between each curve and the diagonal is shaded, and every curve stays readable where gaps overlap
 - Print the Gini coefficient for each curve, in the legend or next to the curve; it equals twice the area of its gap (G = 1 − 2 × area under the curve, computed with the trapezoidal rule), shown from 0 to 1 with two decimals
 - Both axes run from 0 to 100 percent on a square plot area, with percent tick labels
-- Check values: Pareto incomes with α = 2 give the curve L(p) = 1 − √(1 − p) and a Gini coefficient of 1/3, printed as 0.33 ([source](https://en.wikipedia.org/wiki/Pareto_distribution)); log-normal incomes whose logarithm has standard deviation 1 give erf(0.5) = 0.52 ([source](https://en.wikipedia.org/wiki/Gini_coefficient))
+- Check values: these hold for a curve taken from the distribution's own Lorenz formula, not for a sample of incomes, whose Gini coefficient differs by several hundredths at this size. Pareto incomes with α = 2 give the curve L(p) = 1 − √(1 − p) and a Gini coefficient of 1/3, printed as 0.33 ([source](https://en.wikipedia.org/wiki/Pareto_distribution)); log-normal incomes whose logarithm has standard deviation 1 give erf(0.5) = 0.52 ([source](https://en.wikipedia.org/wiki/Gini_coefficient))
 - Differs from the existing `gain-curve` spec, which ranks cases by model score from the highest down, so its curve normally lies above the diagonal; `line-impurity-comparison` shows Gini impurity, which is a different measure
 - Reference: [Our World in Data, What is the Gini coefficient?](https://ourworldindata.org/what-is-the-gini-coefficient), which shades the area between curve and line of equality and labels the diagonal
 
