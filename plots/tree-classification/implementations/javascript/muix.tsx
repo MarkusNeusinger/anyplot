@@ -1,8 +1,7 @@
 // anyplot.ai
 // tree-classification: Fitted Classification Tree Diagram with Split Rules
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-22
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-22
 //# anyplot-orientation: landscape
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
