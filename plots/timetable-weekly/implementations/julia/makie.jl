@@ -1,7 +1,7 @@
 # anyplot.ai
 # timetable-weekly: Weekly Timetable with Event Blocks
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2026-12-22
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 88/100 | Created: 2026-12-22
 
 using CairoMakie
 using Colors
