@@ -80,7 +80,7 @@ anyplot/
 │   ├── __init__.py
 │   ├── adaptability.py                # Adaptability checker (adaptable-code convention)
 │   ├── adaptability_mirror.py         # Builds the checker's single-file mirror
-│   ├── canvas.py                      # Canvas gate + PNG auto-reject checks
+│   ├── canvas.py                      # Canvas gate + blank-image check
 │   ├── config.py                      # Configuration (.env-based)
 │   ├── constants.py                   # Library metadata, constants
 │   ├── defects.py                     # Review feedback grammar (defect lines)
