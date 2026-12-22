@@ -335,8 +335,6 @@ Quality: 92/100 | Created: 2025-01-10
 - Spec-level tracking in `specification.yaml`: `created`, `updated`, `issue`, `suggested`, `tags`, and the optional
   `sources` block (works that gave the idea, literature the values follow, where the example data comes from; rules in
   [repository.md](../../docs/reference/repository.md#the-sources-block), checked by `core/spec_sources.py`)
-- `example_topics` in `specification.yaml` (optional): what each library's example data is about; only a first
-  implementation reads its entry, as the `EXAMPLE_TOPIC` variable of its prompt
 - Per-library metadata in separate files (no merge conflicts!)
 - **Review feedback** stored in metadata for regeneration (AI reads previous feedback to improve)
 - **Extended review data**: `image_description`, `criteria_checklist`, and `verdict` for targeted fixes

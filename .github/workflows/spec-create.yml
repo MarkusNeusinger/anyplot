@@ -256,15 +256,6 @@ jobs:
                  - `issue`: $ISSUE_NUMBER
                  - `suggested`: $ISSUE_USER
                  - `tags`: Follow spec-tags-generator guide (4 dimensions: plot_type, data_type, domain, features)
-                 - `example_topics`: last in the file, one quoted English phrase (4 to 12 words) for
-                   each library key of the template. It names what the example data is about, not
-                   its values and not the design. No implementation sees another one, so this list
-                   keeps their examples apart. Each subject is a real use of this plot, fits Data,
-                   Notes and the closing section, and follows DQ-02 and DQ-03 in
-                   `prompts/quality-criteria.md`. Take subjects from different fields; before you
-                   take one that does not use this plot, let a subject return once as another case
-                   (another city, another team). Leave the block out only when the spec fixes the
-                   data itself.
                - Create empty folder: `plots/{specification-id}/implementations/python/`
                - Create empty folder: `plots/{specification-id}/metadata/python/`
                - Touch nothing outside `plots/{specification-id}/`: the merge job refuses a PR
@@ -499,15 +490,6 @@ jobs:
                  - `issue`: $ISSUE_NUMBER
                  - `suggested`: $ISSUE_USER
                  - `tags`: Follow spec-tags-generator guide (4 dimensions: plot_type, data_type, domain, features)
-                 - `example_topics`: last in the file, one quoted English phrase (4 to 12 words) for
-                   each library key of the template. It names what the example data is about, not
-                   its values and not the design. No implementation sees another one, so this list
-                   keeps their examples apart. Each subject is a real use of this plot, fits Data,
-                   Notes and the closing section, and follows DQ-02 and DQ-03 in
-                   `prompts/quality-criteria.md`. Take subjects from different fields; before you
-                   take one that does not use this plot, let a subject return once as another case
-                   (another city, another team). Leave the block out only when the spec fixes the
-                   data itself.
                - Create empty folder: `plots/{specification-id}/implementations/python/`
                - Create empty folder: `plots/{specification-id}/metadata/python/`
                - Touch nothing outside `plots/{specification-id}/`: the merge job refuses a PR
@@ -764,8 +746,6 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           SPEC_CONTENT=$(cat "plots/${SPEC_ID}/specification.md")
-          # The topics are part of what the owner approves, so he sees them here.
-          TOPICS=$(sed -n '/^example_topics:/,$p' "plots/${SPEC_ID}/specification.yaml")
 
           # Unquoted heredoc so $VARS expand (a quoted <<'EOF' shipped literal
           # "$SPEC_CONTENT" into comments). Literal backticks are escaped so
@@ -783,12 +763,6 @@ jobs:
           ### specification.md
 
           ${SPEC_CONTENT}
-
-          ### Example topic per library
-
-          \`\`\`yaml
-          ${TOPICS:-none: the spec fixes the data itself}
-          \`\`\`
 
           ---
 

@@ -293,19 +293,12 @@ sources:                  # optional, see "The sources block" below
     - title: "An example paper whose values the spec follows"
       url: "https://doi.org/10.1000/xyz123"
       doi: "10.1000/xyz123"
-example_topics:           # optional, one phrase per library
-  matplotlib: "tree height against trunk diameter in a city park"
-  d3: "practice hours against test results in a music school"
 ```
 
 **Key Points**:
 - Tags are at spec level (same for all libraries)
 - `suggested` credits the contributor who proposed the spec
 - `updated` timestamp set on any change (git history for details)
-- `example_topics` names what each library's example data is about, so that the examples of a
-  plot type differ although no run sees another one. `impl-generate.yml` hands the entry to a
-  first implementation; an existing implementation keeps its topic. Quote every phrase. The block
-  isn't synced to the database, and `tests/unit/core/test_example_topics.py` holds its form
 
 #### The sources block
 
