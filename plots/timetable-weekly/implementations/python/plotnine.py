@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-22
@@ -44,7 +44,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 DARK_INK, LIGHT_INK = "#1A1A17", "#F0EFE8"  # text on a block takes whichever contrasts more with its fill
-BLOCK_TEXT_PT = 6.5  # font size of the text inside the blocks
+BLOCK_TEXT_PT = 7.5  # font size of the text inside the blocks
 GAP = 0.02  # share of a column left free between side-by-side blocks
 
 
@@ -166,7 +166,7 @@ first_hour = int(np.floor(blocks["_top"].min()))
 last_hour = int(np.ceil(blocks["_bottom"].max()))
 pt_per_hour = 4.5 * 72 * 0.75 / (last_hour - first_hour)  # panel height in points over the hours shown
 line_pt = BLOCK_TEXT_PT * 1.15
-chars_per_column = 8 * 72 * 0.88 / len(days) / (BLOCK_TEXT_PT * 0.62)
+chars_per_column = 8 * 72 * 0.88 / len(days) / (BLOCK_TEXT_PT * 0.56)
 labels = []
 for _, row in blocks.iterrows():
     width_chars = max(4, int(chars_per_column * (row["_right"] - row["_left"] - 0.03)))
