@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 tree-classification: Fitted Classification Tree Diagram with Split Rules
-Library: seaborn | Python 3.14
-Quality: pending | Created: 2026-12-22
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-22
 """
 
 import os
