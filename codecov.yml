@@ -23,7 +23,6 @@ coverage:
     - "temp/"
     - "docs/"
     - "prompts/"
-    - "agentic/workflows/*.py"
     - "agentic/commands/"
     - "agentic/specs/"
     - "agentic/context/"

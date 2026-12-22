@@ -136,7 +136,7 @@ Examples: `scatter-basic`, `scatter-color-mapped`, `bar-grouped-horizontal`, `he
   - **`core/database/repositories.py`**: Data access layer
 - **`api/`**: FastAPI backend (routers, schemas, dependencies, cache, analytics, MCP server)
 - **`app/`**: React frontend (React 19 + TypeScript 6 + Vite 8 + MUI 9)
-- **`agentic/`**: AI workflow layer (composable phases, prompt templates, runtime state)
+- **`agentic/`**: Commands and docs for the coding agents (slash commands, plans, audit reports, project guide)
 - **`automation/`**: CI/CD helper scripts (workflow_cli, label_manager, sync_to_postgres)
 - **`tests/unit/`**: Unit tests with mocked dependencies
 - **`tests/integration/`**: Integration tests with SQLite in-memory database
