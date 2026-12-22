@@ -25,7 +25,7 @@ A Voronoi treemap divides a circle into convex polygon cells whose areas are pro
 - At each level, the absolute area errors of the cells add up to about 1 percent of the divided area or less
 - Cells are convex polygons that fill the bounding circle, itself drawn as a many-sided polygon, without gaps or overlaps
 - Each cell can be computed by cutting its region with one straight line (half-plane) per other seed, so no dedicated Voronoi-treemap package is needed
-- Group borders are thicker than item borders, and the items of one group share a color family (shades of one hue per group)
+- Group borders are thicker than item borders, and the items of one group share a color family (shades of one hue per group); each group is named in a legend or by a label at its region
 - Large cells carry the item name and its share in percent; small cells can stay unlabeled
 - Position has no meaning, so there are no axes or gridlines
 - Differs from `treemap-basic`, which uses nested rectangles, and from `voronoi-basic`, where given seed points define the cells and area encodes nothing
@@ -35,7 +35,7 @@ A Voronoi treemap divides a circle into convex polygon cells whose areas are pro
 
 - A good version shows: a circle completely filled with convex polygon cells, each with an area proportional to its value, with no gaps, overlaps or cells spilling outside the circle.
 - A good version shows: each group's items sitting together in one contiguous region, outlined by a border visibly thicker than the borders between items, as the Notes ask.
-- A good version shows: one color family per group, with its items in distinct shades of that hue, so groups are told apart at a glance in both themes.
+- A good version shows: one color family per group, with its items in distinct shades of that hue, and every group named in a legend or at its region, so groups are told apart and identified in both themes.
 - A good version shows: the item name and its percentage share inside the larger cells, readable against the fill in both themes, while small cells may stay unlabeled.
 - Expected, not a defect: irregular polygon shapes, cells of very different size and an arrangement that carries no meaning; position comes from the layout, not from the data.
-- A good version shows: where cells are irregular, compact rounded polygons rather than long splinters, and no axes, ticks or gridlines anywhere.
+- A good version shows: where cells are irregular, compact polygons of roughly equal width and height rather than long splinters, and no axes, ticks or gridlines anywhere.
