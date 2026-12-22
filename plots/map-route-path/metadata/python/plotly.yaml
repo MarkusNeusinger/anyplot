@@ -2,128 +2,139 @@ library: plotly
 language: python
 specification_id: map-route-path
 created: '2026-01-19T17:55:21Z'
-updated: '2026-05-21T05:57:15Z'
+updated: '2026-12-22T18:20:27Z'
 generated_by: claude-sonnet
-workflow_run: 26207392935
+workflow_run: 51132474359
 issue: 3768
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.11
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/plotly/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - 'Theme-aware basemap: open-street-map on light and carto-darkmatter on dark'
-  - Start and End markers on Imprint positions 1 and 2 with a framed legend
-  - Colorbar titled 'Time' with round clock-time ticks
-  - Native go.Scattermap with hovertemplates for time and coordinates in the HTML
-    output
+  - Route colored by the imprint_seq marks stops of each theme, explained by a 'Time'
+    colorbar with round 90-minute clock ticks
+  - Page-colored geojson base under a translucent USGS topo raster layer keeps the
+    basemap quieter than the route on both pages
+  - Center and zoom computed from the route's extent, so the view is fitted to the
+    track
+  - Start and End labels in INK placed on the side away from the route; checkpoints
+    fall on the colorbar's tick times
+  - Native go.Scattermap traces with hovertemplates showing clock time and coordinates
+    in the HTML output
   weaknesses:
-  - 'VQ-07 (both): the time gradient uses Plotly''s ''Viridis'', which the style guide
-    forbids → the imprint_seq marks stops of each theme. Likely cause: colorscale=''Viridis''.'
-  - 'VQ-01 (light): the ''Start'' label is drawn in #009E73 on the green national-park
-    fill and is barely readable → INK text. Likely cause: textfont color=START_COLOR.'
-  - 'VQ-02 (both): the ''Start'' label sits on top of the first route markers → place
-    it on the side away from the route. Likely cause: textposition=''top center''
-    on the start trace.'
-  - 'DQ-02 (both): the end is labelled ''End (Mt. Kephart area)'', but the route ends
-    some 22 km from Newfound Gap while Mt. Kephart is about 3 km away → a name matching
-    the end point. Likely cause: the drift amplitudes against the hard-coded end label.'
-  - 'CQ-04 (code): comments call the colors ''Okabe-Ito'' and the #C475FD end ''vermillion'',
-    and a ''(was 0.0007)'' note describes a removed value → comments that match the
-    code. Likely cause: stale comments from an earlier palette.'
-  - 'Suggestion: a wider connecting line would make the route read as one line between
-    the small markers.'
+  - 'VQ-03 (light): the 10:30 and 12:00 checkpoints (#4467A3, 10 px) sit on the navy
+    middle of the light marks ramp (around #024582) and barely separate from the route
+    → make them stand out from the ramp, e.g. about 14 px (+4 px) over a page-colored
+    marker a few px larger as an edge. Likely cause: checkpoint marker size=10 in
+    a hue close to the ramp''s mid stop.'
+  - 'DQ-03 (code): 301 fixes at 72 s trace about 66 km of track in 6 h, about 11 km/h,
+    a running pace for a mountain hike from Newfound Gap → a hiking pace of about
+    3-4 km/h (about -7 km/h). Likely cause: the sine amplitudes 0.018/0.022 at 12π/8π
+    frequencies against freq=''72s''.'
+  - 'Suggestion: in the dark render the olive low end of the ramp sits on the olive-grey
+    topo tiles; a slightly lower dark tile opacity would separate the first half hour
+    further.'
+  - 'Suggestion: two or three sparse direction arrows, which the Notes allow, would
+    show the direction of travel without the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around an OpenStreetMap basemap of the Great Smoky Mountains (Gatlinburg, US 321).
-      Chrome: centered dark title, framed legend upper left (Start (Newfound Gap), End (Mt. Kephart area), Checkpoints), framed 'Time' colorbar 07:30-13:30; readable except the green 'Start' label on the green park fill.
-      Data: 300 small route markers on Plotly Viridis (purple to yellow) tracing a looping path NE; Start #009E73, End #C475FD, three #4467A3 checkpoints; 'Start'/'End' labels colored like their markers, 'Start' on the first route markers.
-      Legibility verdict: PASS with one weak label ('Start')
+      Background: warm off-white #FAF8F1 page around a USGS topo basemap of the Great Smoky Mountains drawn translucent over the page color (Gatlinburg, Mount Chapman, Old Black, Newfound Gap Road).
+      Chrome: centered dark title, framed legend upper left (Start (Newfound Gap), End (13:30), Checkpoints), framed 'Time' colorbar 07:30-13:30 on the right, 'Basemap: USGS The National Map' attribution bottom right; all readable.
+      Data: 301 route markers on the light imprint_seq marks ramp (green -> navy -> deep purple) along a looping NE path over a thin ink line; Start #009E73 with INK 'Start' label to its left, End #C475FD with INK 'End' label; three #4467A3 checkpoints, the 10:30/12:00 ones close in hue to the navy route.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page around a carto-darkmatter basemap.
-      Chrome: light title, legend and colorbar text, all readable; no dark-on-dark text.
-      Data: same Viridis route (identical in both themes) and identical endpoint and checkpoint colors; 'Start' green and 'End' purple labels readable on the dark map.
+      Background: warm near-black #1A1A17 page; the same topo tiles at lower opacity read as a dim olive-grey map.
+      Chrome: light title, legend, colorbar and attribution text, all readable; no dark-on-dark text.
+      Data: identical categorical colors (Start, End, checkpoints); route on the dark marks ramp (olive -> green -> pale lavender); light Start/End labels readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: The green 'Start' label on the green park fill is barely readable
-          in the light render (defect line)
+        comment: All sizes set (title 16, legend 12, colorbar 12/11, Start/End labels
+          14, attribution 10); every text reads in both themes; Start/End labels in
+          INK
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: The 'Start' label sits on the first route markers in both renders
-          (defect line)
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 300 size-6 route markers form a continuous line; endpoints at 18
-          px and checkpoints stand out; legend glyphs visible in both themes
+        comment: No text collisions; Start label sits left of its marker, away from
+          the route; End label above-right
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Route markers 6 px opaque on the ramp, endpoints 18 px; but the 10:30
+          and 12:00 checkpoints (#4467A3) blend into the navy middle of the light
+          ramp (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness; endpoints differ in hue and in position
+        comment: Ramp changes in lightness; start and end differ in hue, position
+          and label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the canvas; legend and colorbar in the margins, balanced
+        comment: 3200x1800; map fills the canvas width, colorbar beside it, balanced
+          margins; view fitted to the route
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Map without axes; colorbar titled 'Time' with clock times
+        comment: Map without axes; colorbar titled 'Time' with clock-time ticks (N/A
+          for axis units)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Categorical markers on Imprint positions 1-3, but the time gradient
-          uses Plotly 'Viridis' (defect line)
+        comment: 'imprint_seq marks stops of each theme on the route; Start #009E73,
+          End #C475FD, checkpoints #4467A3; page #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Theme-matched basemap, offset by endpoint labels colored like their
-          markers that lose contrast on the map
+        comment: 'Raised: page-colored geojson base under a translucent USGS topo
+          raster, with per-theme tile opacity, so one basemap is quiet on both pages'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Raised: legend and colorbar framed on the elevated surface, colorbar
-          length tuned to half height'
+        comment: 'Raised: endpoint labels placed on the side away from the route,
+          zoom computed to fit the route''s extent, framed legend/colorbar on the
+          elevated surface with tuned length'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: start named as a real place and regular checkpoints give
-          the route reference points'
+        comment: 'Raised: checkpoints every 90 min coincide with the colorbar ticks,
+          so the map and the key read together; size hierarchy endpoints > checkpoints
+          > route'
     spec_compliance:
       score: 15
       max: 15
@@ -139,23 +150,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sequence-ordered path, start/end markers, time gradient with colorbar,
-          basemap
+        comment: C1 sequence-ordered line, C2 distinct start/end markers, C3 time
+          gradient with a colorbar named 'Time', C5 topo basemap quieter than the
+          route and fitted to it; zoom/pan in HTML
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lat/lon and sequence correct; colorbar ticks at round clock times
-          07:30-13:30
+        comment: lat/lon correct; colorbar ticks at round 90-minute clock times 07:30-13:30
+          across the full range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries match the markers
+        comment: Mandated title; legend entries Start (Newfound Gap), End (13:30),
+          Checkpoints match the marks
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -163,23 +176,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Path, endpoints, gradient and basemap all shown; loops permitted
+        comment: Path with loops, endpoints, checkpoints, gradient and basemap all
+          shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible neutral hike, but 'End (Mt. Kephart area)' does not match
-          an end ~22 km from Newfound Gap (defect line)
+        comment: 'Real, neutral scenario: a hike from Newfound Gap along the ridge
+          past Mount Chapman and Old Black'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: 'Checked: 300 x 72 s = 07:30 to ~13:29; ~22 km straight-line; coordinates
-          in the park'
+        comment: 'Checked: 301 x 72 s = 07:30-13:30; start at Newfound Gap (35.61,
+          -83.43); but the track is ~66 km long in 6 h, ~11 km/h for a mountain hike
+          (defect line)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -187,7 +202,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; the sys.path guard is not deducted
+        comment: Flat script; mercator_y is a short pure helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,19 +217,19 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Comments name ''Okabe-Ito'' and ''vermillion'' for the purple #C475FD
-          end color, and a stale ''(was 0.0007)'' note (defect line)'
+        comment: Zoom fit computed because layout.map has no fitbounds; no written-out
+          algorithm with an available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current Scattermap/layout.map API
+        comment: plot-{THEME}.png and .html; current Scattermap/layout.map API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -222,31 +237,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised: go.Scattermap with layout.map, colorbar tickvals/ticktext,
-          hovertemplate'
+        comment: 'Raised: go.Scattermap traces with layout.map center/zoom, colorbar
+          tickvals/ticktext, hovertemplate with clock text'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: 'Raised: per-theme map tile styles and markers+text traces with textposition;
-          hover details in the HTML'
+        passed: true
+        comment: 'Raised: layout.map.layers stacking a geojson fill and a raster tile
+          source below the traces (MapLibre layer API)'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 19872
-    code: regression
-    note: '#19872 was kept because the review found it worse than the live version
-      here: Colorbar ticks lost their round clock values: 07:30, 09:00, 10:30, 11:58,
-      13:28 instead of 07:30-13:30 every 90 min (Time colorbar, both renders). Keep
-      these as the live version has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-22T18:15:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
