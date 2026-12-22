@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-22
+Quality: 84/100 | Created: 2026-12-22
 """
 
 import os
