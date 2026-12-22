@@ -402,6 +402,25 @@ class TestGetOrSetCache:
         assert refresh_called
         assert get_cache("test_swr") == "refreshed"
 
+    async def test_requests_at_the_same_moment_start_one_refresh(self) -> None:
+        """The refresh task has not run yet when the next request finds the same stale value."""
+        from api.cache import _background_tasks
+
+        clear_cache()
+        loads = 0
+
+        async def load() -> int:
+            nonlocal loads
+            loads += 1
+            await asyncio.sleep(0)
+            return loads
+
+        set_cache("test_swr_burst", 0)
+        for expected in (1, 2):  # the second round: a finished refresh leaves the next one free to start
+            await asyncio.gather(*(get_or_set_cache("test_swr_burst", load, refresh_after=-1) for _ in range(5)))
+            await asyncio.gather(*_background_tasks)
+            assert (loads, get_cache("test_swr_burst")) == (expected, expected)
+
     async def test_background_refresh_task_strongly_referenced(self) -> None:
         """The scheduled refresh task must be held in _background_tasks until done
         (asyncio only keeps weak refs — a GC'd task would jam refresh for the key)."""

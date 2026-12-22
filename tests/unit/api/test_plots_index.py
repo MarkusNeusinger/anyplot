@@ -1,9 +1,9 @@
 """The filter index answers exactly what the definition of a filter says.
 
 `_filtered_view` works on bitmasks. The reference below spells the definition out,
-row by row, as the route computed it before the index: an image passes a group when
-one of the group's values is one of its own (OR), and passes the filter when it
-passes every group (AND). Totals, counts and their order must be equal.
+row by row: an image passes a group when one of the group's values is one of its own
+(OR), and passes the filter when it passes every group (AND). The image rows, the
+counts and the order of both must be equal.
 """
 
 import random
@@ -19,62 +19,76 @@ LIBRARIES = {"matplotlib": "python", "seaborn": "python", "ggplot2": "r", "makie
 
 
 def _catalogue(rng: random.Random) -> list[SimpleNamespace]:
-    """25 specs with random tags; some without tags, implementations, a preview or a title."""
+    """25 specs with random tags; some without tags, implementations or a title, or without one of the previews."""
+
+    def maybe[T](value: T) -> T | None:
+        return None if rng.random() < 0.1 else value
 
     def tags(kinds: dict[str, str]) -> dict[str, list[str]] | None:
-        if rng.random() < 0.1:
-            return None
-        return {kind: rng.sample(values, rng.randint(0, len(values))) for kind, values in kinds.items()}
+        return maybe({kind: rng.sample(values, rng.randint(0, len(values))) for kind, values in kinds.items()})
 
-    specs = []
-    for n in range(25):
-        impls = [
-            SimpleNamespace(
-                library_id=library,
-                library=SimpleNamespace(language=language),
-                quality_score=90.0,
-                impl_tags=tags(IMPL_TAGS),
-                preview_url_light=url,
-                preview_url_dark=url,
-                preview_html_light=None,
-                preview_html_dark=None,
-                preview_url=url,
-                preview_html=None,
-            )
-            for library, language in LIBRARIES.items()
-            if rng.random() < 0.8
-            for url in [None if rng.random() < 0.1 else f"https://example.org/{n}/{library}.png"]
-        ]
-        specs.append(SimpleNamespace(id=f"spec-{n}", title=f"Spec {n}", tags=tags(SPEC_TAGS), impls=impls))
-    return specs
-
-
-def _reference(specs: list[SimpleNamespace], groups: list[dict]) -> tuple[list[str], dict, list[dict]]:
-    rows = [
-        (
-            impl.preview_url,
-            {
-                c: _get_category_values(
-                    c, spec.id, impl.library_id, impl.library.language, spec.tags or {}, impl.impl_tags or {}
-                )
-                for c in _CATEGORIES
-            },
+    def impl(n: int, library: str, language: str) -> SimpleNamespace:
+        light, dark, html_light, html_dark = (
+            maybe(f"https://example.org/{n}/{library}/plot-{name}")
+            for name in ("light.png", "dark.png", "light.html", "dark.html")
         )
-        for spec in specs
-        for impl in spec.impls
-        if impl.preview_url
+        return SimpleNamespace(
+            library_id=library,
+            library=maybe(SimpleNamespace(language=language)),
+            quality_score=rng.randint(50, 100),
+            impl_tags=tags(IMPL_TAGS),
+            preview_url_light=light,
+            preview_url_dark=dark,
+            preview_html_light=html_light,
+            preview_html_dark=html_dark,
+            preview_url=light,
+            preview_html=html_light,
+        )
+
+    return [
+        SimpleNamespace(
+            id=f"spec-{n}",
+            title=maybe(f"Spec {n}"),
+            tags=tags(SPEC_TAGS),
+            impls=maybe([impl(n, *item) for item in LIBRARIES.items() if rng.random() < 0.8]) or [],
+        )
+        for n in range(25)
     ]
 
-    def passing(some_groups: list[dict]) -> list[tuple[str, dict]]:
+
+def _reference(specs: list[SimpleNamespace], groups: list[dict]) -> tuple[list[dict], dict, list[list]]:
+    rows = []
+    for spec in specs:
+        for impl in spec.impls:
+            if not impl.preview_url_light:
+                continue
+            language = impl.library.language if impl.library else "python"
+            image = {
+                "spec_id": spec.id,
+                "library": impl.library_id,
+                "language": language,
+                "quality": impl.quality_score,
+                "url_light": impl.preview_url_light,
+                "url_dark": impl.preview_url_dark,
+                "html_light": impl.preview_html_light,
+                "html_dark": impl.preview_html_dark,
+                "url": impl.preview_url_light,
+                "html": impl.preview_html_light,
+                "title": spec.title,
+            }
+            own = (spec.id, impl.library_id, language, spec.tags or {}, impl.impl_tags or {})
+            rows.append((image, {c: _get_category_values(c, *own) for c in _CATEGORIES}))
+
+    def passing(some_groups: list[dict]) -> list[tuple[dict, dict]]:
         return [row for row in rows if all(set(g["values"]) & set(row[1][g["category"]]) for g in some_groups)]
 
-    def count(some_rows: list[tuple[str, dict]], category: str) -> list[tuple[str, int]]:
+    def count(some_rows: list[tuple[dict, dict]], category: str) -> list[tuple[str, int]]:
         counts = Counter(value for _, values in some_rows for value in values[category])
         return sorted(counts.items(), key=lambda x: (-x[1], x[0]))
 
     matched = passing(groups)
     or_counts = [count(passing(groups[:i] + groups[i + 1 :]), g["category"]) for i, g in enumerate(groups)]
-    return [url for url, _ in matched], {c: count(matched, c) for c in _CATEGORIES}, or_counts
+    return [image for image, _ in matched], {c: count(matched, c) for c in _CATEGORIES}, or_counts
 
 
 def test_filtered_view_equals_the_definition() -> None:
@@ -82,19 +96,24 @@ def test_filtered_view_equals_the_definition() -> None:
     specs = _catalogue(rng)
     index = _build_index(specs)
     vocabulary = {category: [*values, "no-such-value"] for category, values in index.members.items()}
+    titles = {spec.id: spec.title for spec in specs if spec.impls and spec.title}
+    assert len(titles) < len(specs)
     empty = 0
     for _ in range(300):
         groups = [
             {"category": category, "values": rng.choices(vocabulary[category], k=rng.randint(1, 3))}
             for category in rng.choices(_CATEGORIES, k=rng.randint(0, 4))
         ]
-        urls, counts, or_counts = _reference(specs, groups)
+        images, counts, or_counts = _reference(specs, groups)
         view = _filtered_view(index, groups)
 
-        assert (view.total, [image["url"] for image in view.images]) == (len(urls), urls), groups
+        assert (view.total, view.images) == (len(images), images), groups
         # As lists of pairs: the order of the counts is part of the answer.
         assert {c: list(v.items()) for c, v in view.counts.items()} == counts, groups
         assert [list(v.items()) for v in view.orCounts] == or_counts, groups
         assert view.globalCounts == index.global_counts
-        empty += not urls
+        assert view.specTitles == titles
+        empty += not images
     assert 0 < empty < 200  # both kinds of answer were compared
+    # Every request reads the same index, so a view that changed it would change the answers after it.
+    assert vars(index) == vars(_build_index(specs))

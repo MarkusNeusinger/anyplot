@@ -324,12 +324,13 @@ async def get_or_set_cache(
 
 
 def _schedule_refresh(key: str, factory: Callable[[], Awaitable[Any]]) -> None:
-    """Schedule a background cache refresh if one isn't already running."""
+    """Schedule a background cache refresh if one isn't already scheduled or running."""
     refresh_key = f"_refresh:{key}"
-    lock = _get_lock(refresh_key)
-    if lock.locked():
-        return  # refresh already in progress
-    task = asyncio.create_task(_background_refresh(key, refresh_key, factory, lock))
+    # The entry marks the refresh from here on. `lock.locked()` would not: the task takes its lock only when it
+    # first runs, and until then every request that finds the same stale value would schedule a refresh of its own.
+    if refresh_key in _locks:
+        return
+    task = asyncio.create_task(_background_refresh(key, refresh_key, factory, _get_lock(refresh_key)))
     # Keep a strong reference until the task finishes — see _background_tasks.
     _background_tasks.add(task)
     task.add_done_callback(_background_tasks.discard)
@@ -343,9 +344,10 @@ async def _background_refresh(
     Refresh-locks (`_refresh:<key>`) have no corresponding cache entry, so the
     `_LockPruningTTLCache.__delitem__` hook never reaps them — they would
     accumulate one-per-refreshed-key indefinitely. Pop in `finally` to bound
-    `_locks` growth. A duplicate-task race (a second caller taking the same
-    released lock before pop runs) only costs duplicated factory work, not
-    correctness, since `set_cache` is last-write-wins.
+    `_locks` growth and, because the entry marks a refresh as scheduled or
+    running, to let the next one start. `clear_cache` drops the entry early: a
+    second refresh can then overlap the first, which only costs duplicated
+    factory work, not correctness, since `set_cache` is last-write-wins.
     """
     try:
         async with lock:

@@ -14,3 +14,6 @@
 - **The menu of a filter chip shows the values and counts of its own category.** The page reads the counts by the
   position of the chip, but two visitors who picked the same filters in a different order shared one cached answer, so
   the second one could find libraries in the plot-type menu. The counts now follow the order of the request.
+- **Requests that find the same stale answer at the same moment start one refresh together.** The API cache noticed a
+  running refresh only once its task had started, so each of these requests scheduled a refresh of its own, and all of
+  them ran one after another. `api/cache.py` now marks the refresh when it is scheduled.
