@@ -11,3 +11,8 @@
   `workflow_cli.py` under `automation/scripts/` are gone, with their 88 tests, the label sets and score bands in
   `core/constants.py` that only they read, and their documentation. The project guide told agents to sync the labels
   with a command that did nothing and reported success; the workflows set the labels themselves.
+- **Twelve finished one-off scripts under `scripts/`.** Ten could no longer do their job: they looked for `plots/`
+  outside the repository, for metadata in an older layout, or for the bucket and the domain from before the rebrand.
+  Two still ran, the one-time recoloring to the imprint palette and a catalog generator, but nothing called them.
+  `docs/reference/repository.md` now lists what is there and names the two scripts that CI and the deploys run. Git
+  history keeps the deleted ones.
