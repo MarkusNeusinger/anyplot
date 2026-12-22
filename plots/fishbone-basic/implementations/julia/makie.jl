@@ -75,18 +75,9 @@ sub_extent = maximum((TWIG_AT + TWIG + 6 + textw(string(s), SUB_FS) for s in df[
 cat_extent = maximum(textw(string(c), CAT_FS) for c in categories)
 spacing = max(cause_extent, sub_extent, cat_extent) + 50
 
-# Head box with the problem statement, wrapped to short lines
-words = split(PROBLEM)
-head_lines = [String(words[1])]
-for w in words[2:end]
-    if length(head_lines[end]) + 1 + length(w) <= 18
-        head_lines[end] *= " " * w
-    else
-        push!(head_lines, String(w))
-    end
-end
-head_w = maximum(textw(l, HEAD_FS) for l in head_lines) + 44
-head_h = length(head_lines) * HEAD_FS * 1.35 + 30
+# Head box: text! wraps the problem statement at this width, the box takes the width
+HEAD_WRAP = 18 * HEAD_FS * CHAR_W
+head_w = min(textw(PROBLEM, HEAD_FS), HEAD_WRAP) + 44
 
 # Bones: opposite pairs share a joint on the spine, column 1 nearest the head
 joint_x = [-60 - (cld(i, 2) - 1) * spacing for i in eachindex(categories)]
@@ -113,9 +104,11 @@ hidespines!(ax)
 
 # Spine and head
 lines!(ax, [tail_x, 0.0], [0.0, 0.0]; color = INK, linewidth = 6)
-poly!(ax, Rect(0.0, -head_h / 2, head_w, head_h); color = ELEVATED_BG, strokecolor = INK, strokewidth = 3)
-text!(ax, head_w / 2, 0.0; text = join(head_lines, "\n"), align = (:center, :center),
-      fontsize = HEAD_FS * k, font = :bold, color = INK, lineheight = 1.2)
+head = text!(ax, head_w / 2, 0.0; text = PROBLEM, align = (:center, :center), markerspace = :data,
+             fontsize = HEAD_FS, word_wrap_width = HEAD_WRAP, font = :bold, color = INK, lineheight = 1.2)
+head_h = widths(Makie.boundingbox(head, :data))[2] + 30
+box = poly!(ax, Rect(0.0, -head_h / 2, head_w, head_h); color = ELEVATED_BG, strokecolor = INK, strokewidth = 3)
+translate!(box, 0, 0, -1)  # keep the box behind the problem statement
 
 for (i, rows) in enumerate(bone_rows)
     color = IMPRINT_PALETTE[i]
