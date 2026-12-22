@@ -24,6 +24,8 @@ Read both sources to understand what needs to be fixed:
 
 **An LM-01 line that says the file draws its data itself** asks for another route, not for a better drawing: the values go into the library as data, and the library draws the marks. Never fix it by giving the chart a hidden or placeholder series next to the drawing, which is the same route. Where nothing of the library can carry the data, leave the drawing as it is and say so in the commit body; such a file gets no Library Mastery points and is still welcome.
 
+**A `## Tile source hold` section in your feedback is binding, in every language.** The file loads map tiles from a provider the project excludes, so the review did not approve it, whatever its score. Before any weakness line, move it to a source from the table in `prompts/plot-generator.md` → "Map sources" (read that section), with the credit named there. When that source doesn't cover the example's location in enough detail, move the example to a place it covers and keep the application, the columns and the encodings; this is the one case in which a repair changes the location. Remove the old provider's credit with its tiles.
+
 ### Which weaknesses to fix
 
 Read the closing `## What a good version looks like` section of `plots/{SPEC_ID}/specification.md` (without one, use Description, Data and Notes) and decide per weakness:

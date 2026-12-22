@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Static contract check of one implementation file (record-only).
+"""Static contract check of one implementation file.
 
 The generator prompt mandates a few things that show in the source without
 running it. The catalogue audit of 2026-11-08 found legacy files that miss
 them behind compliant staged renders, so ``impl-review.yml`` checks the file at
 the PR head, and on a regeneration its predecessor, with this script (rule
-step P2b). Record-only for now: it writes a job-summary line and a notice and
-always exits 0; nothing reads the result yet.
+step P2b). ``check`` is record-only: it writes a job-summary line and a notice
+and always exits 0; nothing reads the result. ``tile-source`` is not: what it
+writes can keep a file out of the catalogue.
 
 Each rule is a text pattern over the code, named by its key in the record. A
 rule says what the code contains, not what the render shows:
@@ -37,6 +38,12 @@ rule says what the code contains, not what the render shows:
   rule (2026-11-11): use the Imprint colours unless there is a very good
   reason, so this rule records a deviation; whether the reason is good is
   for a reader to judge, never for this script.
+- ``tile-source``: the code loads map tiles from a provider that
+  ``prompts/plot-generator.md``, "Map sources", excludes: by its host, by a
+  library's built-in style or provider name, or as the library's default. A
+  credit or a label that only names the provider is no tile source. This is
+  the one rule something decides on: ``tile-source`` below writes its verdict
+  for the regen gate and for the hold on a first implementation.
 
 Then one rule per setting a library prompt states as mandatory, a hard rule
 or forbidden, where the source shows it (``MANDATES``; each carries the
@@ -118,6 +125,11 @@ Subcommands::
         [--prev PREV] [--out RECORD.json]
     contract_check.py selfcheck FILE --spec-id S --language L --library B \
         --regeneration true|false
+    contract_check.py tile-source --source NEW --language L [--prev PREV] --out VERDICT.json
+
+``tile-source`` writes which excluded providers the file at the PR head and
+its predecessor load tiles from (``tile_source_verdict``). It exits 1 without
+a verdict when the new file cannot be read.
 
 ``check`` records, for ``impl-review.yml``. ``--source`` and ``--prev`` may
 name files that do not exist: a missing new file reads as ``unreadable``, a
@@ -156,7 +168,8 @@ from types import ModuleType
 from typing import NamedTuple
 
 
-RECORD_VERSION = 3
+RECORD_VERSION = 4
+TILE_VERDICT_VERSION = 1
 RULES = (
     "title",
     "theme",
@@ -165,6 +178,7 @@ RULES = (
     "retired-ramp",
     "colormap",
     "palette",
+    "tile-source",
     "bokeh-page-paint",
     "bokeh-toolbar",
     "pygal-tick-sizes",
@@ -262,6 +276,67 @@ COLORMAP_RES: dict[str, tuple[re.Pattern[str], ...]] = {
     ),
 }
 
+# The excluded tile providers (prompts/plot-generator.md, "Map sources"), each with the ways a file loads its tiles:
+# the tile host, a plotly map style, and the provider objects and names of xyzservices, Tyler.jl, bokeh, cartopy and
+# lets-plot. Hosts and provider syntax only, never the bare name: a credit line, a schematic basemap "in the style of
+# CARTO" and a data label "Google Maps" load nothing. The names are the ones the gate record and the comments carry.
+_PROVIDERS = r"\b(?:providers|TileProviders)\."
+_NAMED_TILES = r"(?:\badd_tile|\bget_provider|\bget_tiles|\bProvider)\(\s*(?:[^()\"':]*\bprovider\s*=\s*)?(?:[\"']|:)"
+# The style of a plotly map: `map_style=`, `.map.style =`, or `style` in `map=dict(…)`, `map={…}` or `update_maps(…)`,
+# past one level of nested values such as the centre.
+_NESTED = r"(?:[^(){}]|\([^(){}]*\)|\{[^(){}]*\})*?"
+_PLOTLY_STYLE = (
+    r"(?:\b(?:map|mapbox)(?:_style\s*=|\.style\s*=|[\"']?\s*[=:]\s*(?:dict\(|\{)" + _NESTED + r"\bstyle[\"']?\s*[=:])"
+    r"|\bupdate_map(?:s|boxes)\(" + _NESTED + r"\bstyle\s*=)\s*[\"']"
+)
+TILE_SOURCES: dict[str, re.Pattern[str]] = {
+    "OpenStreetMap": re.compile(
+        r"\btiles?\.openstreetmap\.|[\"']open-street-map[\"']|\btilesets\.OSM\b|\bcimgt\.OSM\(|\bget_openstreetmap\("
+        rf"|{_PROVIDERS}(?:OpenStreetMap|OSM)\b|{_NAMED_TILES}(?:OpenStreetMap|OSM)\b",
+        re.IGNORECASE,
+    ),
+    "CARTO": re.compile(
+        r"\bcartocdn\.com|\bcartodb-basemaps|[\"']carto-(?:positron|darkmatter|voyager)[\w-]*[\"']|\btilesets\.CARTO_"
+        rf"|{_PROVIDERS}Carto|{_NAMED_TILES}Carto"
+        # plotly's own style names are CARTO's and Esri's tiles under a plain word.
+        rf"|{_PLOTLY_STYLE}(?:basic|streets|outdoors|light|dark)[\"']",
+        re.IGNORECASE,
+    ),
+    "Esri": re.compile(
+        rf"\barcgisonline\.com|{_PROVIDERS}Esri|{_NAMED_TILES}Esri|{_PLOTLY_STYLE}satellite(?:-streets)?[\"']",
+        re.IGNORECASE,
+    ),
+    "Stamen-Stadia": re.compile(
+        r"\bstamen-tiles|\btile\.stamen\.com|\bstadiamaps\.com|[\"']stamen-(?:terrain|toner|watercolor)[\"']"
+        r"|\bcimgt\.Sta(?:men|dia)\w*\(|\bget_sta(?:men|dia)map\("
+        rf"|{_PROVIDERS}Sta(?:men|dia)|{_NAMED_TILES}Sta(?:men|dia)",
+        re.IGNORECASE,
+    ),
+    "Mapbox": re.compile(
+        rf"\bmapbox\.com/(?:v4|styles)|\bmapbox://|\bcimgt\.Mapbox\w*\(|{_PROVIDERS}MapBox\b", re.IGNORECASE
+    ),
+    "Google": re.compile(
+        r"\b(?:mts?|khms?)\d?\.google(?:apis)?\.com|\bmaps\.googleapis\.com|\bcimgt\.GoogleTiles\(|\bget_googlemap\(",
+        re.IGNORECASE,
+    ),
+    # Every lets-plot tile set but NASA's draws OpenStreetMap data from a commercial server (CARTO's and OSM's own
+    # are named above), its own vector tiles included.
+    "lets-plot": re.compile(r"\btilesets\.(?!NASA_|CARTO_|OSM\b)[A-Z]|\bmaptiles_lets_plot\("),
+}
+# What a library loads when the code names no tiles: the provider, the call that draws the map, and what naming the
+# tiles looks like. A plotly tile map without a style is `basic`, which is CARTO's; contextily starts with OpenStreetMap.
+_DEFAULT_TILES = (
+    (
+        "CARTO",
+        re.compile(
+            r"\b(?:Scatter|Density|Choropleth)map(?:box)?\(|\b(?:scatter|line|density|choropleth)_map(?:box)?\("
+        ),
+        re.compile(r"(?:\b|_)style[\"']?\s*[=:]"),
+    ),
+    ("OpenStreetMap", re.compile(r"\b(?:cx|ctx|contextily)\.add_basemap\("), re.compile(r"\bsource\s*=")),
+    ("lets-plot", re.compile(r"\bgeom_livemap\("), re.compile(r"\btiles\s*=|\bmaptiles_zxy\(")),
+)
+
 THEME_RES = {
     "python": re.compile(r"[\"']ANYPLOT_THEME[\"']"),
     "r": re.compile(r"[\"']ANYPLOT_THEME[\"']"),
@@ -313,6 +388,13 @@ BASE_REASONS: dict[str, tuple[str, str, str]] = {
         "semantic exception of the style guide or a colour the spec names, and name it in the commit line",
         "prompts/default-style-guide.md",
         "Use Imprint palette positions 1→N in order for categorical data (see Color Philosophy). No custom hexes.",
+    ),
+    "tile-source": (
+        "the code loads map tiles from an excluded provider; take an allowed source from the table above the quoted "
+        "line, with its credit, and move the example to a place that source covers when it needs to",
+        "prompts/plot-generator.md",
+        "Never load tiles from OpenStreetMap, CARTO, Esri/ArcGIS Online, Stamen/Stadia, Mapbox or Google, also not "
+        "through a library's built-in map style",
     ),
 }
 
@@ -1063,6 +1145,21 @@ def custom_hexes(code: str) -> list[str]:
     return seen
 
 
+def tile_sources(code: str) -> list[str]:
+    """The excluded providers ``code`` (without its comments) loads map tiles from, in ``TILE_SOURCES`` order."""
+    defaults = {name for name, draws, names in _DEFAULT_TILES if draws.search(code) and not names.search(code)}
+    return [name for name, pattern in TILE_SOURCES.items() if name in defaults or pattern.search(code)]
+
+
+def tile_source_verdict(new: str, prev: str | None, *, language: str) -> dict:
+    """What the regen gate and the first-implementation hold read; ``prev`` is None on a first implementation."""
+
+    def side(source: str) -> list[str]:
+        return tile_sources(strip_comments(language, strip_header(language, source)))
+
+    return {"version": TILE_VERDICT_VERSION, "new": side(new), "prev": None if prev is None else side(prev)}
+
+
 def check(
     source: str, *, spec_id: str, language: str, library: str, shape: str | None = None
 ) -> tuple[list[str], dict[str, list[str]]]:
@@ -1091,6 +1188,10 @@ def check(
     if hexes:
         found.append("palette")
         details["palette"] = hexes[:PALETTE_DETAIL_CAP]
+    tiles = tile_sources(code)
+    if tiles:
+        found.append("tile-source")
+        details["tile-source"] = tiles
     found += [mandate.key for mandate in MANDATES if mandate.library == library and mandate.breaks(code)]
     gaps = data_block_gaps(language, body, shape) if library in DATA_BLOCK_QUOTES else []
     if gaps:
@@ -1297,6 +1398,18 @@ def cmd_selfcheck(args: argparse.Namespace) -> int:
     return code
 
 
+def cmd_tile_source(args: argparse.Namespace) -> int:
+    source = _read(args.source)
+    if source is None:
+        print("::warning::tile_source: no implementation file at the PR head, no verdict")
+        return 1
+    verdict = tile_source_verdict(source, _read(args.prev), language=args.language)
+    prev = "n/a" if verdict["prev"] is None else (",".join(verdict["prev"]) or "none")
+    print(f"::notice::tile_source new={','.join(verdict['new']) or 'none'} prev={prev}")
+    Path(args.out).write_text(json.dumps(verdict, sort_keys=True) + "\n", encoding="utf-8")
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     record = build_record(
         _read(args.source),
@@ -1343,6 +1456,12 @@ def main(argv: list[str] | None = None) -> int:
         help="the session's IS_REGENERATION: on a regeneration, data-block is advisory",
     )
     self_parser.set_defaults(func=cmd_selfcheck)
+    tiles_parser = sub.add_parser("tile-source", help="write which excluded providers both files load map tiles from")
+    tiles_parser.add_argument("--source", required=True, help="the implementation at the PR head")
+    tiles_parser.add_argument("--prev", help="its predecessor on main; no such file is a first implementation")
+    tiles_parser.add_argument("--language", required=True, choices=LANGUAGES)
+    tiles_parser.add_argument("--out", required=True, help="the verdict, for regen_gate.py")
+    tiles_parser.set_defaults(func=cmd_tile_source)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

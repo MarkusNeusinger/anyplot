@@ -327,6 +327,28 @@ class TestNothingToRepair:
         assert labels == ["ai-approved"] and outputs["readiness_hold"] == "false"
         assert not (runner / "readiness-hold.md").exists()
 
+    def _tiles(self, runner: Path, new: list[str]) -> None:
+        verdict = {"version": 1, "new": new, "prev": None}
+        (runner / "tile-source.json").write_text(json.dumps(verdict), encoding="utf-8")
+
+    @pytest.mark.parametrize("score", ["93", "88"])  # 88: nothing to repair would approve it
+    def test_a_first_map_on_an_excluded_provider_goes_to_repair(self, tmp_path, runner, score):
+        self._tiles(runner, ["Esri", "CARTO"])
+        checklist = {**CRITERIA, **JUDGMENT}
+        result, labels, outputs = self._early(tmp_path, runner, checklist, SCORE=score)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert labels == ["ai-rejected"]
+        assert outputs["approved"] == "false"
+        hold = (runner / "tile-source-hold.md").read_text(encoding="utf-8")
+        assert "<!-- tile-source-hold:v1 -->" in hold and "Esri, CARTO" in hold
+        assert f"tile source hold; score {score}" in result.stdout
+
+    def test_allowed_tiles_hold_nothing(self, tmp_path, runner):
+        self._tiles(runner, [])
+        _, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT}, SCORE="93")
+        assert labels == ["ai-approved"] and outputs["approved"] == "true"
+        assert not (runner / "tile-source-hold.md").exists()
+
     def test_a_regeneration_never_reaches_the_hold(self, tmp_path, runner):
         """The regen gate owns readiness there (readiness_regression keeps the live file)."""
         self._verdict(runner, **self.HOLD)

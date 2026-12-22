@@ -809,8 +809,9 @@ class TestAdaptStepWiring:
     def test_order_canvas_gate_then_mirror_then_the_review(self):
         names = [s.get("name") for s in _steps("impl-review.yml")]
         canvas = names.index("Canvas dimension gate")
-        assert names[canvas + 1 : canvas + 6] == [
+        assert names[canvas + 1 : canvas + 7] == [
             "Contract check (record-only)",
+            "Tile source check",
             "Drawing route",
             ADAPT,
             "Readiness check",  # reads adapt/readiness.json, which the mirror's step downloaded
