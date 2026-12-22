@@ -1,0 +1,259 @@
+library: makie
+language: julia
+specification_id: fishbone-basic
+created: '2026-12-22T19:07:11Z'
+updated: '2026-12-22T19:21:47Z'
+generated_by: claude-opus
+workflow_run: 51142175794
+issue: 22869
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/fishbone-basic/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - 'Faithful Ishikawa structure: one horizontal ink spine into a boxed problem statement
+    on the elevated surface, six bones alternating above and below in opposite pairs
+    at even spacing, each leaning away from the head with its bold category name at
+    the outer tip'
+  - Every cause is a short horizontal rib on its own bone and every sub-cause hangs
+    from its cause through a small twig connector; all 18 causes and 8 sub-causes
+    are horizontal, readable and collision-free in both renders
+  - 'Clear typographic hierarchy: bold boxed head, bold category names, regular cause
+    labels and italic INK_SOFT sub-causes, so the reading order from effect to finest
+    cause is legible at a glance'
+  - 'Layout derived from the data: bone height grows with the number of causes plus
+    sub-causes and bone spacing with the widest label, so the Procedures bone with
+    four causes is longer and nothing touches'
+  - 'Idiomatic Makie: batched linesegments! for all ribs of a bone, vectorised text!
+    per bone, word_wrap_width with markerspace=:data for the problem statement, and
+    Makie.boundingbox to size the head box from the wrapped text'
+  - Realistic, neutral hospital scenario (medication errors on a ward) taken straight
+    from the spec's applications, with plausible causes per category
+  - 'Theme tokens threaded through every element: light and dark renders have the
+    correct page, ink and elevated surfaces, and the Imprint category colors are identical
+    in both'
+  weaknesses:
+  - 'Suggestion: the symmetric y-limits leave a band of empty space above the tallest
+    upper bone and below the title; fitting the limits to the actual upper and lower
+    extents separately would let the diagram grow a little on the canvas.'
+  - 'Suggestion: the sub-cause labels at 15 pt in soft italic are the quietest text
+    on the page; a point larger would balance them against the 17 pt causes.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks, spines or gridlines.
+      Chrome: title "fishbone-basic · julia · makie · anyplot.ai" bold dark ink at top centre; problem statement "Medication errors on ward 4B" in bold dark ink inside a #FFFDF6 box with a dark outline at the right end of a thick dark spine. All text readable.
+      Data: six bones in Imprint order - Staff #009E73 (upper, nearest head), Procedures #C475FD (lower), Equipment #4467A3 (upper), Medication supply #BD8233 (lower), Environment #AE3030 (upper), Communication #2ABCCD (lower) - opposite pairs sharing joints at even spacing, leaning away from the head, bold category names at the tips. Cause ribs in the bone color with dark labels; sub-causes on twig connectors with italic soft-grey labels. No overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, category names and cause labels in light ink #F0EFE8; spine light ink; head box on #242420 with light outline and light bold text; sub-causes in light soft grey italic. No dark-on-dark text anywhere.
+      Data: bone and rib colors identical to the light render; brand green Staff bone clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 20, categories 19 bold, causes 17, sub-causes
+          15 italic, head 20 bold); all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label or a bone; spacing derived from label
+          widths
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Spine 6, bones 5, ribs 2.5 px all clearly visible on both backgrounds
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Color only repeats the category name, which is printed at every bone;
+          no color-only signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram spans most of the 3200x1800 canvas; nothing cut off; title
+          proportion fine
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); category names and problem statement
+          are reader text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-6 in canonical order, first bone #009E73; correct
+          page backgrounds in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Four-level type hierarchy decided by the implementation: bold boxed
+          head, bold category names, regular causes, italic INK_SOFT sub-causes; head
+          on the elevated surface'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Bone height and spacing computed from cause counts and label widths;
+          tidy right-angle twig connectors for sub-causes; consistent label gaps
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Data displayed as the spec prescribes; no hierarchy chosen beyond
+          the Notes (correct for a basic variant)
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Fishbone with spine, head, bones, ribs and sub-causes only; no unasked
+          layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: alternating opposite pairs,
+          lean away from head, names at outer ends, boxed head, horizontal text, no
+          axes, longer bone where more causes'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned type; every cause on its own bone, every sub-cause
+          on its cause
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in mandated format; no legend needed per spec (color repeats
+          category name)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Six categories with 2-4 causes each and sub-causes on eight causes;
+          unequal bones shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Hospital medication-error incident review, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Within spec size range (6 categories, 2-4 causes each); no Check
+          values in the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only one-line helpers textw and has_sub; drawing in
+          a top-level loop over bones
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic, no randomness
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors, DataFrames all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for a computed layout; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-$(THEME).png at 1600x900 x2; current Makie 0.24 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Batched linesegments! per bone, vectorised text! with align tuples,
+          hidedecorations!/hidespines!, autolimitaspect=1, translate! for z-order
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: word_wrap_width with markerspace=:data and Makie.boundingbox to size
+          the head box from the rendered text
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-22T19:18:37Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
