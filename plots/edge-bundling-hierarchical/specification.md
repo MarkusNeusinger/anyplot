@@ -18,7 +18,7 @@ A hierarchical edge bundling diagram places the leaves of a hierarchy around a c
 - `target_group` (categorical) - the group of the target leaf, for example `utils`
 - `weight` (numeric, optional) - the strength of the link, shown as line width
 - Leaves: the distinct values of `source` and `target`; each leaf belongs to exactly one group
-- Size: 30 to 80 leaves in 5 to 10 groups, with 80 to 300 links
+- Size: 30 to 80 leaves in 5 to 8 groups, with 80 to 300 links
 - Example: an invented software system, with rows such as `json_parser,core,log_writer,utils,3` and `cart_view,display,json_parser,core,1`
 
 ## Notes
@@ -35,7 +35,7 @@ A hierarchical edge bundling diagram places the leaves of a hierarchy around a c
 ## What a good version looks like
 
 - A good version shows: the leaves around one circle, each group's leaves side by side with a visible gap before the next group, every leaf name outside the circle and every group named at its arc or in a legend.
-- A good version shows: each link as one smooth curve that starts and ends exactly on its two leaves and bends toward the center, so links between the same two groups visibly merge into a shared bundle.
+- A good version shows: each link as one smooth curve that starts and ends exactly on its two leaves and bends inward, so links between the same two groups visibly merge into a shared bundle.
 - A good version shows: links colored by their source group with the same group colors used for the arcs or legend, translucent enough that bundles read as denser where more links run.
 - A good version shows: where a weight is given, wider curves for stronger links; links within one group stay as short curves near that group's arc.
 - Expected, not a defect: bundles that overlap near the center, colors that blend where bundles cross, individual links that are hard to follow inside a dense bundle, and the hierarchy itself not being drawn.
