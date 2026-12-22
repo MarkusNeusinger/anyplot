@@ -21,3 +21,6 @@
   goes from the deploy, the sync workflow, and `.env.example`, because no code ever read it. Response models, cache
   and repository helpers, a header strip and layout constants in `core/images.py`, one of the two PNG checks in
   `core/canvas.py`, eight unread names, and nine unused parameters go too. No request, page, or render changes.
+- **The second copy of the newest audit report.** `agentic/audits/latest.md` repeated the dated report byte for byte,
+  so every search found each finding twice. `/audit` no longer writes it; the date in the file name says which report
+  is the newest.
