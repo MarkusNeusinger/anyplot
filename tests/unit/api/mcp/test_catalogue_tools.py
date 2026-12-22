@@ -67,7 +67,8 @@ def _tag_values(specs: Rows, category: str) -> list[dict[str, Any]]:
     rows = [spec.tags for spec in specs]
     if category in IMPL_TAGS:
         rows = [impl.impl_tags for spec in specs for impl in _with_code(spec)]
-    counts = Counter(value for tags in rows for value in (tags or {}).get(category) or [])
+    lists = [values for tags in rows if isinstance(values := (tags or {}).get(category), list)]
+    counts = Counter(value for values in lists for value in set(values))
     return [{"value": value, "count": n} for value, n in sorted(counts.items(), key=lambda x: (-x[1], x[0]))]
 
 
@@ -76,6 +77,8 @@ def specs() -> Rows:
     rows = random_catalogue(random.Random(2))
     for spec in rows:
         spec.title = spec.title or "Untitled"  # the one gap the column does not allow
+    # The JSON column takes these too: a value listed twice counts once, and a category that is no list has no values.
+    rows[0].tags = {"plot_type": ["a", "a"], "features": "ij"}
     return rows
 
 
@@ -147,7 +150,7 @@ async def test_an_answer_shares_nothing_with_the_index(specs, repository) -> Non
     """Every call reads the same index, so a caller that edits its answer must not edit the next one."""
     for spec in [*await list_specs(), *await search_specs_by_tags()]:
         for values in (spec["tags"] or {}).values():
-            if values is not None:
+            if isinstance(values, list):
                 values.append("edited")
         spec.clear()
 

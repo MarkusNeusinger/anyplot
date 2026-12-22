@@ -172,6 +172,8 @@ async def test_search_specs_by_tags_spec_level(mock_db_context, mock_spec):
     mock_repo.search_by_tag_filters.assert_awaited_once_with({"plot_type": ["scatter"], "domain": ["statistics"]})
     assert len(result) == 1
     assert result[0]["id"] == "scatter-basic"
+    # The tool opens the session itself, so nothing else would close it.
+    mock_db_context.close.assert_awaited_once_with()
 
 
 @pytest.mark.asyncio

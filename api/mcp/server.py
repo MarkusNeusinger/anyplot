@@ -28,9 +28,9 @@ from core.utils import strip_noqa_comments
 # Website URL for linking to anyplot.ai
 ANYPLOT_WEBSITE_URL = "https://anyplot.ai"
 
-# MCP-specific database engine (created lazily), for the tools that query the database themselves. A tool that needs
-# the whole catalogue reads the API's cached index instead (`api/routers/plots.py` `cached_index`).
-# This is separate from FastAPI's engine to avoid greenlet context issues
+# MCP-specific database engine (created lazily), for the tools that query the database themselves. It is separate from
+# FastAPI's engine to avoid greenlet context issues. A tool that needs the whole catalogue reads the API's cached index
+# instead (`api/routers/plots.py` `cached_index`), and that loads through FastAPI's engine when the cache is empty.
 _mcp_engine = None
 _mcp_session_factory = None
 
