@@ -1,7 +1,7 @@
 // anyplot.ai
 // timetable-weekly: Weekly Timetable with Event Blocks
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-22
+// Quality: 87/100 | Created: 2026-12-22
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
