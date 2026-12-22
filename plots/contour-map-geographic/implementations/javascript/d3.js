@@ -11,45 +11,56 @@ const { width, height } = window.ANYPLOT_SIZE;
 // frame instead of being stranded inside a 16:9 landscape with dead margins.
 const margin = { top: 90, right: 150, bottom: 90, left: 90 };
 
-// --- Data: synthetic elevation model of Hawai'i Island (Big Island) --------
-// Two shield-volcano summits near the real Mauna Kea / Mauna Loa positions,
-// plus deterministic ridge texture. A sea-level floor at base=90 carves a
-// closed 0 m coastline out of the smooth terrain — no external DEM needed.
-// The bounding box is padded well beyond both summits so every isoline closes
-// inside the frame instead of being clipped by the domain edge.
-const LON_MIN = -156.3;
-const LON_MAX = -154.95;
-const LAT_MIN = 19.0;
-const LAT_MAX = 20.3;
-const NX = 90;
-const NY = 90;
+// Columns: set these to your grid's column names
+const LON = "Longitude (°)"; // role: lon
+const LAT = "Latitude (°)"; // role: lat
+const ELEVATION = "Elevation (m)"; // role: value
 
-const peaks = [
-  { lon: -155.4681, lat: 19.8207, elevation: 4207, spread: 0.11 }, // Mauna Kea
-  { lon: -155.602, lat: 19.4721, elevation: 4169, spread: 0.13 }, // Mauna Loa
-];
+// Constants
+const STEP = 500; // contour interval in the variable's unit
+const LABEL_STEP = 1000; // every second level carries a value label
 
-const grid = new Float64Array(NX * NY);
-for (let j = 0; j < NY; j++) {
-  const lat = LAT_MIN + (j / (NY - 1)) * (LAT_MAX - LAT_MIN);
-  for (let i = 0; i < NX; i++) {
-    const lon = LON_MIN + (i / (NX - 1)) * (LON_MAX - LON_MIN);
-    let base = 0;
-    for (const p of peaks) {
-      const d2 = (lon - p.lon) ** 2 + (lat - p.lat) ** 2;
-      base += p.elevation * Math.exp(-d2 / (2 * p.spread * p.spread));
+// Data: replace this block with your own grid, one record per grid point,
+// rows ordered south to north and, within a row, west to east
+// Synthetic elevation model of Hawai'i Island (Big Island): two shield-volcano
+// summits near the real Mauna Kea / Mauna Loa positions plus deterministic ridge
+// texture. A sea-level floor carves a closed 0 m coastline out of the smooth
+// terrain, and the bounding box is padded so every isoline closes inside it.
+const data = [];
+{
+  const peaks = [
+    { lon: -155.4681, lat: 19.8207, elevation: 4207, spread: 0.11 }, // Mauna Kea
+    { lon: -155.602, lat: 19.4721, elevation: 4169, spread: 0.13 }, // Mauna Loa
+  ];
+  const n = 90;
+  for (let j = 0; j < n; j++) {
+    const lat = 19.0 + (j / (n - 1)) * 1.3;
+    for (let i = 0; i < n; i++) {
+      const lon = -156.3 + (i / (n - 1)) * 1.35;
+      let base = 0;
+      for (const p of peaks) {
+        const d2 = (lon - p.lon) ** 2 + (lat - p.lat) ** 2;
+        base += p.elevation * Math.exp(-d2 / (2 * p.spread * p.spread));
+      }
+      // Ridge texture fades to zero away from the summits, so it can't push
+      // isolated low-lying ocean cells above the coastline threshold.
+      const ridgeTexture = 45 * Math.sin(lon * 90) * Math.cos(lat * 70) * Math.min(1, base / 600);
+      data.push({ [LON]: lon, [LAT]: lat, [ELEVATION]: Math.max(0, base + ridgeTexture - 90) });
     }
-    // Ridge texture fades to zero away from the summits, so it can't push
-    // isolated low-lying ocean cells above the coastline threshold.
-    const ridgeMask = Math.min(1, base / 600);
-    const ridgeTexture = 45 * Math.sin(lon * 90) * Math.cos(lat * 70) * ridgeMask;
-    grid[j * NX + i] = Math.max(0, base + ridgeTexture - 90); // sea-level cutoff
   }
 }
+
+// Plot: reads only data and the constants above
+const lons = Array.from(new Set(data.map((d) => d[LON])));
+const lats = Array.from(new Set(data.map((d) => d[LAT])));
+const NX = lons.length;
+const NY = lats.length;
+const [LON_MIN, LON_MAX] = d3.extent(lons);
+const [LAT_MIN, LAT_MAX] = d3.extent(lats);
+const grid = Float64Array.from(data, (d) => d[ELEVATION] ?? NaN);
 const maxElevation = d3.max(grid);
 
 // --- Contours (grid-index space -> lon/lat) ---------------------------------
-const STEP = 500;
 const maxBand = Math.ceil(maxElevation / STEP) * STEP;
 const thresholds = [1];
 for (let v = STEP; v <= maxBand; v += STEP) thresholds.push(v);
@@ -104,7 +115,12 @@ const mapY0 = d3.min(corners, (d) => d[1]);
 const mapY1 = d3.max(corners, (d) => d[1]);
 
 // --- Color: single-polarity elevation -> imprint_seq -------------------------
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([0, maxBand]);
+// Filled bands are fields: the theme's fields stops, at their positions.
+const colorScale = d3
+  .scaleLinear()
+  .domain(t.seqFields.map(([p]) => p * maxBand))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -144,8 +160,8 @@ for (const c of contoursGeo.slice(1)) {
     .attr("d", geoPath)
     .attr("fill", "none")
     .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1)
-    .attr("stroke-opacity", 0.5);
+    .attr("stroke-width", 1.5)
+    .attr("stroke-opacity", 0.6);
 }
 
 // Coastline (0 m isoline) emphasized as the map's geographic anchor
@@ -162,7 +178,7 @@ svg
 // so each label reads off the ring's extreme point in a distinct compass
 // direction (E/W/S/N) rather than an arc fraction, which keeps callouts
 // spread around the island's open flanks instead of stacking near a peak.
-const LABEL_VALUES = [1000, 2000, 3000, 4000];
+const LABEL_VALUES = thresholds.filter((v) => v > 0 && v % LABEL_STEP === 0);
 const LABEL_DIRECTIONS = [
   [0, 1], // 1000 m -> easternmost point (max lon)
   [0, -1], // 2000 m -> westernmost point (min lon)
@@ -172,7 +188,7 @@ const LABEL_DIRECTIONS = [
 LABEL_VALUES.forEach((val, i) => {
   const c = contoursGeo.find((d) => d.value === val);
   if (!c) return;
-  const [axis, dir] = LABEL_DIRECTIONS[i];
+  const [axis, dir] = LABEL_DIRECTIONS[i % LABEL_DIRECTIONS.length];
   let best = null;
   for (const poly of c.coordinates) {
     for (const ring of poly) {
@@ -270,13 +286,8 @@ const gradient = defs
   .attr("y1", "100%")
   .attr("x2", "0%")
   .attr("y2", "0%");
-const stopCount = 6;
-for (let i = 0; i <= stopCount; i++) {
-  const f = i / stopCount;
-  gradient
-    .append("stop")
-    .attr("offset", `${f * 100}%`)
-    .attr("stop-color", colorScale(f * maxBand));
+for (const [p, c] of t.seqFields) {
+  gradient.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c);
 }
 
 svg
@@ -286,7 +297,7 @@ svg
   .attr("text-anchor", "middle")
   .style("font-size", "14px")
   .attr("fill", t.ink)
-  .text("Elevation (m)");
+  .text(ELEVATION);
 
 svg
   .append("rect")
