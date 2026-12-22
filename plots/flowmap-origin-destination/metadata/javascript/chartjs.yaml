@@ -243,6 +243,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
   rendered_at: '2026-12-22T02:48:40Z'
   drawn_by_file: file
+  last_kept:
+    pr: 22866
+    code: regression
+    note: '#22866 was kept because the review found it worse than the live version
+      here: Several thick arcs now overshoot their destination marker in a pointed
+      spike of about 10-15 px (miter join artifact of the line datasets); the predecessor''s
+      arcs ended cleanly on the markers (arc ends. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
