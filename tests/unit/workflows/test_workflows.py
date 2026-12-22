@@ -588,7 +588,6 @@ class TestCiHoldsNoProductionCredential:
     can log in to GCP."""
 
     TESTS = load_workflow("ci-tests.yml")
-    TESTS_TEXT = (WORKFLOWS_DIR / "ci-tests.yml").read_text(encoding="utf-8")
 
     def _e2e(self) -> dict[str, Any]:
         return self.TESTS["jobs"]["test-e2e"]
@@ -601,8 +600,10 @@ class TestCiHoldsNoProductionCredential:
             assert job["permissions"] == {"contents": "read"}, name
 
     def test_the_codecov_token_is_the_only_secret_and_unread_code_does_not_get_it(self) -> None:
-        assert set(re.findall(r"\bsecrets\.(\w+)", self.TESTS_TEXT)) == {"CODECOV_TOKEN"}
-        assert "google-github-actions/auth" not in self.TESTS_TEXT
+        """The parsed file, not its text: comments fall away, so a bare `secrets` in it is an access to all of them."""
+        workflow = json.dumps(self.TESTS)
+        assert set(re.findall(r"\bsecrets\b(?:\.\w+)?", workflow)) == {"secrets.CODECOV_TOKEN"}
+        assert "google-github-actions/auth" not in workflow
         for author in ("dependabot[bot]", "google-labs-jules[bot]", "claude[bot]"):
             assert f'"{author}"' in self.TESTS["env"]["UNTRUSTED_AUTHOR"], author
         uploads = [
@@ -631,12 +632,16 @@ class TestCiHoldsNoProductionCredential:
         assert isinstance(trigger, dict)
         assert trigger["push"]["branches"] == ["main"]
 
-    def test_the_image_job_with_a_login_never_starts_for_unread_bot_code(self) -> None:
+    def test_the_only_ci_job_with_a_login_never_starts_for_unread_bot_code(self) -> None:
         """The condition stands on the job: a skipped login step alone would leave the job its `id-token: write`."""
-        jobs = load_workflow("ci-image.yml")["jobs"]
-        with_token = {name: job for name, job in jobs.items() if "id-token" in job["permissions"]}
-        assert set(with_token) == {"renderer-image"}
-        condition = with_token["renderer-image"]["if"]
+        with_token = {
+            (path.name, name): job
+            for path in WORKFLOWS_DIR.glob("ci-*.yml")
+            for name, job in load_workflow(path.name)["jobs"].items()
+            if job["permissions"].get("id-token") == "write"
+        }
+        assert set(with_token) == {("ci-image.yml", "renderer-image")}
+        condition = with_token["ci-image.yml", "renderer-image"]["if"]
         excluded = re.search(
             r"!contains\(fromJSON\('(\[.*?\])'\), github\.event\.pull_request\.user\.login\)", condition
         )

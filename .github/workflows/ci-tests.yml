@@ -39,8 +39,8 @@ env:
   # Authors whose code runs here before anyone has read it get no Codecov token,
   # the only secret this workflow uses: Dependabot, Google Jules, and claude[bot],
   # whose spec PRs a workflow session writes (spec-create.yml).
-  # The PR author is the reliable signal: a re-run or a later push can change
-  # `github.actor`, never who opened the PR.
+  # The PR author is the reliable signal: `github.actor` is whoever pushed last,
+  # and a later push never changes who opened the PR.
   UNTRUSTED_AUTHOR: ${{ github.actor == 'dependabot[bot]' || contains(fromJSON('["dependabot[bot]", "google-labs-jules[bot]", "claude[bot]"]'), github.event.pull_request.user.login) }}
 
 jobs:

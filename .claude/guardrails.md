@@ -114,16 +114,17 @@ December audit found an author it lacked, so the credentials went instead:
 - `ci-image.yml`'s `renderer-image`, the only `ci-*.yml` job with `id-token`,
   never runs for a PR by Google Jules or `claude[bot]`, and its Artifact
   Registry login skips Dependabot PRs.
-- The price: CI no longer connects through the Cloud SQL proxy. The deploy
-  smoke in `api/cloudbuild.yaml` still tests that connection before a revision
-  gets traffic.
+- The price: no CI test connects to Cloud SQL anymore. The deploy smoke in
+  `api/cloudbuild.yaml` still checks that a new API revision reaches it
+  before the revision gets traffic.
 
 `TestCiHoldsNoProductionCredential` in `tests/unit/workflows/test_workflows.py`
-pins all of this. Every author condition uses the PR author, not
-`github.actor`: on Jules branches most runs showed the repository owner as the
-actor, and a re-run can change who triggered it. Jules's name stays in the
-conditions until Jules shuts down on 2026-12-31, because closing a Jules PR
-wakes its session, which can push again.
+pins the permissions, the secrets, the push branches, the author conditions,
+and the container. Those conditions name the PR author, because
+`github.actor` alone is not enough: on Jules branches most runs showed the
+repository owner as the actor, and it changes with whoever pushes last. Jules's
+name stays in the conditions until Jules shuts down on 2026-12-31, because
+closing a Jules PR wakes its session, which can push again.
 
 **No CI on pushes to `feature/**` (2026-10-29).** The PR-author conditions had
 a gap the first feature-branch run exposed within the hour. Jules names its

@@ -119,10 +119,10 @@ npx playwright install chromium
 ```
 
 The e2e tests run in a separate job, "Run E2E Tests", after it. The job starts
-a throwaway PostgreSQL 18 container, so it needs no secret and no GCP login,
-and it runs for every PR author. It sets `ANYPLOT_REQUIRE_POSTGRES=1`: on your
-machine the e2e tests skip without a database, and in CI they fail. To run them
-locally against a container of your own:
+a throwaway PostgreSQL 18 container, so it needs no database secret and no GCP
+login, and it runs for every PR author. It sets `ANYPLOT_REQUIRE_POSTGRES=1`:
+on your machine the e2e tests skip without a database, and in CI they fail. To
+run them locally against a container of your own:
 
 1. Start the container:
 
