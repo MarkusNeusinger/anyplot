@@ -1,0 +1,30 @@
+# Specification-level metadata for ridgeline-terrain-map
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: ridgeline-terrain-map
+title: Ridge Map of Terrain from Stacked Elevation Profiles
+
+# Specification tracking
+created: "2026-12-22T13:09:51Z"
+updated: null
+issue: 22888
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - line
+    - map
+  data_type:
+    - numeric
+    - continuous
+    - spatial
+  domain:
+    - geology
+    - environment
+    - education
+  features:
+    - multi
+    - overlay
+    - printable
