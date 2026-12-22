@@ -86,9 +86,6 @@ const halfBox = boxH / 2 / levelPx; // half box height in depth units
 Highcharts.SVGRenderer.prototype.symbols.nodeBox = (x, y, w, h) =>
   Highcharts.SVGRenderer.prototype.symbols.roundedRect(x + w / 2 - boxW / 2, y, boxW, h, { r: 8 });
 
-const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const mix = (base, top, w) =>
-  `rgb(${hexRgb(base).map((b, i) => Math.round(b + (hexRgb(top)[i] - b) * w)).join(",")})`;
 const luminance = (rgb) => {
   const [r, g, b] = rgb.match(/\d+/g).map((v) => {
     const c = v / 255;
@@ -110,7 +107,10 @@ const nodeSeries = classes.map((cls) => ({
     .filter(({ d }) => d[PREDICTION] === cls)
     .map(({ d, i }) => {
       const purity = d[SHARE] == null ? 0 : Math.min(Math.max((d[SHARE] - floorShare) / (1 - floorShare), 0), 1);
-      const fill = mix(t.pageBg, classColor.get(cls), MIN_TONE + (1 - MIN_TONE) * purity);
+      const fill = Highcharts.color(t.pageBg).tweenTo(
+        Highcharts.color(classColor.get(cls)),
+        MIN_TONE + (1 - MIN_TONE) * purity,
+      );
       const textColor = luminance(fill) > 0.2 ? "#1A1A17" : "#F0EFE8";
       const [first, ...rest] = lines[i].map(esc);
       const text = d[RULE] != null ? [`<b>${first}</b>`, ...rest].join("<br>") : [first, ...rest].join("<br>");
