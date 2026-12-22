@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-22
@@ -111,7 +111,7 @@ for _, day_rows in blocks.groupby(DAY, sort=False):
 
 first_hour = int(np.floor(blocks["start_h"].min()))
 last_hour = int(np.ceil(blocks["end_h"].max()))
-col_width = 0.94
+col_width = 0.96
 day_pos = {d: i for i, d in enumerate(days)}
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -135,34 +135,42 @@ ax.set_ylim(last_hour, first_hour)
 
 # Block labels: the largest size at which title and time range fit, else the title alone
 renderer = fig.canvas.get_renderer()
-pad_px = 2 * fig.dpi / 72
+pad_pt = 1.2
+pad_px = pad_pt * fig.dpi / 72
 for bar, (_, row) in zip(bars, blocks.iterrows(), strict=True):
     ink = DARK_TEXT if luminance(bar.get_facecolor()[:3]) > 0.18 else LIGHT_TEXT
     box = bar.get_window_extent(renderer)
+    title_text = str(row[TITLE])
     span = f"{times.loc[row.name, START]:%H:%M}–{times.loc[row.name, END]:%H:%M}"
-    label = ax.text(
-        bar.get_x() + 0.025,
-        row["start_h"] + 0.04,
+    label = ax.annotate(
         "",
+        (bar.get_x(), row["start_h"]),
+        xytext=(pad_pt, -pad_pt),
+        textcoords="offset points",
         ha="left",
         va="top",
-        fontweight="bold",
         color=ink,
         linespacing=1.0,
         zorder=4,
     )
-    candidates = []
-    for with_span in (True, False):
-        for size in (6.5, 6.0, 5.5):
-            chars = max(4, int((box.width - 2 * pad_px) / (size * fig.dpi / 72 * 0.62)))
-            name = textwrap.fill(str(row[TITLE]), width=chars, break_long_words=False)
-            span_text = span if len(span) <= chars else span.replace("–", "–\n")
-            candidates += [(size, f"{name}\n{span_text}" if with_span else name)]
-    for size, text in candidates:
+    # Title and time range in bold, then the title alone; normal weight only as the last resort
+    candidates = [(size, "bold", True) for size in (7.5, 7.0, 6.5)]
+    candidates += [(size, "bold", False) for size in (7.5, 7.0, 6.5)] + [(6.5, "normal", False)]
+    for size, weight, with_span in candidates:
         label.set_fontsize(size)
-        label.set_text(text)
-        ext = label.get_window_extent(renderer)
-        if ext.width <= box.width - 2 * pad_px and ext.height <= box.height - pad_px:
+        label.set_fontweight(weight)
+        fits = False
+        for chars in range(len(title_text), 3, -1):
+            name = textwrap.fill(title_text, width=chars, break_long_words=False)
+            for span_text in (span, span.replace("–", "–\n")):
+                label.set_text(f"{name}\n{span_text}" if with_span else name)
+                ext = label.get_window_extent(renderer)
+                fits = ext.width <= box.width - 2 * pad_px and ext.height <= box.height - pad_px
+                if fits or not with_span:
+                    break
+            if fits:
+                break
+        if fits:
             break
     label.set_clip_path(bar)
 
