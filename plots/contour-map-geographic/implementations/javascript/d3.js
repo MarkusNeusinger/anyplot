@@ -45,7 +45,7 @@ const data = [];
       // Ridge texture fades to zero away from the summits, so it can't push
       // isolated low-lying ocean cells above the coastline threshold.
       const ridgeTexture = 45 * Math.sin(lon * 90) * Math.cos(lat * 70) * Math.min(1, base / 600);
-      data.push({ [LON]: lon, [LAT]: lat, [ELEVATION]: Math.max(0, base + ridgeTexture - 90) });
+      data.push({ [LON]: lon, [LAT]: lat, [ELEVATION]: base + ridgeTexture - 90 });
     }
   }
 }
@@ -62,7 +62,7 @@ const maxElevation = d3.max(grid);
 
 // --- Contours (grid-index space -> lon/lat) ---------------------------------
 const maxBand = Math.ceil(maxElevation / STEP) * STEP;
-const thresholds = [1];
+const thresholds = [0];
 for (let v = STEP; v <= maxBand; v += STEP) thresholds.push(v);
 
 const contoursGeo = d3
@@ -312,25 +312,18 @@ svg
 // Includes maxBand itself so the top of the gradient always carries a label,
 // even when it falls between the round 1000 m steps (e.g. 4500).
 const colorbarTicks = d3.range(0, maxBand, 1000).concat(maxBand);
-for (const val of colorbarTicks) {
-  const y = barY1 - (val / maxBand) * (barY1 - barY0);
-  svg
-    .append("line")
-    .attr("x1", barX + barWidth)
-    .attr("x2", barX + barWidth + 6)
-    .attr("y1", y)
-    .attr("y2", y)
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1);
-  svg
-    .append("text")
-    .attr("x", barX + barWidth + 12)
-    .attr("y", y)
-    .attr("dy", "0.32em")
-    .style("font-size", "13px")
-    .attr("fill", t.inkSoft)
-    .text(val);
-}
+const barAxis = svg
+  .append("g")
+  .attr("transform", `translate(${barX + barWidth},0)`)
+  .call(
+    d3
+      .axisRight(d3.scaleLinear().domain([0, maxBand]).range([barY1, barY0]))
+      .tickValues(colorbarTicks)
+      .tickSize(6),
+  );
+barAxis.select(".domain").remove();
+barAxis.selectAll("line").attr("stroke", t.inkSoft);
+barAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
 
 // Title — scaled down from the 67-char baseline for this longer title
 const titleText =
