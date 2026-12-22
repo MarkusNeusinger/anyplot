@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-22
@@ -30,7 +30,7 @@ PROBLEM = "Checkout errors after the Friday release"
 LEAN = 0.45  # horizontal run of a bone per unit of its height, leaning away from the head
 RIB_LEN = 0.42  # length of a cause rib
 CAUSE_PT = 8  # font size of cause labels
-SUB_PT = 7  # font size of sub-cause labels
+SUB_PT = 8  # font size of sub-cause labels
 WRAP = 15  # characters per label line
 
 # Columns: set these to your table's column names
