@@ -1,0 +1,29 @@
+# Specification-level metadata for stem-leaf-basic
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: stem-leaf-basic
+title: Stem-and-Leaf Plot for Small Numeric Samples
+
+# Specification tracking
+created: 2026-12-22T13:23:20Z
+updated: null
+issue: 22906
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - histogram
+  data_type:
+    - numeric
+    - discrete
+    - univariate
+  domain:
+    - statistics
+    - education
+  features:
+    - basic
+    - distribution
+    - comparison
+    - text
