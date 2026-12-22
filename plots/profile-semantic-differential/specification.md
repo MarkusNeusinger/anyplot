@@ -15,14 +15,14 @@ A semantic differential profile, also called a polarity profile, compares the im
 - `item_order` (integer) - position of the word-pair row from top to bottom, for example 3
 - `left_pole` (string) - word at the low end of the scale (rating 1), for example quiet
 - `right_pole` (string) - opposite word at the high end of the scale (rating 7), for example lively
-- `group` (string) - the rated object, for example Destination A
+- `group` (string) - the rated object, for example Port Alvera
 - `mean_rating` (numeric) - mean rating over all respondents on the 1 to 7 scale, for example 4.6
 - Size: 6 to 15 word pairs and 2 to 4 groups, one row per pair and group
-- Example: an invented survey of three travel destinations (Destination A, B and C) rated on ten word pairs; object names are invented
+- Example: an invented survey of three travel destinations with realistic invented names, such as Port Alvera and Lake Morvin, rated on ten word pairs
 
 ## Notes
 
-- All rows share one horizontal rating scale from 1 to 7, with ticks at the seven scale points, and a vertical line marks the neutral middle at 4
+- All rows share one horizontal rating scale from 1 to 7, with ticks at the seven scale points, and a vertical line, labeled as neutral, marks the middle at 4
 - Each row shows its left word beside the low end and its right word beside the high end of the scale, so the rows read as a vertical list of word pairs
 - Rows run from top to bottom in `item_order`
 - Each group has its own color and one marker per row at its mean rating, joined from top to bottom in item order with straight segments
@@ -34,7 +34,7 @@ A semantic differential profile, also called a polarity profile, compares the im
 ## What a good version looks like
 
 - A good version shows: one row per word pair in item order from top to bottom, the left word beside the low end and the right word beside the high end of the row, both legible.
-- A good version shows: a single horizontal 1 to 7 scale shared by all rows, its seven points marked, and a vertical line at the neutral middle of 4 that stays lighter than the profiles.
+- A good version shows: a single horizontal 1 to 7 scale shared by all rows, its seven points marked, and a vertical line at the neutral middle of 4 that stays fainter than the profiles.
 - A good version shows: one profile per group in its own color, a marker on every row at the group's mean rating, joined top to bottom by straight segments that are never smoothed.
 - A good version shows: a legend or end-of-line labels naming every group by its color, distinguishable in both themes.
 - Expected, not a defect: profiles that cross each other, markers that nearly coincide where groups rate a pair alike, and segments that zigzag between rows.
