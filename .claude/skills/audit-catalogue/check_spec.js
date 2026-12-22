@@ -116,7 +116,7 @@ Give one entry in "libraries" per library, also when it is good.`
 
 const facts = `${BASE}
 
-You check the facts, not the looks. Read specification.md, then these files in code/: ${wanted.join(', ')}. For every library establish what data it draws (invented or computed) and verify it by your own calculation in a python3 scratch script under ${A.dir}/scratch/facts/
+You check the facts, not the looks. Read specification.md, then the file of each of these libraries in code/ (<library>.<ext>): ${wanted.join(', ')}. For every library establish what data it draws (invented or computed) and verify it by your own calculation in a python3 scratch script under ${A.dir}/scratch/facts/
 (ports of the file's arithmetic are fine; do not run the implementations themselves):
 1. the internal consistency the spec demands (sums, shares, orderings, units, identities) and every check value the spec names;
 2. domain correctness: would an expert in this chart's field object to the method, the formula, the terms or the reading direction?
@@ -155,19 +155,20 @@ if (findings.length) {
   verdicts = answer ? answer.verdicts : []
 }
 const byId = Object.fromEntries(verdicts.map((verdict) => [verdict.id, verdict]))
+const held = findings
+  .filter(({ id }) => byId[id] && byId[id].real)
+  .map((finding) => {
+    const { severity, cause, rule, reason } = byId[finding.id]
+    return { ...finding, severity, cause, rule, verdict: reason }
+  })
 return {
   spec: A.spec,
   libraries: answered.flatMap(({ from, result }) => result.libraries.map((library) => ({ from, ...library }))),
-  confirmed: findings
-    .filter(({ id }) => byId[id] && byId[id].real)
-    .map((finding) => {
-      const { severity, cause, rule, reason } = byId[finding.id]
-      return { ...finding, severity, cause, rule, verdict: reason }
-    }),
+  confirmed: held.filter(({ severity }) => severity !== 'low'),
   refuted: findings
     .filter(({ id }) => byId[id] && !byId[id].real)
     .map(({ id, library, what }) => ({ library, what, reason: byId[id].reason })),
   unverified: findings.filter(({ id }) => !byId[id]),
-  low,
+  low: [...held.filter(({ severity }) => severity === 'low'), ...low], // the skeptic may lower a severity
   spec_notes: answered.flatMap(({ result }) => result.spec_notes),
 }

@@ -113,6 +113,24 @@ def test_the_collector_writes_the_files_and_reports_the_gap(
     assert re.search(r"^seaborn +MISSING$", printed, re.MULTILINE)
 
 
+def test_a_second_run_leaves_no_file_of_a_library_that_is_gone(
+    check_spec, catalogue_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out = tmp_path / "check"
+    present = [check_spec.Pair.parse("a-spec/matplotlib"), check_spec.Pair.parse("a-spec/muix")]
+    monkeypatch.setattr(check_spec, "all_pairs", lambda spec: present)
+    assert check_spec.main(["a-spec", "--out", str(out), "--ref", "main"]) == 0
+    assert (out / "img" / "muix-dark.png").exists()
+
+    git = ["git", "-C", str(catalogue_repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run([*git, "rm", "-q", "-r", "plots/a-spec/metadata/javascript"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "two"], check=True)
+
+    assert check_spec.main(["a-spec", "--out", str(out), "--ref", "main"]) == 1
+    assert not list(out.glob("*/muix*"))
+    assert (out / "img" / "matplotlib-dark.png").exists()
+
+
 def test_an_old_or_missing_render_is_named(check_spec, catalogue_repo: Path, tmp_path: Path) -> None:
     pair = check_spec.Pair.parse("a-spec/matplotlib")
     for name in ("code", "meta", "img"):

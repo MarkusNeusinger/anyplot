@@ -319,8 +319,8 @@ ends with a check, and the next spec waits for it.
      first, and regenerate after that merge.
    - Low findings stay as they are.
 5. **Spec notes** that several libraries read differently go into one spec
-   PR per round. Merge it only when no regeneration PR of that spec is
-   open.
+   PR per round. It waits for the owner's word like any other PR, and it
+   lands only when no regeneration PR of that spec is open.
 6. After the regenerations merged, collect again and look at the repaired
    libraries (`"libraries": ["d3"]` in `args` for a second check). A
    regeneration that closed as `regen:kept` changed nothing: read its gate

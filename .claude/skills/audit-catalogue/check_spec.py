@@ -98,18 +98,21 @@ def download(url: str, target: Path) -> bool:
 def gather(pair: Pair, code: str | None, meta: str | None, heads: dict[str, Any], out: Path) -> dict[str, Any]:
     """Write one library's files into `out` and return its record for `table.json`."""
     row: dict[str, Any] = {"library": pair.library, "language": pair.language}
+    code_path = out / "code" / Path(pair.impl_path).name
+    meta_path = out / "meta" / f"{pair.library}.yaml"
+    renders = {theme: out / "img" / f"{pair.library}-{theme}.png" for theme in catalogue.THEMES}
+    # A second run into the same directory must not leave the first run's file where this one finds none.
+    for path in (code_path, meta_path, *renders.values()):
+        path.unlink(missing_ok=True)
     if code is None or meta is None:
         return row | {"missing": True}
-    code_path = out / "code" / Path(pair.impl_path).name
     code_path.write_text(code, encoding="utf-8")
-    (out / "meta" / f"{pair.library}.yaml").write_text(meta, encoding="utf-8")
+    meta_path.write_text(meta, encoding="utf-8")
     metadata = catalogue.load_metadata(meta)
     form, findings = form_record(pair, code_path, out / "specification.md")
     stale = [reason.detail for reason in gcs_reasons(heads, catalogue.parse_time(metadata.get("updated")))]
-    for theme in catalogue.THEMES:
-        target = out / "img" / f"{pair.library}-{theme}.png"
+    for theme, target in renders.items():
         if not download(pair.render_url(theme, cache_buster=int(time.time())), target):
-            target.unlink(missing_ok=True)
             stale.append(f"{target.name}: not downloaded")
     return row | {
         "score": metadata.get("quality_score"),
