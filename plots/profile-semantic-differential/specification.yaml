@@ -1,0 +1,32 @@
+# Specification-level metadata for profile-semantic-differential
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: profile-semantic-differential
+title: Semantic Differential Profile (Polarity Profile)
+
+# Specification tracking
+created: 2026-12-22T13:11:07Z
+updated: null
+issue: 22890
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - line
+    - point
+  data_type:
+    - ordinal
+    - categorical
+    - numeric
+  domain:
+    - research
+    - business
+    - psychology
+  features:
+    - profile
+    - comparison
+    - multi
+    - horizontal
+    - reference-line
