@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: timetable-weekly
 created: '2026-12-22T19:58:18Z'
-updated: '2026-12-22T20:01:34Z'
-generated_by: claude-opus
-workflow_run: 51154119766
+updated: '2026-12-22T22:03:06Z'
+generated_by: claude-sonnet
+workflow_run: 51180359479
 issue: 22876
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,55 +12,59 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timetable
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Overlap handling is right in every case: Wednesday Belay basics / Slab refresh,
-    Monday Youth squad / Belay basics and Thursday Juniors / Youth squad stand side
-    by side at half width, while touching pairs (Monday Reset → Boulder intro at 10:00,
-    Tuesday Juniors → Comp team at 16:30) keep the full column width'
-  - Native rect encoding with x/x2 and y/y2 on a reversed quantitative hour scale
-    puts every block's top and bottom exactly at its start and end against light hour
-    grid lines, with 07:00 at the top
+    Monday Youth squad / Belay basics, Thursday Juniors / Youth squad and Saturday
+    Kids'' wall / Boulder intro stand side by side at half width, while touching pairs
+    (Monday Reset -> Boulder intro at 10:00, Tuesday Juniors -> Comp team at 16:30)
+    keep the full column width'
+  - Native mark_rect with x/x2 and y/y2 on a reversed quantitative hour scale puts
+    every block's top and bottom exactly at its start and end against light hour lines,
+    07:00 at the top
   - Day names as bold headers along the top via axis orient='top' and a labelExpr
-    lookup, plus faint day dividers, echo the LaTeX schedule reference
-  - Text ink on each block is chosen by the fill's relative luminance (white on the
-    dark blue, near-black on green, purple and amber), so titles and time ranges read
-    on every fill in both themes
+    lookup, with faint day dividers, echo the LaTeX schedule reference
+  - Text ink on each block is chosen by the fill's relative luminance (light on the
+    blue, near-black on green, purple and amber), so titles and time ranges read on
+    every fill in both themes
   - Narrow overlapping blocks wrap the title by word and split the time range over
-    two lines, and the time range is dropped only where the block is too short, which
-    the spec permits
+    two lines; the time range is dropped only where the block is too short, as the
+    spec permits
   - Tooltips carry session, day, start, end and program in the HTML output; theme
     tokens thread through all chrome so both renders are fully legible
   weaknesses:
-  - 'Suggestion: the in-block time ranges at 8 pt could go to 9 pt on the wide full-column
-    blocks, where there is room, to sit closer to the 10 pt tick labels.'
+  - 'VQ-01 (both): the in-block time ranges are set at 8 px, below the 10 px tick-label
+    reference for Altair, and read small beside the 10 px hour labels and legend text
+    → 9-10 px (+1 to +2 px) on the full-width blocks, keeping the word-wrapped narrow
+    lanes in fit. Likely cause: the time_labels mark_text fontSize=8.'
   - 'Suggestion: the legend could sit at the top right beside the title to give the
     time axis the bottom strip it now leaves to the legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas, no pure white.
-      Chrome: title "Climbing Gym Week · timetable-weekly · python · altair · anyplot.ai" top left in dark ink, about 65 % of the width; bold day headers Monday–Sunday along the top; hour labels 07:00–22:00 down the left with the axis title "Time of day"; light hour grid lines and faint day dividers; legend "Program" at the bottom left. All text dark and readable.
-      Data: 31 rounded blocks in four Imprint colors: Route setting #009E73 (first category), Beginner course #C475FD, Youth training #4467A3, Community evening #BD8233. Overlapping pairs on Monday, Wednesday, Thursday and Saturday stand side by side at half width; touching pairs keep full width. Each block carries its bold title and, where tall enough, its time range; text is near-black on green/purple/amber and white on blue.
+      Chrome: title 'Climbing Gym Week · timetable-weekly · python · altair · anyplot.ai' top left in dark ink at about 65 % of the width; bold day headers Monday-Sunday along the top; hour labels 07:00-22:00 down the left with axis title 'Time of day'; light hour lines and faint day dividers; legend 'Program' bottom left. All text dark and readable.
+      Data: 31 rounded blocks in four Imprint colors: Route setting #009E73 (first), Beginner course #C475FD, Youth training #4467A3, Community #BD8233. Overlapping pairs on Monday, Wednesday, Thursday and Saturday stand side by side at half width; touching pairs keep full width. Each block carries its bold title and, where tall enough, its time range; near-black text on green/purple/amber, light text on blue.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no pure black.
-      Chrome: title, day headers and axis title in light ink, hour labels in soft light grey, hour lines and day dividers subtle but visible, legend labels light grey. No dark-on-dark text anywhere.
-      Data: block fills identical to the light render (same four Imprint colors, same positions); in-block text inks unchanged since they follow the fill, and remain readable. Green #009E73 reads well on the dark surface.
+      Chrome: title, day headers and axis title in light ink, hour labels and legend labels in soft light grey, hour lines and day dividers subtle but visible. No dark-on-dark text.
+      Data: block fills identical to the light render (same four Imprint colors and positions); in-block inks follow the fill and stay readable; green #009E73 reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Explicit sizes; title, headers, ticks and in-block labels readable
-          in both themes; block text ink picked by fill luminance
+        passed: false
+        comment: Explicit sizes; title, day headers, ticks and legend readable in
+          both themes; in-block time ranges at 8 px sit below the 10 px tick-label
+          reference and read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -80,26 +84,27 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues well separated; category also named by the block
-          titles
+        comment: Four well-separated Imprint hues; each block also carries its title
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, fit autosize fills the canvas; nothing cut off
+        comment: 3200x1800, fit autosize fills the canvas, nothing cut off, balanced
+          headers and ticks
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time of day'' with HH:MM hour labels and day headers'
+        comment: '''Time of day'' with HH:00 hour labels and day-name headers'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category #009E73, Imprint order, correct theme backgrounds'
+        comment: 'First category #009E73, Imprint order, #FAF8F1 / #1A1A17 backgrounds,
+          chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -108,17 +113,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: luminance-chosen text ink per fill, bold day headers
-          set as a top axis like the LaTeX reference, rounded blocks with page-colored
-          stroke separating touching events'
+        passed: false
+        comment: 'Beyond baseline: text ink chosen per fill by relative luminance,
+          bold day headers set as a top axis like the LaTeX reference, rounded blocks
+          with a page-colored stroke separating touching events'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Faint day dividers plus hour lines, axis ticks and domains removed,
-          word-wrapped titles in narrow lanes and time range only where it fits
+        passed: false
+        comment: Faint day dividers beside the hour lines, ticks and domains removed,
+          titles word-wrapped in narrow lanes and time ranges only where they fit
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,28 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Weekly timetable with day columns and a shared hour axis
+        comment: 'Weekly timetable: day columns, shared hour axis, filled event blocks'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Earliest hour on top, proportional heights, shared hour lines, calendar
-          order, side-by-side overlaps, full-width touching events, title and time
-          inside blocks, legend: all met'
+        comment: Earliest hour on top, proportional heights, shared light hour lines,
+          calendar order, side-by-side overlaps, full-width touching events, title
+          and time in blocks, category legend (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block tops and bottoms sit at start/end times (checked Friday jam
-          19:00-22:00, Setters' test 07:30-09:00); axis 07:00-22:00 covers all data
+        comment: Block edges sit at start/end times (checked Friday jam 19:00-22:00,
+          Setters' test 07:30-09:00, Slab refresh 09:30-12:00); axis 07:00-22:00 covers
+          all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in required format with descriptive prefix; legend titled 'Program'
+        comment: Title in required format with descriptive prefix; legend 'Program'
           with readable entries
     data_quality:
       score: 15
@@ -167,21 +173,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 days, 31 events, 4 categories, three overlapping pairs plus several
-          touching pairs, uneven columns
+        comment: 7 days, 31 events, 4 categories, overlapping pairs (Mon, Wed, Thu,
+          Sat) and touching pairs (Mon 10:00, Tue 16:30), uneven columns
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral climbing gym weekly program
+        comment: Plausible, neutral climbing gym program; category names (Route setting,
+          Beginner course, Youth training, Community) are true for every event they
+          label, including the Sunday 10:00 Family climb
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Session lengths of 1.5-3 h between 07:00 and 22:00 are realistic;
-          positions checked against the hour lines
+        comment: Sessions of 1.5-3 h between 07:00 and 22:00 are realistic; positions
+          checked against the hour lines; spec size ranges met (7 days, 31 events,
+          4 categories)
     code_quality:
       score: 10
       max: 10
@@ -191,13 +200,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; only a short relative_luminance helper
+        comment: Imports -> Data -> Plot -> Save top to bottom; only a short relative_luminance
+          helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,14 +219,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lane assignment has no library equivalent; layered text per title-line
-          count is a reasonable workaround for a fixed dy
+        comment: Lane assignment has no Altair/Vega equivalent; one text layer per
+          title-line count works around a fixed dy
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current Altair 6 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Altair
+          6 API
     library_mastery:
       score: 7
       max: 10
@@ -225,34 +236,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layered chart sharing scales, rect with x2/y2, transform_filter per
-          text layer, configure_* on the layer
+        passed: false
+        comment: Layered chart sharing scales, mark_rect with x/x2 and y/y2 on a reversed
+          quantitative scale, transform_filter per text layer, configure_* on the
+          layer
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Vega labelExpr for the day lookup and HH:00 hour labels, top-oriented
-          axis as column headers, HTML tooltips
+        passed: false
+        comment: Vega labelExpr for the day-name lookup and HH:00 labels, top-oriented
+          axis as column headers, multi-line text from list fields, HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-22T19:58:58Z'
+  rendered_at: '2026-12-22T21:59:49Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - annotations
-  - manual-ticks
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
-  - minimal-chrome
-  - grid-styling
