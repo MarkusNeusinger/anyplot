@@ -1,7 +1,7 @@
 """ anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-22
+Quality: 89/100 | Created: 2026-12-22
 """
 
 import math
@@ -205,7 +205,7 @@ title_labels = base.mark_text(
 # The time range starts below the title, one layer per number of title lines
 time_labels = [
     base.transform_filter(f"datum.show_time && datum.n_title_lines == {n}")
-    .mark_text(align="left", baseline="top", dy=4 + n * LINE_HEIGHT, fontSize=8, lineHeight=LINE_HEIGHT)
+    .mark_text(align="left", baseline="top", dy=4 + n * LINE_HEIGHT, fontSize=9, lineHeight=LINE_HEIGHT)
     .encode(text=alt.Text("time_lines"), **text_encoding)
     for n in sorted(blocks["n_title_lines"].unique())
 ]
