@@ -28,16 +28,17 @@ A street network map draws every street of a district as a line, with the line w
 - Line width grows with road class, from thin residential streets to wide primary roads, and higher road classes are drawn on top of lower ones
 - Streets that meet share a vertex, so crossings have no gaps; only a few main roads cross the water, as bridges
 - Water and parks are filled shapes below the streets, in quiet colors that keep the streets the subject
-- Axes, ticks and grid lines are hidden; a small legend or key may name the road classes and the area classes
-- Use round line caps and joins so street ends and bends look continuous
+- Axes, ticks and grid lines are hidden; a small legend or key names the road classes by line width and the area classes by color
+- Streets share one color that stands apart from the water and the parks, because road class is shown by width
+- Street ends and bends look continuous, for example with round line caps and joins where the library offers them
 - Differs from `map-tile-background`, which places data points on downloaded map tiles, and from `map-route-path`, which draws one route over a basemap; here the streets themselves are the data, and there are no tiles, points or street names
-- Reference: [Square-mile street network visualization](https://geoffboeing.com/2017/01/square-mile-street-network-visualization/) by Geoff Boeing, which compares city street patterns as figure-ground diagrams at the same scale
+- Reference: [Square-mile street network visualization](https://geoffboeing.com/2017/01/square-mile-street-network-visualization/), which compares city street patterns as figure-ground diagrams at the same scale
 
 ## What a good version looks like
 
 - A good version shows: the streets of the invented city as lines at equal scale in both directions, with a scale bar and a note on the map that the city is invented.
 - A good version shows: distinct street patterns side by side, such as a rectangular grid, an irregular old center, a ring road and radial main roads.
 - A good version shows: line width that grows with road class, with primary roads wider than residential streets and drawn on top of them.
-- A good version shows: water and parks as quiet filled shapes beneath the streets, with only a few main roads crossing the water as bridges.
-- Expected, not a defect: no axes, ticks, tiles, buildings or street names, and dense areas where many thin residential streets merge into a dark texture.
+- A good version shows: water and parks as quiet filled shapes beneath the streets, with only a few main roads crossing the water as bridges, and a small key naming the road and area classes.
+- Expected, not a defect: no axes, ticks, tiles, buildings or street names, and dense areas where many thin residential streets merge into a dense texture.
 - A good version shows: where many thin streets crowd together, the main roads still stand out by width and the crossings stay joined without gaps.
