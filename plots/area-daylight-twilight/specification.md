@@ -28,18 +28,18 @@ For one place, the chart shows the days of the year on the x-axis and the clock 
 
 - The twilight borders are the times when the center of the sun is 6, 12 and 18 degrees below the horizon; sunrise and sunset use 0.833 degrees below the horizon, for refraction and the radius of the sun ([sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation), [twilight](https://en.wikipedia.org/wiki/Twilight))
 - The bands are nested, never cross, and run from dark at night to light at midday: night, astronomical, nautical and civil twilight, daylight, then the same twilight bands in reverse order up to night again
-- Color the bands as an ordered dark-to-light sequence so the nesting reads without the legend; a legend or direct labels name each band
+- Color the bands as ordered steps of one sequential ramp, with night at its dark end and daylight at its light end in both the light and the dark theme, so the nesting reads without the legend; a legend or direct labels name each band
 - The y-axis spans exactly 00:00 to 24:00 with hour ticks; the x-axis shows months
 - With daylight saving time, all borders jump by about one hour on both change dates; keep the jump in the data rather than smoothing it, and name the place and the time zone in the title
 - Where astronomical dusk falls after midnight, as in Zurich in June, the band continues from 00:00 of the next date at the lower edge
 - At high latitudes an empty time is never drawn as zero: when the sun stays less than 18 degrees below the horizon, night is left out and twilight runs through midnight
 - Differs from the existing `band-basic` spec, which has one band around a center line; here nested bands fill the whole day
-- Check values: Zurich (47.37 N, 8.54 E, Europe/Zurich) has sunrise 05:29 and sunset 21:26 on 21 June 2025, and sunrise 08:10 and sunset 16:37 on 21 December 2025, each to within a minute ([timeanddate June 2025](https://www.timeanddate.com/sun/switzerland/zurich?month=6&year=2025), [timeanddate December 2025](https://www.timeanddate.com/sun/switzerland/zurich?month=12&year=2025))
+- Check values: Zurich (47.37 N, 8.54 E, Europe/Zurich) has sunrise 05:29 and sunset 21:26 on 21 June 2025, and sunset 16:37 on 21 December 2025, each to within a minute ([timeanddate June 2025](https://www.timeanddate.com/sun/switzerland/zurich?month=6&year=2025), [timeanddate December 2025](https://www.timeanddate.com/sun/switzerland/zurich?month=12&year=2025))
 
 ## What a good version looks like
 
 - A good version shows: the days of the year on the x-axis with month ticks and the clock time from 00:00 to 24:00 on the y-axis, the whole day filled by bands with no gaps between them.
-- A good version shows: nested bands for night, astronomical, nautical and civil twilight, and daylight, colored as a dark-to-light sequence and named by a legend or labels.
-- A good version shows: a title naming the place and the time zone, and at both daylight saving changes a step of about one hour in every border.
+- A good version shows: nested bands for night, astronomical, nautical and civil twilight, and daylight, colored in steps of one sequential ramp with night at its dark end and daylight at its light end in both themes, and named by a legend or labels.
+- A good version shows: a title naming the place and the time zone, and, where the place observes daylight saving time, a step of about one hour in every border at both changes.
 - Expected, not a defect: vertical steps in all band borders on the two daylight saving dates, and a sliver of twilight at the bottom edge in summer where astronomical dusk falls after midnight.
 - A good version shows: where a dusk falls after midnight, its band continuing from 00:00 at the lower edge, and where an event does not occur, night left out rather than a border drawn at zero.
