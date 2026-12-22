@@ -5,7 +5,7 @@
   fails a test it would skip on a developer's machine. Before, an unreachable
   database skipped all 20 tests and the required check stayed green. The job
   now also runs for Dependabot pull requests, which it skipped, so an update
-  that breaks PostgreSQL access turns red before the merge.
+  that breaks PostgreSQL access turns red before the merge (#23000).
 
 ### Security
 
@@ -17,4 +17,4 @@
   a list has to be right for every author still to come. The renderer image
   job in `ci-image.yml`, the only `ci-*.yml` job that can ask for a cloud
   login, no longer starts for pull requests by `claude[bot]`, and a push starts
-  both workflows on `main` only. Tests hold each of these.
+  both workflows on `main` only. Tests hold each of these (#23000).
