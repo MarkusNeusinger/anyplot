@@ -29,7 +29,7 @@ A grouped stacked bar chart places several stacked bars side by side within each
 - Stack totals are computed from the segments, not read from a column; a total above each stack is optional and equals the sum of its segments
 - A component with the value zero leaves no segment and no label
 - Differs from `bar-stacked`, which has one stack per category and no group role, and from `bar-grouped`, whose side-by-side bars are never split; this chart needs three categorical roles at once
-- Reference: Peltier Tech, "Clustered Stacked Column and Bar Charts" (https://peltiertech.com/clustered-stacked-column-bar-charts/), which builds the layout with zero gap inside a cluster, blank slots between clusters and a second axis tier for the cluster labels
+- Reference: "Clustered and Stacked Column and Bar Charts" (https://peltiertech.com/clustered-stacked-column-bar-charts/)
 
 ## What a good version looks like
 
@@ -38,4 +38,4 @@ A grouped stacked bar chart places several stacked bars side by side within each
 - A good version shows: one distinct color per component, in the same stacking order and color in every stack, named in a legend or by direct labels, with neighboring segments distinguishable in both themes.
 - A good version shows: a group label under or on each stack and one category label centered under each cluster, so a viewer can name any stack without relying on color.
 - A good version shows: totals, if drawn, above each stack and equal to the sum of its segments, and no segment or label for a component whose value is zero.
-- Expected, not a defect: stacks of unequal height, thin or missing segments for small or zero components, and upper segments that start at different heights from stack to stack because the segments beneath them differ.
+- Expected, not a defect: stacks of unequal height, thin segments for small components and none where a component is zero, and upper segments that start at different heights from stack to stack because the segments beneath them differ.
