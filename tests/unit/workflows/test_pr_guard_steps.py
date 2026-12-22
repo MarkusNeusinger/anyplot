@@ -697,6 +697,29 @@ class TestImplRepair:
         (call,) = run.gh
         assert call[:2] == ["api", "--paginate"]
 
+    def test_both_holds_of_one_review_join_the_feedback(self, tmp_path):
+        """The last of each kind, readiness first; a tile source hold older than the review is out."""
+        tiles = "## Tile source hold\n\n<!-- tile-source-hold:v1 -->\nloads map tiles from: "
+        bot = {"login": "github-actions[bot]"}
+        comments = [
+            {"user": bot, "created_at": "2026-12-06T09:00:00Z", "body": f"{tiles}OLD"},
+            {
+                "user": {"login": "claude[bot]"},
+                "created_at": "2026-12-06T10:00:00Z",
+                "body": "## AI Review\nthe review",
+            },
+            {"user": bot, "created_at": "2026-12-06T10:05:00Z", "body": "<!-- readiness-hold:v1 -->\nREADY"},
+            {"user": bot, "created_at": "2026-12-06T10:06:00Z", "body": f"{tiles}Esri"},
+        ]
+        out = tmp_path / "feedback"
+        out.mkdir()
+        script = _step("impl-repair.yml", "Extract AI feedback from PR")["run"].replace("/tmp/", f"{out}/")
+        run = _run(script, tmp_path, REPOSITORY=REPO, PR_NUM="7", GH_API_JSON=json.dumps(comments))
+        assert run.rc == 0, run.log
+        feedback = (out / "ai_feedback.md").read_text(encoding="utf-8")
+        assert "OLD" not in feedback
+        assert feedback.index("the review") < feedback.index("READY") < feedback.index("map tiles from: Esri")
+
 
 # --- impl-merge --------------------------------------------------------------------------------
 
