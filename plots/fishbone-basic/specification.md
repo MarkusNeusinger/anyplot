@@ -16,7 +16,7 @@ A fishbone (Ishikawa) diagram lays out all suspected causes of one problem along
 - `cause` (string) - one rib on that bone, for example worn bearing
 - `sub_cause` (string, optional) - a finer cause attached to the rib, for example missed lubrication; empty when the cause has no sub-cause
 - Size: 4 to 8 categories with 2 to 4 causes each
-- Example: the problem "High scrap rate on line 3" with the six categories Machine, Method, Material, Man, Measurement and Environment, three causes each, and a sub-cause on a few of the causes; or another invented problem with its own categories, such as late parcel deliveries, long waiting times in a clinic or uneven bread from a bakery
+- Example: the problem "High scrap rate on line 3" with the six categories Machine, Method, Material, Man, Measurement and Environment, three causes each, and a sub-cause on a few of the causes
 - The problem at the head is one constant text, not a column
 
 ## Notes

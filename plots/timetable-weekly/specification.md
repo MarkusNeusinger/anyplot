@@ -26,6 +26,10 @@ A weekly timetable lays out the days of a week as columns and the time of day do
 - All columns share one time axis with light hour lines, and days keep their calendar order from left to right
 - Events that overlap in the same column stand side by side at reduced width and never cover each other; events that only touch, one ending when the next begins, keep the full column width
 - Title and time range are readable inside the block; a short block can show the title alone
+- A title is shown in full, wrapped at word boundaries and never cut; events that overlap get names short enough for their narrow blocks
+- A block with free height below its title shows its time range; in a narrow block the range may stand on two lines
+- Blocks are opaque, so that no hour line runs through their text, and touching blocks are separated by a thin outline and not by a gap in time
+- Every event fits its category in name and time of day, and an event that repeats keeps its category
 - Category colors have a legend
 - Differs from `gantt-basic`, where each task has its own row on a continuous date axis; here many events share a column and the axis is the hours of one day
 - The reference is the manual of the LaTeX `schedule` package (https://mirrors.ctan.org/macros/latex/contrib/schedule/schedule.pdf), whose drawn example shows day headers along the top, hour labels down the left edge and boxed events carrying their name and time

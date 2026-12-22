@@ -27,6 +27,7 @@ A Marey train schedule, also called a graphic timetable or stringline chart, plo
 - The two directions slope opposite ways and differ in color, with a legend naming each direction
 - The line has two tracks: trains in opposite directions may meet anywhere, but a train overtakes another in the same direction only at a station, where the slower one waits; the data respects this rule
 - Station names label the distance axis, with light grid lines at every station and every hour
+- The invented distances are uneven but leave room for every station name at its own grid line, so that no name is moved away from its line or left out
 - Differs from the existing `network-transport-static` spec, which draws trips as labeled arrows between station nodes; here time is an axis
 - Reference: [Charles Ibry](https://en.wikipedia.org/wiki/Charles_Ibry), who devised the chart for the Paris to Le Havre line
 
