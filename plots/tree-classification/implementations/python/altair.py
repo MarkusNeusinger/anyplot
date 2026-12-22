@@ -1,7 +1,7 @@
 """anyplot.ai
 tree-classification: Fitted Classification Tree Diagram with Split Rules
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 89/100 | Created: 2026-12-22
+Quality: pending | Created: 2026-12-22
 """
 
 import os
