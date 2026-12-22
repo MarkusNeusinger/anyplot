@@ -424,7 +424,7 @@ api.anyplot.ai
     └── Single specs, spec-level filters, libraries: repositories → PostgreSQL
 ```
 
-`list_specs`, `get_tag_values`, and a `search_specs_by_tags` call without a spec-level filter answer from the index that the API keeps in memory for [`/plots/filter`](api.md#in-memory-cache). They see a change to the catalogue as soon as the database sync clears the cache, like the REST API does. The other calls read the rows they need from the database.
+`list_specs`, `get_tag_values`, and a `search_specs_by_tags` call without a spec-level filter answer from the index that the API keeps in memory for [`/plots/filter`](api.md#in-memory-cache). They see a change to the catalogue as soon as the database sync clears the cache, like the REST API does. The other calls read the rows they need from the database, so until the cache is cleared or [refreshed](api.md#in-memory-cache), `get_spec_detail` can return a spec that `list_specs` doesn't list yet.
 
 ### Benefits of integration
 

@@ -17,7 +17,12 @@
 - **Requests that find the same stale answer at the same moment start one refresh together.** The API cache noticed a
   running refresh only once its task had started, so each of these requests scheduled a refresh of its own, and all of
   them ran one after another. `api/cache.py` now marks the refresh when it is scheduled.
+- **A refresh that started before a database sync no longer brings the old catalogue back.** The sync ends by clearing
+  the API cache. A refresh or a first load that was still running at that moment stored the old data in the empty cache
+  as a fresh answer, which then stayed for at least an hour. It now stores nothing, and the next request loads the new
+  data.
 - **The MCP tools that list the catalogue no longer load it from the database for every call.** `list_specs`,
   `get_tag_values`, and a `search_specs_by_tags` call without a spec-level filter now answer from the same cached index
-  as `/plots/filter`. The answers are the same: 236 calls to all six tools over the whole catalogue gave byte-equal
-  bodies before and after.
+  as `/plots/filter`. For the same catalogue the answers are the same: 236 calls to all six tools over the whole
+  catalogue gave byte-equal bodies before and after. A change to the catalogue shows in these answers once the database
+  sync has cleared the cache, or after the hourly refresh if that clear fails.

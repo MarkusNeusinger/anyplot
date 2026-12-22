@@ -421,6 +421,34 @@ class TestGetOrSetCache:
             await asyncio.gather(*_background_tasks)
             assert (loads, get_cache("test_swr_burst")) == (expected, expected)
 
+    @pytest.mark.parametrize("stale_entry", [True, False], ids=["background refresh", "cold load"])
+    async def test_a_load_from_before_a_clear_is_not_stored_after_it(self, stale_entry: bool) -> None:
+        """It read the data from before the database sync, and storing it would hide the sync for another hour."""
+        from api.cache import _background_tasks
+
+        clear_cache()
+        key, database = "test_clear_during_load", "before the sync"
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def load() -> str:
+            row = database
+            started.set()
+            await release.wait()
+            return row
+
+        if stale_entry:
+            set_cache(key, database)
+        request = asyncio.create_task(get_or_set_cache(key, load, refresh_after=-1))
+        await started.wait()
+        database = "after the sync"
+        clear_cache()
+        release.set()
+
+        assert await request == "before the sync"  # the caller that was already waiting still gets its answer
+        await asyncio.gather(*_background_tasks)
+        assert get_cache(key) is None
+        assert await get_or_set_cache(key, load) == get_cache(key) == "after the sync"
+
     async def test_background_refresh_task_strongly_referenced(self) -> None:
         """The scheduled refresh task must be held in _background_tasks until done
         (asyncio only keeps weak refs — a GC'd task would jam refresh for the key)."""

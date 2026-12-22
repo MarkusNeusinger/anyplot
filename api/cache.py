@@ -74,6 +74,12 @@ _locks: dict[str, asyncio.Lock] = {}
 # permanently held and jamming stale-while-revalidate for that key.
 _background_tasks: set[asyncio.Task] = set()
 
+# How often `clear_cache` ran. A load that was already running at a clear may have
+# read the data from before the database sync. Stored after the clear, its result
+# would count as fresh and hide the sync until the next refresh, so a load stores
+# its result only when this number is still the one it started with.
+_clear_count = 0
+
 
 def _get_lock(key: str) -> asyncio.Lock:
     """Get or create a lock for a specific cache key.
@@ -149,10 +155,13 @@ def clear_cache() -> None:
 
     Use this when you want to invalidate all cached data.
     Called automatically after database synchronization.
+    A `get_or_set_cache` load that is still running does not refill it.
 
     Example:
         >>> clear_cache()  # Invalidates all cached responses
     """
+    global _clear_count
+    _clear_count += 1
     _cache.clear()
     _page_cache.clear()
     # Per-entry locks are pruned by _LockPruningTTLCache.__delitem__, but
@@ -307,6 +316,7 @@ async def get_or_set_cache(
         cached = get_cache(key)
         if cached is not None:
             return cast(T, cached)
+        clear_count = _clear_count
         try:
             result = await factory()
         except BaseException:
@@ -319,7 +329,8 @@ async def get_or_set_cache(
             if key not in _cache:
                 _locks.pop(key, None)
             raise
-        set_cache(key, result)
+        if clear_count == _clear_count:
+            set_cache(key, result)
         return result
 
 
@@ -347,13 +358,15 @@ async def _background_refresh(
     `_locks` growth and, because the entry marks a refresh as scheduled or
     running, to let the next one start. `clear_cache` drops the entry early: a
     second refresh can then overlap the first, which only costs duplicated
-    factory work, not correctness, since `set_cache` is last-write-wins.
+    factory work, because a refresh from before the clear stores nothing.
     """
     try:
         async with lock:
+            clear_count = _clear_count
             try:
                 result = await factory()
-                set_cache(key, result)
+                if clear_count == _clear_count:
+                    set_cache(key, result)
             except Exception:
                 logger.warning("Background cache refresh failed for key: %s", key, exc_info=True)
     finally:
