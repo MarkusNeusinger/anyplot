@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-22
@@ -22,8 +22,9 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Constants: text sizes in source pixels and the geometry of the fish
-CAUSE_SIZE = 40  # cause and sub-cause labels (pygal value text)
+CAUSE_SIZE = 40  # cause labels (pygal value text)
 NAME_SIZE = 52  # category names and the problem statement (pygal label text)
+SUB_DROP = 0.9  # twig end below the text anchor, in label font sizes: level with the text's middle
 CHAR_WIDTH = 0.6  # average glyph width as a share of the font size, slightly generous
 LEAN = 0.32  # horizontal run of a bone per unit of height: bones lean away from the head
 PLOT_W, PLOT_H = 3000, 1580  # drawing area of the 3200 x 1800 canvas, in pixels
@@ -104,14 +105,25 @@ joint_first = first_reach + 20
 joint_last = head_left - 130
 step = (joint_last - joint_first) / (pairs - 1) if pairs > 1 else 0
 
+# Series order: each bone, then its sub-cause twigs when it has any (own muted text color), then the head
+series_colors, series_text = [], []
+for i, b in enumerate(bones):
+    series_colors.append(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)])
+    series_text.append(INK)
+    if any(c["subs"] for c in b["causes"]):
+        series_colors.append(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)])
+        series_text.append(INK_MUTED)
+series_colors.append(INK)
+series_text.append(INK)
+
 style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(*IMPRINT_PALETTE[: len(bones)], INK),
-    value_colors=(INK,) * (len(bones) + 1),  # all text in ink, never pygal's black-or-white pick
+    colors=tuple(series_colors),
+    value_colors=tuple(series_text),  # text color per series, never pygal's black-or-white pick
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     title_font_size=66,
     value_font_size=CAUSE_SIZE,
@@ -150,6 +162,7 @@ for i, b in enumerate(bones):
     ideal = SPINE_GAP + sum(c["depth"] + RIB_GAP for c in b["causes"])
     gap = RIB_GAP + (height - (END_GAP_UP if b["upper"] else END_GAP_DOWN) - ideal) / len(b["causes"])
     level = SPINE_GAP
+    twigs = []
     for c in b["causes"]:
         rib_y = level + c["depth"] + gap if b["upper"] else level
         level += c["depth"] + gap
@@ -161,16 +174,16 @@ for i, b in enumerate(bones):
             {"value": (tip, side * rib_y), "node": {"r": 10}, "formatter": lambda v, t=c["text"]: t},
         ]
         for k, sub in enumerate(c["subs"], start=1):
-            points += [
+            text_y = side * rib_y - 1.3 * CAUSE_SIZE * k
+            twigs += [
                 None,
                 (tip, side * rib_y),
-                {
-                    "value": (tip, side * rib_y - 1.3 * CAUSE_SIZE * k),
-                    "node": {"r": 7},
-                    "formatter": lambda v, t=sub: t,
-                },
+                {"value": (tip, text_y), "formatter": lambda v, t=sub: t},
+                {"value": (tip, text_y - SUB_DROP * CAUSE_SIZE), "node": {"r": 7}},
             ]
     chart.add(b["name"], points, stroke_style={"width": 6, "linecap": "round"})
+    if twigs:
+        chart.add(f"{b['name']} sub-causes", twigs, stroke_style={"width": 4, "linecap": "round"})
 
 # Spine and head: the spine runs into a boxed problem statement
 spine_start = joint_first - 0.55 * step if pairs > 1 else joint_first - 400
