@@ -1,0 +1,252 @@
+library: echarts
+language: javascript
+specification_id: timetable-weekly
+created: '2026-12-22T21:31:35Z'
+updated: '2026-12-22T21:34:42Z'
+generated_by: claude-opus
+workflow_run: 51174076694
+issue: 22876
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/javascript/echarts/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - One ECharts custom series per category whose renderItem places each block through
+    api.coord/api.size, so block top and bottom sit exactly on their start and end
+    times against the inverted value axis with hour ticks (interval 60) and light
+    hour split lines.
+  - 'Overlap handling is correct in every column: overlapping events share a cluster
+    and split into side-by-side lanes (Monday 17:30–19:30, Wednesday 18:30, Thursday
+    18:00–21:00, Saturday 09:00–12:00), while touching events (Wednesday 17:00–18:30
+    → 18:30, 20:00) keep the full column width.'
+  - Block text takes whichever theme ink contrasts more with the fill (light ink on
+    blue Course, dark ink on green, lavender and ochre), with a bold title and a regular
+    time range; narrow blocks wrap the title and pin the time range to the block bottom,
+    so every block stays readable.
+  - Day names head the columns from a top-positioned category axis in calendar order,
+    the legend names all four categories, and the 1px page-colored block stroke keeps
+    touching blocks visibly separate in both themes.
+  - 'Chrome threads the theme tokens throughout: both renders read cleanly, with identical
+    Imprint category colors starting at #009E73.'
+  weaknesses:
+  - 'Suggestion: the wrapped title in the narrow Saturday ''Parent & Child Climb''
+    block starts its second line with a stray space ('' Climb''); trimming the break
+    point would align it with the other wrapped titles.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: centered bold title "Bouldering Gym Weekly Program · timetable-weekly · javascript · echarts · anyplot.ai" in dark ink; legend below it (Training, Youth, Course, Community); bold day headers Monday–Sunday along the top; hour labels 07:00–22:00 down the left with a rotated "Time of day" axis title; light vertical column dividers and horizontal hour lines. All text readable.
+      Data: 34 rounded event blocks, green #009E73 Training, lavender Youth, blue Course, ochre Community. Overlapping events stand side by side at half width (Monday evening, Tuesday evening, Wednesday 18:30, Thursday evening, Saturday morning); touching events keep full width. Titles in bold and time ranges inside every block; light ink on blue, dark ink on the other fills.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text, day headers, hour labels and axis title in light ink; grid lines subtle but visible. No dark-on-dark text.
+      Data: block fills and in-block text colors identical to the light render (categorical colors unchanged); block layout identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 18, legend 15, day headers 16 bold, hour ticks
+          14, block text 11–13); all text readable in both themes, block text takes
+          the higher-contrast ink
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; overlapping events split into lanes, wrapped
+          titles stay inside blocks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Blocks clearly visible, legend swatches match fills in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Categories also named inside each block; text contrast chosen per
+          fill
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Grid fills the landscape canvas; nothing cut off; balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Time of day'' axis title, day headers, HH:MM ticks'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint palette in canonical order from #009E73; correct theme backgrounds'
+      score: 30
+    design_excellence:
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Two-weight in-block typography (bold title, regular time), contrast-aware
+          ink per fill, rounded blocks, bold column headers on a top axis
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored 1.5px inset/stroke separates touching blocks; adaptive
+          text placement (time pinned to the bottom of narrow blocks, truncate vs.
+          break by width)
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
+      score: 12
+    spec_compliance:
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Weekly timetable with day columns and a shared hour axis
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Earliest time at top, proportional heights, shared hour lines, calendar
+          order, side-by-side overlaps with touching events at full width, title +
+          time inside blocks, category legend
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Block edges at start/end via api.coord; axis 07:00–22:00 covers all
+          events
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Descriptive prefix + mandated title; legend names all four categories
+      score: 15
+    data_quality:
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 7 days, 34 events, 4 categories, several overlap clusters and touching
+          pairs, uneven columns
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible bouldering-gym weekly program, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Realistic session lengths (1–4 h) between 07:00 and 22:00; no Check
+          values in Notes
+      score: 15
+    code_quality:
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; small helpers and a named renderItem, which ECharts
+          requires
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic inline data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses harness tokens
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Lane packing is the needed layout step; no available call replaced
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation off, current API'
+      score: 10
+    library_mastery:
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Custom series per category with encode, category axis at top, inverse
+          value axis with interval and formatter
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: renderItem group of rect + text using api.coord/api.size, ECharts'
+          custom-series rendering model
+      score: 7
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-22T21:32:09Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-render-item
+  - legend
+  - text-labels
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - interval-packing
+  styling:
+  - theme-adaptive
+  - contrast-aware-text
