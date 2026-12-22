@@ -1,7 +1,7 @@
 // anyplot.ai
 // fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-22
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-22
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
