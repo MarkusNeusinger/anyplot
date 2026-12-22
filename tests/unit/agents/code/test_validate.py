@@ -14,7 +14,7 @@ import time
 import types
 import warnings
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, MutableSequence
 from pathlib import Path
 from typing import get_args
 
@@ -656,7 +656,7 @@ class TestBannedNames:
     def test_banned_builtin(self, call: str) -> None:
         assert "banned-name" in security_rules(f"x = {call}\n")
 
-    @pytest.mark.parametrize("body", ["x = len(df)\n", "ok = hasattr(ax, 'plot')\n", "t = type(df)\n", "print(df)\n"])
+    @pytest.mark.parametrize("body", ["x = len(df)\n", "ok = hasattr(ax, 'plot')\n", "print(df)\n"])
     def test_allowed_builtin(self, body: str) -> None:
         assert security_rules(body) == set()
 
@@ -667,6 +667,74 @@ class TestBannedNames:
     @pytest.mark.parametrize("call", ["type('C', (object,), {})", "type(*parts)", "type(name, bases, ns)"])
     def test_type_with_more_than_one_argument(self, call: str) -> None:
         assert "banned-call" in security_rules(f"parts = ()\nname = bases = ns = None\nC = {call}\n")
+
+
+TYPE_QUESTIONS = [
+    "ok = type(df) is pd.DataFrame\n",
+    "ok = type(THEME) in (str, bytes)\n",
+    "ok = isinstance(THEME, type('a'))\n",
+    "print(type(df))\n",
+    "s = f'{type(df)}' + str(type(df))\n",
+    "type(df)\n",
+    "box = ax.get_window_extent()\nmoved = type(box)([[0, 0], [1, 1]])\n",
+]
+TYPE_VALUES = [
+    pytest.param("t = type(df)\n", id="a class as a value"),
+    pytest.param("t = type\n", id="type itself"),
+    pytest.param("t = [type][0]\n", id="type in a list"),
+    pytest.param("t = list(map(type, [df]))\n", id="type as an argument"),
+    pytest.param("ok = (t := type(df)) is int\n", id="walrus in a comparison"),
+    pytest.param("t = type(type(df))\n", id="the class of a class"),
+    pytest.param("t = type(df)('T', (), {})\n", id="three arguments to a class"),
+    pytest.param("t = type(df)(**{'data': 1})\n", id="keywords to a class"),
+    pytest.param("def print(x):\n    return x\n\n\nt = print(type(df))\n", id="a function named print"),
+]
+METACLASSES = [
+    pytest.param("t = pd.CategoricalDtype.type\n", id="pandas, by its attribute"),
+    pytest.param("dtype = pd.CategoricalDtype()\nt = dtype.type('T', (), {})\n", id="pandas, by an object"),
+    pytest.param("import numbers\nt = numbers.ABCMeta('T', (), {})\n", id="abc"),
+    pytest.param("import typing\nt = typing.NamedTupleMeta\n", id="typing"),
+    pytest.param("from numbers import ABCMeta\n", id="as an import"),
+]
+
+
+class TestTypes:
+    """`type(x)` is a question about `x`. As a value it could be `type` or a metaclass, which build a class from a
+    mapping made at run time."""
+
+    @pytest.mark.parametrize("body", TYPE_QUESTIONS)
+    def test_a_question_passes(self, body: str) -> None:
+        assert security_rules(body) == set()
+
+    @pytest.mark.parametrize("body", TYPE_VALUES)
+    def test_a_class_as_a_value_is_refused(self, body: str) -> None:
+        assert security_rules(body) == {"banned-call"}
+
+    @pytest.mark.parametrize("body", METACLASSES)
+    def test_a_metaclass_is_refused(self, body: str) -> None:
+        assert security_rules(body) == {"banned-attribute"}
+
+    def test_a_column_or_an_axis_named_type(self) -> None:
+        assert security_rules("sub = df[df.type == 'a']\n") == set()
+        assert security_rules("sub = df['type'].unique()\n") == set()
+        assert rules_of(library_plot("plotly", "fig.layout.yaxis.type = 'log'\n"), "plotly") == set()
+        findings = validate_security(plot("kinds = df.type.unique()\n"), library="matplotlib")
+        assert [f.rule for f in findings] == ["banned-attribute"]
+        assert findings[0].message.endswith("a column of that name must be subscripted")
+
+    @pytest.mark.parametrize(
+        ("library", "body"),
+        [
+            pytest.param("plotnine", "again = type(aes(x='a'))('b')\n", id="plotnine"),
+            pytest.param("plotly", "again = type(go.Image())({'z': []})\n", id="plotly"),
+            pytest.param("seaborn", "import seaborn.objects as so\nagain = type(so.Agg())(['mean'])\n", id="seaborn"),
+            pytest.param(
+                "seaborn", "from seaborn import objects\nagain = type(objects.Agg())([1])\n", id="from seaborn"
+            ),
+        ],
+    )
+    def test_no_class_is_rebuilt_past_the_rule_that_finds_it_by_name(self, library: str, body: str) -> None:
+        assert "banned-call" in rules_of(library_plot(library, body), library)
 
 
 DUNDER_BODIES = [
@@ -1133,6 +1201,251 @@ class TestBypasses:
         it would otherwise become a class attribute inherited by every member and hand numpy a protocol it reads."""
         body = "import enum\nE = enum.Enum('E', {'_' * 2 + 'array_interface' + '_' * 2: {}, 'A': 1})\nv = np.asarray(E.A)\n"
         assert "banned-attribute" in rules_of(library_plot(library, body), library)
+
+
+# --- strings that reach a consumer ----------------------------------------------------------
+
+
+GROUPS = "groups = df.groupby('a')\nhow = ''.join(['me', 'an'])\n"
+"""`how` holds a harmless name here; the walk refuses it because it cannot read which name a run would build."""
+FUNCTION_ROUTES = [
+    pytest.param("df.agg({})\n", id="agg"),
+    pytest.param("df['a'].aggregate({})\n", id="aggregate"),
+    pytest.param("df.apply({}, axis=1)\n", id="apply"),
+    pytest.param("groups.transform({}, 1)\n", id="transform with an argument to forward"),
+    pytest.param("groups.filter({}, True, 1)\n", id="filter with an argument to forward"),
+    pytest.param("df.resample('D').apply({})\n", id="resample"),
+    pytest.param("df.rolling(2).agg({})\n", id="rolling"),
+    pytest.param("df.agg(func={})\n", id="func="),
+    pytest.param("df.agg(*[{}])\n", id="starred"),
+    pytest.param("df.agg(**{{'func': {}}})\n", id="func through **"),
+    pytest.param("df.agg(['mean', {}])\n", id="in a list"),
+    pytest.param("df.agg({{'a': {}}})\n", id="in a dict"),
+    pytest.param("groups.agg(low=('a', {}))\n", id="named aggregation"),
+    pytest.param("groups.agg(low=pd.NamedAgg('a', {}))\n", id="NamedAgg"),
+    pytest.param("groups.agg(low=pd.NamedAgg(column='a', aggfunc={}))\n", id="NamedAgg by keyword"),
+    pytest.param("pd.DataFrame.agg(df, {})\n", id="the unbound method"),
+    pytest.param("df.pivot_table('a', 'b', 'c', {})\n", id="pivot_table"),
+    pytest.param("df.pivot_table(aggfunc={})\n", id="aggfunc="),
+    pytest.param("df.pivot_table(**{{'aggfunc': {}}})\n", id="aggfunc through **"),
+    pytest.param("pd.pivot_table(df, 'a', 'b', 'c', {})\n", id="pandas.pivot_table"),
+    pytest.param("pd.crosstab(df, df, df, None, None, {})\n", id="crosstab"),
+    pytest.param("import statsmodels.api as sm\nsm.graphics.interaction_plot(df, df, df, {})\n", id="statsmodels"),
+]
+RUNTIME_STRINGS = [
+    pytest.param("how", id="a variable"),
+    pytest.param("'to_' + 'csv'", id="a concatenation"),
+    pytest.param("f'to_{THEME}'", id="an f-string"),
+    pytest.param("'to_csv'", id="a method that writes"),
+    pytest.param("'pipe'", id="a method that is no reduction"),
+]
+HELD_DISPATCHERS = [
+    pytest.param("f = df.agg\n", {"banned-attribute"}, id="held method"),
+    pytest.param("from functools import partial\nf = partial(df.agg, how)\n", {"banned-attribute"}, id="partial"),
+    pytest.param("f = list(map(df.agg, [how]))\n", {"banned-attribute"}, id="map"),
+    pytest.param("f = pd.crosstab\n", {"banned-call"}, id="held crosstab"),
+    pytest.param("from pandas import NamedAgg as Named\n", {"banned-call"}, id="NamedAgg under an alias"),
+    pytest.param(
+        "f = pd.Series.transform\nf(df['a'], how, 1)\n", {"banned-attribute"}, id="held transform, two arguments"
+    ),
+    pytest.param("named = pd.NamedAgg('a', 'mean')\nnamed.aggfunc = how\n", {"banned-attribute"}, id="written later"),
+]
+CHANGED_FUNCTIONS = [
+    # What the walk read as a function is something else when the call runs.
+    pytest.param("AGG = {'a': 'mean'}\nAGG['a'] = how\ndf.agg(AGG)\n", id="a constant changed later"),
+    pytest.param(
+        "AGG = {'a': 'mean'}\n\n\ndef f():\n    AGG['a'] = how\n\n\ndf.agg(AGG)\n", id="changed in a function"
+    ),
+    pytest.param("AGG = ['mean' for _ in 'ab']\nAGG.append(how)\ndf.agg(AGG)\n", id="a comprehension's list changed"),
+    pytest.param("AGG = (['mean'],)\nAGG[0].append(how)\ndf.agg(AGG)\n", id="a list inside a tuple changed"),
+    pytest.param("NAMES = ['mean']\nAGG = {'a': NAMES}\nNAMES.append(how)\ndf.agg(AGG)\n", id="a nested name changed"),
+    pytest.param(
+        "AGG = ['mean']\n\n\ndef f(func):\n    func.append(how)\n\n\nf(func=AGG)\ndf.agg(AGG)\n",
+        id="changed by a function that takes it as func=",
+    ),
+    pytest.param(
+        "AGG = ['mean']\n\n\ndef f(column, names):\n    names.append(how)\n\n\ndf.agg(f, 0, AGG)\ndf.agg(AGG)\n",
+        id="changed by the function pandas forwards it to",
+    ),
+    pytest.param(
+        "AGG = {'low': ['mean']}\n\n\ndef f(column, low):\n    low.append(how)\n\n\ndf.agg(f, **AGG)\ndf.agg(**AGG)\n",
+        id="changed through the keywords pandas forwards",
+    ),
+    pytest.param("def summary(func):\n    return df.agg(func)\n", id="a parameter"),
+    pytest.param("def f(s):\n    return s\n\n\nf = how\ndf.agg(f)\n", id="a rebound def"),
+    pytest.param("for list in [how]:\n    df.agg(list)\n", id="a shadowed builtin"),
+    pytest.param("df.agg(f := how)\n", id="a walrus"),
+    pytest.param("v = [df.agg(f) for f in [how]]\n", id="a comprehension variable"),
+    pytest.param("np.mean = how\ndf.agg(np.mean)\n", id="an overwritten function"),
+    pytest.param("np.mean = how\nfrom numpy import mean\ndf.agg(mean)\n", id="an overwritten function, imported"),
+    pytest.param("np.linalg = df\ndf.agg(np.linalg.norm)\n", id="an overwritten module"),
+    pytest.param("def summary(np):\n    return df.agg(np.mean)\n", id="a parameter named like a module"),
+    pytest.param("import warnings\ndf.agg(warnings.filters)\n", id="a list of a module"),
+    pytest.param("from warnings import filters\ndf.agg(filters)\n", id="a list of a module, imported"),
+    pytest.param("df.agg(np.sctypeDict)\n", id="a dict of numpy"),
+    pytest.param(
+        "import functools\nfunctools.partial = list\ndf.agg(functools.partial([how]))\n", id="another partial"
+    ),
+]
+FUNCTIONS = [
+    # The forms the catalogue and ordinary pandas code use.
+    "x = df.agg('mean')\n",
+    "x = df.agg(['mean', 'std', len, np.ptp])\n",
+    "x = df.agg({'a': 'sum', 'b': ['min', 'max']})\n",
+    "x = df.agg({column: 'mean' for column in ['a', 'b']})\n",
+    "x = df.agg(lambda s: s.max() - s.min())\n",
+    "x = df.agg(func='mean', axis=1)\n",
+    "x = groups.agg(m=('a', 'mean'), low=('load', 'min'), n=('a', len))\n",
+    "x = groups.agg(**{'Mean score': ('a', 'mean')})\n",
+    "x = groups.agg(**{f'mean {column}': (column, 'mean') for column in df})\n",
+    "x = groups.agg(m=pd.NamedAgg('a', 'mean'), s=pd.NamedAgg(column='a', aggfunc=np.sum))\n",
+    "AGG = {'a': 'sum'}\nx = df.agg(AGG)\ny = groups.agg(AGG)\n",
+    "NAMED = {'m': ('load', 'mean')}\nx = groups.agg(**NAMED)\n",
+    "HOW = 'median' if THEME == 'dark' else 'mean'\nx = df.agg(HOW)\n",
+    "def spread(s):\n    return s.max() - s.min()\n\n\nx = df.apply(spread, axis=1)\n",
+    "def outer(d):\n    def inner(s):\n        return s.sum()\n\n    return d.apply(inner)\n",
+    "from functools import partial\nx = df.apply(partial(np.percentile, q=5))\n",
+    "x = groups['a'].apply(list)\n",
+    "x = df['a'].apply(str.upper)\n",
+    "x = df['a'].apply(pd.to_numeric, errors='coerce')\n",
+    "x = df.apply(pd.Series.value_counts)\n",
+    "import math\nx = df['a'].apply(math.sqrt)\n",
+    "from datetime import datetime\nx = df['a'].apply(datetime.fromisoformat)\n",
+    "from textwrap import fill\nx = df['a'].apply(fill)\n",
+    "from matplotlib.colors import to_rgb\nx = df['a'].apply(lambda name: to_rgb(name))\n",
+    "x = groups['a'].transform('sum')\n",
+    "x = groups.filter(lambda d: len(d) > 1)\n",
+    "x = df.filter(['a', 'b'], axis=1)\n",
+    "x = df.filter(regex='^a', axis=1)\n",
+    "x = df.pivot_table(index='a', aggfunc={'b': ['min', 'max']}, margins_name='Total')\n",
+    "x = pd.pivot_table(df, 'v', 'load', 'c', 'mean')\n",
+    "x = pd.crosstab(df['a'], df['b'], values=df['v'], aggfunc='sum', normalize='index')\n",
+    "p = ax.transData.transform([(0, 1)])\n",
+    "to_px = ax.transData.transform\np = to_px((0, 1))\n",
+    "from sklearn.decomposition import PCA\nx = PCA(n_components=2).fit(df).transform(df)\n",
+    "from sklearn.ensemble import AdaBoostClassifier\nfrom sklearn.svm import SVC\n"
+    "base = SVC().fit(df, df)\nmodel = AdaBoostClassifier(estimator=base)\n",
+]
+STRING_CONSUMERS = [
+    # A string argument that names attributes, or that is evaluated as a formula.
+    pytest.param("import functools\nf = functools.wraps(df)\n", id="wraps"),
+    pytest.param("from functools import wraps\n", id="wraps as an import"),
+    pytest.param("import functools\nfunctools.update_wrapper(df, df, ('x',))\n", id="update_wrapper by position"),
+    pytest.param(
+        "import functools\nfunctools.update_wrapper(df, df, assigned=('x',))\n", id="update_wrapper by keyword"
+    ),
+    pytest.param("pd.api.extensions.register_series_accessor('x')\n", id="an accessor registered by name"),
+    pytest.param("import dataclasses\nd = dataclasses.replace(df, func='x')\n", id="a dataclass field by keyword"),
+    pytest.param("import statsmodels.api as sm\nm = sm.formula.ols('a ~ b', df)\n", id="a formula by attribute"),
+    pytest.param("from statsmodels.api import formula\n", id="a formula as an import"),
+    pytest.param(
+        "import statsmodels.api as sm\nsm.graphics.plot_partregress('a', 'b', [])\n", id="a partial regression"
+    ),
+    pytest.param("import statsmodels.api as sm\nm = sm.stats.AnovaRM(df, 'a', 'b')\n", id="a repeated-measures ANOVA"),
+]
+
+
+class TestStringConsumers:
+    """A string built at run time passes every rule on literals, so each function that would act on one is refused, or
+    takes only what the walk can read."""
+
+    @pytest.mark.parametrize("string", RUNTIME_STRINGS)
+    @pytest.mark.parametrize("route", FUNCTION_ROUTES)
+    def test_a_function_given_as_an_unknown_string_is_refused(self, route: str, string: str) -> None:
+        assert "banned-call" in security_rules(GROUPS + route.format(string))
+
+    @pytest.mark.parametrize("function", ["'mean'", "np.mean", "lambda s: s.sum()", "len"])
+    @pytest.mark.parametrize("route", [route for route in FUNCTION_ROUTES if route.id != "starred"])
+    def test_the_same_call_takes_a_function_and_a_reduction(self, route: str, function: str) -> None:
+        assert security_rules(GROUPS + route.format(function)) == set()
+
+    @pytest.mark.parametrize(("body", "expected"), HELD_DISPATCHERS)
+    def test_a_dispatching_call_is_only_called(self, body: str, expected: set[str]) -> None:
+        assert expected <= security_rules(GROUPS + body)
+
+    @pytest.mark.parametrize("body", CHANGED_FUNCTIONS)
+    def test_a_function_that_may_have_changed_is_refused(self, body: str) -> None:
+        findings = validate_security(plot(GROUPS + body), library="matplotlib")
+        assert any("takes a method name written as a string literal" in finding.message for finding in findings)
+
+    @pytest.mark.parametrize("body", FUNCTIONS)
+    def test_ordinary_code_passes(self, body: str) -> None:
+        assert security_rules(GROUPS + body) == set()
+
+    @pytest.mark.parametrize("body", STRING_CONSUMERS)
+    def test_a_consumer_of_attribute_names_or_formulas_is_refused(self, body: str) -> None:
+        assert "banned-attribute" in security_rules(body)
+
+    @pytest.mark.parametrize("keyword", ["importance_getter", "dep_data"])
+    def test_a_keyword_that_names_an_attribute_or_a_formula_is_refused(self, keyword: str) -> None:
+        assert security_rules(f"f = dict({keyword}='x')\n") == {"banned-keyword"}
+
+    def test_a_keyword_built_at_run_time_is_no_function(self) -> None:
+        body = "options = {'data': df}\noptions['esti' + 'mator'] = 'x'\nplt.plot(**options)\n"
+        assert security_rules(body) == {"banned-keyword"}
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "sns.barplot(df, estimator={})\n",
+            "sns.barplot(df, **{{'estimator': {}}})\n",
+            "options = {{'data': df}}\noptions['estimator'] = {}\nsns.barplot(**options)\n",
+            "import seaborn.objects as so\nso.Agg({})\n",
+            "import seaborn.objects as so\nso.Agg(func={})\n",
+            "import seaborn.objects as so\nso.Est({}, errorbar='sd')\n",
+        ],
+    )
+    def test_seaborns_estimators(self, body: str) -> None:
+        for string in ("how", "'to_' + 'csv'", "'to_csv'"):
+            assert "banned-call" in rules_of(library_plot("seaborn", GROUPS + body.format(string)), "seaborn")
+        if "options" not in body:
+            for function in ("'median'", "np.median", "len", "lambda s: s.max()"):
+                assert rules_of(library_plot("seaborn", GROUPS + body.format(function)), "seaborn") == set()
+
+    @pytest.mark.parametrize(
+        ("body", "rule"),
+        [
+            pytest.param("agg = so.Agg\n", "banned-call", id="held"),
+            pytest.param("from seaborn.objects import Est as E\n", "banned-call", id="under an alias"),
+            pytest.param("agg = so.Agg()\nagg.func = how\n", "banned-attribute", id="written later"),
+            pytest.param("norm = so.Norm(where=how)\n", "banned-attribute", id="a query as a string"),
+        ],
+    )
+    def test_seaborns_statistics_keep_the_function_they_were_given(self, body: str, rule: str) -> None:
+        code = library_plot("seaborn", GROUPS + "import seaborn.objects as so\n" + body)
+        assert rule in rules_of(code, "seaborn")
+
+    @pytest.mark.parametrize("expression", ["a.agg(b)", "a.agg(list)", "a.agg(np.mean)", "a.agg('to_csv')"])
+    def test_an_expression_string_names_columns_not_functions(self, expression: str) -> None:
+        """plotnine looks a name up among the plot's columns before the builtins, and a column can hold strings."""
+        code = plotnine_plot(f'm = aes(x="{expression}")\n')
+        assert "banned-call" in rules_of(code, "plotnine")
+
+    def test_altairs_aggregates_pass(self) -> None:
+        assert rules_of(altair_plot("y = alt.Y('a:Q').aggregate('distinct')\n"), "altair") == set()
+
+    def test_the_refusal_says_what_to_write_instead(self) -> None:
+        findings = validate_security(plot(GROUPS + "x = df.agg(how)\n"), library="matplotlib")
+        assert [f.message.partition(" → ")[2] for f in findings] == ["call any other function in a lambda"]
+
+    def test_every_allowed_name_only_computes(self) -> None:
+        banned = validate.BANNED_NAMES | BANNED_ATTRIBUTES | BANNED_IO | ESCAPE_ATTRIBUTES | UNSAFE_HELPERS
+        assert not validate.DISPATCH_FUNCTIONS & (banned | validate.SAVE_NAMES | validate._BUFFER_WRITERS.keys())
+        assert not [name for name in validate.DISPATCH_FUNCTIONS if name.startswith(("to_", "read_", "_"))]
+
+    def test_every_module_a_function_may_come_from_is_reviewed(self) -> None:
+        """`FUNCTION_MODULES` hands out functions, classes and values nothing can change; a list or a dict among the
+        members is listed, so a library upgrade that adds one fails here."""
+        found: set[str] = set()
+        for path in sorted(validate.FUNCTION_MODULES):
+            home, _, name = path.rpartition(".")
+            module = getattr(importlib.import_module(home), name) if name[:1].isupper() or home == "datetime" else None
+            module = module or importlib.import_module(path)
+            for member in dir(module):
+                value = None if member.startswith("_") else getattr(module, member, None)
+                if isinstance(value, str | list | dict | set | Mapping | MutableSequence):
+                    found.add(f"{path}.{member}")
+        assert found == validate.FUNCTION_MODULE_CONTAINERS
 
 
 # --- ADAPTATION ----------------------------------------------------------------------------
@@ -1846,6 +2159,9 @@ FRAME_KINDS = (
 )
 """Values that are a frame, hand one out (`tb_frame`, `gi_frame`, `cr_frame`, `ag_frame`) or run as code. The types
 themselves build none of these, so they are no finding (`types.FrameType`, `collections.abc.generator`)."""
+BANNED_CALLABLE_NAMES = (UNSAFE_HELPERS | BANNED_IO | BANNED_ATTRIBUTES) - {"type"}
+"""Names the validator bans because of what one function or class does. A module may re-export that function under
+another name, so the walk reads the object's own. (`type` stands for metaclasses, which the walk knows by kind.)"""
 WALK_ITEMS = 400
 """Attributes of a class and items of a container the walk reads, in order: the longest class (bokeh's models) has
 fewer public attributes than this."""
@@ -1902,10 +2218,11 @@ def _wrapped(value: object) -> list[object]:
 
 def _banned_object(value: object, by_name: dict[int, object], depth: int = 0) -> bool:
     """A frame, traceback, code object, generator or coroutine (`FRAME_KINDS`); a module of `BANNED_MODULES`; an object
-    the validator bans by name (`_objects_banned_by_name`); a loader class; a function or class of a banned module, or
-    an instance of such a class, that is not in `REVIEWED_MEMBERS`; or a wrapper of any of these (`_wrapped`: a
-    `functools.partial`, a property, a `functools.wraps` wrapper). Decided by what the object is, never by the name it
-    is reached under."""
+    the validator bans by name (`_objects_banned_by_name`); a loader class; a metaclass, which builds a class from a
+    mapping when it is called; a function or class whose own name the validator bans (`BANNED_CALLABLE_NAMES`); a
+    function or class of a banned module, or an instance of such a class, that is not in `REVIEWED_MEMBERS`; or a
+    wrapper of any of these (`_wrapped`: a `functools.partial`, a property, a `functools.wraps` wrapper). Decided by
+    what the object is, never by the name it is reached under."""
     import importlib.abc
 
     if isinstance(value, FRAME_KINDS):
@@ -1918,10 +2235,12 @@ def _banned_object(value: object, by_name: dict[int, object], depth: int = 0) ->
         return True
     if isinstance(value, type):
         try:
-            if issubclass(value, importlib.abc.Loader):
+            if issubclass(value, importlib.abc.Loader) or issubclass(value, type):
                 return True
         except TypeError:
             return False
+    if isinstance(value, type | types.FunctionType) and value.__name__ in BANNED_CALLABLE_NAMES:
+        return True
     try:
         if callable(value):  # a callable without its own `__module__` or `__qualname__` is named by its class
             module = getattr(value, "__module__", None)
@@ -3764,9 +4083,11 @@ def test_the_theme_block_reads_the_imported_os(library: str) -> None:
 def test_a_binding_of_the_imported_os_is_refused(library: str, body: str, line: int) -> None:
     code = library_plot(library, body)
     findings = validate_security(code, library=library)
-    assert [(f.rule, f.message, f.line) for f in findings] == [
+    assert [(f.rule, f.message, f.line) for f in findings if f.rule == "os-use"] == [
         ("os-use", "'os' may only be bound by import os", body_line(code, body, line))
     ]
+    # `functools.wraps` copies attributes by name, so its case is refused a second time.
+    assert {f.rule for f in findings} == {"os-use"} | ({"banned-attribute"} if "functools.wraps" in body else set())
 
 
 def test_data_code_may_bind_theme() -> None:

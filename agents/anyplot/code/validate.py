@@ -186,9 +186,18 @@ Decisions this module takes where the design leaves room:
   captures stays.
 * **Dunders in strings.** Every string or bytes literal containing a dunder identifier is a
   finding too; `__name__ == "__main__"` guards therefore fail, which is intended (no
-  catalogue file uses one). Strings built at runtime (`"__cla" + "ss__"`) pass this check
-  but have no consumer: `getattr`, `eval`, `exec`, `vars`, `__import__` and `.format` are
-  all banned.
+  catalogue file uses one).
+* **Strings built at run time** (`"__cla" + "ss__"`) pass every rule on literals, so the rules
+  hold the functions that act on a name or an expression in a string, their consumers:
+  `getattr`, `eval`, `exec`, `vars`, `__import__` and `.format` are banned; the functions
+  pandas, seaborn and statsmodels look up by name are read from the call ("Functions given
+  by name" below); what copies or registers attributes by name (`functools.wraps`,
+  `update_wrapper`, pandas' accessor registration) and statsmodels' formulas (`sm.formula`,
+  `AnovaRM`, `plot_partregress`, `dep_data=`) are banned like the other `UNSAFE_HELPERS`,
+  `MODULE_ESCAPES` and `BANNED_KEYWORDS`; and nothing hands out a class builder ("`type()`"
+  below), which would turn the keys of a mapping into attributes. The walk of the admitted
+  modules in the tests finds metaclasses and re-exports of a banned function by what they
+  are, so a library upgrade that adds one fails there.
 * **URL literals** match `http://`, `https://`, `ftp://`, and `file:`/`data:` followed
   by a non-space character, case-insensitively and at a word boundary, so a subtitle
   "Source data: 2024 survey" or the word "profile:" passes while `data:image/png;...`
@@ -350,12 +359,29 @@ Decisions this module takes where the design leaves room:
   such a statement, or with two, it is a `savefig-target` finding, and so is a binding of
   `json` other than `import json`, of `json_item` other than its import, or any binding of
   `open`. The renderer's plot step may write that file and nothing else, under the guard.
-* **`type()`** is allowed with exactly one plain positional argument; anything else
-  (three arguments, starred arguments, keywords) is the class-creating form.
-* **String method names.** pandas resolves `df.agg("to_csv")`, `df.apply("eval")` and
-  `df.transform(...)` by `getattr` on the frame (falling back to numpy), so a string
-  argument of `agg`, `aggregate`, `apply`, `transform` or `applymap` that names a banned
-  attribute or function is a finding.
+* **`type()`** takes one plain argument and answers a question: `type(a) is type(b)`,
+  `print(type(df))`, `isinstance(x, type(y))`, an f-string. `type(x)` as a value could be
+  `type` itself or a metaclass, which build a class from a mapping when they are called with
+  three arguments, so it is a `banned-call`, and so is the name `type` anywhere else.
+  `type(box)(points)` makes another object of a class; a profile that finds a class by its
+  name (`aes`, `so.Agg`, `go.Image`) refuses that too. Metaclasses are `UNSAFE_HELPERS`; the
+  attribute `.type`, under which pandas keeps one, may be compared (`df.type == "a"`) or
+  written (`yaxis.type = "log"`), and a column of that name is subscripted.
+* **Functions given by name.** pandas looks a string given to `agg`, `aggregate`, `apply`,
+  `transform`, `applymap` or `filter` up by `getattr` on the table, then on numpy, and so do
+  `pivot_table`, `crosstab`, `NamedAgg`, seaborn's `estimator=`, `so.Agg` and `so.Est`, and
+  statsmodels' `interaction_plot`. The walk reads the function out of the call
+  (`_function_names`). A string literal must be in `DISPATCH_FUNCTIONS`, the reductions and
+  transforms, a list of what is allowed. A lambda, a `def` of the file, a builtin, a method of
+  a builtin type (`str.upper`), a `functools.partial` and a function of `FUNCTION_MODULES`
+  (`np.ptp`, `pd.to_numeric`) pass, and so do lists, dicts and comprehensions of them and a
+  module-level constant nothing changes. Anything else, a parameter, a loop variable, an
+  overwritten `np.mean`, is a `banned-call`; the message says to call such a function in a
+  lambda. In a named aggregation (`agg(low=("load", "min"))`) the first of the pair is a
+  column. These methods are only called where they are named, as the save names are, except
+  `to_px = ax.transData.transform`; and because matplotlib and scikit-learn use the name too,
+  a `.transform(points)` or `.filter(columns)` takes any one argument: with nothing to
+  forward, pandas would only call a method without a path.
 * **RNG allowance (ADAPTATION).** Exactly `np.random.default_rng(<int literal>)` (positional
   or `seed=`), either bound once by a plain `name = ...` assignment whose every use is a
   `name.choice(...)`, `name.permutation(...)` or `name.uniform(...)` call, or used inline
@@ -1215,6 +1241,28 @@ UNSAFE_HELPERS: frozenset[str] = frozenset(
         "NamedTuple",
         "make_dataclass",
         "SimpleNamespace",
+        # A metaclass builds a class from a mapping, as three-argument `type` does. pandas keeps one under the plain
+        # name `type`, so that attribute is only compared or written (`_is_type_field`).
+        "type",
+        "ABCMeta",
+        "NamedTupleMeta",
+        "CategoricalDtypeType",
+        "HolidayCalendarMetaClass",
+        "DTypeClass",
+        "MetaConfig",
+        "MetaHasProps",
+        "RegistryHierarchyMeta",
+        "Register",
+        # Attribute access by a string argument: these copy, set or register the attributes a string names.
+        "wraps",
+        "update_wrapper",
+        "temp_setattr",
+        "register_dataframe_accessor",
+        "register_series_accessor",
+        "register_index_accessor",
+        # A string these take is a patsy formula, evaluated as Python like the banned `formula=`.
+        "AnovaRM",
+        "plot_partregress",
     }
 )
 """Public functions and classes of the allowed modules that exec, start a process, import by name, fetch or write
@@ -1280,6 +1328,13 @@ MODULE_ESCAPES: frozenset[str] = frozenset(
         # as an import (`DENIED_IMPORTS`) and, as defence in depth, as an attribute here, on its module, because
         # `util` is a plausible name elsewhere (`bokeh.util.hex`, `pygal.util`).
         "contourpy.util",
+        # Consumers of a string or of a field's name under plain names: `so.Norm(where=...)` is `DataFrame.query`,
+        # `distributions.get(name)` a getattr on `scipy.stats`, `sm.formula` patsy, and `dataclasses.replace` rewrites
+        # the function an object of `_FUNCTION_ARGUMENTS` keeps.
+        "seaborn.objects.Norm",
+        "plotnine.stats.distributions",
+        "statsmodels.api.formula",
+        "dataclasses.replace",
     }
 )
 """Escapes banned only on their own module, because the bare name is plausible data: `calendar.main`
@@ -1463,6 +1518,8 @@ BANNED_KEYWORDS = frozenset(
         "unsafe",
         "url_fetcher",
         "eval_str",
+        "importance_getter",
+        "dep_data",
     }
 )
 """Keyword arguments banned on any call: `usetex=True` sends a text through LaTeX (`ax.text`, `TextPath`, `plt.rc`),
@@ -1789,7 +1846,61 @@ could spell one, a placeholder whose value BokehJS would insert into the attribu
 _NUMERIC_SPEC = re.compile(r"[+\- ]?#?0?\d*[,_]?(?:\.\d+)?[bdeEfFgGnoxX%]")
 """A format spec that prints a number only (`:.3f`, `:,d`, `:.1%`): no fill character, no `c`, and a type, since
 `:.3` of a string prints the string's start."""
-_STRING_DISPATCH_METHODS = frozenset({"agg", "aggregate", "apply", "transform", "applymap"})
+_STRING_DISPATCH_METHODS = frozenset({"agg", "aggregate", "apply", "transform", "applymap", "filter"})
+"""pandas methods whose function may be a string, which pandas looks up by `getattr` on the table, then on numpy."""
+DISPATCH_FUNCTIONS = frozenset(
+    {
+        # pandas: reductions and transforms of a column, a table or a group.
+        *("abs", "all", "any", "bfill", "count", "cumcount", "cummax", "cummin", "cumprod", "cumsum", "describe"),
+        *("diff", "ffill", "fillna", "first", "head", "idxmax", "idxmin", "interpolate", "isna", "kurt", "kurtosis"),
+        *("last", "max", "mean", "median", "min", "mode", "ngroup", "notna", "nth", "nunique", "ohlc", "pct_change"),
+        *("prod", "product", "quantile", "rank", "round", "sem", "shift", "size", "skew", "std", "sum", "tail"),
+        *("unique", "value_counts", "var"),
+        # numpy, where pandas looks a name up that the table does not have.
+        *("argmax", "argmin", "average", "ceil", "exp", "expm1", "floor", "log", "log10", "log1p", "log2", "nanmax"),
+        *("nanmean", "nanmedian", "nanmin", "nanstd", "nansum", "ptp", "sign", "sqrt", "square"),
+        # Vega-Lite's aggregates, which altair's `.aggregate("distinct")` names; neither pandas nor numpy acts on one.
+        *("ci0", "ci1", "distinct", "missing", "q1", "q3", "stderr", "stdev", "stdevp", "valid", "values"),
+        *("variance", "variancep"),
+    }
+)
+"""The names a string may give a dispatching call (`df.agg("mean")`). Each only computes; a test holds the list apart
+from every banned name. A list of what is allowed, because pandas and numpy have far more members than a list of what
+is refused could follow."""
+_FUNCTION_ARGUMENTS: dict[str, tuple[int, str]] = {
+    "pivot_table": (3, "aggfunc"),
+    "crosstab": (5, "aggfunc"),
+    "NamedAgg": (1, "aggfunc"),
+    "Agg": (0, "func"),
+    "Est": (0, "func"),
+    "interaction_plot": (3, "func"),
+}
+"""The other calls of pandas, `seaborn.objects` and statsmodels that take such a function, at this position or as this
+keyword."""
+_TABLE_METHODS = _STRING_DISPATCH_METHODS | {"pivot_table"}
+"""Methods of a table, which take it first when they are called on their class or module (`pd.pivot_table(df, ...)`)."""
+_FUNCTION_KEYWORDS = frozenset({"aggfunc", "estimator"})
+"""Keywords that take such a function on any call (`sns.barplot(estimator="median")`)."""
+_FUNCTION_MEMBERS = frozenset({"func", *_FUNCTION_KEYWORDS})
+"""The attributes the objects of those calls keep it in, which no plot writes."""
+FUNCTION_MODULES = frozenset(
+    {
+        *("cmath", "math", "numpy", "numpy.linalg", "operator", "pandas", "scipy.special", "scipy.stats"),
+        *("statistics", "textwrap", "datetime.date", "datetime.datetime", "pandas.DataFrame", "pandas.Series"),
+        "pandas.Timestamp",
+    }
+)
+"""The modules and classes whose own members a dispatching call may take as its function (`np.ptp`, `pd.to_numeric`,
+`pd.Series.mode`). Every other import goes into a lambda, because many modules also hold lists and dicts, which a file
+could change before the call reads them."""
+FUNCTION_MODULE_CONTAINERS = frozenset({"numpy.sctypeDict", "numpy.typecodes"})
+"""The lists and dicts among the members of `FUNCTION_MODULES`; a test walks the modules for more."""
+_BUILTIN_TYPES = frozenset({"bool", "complex", "dict", "float", "int", "list", "set", "str", "tuple"})
+"""Builtin classes whose methods a dispatching call may take (`str.upper`); nothing can write to their members."""
+_TYPE_READERS = frozenset({"isinstance", "issubclass", "print", "repr", "str"})
+"""Builtins that read a class and hand none out, so `type(x)` may be their argument."""
+_CONTAINER_NODES = (ast.List, ast.Dict, ast.Set, ast.ListComp, ast.DictComp, ast.SetComp)
+"""Expressions whose value can change after the walk read them."""
 EXPRESSION_CALLS = frozenset({"aes", "after_stat", "after_scale", "stage", "facet_wrap", "facet_grid"})
 """plotnine calls whose string arguments it compiles and evaluates when they are not column names (module
 docstring, "Expression strings"); `qplot`, which evaluates its aesthetics the same way, is banned by name."""
@@ -1834,8 +1945,9 @@ _LETSPLOT_OBJECT = "lets_plot.LetsPlot"
 _DIRECT_CALL_ONLY = SAVE_NAMES | {"open"}
 """Attributes that may only be called where they are named, so the save rule sees their target."""
 SPELLED_CALLS: dict[str, frozenset[str]] = {
-    "": frozenset({"rc", "rc_context", "theme_matplotlib"}),
+    "": frozenset({"rc", "rc_context", "theme_matplotlib", "pivot_table", "crosstab", "NamedAgg"}),
     "plotnine": EXPRESSION_CALLS,
+    "seaborn": frozenset({"Agg", "Est"}),
     "plotly": PLOTLY_IMAGE_CALLS,
 }
 """Calls whose rule finds them by the callee's spelling, by profile (`""`: every profile). They keep their own name and
@@ -2421,6 +2533,22 @@ def _single_name_target(node: ast.AST) -> ast.Name | None:
     return None
 
 
+def _is_plain_call(node: ast.AST | None, func: ast.AST | None) -> bool:
+    """Whether `node` calls `func` with exactly one positional argument and nothing else."""
+    return (
+        isinstance(node, ast.Call)
+        and node.func is func
+        and len(node.args) == 1
+        and not isinstance(node.args[0], ast.Starred)
+        and not node.keywords
+    )
+
+
+def _is_module_function(path: str | None) -> bool:
+    """Whether an import path names a member of `FUNCTION_MODULES` that holds no strings."""
+    return (path or "").rpartition(".")[0] in FUNCTION_MODULES and path not in FUNCTION_MODULE_CONTAINERS
+
+
 class _Scan:
     """One parsed module, indexed by node type, with parent links and import aliases."""
 
@@ -2438,6 +2566,13 @@ class _Scan:
             for child in ast.iter_child_nodes(node):
                 self.parents[child] = node
                 pending.append(child)
+        self.stored_attributes = {
+            attribute.attr for attribute in self.of(ast.Attribute) if not isinstance(attribute.ctx, ast.Load)
+        }
+        """The attribute names the file writes or deletes, on any object."""
+        self.in_expression = False
+        """Whether this is the scan of an expression string, whose names plotnine looks up in the plot's namespace and
+        among its columns (`_check_expression`)."""
         self.findings: list[Finding] = []
         self.os_names: set[str] = set()
         self.library = ""
@@ -2902,6 +3037,10 @@ class _Scan:
                 continue  # `_check_names` reports it, like a dunder in any other identifier field
             if attribute.attr == "format" and self.library == "letsplot" and self._is_builder_format(attribute):
                 continue  # lets-plot's tooltip and label builders (module docstring, "lets-plot")
+            elif attribute.attr == "type":
+                if not self._is_type_field(attribute):
+                    message = "attribute '.type' is only compared or written; a column of that name must be subscripted"
+                    self.add("banned-attribute", message, attribute)
             elif (
                 attribute.attr in BANNED_ATTRIBUTES
                 or attribute.attr in _ANY_RECEIVER_ESCAPES
@@ -2931,6 +3070,11 @@ class _Scan:
             elif attribute.attr.startswith("_") and self.resolve(attribute.value) is not None:
                 # `collections._sys`, `dataclasses._FuncBuilder`: private helpers of an imported name.
                 self.add("banned-attribute", f"the private attribute '{_snippet(attribute)}' is not allowed", attribute)
+
+    def _is_type_field(self, attribute: ast.Attribute) -> bool:
+        """`df[df.type == "a"]` and `fig.layout.yaxis.type = "log"`: a comparison or a write hands out no class, while
+        `.type` as a value may be a metaclass (`UNSAFE_HELPERS`)."""
+        return not isinstance(attribute.ctx, ast.Load) or isinstance(self.parents.get(attribute), ast.Compare)
 
     def _in_surface(self, path: str) -> bool:
         return _module_allowed(path, self.allowed_imports) and not _module_allowed(path, DENIED_IMPORTS)
@@ -2963,11 +3107,13 @@ class _Scan:
         `**{"memory": "dir"}`, and `kw = {"eval_str": True}; f(**kw)` (the second opinion of 2026-11-02). A key built
         at run time (`**{k: True}`, `kw[name] = ...`, a dict comprehension) is refused, because no rule can read the
         keyword it passes, unless it starts with literal text no banned or private keyword starts with: plotly's
-        subplot axes are `**{f"xaxis{n}": ...}` (`_literal_head`). A dict the walk cannot see (`**options()`,
+        subplot axes are `**{f"xaxis{n}": ...}` (`_literal_head`). The same holds for a key that could spell a keyword
+        whose function the walk reads (`_FUNCTION_KEYWORDS`). A dict the walk cannot see (`**options()`,
         `dict(zip(...))`) is not followed; the render guard refuses what such a keyword would start or write in the
         sandbox."""
         own = LIBRARY_KEYWORD_BANS.get(self.library, frozenset())
-        banned = BANNED_KEYWORDS | own
+        # Written out, `estimator` and `aggfunc` are allowed: `_check_unpacked_functions` reads the function they pass.
+        ruled = BANNED_KEYWORDS | own | _FUNCTION_KEYWORDS
         for keyword in self.of(ast.keyword):
             if keyword.arg in BANNED_KEYWORDS or keyword.arg in own:
                 self.add("banned-keyword", f"the keyword '{keyword.arg}=' is not allowed", keyword)
@@ -2983,8 +3129,8 @@ class _Scan:
                 for key in self._unpacked_keys(keyword.value):
                     if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
                         head = _literal_head(key)
-                        if head and not head.startswith("_") and not any(word.startswith(head) for word in banned):
-                            continue  # `f"xaxis{n}"`: whatever follows, no banned keyword starts with "xaxis"
+                        if head and not head.startswith("_") and not any(word.startswith(head) for word in ruled):
+                            continue  # `f"xaxis{n}"`: whatever follows, no ruled keyword starts with "xaxis"
                         message = "a keyword name built at run time is not allowed: give ** string-literal keys"
                         self.add("banned-keyword", message, key)
                     elif key.value in BANNED_KEYWORDS or key.value in own:
@@ -3135,15 +3281,225 @@ class _Scan:
     def _check_calls(self) -> None:
         for call in self.of(ast.Call):
             func = call.func
-            if isinstance(func, ast.Name) and func.id == "type":
-                plain = len(call.args) == 1 and not call.keywords and not isinstance(call.args[0], ast.Starred)
-                if not plain:
-                    self.add("banned-call", "type() is only allowed with one argument", call)
-            if isinstance(func, ast.Attribute) and func.attr in _STRING_DISPATCH_METHODS:
-                for argument in [*call.args, *[keyword.value for keyword in call.keywords]]:
-                    for constant in ast.walk(argument):
-                        if isinstance(constant, ast.Constant) and isinstance(constant.value, str):
-                            self._check_dispatch_name(constant.value, func.attr, constant)
+            callee = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
+            if isinstance(func, ast.Attribute) and callee in _STRING_DISPATCH_METHODS:
+                self._check_dispatch(call, callee)
+            elif callee in _FUNCTION_ARGUMENTS:
+                self._check_function_position(call, callee)
+            # scikit-learn's own `estimator=` is a model, never the name of a function.
+            model = any(keyword.arg == "estimator" for keyword in call.keywords) and _module_allowed(
+                self._imported(func) or "", ("sklearn",)
+            )
+            for keyword in call.keywords:
+                if keyword.arg in _FUNCTION_KEYWORDS and not model:
+                    self._check_function_argument(keyword.value, keyword.arg)
+                elif keyword.arg is None:
+                    self._check_unpacked_functions(keyword.value)
+        for attribute in self.of(ast.Attribute):
+            if attribute.attr in _STRING_DISPATCH_METHODS and not self._is_called(attribute):
+                if attribute.attr == "transform" and self._is_point_transform(attribute):
+                    continue
+                self.add("banned-attribute", f"'.{attribute.attr}' may only be called directly", attribute)
+            elif attribute.attr in _FUNCTION_MEMBERS and not isinstance(attribute.ctx, ast.Load):
+                self.add("banned-attribute", f"'.{attribute.attr}' is given to the call, never written", attribute)
+        for name in self.of(ast.Name):
+            if name.id == "type" and isinstance(name.ctx, ast.Load) and not self._is_type_question(name):
+                message = "type() may only compare, print or convert one value → use isinstance()"
+                self.add("banned-call", message, name)
+
+    def _check_function_position(self, call: ast.Call, callee: str) -> None:
+        """A call of `_FUNCTION_ARGUMENTS`: its function, and no `**` that could hide one behind a key the walk cannot
+        read (`_check_unpacked_functions` reads the others)."""
+        function = self._given_function(call, callee)
+        if function is not None:
+            self._check_function_argument(function, callee)
+        for keyword in call.keywords:
+            keys = keyword.value.keys if isinstance(keyword.value, ast.Dict) else [None]
+            if keyword.arg is None and not all(isinstance(key, ast.Constant) and key.value != "func" for key in keys):
+                self._check_function_argument(keyword.value, callee)
+
+    def _given_function(self, call: ast.Call, callee: str) -> ast.expr | None:
+        """The argument a dispatching call takes as its function, by position or by keyword; a starred argument that
+        could hold it stands for it."""
+        position, keyword = _FUNCTION_ARGUMENTS.get(callee, (0, "func"))
+        if callee in _TABLE_METHODS and self.resolve(call.func) is not None:
+            position += 1  # `pd.pivot_table(df, ...)`, `pd.DataFrame.agg(df, "mean")`: the table comes first
+        starred = [argument for argument in call.args[: position + 1] if isinstance(argument, ast.Starred)]
+        given = starred or call.args[position : position + 1]
+        given = given or [item.value for item in call.keywords if item.arg == keyword]
+        return given[0] if given else None
+
+    def _check_unpacked_functions(self, value: ast.expr) -> None:
+        """`**{"estimator": "median"}`: the function is read in its dict literal; stored under the key later, it could
+        be anything."""
+        for key in self._unpacked_keys(value):
+            if not isinstance(key, ast.Constant) or key.value not in _FUNCTION_KEYWORDS:
+                continue
+            holder = self.parents.get(key)
+            if isinstance(holder, ast.Dict) and key in holder.keys:
+                self._check_function_argument(holder.values[holder.keys.index(key)], key.value)
+            else:
+                self.add("banned-call", f"'{key.value}' is given as a keyword, not through **", key)
+
+    def _is_point_transform(self, attribute: ast.Attribute) -> bool:
+        """`to_px = ax.transData.transform`: a name of its own that is only called, each time with one plain argument,
+        as `_check_dispatch` lets a direct `.transform(points)` pass."""
+        parent = self.parents.get(attribute)
+        target = _single_name_target(parent) if isinstance(parent, ast.Assign | ast.AnnAssign) else None
+        if target is None or len(self._binding_nodes(target.id)) != 1:
+            return False
+        uses = [name for name in self.of(ast.Name) if name.id == target.id and isinstance(name.ctx, ast.Load)]
+        return all(_is_plain_call(self.parents.get(name), name) for name in uses)
+
+    def _is_type_question(self, name: ast.Name) -> bool:
+        """`type(a) is type(b)`, `print(type(df))` and `type(box)(points)`. `type(x)` as a value could be `type` itself
+        or a metaclass, which build a class from a runtime mapping when they are called with three arguments."""
+        call = self.parents.get(name)
+        holder = self.parents.get(call) if _is_plain_call(call, name) and call is not None else None
+        if isinstance(holder, ast.Compare | ast.FormattedValue):
+            return True
+        if isinstance(holder, ast.Expr):  # a statement of its own drops the value; an expression string is the value
+            return not self.in_expression
+        if not isinstance(holder, ast.Call):
+            return False
+        if holder.func is call:
+            return _is_plain_call(holder, call) and self._may_rebuild()
+        reader = holder.func
+        return isinstance(reader, ast.Name) and reader.id in _TYPE_READERS and self._is_builtin(reader.id)
+
+    def _may_rebuild(self) -> bool:
+        """Whether `type(box)(points)` may make another object of a class. In a profile that finds a class by its name
+        (`SPELLED_CALLS`) it could build one of those past its rule; seaborn's are all in `seaborn.objects`."""
+        if self.library == "seaborn":
+            origins = [*self.aliases.values(), *(self.resolve(attribute) or "" for attribute in self.of(ast.Attribute))]
+            return not any(_module_allowed(origin, ("seaborn.objects",)) for origin in origins)
+        return not self.library or self.library not in SPELLED_CALLS
+
+    def _is_builtin(self, variable: str) -> bool:
+        """Whether a name is Python's builtin: nothing in the file binds it. An expression string (`_check_expression`)
+        reads the plot's names and its columns first, so there no name is known to be one."""
+        return not self.in_expression and not self._binding_nodes(variable)
+
+    def _check_dispatch(self, call: ast.Call, method: str) -> None:
+        """`df.agg(f)`: pandas looks a string up by `getattr`, so the function is one the walk can read."""
+        named = [keyword for keyword in call.keywords if keyword.arg != "func"]
+        function = self._given_function(call, method)
+        if method in ("transform", "filter"):
+            # matplotlib's and scikit-learn's `.transform(points)`, pandas' `.filter(columns)`: with nothing to forward,
+            # pandas would call the method without an argument and keep only a table of the same rows (or a bool).
+            plain = {"items", "like", "regex", "axis", "dropna"} if method == "filter" else set()
+            forwards = len(call.args) > (2 if method == "filter" else 1) or any(k.arg not in plain for k in named)
+            if not forwards and not any(isinstance(argument, ast.Starred) for argument in call.args):
+                if function is not None and (method == "transform" or isinstance(function, ast.Constant)):
+                    for constant in self._function_names(function) or []:
+                        self._check_dispatch_name(constant, method)
+                return
+        if function is not None and not _is_none(function):
+            self._check_function_argument(function, method)
+            return
+        for keyword in named:  # named aggregation: `agg(mean=("value", "mean"))`, `agg(low="min")`
+            for value in [keyword.value] if keyword.arg is not None else self._unpacked_aggregations(keyword.value):
+                # The first of a pair is a column's name, which pandas only looks up among the columns.
+                pair = isinstance(value, ast.Tuple) and len(value.elts) == 2
+                self._check_function_argument(cast(ast.Tuple, value).elts[1] if pair else value, method)
+
+    def _unpacked_aggregations(self, value: ast.expr) -> list[ast.expr]:
+        """The aggregations a `**value` names: those of a dict literal or a dict comprehension, written in place or as
+        a module-level constant nothing changes. Any other value is returned itself, so the caller refuses it."""
+        read = self._module_value(value.id, self._is_function_read) if isinstance(value, ast.Name) else value
+        if isinstance(read, ast.Dict) and None not in read.keys:
+            return read.values
+        return [read.value] if isinstance(read, ast.DictComp) else [value]
+
+    def _check_function_argument(self, node: ast.expr, method: str) -> None:
+        names = self._function_names(node)
+        if names is None:
+            message = (
+                f"{method} takes a method name written as a string literal, a function of this file or a lambda → "
+                "call any other function in a lambda"
+            )
+            self.add("banned-call", message, node)
+        for constant in names or []:
+            self._check_dispatch_name(constant, method)
+
+    def _function_names(self, node: ast.expr, depth: int = 0) -> list[ast.Constant] | None:
+        """The string literals a function argument can be, or None when the walk cannot tell what it is."""
+        if depth > MAX_TEMPLATE_DEPTH:
+            return None
+        if isinstance(node, ast.Constant):
+            return [node] if isinstance(node.value, str) else []
+        if isinstance(node, ast.Lambda):
+            return []
+        parts: list[ast.expr] | None = None
+        if isinstance(node, ast.List | ast.Tuple | ast.Set):
+            parts = node.elts
+        elif isinstance(node, ast.Dict):
+            parts = node.values if None not in node.keys else None
+        elif isinstance(node, ast.DictComp):
+            parts = [node.value]
+        elif isinstance(node, ast.ListComp):
+            parts = [node.elt]
+        elif isinstance(node, ast.IfExp):
+            parts = [node.body, node.orelse]
+        elif isinstance(node, ast.Name):
+            return self._named_function(node.id, depth)
+        elif isinstance(node, ast.Attribute):
+            root = node.value
+            of_builtin = isinstance(root, ast.Name) and root.id in _BUILTIN_TYPES and self._is_builtin(root.id)
+            return [] if of_builtin or _is_module_function(self._imported(node)) else None
+        elif isinstance(node, ast.Call):
+            # A partial is a function whatever it wraps, and the call of `NamedAgg` is checked itself.
+            return [] if self._imported(node.func) in ("functools.partial", "pandas.NamedAgg") else None
+        if parts is None:
+            return None
+        found: list[ast.Constant] = []
+        for part in parts:
+            names = self._function_names(part, depth + 1)
+            if names is None:
+                return None
+            found.extend(names)
+        return found
+
+    def _named_function(self, variable: str, depth: int) -> list[ast.Constant] | None:
+        """A name given as a function: a builtin, a plain `def`, a function of `FUNCTION_MODULES`, or a module-level
+        literal nothing changes."""
+        if self.in_expression:
+            return None
+        nodes = self._binding_nodes(variable)
+        if all(isinstance(node, ast.FunctionDef) and not node.decorator_list for node in nodes):
+            return []  # no binding at all is a builtin
+        if any(isinstance(node, ast.alias) for node in nodes):
+            return [] if _is_module_function(self._imported(ast.Name(variable))) else None
+        value = self._module_value(variable)
+        if value is not None and any(isinstance(node, _CONTAINER_NODES) for node in ast.walk(value)):
+            value = self._module_value(variable, self._is_function_read)
+        return None if value is None else self._function_names(value, depth + 1)
+
+    def _is_function_read(self, name: ast.Name) -> bool:
+        """`name` is what a dispatching call takes as its function, or its named aggregations (`agg(**NAMED)`). Neither
+        changes it; in any other place a function of the file could get it and change it."""
+        parent = self.parents.get(name)
+        call = self.parents.get(parent) if isinstance(parent, ast.keyword) else parent
+        if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute):
+            return False
+        callee = call.func.attr
+        if callee in self.stored_attributes or callee not in _STRING_DISPATCH_METHODS | _FUNCTION_ARGUMENTS.keys():
+            return False
+        function = self._given_function(call, callee)
+        named = isinstance(parent, ast.keyword) and parent.arg is None and callee in _STRING_DISPATCH_METHODS
+        return function is name or (named and function is None)
+
+    def _imported(self, node: ast.expr) -> str | None:
+        """`resolve(node)`, when nothing in the file can have put another value there: the root is bound by one import
+        alone, and no attribute on the path is written anywhere."""
+        path = None if self.in_expression else self.resolve(node)
+        root = node
+        while isinstance(root, ast.Attribute):
+            root = root.value
+        if path is None or not isinstance(root, ast.Name) or self.stored_attributes & set(path.split(".")):
+            return None
+        nodes = self._binding_nodes(root.id)
+        return path if len(nodes) == 1 and isinstance(nodes[0], ast.alias) else None
 
     def _check_buffer_writers(self) -> None:
         """`df.to_string("f")` and `df.info(buf=f)` write to a path; with no target they return text.
@@ -3169,21 +3525,13 @@ class _Scan:
             if starred or unpacked or any(not _is_none(target) for target in targets):
                 self.add("banned-call", f"'.{attribute.attr}()' with a target is not allowed", call)
 
-    def _check_dispatch_name(self, name: str, method: str, node: ast.AST) -> None:
-        """`df.agg("to_csv")` reaches the method by `getattr`: the name is checked as if written."""
-        # A buffer writer counts too: `df.agg("to_string", buf="f")` forwards the target (#12167 review).
-        if (
-            name in BANNED_NAMES
-            or name in BANNED_ATTRIBUTES
-            or name in BANNED_IO
-            or name in _BUFFER_WRITERS
-            or name in SAVE_NAMES
-        ):
-            self.add("banned-call", f"'{name}' is not allowed as a method name in .{method}()", node)
-        elif match := _BANNED_IO_PATTERN.match(name):
-            # The string is a literal, and the pattern takes any word after `read_`: only its family is named.
-            family = next(prefix for prefix in ("read_", "fetch_", "load") if match.group(0).startswith(prefix))
-            self.add("banned-call", f"'{family}...' is not allowed as a method name in .{method}()", node)
+    def _check_dispatch_name(self, constant: ast.Constant, method: str) -> None:
+        """`df.agg("to_csv")` reaches the method by `getattr`, so only the names of `DISPATCH_FUNCTIONS` pass."""
+        if constant.value not in DISPATCH_FUNCTIONS:
+            message = (
+                f"a string given to {method} may only name a reduction or a transform such as 'mean' → pass a function"
+            )
+            self.add("banned-call", message, constant)
 
     def _check_statements(self) -> None:
         for node_type, label in _BANNED_STATEMENTS.items():
@@ -3511,6 +3859,7 @@ class _Scan:
                 continue  # plotnine can only evaluate what compiles: this is a column name such as "True Label"
             inner = _Scan(ast.Module(body=[ast.Expr(expression)], type_ignores=[]))
             inner.library = self.library
+            inner.in_expression = True
             inner.aliases = self.aliases
             inner.import_bindings = self.import_bindings
             inner.allowed_imports = self.allowed_imports

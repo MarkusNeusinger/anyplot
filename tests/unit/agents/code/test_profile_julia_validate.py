@@ -183,6 +183,19 @@ def test_refused(body: str) -> None:
     assert validate_security(HEAD + body + "\n" + SAVE) != [], body
 
 
+@pytest.mark.parametrize("member", [":($name)", "$name", '"sort"', ':("sort")'])
+def test_a_member_that_is_no_name_is_refused(member: str) -> None:
+    """The denied names are compared with the member as it is written, so a computed one would pass them."""
+    findings = security(f"name = :sort\nf = Base.{member}")
+
+    assert "banned-name" in rules(findings), findings
+
+
+@pytest.mark.parametrize("member", ["sort", ":+", ":(==)", ":sort"])
+def test_a_member_written_as_a_name_or_an_operator_passes(member: str) -> None:
+    assert security(f"f = Base.{member}") == []
+
+
 @pytest.mark.parametrize(
     "body",
     [

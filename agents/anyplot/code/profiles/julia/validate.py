@@ -22,6 +22,8 @@ SECURITY rules (rule ids in parentheses):
   (`unsafe_*`, `redirect_*`), refused as any identifier: a callee, a value handed on
   (`map(run, cmds)`), a binding, and the member after a `.` on a module or on any value
   (`Base.run`, `x.Base.run`), because a property chain can reach a module at run time.
+  A member that is neither a name nor an operator (an interpolated or a string one) is
+  refused too, because the list could not be compared with it.
   The list holds process starts (`run`, `pipeline`, `Cmd`, `success`, `detach`, the
   environment helpers `withenv`, `setenv`, `addenv`), the environment itself (`ENV`,
   except in the theme statement), file and stream I/O (`open` in any mode, `read`,
@@ -602,6 +604,12 @@ class _Scan:
                 self.check_macro(node)
             elif kind in ("prefixed_string_literal", "prefixed_command_literal"):
                 self.check_string_macro(node)
+            elif kind == "field_expression":
+                member = jl_unwrap(jl_named(node)[-1])
+                if member.type == "quote_expression" and len(jl_named(member)) == 1:
+                    member = jl_unwrap(jl_named(member)[0])
+                if member.type != "identifier" and member.type != "operator":
+                    self.add("banned-name", "the member after a '.' is a name, never computed or a string", node)
             elif kind == "command_literal":
                 self.add("banned-call", "a command literal starts a process; the plot runs none", node)
             elif kind in _IMPORTS:
