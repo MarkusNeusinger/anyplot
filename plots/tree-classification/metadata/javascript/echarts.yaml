@@ -1,0 +1,247 @@
+library: echarts
+language: javascript
+specification_id: tree-classification
+created: '2026-12-22T18:01:57Z'
+updated: '2026-12-22T18:05:25Z'
+generated_by: claude-opus
+workflow_run: 51129193702
+issue: 22871
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-classification/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-classification/javascript/echarts/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - Every child pair adds up to its parent (1000 = 412 + 588 down to 140 = 52 + 88)
+    and every class share is consistent with its children's counts, so the invented
+    customer tree reads as a genuinely fitted model
+  - 'ECharts rich-text labels give each box a clear hierarchy: bold split rule (or
+    arrow + prediction on leaves), then count and prediction with share'
+  - Text ink on each node is chosen by WCAG contrast against its blended fill, so
+    every box stays legible in both themes, including the saturated 94% leaf in dark
+  - Purity is encoded as a tone ramp from the page color toward the class color, so
+    confident leaves (89%, 94%) stand out from mixed ones (55%, 59%) at a glance
+  - Native graph edgeLabel pills rotate along each edge and sit on the page color
+    with a thin border, so every yes/no label stays readable on top of the line
+  - 'The tree is fully data-driven: tidy layout, yes child left, box width from the
+    measured longest line, with a legend naming both classes'
+  weaknesses:
+  - 'Suggestion: the four leaves at depth 3 on the left half and the lone depth-2
+    leaf on the right leave the ''no'' branch of tenure_months visually light; a slightly
+    wider leaf gap would let the bottom row breathe without changing the layout logic.'
+  - 'Suggestion: ECharts'' native tree series would compute the tidy layout itself,
+    but it cannot label edges; keeping the graph series is right while the spec asks
+    for yes/no branch labels.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes or grid (layout-positioned tree).
+      Chrome: title "Online-Shop Purchase Model · tree-classification · javascript · echarts · anyplot.ai" bold dark ink at the top centre, a grey subtitle explaining the box contents, a legend "Predicted outcome: no purchase" (green swatch) and "Predicted outcome: purchase" (purple swatch). All text readable.
+      Data: 13 rounded boxes in a top-down tree, root "recency_days <= 45 / n = 1,000 / no purchase · 66%"; inner nodes show split rule, n and prediction with share; leaves show "→ class". No purchase nodes in #009E73 tones, purchase in #C475FD tones, stronger fill for purer nodes (e.g. 94% leaf saturated green, 55% node pale). Edges grey with rotated yes/no pills, yes always on the left. No overlap between boxes or labels.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend in light ink, subtitle in soft grey, all readable; no dark-on-dark text.
+      Data: same green and purple class colors and borders as light; fills blend toward the dark page so mixed nodes are dark tinted and pure nodes saturated. Node text flips to light ink on dark fills and to dark ink on the saturated 94% green and 89% purple leaves, both readable. Edge labels light text on dark pills.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22, legend 16, rules 15, body ~14, edge labels 14; contrast-picked
+          ink keeps every box readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No box, label or edge-label collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Boxes, borders, edges and legend swatches clearly visible in both
+          themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple is CVD-safe, class also written in each box
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Tree spans the canvas width and height, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A axes (tree layout); title and subtitle descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First class #009E73, second Imprint position 2; correct page backgrounds
+          in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Rich-text hierarchy inside boxes (bold rule, lighter body) and contrast-computed
+          ink per fill
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Edge labels as bordered pills on the page color rotated along edges;
+          boxes sized from the measured longest line
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Arrow prefix sets leaves apart from rule nodes, and the subtitle
+          guides the reading of the boxes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Top-down classification tree with split rules
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Yes left, all branches labeled, rule/count/prediction/share on every
+          node, class color with purity tone, legend
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned; parent-child structure correct
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend names each class
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 13 nodes, 2 classes, leaves at depths 2 and 3, purities from 55%
+          to 94%
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented online-shop purchase model, neutral, plausible features
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Iris check values do not apply (customer tree); checked every child
+          pair sums to its parent and every class share is consistent with its children's
+          counts
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only short color helpers above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; harness globals only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Tidy layout written out is justified: ECharts tree series cannot
+          label edges'
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation off, current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: graph series with layout none, categories, roundRect symbols, links
+          with per-edge labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Rich-text label styles and edgeLabel pills auto-rotated along edges
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-22T18:02:29Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - html-export
+  - hover-tooltips
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting
+  - gradient-fill
