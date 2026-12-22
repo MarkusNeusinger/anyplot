@@ -9,8 +9,9 @@
   fixed amber, red, and green, which are made for dots, bars, and borders: amber text read 1.46:1 on the light page and
   red text 2.4 to 2.9:1 in dark mode. Words and icons now take three status inks with a shade per theme
   (`--ink-success`, `--ink-warning`, `--ink-error`), each at 4.5:1 or more on the page and on both panel backgrounds,
-  which a test holds. You see it on the agent chat's data card and rounds, on a spec's quality tab, in the filter menu,
-  in the contrast table of the palette page, and on the admin pages. A lint rule refuses the fill colors as a text
+  which a test holds. You see it on the agent chat's data card and rounds, on the `reload` link after a chat error, on a
+  spec's quality tab, in the filter menu, on the palette page's contrast table and controls (`compare ▸`, the picked
+  comparison, the active sort), and on the admin pages. A lint rule refuses the fill colors as a text
   color.
 - **Green words at rest are readable on the light page.** The selected tab and the inline code of a spec page, the
   active filter and the React badge of the libraries page, the way home from a missing page, and the links and sorted

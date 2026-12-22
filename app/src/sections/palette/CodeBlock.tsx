@@ -6,7 +6,7 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
 import { tooltipSlotProps } from 'src/sections/palette/paletteHelpers';
-import { colors, typography } from 'src/theme';
+import { statusInk, typography } from 'src/theme';
 
 export function CodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
@@ -50,7 +50,7 @@ export function CodeBlock({ code }: { code: string }) {
             position: 'absolute',
             top: 6,
             right: 6,
-            color: copied ? colors.primary : 'var(--ink-muted)',
+            color: copied ? statusInk.success : 'var(--ink-muted)',
           }}
         >
           <ContentCopyIcon fontSize="small" />

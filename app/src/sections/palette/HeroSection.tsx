@@ -7,7 +7,7 @@ import { SectionHeader } from 'src/components/SectionHeader';
 import { ChromaWheel } from 'src/sections/palette/ChromaWheel';
 import { COMPARISONS, proseColumnSx, sectionSx } from 'src/sections/palette/paletteHelpers';
 import type { WheelDot } from 'src/sections/palette/types';
-import { colors, textStyle, typography } from 'src/theme';
+import { colors, statusInk, textStyle, typography } from 'src/theme';
 
 export interface HeroSectionProps {
   wheelOpen: boolean;
@@ -88,7 +88,7 @@ export function HeroSection({
               sx={{
                 fontFamily: typography.mono,
                 fontSize: '11px',
-                color: wheelOpen ? 'var(--ink-muted)' : colors.primary,
+                color: wheelOpen ? 'var(--ink-muted)' : statusInk.success,
               }}
             >
               {wheelOpen ? 'click to close' : 'compare ▸'}
@@ -127,12 +127,15 @@ export function HeroSection({
                           padding: '6px 10px',
                           fontFamily: typography.mono,
                           fontSize: '11px',
-                          color: active ? colors.primary : 'var(--ink-soft)',
+                          color: active ? statusInk.success : 'var(--ink-soft)',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
                           gap: 1,
-                          '&:hover': { borderColor: colors.primary, color: colors.primary },
+                          '&:hover': {
+                            borderColor: colors.primary,
+                            color: active ? statusInk.success : colors.primary,
+                          },
                         }}
                       >
                         <Box

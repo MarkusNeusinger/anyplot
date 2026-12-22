@@ -68,7 +68,7 @@ export function PaletteGridSection({
                   fontFamily: typography.mono,
                   fontSize: fontSize.base,
                   fontWeight: 300,
-                  color: sort === s ? colors.primary : 'var(--ink-soft)',
+                  color: sort === s ? statusInk.success : 'var(--ink-soft)',
                   textDecoration: 'underline',
                   textDecorationColor: sort === s ? colors.primary : 'var(--rule)',
                   cursor: 'pointer',

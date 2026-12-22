@@ -6,7 +6,7 @@ import { PALETTE } from 'src/pages/PalettePage.helpers';
 import { HeroSection } from 'src/sections/palette/HeroSection';
 import { COMPARISONS } from 'src/sections/palette/paletteHelpers';
 import type { WheelDot } from 'src/sections/palette/types';
-import { fireEvent, render, screen } from 'src/test-utils';
+import { fireEvent, render, screen, styleAt } from 'src/test-utils';
 
 const IMPRINT_DOTS: WheelDot[] = PALETTE.map(s => ({
   hex: s.hex,
@@ -69,6 +69,17 @@ describe('HeroSection', () => {
       })
     ).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText('compare ▸')).toBeInTheDocument();
+  });
+
+  it('sets the way in and the picked comparison in the green ink', () => {
+    render(<StatefulHero />);
+    expect(styleAt(screen.getByText('compare ▸')).color).toBe('var(--ink-success)');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Expand the hue–chroma wheel/ }));
+    const [picked, other] = COMPARISONS.map(c => screen.getByRole('button', { name: c.name }));
+    fireEvent.click(picked);
+    expect(styleAt(picked).color).toBe('var(--ink-success)');
+    expect(styleAt(other).color).toBe('var(--ink-soft)');
   });
 
   it('picks and unpicks a comparison palette and updates aria-pressed and overlay rings', () => {

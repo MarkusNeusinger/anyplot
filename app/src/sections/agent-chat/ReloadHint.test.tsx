@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ReloadHint } from 'src/sections/agent-chat/ReloadHint';
+import { styleAt } from 'src/test-utils';
 
 const { reloadWithoutWarning } = vi.hoisted(() => ({ reloadWithoutWarning: vi.fn() }));
 vi.mock('src/hooks/useLeaveWarning', () => ({ reloadWithoutWarning }));
@@ -18,7 +19,8 @@ describe('ReloadHint', () => {
   it('offers a plain reload after no answer, and renders nothing for other codes', () => {
     // `/agent` is not behind Access: a reload signs nobody in, it checks the admin anew.
     const { container, rerender } = render(<ReloadHint code="unreachable" />);
-    expect(screen.getByRole('button', { name: 'reload' })).toBeInTheDocument();
+    const reload = screen.getByRole('button', { name: 'reload' });
+    expect(styleAt(reload).color).toBe('var(--ink-success)');
     rerender(<ReloadHint code="capacity" />);
     expect(container).toBeEmptyDOMElement();
   });

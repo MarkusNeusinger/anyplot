@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PALETTE } from 'src/pages/PalettePage.helpers';
 import { PaletteGridSection } from 'src/sections/palette/PaletteGridSection';
-import { fireEvent, render, screen, within } from 'src/test-utils';
+import { fireEvent, render, screen, styleAt, within } from 'src/test-utils';
 
 describe('PaletteGridSection', () => {
   it('calls setSort("cvd") and setSort("imprint") from the sort buttons and shows the trade-off table when sort="cvd"', () => {
@@ -32,6 +32,9 @@ describe('PaletteGridSection', () => {
     expect(
       screen.getByRole('button', { name: 'CVD-optimal (max ΔE under colour blindness)' })
     ).toHaveAttribute('aria-pressed', 'false');
+    expect(styleAt(screen.getByRole('button', { name: 'imprint (default)' })).color).toBe(
+      'var(--ink-success)'
+    );
 
     fireEvent.click(
       screen.getByRole('button', { name: 'CVD-optimal (max ΔE under colour blindness)' })

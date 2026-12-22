@@ -460,8 +460,8 @@ There is one brand green, `#009E73`, in both themes. `#007A59` (`colors.primaryD
 4. Active navigation item (green dot prefix + underline on hover)
 5. Code-style action button hover (`.copy()` → green on hover) and CTA hover (filled background swap)
 6. Code block syntax highlighting (comments — italic, signals editorial commentary inside code)
-7. Palette strip and any deliberate palette display
-8. Small status indicators (pulsing dot in plot-card header), and words that say that something succeeded, in `--ink-success` (§4.3)
+7. Palette strip and any deliberate palette display; the words of the palette page's own controls (`compare ▸`, the picked comparison, the active sort) take `--ink-success` (§4.3)
+8. Small status indicators (pulsing dot in plot-card header), and words that say that something succeeded or that put it right (the `reload` after a chat error), in `--ink-success` (§4.3)
 9. Terminal prompt glyphs: `$` and `>>>` in the plot-of-the-day terminal, and `>>>` in the agent chat window's status line (§7.9). They always stand beside words, which carry the meaning.
 10. The builder's own steps in the pipeline figure of the about page (`I approve`, `I set and change them`), as text in the helper shade `--code-comment` (`#007A59` on cream, `#009E73` on dark), since `#009E73` reads only 3.08:1 as text on cream. They are labels in a figure, not emphasis in running text, and the "I" says whose step it is; the green repeats it.
 11. Words that mark a choice or stand for code, at rest in `--ink-success` (§4.3): the selected tab, filter, or sort, a highlighted tag, the name whose tooltip is open, inline code in a spec, the framework badge of a library card, a stock text or outlined button, and a link that stands alone (`page.home()`, the spec links on the admin pages). A line or border beside them stays `#009E73`. A selected chip or filter stands on `colors.highlight`, a tint of 8% green: on 12% the ink reads only 4.2:1 in light. A selected control keeps its ink when it is hovered.
