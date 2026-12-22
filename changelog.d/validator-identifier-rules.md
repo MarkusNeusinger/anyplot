@@ -15,3 +15,7 @@
   formula from a string are refused, and so is what builds a class at run time.
   The Julia profile refuses a computed member after a dot. Over the whole
   catalogue, one Python plot loses "Use with my data" until it is regenerated.
+- **Agent chat code validator: the time of a check follows the length of the
+  code.** A rule that follows a constant to its value now reads each constant
+  once, at any depth, so nested constants add no more than their own length. An
+  ordinary plot takes about as long as before.
