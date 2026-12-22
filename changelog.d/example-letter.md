@@ -9,10 +9,11 @@
   the median. The prompt also contradicted itself, because one line said to use
   the spec's example and another to pick a subject freely; the spec's example
   now only shows the shape and the size of the data. Existing implementations
-  keep their subject, and no spec needs a list of topics.
+  keep their subject, and no spec needs a list of topics. (#22964)
 
 ### Fixed
 
 - **A change request also reaches a first implementation.** The hint waited in a
   file that the prompt described for regenerations only, and four of five first
   implementations ignored it. The prompt now names it as a variable of the run.
+  (#22964)
