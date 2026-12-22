@@ -1,0 +1,258 @@
+library: highcharts
+language: javascript
+specification_id: timetable-weekly
+created: '2026-12-22T21:36:10Z'
+updated: '2026-12-22T21:39:36Z'
+generated_by: claude-opus
+workflow_run: 51174685313
+issue: 22876
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timetable-weekly/javascript/highcharts/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Builds each block from a core column series whose per-series threshold is the
+    start time and whose y is the end time, so Highcharts itself draws every event
+    at its exact start and end on a reversed hour axis, without the unavailable columnrange
+    module
+  - 'Overlap lanes computed per day: overlapping classes (Salsa Level 1 / Hip-hop
+    Basics, Bachata / Krump Lab, Kids Ballet / Open Class) stand side by side at reduced
+    width, while touching classes (Junior Jazz → Salsa Level 1, Kids Breaking → Contemporary
+    Flow) keep the full column width'
+  - Day headers along the top via an opposite x-axis and hour labels down the left,
+    matching the LaTeX schedule reference layout, with light hour lines and day separator
+    plotLines in the grid token
+  - Block labels pick the theme ink by fill luminance, so the dark ink on green, lavender
+    and ochre and the light ink on blue and red stay readable in both themes; short
+    blocks show the title alone
+  - One legend entry per category through empty proxy series and linkedTo, so 31 event
+    series collapse into a five-entry titled legend; tooltips add name, day and time
+    range in the HTML
+  weaknesses:
+  - 'Suggestion: a slightly stronger day-column separator (or alternating faint column
+    bands) would make the six day columns easier to scan down the long empty mid-day
+    stretch.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the canvas.
+      Chrome: bold title "timetable-weekly · javascript · highcharts · anyplot.ai" centred at top with the subtitle "Dance school class program, Monday to Saturday"; bold day headers Monday–Saturday along the top; hour ticks 09:00–22:00 down the left with the rotated axis title "Time of day"; light hour grid lines and thin day separators; titled legend "Dance style" on the right (Ballet, Kids, Latin, Street, Contemporary). All text readable.
+      Data: 31 rounded blocks in their day columns, Ballet in #009E73, Kids lavender, Latin blue, Street ochre, Contemporary matte red. Overlapping classes sit side by side at half width (Mon 18:00–19:30, Tue 19:00–20:30, Wed 17:00–18:30, Thu 18:00–19:30, Fri 19:00–21:30, Sat 10:00–12:00); touching classes keep the full width. Each block carries a bold title and its time range in dark or light ink by fill.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, day headers, hour labels, axis title and legend text flip to light ink and read clearly; grid and separators subtle but visible. No dark-on-dark text.
+      Data: block colors identical to the light render (same Imprint positions per category); block labels unchanged and readable on their fills; brand green Ballet blocks clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 22px, headers 16px, ticks 14px, block labels
+          13px); every label readable in both themes, block ink chosen per fill
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; overlapping events placed in lanes, labels wrap
+          inside their blocks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Blocks clearly visible with page-colored borders separating touching
+          events; legend swatches match fills
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Categories also named inside each block; no red-green sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Grid fills the canvas, legend sits in the right margin, nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Time of day'' axis title, day-name headers, descriptive subtitle'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint palette in canonical order with Ballet as #009E73; correct
+          page backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Typographic hierarchy inside blocks (bold title over time range),
+          per-fill ink choice, bold top day headers and a contextual subtitle
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Rounded blocks with page-colored 1.5px borders that separate touching
+          events, thin day separators replacing a vertical grid, column fill 0.94
+          leaving gutters
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Weekly timetable with day columns and a shared time axis
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Earliest hour at top, shared hour lines, calendar order, side-by-side
+          overlaps, full width for touching events, title + range in blocks, category
+          legend: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Block tops and bottoms sit at start and end times; axis 09:00–22:00
+          covers all events
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; legend titled 'Dance style' with reader-facing
+          entries
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 days, 31 events, 5 categories, several overlaps and touching pairs,
+          uneven columns
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible, neutral dance-school weekly program
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Realistic class times and durations (45 min to 2.5 h); spec has no
+          Check values
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: 'Top-to-bottom: constants, short helpers, data, lane pass, chart
+          config'
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic literal data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; only harness globals
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Lane assignment is needed for the side-by-side rule; no replaceable
+          hand-roll
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation disabled, Highcharts 13 API'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Core column series with per-series threshold as the start time on
+          a reversed axis carries each event natively without columnrange; opposite
+          xAxis for headers, plotLines for separators
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: linkedTo legend proxies collapse 31 series into five legend entries;
+          dataLabels format strings with point fields and tooltips
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
+  rendered_at: '2026-12-22T21:36:47Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - annotations
+  - manual-ticks
+  - html-export
+  - hover-tooltips
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
+  - grid-styling
