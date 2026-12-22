@@ -1,7 +1,7 @@
 """anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-22
+Quality: pending | Created: 2026-12-22
 """
 
 import os
