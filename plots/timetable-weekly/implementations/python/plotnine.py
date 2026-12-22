@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-22
@@ -46,7 +46,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 DARK_INK, LIGHT_INK = "#1A1A17", "#F0EFE8"  # text on a block takes whichever contrasts more with its fill
 BLOCK_TEXT_PT = 7.5  # font size of the text inside full-width blocks
-HALF_TEXT_PT = 6.2  # slightly smaller type inside side-by-side blocks, so their titles fit whole
+HALF_TEXT_PT = 7.0  # slightly smaller type inside side-by-side blocks, so their titles fit whole
 GAP = 0.02  # share of a column left free between side-by-side blocks
 
 
@@ -171,8 +171,8 @@ blocks["_size"] = np.where(lanes > 1, HALF_TEXT_PT, BLOCK_TEXT_PT)
 columns_pt = 8 * 72 * 0.88 / len(days)  # width of one day column in points
 labels = []
 for _, row in blocks.iterrows():
-    line_pt = row["_size"] * 1.15
-    chars_per_column = columns_pt / (row["_size"] * 0.6)
+    line_pt = row["_size"] * 1.05
+    chars_per_column = columns_pt / (row["_size"] * 0.55)
     width_chars = max(4, int(chars_per_column * (row["_right"] - row["_left"] - 0.03)))
     title_lines = textwrap.wrap(row["_title"], width=width_chars, break_long_words=False) or [""]
     room_lines = max(1, int(((row["_bottom"] - row["_top"]) * pt_per_hour - 1) / line_pt))
