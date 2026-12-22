@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: contour-map-geographic
 created: '2026-09-01T23:29:36Z'
-updated: '2026-12-22T02:42:43Z'
+updated: '2026-12-22T02:50:37Z'
 generated_by: claude-sonnet
-workflow_run: 50955377428
+workflow_run: 50956662419
 issue: 3772
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,48 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 90
 review:
   strengths:
-  - 'Contour polygons from d3.contours are reprojected from grid space into lon/lat
+  - 'Contour MultiPolygons from d3.contours are reprojected from grid space into lon/lat
     and drawn through d3-geo''s geoPath with a geoMercator projection fitted by fitExtent,
     plus a geoGraticule: idiomatic, distinctive D3.'
-  - Filled bands use imprint_seq with the theme's fields stops (t.seqFields), so the
-    light render runs mint to navy and the dark render olive to pale blue, with theme-correct
-    chrome in both.
-  - Value labels every 1000 m use a page-colored paint-order halo and compass-direction
-    placement, staying readable on any band without stacking.
-  - 'Real, neutral scenario: Mauna Kea and Mauna Loa summits near their real positions
-    and heights, 500 m contour interval.'
-  - The 0 m coastline is emphasized in ink as the map's geographic anchor and the
-    colorbar names variable and unit.
+  - The 0 m coastline is now contoured across a field that goes negative offshore,
+    so it is as smooth as the interior isolines and anchors the island in ink in both
+    themes.
+  - 'Filled bands use imprint_seq with the theme''s fields stops (t.seqFields): mint
+    to navy on the light page, olive to pale blue on the dark page, with theme-correct
+    chrome in both.'
+  - Value labels every 1000 m carry a page-colored paint-order halo and are spread
+    by compass direction (E/W/S/N), so they sit on their lines without stacking.
+  - The colorbar uses d3.axisRight on a linear scale with tickValues, aligned to the
+    exact map-frame height and titled 'Elevation (m)'.
+  - 'Real, neutral topographic scenario: Mauna Kea and Mauna Loa summits near their
+    real positions and heights, with a meaningful 500 m interval.'
   weaknesses:
-  - 'SC-02 (both): the 0 m coastline is visibly stair-stepped with grid-aligned notches
-    (e.g. the east and west flanks), while the interior isolines are smooth, so C1''s
-    smooth isolines are missed on the most prominent line → a smooth coastline interpolated
-    across the sea-level crossing. Likely cause: Math.max(0, base + ridgeTexture -
-    90) flattens the ocean to exactly 0, so the threshold-1 isoline is interpolated
-    against a flat floor and snaps to the grid cells; let the field go negative offshore
-    and contour at 0.'
-  - 'CQ-04 (code): colorbar tick lines and labels are built by hand in lines 314-333
-    → d3.axisRight(d3.scaleLinear().domain([0, maxBand]).range([barY1, barY0])) with
-    tickValues and themed tick text. Likely cause: manual line/text loop instead of
-    d3-axis.'
   - 'Suggestion: a stepped colorbar (one swatch per 500 m band) would mirror the stepped
-    fill exactly.'
-  - 'Suggestion: label the 3000 m and 4000 m rings on both summits, since each summit
-    has its own ring.'
+    fill exactly; the continuous gradient shows a slightly different tint mid-band.'
+  - 'Suggestion: the contour labels read ''4000 m'' while the colorbar reads ''4,500'';
+    one number format for both would read more consistently.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and ocean, not pure white.
-      Chrome: bold dark title 'Hawai'i Island Elevation · contour-map-geographic · javascript · d3 · anyplot.ai' about 56% of the width; dark-gray degree ticks (156.2°W..155.0°W, 19.0°N..20.2°N), subtle graticule, four-sided map frame; colorbar right titled 'Elevation (m)' with ticks 0..4500. All readable.
-      Data: two-peak island filled in stepped imprint_seq fields bands from light mint (0 m) through greens and teal to deep navy (4000-4500 m); 1.5 px gray isolines between bands; bold ink 0 m coastline (stair-stepped in places); haloed labels 1000 m (east), 2000 m (west), 3000 m (south), 4000 m (north). Continuous ramp, no categorical series.
+      Background: warm off-white #FAF8F1 page and ocean, not pure white; square 2400x2400 canvas.
+      Chrome: bold dark title 'Hawai'i Island Elevation · contour-map-geographic · javascript · d3 · anyplot.ai' at about 56% of the width; dark-gray degree ticks 156.2°W..155.0°W and 19.0°N..20.2°N, a subtle light-gray 0.2° graticule, a four-sided map frame; colorbar at the right titled 'Elevation (m)' with ticks 0, 1,000 ... 4,500. All readable.
+      Data: two-summit island filled in stepped imprint_seq fields bands from light mint (0 m) through greens and teal to deep navy at the summits; thin gray isolines every 500 m; a bold ink 0 m coastline that is now smooth all around; haloed labels 1000 m (east), 2000 m (west), 3000 m (south), 4000 m (north) sitting on their lines. Continuous ramp, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, ticks, colorbar title and ticks in light ink; graticule a subtle dark gray; frame light gray. No dark-on-dark text.
-      Data: same bands with the dark fields stops: olive (0 m) through dark greens, brand green, teal to pale blue at the summits; coastline drawn in light ink; contour labels with a dark halo and light text, readable. The continuous ramp correctly uses the dark stops.
+      Chrome: title, degree ticks, colorbar title and ticks in light ink; graticule a subtle dark gray; frame light gray. No dark-on-dark text.
+      Data: same bands with the dark fields stops, olive (0 m) through dark greens, brand green and teal to pale blue at the summits; the coastline in light ink, smooth; contour labels light text on a dark halo, readable. The continuous ramp correctly uses the dark stops; no categorical colors to compare.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,9 +57,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 18 px, ticks 14 px, colorbar
-          ticks 13 px, contour labels 15 px bold with a page-colored halo); every
-          text element is readable in both themes
+        comment: All font sizes set explicitly (title length-scaled from 22 px, ticks
+          14 px, colorbar ticks 13 px, contour labels 15 px bold with a page-colored
+          halo); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -87,58 +79,57 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring bands of the stepped fields ramp read as separate tints
-          in both themes (mint to navy light, olive to pale blue dark), further split
-          by isolines
+        comment: Neighbouring bands read as separate tints in both themes and are
+          further split by isolines; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for a near-square bbox; the map frame and colorbar
-          fill it with balanced margins, nothing cut off
+        comment: Square canvas for a near-square bbox; map frame and colorbar fill
+          it with balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Degree ticks carry deg W / deg N; the colorbar is titled 'Elevation
-          (m)'
+        comment: Degree ticks carry °W / °N; colorbar titled 'Elevation (m)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Filled bands and colorbar use imprint_seq with the theme''s fields
-          stops (t.seqFields); backgrounds #FAF8F1 / #1A1A17 and chrome theme-correct'
+        comment: 'Bands and colorbar use imprint_seq with the theme''s fields stops
+          (t.seqFields); backgrounds #FAF8F1 / #1A1A17 and chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Stepped hypsometric fill with a halo-stroked label style and a typographic
+        passed: true
+        comment: Stepped hypsometric fill with halo-stroked bold labels and a typographic
           hierarchy (bold ink title, softer ticks, length-scaled title size) beyond
           the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Colorbar aligned to the exact map-frame height; labels spread by
-          compass direction around the island's flanks so they never stack
+          compass direction around the island's flanks; a 0.2° graticule chosen for
+          this extent
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: The emphasized 0 m coastline anchors the island as a focal shape,
-          with both summits drawing the eye through the darkest/brightest band
+        passed: true
+        comment: The emphasized ink coastline makes the island the focal shape, and
+          the two summits draw the eye through the darkest / brightest bands
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,23 +137,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: contour lines and filled bands projected onto a lon/lat
-          map frame with graticule and coastline'
+        comment: Contour lines and filled bands projected onto a lon/lat map frame
+          with graticule and coastline
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Filled bands, isolines, value labels every 1000 m, colorbar and coastline
-          present; the coastline isoline is visibly stair-stepped rather than smooth
-          (C1, defect line)
+        passed: true
+        comment: C1 smooth isolines incl. a smooth coastline basemap; C2 500 m interval;
+          C3 labels every 1000 m on their lines; C4 filled bands matching the levels;
+          C5 colorbar naming variable and unit
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: geoMercator fitted to the grid's extent; degree ticks and colorbar
-          ticks at round values a reader can read off
+        comment: geoMercator fitted to the grid extent; contours reprojected to their
+          lon/lat; degree and colorbar ticks at round values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Two summits, a saddle, steep and gentle flanks, closed loops and
-          a coastline: all aspects of a geographic contour map shown'
+        comment: Two summits, a saddle, steep and gentle flanks, closed loops and
+          a coastline
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -192,10 +183,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked summits: Mauna Kea 4207 m and Mauna Loa 4169 m peaks near
-          their real positions; 500 m interval meaningful for elevation'
+        comment: 'Checked summits in the code: Mauna Kea 4207 m and Mauna Loa 4169
+          m near their real positions (minus a 90 m offset, top band 4000-4500 m);
+          500 m interval meaningful for elevation'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: columns, data, plot; forEach callback for labels
-          is a lambda passed to an iterator'
+        comment: 'Reads top to bottom: columns, constants, data, plot; the forEach
+          callback for labels is a lambda passed to an iterator'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,11 +211,11 @@ review:
         comment: Only the d3 global is used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Colorbar ticks and labels hand-built in lines 314-333 where d3.axisRight
-          on a linear scale draws them (defect line)
+        passed: true
+        comment: d3.contours computes the isobands and d3.axisRight draws the colorbar
+          ticks; nothing written out that a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,37 +224,40 @@ review:
         comment: Mount-node contract followed; harness writes plot-{theme}.png/.html;
           current D3 7 API
     library_mastery:
-      score: 7
+      score: 8
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: d3.contours on the grid, geoMercator().fitExtent, geoPath and geoGraticule
-          used idiomatically
+        passed: true
+        comment: d3.contours on the grid, geoMercator().fitExtent, geoPath, geoGraticule
+          and d3.axisRight on a linear scale used idiomatically
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Reprojecting d3-contour MultiPolygons from grid space into lon/lat
-          and rendering them through d3-geo's geoPath with a fitted projection
+          and rendering them through d3-geo's geoPath with a fitted projection and
+          graticule
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-22T02:38:33Z'
+  rendered_at: '2026-12-22T02:46:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - manual-ticks
   - layer-composition
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
