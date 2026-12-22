@@ -22,7 +22,7 @@ A mind map puts one central topic in the middle and lets its main branches grow 
 ## Notes
 
 - Main branches are spread as evenly as possible over the left and the right side of the central topic; ideas keep their `sibling_order` within their parent where it is given
-- Each main branch keeps one color for its whole subtree, the colors are clearly distinct from each other, and the central topic stands out from all of them, for example as a larger neutral or dark node
+- Each main branch keeps one color for its whole subtree, the colors are clearly distinct from each other, and the central topic stands out from all of them, for example as a larger node in the neutral text color
 - Lines are smooth curves, connected without gaps from the center outward, and thinner at each level
 - Labels are horizontal, free of overlaps, and sit on, beside or at the end of their own line, so that the text on the left side grows toward the left and the text on the right side toward the right
 - No axes, ticks or gridlines, because positions carry no scale
@@ -34,6 +34,6 @@ A mind map puts one central topic in the middle and lets its main branches grow 
 - A good version shows: one central topic that stands out from every branch, with the main branches split as evenly as possible between its left and its right side.
 - A good version shows: each main branch and its whole subtree in one color of its own, so every idea can be traced to its theme by color alone.
 - A good version shows: smooth curved lines that join without gaps from the center outward and get visibly thinner at each deeper level.
-- A good version shows: horizontal labels on, beside or at the end of their own line, reading away from the center on each side, with no label crossing another label or a line.
+- A good version shows: horizontal labels on, beside or at the end of their own line, reading away from the center on each side, with no label crossing another label or the line of another idea.
 - A good version shows: the basic variant's encodings only, namely the tree from node and parent, the label text, branch color and depth by line width, on a plain background without axes, ticks, gridlines, legend, reference lines, highlights or callouts.
 - Expected, not a defect: branches of unequal size and depth, a lopsided outline where one side holds a larger branch, and empty space between short branches.
