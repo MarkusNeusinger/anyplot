@@ -123,7 +123,7 @@ charts rendered by different engines defeat the point.
 - Treating earlier-generated sibling impls as a template
 
 **Encouraged differences (all spec-compliant variants are valid):**
-- Different example data domain (the spec lists multiple applications — pick one freely)
+- Different example subject: a new implementation takes one that starts with the letter its run gives it (`EXAMPLE_LETTER`). Without a letter, choose a subject of your own, not the first one the spec suggests, because every other library reads the same spec and tends to the same first idea. An existing implementation keeps its subject
 - Different valid visual interpretation (e.g., for sparklines: pure line vs. filled-area vs. min/max-highlighted vs. endpoint-marked)
 - Different aspect ratio within the spec's allowed range
 - Different idiomatic API choice that plays to this library's strengths
@@ -252,7 +252,7 @@ The six zones of `prompts/adaptable-code.md`, top to bottom:
    - After update + review: `Quality: {score}/100 | Updated: {YYYY-MM-DD}`
 2. **`# Constants`** (optional) - values that stay true for any data: thresholds, ordered scales, semantic color maps
 3. **Column constants** - one per spec `## Data` role: `SALES = "Sales (thousand USD)"  # role: value`
-4. **`# Data` block** - prepare or generate the data (use the spec's example if provided, or create a realistic sample); it ends in one tidy DataFrame `df`
+4. **`# Data` block** - prepare or generate the data (about your example subject, see "Library Independence"; the spec's `Example:` line shows the shape and the size of the data, not the subject); it ends in one tidy DataFrame `df`
 5. **`# Plot`** - create the figure, plot `df`, and style it (labels, title, grid); everything derived from the data is computed here
 6. **Save** - Save as `plot-{THEME}.png` (plus `plot-{THEME}.html` for interactive libs). Never a bare `plot.png`, and never `bbox_inches='tight'`.
 
@@ -330,7 +330,7 @@ df = pd.DataFrame({
 
 **Guidelines:**
 - **Prefer synthetic data** for flexibility and speed
-- **Use sklearn/seaborn datasets** when you need realistic patterns or the spec mentions them
+- **Use sklearn/seaborn datasets** when your example subject is one of them or needs the realistic patterns they have
 - **Always set** `np.random.seed(42)` when using random data
 - **Make data realistic**: Use meaningful variable names, realistic ranges, proper units
 - **Name each column once:** the column constant's value is the column name, written as the axis title should read, units included (`"Sales (thousand USD)"`); the plot code labels axes and legends from the constants

@@ -698,6 +698,22 @@ jobs:
             echo "regen_label=" >> $GITHUB_OUTPUT
           fi
 
+      # The runs of a spec cannot see each other, and left alone most of them
+      # land on the same example. A letter of its own per library keeps the
+      # subjects apart. It goes into the prompt as a variable, because a first
+      # implementation overlooks a hint that only waits in a file. An existing
+      # implementation keeps its subject, so a regeneration gets no letter.
+      - name: Pick the example letter (first implementation)
+        id: example_letter
+        if: steps.existing.outputs.is_regeneration == 'false'
+        env:
+          SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
+          LIBRARY: ${{ steps.inputs.outputs.library }}
+        run: |
+          LETTER=$(python3 -c "import os; from core.example_letter import example_letter; print(example_letter(os.environ['SPEC_ID'], os.environ['LIBRARY']))")
+          echo "letter=${LETTER}" >> "$GITHUB_OUTPUT"
+          echo "::notice::Example letter for ${LIBRARY}: ${LETTER}"
+
       - name: Extract previous review feedback (regeneration)
         id: prev_review
         if: steps.existing.outputs.is_regeneration == 'true'
@@ -1167,6 +1183,8 @@ jobs:
             - EXT: ${{ steps.inputs.outputs.ext }}
             - SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
             - IS_REGENERATION: ${{ steps.existing.outputs.is_regeneration }}
+            - EXAMPLE_LETTER: ${{ steps.example_letter.outputs.letter || 'none' }}
+            - CHANGE_REQUEST: ${{ inputs.change_request != '' && 'yes, read /tmp/anyplot-change-request.txt' || 'none' }}
 
       # The session's cost (Claude Code's own estimate at API list price),
       # model and credential mode, for the weekly regen review, and whether
@@ -1255,6 +1273,8 @@ jobs:
             - EXT: ${{ steps.inputs.outputs.ext }}
             - SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
             - IS_REGENERATION: ${{ steps.existing.outputs.is_regeneration }}
+            - EXAMPLE_LETTER: ${{ steps.example_letter.outputs.letter || 'none' }}
+            - CHANGE_REQUEST: ${{ inputs.change_request != '' && 'yes, read /tmp/anyplot-change-request.txt' || 'none' }}
 
       - name: Claude session summary (retry)
         id: claude_retry_cost
