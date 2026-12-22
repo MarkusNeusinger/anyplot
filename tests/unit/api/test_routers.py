@@ -1530,9 +1530,11 @@ class TestSeoProxyRouter:
             "Why this is allowed: a legitimate interest in protecting the site, counting its readers, "
             "seeing what its catalogue lacks, and the assistant's telemetry and limits",
             # The login cookie is the operator's own, as the human page says ("I sign in through
-            # Cloudflare Access").
-            "<li>No cookies for visitors (the operator: the Cloudflare Access login cookie), no accounts, "
-            "and no name or email unless you type one.",
+            # Cloudflare Access"). A visitor gets cookies only from a Cloudflare challenge, in the page's words.
+            "<li>No cookies for visitors (the operator: the Cloudflare Access login cookie) unless Cloudflare's "
+            "bot check stops you first, no accounts, and no name or email unless you type one.",
+            "If Cloudflare asks you to pass a bot check before a page opens, it sets its own strictly necessary "
+            "security cookies, such as cf_clearance, which remembers that you passed.",
             # The rights item whole, through the address, the early deletion of a feedback case, what
             # lets the operator find an entry, that a log line cannot be deleted one by one and when it
             # expires, with the periods of the server logs' item and of the machine-read and telemetry

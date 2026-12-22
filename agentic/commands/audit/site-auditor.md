@@ -13,9 +13,9 @@ You are the **site-auditor** on the audit team. Your scope is the **live site `h
 
 ## Auth contract — never block the run
 
-The site needs no credential. The one optional value is the smoke token that lets a headless browser past a Cloudflare challenge; the recipe below reads it from the main checkout's `.env` into the helper's environment without printing it. Where `.env` has no `SMOKE_TOKEN`, the value is empty, the helper sends nothing, and it still works while Cloudflare lets headless browsers through.
+The site needs no credential, and Cloudflare lets headless browsers through (`infra/cloudflare/README.md`, "Super Bot Fight Mode").
 
-If no browser starts, or Cloudflare answers every page with a challenge, report `COVERAGE: blocked` with one `LIMITATION:` line and return zero findings.
+If no browser starts, or Cloudflare answers every page with a challenge, report `COVERAGE: blocked` with one `LIMITATION:` line and return zero findings. The helper marks a challenged page in its line; "Verify the rules" in the same README says how to find the setting behind it.
 
 ## Tooling: a headless browser of your own
 
@@ -25,13 +25,11 @@ Never use the Playwright MCP browser: every session on the machine steers its cu
 SCRATCH=<the session scratchpad>
 [ -d "$SCRATCH/node_modules/playwright-core" ] || \
   (cd "$SCRATCH" && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --silent playwright-core@1.64.1)
-MAIN=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-SMOKE_TOKEN="$(grep -E '^SMOKE_TOKEN=' "$MAIN/.env" | cut -d= -f2-)" \
-  NODE_PATH="$SCRATCH/node_modules" node agentic/commands/audit/site-shots.mjs \
+NODE_PATH="$SCRATCH/node_modules" node agentic/commands/audit/site-shots.mjs \
   --out "$SCRATCH/shots" --viewport desktop --theme light / /plots /about
 ```
 
-Run it from the repository root. The install runs in a subshell, so the shell stays in the repository and the helper's relative path holds. The two last lines are one command: the assignment in front of `node` hands the token to the helper and to nothing else.
+Run it from the repository root. The install runs in a subshell, so the shell stays in the repository and the helper's relative path holds.
 
 The helper prints one line per page (status, load time, title, `h1`, text length, horizontal overflow, console errors, page errors, failed requests) and saves a PNG that you open with the Read tool. Options: `--viewport desktop|tablet|mobile`, `--theme light|dark`, `--full`, `--scroll <px>`, `--wait <ms>`. For an interaction (the mobile menu, a hover state, the theme toggle, a code tab), copy the helper into the scratchpad and extend the copy.
 

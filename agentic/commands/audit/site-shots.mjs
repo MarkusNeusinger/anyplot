@@ -11,9 +11,7 @@
 //   SCRATCH=<the session scratchpad>
 //   [ -d "$SCRATCH/node_modules/playwright-core" ] || \
 //     (cd "$SCRATCH" && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --silent playwright-core@1.64.1)
-//   MAIN=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-//   SMOKE_TOKEN="$(grep -E '^SMOKE_TOKEN=' "$MAIN/.env" | cut -d= -f2-)" \
-//     NODE_PATH="$SCRATCH/node_modules" node agentic/commands/audit/site-shots.mjs \
+//   NODE_PATH="$SCRATCH/node_modules" node agentic/commands/audit/site-shots.mjs \
 //     --out "$SCRATCH/shots" [--viewport desktop|tablet|mobile] [--theme light|dark] \
 //     [--full] [--scroll <px>] [--wait <ms>] <path-or-url>...
 //
@@ -24,9 +22,9 @@
 // failed requests (the first few of each). NODE_PATH does not reach ESM bare
 // imports, so playwright-core is loaded through createRequire, which honours it.
 //
-// SMOKE_TOKEN follows scripts/site-smoke.mjs: sent as X-Smoke-Token only to
-// https requests for the site's own hosts and never to /api paths, so neither
-// the API host nor a third party sees it; never printed; unset, nothing is sent.
+// A page Cloudflare answers with a challenge is marked as such in its line: the
+// shot then shows Cloudflare's page, not the site. infra/cloudflare/README.md,
+// "Verify the rules", says how to find the setting behind it.
 //
 // The page is left for about:blank before its context closes. A page that holds
 // a server-side session (the agent chat) frees it on pagehide; a context closed
@@ -41,7 +39,6 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 
 const SITE = (process.env.SITE || 'https://anyplot.ai').replace(/\/$/, '');
-const SMOKE_TOKEN = process.env.SMOKE_TOKEN || '';
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   tablet: { width: 820, height: 1180 },
@@ -85,11 +82,6 @@ if (urls.includes(null)) {
   process.exit(2);
 }
 mkdirSync(opt.out, { recursive: true });
-
-// The hosts the Cloudflare smoke bypass matches; anywhere else the token means nothing.
-const TOKEN_HOSTS = new Set(['anyplot.ai', 'www.anyplot.ai', 'python.anyplot.ai']);
-const carriesToken = (u) =>
-  u.protocol === 'https:' && TOKEN_HOSTS.has(u.hostname) && !/^\/api(\/|$)/.test(u.pathname);
 
 // A browser that is already on the machine; never download one.
 function findChromium() {
@@ -143,12 +135,6 @@ async function shoot(url) {
 }
 
 async function shootIn(context, url) {
-  if (SMOKE_TOKEN) {
-    // A request the page aborts in flight rejects its `continue`; that is the page's business, not an error here.
-    await context.route(carriesToken, (route) =>
-      route.continue({ headers: { ...route.request().headers(), 'x-smoke-token': SMOKE_TOKEN } }).catch(() => {}),
-    );
-  }
   const page = await context.newPage();
   const pageErrors = [];
   const consoleErrors = [];
@@ -196,7 +182,7 @@ async function shootIn(context, url) {
 
   console.log(
     [
-      `status=${status}${challenge ? ' (Cloudflare challenge, not the site)' : ''}`,
+      `status=${status}${challenge ? ' (Cloudflare challenge, not the site; see infra/cloudflare/README.md, "Verify the rules")' : ''}`,
       `url=${page.url()}`,
       `ms=${loadMs}`,
       `title=${JSON.stringify(seen.title)}`,

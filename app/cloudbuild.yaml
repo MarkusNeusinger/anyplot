@@ -37,7 +37,7 @@ substitutions:
   # is bound (api/turnstile.py), so a build without the key would ship a site
   # whose checked calls all fail: `check-config` below refuses to build it.
   # The production widget: Managed, hostname anyplot.ai, pre-clearance off (on,
-  # it would set a cf_clearance cookie, which /legal says there is none of).
+  # it would set a cf_clearance cookie, and /legal says Turnstile sets none).
   # Tests and local checks use Cloudflare's test keys instead.
   _VITE_TURNSTILE_SITE_KEY: '0x4AAAAAAFzWhQ0F4XjBVJV4'
 

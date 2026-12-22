@@ -12,8 +12,14 @@
 # bot management 403s GitHub-runner (datacenter) IPs — including UA-spoofed
 # "Googlebot", which only passes verified-bot checks from real Google IPs —
 # verified on the first dispatched run. The origin is also exactly the layer
-# that broke in the incident above; Cloudflare-edge issues are out of this
-# monitor's reach by design.
+# that broke in the incident above.
+#
+# One edge rule is in reach all the same. nginx fetches each prerendered page,
+# the sitemap and llms-full.txt from api.anyplot.ai, through the edge, with the
+# crawler's user agent but from a Google address. A Cloudflare rule that takes
+# that hop for a forged crawler answers it with a 403 challenge page, which
+# nginx passes on and check() fails. Only rules on anyplot.ai itself stay out
+# of this monitor's reach.
 #
 # Skipping the edge is exactly what the app's origin gate refuses
 # (app/origin-gate.conf.template), so every probe below carries the header the
@@ -60,18 +66,18 @@ permissions:
 jobs:
   bot-serving:
     runs-on: ubuntu-latest
-    # 36 check() calls (10 derived bot routes + spec page + impl page +
-    # ClaudeBot + 15 crawler UAs + 404 + robots + sitemap + 3 llms + 2 human
-    # controls) x (--retry 2 -> up to 3 attempts x --max-time 30) can reach
-    # ~54 min worst-case, plus the retried /_health gate probe (90s) and five
-    # non-retried probes (llms.txt charset,
+    # 42 check() calls (11 derived bot routes + spec page + impl page +
+    # ClaudeBot + 15 crawler UAs + Yandex and Baidu + 404 + robots + 2 sitemap
+    # + 3 llms + 2 human controls + 2 verdict probes) x (--retry 2 -> up to 3
+    # attempts x --max-time 30) can reach 63 min worst-case, plus the retried
+    # /_health gate probe (90s) and five non-retried probes (llms.txt charset,
     # trailing slash, og-image, .well-known redirect, the /{spec}/{language}
-    # 301 — 30s each); 64 leaves
-    # room to report a clean failure rather than dying to the job timeout,
-    # which reports nothing useful. Recompute this when adding checks: the
+    # 301 — 30s each): 67 min in all. 74 leaves room to report a clean
+    # failure rather than dying to the job timeout, which reports nothing
+    # useful. Recompute this when adding checks: the
     # ceiling is check() calls x 90s, plus margin. The route sweep grows with
     # api/routers/seo.py, so a new bot page adds 90s to that ceiling.
-    timeout-minutes: 64
+    timeout-minutes: 74
     steps:
       # The routes and the expected title are read out of the repo, so it has
       # to be here before the first request goes out.
@@ -103,6 +109,8 @@ jobs:
           TWITTERBOT="Twitterbot/1.0"
           CLAUDEBOT="Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)"
           CHATGPTUSER="Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)"
+          YANDEXBOT="Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)"
+          BAIDUSPIDER="Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)"
           HUMAN="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
           fail=0
 
@@ -115,7 +123,7 @@ jobs:
           # Ask the gate before anything else. /_health is its one exempt path,
           # so it answers whatever the gate is doing, and it reports the verdict
           # for the request it was asked with — never the value. Without this,
-          # an armed gate plus a missing repository secret would red all ~36
+          # an armed gate plus a missing repository secret would red all ~42
           # checks below with 403s and open an incident that reads "every
           # crawler page is broken" — the wrong thing to be woken up for, and
           # the wrong thing to go looking for.
@@ -142,11 +150,20 @@ jobs:
 
           check() {
             local ua="$1" url="$2" expect="$3" want="${4:-200}"
-            local code
+            local answer code mitigated
             # On curl failure REPLACE the code — a failing curl can still have
             # printed a partial -w code; appending would yield e.g. "200000".
-            code=$(curl -sS --retry 2 --max-time 30 "${HDR[@]}" -A "$ua" -o body.html -w '%{http_code}' "$url") || code="000"
-            if [ "$code" != "$want" ]; then
+            answer=$(curl -sS --retry 2 --max-time 30 "${HDR[@]}" -A "$ua" -o body.html \
+              -w '%{http_code} %header{cf-mitigated}' "$url") || answer="000"
+            read -r code mitigated <<< "$answer"
+            # The probe itself skips the edge, so a challenge in the answer can
+            # only come from nginx's hop to api.anyplot.ai. Failed whatever
+            # status it carries, and named, because nothing here is broken then:
+            # the fix is a Cloudflare setting.
+            if [ "$mitigated" = "challenge" ]; then
+              echo "::error::$url with UA '$ua' returned HTTP $code: Cloudflare challenged nginx's hop to api.anyplot.ai (infra/cloudflare/README.md, 'Managed rules (WAF)')"
+              fail=1
+            elif [ "$code" != "$want" ]; then
               echo "::error::$url with UA '$ua' returned HTTP $code (expected $want)"
               fail=1
             elif ! grep -qF "$expect" body.html; then
@@ -323,9 +340,18 @@ jobs:
 
           # AI assistants take the same prerendered path (nginx $is_bot). These
           # checks hit the ORIGIN, so they verify the nginx map independently of
-          # whether Cloudflare's AI Crawl Control currently 403s these UAs at
-          # the edge — an edge-level policy change needs no change here.
+          # what Cloudflare answers these UAs on anyplot.ai — a policy for that
+          # host needs no change here.
           check "$CLAUDEBOT" "$ORIGIN/$SPEC" "<title>$SPEC_TITLE"
+
+          # Yandex and Baidu, because Cloudflare's managed rules name them: its
+          # "Fake Yandex Bot" and "Fake Baidu Bot" rules challenged nginx's hop
+          # to api.anyplot.ai, where the crawler's user agent arrives from a
+          # Google address. Googlebot's passed there, so the sweep above does
+          # not see such a rule.
+          for ua in "$YANDEXBOT" "$BAIDUSPIDER"; do
+            check "$ua" "$ORIGIN/$SPEC" "<title>$SPEC_TITLE"
+          done
 
           # User-directed fetchers: a human asked their assistant to open the
           # page. All of these were verified receiving the empty SPA shell on
@@ -364,9 +390,12 @@ jobs:
           # client, and a broken proxy would hand a crawler the SPA shell. The
           # robots.txt marker is the Sitemap line: the API's own robots.txt has
           # none, while it shares `User-agent: *` and the Content-Signal line
-          # with the site's file.
+          # with the site's file. The sitemap is asked as Yandex too: it takes
+          # the same hop, and its path is exempt from the managed rules by a
+          # condition of its own.
           check "$GOOGLEBOT" "$ORIGIN/robots.txt"  "Sitemap: https://anyplot.ai/sitemap.xml"
           check "$GOOGLEBOT" "$ORIGIN/sitemap.xml" "<urlset"
+          check "$YANDEXBOT" "$ORIGIN/sitemap.xml" "<urlset"
 
           # The site card must be the FILE for a preview bot, not the proxy —
           # a preview bot that lands on /seo-proxy/og-image.png shows nothing.
@@ -484,7 +513,7 @@ jobs:
             "looks healthy to humans — the failure mode that went unnoticed for four" \
             "weeks in 2026 (see the header of the workflow file)." \
             "" \
-            "Two causes are worth separating before anything else:" \
+            "Three causes are worth separating before anything else:" \
             "" \
             '- **The serving path broke** — `app/nginx.conf` (the `$is_bot` map, the' \
             '  `@seo_proxy` upstream) or the API `/seo-proxy` routes. A real incident.' \
@@ -492,6 +521,9 @@ jobs:
             '  `api/routers/seo.py` and the expected title from the spec file, so a' \
             '  merged change that has not been deployed yet reads as a mismatch. Check' \
             '  for a pending deploy first.' \
+            '- **Cloudflare challenged the hop** — the failing line says so. nginx fetches' \
+            '  these pages from `api.anyplot.ai` through the edge, so a changed zone rule' \
+            '  can stop it (`infra/cloudflare/README.md`, "Managed rules (WAF)").' \
             "" \
             "This issue closes itself on the next green run.")
           echo "opening the alarm issue"

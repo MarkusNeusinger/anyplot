@@ -174,14 +174,16 @@ export function LegalPage() {
 
             <Typography sx={subheadingStyle}>in short</Typography>
             <Typography sx={textStyle}>
-              • no cookies for visitors
+              • no cookies for visitors unless Cloudflare&apos;s bot check stops you first
               <br />
               • no accounts, and no name or email unless you type one
               <br />• <strong>no ai training</strong> on what you send
             </Typography>
             <Typography sx={textStyle}>
               the browser&apos;s storage keeps UI settings, your plot votes, a release number, the
-              random ids named here and Cloudflare Turnstile&apos;s own item. I sign in through
+              random ids named here and Cloudflare Turnstile&apos;s own item. if Cloudflare asks you
+              to pass a bot check before a page opens, it sets its own strictly necessary security
+              cookies, such as cf_clearance, which remembers that you passed. I sign in through
               Cloudflare Access, which sets its own login cookie.
             </Typography>
 
@@ -427,7 +429,7 @@ export function LegalPage() {
             mt: 2,
           }}
         >
-          last updated: November 2026
+          last updated: December 2026
         </Typography>
       </Box>
     </>

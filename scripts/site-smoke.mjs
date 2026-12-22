@@ -15,7 +15,7 @@
 // blocker, a GitHub rate limit) is not an outage. Exit code 0 means every
 // check passed, 1 means at least one failed, 2 means none failed but something
 // went unchecked: no browser could be found or started, or Cloudflare answered
-// a page with a challenge (SMOKE_TOKEN below).
+// a check with a challenge (below).
 //
 // Run (playwright-core lives in the scratchpad, not the repo):
 //   SCRATCH=<the session scratchpad>
@@ -29,21 +29,14 @@
 // reach ESM bare imports, so playwright-core is loaded through createRequire,
 // which honours it.
 //
-// SMOKE_TOKEN: Cloudflare classes headless Chromium as "definitely automated",
-// so if Super Bot Fight Mode challenges that group, every page here sees a
-// challenge page instead of the site. A WAF skip rule lets a request through
-// that phase when it carries `X-Smoke-Token` with the right value
-// (infra/cloudflare/README.md, "Security rules"). The value lives only in the
-// dev box's .env and in that rule, never in the repository; the open-pr skill's
-// recipe passes it in. The header goes only to https requests for SITE's own
-// origin, and only when that is one of the site hosts the rule names. Paths
-// under /api never get it: there the apex Worker forwards headers to the API
-// host and nginx forwards /api/event to Plausible. So neither the API host nor
-// a third party ever sees it, and the script never prints it. Unset, nothing is
-// sent. CI's "Browser boot" step runs against
-// localhost, where no Cloudflare stands in between, and never needs it. A page
-// Cloudflare challenged anyway says nothing about the site behind it, so its
-// line reads SKIP, not FAIL, and names the challenge.
+// Cloudflare classes headless Chromium as "definitely automated", so a zone
+// setting that challenges that group puts a challenge page in front of every
+// page here, and the plain fetch of /health can meet one too: no rule exempts
+// the API host. A challenge says nothing about the site or the API behind it,
+// so its line reads SKIP, not FAIL, and names the challenge;
+// infra/cloudflare/README.md, "Verify the rules", says how to find the setting.
+// CI's "Browser boot" step runs against localhost, where no Cloudflare stands
+// in between.
 
 import { createRequire } from 'node:module';
 import { existsSync, readdirSync } from 'node:fs';
@@ -58,15 +51,8 @@ const pages = process.argv.slice(2);
 if (pages.length === 0) pages.push('/', '/plots', '/scatter-basic');
 // A rendered page carries far more; the blank page of #12225 carried none.
 const MIN_TEXT = Number(process.env.MIN_TEXT || 200);
-const SMOKE_TOKEN = process.env.SMOKE_TOKEN || '';
-const SITE_ORIGIN = new URL(SITE).origin;
-// The hosts the Cloudflare smoke bypass matches; anywhere else the token means nothing.
-const TOKEN_HOSTS = new Set(['anyplot.ai', 'www.anyplot.ai', 'python.anyplot.ai']);
-const carriesToken = (u) =>
-  u.protocol === 'https:' &&
-  u.origin === SITE_ORIGIN &&
-  TOKEN_HOSTS.has(u.hostname) &&
-  !/^\/api(\/|$)/.test(u.pathname);
+const CHALLENGE_HELP = 'infra/cloudflare/README.md, "Verify the rules"';
+const CHALLENGE_NOTE = `\tchallenged by Cloudflare, not checked (see ${CHALLENGE_HELP})`;
 
 // A browser that is already on the machine: CHROME_PATH, the cloud container's
 // Chromium, or the one the Playwright MCP plugin installed locally. Never
@@ -90,14 +76,20 @@ function findChromium() {
 }
 
 let failed = 0;
+let challenged = 0;
 
 if (API !== 'none') {
-  const health = await fetch(`${API}/health`).then(
-    (r) => r.status,
-    (e) => `error ${e.message}`,
+  const { status, challenge } = await fetch(`${API}/health`).then(
+    (r) => ({ status: r.status, challenge: r.headers.get('cf-mitigated') === 'challenge' }),
+    (e) => ({ status: `error ${e.message}`, challenge: false }),
   );
-  console.log(`${health === 200 ? 'OK  ' : 'FAIL'}\t${API}/health\tstatus=${health}`);
-  if (health !== 200) failed += 1;
+  const ok = status === 200;
+  const skipped = !ok && challenge;
+  if (skipped) challenged += 1;
+  else if (!ok) failed += 1;
+  console.log(
+    `${ok ? 'OK  ' : skipped ? 'SKIP' : 'FAIL'}\t${API}/health\tstatus=${status}${skipped ? CHALLENGE_NOTE : ''}`,
+  );
 }
 
 const executablePath = findChromium();
@@ -114,24 +106,10 @@ try {
   process.exit(2);
 }
 
-// A context of its own per page, as browser.newPage() gives, so no page inherits another's cookies.
-// The token is added by a route rather than extraHTTPHeaders: those go out with every request of
-// the context, the page's calls to the API host and to third parties included.
-async function openPage() {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  if (SMOKE_TOKEN) {
-    await context.route(
-      carriesToken,
-      (route) => route.continue({ headers: { ...route.request().headers(), 'x-smoke-token': SMOKE_TOKEN } }),
-    );
-  }
-  return context.newPage();
-}
-
-let challenged = 0;
 for (const path of pages) {
   const url = `${SITE}${path.startsWith('/') ? path : `/${path}`}`;
-  const page = await openPage();
+  // browser.newPage() gives each page a context of its own, so none inherits another's cookies.
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   let challenge = false;
   const pageErrors = [];
   const consoleErrors = [];
@@ -177,7 +155,7 @@ for (const path of pages) {
   if (skipped) challenged += 1;
   else if (!ok) failed += 1;
   const detail =
-    (skipped ? `\tchallenged by Cloudflare, not checked (SMOKE_TOKEN ${SMOKE_TOKEN ? 'sent' : 'unset'})` : '') +
+    (skipped ? CHALLENGE_NOTE : '') +
     (pageErrors.length ? `\tpageerror: ${pageErrors.slice(0, 2).join(' | ')}` : '') +
     (seen.boundary ? `\terror boundary: "${seen.boundary}"` : '');
   const warn = consoleErrors.length ? `\tconsole errors (warning): ${consoleErrors.length}` : '';
@@ -185,13 +163,13 @@ for (const path of pages) {
     `${ok ? 'OK  ' : skipped ? 'SKIP' : 'FAIL'}\t${url}\tstatus=${status}\ttext=${seen.text}` +
       `\th1=${JSON.stringify(seen.h1)}\tbundle=${seen.bundle}${detail}${warn}`,
   );
-  await page.context().close();
+  await page.close();
 }
 await browser.close();
 if (failed) {
   console.log(`${failed} check(s) failed${challenged ? `, ${challenged} not checked` : ''}: treat it as an incident`);
 } else if (challenged) {
-  console.log(`${challenged} page(s) challenged by Cloudflare, so not checked: check SMOKE_TOKEN and the smoke bypass`);
+  console.log(`${challenged} check(s) challenged by Cloudflare, so not checked: see ${CHALLENGE_HELP}`);
 } else {
   console.log('all checks passed');
 }
