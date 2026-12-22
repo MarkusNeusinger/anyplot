@@ -152,12 +152,20 @@ const blockLabels = {
       ctx.clip();
       ctx.fillStyle = inkOn(ds.backgroundColor);
       ctx.textBaseline = "top";
-      // shrink the type in a narrow lane until its longest word fits
-      const words = String(ev[TITLE] ?? "").split(" ");
-      ctx.font = "600 13px sans-serif";
-      const widest = Math.max(...words.map((w) => ctx.measureText(w).width));
-      const size = Math.max(10, Math.min(13, Math.floor((13 * width) / widest)));
+      // the type keeps its size in a narrow lane; a word wider than the lane breaks with a hyphen
+      const size = 13;
       ctx.font = `600 ${size}px sans-serif`;
+      const words = String(ev[TITLE] ?? "").split(" ").flatMap((word) => {
+        const parts = [];
+        let rest = word;
+        while (ctx.measureText(rest).width > width && rest.length > 2) {
+          let cut = rest.length - 1;
+          while (cut > 1 && ctx.measureText(`${rest.slice(0, cut)}-`).width > width) cut -= 1;
+          parts.push(`${rest.slice(0, cut)}-`);
+          rest = rest.slice(cut);
+        }
+        return [...parts, rest];
+      });
       const lines = [];
       for (const word of words) {
         const joined = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
