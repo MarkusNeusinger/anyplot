@@ -1051,11 +1051,18 @@ jobs:
           REVIEW_DECISION=""
           while :; do
             if VIEW=$(gh pr view "$PR_NUMBER" --repo "$REPOSITORY" \
-                --json state,headRefOid,mergeStateStatus,reviewDecision,autoMergeRequest,mergeCommit 2>/dev/null); then
+                --json state,headRefOid,baseRefName,mergeStateStatus,reviewDecision,autoMergeRequest,mergeCommit 2>/dev/null); then
               STATE=$(jq -r '.state' <<<"$VIEW")
               HEAD=$(jq -r '.headRefOid' <<<"$VIEW")
+              BASE=$(jq -r '.baseRefName' <<<"$VIEW")
               LAST_STATUS=$(jq -r '"\(.mergeStateStatus), review decision: \(.reviewDecision // "none")"' <<<"$VIEW")
               REVIEW_DECISION=$(jq -r '.reviewDecision // ""' <<<"$VIEW")
+              # Changing the base turns auto-merge off as well, and the retry below
+              # pins only the head.
+              if [ "$BASE" != "main" ]; then
+                disable_auto
+                fail "PR #${PR_NUMBER} now targets ${BASE} instead of main, so auto-merge was turned off. Set the base back to main, then remove and re-add \`approved\`."
+              fi
               if [ "$STATE" = "MERGED" ]; then
                 if [ "$ALREADY_MERGED" != "true" ] && [ "$HEAD" != "$HEAD_SHA" ]; then
                   fail "PR #${PR_NUMBER} merged at head ${HEAD}, not at the verified ${HEAD_SHA}. Check what landed in main before labelling the spec ready."
@@ -1078,9 +1085,14 @@ jobs:
                 fi
                 # GitHub turns auto-merge off when another merge lands at the same
                 # moment ("Base branch was modified"), so ask again at the verified
-                # head before giving up.
-                gh pr merge "$PR_NUMBER" --repo "$REPOSITORY" --squash --delete-branch --auto \
-                  --match-head-commit "$HEAD_SHA" > /dev/null 2>&1 || true
+                # head before giving up. The retry can merge at once, so the state is
+                # read again before the deadline below decides.
+                if [ "$SECONDS" -lt "$DEADLINE" ]; then
+                  gh pr merge "$PR_NUMBER" --repo "$REPOSITORY" --squash --delete-branch --auto \
+                    --match-head-commit "$HEAD_SHA" > /dev/null 2>&1 || true
+                  sleep 20
+                  continue
+                fi
               else
                 NO_AUTO=0
               fi
