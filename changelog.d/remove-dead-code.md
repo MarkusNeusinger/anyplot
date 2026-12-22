@@ -24,3 +24,6 @@
 - **The second copy of the newest audit report.** `agentic/audits/latest.md` repeated the dated report byte for byte,
   so every search found each finding twice. `/audit` no longer writes it; the date in the file name says which report
   is the newest.
+- **Frontend helpers that only their own tests used.** The tooltip ID module, three shortcuts for the plot type on the
+  map page, the language parser in `routes/paths.ts`, `fuzzySearch()`, and an unused response type are gone. The tests
+  of the map shortcuts now call the functions the page itself uses. The built site is byte for byte the same.
