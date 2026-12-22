@@ -12,7 +12,7 @@
   the data. A first version of the rule gave each library an initial letter,
   which changed the name but not the field: five of the first eight weekly
   timetables showed sports venues. Existing implementations keep their subject,
-  and no spec needs a list of topics. (#22964)
+  and no spec needs a list of topics. (#22964, #22974)
 
 ### Fixed
 
