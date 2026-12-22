@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 84/100 | Created: 2026-12-22
+Quality: 85/100 | Created: 2026-12-22
 """
 
 import os
