@@ -1,0 +1,33 @@
+# Specification-level metadata for scatter-density
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: scatter-density
+title: Scatter Plot Colored by Point Density
+
+# Specification tracking
+created: 2026-12-22T13:13:15Z
+updated: null
+issue: 22892
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - scatter
+    - density
+  data_type:
+    - numeric
+    - continuous
+    - bivariate
+  domain:
+    - science
+    - statistics
+    - bioinformatics
+    - environment
+    - model-evaluation
+  features:
+    - color-mapped
+    - density
+    - correlation
+    - large-dataset
