@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-marey-timetable: Marey Train Schedule (Time-Distance Diagram)
-#' Library: ggplot2 | R 4.5
-#' Quality: pending | Created: 2026-12-23
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Created: 2026-12-23
 
 library(ggplot2)
 library(dplyr)
