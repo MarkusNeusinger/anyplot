@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: line-lorenz
 created: '2026-12-23T13:23:12Z'
-updated: '2026-12-23T13:33:19Z'
-generated_by: claude-opus
-workflow_run: 51342220371
+updated: '2026-12-23T15:12:40Z'
+generated_by: claude-sonnet
+workflow_run: 51364148643
 issue: 22910
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,48 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-lore
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Chart.js''s filler plugin draws each Lorenz gap natively with fill: { target:
-    0 } against the equality dataset, and filler.drawTime ''beforeDatasetsDraw'' puts
-    every line above every fill.'
+  - Each curve fills only up to the next curve toward the diagonal through Chart.js's
+    native dataset-relative filler targets, so the bands never overlap and every band
+    is a plain faint tint of its own curve in both themes
+  - filler.drawTime 'beforeDatasetsDraw' puts every line above every fill
   - The Gini coefficient is computed from the plotted points with the trapezoidal
     rule and printed with two decimals in the legend; 0.63 > 0.42 > 0.18 matches how
-    far each curve sags.
+    far each curve sags
   - The legend sort callback lists the equality line first, then the curves from most
-    to least unequal.
-  - The equality line is a dashed inkSoft stroke that stays distinct from the group
-    curves in both themes.
-  - Theme tokens are threaded through all chrome, so both renders are fully legible;
-    the axes are fixed at 0-100% with percent ticks on a square plot area.
-  - Seeded LCG plus Box-Muller log-normal earnings give realistic sample Ginis (sigma
-    0.35/0.75/1.35 -> 0.18/0.42/0.63, close to the theoretical 0.19/0.40/0.66).
-  - Tooltips report both shares in percent in the HTML view.
+    to least unequal
+  - Dashed inkSoft equality line stays distinct from the group curves in both themes
+  - Theme tokens drive all chrome; both renders fully legible, square 0-100% axes
+    with percent ticks
+  - Tooltips report both shares in percent in the HTML view
   weaknesses:
-  - 'SC-02, VQ-03 (both): the Recording artists gap (the largest, most unequal one)
-    is shaded at about 7 % alpha (0.34 × 0.45²), so it reads as a neutral grey wash
-    on the light page and almost vanishes on the dark page, not as the curve''s blue
-    → raise the outermost alpha to about 0.14–0.18 (+0.07 to +0.11) so its band below
-    the purple curve is visibly blue in both themes while the nested fills stay distinguishable.
-    Likely cause: the 0.45 ** k decay in the backgroundColor loop.'
-  - 'Suggestion: a gentler alpha decay (for example 0.6 ** k) would keep all three
-    hues closer in strength.'
+  - 'Suggestion: the curves'' initial fill: { target: 0 } in the map is overwritten
+    a few lines later and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title, one-row legend with Gini values, axis titles and 0-100% percent ticks are all dark and readable; the grid is subtle
-      Data: green #009E73 (Orchestra musicians, Gini 0.18), purple (Freelance illustrators, 0.42) and blue (Recording artists, 0.63) curves with markers, plus a dashed dark-grey equality diagonal; the gaps are teal and lilac, but the outermost blue gap is only a faint grey wash
+      Chrome: title "line-lorenz · javascript · chartjs · anyplot.ai", one-row legend (Line of equality, Recording artists · Gini 0.63, Freelance illustrators · Gini 0.42, Orchestra musicians · Gini 0.18), axis titles "Cumulative share of earners (poorest first)" / "Cumulative share of earnings", 0-100% ticks; all dark and readable, subtle grid
+      Data: green #009E73, purple and blue curves with 60 page-rimmed markers each and a dashed dark-grey diagonal; the band above the green curve is a faint green, between green and purple a faint lilac, between purple and blue a faint blue-grey — each band a single tint of the curve below it
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: all text is light and readable, with no dark-on-dark text; the dashed diagonal is light grey; the grid is subtle
-      Data: curve colours are identical to the light render; the gaps are dark teal and plum, and the blue gap is barely distinguishable from the background
+      Chrome: title, legend, axis titles and ticks are light and readable; no dark-on-dark text; dashed light-grey diagonal; subtle grid
+      Data: curve colours identical to the light render; bands are dark green, plum and dark slate-blue, each visibly its curve's hue against the page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,47 +53,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, legend 15, ticks 14, axis titles 16; all readable in both
-          themes
+        comment: Title 22, legend 15, axis titles 16, ticks 14; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; nested gaps are permitted
+        comment: No text collisions; the legend sits clear above the plot area
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Curves and markers are clear, but the Recording artists gap fill
-          at ~7% alpha nearly vanishes (defect line)
+        passed: true
+        comment: Curves, markers and all three tints visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue Imprint hues are CVD-safe; the dashed equality
-          line is told apart by its style
+        comment: Green, purple and blue Imprint hues are CVD-distinct; the equality
+          line is told apart by its dashes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, near-square plot area, nothing cut off
+        comment: Square 2400x2400 canvas with a near-square plot area that fills it;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles, including 'poorest first'
+        comment: Descriptive axis titles, the x title says 'poorest first'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, correct backgrounds in both
-          themes'
+        comment: 'First series #009E73, Imprint order for unrelated groups, #FAF8F1
+          / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -111,22 +103,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Shading alphas tuned to the nesting order; legend ordered by Gini
+        comment: Legend ordered by Gini from most to least unequal with the value
+          folded into each label; markers rimmed in the page colour
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: All fills drawn before all lines, so no fill tints another curve;
-          markers outlined in the page colour
+        comment: All fills drawn before all lines so no tint covers another curve;
+          page-coloured marker rims keep the 60 points crisp on the lines
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The legend reads from most to least unequal, guiding the comparison
+        comment: The legend ranks the professions by inequality, guiding the comparison
+          from 0.63 down to 0.18
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,26 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Lorenz curves with the equality diagonal
+        comment: Lorenz curves with the diagonal of equality
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Diagonal named, Ginis printed, square 0-100% axes; the most unequal
-          gap is not visibly shaded in its curve's colour (defect line)
+        passed: true
+        comment: Diagonal named, Ginis printed, square 0-100% axes, each band above
+          a curve in a faint tint of that curve's own colour
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their computed values, no smoothing (tension 0), axes 0-1
+        comment: Points at their computed shares, tension 0 (straight segments), axes
+          0-1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend names every curve and the equality line
+        comment: Title in the mandated format; legend names the equality line and
+          every curve with its Gini
     data_quality:
       score: 15
       max: 15
@@ -163,21 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three groups with clearly different inequality; nested gaps shown
+        comment: Three groups with clearly different inequality, nested gaps shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented creative-profession earnings; plausible and neutral
+        comment: Invented creative-profession earnings, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: The check values apply to theoretical Lorenz curves, not to samples,
-          so none applies here; the sample Ginis 0.18/0.42/0.63 are close to the theoretical
-          erf(sigma/2) values of 0.19/0.40/0.66
+        comment: The check values hold for the theoretical Lorenz formula, not for
+          samples, so none applies; sample Ginis 0.18/0.42/0.63 sit near the log-normal
+          theory erf(sigma/2) = 0.19/0.41/0.66
     code_quality:
       score: 10
       max: 10
@@ -187,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data block -> plot, read top to bottom; one short axis
-          helper
+        comment: Columns -> data block -> plot, top to bottom; a short axis helper
+          and a seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,19 +196,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the harness tokens
+        comment: No imports; uses the harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact; the trapezoidal Gini fits in one reduce
+        comment: Compact; trapezoidal Gini in one reduce
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation off, Chart.js 4 API'
+        comment: 'Mounts a canvas in #container, animation false, Chart.js 4 API'
     library_mastery:
       score: 7
       max: 10
@@ -222,23 +218,25 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Native line datasets with dataset-relative filler targets
+        comment: Native line datasets on linear scales with dataset-relative filler
+          targets
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Filler plugin drawTime, legend labels sort callback, tooltip callbacks
+        comment: Filler drawTime beforeDatasetsDraw, legend labels sort callback,
+          tooltip label callback
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
-  rendered_at: '2026-12-23T13:30:24Z'
+  rendered_at: '2026-12-23T15:09:10Z'
 impl_tags:
   dependencies: []
   techniques:
-  - area-fill
   - custom-legend
-  - hover-tooltips
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
