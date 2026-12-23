@@ -52,10 +52,11 @@ const sd = (v) => {
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, v.length - 1)) || 1;
 };
 
-// 2-D Gaussian KDE on axes scaled by their standard deviation, Scott's bandwidth
+// 2-D Gaussian KDE on axes scaled by their standard deviation; a third of Scott's
+// bandwidth, so isolated points beside the core stay near the sparse end of the ramp
 const sx = sd(xs);
 const sy = sd(ys);
-const h = n ** (-1 / 6);
+const h = (n ** (-1 / 6)) / 3;
 const density = xs.map((xi, i) => {
   let sum = 0;
   for (let j = 0; j < n; j++) {
