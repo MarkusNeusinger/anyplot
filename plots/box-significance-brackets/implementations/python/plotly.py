@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -76,9 +76,13 @@ for i, j in sorted(pairs, key=lambda p: (p[1] - p[0], p[0])):
 
 # Bracket geometry in screen pixels, converted to data units so labels never touch the next level
 data_min, data_max = clean[SPEND].min(), clean[SPEND].max()
-low = data_min - (data_max - data_min) * 0.05
-plot_px = 450 - 55 - 90
-gap_px, step_px, tick_px, top_px = 14, 22, 5, 22
+low = data_min - (data_max - data_min) * 0.03
+width_px, height_px = 600, 600
+margin = dict(l=80, r=30, t=75, b=85)
+plot_px = height_px - margin["t"] - margin["b"]
+# step = label height + tick + clearance, so a label under another bracket's tick never meets it
+label_px, gap_px, tick_px, top_px = 10, 12, 4, 16
+step_px = label_px + 1 + tick_px + 4
 bracket_px = gap_px + max(len(levels) - 1, 0) * step_px + top_px
 unit = (data_max - low) / (plot_px - bracket_px)
 base = data_max + gap_px * unit
@@ -117,18 +121,17 @@ for (i, j), p in zip(pairs, adj_p, strict=True):
         )
     )
     fig.add_annotation(
-        x=(i + j) / 2, y=y, text=label, showarrow=False, yanchor="bottom", yshift=2, font=dict(size=11, color=INK)
+        x=(i + j) / 2, y=y, text=label, showarrow=False, yanchor="bottom", yshift=1, font=dict(size=label_px, color=INK)
     )
 
-title = "Visitor Spend by Season · box-significance-brackets · python · plotly · anyplot.ai"
-title_size = max(11, round(16 * min(1.0, 67 / len(title))))
+title = "Visitor Spend by Season<br>box-significance-brackets · python · plotly · anyplot.ai"
 caption = (
-    f"Two-sided t tests with the SD pooled over all {len(groups)} groups; "
+    f"Two-sided t tests with the SD pooled over all {len(groups)} groups;<br>"
     f"P values Benjamini-Hochberg corrected over all {len(pairs)} pairs"
 )
 fig.add_annotation(
     x=0,
-    y=-0.17,
+    y=-50 / plot_px,
     xref="paper",
     yref="paper",
     xanchor="left",
@@ -140,10 +143,10 @@ fig.add_annotation(
 
 fig.update_layout(
     autosize=False,
-    width=800,
-    height=450,
-    margin=dict(l=80, r=40, t=55, b=90),
-    title=dict(text=title, font=dict(size=title_size, color=INK), x=0.5, xanchor="center"),
+    width=width_px,
+    height=height_px,
+    margin=margin,
+    title=dict(text=title, font=dict(size=15, color=INK), x=0.5, xanchor="center"),
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
@@ -170,5 +173,5 @@ fig.update_layout(
 )
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=width_px, height=height_px, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
