@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
-Library: plotly | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-23
 """
 
 import os
