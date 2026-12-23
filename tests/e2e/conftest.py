@@ -3,18 +3,21 @@ E2E test fixtures with real PostgreSQL database.
 
 Uses a separate 'test' database to isolate test data from production.
 Each test gets its own schema for complete isolation, allowing parallel execution.
-Tests are skipped if DATABASE_URL is not set or database is unreachable.
+Tests are skipped if no database URL is set or the database is unreachable, and fail
+instead where ANYPLOT_REQUIRE_POSTGRES=1 says that there is one.
 
 Connection modes:
+- CI: TEST_DATABASE_URL, the job's throwaway container (ci-tests.yml), with
+  ANYPLOT_REQUIRE_POSTGRES=1
+- Explicit: TEST_DATABASE_URL for custom test database, such as a local container
 - Local: Direct DATABASE_URL from .env (auto-derives test database)
-- CI: DATABASE_URL via Cloud SQL Proxy (localhost:5432 -> Cloud SQL)
-- Explicit: TEST_DATABASE_URL for custom test database
 """
 
 import asyncio
 import os
 import uuid
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 import pytest_asyncio
@@ -28,6 +31,14 @@ CONNECTION_TIMEOUT = 10  # seconds - skip tests if DB unreachable
 
 # Test data constants
 TEST_IMAGE_URL = "https://storage.googleapis.com/anyplot-images/test/plot.png"
+
+
+def skip_or_fail(reason: str) -> NoReturn:
+    """Skip the test for `reason` (no database here), or fail it where CI starts one, so that a dead container
+    cannot pass as a green run without tests."""
+    if os.environ.get("ANYPLOT_REQUIRE_POSTGRES") == "1":
+        pytest.fail(f"{reason} (ANYPLOT_REQUIRE_POSTGRES=1: this job starts PostgreSQL)")
+    pytest.skip(reason)
 
 
 def _get_database_url():
@@ -65,13 +76,13 @@ async def pg_engine_with_schema():
 
     Each test gets its own schema (test_<uuid>) for complete isolation,
     allowing tests to run in parallel without conflicts.
-    Skips tests if database is unreachable.
+    Skips the test if the database is unreachable, or fails it (skip_or_fail).
 
     Returns tuple of (engine, schema_name).
     """
     database_url = _get_database_url()
     if not database_url:
-        pytest.skip("DATABASE_URL not set - skipping PostgreSQL E2E tests")
+        skip_or_fail("No PostgreSQL for the E2E tests: neither TEST_DATABASE_URL nor DATABASE_URL is set")
 
     # Generate unique schema name for this test
     schema_name = f"test_{uuid.uuid4().hex[:8]}"
@@ -88,10 +99,10 @@ async def pg_engine_with_schema():
                 await conn.run_sync(Base.metadata.create_all)
     except (TimeoutError, asyncio.TimeoutError, OSError) as e:
         await engine.dispose()
-        pytest.skip(f"Database unreachable (timeout) - skipping E2E tests: {e}")
+        skip_or_fail(f"Database for the E2E tests unreachable: {e}")
     except Exception as e:
         await engine.dispose()
-        pytest.skip(f"Database connection failed - skipping E2E tests: {e}")
+        skip_or_fail(f"Database setup for the E2E tests failed: {e}")
 
     yield engine, schema_name
 

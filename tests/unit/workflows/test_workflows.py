@@ -11,7 +11,10 @@ Best practices for workflow testing:
 """
 
 import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -578,6 +581,145 @@ def test_run_tests_sets_up_and_requires_the_javascript_runtime() -> None:
     [pytest_step] = [i for i, step in enumerate(steps) if "uv run pytest" in step.get("run", "")]
     assert setup < pytest_step
     assert steps[setup]["if"] == "steps.check.outputs.should_test == 'true'"
+
+
+class TestCiHoldsNoProductionCredential:
+    """CI runs a pull request's code before anyone has read it. What that code can reach in the test jobs is decided by
+    what they hold, not by a list of authors: the database tests run against a throwaway PostgreSQL, and no job in
+    ci-tests.yml can log in to GCP. The one CI job that does log in, in ci-image.yml, has its own author conditions."""
+
+    TESTS = load_workflow("ci-tests.yml")
+
+    def _e2e(self) -> dict[str, Any]:
+        return self.TESTS["jobs"]["test-e2e"]
+
+    @staticmethod
+    def _excluded_pr_authors(condition: str) -> set[str]:
+        """The PR authors that an `if` shuts out. An `||` in it could let one of them in again."""
+        assert "||" not in condition
+        excluded = re.search(
+            r"!contains\(fromJSON\('(\[.*?\])'\), github\.event\.pull_request\.user\.login\)", condition
+        )
+        assert excluded, condition
+        return set(json.loads(excluded.group(1)))
+
+    def test_the_test_jobs_can_only_read_the_repository(self) -> None:
+        """Without `id-token: write`, no code in a job can get a GitHub OIDC token. Every job names its permissions,
+        because one that names none takes the repository's default."""
+        assert "permissions" not in self.TESTS
+        for name, job in self.TESTS["jobs"].items():
+            assert job["permissions"] == {"contents": "read"}, name
+
+    def test_the_codecov_token_is_the_only_secret_and_unread_code_does_not_get_it(self) -> None:
+        """The parsed file, not its text: comments fall away, so a bare `secrets` in it is an access to all of them."""
+        workflow = json.dumps(self.TESTS)
+        assert set(re.findall(r"\bsecrets\b(?:\.\w+)?", workflow)) == {"secrets.CODECOV_TOKEN"}
+        assert "google-github-actions/auth" not in workflow
+        uploads = [
+            step
+            for job in self.TESTS["jobs"].values()
+            for step in job["steps"]
+            if "secrets.CODECOV_TOKEN" in json.dumps(step)
+        ]
+        assert uploads
+        for step in uploads:
+            condition = step["if"]
+            # An earlier step can change any `env` variable, so the condition must not rest on one.
+            assert "env." not in condition, step["name"]
+            assert "github.actor != 'dependabot[bot]'" in condition, step["name"]
+            assert self._excluded_pr_authors(condition) >= {
+                "dependabot[bot]",
+                "google-labs-jules[bot]",
+                "claude[bot]",
+            }, step["name"]
+
+    def test_only_the_sync_after_the_merge_names_the_database_secrets(self) -> None:
+        pattern = re.compile(r"\bsecrets\.(DB_\w+|INSTANCE_CONNECTION_NAME)")
+        users = {path.name for path in get_all_workflow_files() if pattern.search(path.read_text(encoding="utf-8"))}
+        assert users == {"sync-postgres.yml"}
+        trigger = get_workflow_trigger(load_workflow("sync-postgres.yml"))
+        assert isinstance(trigger, dict)
+        assert set(trigger) == {"push", "workflow_dispatch"}
+        assert trigger["push"]["branches"] == ["main"]
+
+    @pytest.mark.parametrize("filename", ["ci-tests.yml", "ci-image.yml"])
+    def test_a_push_starts_ci_on_main_only(self, filename: str) -> None:
+        """A push run has no pull request author, so the author conditions below cannot hold for another branch."""
+        trigger = get_workflow_trigger(load_workflow(filename))
+        assert isinstance(trigger, dict)
+        assert trigger["push"]["branches"] == ["main"]
+
+    def test_the_only_ci_job_with_a_login_never_starts_for_jules_or_claude_bot(self) -> None:
+        """The condition stands on the job: a skipped login step alone would leave the job its `id-token: write`. The
+        two are the least it has to name, so a longer list passes."""
+        with_token = {
+            (path.name, name): job
+            for path in WORKFLOWS_DIR.glob("ci-*.yml")
+            for name, job in load_workflow(path.name)["jobs"].items()
+            if job["permissions"].get("id-token") == "write"
+        }
+        assert set(with_token) == {("ci-image.yml", "renderer-image")}
+        excluded = self._excluded_pr_authors(with_token["ci-image.yml", "renderer-image"]["if"])
+        assert excluded >= {"google-labs-jules[bot]", "claude[bot]"}
+
+    def test_the_only_ci_login_step_skips_a_dependabot_pr(self) -> None:
+        """CLAUDE.md promises it by the PR author, because `github.actor` is whoever pushed last."""
+        logins = [
+            (path.name, name, step["if"])
+            for path in WORKFLOWS_DIR.glob("ci-*.yml")
+            for name, job in load_workflow(path.name)["jobs"].items()
+            for step in job["steps"]
+            if step.get("uses", "").startswith("google-github-actions/auth@")
+        ]
+        assert [login[:2] for login in logins] == [("ci-image.yml", "renderer-image")]
+        assert "dependabot[bot]" in self._excluded_pr_authors(logins[0][2])
+
+    def test_the_e2e_check_keeps_its_name_and_runs_for_every_author(self) -> None:
+        """`Run E2E Tests` is a context the ruleset of main requires; a renamed job would leave every PR waiting."""
+        assert self._e2e()["name"] == "Run E2E Tests"
+        assert self._e2e()["if"] == "needs.test.outputs.should_test == 'true'"
+
+    def test_the_e2e_database_is_the_service_container(self) -> None:
+        job = self._e2e()
+        service = job["services"]["postgres"]
+        assert service["image"] == "postgres:18"  # production runs Cloud SQL POSTGRES_18
+        login = service["env"]
+        assert job["env"]["TEST_DATABASE_URL"] == (
+            f"postgresql+asyncpg://{login['POSTGRES_USER']}:{login['POSTGRES_PASSWORD']}"
+            f"@localhost:5432/{login['POSTGRES_DB']}"
+        )
+
+    @pytest.mark.parametrize("in_ci", [False, True], ids=["developer machine", "CI"])
+    @pytest.mark.parametrize(
+        ("url", "reason"),
+        [
+            ("", "neither TEST_DATABASE_URL nor DATABASE_URL is set"),
+            ("postgresql://postgres@127.0.0.1:1/test", "Database for the E2E tests unreachable"),
+            ("postgresql://postgres@127.0.0.1:1/test?no_such_option=1", "Database setup for the E2E tests failed"),
+        ],
+        ids=["no URL", "nothing listens", "setup fails"],
+    )
+    def test_a_missing_e2e_database_fails_the_job_instead_of_skipping_its_tests(
+        self, url: str, reason: str, in_ci: bool
+    ) -> None:
+        """With every e2e test skipped, pytest exits 0, and the required check would pass without having run one. So
+        the exit code of a real run of one e2e test is what counts here."""
+        # Both URLs are set, if only to nothing: the fixture would fill an absent one from this checkout's .env.
+        env = {**os.environ, "TEST_DATABASE_URL": url, "DATABASE_URL": "", "ANYPLOT_REQUIRE_POSTGRES": ""}
+        if in_ci:
+            env["ANYPLOT_REQUIRE_POSTGRES"] = self._e2e()["env"]["ANYPLOT_REQUIRE_POSTGRES"]
+        test = "tests/e2e/test_api_postgres.py::TestLibrariesEndpoints::test_get_libraries"
+        run = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", test],
+            cwd=WORKFLOWS_DIR.parents[1],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert reason in run.stdout, run.stdout + run.stderr
+        assert run.returncode == (1 if in_ci else 0), run.stdout
+        assert ("1 error" if in_ci else "1 skipped") in run.stdout
 
 
 class TestCiMigrationsWorkflow:
