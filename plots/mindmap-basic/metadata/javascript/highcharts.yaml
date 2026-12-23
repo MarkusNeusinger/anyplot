@@ -1,0 +1,248 @@
+library: highcharts
+language: javascript
+specification_id: mindmap-basic
+created: '2026-12-23T14:25:20Z'
+updated: '2026-12-23T14:28:44Z'
+generated_by: claude-opus
+workflow_run: 51353385994
+issue: 22880
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/highcharts/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - Main branches split 3/3 around the central topic, the first half clockwise on
+    the right and the rest on the left, with sibling_order kept inside every parent
+  - Each branch keeps its Imprint color for its whole subtree, and line width falls
+    9 → 5 → 2.7 px with depth, so theme and depth both read at a glance
+  - Smooth cubic curves leave from the end of the parent's line, so every connection
+    is gap-free and every label sits on its own line, reading away from the center
+  - The central topic is a theme-inverting ink pill drawn with Highcharts dataLabel
+    backgroundColor and borderRadius, clearly above every branch
+  - Font size and weight fall with depth as well, giving a clear typographic hierarchy
+    without any added layer
+  weaknesses:
+  - 'Suggestion: the 32 one-edge line series could be merged into one series per branch
+    and depth with null breaks, which keeps the line-width rule and shortens the series
+    list'
+  - 'Suggestion: a little more vertical room between the branch blocks on the right
+    side would let the three right branches breathe as much as the left ones'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or gridlines.
+      Chrome: title "mindmap-basic · javascript · highcharts · anyplot.ai" bold dark ink at top center; all node labels in dark ink, bold for the six main branches, smaller for deeper levels; everything readable.
+      Data: central topic "Holiday sale plan" as a near-black pill with cream text; right side Inventory (#009E73 green), Pricing (#C475FD lavender), Marketing (#4467A3 blue); left side Staffing (#BD8233 ochre), Store floor (#AE3030 red), Checkout (#2ABCCD cyan). Smooth curves thinning per level, labels on their own line ends, left labels right-aligned, right labels left-aligned. No overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and all node labels in light ink, clearly readable; no dark-on-dark text. The center pill flips to a cream fill with dark text.
+      Data: branch colors identical to the light render (same six Imprint hues, brand green first); same layout and line widths.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set per depth (22 center, 18 bold branch, 16, 14 px leaves);
+          all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label crosses another label or another idea's line
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines 9 / 5 / 2.7 px with round caps, all clearly visible on both
+          pages
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Six distinct Imprint hues, branches also separated by position; no
+          red-green sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map spans nearly the full width and height; nothing clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); labels are reader text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-6 in canonical order, first branch #009E73;
+          backgrounds correct in both themes'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Typographic hierarchy by depth (bold 18 px branch names, 16 px, 14
+          px leaves) and an ink pill for the center that inverts per theme
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Column layout sized to the widest label per depth, half-slot gaps
+          between branches, labels sitting on their own line ends, round line caps
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The center pill and bold main-branch names set a clear reading order
+          from topic to themes to keywords
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Two-sided mind map, basic encodings only
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 3/3 branch split, sibling order kept, one color per subtree, smooth
+          curves thinning with depth, labels read away from the center, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Tree built from node/parent; layout-positioned type; Bezier curves
+          join parent line end to child without overshoot
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in mandated format; no legend (spec excludes one), branches
+          labelled directly
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 33 nodes, 6 main branches, 2 and 3 levels deep, unequal subtree sizes
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Retail holiday sale plan with plausible, neutral tasks
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Within spec size (20-40 nodes, 4-8 branches, 2-3 levels); no Check
+          values in the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; only short helpers (fontSize, lineWidth, textWidth,
+          isRoot)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data, deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; only the Highcharts global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout computation is compact; the Bezier sampling is needed because
+          the core bundle has no curved-link series
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Highcharts.chart('container', ...), animation off, harness saves
+          PNG and HTML
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Edges as line series with data, labels via per-point dataLabels with
+          align, palette.colorScheme and colors from tokens
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Center node drawn as a dataLabel with backgroundColor and borderRadius;
+          tooltips with a custom point.branch field in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-6f8ee5779c
+  rendered_at: '2026-12-23T14:25:49Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - bezier-curves
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep:
+  - hierarchical-layout
+  styling:
+  - minimal-chrome
+  - publication-ready
