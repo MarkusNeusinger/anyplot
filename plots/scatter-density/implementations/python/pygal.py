@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-density: Scatter Plot Colored by Point Density
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Created: 2026-12-23
@@ -92,6 +92,7 @@ custom_style = Style(
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     colors=(*class_colors, INK),
+    value_colors=(INK,) * (n_classes + 1),
     opacity="1",
     opacity_hover="1",
     title_font_size=66,
@@ -99,6 +100,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
+    value_label_font_size=44,
     tooltip_font_size=36,
     stroke_width=4,
 )
@@ -125,6 +127,7 @@ chart = pygal.XY(
     margin_right=455,
     margin_bottom=150,
     spacing=36,
+    print_labels=True,
     x_value_formatter=lambda v: f"{v:g}",
     value_formatter=lambda v: f"{v:g}",
 )
@@ -132,17 +135,18 @@ chart = pygal.XY(
 # Sparse classes first, so the densest points are drawn on top
 for i in range(n_classes):
     members = points[points["density_class"] == i]
-    low, high = edges[i], edges[i + 1] - 1
+    class_range = f"{edges[i]}–{edges[i + 1] - 1}"
     chart.add(
-        f"{low}–{high} neighbours within {RADIUS_SD:g} SD",
+        f"Neighbours within {RADIUS_SD:g} SD: {class_range}" if i == 0 else class_range,
         list(zip(members[MEASURED], members[PREDICTED], strict=True)),
     )
 
+# The 1:1 line is labeled at its upper end instead of getting a square legend box
 chart.add(
-    "1:1 line (prediction = measurement)",
-    [(axis_range[0], axis_range[0]), (axis_range[1], axis_range[1])],
+    None,
+    [(axis_range[0], axis_range[0]), {"value": (axis_range[1], axis_range[1]), "label": "1:1 line"}],
     stroke=True,
-    show_dots=False,
+    dots_size=0,
     stroke_style={"width": 5, "dasharray": "24, 14"},
 )
 
