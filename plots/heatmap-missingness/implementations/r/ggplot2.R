@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' heatmap-missingness: Missing Data Matrix (Nullity Matrix)
-#' Library: ggplot2 | R
-#' Quality: pending | Created: 2026-12-23
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 87/100 | Created: 2026-12-23
 
 library(ggplot2)
 library(dplyr)
