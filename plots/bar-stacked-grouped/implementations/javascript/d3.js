@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-stacked-grouped: Grouped Stacked Bar Chart (Clustered Stacked Bars)
-// Library: d3 | JavaScript
-// Quality: pending | Created: 2026-12-23
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
