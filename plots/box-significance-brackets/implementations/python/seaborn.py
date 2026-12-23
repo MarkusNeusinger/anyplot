@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
-Library: seaborn | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 85/100 | Created: 2026-12-23
 """
 
 import os
