@@ -1,7 +1,7 @@
 // anyplot.ai
 // density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
-// Library: chartjs | JavaScript
-// Quality: pending | Created: 2026-12-23
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 91/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
