@@ -2,7 +2,7 @@ library: plotnine
 language: python
 specification_id: area-daylight-twilight
 created: '2026-12-23T15:41:41Z'
-updated: '2026-12-23T15:45:33Z'
+updated: '2026-12-23T15:51:59Z'
 generated_by: claude-opus
 workflow_run: 51370502259
 issue: 22879
@@ -12,46 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-dayl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'The bands are computed from the sun''s position and match the almanac for Trondheim:
-    daylight from about 03:00 to 23:35 at the June solstice and about 10:00 to 14:35
-    at the December solstice'
-  - 'High-latitude handling is correct in both renders: from late May to late July
-    night and the darker twilights drop out and civil twilight runs through midnight,
-    with no border drawn at zero'
-  - Dusks after midnight continue from 00:00 at the lower edge, and every border steps
-    by one hour at both daylight saving changes (30 Mar, 26 Oct)
-  - 'Ordered steps of the imprint_seq fields ramp with the theme''s own stops: night
-    violet to daylight mint on light, olive to pale blue on dark, so the nesting reads
-    without the legend'
-  - Hour grid drawn on top of the bands in the page color at low alpha (panel_ontop)
-    so clock times can be read across every band without a heavy grid
-  - scale_x_datetime with date_breaks='1 month' and a 00:00-24:00 y scale with formatted
-    hour labels and zero expansion fit the axes exactly to the spec
+  - The solar position is computed in the Data block for every date and event (iterated
+    at the event time itself), so the daylight saving jumps at the end of March and
+    October, the white nights and the dusks after midnight all fall out of the computation;
+    read off the axis, Trondheim's 21 June sunrise is about 03:00 and sunset about
+    23:35, and 21 December runs from about 10:00 to 14:30
+  - The bands fill the whole day as nested geom_rect columns in band order, with a
+    dusk after midnight continued from 00:00 of the next date and night left out (twilight
+    running through midnight) from April to August instead of a border at zero
+  - 'Ordered steps of the Imprint imprint_seq fields ramp with the theme''s own stops:
+    dark violet night to pale mint daylight on the light page, dark olive night to
+    pale blue daylight on the dark page, every neighbouring band clearly distinct
+    in both renders'
+  - 'Idiomatic plotnine: scale_x_datetime with date_breaks/date_labels for month ticks,
+    scale_y_continuous with exact 0-24 limits and HH:00 labels, a one-row guide_legend
+    at the bottom, and panel_ontop page-colored hairlines that cut through the bands
+    as a time grid'
+  - Title names the place, year and time zone; the y-axis title repeats the time zone
+    and the subtitle explains the daylight saving steps
   weaknesses:
-  - 'CQ-04 (code): lines 145–146 add one geom_rect per band in a loop, although rects
-    is already concatenated in band order and one geom_rect(rects) draws the same
-    stack. ELEVATED_BG (line 34) is never used, and guide_legend(reverse=False) restates
-    the default → use a single geom_rect layer, and drop the unused token and the
-    default argument. Likely cause: leftovers from an earlier layering approach.'
-  - 'Suggestion: faint vertical hairline seams show in the daylight and night bands
-    near mid-August and late October in both renders. Drawing each band as polygons
-    instead of 365 abutting rectangles would remove them.'
-  - 'Suggestion: a short x-axis title such as "Date (2025)" would mirror the descriptive
-    y-axis title.'
+  - 'Suggestion: draw the legend a little closer to the month ticks; the empty strip
+    between the x-axis and the bottom legend is wider than it needs to be.'
+  - 'Suggestion: the page-colored grid lines almost vanish on the pale mint daylight
+    band in the light render; a slightly higher alpha would keep the hour grid traceable
+    through midday.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a panel fully filled by the bands.
-      Chrome: bold title "Trondheim 2025, Europe/Oslo · area-daylight-twilight · python · plotnine · anyplot.ai" (~74% width), grey subtitle about building-site light at 63.43° N and the DST shift, y-axis "Local clock time (Europe/Oslo)" with 00:00-24:00 ticks every 2 h, month ticks Jan-Dec, single-row legend at the bottom (Night, Astronomical, Nautical, Civil twilight, Daylight). All text dark and readable.
-      Data: nested bands in steps of the imprint_seq fields ramp — night dark violet #351E45, astronomical deep blue, nautical teal, civil green, daylight pale mint. One-hour jumps at 30 Mar and 26 Oct; from late May to late July civil twilight fills midnight; dusks after midnight continue at 00:00. Faint page-colored grid on top; faint vertical seams near mid-Aug and late Oct.
+      Background: warm off-white #FAF8F1 around the panel; the panel itself is fully covered by the bands.
+      Chrome: bold title "Trondheim 2025, Europe/Oslo · area-daylight-twilight · python · plotnine · anyplot.ai" (~82 % of the width), grey subtitle about building-site light at 63.43° N and the daylight saving shifts, y-axis title "Local clock time (Europe/Oslo)", y ticks 00:00-24:00 every two hours, month ticks Jan-Dec, one-row legend at the bottom (Night, Astronomical twilight, Nautical twilight, Civil twilight, Daylight). All text dark and readable.
+      Data: nested bands over 365 days: dark violet night (#351E45), deep blue astronomical, teal nautical, brand-green-ish civil, pale mint daylight. Vertical steps of about one hour in every border at the end of March and the end of October. From April to August night disappears and twilight runs through midnight; dusk after midnight continues as columns at the 00:00 edge (astronomical in April/August, nautical in May/August, civil from late May to July). Daylight reaches about 23:35 at the June solstice; in December it runs about 10:00-14:30. Faint page-colored grid lines drawn over the bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis title, ticks and legend in light ink, all readable; no dark-on-dark text.
-      Data: same band geometry; ramp uses the dark fields stops — night dark olive #404C02, astronomical dark green, nautical brand green, civil teal, daylight pale blue #CDD9FF, so night stays at the dark end and daylight at the light end as the spec asks. Neighbouring steps remain distinguishable.
+      Chrome: title, subtitle, axis title, ticks and legend labels in light ink, all readable; no dark-on-dark text.
+      Data: the same band geometry with the dark-theme fields stops of imprint_seq: dark olive night (#404C02), dark green astronomical, brand green nautical, light teal civil, pale blue daylight (#CDD9FF), so night stays at the dark end and daylight at the light end. Ramp steps flip as ordered-category steps should; the grid shows as dark hairlines over the bands.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,21 +61,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the style-guide values; title scaled to its length;
-          all text readable in both themes
+        comment: Explicit sizes (title ~10 pt scaled to its length, axis title 10,
+          ticks and legend 8); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend below the panel
+        comment: No text collisions; bands are nested by design
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five bands clearly visible; legend swatches match the fills in
-          both themes
+        comment: Every band and the legend swatches visible in both themes; daily
+          columns give faithful day steps
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -96,17 +94,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Y title names clock time and time zone; month ticks are self-describing
+        comment: Y title names clock time and time zone; month ticks are self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered steps of imprint_seq fields stops (bands fill the panel),
-          theme's own stops, night at the dark end in both themes; correct backgrounds
-          and chrome
+        comment: Ordered steps of imprint_seq with the theme's stops (fields, as the
+          bands fill the plot); correct backgrounds and chrome
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,22 +111,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Context subtitle with latitude, title size scaled to its length,
-          quiet single-row legend
+        comment: Title size scaled to its length, explanatory subtitle in soft ink,
+          a single-row bottom legend that reads in band order
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Hour grid drawn on top of the bands in the page color at low alpha
-          so times read across the fills; zero-expansion axes
+        comment: Grid drawn on top of the bands as translucent page-colored hairlines,
+          zero expansion so the bands fill the panel edge to edge
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: High-latitude place chosen so the summer loss of night is the focal
-          story; subtitle points to the DST steps
+        comment: A high-latitude site chosen so white nights, after-midnight twilight
+          and the long December night become the story; subtitle frames it as building-site
+          light
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested daylight/twilight bands over the year
+        comment: Nested filled day/twilight bands over the year
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: 00-24 y axis with hour ticks,
-          month ticks, ramp steps, legend, place+tz in title, DST steps, after-midnight
-          continuation, no zero borders at high latitude'
+        comment: 00:00-24:00 with hour ticks, month ticks, five bands in one ramp
+          with legend, DST steps kept, place and time zone in the title, after-midnight
+          continuation at 00:00, night left out at high latitude
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bands at their computed times; axes fit exactly
+        comment: Each day's column sits at its date; y spans exactly 0-24
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; legend names all bands in
-          order
+        comment: Mandated title with descriptive prefix; legend names every band
     data_quality:
       score: 15
       max: 15
@@ -170,24 +167,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full night, all twilights, midnight twilight, after-midnight
-          dusks and DST jumps
+        comment: DST jumps, dusk after midnight, missing events and the seasonal swing
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Construction site in Trondheim, real coordinates and time zone
+        comment: Trondheim building site, Europe/Oslo
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Spec check values are for Zurich and do not apply; checked Trondheim
-          instead: June 21 sunrise ~03:02 / sunset ~23:37, Dec 21 sunrise ~10:00 /
-          sunset ~14:31 match the render and fall out of the solar computation'
+        comment: The Zurich check values do not apply to the Trondheim configuration
+          and could not be evaluated in code (no numpy in this runner); read off the
+          axis, Trondheim's 21 June sunrise ~03:00 / sunset ~23:35 and 21 December
+          ~10:00 / ~14:30 match the published times
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,39 +208,38 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Redundant per-band geom_rect loop (lines 145-146), unused ELEVATED_BG,
-          default reverse=False (defect line)
+        passed: true
+        comment: No installed package computes sun events; the segment logic is what
+          the wrap-around needs
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800
+        comment: plot-{THEME}.png at 8x4.5 in, dpi 400
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics geom_rect with fill mapping and manual scale;
-          the per-band layer loop is not idiomatic
+        comment: Grammar-of-graphics geom_rect with a mapped fill and scale_fill_manual
+          limits, scale_x_datetime date_breaks/date_labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: panel_ontop theme option for a grid over filled bands; scale_x_datetime
-          date_breaks/date_labels
-  verdict: REJECTED
+        comment: panel_ontop to lay the grid over the filled bands
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-23T15:42:13Z'
+  rendered_at: '2026-12-23T15:47:44Z'
 impl_tags:
   dependencies: []
   techniques:
