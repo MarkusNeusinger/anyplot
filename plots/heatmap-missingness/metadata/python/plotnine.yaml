@@ -1,0 +1,247 @@
+library: plotnine
+language: python
+specification_id: heatmap-missingness
+created: '2026-12-23T16:58:31Z'
+updated: '2026-12-23T17:01:39Z'
+generated_by: claude-opus
+workflow_run: 51387559187
+issue: 22904
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - Tidy reshape with notna() + melt feeds one geom_tile layer; presence is computed
+    from the table, so zero delays and Pool open = False count as present, as the
+    Notes require
+  - Brand green for Present and the amber warning anchor for Missing contrast clearly
+    against each other and stay identical in both themes; single-record gaps read
+    as thin amber breaks
+  - The 21-day sensor outage (records 118-138) forms an aligned band across Air quality,
+    Noise level and River level, clearly distinct from the scattered specks; 311 calls
+    is a fully solid 100 % column
+  - Share of present values printed in bold above every column, computed from the
+    data (present.mean())
+  - Tile width 0.8 leaves page-colored gaps between neighbouring variables; scale_y_reverse
+    keeps the records in table order top to bottom
+  - guide_legend(override_aes=...) outlines the legend swatches so both states read
+    in both themes
+  weaknesses:
+  - 'Suggestion: start the record-axis breaks at 1 (for example 1, 50, 100, 150, 200)
+    and stop the y-axis line at the first row, so that it doesn''t run up into the
+    share-label band.'
+  - 'Suggestion: the optional per-record sparkline that the Notes allow would show
+    the outage as a dip in the count of present variables.'
+  - 'Suggestion: tighten the vertical gap between the top legend and the share labels
+    to give the matrix more height.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title "heatmap-missingness · python · plotnine · anyplot.ai", soft-ink subtitle "Daily city services log · share of present values above each column", top legend "Cell: Present / Missing" in an elevated box, y-axis "Record (day of the log)" with ticks 0-200 (reversed, record 1 at top), ten rotated variable names on x. All text dark and readable.
+      Data: ten columns of thin per-record tiles, Present in brand green #009E73, Missing in amber #DDCC77; scattered single-record amber specks; an aligned amber band (records ~118-138) across Air quality, Noise level and River level; 311 calls solid green. Bold share labels 100 %, 94 %, 92 %, 90 %, 97 %, 86 %, 81 %, 86 %, 93 %, 86 % above the columns. Page-colored gaps separate the columns.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, share labels and legend title in light ink, ticks/subtitle/legend text in light soft ink; legend box elevated dark #242420. No dark-on-dark text.
+      Data: identical green and amber states and identical layout to the light render; specks and the outage band remain clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (12 pt title, 10 pt axis title, 8 pt ticks/legend/shares);
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; rotated x labels clear
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Single-record gaps visible as thin amber breaks; legend swatches
+          outlined
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs amber distinct under CVD and in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas used well, nothing clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive record axis title and readable variable names with units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Present = #009E73, Missing = amber warning anchor; theme backgrounds
+          correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold share labels, explanatory subtitle and elevated top legend form
+          a clear hierarchy beyond baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Grid removed entirely for this chart, page-colored column gaps chosen
+          deliberately
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Amber-as-warning makes the outage band the focal point; scenario
+          (sensor network outage) explains it
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Nullity matrix, presence only
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Shares per column, legend naming both states, column separation,
+          table order, block + scattered gaps, complete column
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: One row per record in order, one column per variable
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend Present/Missing
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Scattered gaps, a complete variable, a multi-variable block; zeros
+          and False kept present
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible invented city services log
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 200 records, 10 variables, within the spec's range; shares computed
+          from data
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, save top to bottom
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: notna()/mean() compute presence and shares
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot.save to plot-{THEME}.png
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Tidy melt + geom_tile, scale_fill_manual with limits, layered geom_text
+          with its own data
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: guide_legend(override_aes=...) and scale_y_reverse with asymmetric
+          expand
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-23T16:59:02Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  patterns:
+  - data-generation
+  - wide-to-long
+  dataprep: []
+  styling:
+  - minimal-chrome
