@@ -2,7 +2,7 @@ library: matplotlib
 language: python
 specification_id: area-daylight-twilight
 created: '2026-12-23T15:26:42Z'
-updated: '2026-12-23T15:30:19Z'
+updated: '2026-12-23T15:35:28Z'
 generated_by: claude-opus
 workflow_run: 51367185198
 issue: 22879
@@ -12,46 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-dayl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - The five bands are steps of the Imprint sequential ramp sampled from its fields
-    stops, reversed per theme so night sits at the dark end and daylight at the light
-    end in both renders; the nesting reads without the legend
-  - 'Dusk after midnight continues at the lower edge (three shifted fill_between passes),
-    and where an event does not occur night is left out: astronomical twilight and
-    then nautical twilight run through midnight from late April to mid-August, with
-    no border drawn at zero'
-  - Daylight saving steps of about one hour show in every border at the end of March
-    and the end of October, kept in the data
-  - Sun times are computed from the NOAA solar equations with the event time re-evaluated;
-    the Uppsala render matches known values (21 June about 03:30 to 22:10, 21 December
-    sunset about 14:50)
-  - Legend ordered from daylight at the top to night at the bottom, matching the bands'
-    vertical order around midday, with each band named by its solar altitude
-  - 'Idiomatic matplotlib: fill_between on datetime x, mdates MonthLocator/DateFormatter,
-    MultipleLocator major and minor hour ticks with a FuncFormatter for HH:00 labels'
+  - 'The five bands are steps of the imprint_seq fields ramp with the theme''s stops:
+    violet night to mint daylight on light, olive night to pale-blue daylight on dark,
+    so the nesting reads without the legend'
+  - 'Handles every edge case in the spec: DST jumps on 30 Mar and 26 Oct, astronomical
+    and nautical bands continuing from 00:00 after midnight, and no night drawn in
+    summer at 59.9 N instead of borders at zero'
+  - 'Idiomatic matplotlib: fill_between on a datetime axis with MonthLocator/DateFormatter,
+    and MultipleLocator plus a FuncFormatter for HH:MM ticks'
+  - Legend ordered top to bottom like the bands, with each band's sun-altitude threshold
+    in its label
   weaknesses:
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 26) is defined but never used; the bands
-    take the sequential ramp → delete the constant. Likely cause: a palette block
-    kept from the template.'
-  - 'Suggestion: a direct label on the summer region where nautical twilight runs
-    all night would point the reader at what this latitude shows best.'
+  - 'VQ-05 (both): the legend column on the right (plot area ends at right=0.715)
+    leaves about the lower two thirds of the right 28 % of the canvas empty → put
+    the legend below the plot as a single row (ncol=5) and widen the axes to the full
+    width. Likely cause: fig.subplots_adjust(right=0.715) with legend bbox_to_anchor=(1.03,
+    1.0).'
+  - 'Suggestion: on the dark render, the page-colored grid shows as fairly dark lines
+    over the pale daylight band; a lower alpha there would keep it quieter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: title "Uppsala (Europe/Stockholm) 2025 · area-daylight-twilight · python · matplotlib · anyplot.ai" in dark ink, about 71 % of the width; x-axis "Date (2025)" with month ticks Jan-Dec; y-axis "Local clock time" from 00:00 to 24:00 with labels every 3 hours and minor ticks every hour; legend "Sun position" right of the plot on an elevated frame. All text dark and readable.
-      Data: five nested filled bands fill the whole day with no gaps: night in dark purple (#351E45 end), astronomical twilight dark blue, nautical twilight teal, civil twilight Imprint green, daylight light mint. DST steps of about one hour at end of March and end of October. From late April astronomical, then nautical twilight run through midnight (night and astronomical twilight left out) until mid-August; dusk after midnight continues at the bottom edge. Page-colored grid lines lie lightly over the bands.
+      Background: warm off-white #FAF8F1
+      Chrome: title "Uppsala (Europe/Stockholm) 2025 · area-daylight-twilight · python · matplotlib · anyplot.ai" in dark ink, axis titles "Date (2025)" and "Local clock time", month ticks Jan-Dec, HH:MM ticks 00:00-24:00 every 3 h with hourly minor ticks, legend "Sun position" in an elevated frame on the right; all readable
+      Data: five nested bands from imprint_seq fields stops: dark violet night, deep blue astronomical, teal nautical, green civil, pale mint daylight. DST steps at end of Mar and Oct; in summer no night, with nautical twilight through midnight and astronomical/nautical bands continuing from 00:00 at the bottom edge; translucent page-colored grid above the bands
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text. Grid lines in the page color read as thin dark lines over the bands.
-      Data: same band geometry; the ramp uses the dark theme's fields stops, reversed so night is the dark end (olive #404C02), then dark green, Imprint green #009E73 for nautical, teal for civil and pale lavender #CDD9FF for daylight. Ordered-category steps flip per theme as intended; neighbouring steps remain distinct.
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, tick labels and legend text in light ink; no dark-on-dark text
+      Data: same band layout using the dark fields stops: dark olive night, dark green astronomical, brand-green nautical, teal civil, pale blue daylight. Night is still the darkest step and daylight the lightest. The grid shows as thin dark lines over the bands
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,48 +55,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 10, labels 10, ticks 8, legend 8/9); readable
-          in both themes
+        comment: All font sizes set explicitly (ticks 8 pt, axis titles 10 pt, legend
+          8/9 pt, title scaled to its length); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend outside the axes
+        comment: No text collisions; legend sits outside the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five bands visible; legend swatches outlined and matching in
-          both themes
+        comment: All five bands clearly visible; legend swatches match the band fills
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness steps separate neighbouring bands in both themes
+        comment: Neighbouring ramp steps read as distinct colors in both themes; lightness
+          order carries the nesting, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed; plot and legend use the canvas, nothing cut off
+        comment: The legend column on the right leaves a large empty area below it
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Date (2025), Local clock time
+        comment: Date (2025) and Local clock time with HH:MM ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered steps of imprint_seq with the theme's fields stops, night
-          dark and daylight light in both themes; theme backgrounds correct
+        comment: Five steps of the imprint_seq fields ramp with the theme's stops;
+          night at the dark end and daylight at the light end in both themes; correct
+          page backgrounds
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,21 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Legend titled 'Sun position' with each band named by its solar altitude;
-          title size scaled to its length
+        comment: Legend titled 'Sun position' with each band's altitude threshold,
+          ordered top to bottom like the nesting; title size scaled to its length
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Grid drawn in the page color above the filled field, 3-hour major
-          and 1-hour minor ticks; legend order mirrors the band order
+        comment: Grid drawn over the bands in a translucent page color, so the hour
+          and month lines read across the filled areas; hourly minor ticks between
+          the 3-hour labels
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Data displayed as the spec asks; no focal point chosen beyond it
+        comment: A latitude of 59.9 N, where the summer has no true night and nautical
+          twilight runs through midnight, which makes the seasonal story stand out
     spec_compliance:
       score: 15
       max: 15
@@ -132,27 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested daylight/twilight bands over the year
+        comment: Nested filled bands over day of year x clock time
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Y 00:00-24:00 with hour ticks, month ticks, ramp steps per theme,
-          legend, place and time zone in title, DST steps kept, dusk after midnight
-          at the lower edge, night left out where events don't occur
+        comment: Y spans 00:00-24:00 with hour ticks, month ticks, ramp-step colors,
+          legend, place and time zone in title, DST jumps kept (30 Mar, 26 Oct), bands
+          past midnight continue at the bottom, night left out in summer
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bands at their computed times; axes span the full year and day
+        comment: Bands at their computed times; axes cover the full year and full
+          day
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix then the mandated title; legend names every band
+        comment: Title has a descriptive prefix and follows the required format; the
+          legend names all five bands
     data_quality:
       score: 15
       max: 15
@@ -162,25 +165,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows DST steps, dusk past midnight and the high-latitude case with
-          night left out
+        comment: 'Shows every aspect: all bands, DST steps, wrap past midnight, missing
+          events at high latitude'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Uppsala, Sweden, 2025 computed from solar position
+        comment: Uppsala, Sweden, 2025, from the NOAA solar equations
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The spec''s check values are for Zurich and do not apply to Uppsala;
-          read off the render: 21 June daylight about 03:30-22:15, 21 December sunset
-          about 14:50, matching Uppsala''s published times; times come from the solar
-          computation, not placed'
+        comment: 'The spec''s check values are for Zurich and do not apply to Uppsala.
+          Read off the render: sunrise about 03:30 and sunset about 22:15 at midsummer,
+          and about 08:50 and 14:45 at midwinter, plausible for 59.9 N'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -188,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports-Data-Plot-Save; the sun() helper sits in the Data
-          block
+        comment: Imports, data, plot and save in order; sun() is a math helper in
+          the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,10 +206,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE constant (defect line)
+        passed: true
+        comment: No installed package computes solar positions, so the NOAA equations
+          are justified; vectorised throughout
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,24 +226,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: fill_between on datetime x, Patch legend handles, LinearSegmentedColormap
-          sampled for steps
+        comment: fill_between on a datetime axis, shifted copies for the wrap past
+          midnight, Patch proxy handles for the legend
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: mdates MonthLocator/DateFormatter with ticker MultipleLocator major+minor
-          and FuncFormatter for clock labels
-  verdict: REJECTED
+        comment: matplotlib.dates MonthLocator/DateFormatter and major/minor MultipleLocator
+          with a FuncFormatter for HH:MM ticks
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-23T15:27:10Z'
+  rendered_at: '2026-12-23T15:32:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - layer-composition
+  - patches
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
@@ -248,4 +253,6 @@ impl_tags:
   dataprep:
   - time-series
   styling:
+  - custom-colormap
   - grid-styling
+  - alpha-blending
