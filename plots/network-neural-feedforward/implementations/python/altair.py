@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-neural-feedforward: Neural Network Architecture Diagram with Fully Connected Layers
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -78,14 +78,8 @@ for i, layer in layers.iterrows():
 nodes = pd.DataFrame(node_rows)
 
 # Links: every drawn unit to every drawn unit of the next layer, neighbors only
-link_rows = []
-for i in range(len(layers) - 1):
-    left = nodes[nodes["x"] == i]
-    right = nodes[nodes["x"] == i + 1]
-    for y0 in left["y"]:
-        for y1 in right["y"]:
-            link_rows.append({"x": i, "y": y0, "x2": i + 1, "y2": y1})
-links = pd.DataFrame(link_rows, columns=["x", "y", "x2", "y2"])
+links = nodes[["x", "y"]].merge(nodes[["x", "y"]], how="cross", suffixes=("", "2"))
+links = links[links["x2"] == links["x"] + 1].reset_index(drop=True)
 
 y_top = np.nanmax(drawn) / 2 + 0.5
 ellipsis = pd.DataFrame({"x": np.flatnonzero(truncated), "y": 0.0})
