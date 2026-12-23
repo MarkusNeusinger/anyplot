@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: profile-semantic-differential
 created: '2026-12-23T19:11:04Z'
-updated: '2026-12-23T19:19:07Z'
-generated_by: claude-opus
-workflow_run: 51414880465
+updated: '2026-12-23T20:22:53Z'
+generated_by: claude-sonnet
+workflow_run: 51428606478
 issue: 22890
 language_version: 3.14.11
 library_version: 0.13.2
@@ -15,37 +15,34 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - 'One sns.lineplot call with hue and style mapped to the resort, orient="y" and
+  - 'One sns.lineplot call with hue and style mapped to the resort, orient=''y'' and
     estimator=None draws all three profiles from the tidy df: one marker per row at
-    the mean rating, joined top to bottom in item order with straight segments'
-  - Redundant marker shapes (circle, square, diamond) with a page-colored outline
-    keep near-coincident markers apart, e.g. Hollow Pine 6.0 and Mount Ostery 6.1
-    on unsafe/safe and Valdrin Peaks 4.6 and Mount Ostery 4.4 on unfriendly/welcoming
-  - Left poles on the left axis and right poles on a twinx axis, so the rows read
-    as a vertical list of word pairs on a shared 1–7 scale with ticks at all seven
-    points
+    its mean, joined top to bottom by straight segments'
+  - Redundant marker shapes with page-colored outlines keep near-coincident markers
+    apart (Hollow Pine 6.0 / Mount Ostery 6.1 on unsafe–safe, Valdrin Peaks 4.6 /
+    Mount Ostery 4.4 on unfriendly–welcoming)
+  - Left poles on the main y axis and right poles on a twinx axis make the rows read
+    as a vertical list of word pairs on one 1–7 scale with all seven ticks
   - A dashed muted neutral line at 4 with an italic 'neutral' label stays fainter
     than the profiles; faint per-row guides replace a full grid
-  - A frameless centered legend between the title and the plot, with its title taken
-    from the group column, names every resort in both themes
-  - Theme tokens carry through to every text element; both renders are fully legible
-  - Invented ski-resort survey (Valdrin Peaks, Hollow Pine, Mount Ostery) with ten
-    domain-fitting word pairs and distinct, plausible profiles
+  - A frameless centered legend with clear space under the title names every resort
+    in both themes
+  - Theme tokens reach every text element; both renders are fully legible
+  - Invented ski-resort survey with ten domain-fitting word pairs and distinct, plausible
+    profiles
   weaknesses:
-  - 'Suggestion: the ''Ski resort'' legend title sits close under the main title;
-    a few points more gap above the legend would give the header more air.'
-  - 'Suggestion: the per-row axhline loop (lines 91–92) could be ax.grid(axis="y",
-    ...), since the y ticks already sit on the rows.'
+  - 'Suggestion: the per-row axhline loop could be ax.grid(axis="y", ...), since the
+    y ticks already sit on the rows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no pure white.
-      Chrome: title "profile-semantic-differential · python · seaborn · anyplot.ai" centered in dark ink; below it a frameless centered legend "Ski resort" with Valdrin Peaks (green circle), Hollow Pine (purple square) and Mount Ostery (blue diamond). Left poles (boring … unsafe) are right-aligned on the left, right poles (exciting … safe) on the right, all in dark ink at 9 pt. The x axis is labelled "Mean rating (1–7)" with ticks at 1 to 7; there is a dashed muted vertical line at 4, labelled "neutral" in italic at the top. Faint horizontal row guides. All text is readable.
-      Data: three profiles with first series #009E73, then #C475FD and #4467A3. One marker per row, joined by straight segments in item order; the profiles cross and zigzag. Near-coincident markers on unsafe/safe (6.0 vs 6.1) and unfriendly/welcoming (4.6 vs 4.4) remain distinguishable by their shapes and page-colored outlines.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'profile-semantic-differential · python · seaborn · anyplot.ai' centered in dark ink with clear space above the frameless centered legend 'Ski resort' (Valdrin Peaks green circle, Hollow Pine purple square, Mount Ostery blue diamond). Left poles (boring … unsafe) right-aligned on the left, right poles (exciting … safe) on the right, dark ink. X axis 'Mean rating (1–7)' with ticks 1–7; dashed muted vertical line at 4 labelled 'neutral' in italic at the top; faint row guides. All text readable.
+      Data: three profiles, first series #009E73, then #C475FD and #4467A3; one marker per row joined by straight segments; profiles cross and zigzag. Near-coincident markers (6.0/6.1 on unsafe–safe, 4.6/4.4 on unfriendly–welcoming) stay distinguishable by shape and outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no pure black.
-      Chrome: title, pole words and axis label in light ink; tick labels, legend text and the "neutral" label in soft light grey; the neutral line is a lighter dashed grey and the row guides are faint. No dark-on-dark text.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, pole words and axis label in light ink; ticks, legend text and 'neutral' in soft light grey; neutral line lighter dashed grey; row guides faint. No dark-on-dark text.
       Data: identical categorical colors and marker shapes to the light render; marker outlines switch to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,47 +55,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, axis label 10, pole words 9, ticks/legend
-          8); all text readable in both themes
+        comment: Explicit sizes (title 12, axis label 10, pole words 9, ticks and
+          legend 8); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; near-coincident markers are permitted by the
-          spec and remain distinguishable
+        comment: No text collides; 'Ski resort' sits clear below the title. Near-coincident
+          markers are permitted by the spec and stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers of size 8 for 30 sparse points; legend glyphs match the marks
-          in both themes
+        comment: Size-8 markers with page-colored outlines for 30 sparse points; legend
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue plus redundant marker shapes; no red-green signal
+        comment: Green, purple and blue plus redundant marker shapes; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the plot fills the canvas with both pole columns; nothing
+        comment: 3200x1800; plot fills the canvas between the two pole columns; nothing
           clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Mean rating (1–7)'' states the scale'
+        comment: '''Mean rating (1–7)'' states the scale; pole words are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order starting at #009E73; theme-correct backgrounds'
+        comment: 'Imprint in canonical order starting at #009E73; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -107,22 +106,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Considered hierarchy: ink pole words, soft-ink legend and ticks,
-          an italic muted neutral label, and a header in which the legend sits between
-          the title and the plot'
+        passed: false
+        comment: 'Considered hierarchy beyond the baseline: ink pole words, soft-ink
+          legend and ticks, italic muted ''neutral'' label, legend set between title
+          and plot'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Faint per-row guides instead of a grid, a frameless centered legend,
-          and page-colored marker outlines that separate overlapping marks
+        passed: false
+        comment: Faint per-row guides instead of a full grid, a frameless centered
+          legend, page-colored marker outlines separating near-coincident marks
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed as the Notes describe; no focal hierarchy beyond them
     spec_compliance:
       score: 15
@@ -139,23 +138,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Seven ticks, labelled neutral line at 4, left and right words per
-          row, item order, straight joined segments, legend and distinguishable coincident
-          markers are all present
+        comment: Seven ticks, labelled neutral line at 4, left/right words per row,
+          item order, straight segments, legend, distinguishable coincident markers
+          (C1–C4, C6 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers sit at their means on a fixed 1–7 scale; rows are inverted
-          so item 1 is at the top
+        comment: Markers at their means on a fixed 1–7 scale; rows inverted so item
+          1 is at the top; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; the legend names every resort with color and
-          marker
+        comment: Mandated title format; legend titled 'Ski resort' names every resort
+          by color and marker
     data_quality:
       score: 15
       max: 15
@@ -189,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom with no functions
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +212,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at the default bbox
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
       score: 6
       max: 10
@@ -222,20 +221,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: A single axes-level sns.lineplot on the tidy df with hue+style, estimator=None
-          and the column constants as labels
+        passed: false
+        comment: One axes-level sns.lineplot on the tidy df with hue+style, estimator=None
+          and orient='y'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: lineplot's orient="y" draws the vertical profile in item order, and
+        passed: false
+        comment: lineplot's orient='y' draws the vertical profile in item order and
           style= maps marker shapes to the groups
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-23T19:16:21Z'
+  rendered_at: '2026-12-23T20:19:42Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,6 +242,7 @@ impl_tags:
   - manual-ticks
   - annotations
   patterns:
+  - data-generation
   - explicit-figure
   dataprep: []
   styling:

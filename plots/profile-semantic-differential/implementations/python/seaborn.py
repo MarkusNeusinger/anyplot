@@ -126,7 +126,7 @@ right_ax.set_yticks(rows, labels=poles[RIGHT_POLE])
 
 # Style
 title = "profile-semantic-differential · python · seaborn · anyplot.ai"
-ax.set_title(title, fontsize=round(12 * min(1.0, 67 / len(title))), fontweight="medium", color=INK, pad=28)
+ax.set_title(title, fontsize=round(12 * min(1.0, 67 / len(title))), fontweight="medium", color=INK, pad=44)
 ax.set_xlabel(MEAN_RATING, fontsize=10, labelpad=6)
 ax.set_ylabel("")
 for axis in (ax, right_ax):

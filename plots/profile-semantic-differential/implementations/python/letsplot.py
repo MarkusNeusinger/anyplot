@@ -1,7 +1,7 @@
 """ anyplot.ai
 profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-23
+Quality: 87/100 | Created: 2026-12-23
 """
 
 import os
@@ -72,9 +72,9 @@ pairs = [
     ("doubtful", "trustworthy"),
 ]
 ratings = {
-    "Riverside Health Centre": [5.8, 5.2, 5.5, 4.6, 3.4, 6.1, 3.9, 5.0, 5.7, 6.0],
-    "Northgate Clinic": [3.6, 2.8, 4.9, 2.5, 6.2, 3.9, 5.6, 6.3, 3.1, 5.2],
-    "Elmwood Medical Practice": [4.4, 4.1, 3.2, 5.3, 4.6, 4.9, 4.2, 4.7, 4.5, 4.3],
+    "Quillfeather Health Centre": [5.8, 5.2, 5.5, 4.6, 3.4, 6.1, 3.9, 5.0, 5.7, 6.0],
+    "Brindlemoor Clinic": [3.6, 2.8, 4.9, 2.5, 6.2, 3.9, 5.6, 6.3, 3.1, 5.2],
+    "Zanthorpe Medical Practice": [4.4, 4.1, 3.2, 5.3, 4.6, 4.9, 4.2, 4.7, 4.5, 4.3],
 }
 df = pd.DataFrame(
     [

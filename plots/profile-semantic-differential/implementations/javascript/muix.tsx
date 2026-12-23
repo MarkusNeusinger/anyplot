@@ -1,12 +1,20 @@
 // anyplot.ai
 // profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-23
+// Quality: 88/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
+import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
-import { LineChart } from "@mui/x-charts/LineChart";
+import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
+import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
+import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
+import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 
 const t = window.ANYPLOT_TOKENS;
 const SIZE = window.ANYPLOT_SIZE;
@@ -97,64 +105,83 @@ const rowAxis = {
   width: 175,
 };
 
+const yAxes = [
+  {
+    ...rowAxis,
+    id: "left-words",
+    position: "left",
+    valueFormatter: (v) => leftWord.get(v) ?? "",
+    tickLabelStyle: { ...tickFont, textAnchor: "end" },
+  },
+  {
+    ...rowAxis,
+    id: "right-words",
+    position: "right",
+    valueFormatter: (v) => rightWord.get(v) ?? "",
+    tickLabelStyle: { ...tickFont, textAnchor: "start" },
+  },
+];
+// The tooltip of a marker names its own row: both words and the festival's mean rating there
+const seriesList = festivals.map((f, i) => ({
+  type: "line",
+  id: `festival-${i}`,
+  label: f,
+  xAxisId: `rating-${i}`,
+  yAxisId: "left-words",
+  data: profiles[i].map((d) => d[ITEM_ORDER]),
+  curve: "linear",
+  showMark: true,
+  shape: SHAPES[i % SHAPES.length],
+  valueFormatter: (_, { dataIndex }) => {
+    const d = profiles[i][dataIndex];
+    return d ? `${d[LEFT_POLE]} \u2013 ${d[RIGHT_POLE]}: ${d[MEAN_RATING].toFixed(1)}` : "";
+  },
+}));
+
 export default function Chart() {
   return (
     <Box sx={{ width: SIZE.width, height: SIZE.height }}>
       <Typography sx={{ fontSize: 22, fontWeight: 600, color: t.ink, textAlign: "center", pt: 2, height: 56 }}>
         profile-semantic-differential · javascript · muix · anyplot.ai
       </Typography>
-      <LineChart
+      <ChartsDataProvider
         width={SIZE.width}
         height={SIZE.height - 56 - 44}
         skipAnimation
         colors={t.palette}
         margin={{ top: 16, right: 40, bottom: 10, left: 40 }}
         xAxis={xAxes}
-        yAxis={[
-          {
-            ...rowAxis,
-            id: "left-words",
-            position: "left",
-            valueFormatter: (v) => leftWord.get(v) ?? "",
-            tickLabelStyle: { ...tickFont, textAnchor: "end" },
-          },
-          {
-            ...rowAxis,
-            id: "right-words",
-            position: "right",
-            valueFormatter: (v) => rightWord.get(v) ?? "",
-            tickLabelStyle: { ...tickFont, textAnchor: "start" },
-          },
-        ]}
-        series={festivals.map((f, i) => ({
-          id: `festival-${i}`,
-          label: f,
-          xAxisId: `rating-${i}`,
-          yAxisId: "left-words",
-          data: profiles[i].map((d) => d[ITEM_ORDER]),
-          curve: "linear",
-          showMark: true,
-          shape: SHAPES[i % SHAPES.length],
-          valueFormatter: (_, { dataIndex }) => `${profiles[i][dataIndex]?.[MEAN_RATING]}`,
-        }))}
-        grid={{ horizontal: true }}
-        slotProps={{ legend: { position: { vertical: "top", horizontal: "center" }, sx: { fontSize: 17 } } }}
-        sx={{
-          "& .MuiChartsGrid-line": { stroke: t.grid, strokeDasharray: "2 6" },
-          "& .MuiLineChart-line": { strokeWidth: 3.5 },
-          "& .MuiLineChart-mark": { strokeWidth: 7, strokeLinejoin: "round" },
-          ...markFills,
-        }}
+        yAxis={yAxes}
+        series={seriesList}
       >
-        <ChartsReferenceLine
-          x={NEUTRAL}
-          axisId="rating-0"
-          label="neutral"
-          labelAlign="start"
-          lineStyle={{ stroke: t.inkSoft, strokeWidth: 2, strokeDasharray: "8 6", strokeOpacity: 0.7 }}
-          labelStyle={{ fontSize: 16, fill: t.inkSoft, fontStyle: "italic" }}
-        />
-      </LineChart>
+        <ChartsWrapper>
+          <ChartsLegend position={{ vertical: "top", horizontal: "center" }} sx={{ fontSize: 17 }} />
+          <ChartsSurface
+            sx={{
+              "& .MuiChartsGrid-line": { stroke: t.grid, strokeDasharray: "2 6" },
+              "& .MuiLineChart-line": { strokeWidth: 3.5 },
+              "& .MuiLineChart-mark": { strokeWidth: 7, strokeLinejoin: "round" },
+              ...markFills,
+            }}
+          >
+            <ChartsGrid horizontal />
+            <ChartsReferenceLine
+              x={NEUTRAL}
+              axisId="rating-0"
+              label="neutral"
+              labelAlign="start"
+              lineStyle={{ stroke: t.inkSoft, strokeWidth: 2, strokeDasharray: "8 6", strokeOpacity: 0.7 }}
+              labelStyle={{ fontSize: 16, fill: t.inkSoft, fontStyle: "italic" }}
+            />
+            <LinePlot />
+            <ChartsXAxis axisId="rating-0" />
+            <ChartsYAxis axisId="left-words" />
+            <ChartsYAxis axisId="right-words" />
+            <MarkPlot />
+          </ChartsSurface>
+          <ChartsTooltip trigger="item" />
+        </ChartsWrapper>
+      </ChartsDataProvider>
     </Box>
   );
 }
