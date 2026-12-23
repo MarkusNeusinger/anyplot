@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -22,12 +22,17 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Constants
-GAP_OPACITY = 0.18  # shading of the gap between a curve and the line of equality
+GAP_TINT = 0.22  # strength of the gap shading, as a share of the curve's color over the page background
 
 
-def rgba(hex_color, alpha):
-    """A CSS rgba() string for an Imprint hex at the given opacity."""
-    return f"rgba({int(hex_color[1:3], 16)}, {int(hex_color[3:5], 16)}, {int(hex_color[5:7], 16)}, {alpha})"
+def tint(hex_color, share):
+    """The solid color of an Imprint hex laid over the page background at the given share.
+
+    Solid tints keep every nested gap in its own curve's hue instead of mixing all layers below it.
+    """
+    rgb = [int(hex_color[i : i + 2], 16) for i in (1, 3, 5)]
+    bg = [int(PAGE_BG[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(b + share * (c - b)):02X}" for c, b in zip(rgb, bg, strict=True))
 
 
 # Columns: set these to your table's column names
@@ -65,7 +70,7 @@ curves = {
 gini = {group: 1 - 2 * np.trapezoid(curve[GOODS_SHARE], curve[BURIAL_SHARE]) for group, curve in curves.items()}
 group_colors = [IMPRINT_PALETTE[i] for i in range(len(groups))]
 color_of = dict(zip(groups, group_colors, strict=True))
-# Largest gap is shaded first, so each smaller gap nested inside keeps its own hue on top
+# Largest gap is shaded first, so each smaller gap nested inside covers it in its own hue
 fill_order = sorted(groups, key=lambda g: gini[g], reverse=True)
 
 # Series order: shaded gaps first, then the curves on top, then the line of equality
@@ -77,7 +82,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=tuple([rgba(color_of[g], GAP_OPACITY) for g in fill_order] + group_colors + [INK]),
+    colors=tuple([tint(color_of[g], GAP_TINT) for g in fill_order] + group_colors + [INK]),
     opacity="1",
     opacity_hover="1",
     stroke_opacity="1",
