@@ -1,0 +1,238 @@
+library: d3
+language: javascript
+specification_id: profile-semantic-differential
+created: '2026-12-23T19:44:37Z'
+updated: '2026-12-23T19:47:40Z'
+generated_by: claude-opus
+workflow_run: 51421649240
+issue: 22890
+language_version: 22.24.0
+library_version: 7.9.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/d3/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/d3/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/d3/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/d3/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'All Notes and every ''A good version shows'' bullet are met: ten rows in item
+    order with both pole words, a shared 1-7 axis with seven ticks, a labelled dashed
+    neutral line fainter than the profiles, straight unsmoothed segments, and a legend
+    naming every group'
+  - Redundant shape encoding (circle / square / triangle via d3.symbol and a second
+    scaleOrdinal) keeps near-coincident markers distinguishable, e.g. the cold/welcoming
+    row
+  - 'Idiomatic d3: d3.rollup/d3.group for the rows, scalePoint for the item rows,
+    d3.line().curve(d3.curveLinear), axisBottom with explicit tickValues, legend laid
+    out from measured getBBox widths with d3.cumsum'
+  - Theme tokens threaded through every element; marker outlines use t.pageBg so markers
+    separate from crossing lines in both themes
+  - Plausible fictional scenario (three invented museums rated by visitors) with ratings
+    spread on both sides of neutral
+  weaknesses:
+  - 'Suggestion: a light emphasis on the rows where the three museums diverge most
+    (e.g. hands-off/hands-on, dated/modern) would give the chart a focal point.'
+  - 'Suggestion: the per-group for loop that appends one path per museum could be
+    a single selectAll(''.profile'').data(byGroup).join(''path'') data join.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: centered bold title "profile-semantic-differential · javascript · d3 · anyplot.ai"; centered legend (line + marker per museum); ten pole-word pairs left and right of the rows; 1-7 axis with seven ticks and title "Mean visitor rating (1 to 7)"; dashed neutral line at 4 labelled "neutral (4)", fainter than the profiles. All text dark and readable.
+      Data: three profiles joined by straight segments: Velden Roman Fort Museum #009E73 circles, Orvane Bronze Age Hall lavender squares, Mirrow Hill Excavation Site blue triangles; page-colored marker outlines; near-coincident markers (cold row, 4.8 vs 5.0) distinguished by shape.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, pole words and axis title in light ink; ticks, legend and neutral label in light ink-soft; subtle grey grid. No dark-on-dark text.
+      Data: green, lavender and blue series and their shapes identical to the light render; marker outlines take the dark page color.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text explicitly sized (14-24 px) and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; crossing profiles are expected
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 300-area markers with page-colored outline, 3.5 px lines; legend
+          glyphs match marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green/lavender/blue plus distinct shapes; CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the canvas with pole words in balanced side margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Mean visitor rating (1 to 7)'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint palette in order, first series #009E73, theme-correct backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear type hierarchy: bold title, 17 px ink pole words, ink-soft
+          legend and ticks, italic neutral label'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored marker halos, tickless padded axis, legend glyphs combining
+          line and shape
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; no focal point chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct semantic differential profile
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: All Notes and 'A good version shows' bullets present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Markers at their means on a fixed 1-7 scale; rows in item order
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names all three museums with color and shape
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Profiles cross, diverge and agree; leanings on both sides of neutral
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented museums rated by visitors on ten plausible word pairs
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Means between 2.7 and 6.4 within the 1-7 scale; no Check values in
+          the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear Constants -> Data -> Plot; IIFE only in the Data block
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fixed hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for the harness globals; nothing unused
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; current d3 v7 API'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: rollup/group, scalePoint, d3.line with curveLinear, axisBottom tickValues,
+          data joins
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: d3.symbol shapes from a second ordinal scale; getBBox-measured legend
+          with d3.cumsum
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  rendered_at: '2026-12-23T19:45:12Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - legends
+  - multi-series
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
