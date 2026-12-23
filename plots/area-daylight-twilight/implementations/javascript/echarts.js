@@ -121,7 +121,6 @@ rows.forEach((d, i) => {
 });
 
 const title = `Oslo ${rows[0][DATE].slice(0, 4)} · Europe/Oslo · area-daylight-twilight · javascript · echarts · anyplot.ai`;
-const titleSize = Math.round(22 * Math.min(1, 67 / title.length));
 const firstDay = new Date(rows[0][DATE]).getTime();
 const lastDay = new Date(rows[rows.length - 1][DATE]).getTime();
 
@@ -131,7 +130,7 @@ chart.setOption({
   useUTC: true,
   backgroundColor: "transparent",
   textStyle: { color: t.inkSoft },
-  title: { text: title, left: "center", top: 18, textStyle: { color: t.ink, fontSize: titleSize, fontWeight: 500 } },
+  title: { text: title, left: "center", top: 18, textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 } },
   legend: {
     data: BANDS.map((name) => ({ name, itemStyle: { color: bandColor[name], borderColor: t.inkSoft, borderWidth: 0.6 } })),
     top: 58, icon: "rect", itemWidth: 28, itemHeight: 16, itemGap: 28,
@@ -151,7 +150,7 @@ chart.setOption({
   yAxis: {
     type: "value", min: 0, max: 24, interval: 1, name: "Local clock time (CET / CEST)",
     nameLocation: "middle", nameGap: 62, nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => `${String(v).padStart(2, "0")}:00` },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => `${String(v).padStart(2, "0")}:00` },
     axisLine: { show: true, lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
