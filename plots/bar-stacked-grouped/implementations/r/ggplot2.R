@@ -36,21 +36,21 @@ df <- tidyr::expand_grid(
 ) |>
   mutate(!!FINDS := c(
     # 2021: North, Central, South (pottery, lithics, bone, metal, glass)
-    412, 96, 188, 14, 0,
-    538, 71, 240, 22, 6,
-    295, 133, 152, 9, 3,
+    412, 96, 188, 20, 0,
+    538, 71, 240, 24, 22,
+    295, 133, 152, 18, 18,
     # 2022
-    466, 104, 205, 19, 4,
-    612, 82, 271, 31, 11,
-    318, 147, 160, 12, 0,
+    466, 104, 205, 21, 19,
+    612, 82, 271, 31, 24,
+    318, 147, 160, 19, 0,
     # 2023
-    389, 88, 176, 27, 9,
-    701, 95, 308, 44, 17,
-    352, 161, 171, 15, 5,
+    389, 88, 176, 27, 23,
+    701, 95, 308, 44, 26,
+    352, 161, 171, 20, 20,
     # 2024
-    344, 79, 158, 23, 7,
-    655, 90, 289, 39, 14,
-    401, 182, 194, 18, 8
+    344, 79, 158, 23, 21,
+    655, 90, 289, 39, 25,
+    401, 182, 194, 20, 22
   ))
 
 # Plot: reads only df and the constants above
@@ -67,7 +67,7 @@ y_top <- max(totals$total, na.rm = TRUE) * 1.08
 
 p <- ggplot(segments, aes(x = .data[[TRENCH]], y = .data[[FINDS]], fill = .data[[MATERIAL]])) +
   geom_col(position = position_stack(reverse = TRUE), width = 0.94,
-           color = PAGE_BG, linewidth = 0.25) +
+           color = PAGE_BG, linewidth = 0.1) +
   geom_text(data = totals, aes(x = .data[[TRENCH]], y = total, label = scales::comma(total)),
             inherit.aes = FALSE, vjust = -0.5, size = 2.6, color = INK_SOFT) +
   facet_wrap(vars(.data[[SEASON]]), nrow = 1, strip.position = "bottom") +
