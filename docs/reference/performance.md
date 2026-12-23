@@ -1,13 +1,16 @@
 # Performance reference
 
-Backend API response time measurements for anyplot-backend (Cloud Run, europe-west4).
+Backend API response time measurements for `anyplot-api` (Cloud Run, europe-west4).
+
+The infrastructure table describes the live services. The dated sections after it are a measurement log: each one
+describes the configuration of its date, not the current one.
 
 ## Infrastructure
 
 | Component | Config | Notes |
 |-----------|--------|-------|
-| Cloud Run (backend) | 1 vCPU, 1Gi RAM, min-instances=1, max-instances=1, concurrency 40 | gen2, startup-cpu-boost=true. Single instance since 2026-09-10: every scale-out was a 9-13 s cold start that a live request paid for (see `api/cloudbuild.yaml`) |
-| Cloud Run (frontend) | 1 vCPU, 512Mi RAM, min-instances=0, max-instances=1, concurrency 80 | nginx serving SPA; scales to zero since 2026-08-29, crawler traffic keeps the instance alive; capped at one instance since 2026-09-11 (see `app/cloudbuild.yaml`) |
+| Cloud Run `anyplot-api` (backend) | 1 vCPU, 1Gi RAM, min-instances=1, max-instances=1, concurrency 40 | gen2, startup-cpu-boost=true. Single instance since 2026-09-10: every scale-out was a 9-13 s cold start that a live request paid for (see `api/cloudbuild.yaml`) |
+| Cloud Run `anyplot-app` (frontend) | 1 vCPU, 512Mi RAM, min-instances=0, max-instances=1, concurrency 80 | nginx serving SPA; scales to zero since 2026-08-29, crawler traffic keeps the instance alive; capped at one instance since 2026-09-11 (see `app/cloudbuild.yaml`) |
 | Cloud SQL | `db-custom-1-3840`, PostgreSQL 18, PD-SSD 10GB | 1 vCPU, 3.75GB RAM; 3-year commitment until 2029-04-01 |
 | Cache | In-memory TTLCache, 86400s TTL (24h), max 1000 entries | Per-instance, stampede-protected, stale-while-revalidate |
 
@@ -53,7 +56,7 @@ Cloud Run config: `cpu-throttling=true` (request-based billing), 512Mi RAM.
 
 Cloud Run config: `cpu-throttling=false` (instance-based billing), 1Gi RAM.
 
-Deployed revision `anyplot-backend-00085-4rn` at 2026-03-24 22:25 UTC.
+Deployed revision `pyplots-backend-00085-4rn` at 2026-03-24 22:25 UTC, before the rebrand gave the service its current name.
 
 ### Uncached requests
 
@@ -110,9 +113,13 @@ gcloud monitoring: num_backends
 
 Cloud Run backend OOM crash at the same timestamp caused all active DB connections to drop.
 
-## Cloud SQL tier comparison
+## Cloud SQL tier comparison (March 25, 2026)
 
-| Spec | `db-f1-micro` (current) | `db-g1-small` | `db-custom-1-3840` |
+This table is history: it compares the tier of that day, `db-f1-micro`, with the two next larger ones. The database has
+since moved to `db-custom-1-3840`, the largest of the three, as the infrastructure table says. Moving it to either of
+the other two would take away its dedicated vCPU.
+
+| Spec | `db-f1-micro` (in use on March 25, 2026) | `db-g1-small` | `db-custom-1-3840` |
 |------|-------------------------|---------------|---------------------|
 | CPU | 0.2 shared vCPU (burstable) | 0.5 shared vCPU (burstable) | 1 dedicated vCPU |
 | RAM | 614 MB | 1.7 GB | 3.75 GB |
@@ -121,17 +128,13 @@ Cloud Run backend OOM crash at the same timestamp caused all active DB connectio
 | PG buffer cache | ~0 MB (RAM full from OS+PG overhead) | ~800 MB | ~2.5 GB |
 | Google recommendation | Dev/test only | Lightweight workloads | Min. for production |
 
-Upgrade command: `gcloud sql instances patch anyplot-db --tier=db-g1-small`
+## Conclusion (March 25, 2026)
 
-## Conclusion
+`--no-cpu-throttling` had **no measurable impact** on uncached request latency. The bottleneck was the Cloud SQL `db-f1-micro` instance (0.2 shared vCPU, 614 MB RAM). Memory was not the issue (actual usage ~200 MB). Likely causes: shared CPU throttling under concurrent load and/or connection establishment overhead through Cloud SQL Auth Proxy.
 
-`--no-cpu-throttling` had **no measurable impact** on uncached request latency. The bottleneck is the Cloud SQL `db-f1-micro` instance (0.2 shared vCPU, 614 MB RAM). Memory is not the issue (actual usage ~200 MB). Likely causes: shared CPU throttling under concurrent load and/or connection establishment overhead through Cloud SQL Auth Proxy.
+Cached responses were consistently fast (2-230ms). The problem only occurred when the 600s cache expired and the backend queried Cloud SQL.
 
-Cached responses are consistently fast (2-230ms). The problem only occurs when the 600s cache expires and the backend queries Cloud SQL.
-
-**Next step:** Upgrade Cloud SQL from `db-f1-micro` to `db-g1-small` (0.5 vCPU, 1.7 GB, ~$27/mo) and re-measure.
-
-Upgrade: `gcloud sql instances patch anyplot-db --tier=db-g1-small`
+The next step was the move to `db-g1-small`, which the following section measures.
 
 ## After Cloud SQL upgrade to `db-g1-small` (March 26, 2026)
 
@@ -200,7 +203,7 @@ Verified on 2026-09-10 on the anyplot services. Read these before you argue from
 ```bash
 gcloud logging read \
   'resource.type="cloud_run_revision"
-   AND resource.labels.service_name="anyplot-backend"
+   AND resource.labels.service_name="anyplot-api"
    AND httpRequest.requestUrl=~"/(specs|stats|libraries)$"
    AND httpRequest.latency>="0.5s"' \
   --limit=30 \
@@ -213,7 +216,7 @@ gcloud logging read \
 ```bash
 gcloud logging read \
   'resource.type="cloud_run_revision"
-   AND resource.labels.service_name="anyplot-backend"
+   AND resource.labels.service_name="anyplot-api"
    AND httpRequest.requestUrl=~"/(specs|stats|libraries)$"
    AND httpRequest.latency<"0.5s"' \
   --limit=20 \
@@ -226,7 +229,7 @@ gcloud logging read \
 ```bash
 gcloud logging read \
   'resource.type="cloud_run_revision"
-   AND resource.labels.service_name="anyplot-backend"
+   AND resource.labels.service_name="anyplot-api"
    AND textPayload=~"Out-of-memory"' \
   --limit=15 \
   --freshness=30d \
@@ -236,7 +239,7 @@ gcloud logging read \
 ### Check Cloud Run service configuration
 
 ```bash
-gcloud run services describe anyplot-backend \
+gcloud run services describe anyplot-api \
   --region europe-west4 \
   --format='yaml(spec.template.metadata.annotations,spec.template.spec.containers[0].resources)'
 ```

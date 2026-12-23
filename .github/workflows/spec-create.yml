@@ -243,6 +243,15 @@ jobs:
                  spec requires. No numeric thresholds, no generic ideals ("no overlap", "clean
                  design"), and nothing that contradicts Description, Data or Notes. The AI
                  review judges every implementation against this section.
+               - Read `prompts/default-style-guide.md` and `prompts/quality-criteria.md`, then
+                 read the finished `specification.md` against them and against itself: an
+                 implementation that does exactly what the spec says must not lose a point for
+                 it, and no line may ask for what another line forbids. Then read it as two
+                 people who draw it without talking to each other: where both could be right
+                 with different pictures or numbers (a tie, two equally good results, what a
+                 color tone means), add the half sentence that decides it or allows both. For a
+                 diagram drawn from lines and text, also say what touches what, which mark a
+                 label belongs to, and how a lower level shows.
                - Check the section before you commit, and fix every `::error` these print and
                  every `::warning` that is not a false alarm:
                  `python3 -m automation.scripts.spec_characteristics_lint contract plots/{specification-id}/specification.md`
@@ -477,6 +486,15 @@ jobs:
                  review judges every implementation against this section. If the first attempt
                  left a `specification.md` without this section, add it; if it left bullets
                  without a kind prefix, fix them.
+               - Read `prompts/default-style-guide.md` and `prompts/quality-criteria.md`, then
+                 read the finished `specification.md` against them and against itself: an
+                 implementation that does exactly what the spec says must not lose a point for
+                 it, and no line may ask for what another line forbids. Then read it as two
+                 people who draw it without talking to each other: where both could be right
+                 with different pictures or numbers (a tie, two equally good results, what a
+                 color tone means), add the half sentence that decides it or allows both. For a
+                 diagram drawn from lines and text, also say what touches what, which mark a
+                 label belongs to, and how a lower level shows.
                - Check the section before you commit, and fix every `::error` these print and
                  every `::warning` that is not a false alarm:
                  `python3 -m automation.scripts.spec_characteristics_lint contract plots/{specification-id}/specification.md`
@@ -1033,11 +1051,18 @@ jobs:
           REVIEW_DECISION=""
           while :; do
             if VIEW=$(gh pr view "$PR_NUMBER" --repo "$REPOSITORY" \
-                --json state,headRefOid,mergeStateStatus,reviewDecision,autoMergeRequest,mergeCommit 2>/dev/null); then
+                --json state,headRefOid,baseRefName,mergeStateStatus,reviewDecision,autoMergeRequest,mergeCommit 2>/dev/null); then
               STATE=$(jq -r '.state' <<<"$VIEW")
               HEAD=$(jq -r '.headRefOid' <<<"$VIEW")
+              BASE=$(jq -r '.baseRefName' <<<"$VIEW")
               LAST_STATUS=$(jq -r '"\(.mergeStateStatus), review decision: \(.reviewDecision // "none")"' <<<"$VIEW")
               REVIEW_DECISION=$(jq -r '.reviewDecision // ""' <<<"$VIEW")
+              # Changing the base turns auto-merge off as well, and the retry below
+              # pins only the head.
+              if [ "$BASE" != "main" ]; then
+                disable_auto
+                fail "PR #${PR_NUMBER} now targets ${BASE} instead of main, so auto-merge was turned off. Set the base back to main, then remove and re-add \`approved\`."
+              fi
               if [ "$STATE" = "MERGED" ]; then
                 if [ "$ALREADY_MERGED" != "true" ] && [ "$HEAD" != "$HEAD_SHA" ]; then
                   fail "PR #${PR_NUMBER} merged at head ${HEAD}, not at the verified ${HEAD_SHA}. Check what landed in main before labelling the spec ready."
@@ -1057,6 +1082,16 @@ jobs:
                 NO_AUTO=$((NO_AUTO + 1))
                 if [ "$NO_AUTO" -ge 3 ]; then
                   fail "PR #${PR_NUMBER} is open with auto-merge off (merge state: ${LAST_STATUS}). Once its required checks are green, re-run this job or remove and re-add \`approved\`."
+                fi
+                # GitHub turns auto-merge off when another merge lands at the same
+                # moment ("Base branch was modified"), so ask again at the verified
+                # head before giving up. The retry can merge at once, so the state is
+                # read again before the deadline below decides.
+                if [ "$SECONDS" -lt "$DEADLINE" ]; then
+                  gh pr merge "$PR_NUMBER" --repo "$REPOSITORY" --squash --delete-branch --auto \
+                    --match-head-commit "$HEAD_SHA" > /dev/null 2>&1 || true
+                  sleep 20
+                  continue
                 fi
               else
                 NO_AUTO=0

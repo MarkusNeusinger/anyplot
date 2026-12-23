@@ -1,7 +1,11 @@
 """Filter endpoint for plots."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from functools import reduce
+from operator import or_
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.exc import SQLAlchemyError
@@ -9,10 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cache import get_or_set_cache
 from api.dependencies import require_db
-from api.exceptions import DatabaseQueryError
+from api.exceptions import DatabaseQueryError, raise_validation_error
 from api.schemas import FilteredPlotsResponse
-from core.database import SpecRepository
+from core.config import settings
+from core.database import ImplRepository, SpecRepository
 from core.database.connection import get_db_context
+from core.database.models import Spec
 
 
 logger = logging.getLogger(__name__)
@@ -25,26 +31,44 @@ router = APIRouter(tags=["plots"])
 # Filter Category Extractors - Unified dispatch pattern for filter logic
 # =============================================================================
 # These extractors define how to get filter-matching values for each category.
-# Each extractor takes (library, spec_tags, impl_tags) and returns a list of values.
+# Each extractor takes the tags of one level and returns a list of values.
 
-FilterExtractor = Callable[[str, dict, dict], list[str]]
+
+def tag_values(tags: dict, category: str) -> list[str]:
+    """The text values of one tag category, each once.
+
+    The JSON column also takes a category that is null or no list, and a list that holds more than text. Whoever reads
+    the whole catalogue gets no values for these, because one such row must not fail the answer for everybody.
+    """
+    values = tags.get(category)
+    if not isinstance(values, list):
+        return []
+    return list(dict.fromkeys(value for value in values if isinstance(value, str)))
+
 
 # Spec-level category extractors (match against spec tags)
 _SPEC_EXTRACTORS: dict[str, Callable[[dict], list[str]]] = {
-    "plot": lambda tags: tags.get("plot_type", []),
-    "data": lambda tags: tags.get("data_type", []),
-    "dom": lambda tags: tags.get("domain", []),
-    "feat": lambda tags: tags.get("features", []),
+    "plot": lambda tags: tag_values(tags, "plot_type"),
+    "data": lambda tags: tag_values(tags, "data_type"),
+    "dom": lambda tags: tag_values(tags, "domain"),
+    "feat": lambda tags: tag_values(tags, "features"),
 }
 
 # Impl-level category extractors (match against impl tags)
 _IMPL_EXTRACTORS: dict[str, Callable[[dict], list[str]]] = {
-    "dep": lambda tags: tags.get("dependencies", []),
-    "tech": lambda tags: tags.get("techniques", []),
-    "pat": lambda tags: tags.get("patterns", []),
-    "prep": lambda tags: tags.get("dataprep", []),
-    "style": lambda tags: tags.get("styling", []),
+    "dep": lambda tags: tag_values(tags, "dependencies"),
+    "tech": lambda tags: tag_values(tags, "techniques"),
+    "pat": lambda tags: tag_values(tags, "patterns"),
+    "prep": lambda tags: tag_values(tags, "dataprep"),
+    "style": lambda tags: tag_values(tags, "styling"),
 }
+
+
+# Every filter category (spec-level and impl-level), in the order the counts are served.
+_CATEGORIES = ("lang", "lib", "spec", *_SPEC_EXTRACTORS, *_IMPL_EXTRACTORS)
+
+# A person's filter has a handful of groups; every group adds a counts dict to the answer.
+MAX_FILTER_GROUPS = 30
 
 
 def _get_category_values(
@@ -79,170 +103,6 @@ def _get_category_values(
     return []
 
 
-def _category_matches_filter(
-    category: str, values: list[str], spec_id: str, library: str, language: str, spec_tags: dict, impl_tags: dict
-) -> bool:
-    """
-    Check if any of the filter values match the category's values.
-
-    Args:
-        category: Filter category
-        values: Filter values to match against
-        spec_id: Specification ID
-        library: Library ID
-        language: Implementation language id
-        spec_tags: Spec-level tags dict
-        impl_tags: Implementation-level tags dict
-
-    Returns:
-        True if any filter value matches, False otherwise
-    """
-    category_values = _get_category_values(category, spec_id, library, language, spec_tags, impl_tags)
-    return any(v in category_values for v in values)
-
-
-def _image_matches_groups(
-    spec_id: str, library: str, language: str, groups: list[dict], spec_lookup: dict, impl_lookup: dict
-) -> bool:
-    """Check if an image matches a set of filter groups."""
-    if spec_id not in spec_lookup:
-        return False
-    spec_tags = spec_lookup[spec_id]["tags"]
-    impl_tags = impl_lookup.get((spec_id, library), {})
-
-    for group in groups:
-        category = group["category"]
-        values = group["values"]
-
-        if not _category_matches_filter(category, values, spec_id, library, language, spec_tags, impl_tags):
-            return False
-    return True
-
-
-def _increment_category_counts(
-    counts: dict, spec_id: str, library: str, language: str, spec_tags: dict, impl_tags: dict
-) -> None:
-    """Increment counts for all categories based on an image's spec/impl tags."""
-    all_categories = ["lang", "lib", "spec", "plot", "data", "dom", "feat", "dep", "tech", "pat", "prep", "style"]
-    for category in all_categories:
-        for value in _get_category_values(category, spec_id, library, language, spec_tags, impl_tags):
-            counts[category][value] = counts[category].get(value, 0) + 1
-
-
-def _create_empty_counts() -> dict:
-    """Create an empty counts dictionary with all categories initialized."""
-    return {
-        "lang": {},
-        "lib": {},
-        "spec": {},
-        "plot": {},
-        "data": {},
-        "dom": {},
-        "feat": {},
-        # Impl-level tag counts (issue #2434)
-        "dep": {},
-        "tech": {},
-        "pat": {},
-        "prep": {},
-        "style": {},
-    }
-
-
-def _sort_counts(counts: dict) -> dict:
-    """Sort counts by value descending, then key ascending."""
-    for category in counts:
-        counts[category] = dict(sorted(counts[category].items(), key=lambda x: (-x[1], x[0])))
-    return counts
-
-
-def _calculate_global_counts(all_specs: list) -> dict:
-    """Calculate global counts for all filter categories."""
-    global_counts = _create_empty_counts()
-
-    for spec_obj in all_specs:
-        if not spec_obj.impls:
-            continue
-        spec_tags = spec_obj.tags or {}
-
-        for impl in spec_obj.impls:
-            if not impl.preview_url:
-                continue
-
-            impl_tags = impl.impl_tags or {}
-            language = impl.library.language if impl.library else "python"
-            _increment_category_counts(global_counts, spec_obj.id, impl.library_id, language, spec_tags, impl_tags)
-
-    return _sort_counts(global_counts)
-
-
-def _calculate_contextual_counts(filtered_images: list[dict], spec_id_to_tags: dict, impl_lookup: dict) -> dict:
-    """Calculate contextual counts from filtered images."""
-    counts = _create_empty_counts()
-
-    for img in filtered_images:
-        spec_id = img["spec_id"]
-        library = img["library"]
-        language = img.get("language", "")
-        spec_tags = spec_id_to_tags.get(spec_id, {})
-        impl_tags = impl_lookup.get((spec_id, library), {})
-
-        _increment_category_counts(counts, spec_id, library, language, spec_tags, impl_tags)
-
-    return _sort_counts(counts)
-
-
-def _calculate_or_counts(
-    filter_groups: list[dict], all_images: list[dict], spec_id_to_tags: dict, spec_lookup: dict, impl_lookup: dict
-) -> list[dict]:
-    """Calculate OR preview counts for each filter group.
-
-    Args:
-        filter_groups: List of filter group dictionaries defining categories and values.
-        all_images: List of image dictionaries to evaluate against the filter groups.
-        spec_id_to_tags: Mapping from specification IDs to their associated tag metadata.
-        spec_lookup: Mapping from specification IDs to full specification metadata.
-        impl_lookup: Mapping from (spec_id, library) pairs to implementation-level tags.
-
-    Returns:
-        List of dicts, one per filter group, mapping values to matching image counts.
-    """
-    or_counts: list[dict] = []
-
-    for group_idx, group in enumerate(filter_groups):
-        # Get all other groups (excluding this one)
-        other_groups = [g for i, g in enumerate(filter_groups) if i != group_idx]
-
-        # Filter images with only the other groups' filters
-        images_with_other_filters = [
-            img
-            for img in all_images
-            if _image_matches_groups(
-                img["spec_id"], img["library"], img.get("language", ""), other_groups, spec_lookup, impl_lookup
-            )
-        ]
-
-        # Count each value for this group's category
-        category = group["category"]
-        group_counts: dict[str, int] = {}
-
-        for img in images_with_other_filters:
-            spec_id = img["spec_id"]
-            library = img["library"]
-            language = img.get("language", "")
-            spec_tags = spec_id_to_tags.get(spec_id, {})
-            impl_tags = impl_lookup.get((spec_id, library), {})
-
-            # Use unified value extractor
-            for value in _get_category_values(category, spec_id, library, language, spec_tags, impl_tags):
-                group_counts[value] = group_counts.get(value, 0) + 1
-
-        # Sort by count descending
-        group_counts = dict(sorted(group_counts.items(), key=lambda x: (-x[1], x[0])))
-        or_counts.append(group_counts)
-
-    return or_counts
-
-
 def _parse_filter_groups(request: Request) -> list[dict]:
     """
     Parse query parameters into filter groups.
@@ -254,206 +114,195 @@ def _parse_filter_groups(request: Request) -> list[dict]:
         List of filter group dicts with category and values
     """
     filter_groups: list[dict] = []
-    query_params = request.query_params.multi_items()
-
-    # Valid filter categories (spec-level and impl-level)
-    valid_categories = (
-        "lang",
-        "lib",
-        "spec",
-        "plot",
-        "data",
-        "dom",
-        "feat",
-        # Impl-level categories (issue #2434)
-        "dep",
-        "tech",
-        "pat",
-        "prep",
-        "style",
-    )
-    for key, value in query_params:
-        if key in valid_categories and value:
+    for key, value in request.query_params.multi_items():
+        if key in _CATEGORIES and value:
             values = [v.strip() for v in value.split(",") if v.strip()]
             if values:
                 filter_groups.append({"category": key, "values": values})
 
+    if len(filter_groups) > MAX_FILTER_GROUPS:
+        raise_validation_error(f"at most {MAX_FILTER_GROUPS} filter groups")
     return filter_groups
 
 
-def _build_cache_key(filter_groups: list[dict]) -> str:
+@dataclass(frozen=True, slots=True)
+class CatalogueImpl:
+    """The library and the tags of one implementation with code."""
+
+    library_id: str
+    tags: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogueSpec:
+    """One spec as the MCP tools list, search, and count it; `impls` holds only the implementations with code."""
+
+    id: str
+    title: str
+    description: str | None
+    tags: dict[str, Any] | None
+    impls: list[CatalogueImpl]
+
+
+@dataclass(frozen=True, eq=False)
+class _PlotIndex:
+    """The catalogue as the filter and the MCP tools read it: plain values, no ORM objects.
+
+    `members[category][value]` is a bitmask over `images`: bit n is set when image n
+    carries the value. A filter is then an AND of ORs over integers and a count is a
+    `bit_count()`, so a filtered view costs about a millisecond and needs no cache.
+
+    `specs` holds every spec, also one without an implementation. `images` can't stand in
+    for it: it knows a spec only by its previews.
     """
-    Build cache key from filter groups.
 
-    Groups are sorted by category so key is stable regardless of query param order.
-
-    Args:
-        filter_groups: List of filter group dicts
-
-    Returns:
-        Cache key string
-    """
-    if not filter_groups:
-        return "filter:all"
-
-    normalized = sorted(filter_groups, key=lambda g: g["category"])
-    cache_parts = [f"{g['category']}={','.join(sorted(g['values']))}" for g in normalized]
-    return f"filter:{':'.join(cache_parts)}"
+    images: list[dict]
+    members: dict[str, dict[str, int]]
+    global_counts: dict[str, dict[str, int]]
+    spec_titles: dict[str, str]
+    specs: list[CatalogueSpec]
 
 
-def _build_spec_lookup(all_specs: list) -> dict:
-    """
-    Build lookup dictionary of spec_id -> (spec_obj, tags).
-
-    Args:
-        all_specs: List of Spec objects
-
-    Returns:
-        Dict mapping spec_id to spec object and tags
-    """
-    spec_lookup: dict = {}
-    for spec_obj in all_specs:
-        if spec_obj.impls:
-            spec_lookup[spec_obj.id] = {"spec": spec_obj, "tags": spec_obj.tags or {}}
-    return spec_lookup
+def _count(members: dict[str, int], mask: int) -> dict[str, int]:
+    """Images of `mask` per value of one category, most first, then by name; values without one are left out."""
+    counts = [(value, n) for value, bits in members.items() if (n := (bits & mask).bit_count())]
+    return dict(sorted(counts, key=lambda x: (-x[1], x[0])))
 
 
-def _build_impl_lookup(all_specs: list) -> dict:
-    """
-    Build lookup dictionary of (spec_id, library_id) -> impl_tags.
+def catalogue_specs(specs: list[Spec], ids_with_code: set[str]) -> list[CatalogueSpec]:
+    """The loaded specs as plain values, in the same order.
 
-    Args:
-        all_specs: List of Spec objects
-
-    Returns:
-        Dict mapping (spec_id, library_id) tuple to impl_tags dict
-    """
-    impl_lookup: dict = {}
-    for spec_obj in all_specs:
-        if not spec_obj.impls:
-            continue
-        for impl in spec_obj.impls:
-            if impl.preview_url:
-                impl_lookup[(spec_obj.id, impl.library_id)] = impl.impl_tags or {}
-    return impl_lookup
-
-
-def _collect_all_images(all_specs: list) -> list[dict]:
-    """
-    Collect all plot images from specs with implementations.
-
-    Args:
-        all_specs: List of Spec objects
-
-    Returns:
-        List of image dicts with spec_id, library, quality, url, html, and title
-    """
-    all_images: list[dict] = []
-    for spec_obj in all_specs:
-        if not spec_obj.impls:
-            continue
-        for impl in spec_obj.impls:
-            if impl.preview_url_light:
-                all_images.append(
-                    {
-                        "spec_id": spec_obj.id,
-                        "library": impl.library_id,
-                        "language": impl.library.language if impl.library else "python",
-                        "quality": impl.quality_score,
-                        # Theme-aware URLs (Phase C)
-                        "url_light": impl.preview_url_light,
-                        "url_dark": impl.preview_url_dark,
-                        "html_light": impl.preview_html_light,
-                        "html_dark": impl.preview_html_dark,
-                        # Legacy single-theme fields (synonyms → light variant)
-                        "url": impl.preview_url,
-                        "html": impl.preview_html,
-                        "title": spec_obj.title,
-                    }
-                )
-    return all_images
-
-
-def _filter_images(
-    all_images: list[dict], filter_groups: list[dict], spec_lookup: dict, impl_lookup: dict
-) -> list[dict]:
-    """
-    Filter images based on filter groups.
-
-    Args:
-        all_images: List of all image dicts
-        filter_groups: List of filter group dicts
-        spec_lookup: Spec lookup dictionary
-        impl_lookup: Impl tags lookup dictionary
-
-    Returns:
-        Filtered list of image dicts
+    `Impl.code` is deferred because it adds up to megabytes, so the ids of the implementations
+    that have code come from a query of their own (`ImplRepository.get_ids_with_code`).
     """
     return [
-        img
-        for img in all_images
-        if _image_matches_groups(
-            img["spec_id"], img["library"], img.get("language", ""), filter_groups, spec_lookup, impl_lookup
+        CatalogueSpec(
+            id=spec.id,
+            title=spec.title,
+            description=spec.description,
+            tags=spec.tags,
+            impls=[
+                CatalogueImpl(library_id=impl.library_id, tags=impl.impl_tags or {})
+                for impl in spec.impls
+                if impl.id in ids_with_code
+            ],
         )
+        for spec in specs
     ]
 
 
-async def _build_filtered_plots(db: AsyncSession, filter_groups: list[dict]) -> FilteredPlotsResponse:
-    """Compute the (unpaginated) filter response for a set of filter groups."""
-    try:
-        repo = SpecRepository(db)
-        all_specs = await repo.get_all()
-    except SQLAlchemyError as e:
-        logger.error("Database query failed while building the /plots/filter response: %s", e)
-        raise DatabaseQueryError("fetch_specs", str(e)) from e
+def _build_index(all_specs: list[Spec], ids_with_code: set[str]) -> _PlotIndex:
+    """Turn the loaded specs into the index: one image row per implementation with a preview."""
+    images: list[dict] = []
+    members: dict[str, dict[str, int]] = {category: {} for category in _CATEGORIES}
 
-    spec_lookup = _build_spec_lookup(all_specs)
-    impl_lookup = _build_impl_lookup(all_specs)
-    all_images = _collect_all_images(all_specs)
-    spec_titles = {spec_id: data["spec"].title for spec_id, data in spec_lookup.items() if data["spec"].title}
+    for spec_obj in all_specs:
+        spec_tags = spec_obj.tags or {}
+        for impl in spec_obj.impls:
+            if not impl.preview_url_light:
+                continue
+            language = impl.library.language if impl.library else "python"
+            bit = 1 << len(images)
+            for category, by_value in members.items():
+                for value in _get_category_values(
+                    category, spec_obj.id, impl.library_id, language, spec_tags, impl.impl_tags or {}
+                ):
+                    by_value[value] = by_value.get(value, 0) | bit
+            images.append(
+                {
+                    "spec_id": spec_obj.id,
+                    "library": impl.library_id,
+                    "language": language,
+                    "quality": impl.quality_score,
+                    # Theme-aware URLs (Phase C)
+                    "url_light": impl.preview_url_light,
+                    "url_dark": impl.preview_url_dark,
+                    "html_light": impl.preview_html_light,
+                    "html_dark": impl.preview_html_dark,
+                    # Legacy single-theme fields (synonyms → light variant)
+                    "url": impl.preview_url,
+                    "html": impl.preview_html,
+                    "title": spec_obj.title,
+                }
+            )
 
-    global_counts = _calculate_global_counts(all_specs)
-
-    # Fast path for the unfiltered request (e.g. the /specs page list and
-    # the initial /plots load). With no filter groups, `filtered_images`
-    # equals `all_images`, `counts` equals `global_counts`, and `or_counts`
-    # is empty — so skip the two O(images × categories) recomputations
-    # that would otherwise dominate the cold-cache `filter:all` response.
-    if not filter_groups:
-        return FilteredPlotsResponse(
-            total=len(all_images),
-            images=all_images,
-            counts=global_counts,
-            globalCounts=global_counts,
-            orCounts=[],
-            specTitles=spec_titles,
-        )
-
-    spec_id_to_tags = {spec_id: spec_data["tags"] for spec_id, spec_data in spec_lookup.items()}
-
-    filtered_images = _filter_images(all_images, filter_groups, spec_lookup, impl_lookup)
-
-    counts = _calculate_contextual_counts(filtered_images, spec_id_to_tags, impl_lookup)
-    or_counts = _calculate_or_counts(filter_groups, all_images, spec_id_to_tags, spec_lookup, impl_lookup)
-
-    return FilteredPlotsResponse(
-        total=len(filtered_images),
-        images=filtered_images,
-        counts=counts,
-        globalCounts=global_counts,
-        orCounts=or_counts,
-        specTitles=spec_titles,
+    everything = (1 << len(images)) - 1
+    return _PlotIndex(
+        images=images,
+        members=members,
+        global_counts={category: _count(by_value, everything) for category, by_value in members.items()},
+        spec_titles={spec_obj.id: spec_obj.title for spec_obj in all_specs if spec_obj.impls and spec_obj.title},
+        specs=catalogue_specs(all_specs, ids_with_code),
     )
 
 
-async def _refresh_filter_all() -> FilteredPlotsResponse:
-    """Standalone factory for startup prewarm of the unfiltered `filter:all` payload.
+async def _load_index(db: AsyncSession) -> _PlotIndex:
+    try:
+        all_specs = await SpecRepository(db).get_all()
+        ids_with_code = await ImplRepository(db).get_ids_with_code()
+    except SQLAlchemyError as e:
+        logger.error("Database query failed while building the /plots/filter index: %s", e)
+        raise DatabaseQueryError("fetch_specs", str(e)) from e
+    return _build_index(all_specs, ids_with_code)
+
+
+async def _refresh_filter_all() -> _PlotIndex:
+    """Standalone factory for the startup prewarm, the background refresh of the index, and the MCP tools.
 
     Creates its own DB session so it can be invoked outside the request
     cycle (e.g. by the lifespan prewarm hook in api/main.py).
     """
     async with get_db_context() as fresh_db:
-        return await _build_filtered_plots(fresh_db, [])
+        return await _load_index(fresh_db)
+
+
+async def cached_index(factory: Callable[[], Awaitable[_PlotIndex]] = _refresh_filter_all) -> _PlotIndex:
+    """The index from the API cache; `factory` loads it when the cache is empty.
+
+    One entry for the whole catalogue, whatever is asked of it. An answer cached per filter would
+    load all specs again for every new filter, and two orders of the same filter need different
+    `orCounts`.
+    """
+    return await get_or_set_cache(
+        "filter:all", factory, refresh_after=settings.cache_refresh_after, refresh_factory=_refresh_filter_all
+    )
+
+
+def _filtered_view(
+    index: _PlotIndex, filter_groups: list[dict], offset: int = 0, limit: int | None = None
+) -> FilteredPlotsResponse:
+    """Answer one filter from the index: OR within a group, AND across groups."""
+    masks = [
+        reduce(or_, (index.members[group["category"]].get(value, 0) for value in group["values"]), 0)
+        for group in filter_groups
+    ]
+
+    # before[i] / after[i]: the images that pass every group before group i / from group i on.
+    everything = (1 << len(index.images)) - 1
+    before, after = [everything], [everything]
+    for mask in masks:
+        before.append(before[-1] & mask)
+    for mask in reversed(masks):
+        after.append(after[-1] & mask)
+    after.reverse()
+
+    matched = before[-1]
+    images = [image for n, image in enumerate(index.images) if matched >> n & 1] if filter_groups else index.images
+    return FilteredPlotsResponse(
+        total=len(images),
+        images=images[offset : offset + limit] if limit else images[offset:],
+        counts={category: _count(by_value, matched) for category, by_value in index.members.items()}
+        if filter_groups
+        else index.global_counts,
+        globalCounts=index.global_counts,
+        # Per group: what each value of its category would show with only the OTHER groups applied.
+        orCounts=[
+            _count(index.members[group["category"]], before[i] & after[i + 1]) for i, group in enumerate(filter_groups)
+        ],
+        specTitles=index.spec_titles,
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.get("/plots/filter", response_model=FilteredPlotsResponse)
@@ -470,6 +319,7 @@ async def get_filtered_plots(
     - Multiple values in same param: OR (lib=matplotlib,seaborn)
     - Multiple params with same name: AND (lib=matplotlib&lib=seaborn)
     - Different categories: AND (lib=matplotlib&plot=scatter)
+    - A value the catalogue does not know matches nothing; more than 30 groups answer 400
 
     Query params (comma-separated for OR, multiple params for AND):
     - lang: Language filter (python, r)
@@ -488,26 +338,6 @@ async def get_filtered_plots(
     Returns:
         FilteredPlotsResponse with images, counts, and orCounts per group
     """
-    # Parse query parameters
     filter_groups = _parse_filter_groups(request)
-    cache_k = _build_cache_key(filter_groups)
-
-    async def _fetch_filtered() -> FilteredPlotsResponse:
-        return await _build_filtered_plots(db, filter_groups)
-
-    # get_or_set_cache provides stampede lock (no refresh_after — too many filter key variants)
-    cached = await get_or_set_cache(cache_k, _fetch_filtered)
-
-    # Apply pagination on top of (possibly cached) result
-    paginated = cached.images[offset : offset + limit] if limit else cached.images[offset:]
-
-    return FilteredPlotsResponse(
-        total=cached.total,
-        images=paginated,
-        counts=cached.counts,
-        globalCounts=cached.globalCounts,
-        orCounts=cached.orCounts,
-        specTitles=cached.specTitles,
-        offset=offset,
-        limit=limit,
-    )
+    index = await cached_index(lambda: _load_index(db))
+    return _filtered_view(index, filter_groups, offset, limit)

@@ -63,14 +63,14 @@ uv run pytest tests/unit
 # Run only integration tests (uses SQLite in-memory)
 uv run pytest tests/integration
 
-# Run only E2E tests (requires DATABASE_URL)
+# Run only E2E tests (requires TEST_DATABASE_URL or DATABASE_URL)
 uv run pytest tests/e2e
 
 # Run with coverage (sources configured in pyproject.toml)
 uv run pytest tests/unit tests/integration --cov --cov-report=html
 
 # Run the unit and integration suites on one worker per CPU (pytest-xdist; CI runs
-# unit, integration and E2E with -n 4 --dist worksteal)
+# them with -n 4 --dist worksteal)
 uv run pytest tests/unit tests/integration -n auto
 
 # Run specific test file
@@ -87,8 +87,10 @@ uv run pytest tests/unit/api/test_routers.py::test_get_specs
 
 **Database for Tests**:
 - **Unit/Integration**: SQLite in-memory (via custom types in `core/database/types.py`)
-- **E2E**: PostgreSQL with separate `test` database (tables auto-created, auto-dropped)
-- E2E tests are skipped if `DATABASE_URL` is not set
+- **E2E**: PostgreSQL with separate `test` database (tables auto-created, auto-dropped); in CI a throwaway
+  PostgreSQL 18 container, and `docs/development.md` § "Running tests" has the local one
+- E2E tests are skipped if neither `TEST_DATABASE_URL` nor `DATABASE_URL` is set; with `ANYPLOT_REQUIRE_POSTGRES=1`,
+  as in CI, they fail instead
 
 ### Code Quality
 
@@ -209,7 +211,7 @@ Example: `plots/scatter-basic/` contains everything for the basic scatter plot.
 - **`agentic/`**: Commands and docs for the coding agents (slash commands, plans, audit reports, this guide)
   - **`agentic/commands/`**: Markdown prompt templates, each one a slash command
 - **Agent instruction files**: `CLAUDE.md` holds the rules and `.claude/skills/` the skills; `agentic/docs/agent-operations.md` holds the model routing that `CLAUDE.md` points to. Three symlinks make them visible to other tools without a copy to keep in sync: `.claude/commands/` points to `agentic/commands/`, `AGENTS.md` points to `CLAUDE.md` (read by the Antigravity CLI `agy`, Codex, and the GitHub Copilot coding agent), and `.agents/skills/` points to `.claude/skills/` (the skills directory `agy` reads). `.github/copilot-instructions.md` is the separate, hand-synced guide for Copilot. `tests/unit/test_agent_instructions.py` fails if a link is replaced by a real file or points elsewhere.
-- **`automation/`**: CI/CD helper scripts (workflow_cli, label_manager, sync_to_postgres)
+- **`automation/`**: Scripts that the workflows run (regen_gate, pr_guard, sync_to_postgres, and more)
 - **`infra/`**: Infrastructure that would otherwise live only in a dashboard
   - **`infra/cloudflare/`**: Source of the apex `anyplot.ai/api/*` Worker, plus the origin gate's rollout and measuring procedure
 - **`tests/`**: Unit, integration, and e2e tests mirroring source structure
@@ -775,7 +777,7 @@ Issue ready for maintainer review
 | Workflow | Purpose |
 |----------|---------|
 | **ci-lint.yml** | Ruff linting on PR |
-| **ci-tests.yml** | Unit and integration tests on PR (also into `feature/**`), on four pytest-xdist workers (`-n 4 --dist worksteal`) with coverage, in "Run Tests" without GCP access, with the renderer image's eight `lib-*` extras and `ANYPLOT_REQUIRE_LIBRARIES=1` (a library that does not import fails its tests, `tests/libraries.py`); "Run E2E Tests" afterwards is the only job with a GCP login (E2E against the Cloud SQL `test` database through the proxy) and skips Dependabot and Jules PRs; plus the characteristic-section lint on every run (contract over every spec, blocking; style of changed specs, warnings) |
+| **ci-tests.yml** | Unit and integration tests on PR (also into `feature/**`), on four pytest-xdist workers (`-n 4 --dist worksteal`) with coverage, in "Run Tests", with the renderer image's eight `lib-*` extras and `ANYPLOT_REQUIRE_LIBRARIES=1` (a library that does not import fails its tests, `tests/libraries.py`); "Run E2E Tests" afterwards, for every author, against a throwaway PostgreSQL 18 service container; no job has a GCP login or a database secret; plus the characteristic-section lint on every run (contract over every spec, blocking; style of changed specs, warnings) |
 | **ci-image.yml** | Builds `api/Dockerfile` and smoke-tests the container on PR (health, reported version vs `pyproject.toml`, the runtime stage's COPY payload, non-root uid) plus hadolint on both Dockerfiles; skips when only `plots/**` or frontend sources changed. Two more jobs build the agent network's images: `agents/renderer/Dockerfile` (a seaborn render through the harness), on the toolchain image of `agents/renderer/toolchain.Dockerfile`, which it pulls from Artifact Registry through Workload Identity Federation or builds itself when its input hash is new, and `agents/Dockerfile` (`/v1/status` reports its configured model and libraries, the production default refuses an anonymous caller, the prompts and fonts are in the image) |
 | **ci-migrations.yml** | `Verify Migrations` on PR: one head, `alembic upgrade head`, `alembic check`, CHECK-constraint parity, and a downgrade to the base commit's head and back, on a throwaway PostgreSQL 18 service container; runs the checks only when `alembic/`, `alembic.ini`, `core/database/`, `pyproject.toml` or `uv.lock` changed |
 | **sync-postgres.yml** | Syncs plots/ to database on push to main, after `alembic upgrade head` against Cloud SQL |
@@ -817,16 +819,9 @@ The new architecture separates specification and implementation processes:
 
 ## GitHub Issue Labels
 
-The project uses a structured labeling system. Labels are managed with the
-`label_manager.py` helper:
-
-```bash
-# Sync labels from the canonical definition file to the repo
-uv run python -m automation.scripts.label_manager sync
-
-# List current labels
-uv run python -m automation.scripts.label_manager list
-```
+The project uses a structured labeling system. The workflows in `.github/workflows/`
+set and read the labels themselves; there is no helper script for them. List the
+repository's labels with `gh label list --limit 300`.
 
 ### Specification Labels
 
@@ -960,8 +955,7 @@ Required in `.env` for local development:
 # Database (Cloud SQL via public IP for local dev)
 DATABASE_URL=postgresql+asyncpg://user:password@CLOUD_SQL_IP:5432/anyplot
 
-# Google Cloud Storage
-GCS_BUCKET=anyplot-images
+# Google Cloud
 GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
 
 # Environment
@@ -1008,8 +1002,8 @@ The project runs on **Google Cloud Platform**:
 
 | Service | Component | Purpose |
 |---------|-----------|---------|
-| **Cloud Run** | `anyplot-backend` | FastAPI API (auto-scaling, serverless) |
-| **Cloud Run** | `anyplot-frontend` | React SPA served via nginx |
+| **Cloud Run** | `anyplot-api` | FastAPI API (serverless, one instance: `api/cloudbuild.yaml`) |
+| **Cloud Run** | `anyplot-app` | React SPA served via nginx |
 | **Cloud SQL** | PostgreSQL | Database (connected via Unix socket) |
 | **Cloud Storage** | `anyplot-images` | Preview images (GCS bucket) |
 | **Secret Manager** | `DATABASE_URL` | Secure credential storage |

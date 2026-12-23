@@ -1,8 +1,9 @@
 """The triage skill's scripts: plan validation, the dry-run diff, the snapshot, and the one-transaction write.
 
-No test here opens the production database: CI exports its `DATABASE_URL` for the whole
-run, so every database test runs on the in-memory SQLite session of `tests/conftest.py`,
-and the `main` tests stop before any connection. The rows are invented.
+No test here opens the production database: a developer's shell or `.env` can set its
+`DATABASE_URL` for the whole run, so every database test runs on the in-memory SQLite
+session of `tests/conftest.py`, and the `main` tests stop before any connection. The rows
+are invented.
 """
 
 from __future__ import annotations

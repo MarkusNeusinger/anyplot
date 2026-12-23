@@ -1,0 +1,262 @@
+library: letsplot
+language: python
+specification_id: density-normal-shaded
+created: '2026-12-23T11:57:01Z'
+updated: '2026-12-23T12:38:02Z'
+generated_by: claude-sonnet
+workflow_run: 51332603225
+issue: 22900
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/python/letsplot/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - The ±2σ fill is built from the curve inside the cut-offs plus interpolated end
+    rows at exactly μ±2σ, so it starts at each cut-off with no gap or overshoot and
+    drops to zero via geom_area
+  - The printed 95.45% comes from norm.cdf(upper) − norm.cdf(lower) on parameters
+    recovered from the table itself, so it equals the shaded area and survives a swapped
+    dataset
+  - 'Two-line x tick labels (age over σ step: 3170 / −2σ) mark both the cut-offs and
+    every standard-deviation step in one native scale_x_continuous(breaks, labels)
+    call'
+  - 'Theme tokens threaded through every chrome element: warm page backgrounds, only
+    a baseline axis line, a faint horizontal grid, dashed INK_SOFT cut-off segments
+    that flip with the theme'
+  - lets-plot format='.3f' on the density axis and the HTML export with native tooltips
+  weaknesses:
+  - 'Suggestion: the empty band between the subtitle and the 0.010 gridline could
+    be tightened (8 % y headroom plus the title block) to give the curve a little
+    more height.'
+  - 'Suggestion: a slightly lighter curve weight (size 1.6 → about 1.2) would let
+    it sit less heavily on the fill edge at the cut-offs.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: title "density-normal-shaded · python · letsplot · anyplot.ai" (~53 % width) in dark ink, grey subtitle "Charcoal from a hearth layer, dated 3250 ± 40 BP: the 2σ range is shaded", y title "Probability density (per year)" with ticks 0.000–0.010, x title "Conventional radiocarbon age (years BP)" with two-line ticks 3090/−4σ … 3410/+4σ. Faint horizontal grid, baseline x axis line, no y axis line. All readable.
+      Data: thick near-black bell curve centred at 3250 spanning ±4σ; region 3170–3330 (±2σ) filled in #009E73 at alpha 0.55 down to zero, starting exactly at the dashed grey cut-off segments; tails unshaded. Bold dark four-line label inside the fill at about 0.003: "95.45% probability the / conventional radiocarbon / age lies within / 3170–3330 BP (±2σ)".
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, subtitle and tick labels in soft light grey, faint light grid; no dark-on-dark text.
+      Data: same #009E73 fill (deeper green on the dark page through alpha 0.55), curve flips to off-white, dashed cut-off segments light grey, the four-line label in light bold text on the fill, clearly readable. Data color identical to the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, bold in-fill
+          label 6.5); every text readable in both themes, the in-fill label contrasts
+          with the green fill
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; two-line tick labels clear of each other and
+          the axis title; the label sits inside the fill clear of the curve
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Curve, fill and dashed cut-off segments clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: A single fill plus a luminance-contrasting curve; nothing relies
+          on color alone
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, canvas gate passed; the drawing fills the canvas, title
+          about 53 % of the width, nothing clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units (years BP, per year)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Shaded region in Imprint #009E73; backgrounds #FAF8F1 / #1A1A17;
+          chrome flips with the theme'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: false
+        comment: Two-line value/σ tick labels and a bold in-fill label under a muted
+          subtitle give a typographic hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: false
+        comment: A grid chosen for this chart (horizontal only, x grid dropped since
+          the σ ticks carry position), zero-expand y scale so the fill sits on the
+          baseline, dashed cut-off segments
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: The subtitle frames the measurement (3250 ± 40 BP) so the shaded
+          2σ range reads as a dating result; the probability label itself is required
+          by the spec
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Exact normal density curve with a shaded central interval
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Fill from curve to zero starting exactly at the cut-offs (interpolated
+          end rows), CDF-based probability printed in the region, σ steps marked on
+          x, density axis from 0, ±4σ span; the two-tail bullets do not apply to a
+          central interval
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x and density mapped correctly, y starts at 0, readable ticks; no
+          marks displaced
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; a single shaded region labelled directly,
+          no legend needed (N/A)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows the bell curve, a shaded probability region, the cut-offs and
+          the printed probability
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented radiocarbon sample 3250 ± 40 BP; the label correctly says
+          the conventional (uncalibrated) radiocarbon age lies within 3170–3330 BP,
+          consistent with the axis title
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: the ±2σ area printed as 95.45 % equals Φ(2)−Φ(−2)=0.9545,
+          computed with norm.cdf; peak density 1/(40√(2π)) ≈ 0.00997 matches the axis;
+          322 rows within 200–500. The spec''s ±1.96, ±1 and 130 check values do not
+          apply to this ±2σ configuration'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear Imports → Data → Plot → Save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; parameters recovered with one polyfit, probability
+          via norm.cdf
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png (scale 4) and plot-{THEME}.html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: Grammar-of-graphics layering with per-layer data (geom_area, geom_segment,
+          geom_text), scale breaks with multi-line labels, zero expand on y
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: lets-plot d3-style format='.3f' on the density scale and HTML export
+          with native tooltips; otherwise ggplot-generic
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-23T12:34:29Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - annotations
+  - manual-ticks
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  dataprep:
+  - interpolation
+  - regression
+  styling:
+  - alpha-blending
+  - publication-ready

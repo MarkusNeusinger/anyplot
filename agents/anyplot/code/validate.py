@@ -2089,7 +2089,7 @@ def _is_repeatable(node: ast.AST) -> bool:
     return isinstance(node, ast.BinOp) and _repeat_count(node) is not None
 
 
-def _is_literal_container(node: ast.AST | None, parent: ast.AST | None = None) -> bool:
+def _is_literal_container(node: ast.AST | None) -> bool:
     """A list, tuple, set or dict literal (not an assignment target), or one repeated by an int literal."""
     if isinstance(node, ast.List | ast.Tuple):
         return isinstance(node.ctx, ast.Load)
@@ -2614,9 +2614,7 @@ class _Scan:
         source = "values written out belong in the data panel as a table"
         total_numbers = total_strings = 0
         for node in ast.walk(self.tree):
-            parent = self.parents.get(node)
-            grandparent = self.parents.get(parent) if parent is not None else None
-            if not _is_literal_container(node, parent) or _is_literal_container(parent, grandparent):
+            if not _is_literal_container(node) or _is_literal_container(self.parents.get(node)):
                 continue
             numbers, strings = _literal_leaves(node)
             total_numbers += numbers
@@ -2641,7 +2639,7 @@ class _Scan:
         """Whether `node` sits inside a literal container (`_is_literal_container`), which counts it already."""
         child, parent = node, self.parents.get(node)
         while parent is not None:
-            if _is_literal_container(parent, self.parents.get(parent)) and _counts_child(parent, child):
+            if _is_literal_container(parent) and _counts_child(parent, child):
                 return True
             child, parent = parent, self.parents.get(parent)
         return False

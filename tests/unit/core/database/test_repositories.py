@@ -101,15 +101,6 @@ class TestSpecRepository:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_get_ids(self, test_session: AsyncSession) -> None:
-        repo = SpecRepository(test_session)
-        await repo.create({"id": "bar-basic", "title": "Basic Bar"})
-        await repo.create({"id": "scatter-basic", "title": "Basic Scatter"})
-
-        ids = await repo.get_ids()
-        assert ids == ["bar-basic", "scatter-basic"]
-
-    @pytest.mark.asyncio
     async def test_upsert_creates(self, test_session: AsyncSession) -> None:
         repo = SpecRepository(test_session)
         spec = await repo.upsert({"id": "new-spec", "title": "New Spec"})
@@ -324,22 +315,6 @@ class TestImplRepository:
         await repo.upsert("scatter-basic", "matplotlib", {"code": "v1", "quality_score": 80.0}, "python")
         impl = await repo.upsert("scatter-basic", "matplotlib", {"code": "v2", "quality_score": 95.0}, "python")
         assert impl.quality_score == 95.0
-
-    @pytest.mark.asyncio
-    async def test_get_by_spec(self, setup_data: AsyncSession) -> None:
-        repo = ImplRepository(setup_data)
-        await repo.upsert("scatter-basic", "matplotlib", {"code": "test"}, "python")
-        impls = await repo.get_by_spec("scatter-basic")
-        assert len(impls) == 1
-        assert impls[0].library_id == "matplotlib"
-
-    @pytest.mark.asyncio
-    async def test_get_by_library(self, setup_data: AsyncSession) -> None:
-        repo = ImplRepository(setup_data)
-        await repo.upsert("scatter-basic", "matplotlib", {"code": "test"}, "python")
-        impls = await repo.get_by_library("matplotlib")
-        assert len(impls) == 1
-        assert impls[0].spec_id == "scatter-basic"
 
     @pytest.mark.asyncio
     async def test_get_code(self, setup_data: AsyncSession) -> None:

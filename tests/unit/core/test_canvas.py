@@ -1,4 +1,4 @@
-"""Tests for core.canvas — the canvas gate and the PNG auto-reject checks.
+"""Tests for core.canvas — the canvas gate and the blank-image auto-reject check.
 
 The parity tests run the inline script of impl-review.yml's "Canvas dimension
 gate" step on the same PNG as ``core.canvas`` and require identical lines and
@@ -37,10 +37,8 @@ from core.canvas import (
     blank_ratio,
     check_blank,
     check_canvas,
-    check_format,
     check_png,
     dominant_color,
-    is_blank_png,
     is_png,
     likely_cause,
     main,
@@ -314,17 +312,6 @@ def _noisy_png(path: Path, size: tuple[int, int], background: str, noise_share: 
 
 
 class TestAutoReject:
-    def test_format_passes_a_png(self, tmp_path):
-        result = check_format(_write_png(tmp_path / "plot-light.png", 10, 10))
-        assert result == AutoRejectResult("AR-07", True, "Correct format: PNG")
-
-    def test_format_fails_html_and_missing(self, tmp_path):
-        html = tmp_path / "plot-light.html"
-        html.write_text("<html></html>", encoding="utf-8")
-        assert not check_format(html).passed
-        assert check_format(html).code == "AR-07"
-        assert not check_format(tmp_path / "nothing.png").passed
-
     def test_blank_too_small(self, tmp_path):
         png = tmp_path / "plot-light.png"
         Image.new("RGB", (400, 300), "white").save(png)
@@ -332,7 +319,6 @@ class TestAutoReject:
         result = check_blank(png)
         assert result.code == "AR-04" and not result.passed
         assert result.message.startswith("Plot too small: ")
-        assert is_blank_png(png)
 
     @pytest.mark.parametrize(("page", "hex_code"), [("#FAF8F1", "#FAF8F1"), ("#1A1A17", "#1A1A17")])
     def test_blank_full_canvas_in_either_theme(self, tmp_path, page, hex_code):
@@ -350,7 +336,6 @@ class TestAutoReject:
         result = check_blank(png)
         assert not result.passed
         assert result.message == f"Plot is 97% one color ({page})"
-        assert is_blank_png(png)
 
     @pytest.mark.parametrize("page", ["#FAF8F1", "#1A1A17"])
     def test_sparse_content_passes(self, tmp_path, page):
@@ -359,7 +344,6 @@ class TestAutoReject:
         result = check_blank(png)
         assert result.passed
         assert result.message.startswith("Plot OK (") and result.message.endswith("KB)")
-        assert not is_blank_png(png)
 
     def test_thresholds_are_parameters(self, tmp_path):
         png = _noisy_png(tmp_path / "plot.png", (800, 600), "white", 0.03)

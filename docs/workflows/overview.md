@@ -45,7 +45,10 @@ example, one that changes a file outside `plots/{spec-id}/specification.md`,
 and `metadata/`. Don't approve pending workflow runs for such a PR, and don't
 merge it by hand. If the merge doesn't land within 15 minutes, the job turns
 auto-merge off again and says so on the issue; once the checks are green,
-re-run the job or remove and re-add `approved`.
+re-run the job or remove and re-add `approved`. GitHub also turns auto-merge off
+by itself when another merge lands at the same moment. The job then turns it on
+again for the verified head, so to stop a merge while the job is waiting, close
+the PR.
 
 #### The "What a good version looks like" section
 
@@ -94,6 +97,17 @@ When you review a spec PR before adding `approved`, check this section too: it
 must describe the plot type rather than generic ideals such as "no overlap",
 contain no numeric thresholds, and not contradict Description, Data, or Notes.
 
+Settle two more things before you approve, because each one costs up to 15
+implementations a correction later:
+
+- A place that two people would draw differently, with both of them following
+  the spec. Add the half sentence that decides it, or say that both are right.
+- A layout that is likely to lose points although it follows the spec, for
+  example long group names under narrow bars.
+
+spec-create rereads its own text for both, but it doesn't see a render, so a
+second look pays off for diagrams made of lines and text.
+
 ### 2. Report pipeline
 
 See [Report Issues](report-issue.md) for details.
@@ -123,8 +137,8 @@ Issue + [generate:{library}] label  OR  workflow_dispatch
        v
 impl-generate.yml
   |-- Creates branch: implementation/{spec-id}/{library}
-  |-- First implementation: picks the library's example letter (core/example_letter.py); the subject of the
-  |     example data starts with it, so the libraries of a plot type show different examples
+  |-- First implementation: picks the library's example field (core/example_field.py), such as transport or
+  |     health; the example data comes from it, so the libraries of a plot type show different examples
   |-- R: prepares the R checks (venv, grammars, launcher) for the session's Step 3c
   |-- Python: copies the agent chat's validator for the session's readiness self-check
   |-- AI generates code (every language: contract self-check of the source, Step 2b;
@@ -888,8 +902,8 @@ Located in `.github/workflows/`:
 | `indexnow-submit.yml` | Pushes changed page URLs to IndexNow (Bing, Yandex, Seznam, Naver, Yep) on every push to main that touches `plots/`; a push that changes the workflow file itself or bumps `TEMPLATE_LAST_CHANGED` in `api/routers/seo.py` submits the full list, as does `workflow_dispatch` with `scope=sitemap` |
 | `codeql.yml` | CodeQL scanning (actions, JavaScript/TypeScript, Python) on pushes to main, PRs and a weekly cron; `plots/**` is excluded from triggers and analysis, so pipeline PRs never start a scan |
 | `ci-lint.yml` | Ruff lint check on PRs. `ci-lint.yml`, `ci-tests.yml`, `ci-image.yml`, `ci-migrations.yml` and `ci-changelog.yml` start no run on a PR that changes only `plots/*/implementations/**` and `plots/*/metadata/**`, which is what the plot pipeline's PRs touch: GitHub holds the runs of a PR that `GITHUB_TOKEN` opened for an approval that never comes, and they end as `failure` at the merge. A PR that also changes any other file, such as a spec PR, keeps every run. |
-| `ci-tests.yml` | Unit and integration tests on PRs, including PRs into `feature/**`, on four pytest-xdist workers (`-n 4 --dist worksteal`) with coverage, in "Run Tests", which has no GCP access. "Run Tests" installs the renderer image's eight `lib-*` extras and sets `ANYPLOT_REQUIRE_LIBRARIES=1`, so a plotting library that does not import fails its tests instead of skipping them (`tests/libraries.py`). It also runs the `setup-node` action (Node, the root `npm ci`, Chromium) and sets `ANYPLOT_REQUIRE_JS_RUNTIME=1`, so the tests of the JavaScript render harness run there and a missing Node, `node_modules` or browser fails them instead of skipping them. "Run E2E Tests" runs after it, the only job that logs in to GCP: E2E against the Cloud SQL `test` database through the proxy, skipped for PRs by Dependabot and Google Jules. "Run Tests" also lints the "What a good version looks like" section on every run, even when no Python changed: the contract over every spec (blocking) and the style of the changed specs (warnings) |
-| `ci-image.yml` | Builds `api/Dockerfile` and smoke-tests the container before merge — `/health`, the reported version against `pyproject.toml`, the runtime stage's COPY payload, non-root uid — plus hadolint on every Dockerfile it builds. Skips when only `plots/**` or frontend sources changed. A third job builds `agents/renderer/Dockerfile` when the renderer, the probe harness or the dependency lock changed: it renders a seaborn plot through the harness under the sandbox's rlimits with no network, checks that the image carries no ADK and reports the `pyproject.toml` version, and runs hadolint. A fourth job builds `agents/Dockerfile` when `agents/` (outside `agents/evals/`), `core/`, the catalogue prompt files the agents read or the dependency lock changed: it checks that `GET /v1/status` reports the model, provider and libraries its environment sets and the `pyproject.toml` version, that the production default refuses an anonymous caller with `401`, that the prompts and fonts are in the image and the eval cases are not, and that the service runs as uid 1000, and it runs hadolint |
+| `ci-tests.yml` | Unit and integration tests on PRs, including PRs into `feature/**`, on four pytest-xdist workers (`-n 4 --dist worksteal`) with coverage, in "Run Tests". No job in the workflow has a GCP login or a database secret, and the Codecov token is withheld from PRs by Dependabot, Google Jules, and `claude[bot]`. "Run Tests" installs the renderer image's eight `lib-*` extras and sets `ANYPLOT_REQUIRE_LIBRARIES=1`, so a plotting library that does not import fails its tests instead of skipping them (`tests/libraries.py`). It also runs the `setup-node` action (Node, the root `npm ci`, Chromium) and sets `ANYPLOT_REQUIRE_JS_RUNTIME=1`, so the tests of the JavaScript render harness run there and a missing Node, `node_modules` or browser fails them instead of skipping them. "Run E2E Tests" runs after it, for every PR author: E2E against a throwaway PostgreSQL 18 service container, with `ANYPLOT_REQUIRE_POSTGRES=1`, so a database that does not start fails the tests instead of skipping them. "Run Tests" also lints the "What a good version looks like" section on every run, even when no Python changed: the contract over every spec (blocking) and the style of the changed specs (warnings) |
+| `ci-image.yml` | Builds `api/Dockerfile` and smoke-tests the container before merge — `/health`, the reported version against `pyproject.toml`, the runtime stage's COPY payload, non-root uid — plus hadolint on every Dockerfile it builds. Skips when only `plots/**` or frontend sources changed. A third job builds `agents/renderer/Dockerfile` when the renderer, the probe harness or the dependency lock changed: it renders a seaborn plot through the harness under the sandbox's rlimits with no network, checks that the image carries no ADK and reports the `pyproject.toml` version, and runs hadolint. It is the only `ci-*.yml` job with `id-token: write` (it pulls the toolchain image from Artifact Registry), so it never runs for a PR by Google Jules or `claude[bot]`, and a skipped job doesn't hold up the merge: if such a PR changes the image, read its diff, then start the workflow by hand on its branch. A fourth job builds `agents/Dockerfile` when `agents/` (outside `agents/evals/`), `core/`, the catalogue prompt files the agents read or the dependency lock changed: it checks that `GET /v1/status` reports the model, provider and libraries its environment sets and the `pyproject.toml` version, that the production default refuses an anonymous caller with `401`, that the prompts and fonts are in the image and the eval cases are not, and that the service runs as uid 1000, and it runs hadolint |
 | `ci-migrations.yml` | Job `Verify Migrations`: checks every Alembic revision on a throwaway PostgreSQL 18 service container before merge — exactly one head, `alembic upgrade head`, `alembic check`, a CHECK-constraint parity query (which `alembic check` cannot do), and a downgrade to the base commit's head and back. Runs the checks only when `alembic/`, `alembic.ini`, `core/database/`, `pyproject.toml` or `uv.lock` changed, and reports a skip otherwise. It catches two revisions forked from the same head only when the PR is pushed after the other revision merged, because ruleset `main` does not require up-to-date branches; otherwise the push run on `main` reports the second head after the merge. See [Database migrations](../reference/database.md#database-migrations) |
 | `notify-deployment.yml` | Records GitHub deployment events for `app` / `api` |
 | `bot-serving-check.yml` | Daily synthetic monitor: curls the Cloud Run origin with crawler UAs and fails on non-200 or a page that is not the prerendered one. Routes are derived from the `@router.get("/seo-proxy/…")` decorators in `api/routers/seo.py` and the expected spec title from `plots/<spec>/specification.yaml`, so no literal here can go stale. nginx fetches these pages from `api.anyplot.ai` through the Cloudflare edge, so a rule there that challenges this hop fails the check too, and the failing line says so; Yandex and Baidu are among the UAs because the managed rules once challenged exactly them. A failure opens (or comments on) the fixed-title issue **Bot serving check is red**; the next green run closes it — the bot→seo-proxy path is invisible to human traffic and needs its own alarm |
@@ -1447,6 +1461,17 @@ metadata, the predecessor's source before its header is cleaned, and the PR's
 JSON, whose body records the previous quality. `impl-review.yml` keeps them
 under `$RUNNER_TEMP`. The previous review is handed over without its scores,
 but its own wording can still quote one.
+
+The Todoist rules in the same file serve the owner's own sessions, and the
+workflows' Claude steps can't use them. A session gets the
+[connectors of a claude.ai account](https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claude-ai)
+only through a claude.ai login. A token from `claude setup-token`, an API key,
+and workload identity federation load none, and
+[`CLAUDE_AUTH`](#claude-credentials) chooses among only these. Keep it that
+way, because some of these steps read text from strangers: don't commit a
+`.mcp.json` with a server named `Todoist` or pass a workflow one with
+`--mcp-config`, don't store a Todoist token as a secret, and don't replace a
+workflow's credential with a claude.ai login.
 
 The sessions that write and review an implementation run in the foreground
 only: the Claude steps of `impl-generate` and `impl-repair` (first attempt and

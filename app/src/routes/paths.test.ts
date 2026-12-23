@@ -4,7 +4,6 @@ import {
   agentChatPath,
   isAgentChatAddress,
   isPlotsPath,
-  langFromPath,
   namesAgentChat,
   paths,
   RESERVED_TOP_LEVEL,
@@ -81,20 +80,6 @@ describe('specPath', () => {
 
   it('ignores library without language', () => {
     expect(specPath('scatter-basic', undefined, 'matplotlib')).toBe('/scatter-basic');
-  });
-});
-
-describe('langFromPath', () => {
-  it('returns the language segment of a spec path', () => {
-    expect(langFromPath('/scatter-basic/python')).toBe('python');
-  });
-
-  it('returns undefined for single-segment paths', () => {
-    expect(langFromPath('/scatter-basic')).toBeUndefined();
-  });
-
-  it('returns undefined when the first segment is a reserved route', () => {
-    expect(langFromPath('/plots/python')).toBeUndefined();
   });
 });
 

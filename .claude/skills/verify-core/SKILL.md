@@ -19,7 +19,8 @@ uv run pytest tests/unit tests/integration -n 4 --dist worksteal
 ```
 
 CI runs the suite on four pytest-xdist workers (`-n 4 --dist worksteal`,
-plus `tests/e2e` and the `--cov` flags); `-n auto` uses every local CPU.
+plus the `--cov` flags), then `tests/e2e` in a job of its own; `-n auto`
+uses every local CPU.
 A single file or test needs no `-n`. A test that passes alone but fails
 under `-n` depends on another test's state or a shared fixed path — fix
 the test, don't drop the flag.
@@ -27,9 +28,11 @@ the test, don't drop the flag.
 Safe anywhere: unit tests are mocked; integration tests run the API
 against SQLite in-memory (the custom types in
 `core/database/types.py` translate PostgreSQL ARRAY/JSONB/UUID).
-E2E tests (`tests/e2e/`) need `DATABASE_URL`, use a separate `test`
-database, and are skipped when unset — CI runs them via a Cloud SQL
-proxy. **Add integration tests for repository/model changes** —
+E2E tests (`tests/e2e/`) need a PostgreSQL: point `TEST_DATABASE_URL` at
+a throwaway container, as CI does (recipe in `docs/development.md`,
+"Running tests"), rather than at the shared instance. Without it they
+use the `test` database next to `DATABASE_URL`'s, and with neither set
+they are skipped. **Add integration tests for repository/model changes** —
 that's an explicit acceptance criterion.
 
 Lint + type gates, the same three CI runs (`Run Linting` job):

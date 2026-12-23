@@ -347,11 +347,6 @@ export function primaryCategoryValue(spec: SpecMapItem, category: TagCategory): 
   return dict?.[category]?.[0] ?? 'other';
 }
 
-/** Convenience wrapper: a spec's primary plot_type. */
-export function primaryPlotType(spec: SpecMapItem): string {
-  return primaryCategoryValue(spec, 'plot_type');
-}
-
 /**
  * Count specs by their primary value for a given tag category (excluding
  * the synthetic `other` bucket). Used by the legend to display per-cluster
@@ -368,11 +363,6 @@ export function categoryValueCounts(
     counts.set(v, (counts.get(v) ?? 0) + 1);
   }
   return counts;
-}
-
-/** Convenience wrapper: per-plot_type spec counts. */
-export function plotTypeCounts(specs: SpecMapItem[]): Map<string, number> {
-  return categoryValueCounts(specs, 'plot_type');
 }
 
 /**
@@ -392,11 +382,6 @@ export function topCategoryValues(
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, n)
     .map(([v]) => v);
-}
-
-/** Convenience wrapper: top-N plot_types by spec count. */
-export function topPlotTypes(specs: SpecMapItem[], n: number): string[] {
-  return topCategoryValues(specs, 'plot_type', n);
 }
 
 /**

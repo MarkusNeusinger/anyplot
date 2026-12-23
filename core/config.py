@@ -1,8 +1,9 @@
 """
 Centralized configuration management using Pydantic Settings.
 
-All environment variables are defined here with type validation,
-defaults, and documentation.
+The application's settings are defined here with type validation,
+defaults, and documentation. The database variables are not among them:
+core/database/connection.py and alembic/env.py read those themselves.
 """
 
 from typing import Annotated, Any
@@ -21,69 +22,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore")
 
     # =============================================================================
-    # DATABASE
-    # =============================================================================
-
-    database_url: str | None = None
-    """PostgreSQL connection URL (postgresql+asyncpg://user:pass@host:5432/dbname)"""
-
-    instance_connection_name: str | None = None
-    """Cloud SQL instance connection name (for Cloud Run deployment)"""
-
-    db_user: str = "postgres"
-    """Database user"""
-
-    db_pass: str = ""
-    """Database password"""
-
-    db_name: str = "anyplot"
-    """Database name"""
-
-    # =============================================================================
-    # GOOGLE CLOUD
-    # =============================================================================
-
-    gcs_bucket: str = "anyplot-images"
-    """Google Cloud Storage bucket for plot images"""
-
-    google_application_credentials: str | None = None
-    """Path to Google Cloud service account credentials JSON"""
-
-    # =============================================================================
     # APPLICATION
     # =============================================================================
 
     environment: str = "development"
     """Environment: development, staging, or production"""
-
-    base_url: str = "https://anyplot.ai"
-    """Base URL for the application (used in sitemaps, etc.)"""
-
-    api_version: str = "1.0.0"
-    """API version"""
-
-    # =============================================================================
-    # GITHUB
-    # =============================================================================
-
-    github_token: str | None = None
-    """GitHub personal access token for API access"""
-
-    github_repository: str = "MarkusNeusinger/anyplot"
-    """GitHub repository in format owner/repo"""
-
-    # =============================================================================
-    # API KEYS (for AI services)
-    # =============================================================================
-
-    anthropic_api_key: str | None = None
-    """Anthropic API key for Claude"""
-
-    openai_api_key: str | None = None
-    """OpenAI API key"""
-
-    google_ai_api_key: str | None = None
-    """Google AI API key for Gemini"""
 
     # =============================================================================
     # AI MODEL CONFIGURATION
@@ -91,9 +34,6 @@ class Settings(BaseSettings):
 
     claude_model: str = "claude-sonnet-4-6"
     """Claude model to use for code generation and review"""
-
-    claude_max_tokens: int = 4000
-    """Maximum tokens for Claude code generation responses"""
 
     claude_review_max_tokens: int = 2000
     """Maximum tokens for Claude review responses"""
@@ -165,7 +105,6 @@ class Settings(BaseSettings):
     unchecked."""
 
     @field_validator(
-        "database_url",
         "cache_invalidate_token",
         "admin_token",
         "cf_access_team_domain",
@@ -304,7 +243,7 @@ class Settings(BaseSettings):
     `cases/<case_id>/`. A private EU bucket of its own with uniform access,
     public-access prevention and a lifecycle rule that deletes objects after
     180 days (docs/concepts/agent-network.md, "Feedback capture"); never the
-    public `gcs_bucket`. The API's runtime identity needs object create rights
+    public images bucket. The API's runtime identity needs object create rights
     on it; the route writes nothing else."""
 
     agent_telemetry_dataset: str | None = None
@@ -347,31 +286,6 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         """Check if running in production environment."""
         return self.environment.lower() == "production"
-
-    @property
-    def is_development(self) -> bool:
-        """Check if running in development environment."""
-        return self.environment.lower() == "development"
-
-    @property
-    def is_test(self) -> bool:
-        """Check if running in test environment."""
-        return self.environment.lower() == "test"
-
-    @property
-    def is_database_configured(self) -> bool:
-        """
-        Check if database configuration is present.
-
-        Note: This only verifies config presence, not connectivity or validity.
-        Use core.database.is_db_configured() for runtime checks.
-        """
-        return bool(self.database_url or self.instance_connection_name)
-
-    @property
-    def has_google_cloud(self) -> bool:
-        """Check if Google Cloud is configured."""
-        return bool(self.google_application_credentials or self.instance_connection_name)
 
 
 # Global settings instance

@@ -1166,7 +1166,7 @@ def _read_delimited(
         below = table_block([record for _, record in records], extra_missing=missing)
         used: list[int] = []
         if below.headerless:
-            named = _comment_header(lead_comments.lines, records, spans, below, delimiter)
+            named = _comment_header(lead_comments.lines, spans, below, delimiter)
             if named is None:
                 return _read_delimited(
                     text, warnings, context=context, declared=declared, table=table, tables=tables, comments=False
@@ -1506,7 +1506,6 @@ def _comment_lead(text: str) -> _Comments | None:
 
 def _comment_header(
     comments: Sequence[tuple[int, str]],
-    records: Sequence[tuple[int, list[str]]],
     spans: Sequence[Sequence[tuple[int, int]]],
     block: "TableBlock",
     delimiter: str | None,

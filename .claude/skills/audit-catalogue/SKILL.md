@@ -16,7 +16,9 @@ workflow).
 
 There is no schedule. Run a round when the owner asks, for example after a
 library migration, when thumbs-down votes collect, or for a sweep of one
-library.
+library. The check of one new spec right after its first full run is not a
+round: `check_spec.py` and `check_spec.js` in this directory do it, and
+section 6 of `/babysit-pipeline` has the steps.
 
 A round has two owner gates. The owner picks the findings to fix (step 4),
 and the owner approves the dispatch queue (step 7). Before the first gate

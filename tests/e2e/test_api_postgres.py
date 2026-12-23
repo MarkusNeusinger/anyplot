@@ -2,11 +2,11 @@
 E2E tests with real PostgreSQL database.
 
 Tests full API stack against a real PostgreSQL database.
-No mocking - uses actual database connection via DATABASE_URL.
+No mocking - uses an actual database connection, via TEST_DATABASE_URL or DATABASE_URL.
 Tests run in separate 'test' database to protect production data.
 
-These tests are skipped if DATABASE_URL is not set, allowing
-local development without PostgreSQL.
+These tests are skipped if neither is set, allowing local development without
+PostgreSQL. CI starts a throwaway one and fails without it (conftest.py).
 """
 
 from unittest.mock import patch

@@ -1,0 +1,260 @@
+library: muix
+language: javascript
+specification_id: scatter-density
+created: '2026-12-23T11:08:22Z'
+updated: '2026-12-23T11:11:46Z'
+generated_by: claude-opus
+workflow_run: 51315913763
+issue: 22892
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-density/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-density/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/javascript/muix/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Every one of the 3,200 points is drawn at its exact (x, y) value, none dropped,
+    binned or jittered, as small opaque markers sorted sparse-to-dense so the core
+    sits on top
+  - Density is a Gaussian 2-D KDE on axes standardized to unit SD with Scott's bandwidth,
+    binned and read back at every point — the spec's scaling note is honoured
+  - Equal aspect with one shared 0–100 scale (square drawing area of the same pixel
+    width and height) and a 1:1 line labelled with a haloed rotated text in the sparse
+    low end
+  - 'Composition API used idiomatically: ChartsDataProvider with a zAxis continuous
+    colorMap on t.seqMarks drives both the point colors and the ContinuousColorLegend,
+    LinePlot draws the identity line from a line series'
+  - 'Sparse end of the Imprint ramp stays clearly visible in both themes (green on
+    cream, olive on near-black), and the color bar names the measure: ''Point density,
+    2-D KDE (% of peak)'''
+  - Subtitle reports the sample size, the method and that 56% of points lie above
+    half the peak density — a focal statement chosen by the implementation
+  - Item tooltip with a valueFormatter giving actual, predicted and density share
+    in the HTML output
+  weaknesses:
+  - 'Suggestion: the color-bar title wraps after ''2-D'', splitting the term; ''Point
+    density (2-D KDE, % of peak)'' on two lines broken before the parenthesis would
+    read better.'
+  - 'Suggestion: the band between the subtitle and the plot top is wider than the
+    margins elsewhere; enlarging the square drawing area slightly would use it.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no white panel.
+      Chrome: bold title "scatter-density · javascript · muix · anyplot.ai" centred at top (~44% width), soft-ink subtitle below; axis titles "Actual final exam score (points)" / "Predicted final exam score (points)", ticks 0–100 by 20 on both axes, subtle grid; color bar right with bold title "Point density, 2-D KDE (% of peak)" and 0–100% ticks. All text dark and readable.
+      Data: 3,200 small opaque dots along the diagonal, sparse fringe in Imprint green #009E73 shading through teal and blue to a dark plum core near (70, 71); dark-grey 1:1 line from (0,0) to (100,100) with a bold haloed rotated label "1:1 line (prediction = actual)" at the low end. Square plot area, equal aspect.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and color-bar text all in light ink; grid subtle grey; no dark-on-dark text anywhere.
+      Data: identical positions; the sequential ramp uses the dark marks stops (olive sparse end → green → teal → pale lavender-white core), as required for continuous ramps. 1:1 line light grey with light label. Sparse olive points are clearly visible on the dark surface.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 24 px, axis titles 17 px, ticks 15 px, all set explicitly and
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the 1:1 label sits in the sparse low end with
+          a page-colored halo; core overlap is permitted
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Small opaque ramp-colored markers suited to 3,200 points; sparse
+          end visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Sequential ramp monotonic in lightness, CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square equal-aspect plot centred, color bar beside it, nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units (points)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Continuous colors from t.seqMarks with the theme''s stops; backgrounds
+          #FAF8F1 / #1A1A17'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold title, soft subtitle
+          with method, bold legend title, haloed bold identity label'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Square drawing area centred in the space left by the color bar; identity
+          label placed in the sparse low end with a halo
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Subtitle states that 56% of points lie above half the peak density
+          — a focal statement chosen by the implementation
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Scatter colored by point density
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: KDE on standardized axes, sparse-to-dense draw order, small opaque
+          markers, seqMarks ramp with named color bar, equal aspect with labelled
+          1:1 line — all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at exact values, no jitter or binning; shared 0–100 axes on
+          round ticks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; color bar names the density measure
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Dense core, gradient fringe and isolated outliers on both sides of
+          the diagonal
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Predicted vs actual final exam scores — neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Scores within 0–100 points, resampled rather than clipped; no Check
+          values in the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers (rampAt, makeLcg, sd); IdentityLabel
+          is a muix component using scale hooks
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG (42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Written-out KDE is allowed by the library prompt's Computation line
+          (no statistics helpers available)
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default export, skipAnimation, v9 composition API; harness saves
+          PNG + HTML
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Composition with ChartsDataProvider/ChartsWrapper/ChartsSurface,
+          zAxis colorMap linked to the scatter series, line series for the identity
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: zAxis continuous colorMap shared by marks and ContinuousColorLegend;
+          useXScale/useYScale hooks place the identity label in data space; item tooltip
+          with valueFormatter
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
+  rendered_at: '2026-12-23T11:09:00Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - colorbar
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  - reference-line
+  patterns:
+  - data-generation
+  dataprep:
+  - kde
+  styling:
+  - publication-ready
+  - custom-colormap

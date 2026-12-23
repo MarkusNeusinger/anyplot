@@ -1,0 +1,254 @@
+library: plotnine
+language: python
+specification_id: scatter-density
+created: '2026-12-23T10:37:41Z'
+updated: '2026-12-23T10:46:38Z'
+generated_by: claude-opus
+workflow_run: 51310737134
+issue: 22892
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 85
+review:
+  strengths:
+  - Density is a 2D gaussian_kde evaluated on standardized x and y, every one of the
+    3,600 points kept at its exact value and sorted low to high density so the dark
+    (light theme) / pale (dark theme) core sits on top
+  - 'Correct Imprint sequential marks ramp with the per-theme stops via scale_color_gradientn(values=...),
+    and the sparse end (#009E73 on light, #6F7E20 on dark) stays clearly visible on
+    both backgrounds'
+  - Both axes hold the same quantity (flank wear in µm) and share one data-derived
+    limit pair with coord_fixed(ratio=1) and a dashed geom_abline 1:1 line labeled
+    along its slope
+  - Horizontal color bar under the panel with its title on top and a long slim key
+    (guide_colorbar(nbin=200), legend_title_position='top') names the measure 'Point
+    density (KDE, relative)' with round 0–1 ticks
+  - Plausible tool-condition-monitoring scenario (virtual sensor vs. microscope flank
+    wear) with a tight core near the 1:1 line and a scattered fringe of outliers
+  weaknesses:
+  - 'VQ-02 (both): the rotated ''1:1 line'' label starts on a fringe point at about
+    (200 µm, 252 µm), its first character touching the marker → place it on an empty
+    stretch of the 1:1 line with at least a few px clearance from every point (for
+    example the empty segment between 330 and 400 µm). Likely cause: label_at = np.nanquantile(xy,
+    0.995) lands inside the outlier fringe.'
+  - 'Suggestion: the ELEVATED_BG constant is defined but never used and can be dropped.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title "scatter-density · python · plotnine · anyplot.ai" in dark ink at top, about 65 % of the width; axis titles "Measured flank wear, microscope (µm)" and "Predicted flank wear, virtual sensor (µm)" in dark ink; tick labels 0–400 on both axes in soft grey; subtle grid; left and bottom axis lines; dashed grey 1:1 line from corner to corner with a rotated "1:1 line" label near (200, 255). Horizontal color bar under the panel titled "Point density (KDE, relative)" with ticks 0.00–1.00. All text readable.
+      Data: about 3,600 small opaque points along the diagonal; sparse fringe in brand green #009E73, mid density in blue #024582, densest core around (90, 90) in deep violet #351E45 drawn on top. Outliers up to predicted 405 visible individually. The label's first character touches one fringe point.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, tick labels in light grey, grid subtle, dashed light-grey 1:1 line and label, color bar title and ticks light. No dark-on-dark text.
+      Data: identical point positions; continuous ramp uses the dark marks stops — olive #6F7E20 for the sparse fringe, brand green #009E73 for low-mid density, rising to pale lavender #CDD9FF for the densest core, which reads as a bright concentration on top. Sparse olive points stay clearly visible against the background.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes at the style-guide reference (title 12, axis titles
+          10, ticks 8); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: The rotated '1:1 line' label touches a fringe point near (200, 252)
+          (defect line); the dense core's overlap is permitted by the spec
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Small opaque size-1.1 markers suit 3,600 points; ramp-colored marks
+          stay opaque as the rules ask; color bar visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Sequential ramp varies strongly in lightness, CVD-safe; sparse end
+          contrasts with both backgrounds
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas used well; equal-aspect panel with color bar below;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units (µm)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint seq marks ramp with correct light and dark stops; theme backgrounds
+          and chrome correct
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: false
+        comment: 'Beyond baseline: horizontal color bar centered under the panel with
+          its title on top and a long slim key that balances the square panel'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: false
+        comment: 'Beyond baseline: 1:1 label set along the line''s slope in the soft
+          ink, a dashed reference line in INK_SOFT that stays secondary to the points'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Density core and 1:1 line are what the spec prescribes; no further
+          hierarchy chosen
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Scatter colored by position-derived density
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: KDE density on scaled axes, sorted low to high, no point dropped,
+          small opaque markers, marks ramp with visible sparse end, color bar naming
+          the measure, equal aspect with labeled 1:1 line — all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every point at its exact value; shared limits derived from the data;
+          round ticks on both axes and the color bar
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; color bar title names the density measure
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Dense core, gradual density falloff, sparse fringe and isolated outliers
+          all shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Virtual-sensor tool-wear prediction vs. microscope measurement, neutral
+          and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Flank wear 20–400 µm is realistic; 3,600 rows inside the 2,000–5,000
+          range; no Check values in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → data → plot → save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: scipy gaussian_kde does the density; nothing hand-rolled
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot.save to plot-{THEME}.png at 2400x2400, current plotnine 0.15
+          API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: 'Grammar-of-graphics composition: geom_point with aes color mapping,
+          geom_abline, coord_fixed, scale_color_gradientn with values for the stops'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: guide_colorbar(nbin=200) with legend_title_position and legend_key_width
+          theme settings for a horizontal bar; coord_fixed for the shared scale
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-23T10:43:51Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - colorbar
+  - annotations
+  patterns:
+  - data-generation
+  dataprep:
+  - kde
+  - normalization
+  styling:
+  - minimal-chrome

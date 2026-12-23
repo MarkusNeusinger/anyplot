@@ -93,17 +93,6 @@ export function isPlotsPath(pathname: string): boolean {
 }
 
 /**
- * Parse the language segment from a pathname, returns undefined if not present
- * or if the first segment is reserved.
- */
-export function langFromPath(pathname: string): string | undefined {
-  const segments = pathname.split('/').filter(Boolean);
-  if (segments.length < 2) return undefined;
-  if (RESERVED_TOP_LEVEL.has(segments[0])) return undefined;
-  return segments[1];
-}
-
-/**
  * Parse the spec id from a pathname, returns undefined for the root path or
  * when the first segment is a reserved top-level route.
  */

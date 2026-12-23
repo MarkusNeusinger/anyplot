@@ -8,10 +8,10 @@ import {
   flattenTags,
   pickBestLoadedTier,
   pickTier,
-  primaryPlotType,
+  primaryCategoryValue,
   selectMapThumbUrl,
   type SpecMapItem,
-  topPlotTypes,
+  topCategoryValues,
   weightedJaccard,
 } from 'src/pages/MapPage.helpers';
 
@@ -249,18 +249,19 @@ describe('pickTier', () => {
   });
 });
 
-describe('primaryPlotType', () => {
-  it('returns the first plot_type entry', () => {
-    expect(primaryPlotType(spec('a', { plot_type: ['scatter', 'point'] }))).toBe('scatter');
+describe('primaryCategoryValue', () => {
+  it('returns the first entry of the category', () => {
+    const scatter = spec('a', { plot_type: ['scatter', 'point'] });
+    expect(primaryCategoryValue(scatter, 'plot_type')).toBe('scatter');
   });
 
-  it('returns "other" when plot_type is missing', () => {
-    expect(primaryPlotType(spec('a', null))).toBe('other');
-    expect(primaryPlotType(spec('a', { domain: ['statistics'] }))).toBe('other');
+  it('returns "other" when the category is missing', () => {
+    expect(primaryCategoryValue(spec('a', null), 'plot_type')).toBe('other');
+    expect(primaryCategoryValue(spec('a', { domain: ['statistics'] }), 'plot_type')).toBe('other');
   });
 });
 
-describe('topPlotTypes', () => {
+describe('topCategoryValues', () => {
   it('returns the N most frequent primary types in descending order', () => {
     const specs = [
       spec('s1', { plot_type: ['line'] }),
@@ -270,7 +271,7 @@ describe('topPlotTypes', () => {
       spec('s5', { plot_type: ['scatter'] }),
       spec('s6', { plot_type: ['bar'] }),
     ];
-    expect(topPlotTypes(specs, 3)).toEqual(['line', 'scatter', 'bar']);
+    expect(topCategoryValues(specs, 'plot_type', 3)).toEqual(['line', 'scatter', 'bar']);
   });
 
   it('truncates to the requested length', () => {
@@ -279,7 +280,7 @@ describe('topPlotTypes', () => {
       spec('s2', { plot_type: ['b'] }),
       spec('s3', { plot_type: ['c'] }),
     ];
-    expect(topPlotTypes(specs, 2)).toHaveLength(2);
+    expect(topCategoryValues(specs, 'plot_type', 2)).toHaveLength(2);
   });
 
   it('breaks ties alphabetically for determinism', () => {
@@ -289,15 +290,15 @@ describe('topPlotTypes', () => {
       spec('s3', { plot_type: ['mango'] }),
     ];
     // All have count=1, alphabetic order: apple, mango, zebra
-    expect(topPlotTypes(specs, 3)).toEqual(['apple', 'mango', 'zebra']);
+    expect(topCategoryValues(specs, 'plot_type', 3)).toEqual(['apple', 'mango', 'zebra']);
   });
 
   it('excludes the synthetic "other" bucket so it does not waste a color slot', () => {
     const specs = [
-      spec('s1', null), // no plot_type → primaryPlotType returns 'other'
+      spec('s1', null), // no plot_type → primaryCategoryValue returns 'other'
       spec('s2', { plot_type: ['line'] }),
     ];
-    expect(topPlotTypes(specs, 5)).toEqual(['line']);
+    expect(topCategoryValues(specs, 'plot_type', 5)).toEqual(['line']);
   });
 });
 

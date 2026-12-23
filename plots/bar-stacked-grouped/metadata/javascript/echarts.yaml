@@ -1,0 +1,256 @@
+library: echarts
+language: javascript
+specification_id: bar-stacked-grouped
+created: '2026-12-23T08:41:20Z'
+updated: '2026-12-23T08:44:42Z'
+generated_by: claude-opus
+workflow_run: 51288464024
+issue: 22894
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/javascript/echarts/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'Native ECharts clustered stacking: one bar series per component with `stack:
+    <group>`, so the library builds each stack and places the stacks of one category
+    side by side; barGap 8% against barCategoryGap 32% gives the required tight-within,
+    wide-between cluster spacing'
+  - 'Two-tier category axis: each stack carries its group name as a data label on
+    its lowest drawn segment, and the semester sits bold and centered under each cluster,
+    so every stack can be named without color'
+  - 'Zero values handled as the spec asks: Planetary science on Infrared 3 m in 2025A
+    is null, so it draws no segment and the group label moves to the lowest segment
+    that exists'
+  - Page-colored 1.5 px segment borders separate neighboring components cleanly in
+    both themes, and component order and color are identical in every stack
+  - Plausible observatory scenario (telescope hours per semester by science category)
+    with readable units on the value axis; item tooltip and series-focus emphasis
+    add value in the HTML view
+  weaknesses:
+  - 'Suggestion: stack totals above each stack (optional per the Notes, computed from
+    the segments) would let a reader compare the totals across telescopes without
+    reading them off the grid.'
+  - 'Suggestion: the value axis could end nearer the tallest stack (about 2,150 h)
+    so the clusters fill more of the plot height.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: centered bold title "Telescope Time Allocation · bar-stacked-grouped · javascript · echarts · anyplot.ai" in dark ink, legend row below it (Planetary science, Stellar astrophysics, Galaxies, Cosmology), y-axis "Allocated observing time (h)" with ticks 0–2,500, subtle light grid lines, x-axis title "Observing semester". Under each stack a horizontal group label (Optical 4 m, Infrared 3 m, Radio 25 m), under each cluster a bold semester (2024A, 2024B, 2025A, 2025B). All text dark and readable.
+      Data: 4 clusters × 3 stacks, each split into green #009E73 (Planetary science, bottom), lavender (Stellar astrophysics), blue (Galaxies), ochre (Cosmology, top), separated by page-colored borders. Infrared 3 m in 2025A has no green segment (value 0). Radio stacks are tallest (~2,040–2,150 h). Clusters separated by clearly wider gaps than the stacks inside them.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text, group labels and bold semester labels in light ink; y tick labels in soft light grey; grid lines subtle dark grey; axis line visible. No dark-on-dark text.
+      Data: identical categorical colors and stacking order to the light render (green, lavender, blue, ochre); segment borders now page-dark, still separating segments. Brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title ~17.5 px scaled for length, legend/axis names
+          16, ticks and group labels 14); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Group labels sit side by side under their stacks without touching;
+          no text collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Wide bars with page-colored separators; thin segments (Radio Planetary
+          ~40 h) still visible; legend swatches match
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Four distinct Imprint hues, separators help neighboring segments;
+          no red-green sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Allocated observing time (h)'' with unit, ''Observing semester'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-4 in canonical order via t.palette, first #009E73;
+          theme-correct backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy chosen beyond baseline: bold semester tier
+          vs regular group labels, ink group labels vs inkSoft ticks'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored 1.5 px segment separators, axis ticks removed on the
+          category axis, y axis line hidden
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no focal point or hierarchy chosen beyond
+          the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Clustered stacked bars, one stack per group per category
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Shared zero baseline, consistent component order/colors with legend,
+          same group order, wider gap between clusters, group label per stack and
+          centered category label, zero value leaves no segment
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Zero-based untruncated value axis with readable ticks; segments stacked
+          at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title 'Telescope Time Allocation · bar-stacked-grouped · javascript
+          · echarts · anyplot.ai'; legend names the components
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 categories, 3 groups, 4 components (48 rows), unequal stacks, thin
+          segments and a zero component shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Observatory time allocation by telescope and science category; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Totals 1,390-2,150 h per semester are plausible (radio can observe
+          day and night); no Check values in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: 'Top to bottom: columns, data block, plot; small helpers levels/valueOf
+          above first use'
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the echarts global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; stacking left to ECharts
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation false, ECharts 6 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Uses the native `stack` id per group across component series to build
+          clusters, plus per-item data labels for the group tier
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: barGap/barCategoryGap cluster spacing and emphasis focus:'series'
+          highlighting one component across all stacks in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-23T08:41:51Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - wide-to-long
+  styling:
+  - publication-ready
+  - edge-highlighting
+  - minimal-chrome

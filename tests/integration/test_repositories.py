@@ -130,14 +130,6 @@ class TestSpecRepository:
 
         assert spec is None
 
-    async def test_get_ids(self, test_db_with_data):
-        """Should fetch all spec IDs in order."""
-        repo = SpecRepository(test_db_with_data)
-        ids = await repo.get_ids()
-
-        assert len(ids) == 2
-        assert ids == ["bar-grouped", "scatter-basic"]
-
     async def test_count_with_impls(self, test_db_with_data):
         """Aggregate count of specs that have at least one impl — used by /stats."""
         repo = SpecRepository(test_db_with_data)
@@ -354,14 +346,6 @@ class TestLibraryRepository:
 class TestImplRepository:
     """Integration tests for ImplRepository."""
 
-    async def test_get_by_spec(self, test_db_with_data):
-        """Should fetch implementations for a spec."""
-        repo = ImplRepository(test_db_with_data)
-        impls = await repo.get_by_spec("scatter-basic")
-
-        assert len(impls) == 2
-        assert impls[0].library.name in ["Matplotlib", "Seaborn"]
-
     async def test_count_all(self, test_db_with_data):
         """Aggregate count of all impls — used by /stats."""
         repo = ImplRepository(test_db_with_data)
@@ -372,14 +356,6 @@ class TestImplRepository:
         """Empty database returns 0."""
         repo = ImplRepository(test_session)
         assert await repo.count_all() == 0
-
-    async def test_get_by_library(self, test_db_with_data):
-        """Should fetch implementations for a library."""
-        repo = ImplRepository(test_db_with_data)
-        impls = await repo.get_by_library("matplotlib")
-
-        assert len(impls) == 2
-        assert all(impl.library_id == "matplotlib" for impl in impls)
 
     async def test_get_by_spec_and_library(self, test_db_with_data):
         """Should fetch specific implementation."""
@@ -423,10 +399,10 @@ class TestImplRepository:
         repo = ImplRepository(test_db_with_data)
 
         # Get an impl ID first
-        impls = await repo.get_by_spec("scatter-basic")
-        impl_id = impls[0].id
+        impl = await repo.get_by_spec_and_library("scatter-basic", "matplotlib", "python")
+        assert impl is not None
 
-        updated = await repo.update(str(impl_id), {"quality_score": 99.0})
+        updated = await repo.update(str(impl.id), {"quality_score": 99.0})
 
         assert updated is not None
         assert updated.quality_score == 99.0
@@ -436,10 +412,10 @@ class TestImplRepository:
         repo = ImplRepository(test_db_with_data)
 
         # Get an impl ID first
-        impls = await repo.get_by_spec("scatter-basic")
-        impl_id = impls[0].id
+        impl = await repo.get_by_spec_and_library("scatter-basic", "matplotlib", "python")
+        assert impl is not None
 
-        result = await repo.delete(str(impl_id))
+        result = await repo.delete(str(impl.id))
         assert result is True
 
     async def test_upsert_create(self, test_db_with_data):
@@ -464,8 +440,8 @@ class TestImplRepository:
 class TestFeedbackRepository:
     """Integration tests for FeedbackRepository (issue #5662)."""
 
-    async def test_create_and_list_recent(self, test_session):
-        """Should persist an entry and return it via list_recent."""
+    async def test_create(self, test_session):
+        """Should persist an entry and find it by its id."""
         repo = FeedbackRepository(test_session)
 
         entry = await repo.create({"message": "Hello", "reaction": "thumbs_up", "ip_hash": "deadbeef"})
@@ -473,9 +449,9 @@ class TestFeedbackRepository:
         assert entry.message == "Hello"
         assert entry.reaction == "thumbs_up"
 
-        recent = await repo.list_recent()
-        assert len(recent) == 1
-        assert recent[0].id == entry.id
+        stored = await repo.get_by_id(str(entry.id))
+        assert stored is not None
+        assert stored.message == "Hello"
 
     async def test_count_recent_by_ip(self, test_session):
         """Should count entries within the time window per ip_hash."""

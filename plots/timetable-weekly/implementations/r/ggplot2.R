@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' timetable-weekly: Weekly Timetable with Event Blocks
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Created: 2026-12-22
+#' Quality: 86/100 | Created: 2026-12-22
 
 library(ggplot2)
 library(dplyr)
@@ -23,7 +23,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 WEEKDAYS    <- c("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 COL_GAP     <- 0.03   # share of a column left empty at each side
 LANE_GAP    <- 0.012  # gap between side-by-side blocks, in column units
-LINE_H_FRAC <- 0.031  # height of one text line as a share of the time span
+LINE_H_FRAC <- 0.028 # height of one text line as a share of the time span
 PANEL_CHARS <- 112    # bold block-title characters that fit across the panel, keeping ~1 mm clear of the outline
 TEXT_BLOCK  <- 2.5    # block title and time-range size (mm)
 
@@ -45,12 +45,16 @@ fmt_hm <- function(h) {
 # Wrap a title to w characters per line, hyphenating words longer than a line
 wrap_label <- function(txt, w) {
   words <- strsplit(txt, " ", fixed = TRUE)[[1]]
-  hyphenate <- \(wd) {
-    if (nchar(wd) <= w) return(wd)
-    k <- max(2, min(w - 1, nchar(wd) - 3))  # leave at least three letters after the break
-    c(paste0(substr(wd, 1, k), "-"), hyphenate(substring(wd, k + 1)))
+  pieces <- character(0)
+  for (wd in words) {
+    while (nchar(wd) > w) {
+      k <- max(2, min(w - 1, nchar(wd) - 3))  # leave at least three letters after the break
+      pieces <- c(pieces, paste0(substr(wd, 1, k), "-"))
+      wd <- substring(wd, k + 1)
+    }
+    pieces <- c(pieces, wd)
   }
-  words <- unlist(lapply(words, hyphenate))
+  words <- pieces
   paste(strwrap(paste(words, collapse = " "), width = w + 1), collapse = "\n")
 }
 cluster_id <- function(start, end) {
@@ -159,9 +163,10 @@ blocks <- blocks |>
     chars = pmax(floor(PANEL_CHARS / n_days * width), 4),
     label = mapply(wrap_label, title_txt, chars, USE.NAMES = FALSE),
     n_lines   = nchar(gsub("[^\n]", "", label)) + 1,
-    time_txt  = paste(fmt_hm(s), "–", fmt_hm(e)),
-    show_time = (e - s) >= (n_lines + 1) * line_h + 2 * pad &
-      nchar(time_txt) <= chars + 2,
+    time_one  = paste(fmt_hm(s), "–", fmt_hm(e)),
+    two_line  = n_lanes > 1 | nchar(time_one) > chars + 2,
+    time_txt  = ifelse(two_line, paste0(fmt_hm(s), " –\n", fmt_hm(e)), time_one),
+    show_time = (e - s) >= (n_lines + 1 + two_line) * line_h + 2 * pad,
     text_x    = xmin + 0.04 * width,
     title_y   = s + pad,
     time_y    = s + pad + n_lines * line_h
@@ -185,9 +190,9 @@ p <- ggplot(blocks) +
   geom_text(
     data = filter(blocks, show_time),
     aes(x = text_x, y = time_y, label = time_txt),
-    hjust = 0, vjust = 1, size = TEXT_BLOCK, color = INK_SOFT
+    hjust = 0, vjust = 1, size = TEXT_BLOCK, lineheight = 0.85, color = INK_SOFT
   ) +
-  scale_fill_manual(values = IMPRINT_PALETTE, aesthetics = c("fill", "colour"), name = CATEGORY, drop = FALSE) +
+  scale_fill_manual(values = rep_len(IMPRINT_PALETTE, length(cat_values)), aesthetics = c("fill", "colour"), name = CATEGORY, drop = FALSE) +
   scale_x_continuous(
     breaks = seq_len(n_days), labels = day_levels, position = "top",
     limits = c(0.5, n_days + 0.5), expand = c(0, 0)

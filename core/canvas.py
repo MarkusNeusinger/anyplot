@@ -1,4 +1,4 @@
-"""Canvas gate and the deterministic PNG auto-reject checks.
+"""Canvas gate and the blank-image auto-reject check.
 
 Every render must be exactly 3200x1800 (landscape) or 2400x2400 (square)
 within ±16 px. ``check_canvas`` measures a size against the nearer target and,
@@ -20,12 +20,11 @@ render that missed (``(both)`` when the two drifted alike, the line this module
 writes), and adds the dark render's fields to its notice line after
 ``attempt=``. That part has no copy here; the parity tests compare the rest.
 
-The two auto-reject checks of ``prompts/quality-criteria.md`` that only need the
-PNG are here as well: AR-04 (``check_blank``: under 10 KB, or more than 95 % of
-the pixels one color) and AR-07 (``check_format``: the file is a PNG). They are
-ported from ``scripts/evaluate-plot.py``, which keeps its own copies; AR-04
-measures the most common color instead of that script's theme-dependent
-near-white rule (see ``MAX_BLANK_RATIO``).
+One auto-reject check of ``prompts/quality-criteria.md`` is here as well: AR-04
+(``check_blank``: under 10 KB, or more than 95 % of the pixels one color). It is
+ported from ``scripts/evaluate-plot.py``, which keeps its own copy, but measures
+the most common color instead of that script's theme-dependent near-white rule
+(see ``MAX_BLANK_RATIO``).
 
 Usage as CLI (exit 0 on target, 1 on drift, 2 when the file is not a readable PNG)::
 
@@ -214,19 +213,6 @@ class AutoRejectResult:
     message: str
 
 
-def check_format(path: Path) -> AutoRejectResult:
-    """AR-07 (WRONG_FORMAT): the output is a PNG, judged by its signature, not its name.
-
-    An interactive library may also emit HTML; that allowance is the caller's,
-    since it depends on the library and not on the file.
-    """
-    if not path.is_file():
-        return AutoRejectResult("AR-07", False, f"No output file: {path.name}")
-    if not is_png(path):
-        return AutoRejectResult("AR-07", False, f"Not a PNG: {path.name} does not start with the PNG signature")
-    return AutoRejectResult("AR-07", True, "Correct format: PNG")
-
-
 def dominant_color(image: Image.Image) -> tuple[tuple[int, int, int], float]:
     """The most common RGB color of an image and its share of the pixels (exact count)."""
     pixels = np.asarray(image.convert("RGB"))
@@ -268,11 +254,6 @@ def check_blank(
     if ratio > max_blank_ratio:
         return AutoRejectResult("AR-04", False, f"Plot is {ratio * 100:.0f}% one color (#{r:02X}{g:02X}{b:02X})")
     return AutoRejectResult("AR-04", True, f"Plot OK ({size_kb:.0f}KB)")
-
-
-def is_blank_png(path: Path) -> bool:
-    """AR-04 fails for this PNG with the rubric's thresholds."""
-    return not check_blank(path).passed
 
 
 def main(argv: Sequence[str] | None = None) -> int:

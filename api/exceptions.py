@@ -12,31 +12,11 @@ from fastapi import HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
 
 from api.security_headers import stamp as stamp_security_headers
 
 
 logger = logging.getLogger(__name__)
-
-
-# ===== Error Response Schemas =====
-
-
-class ErrorDetail(BaseModel):
-    """Standard error detail format."""
-
-    error: str
-    detail: str
-    path: str | None = None
-
-
-class ErrorResponse(BaseModel):
-    """Standard error response format."""
-
-    status: int
-    message: str
-    errors: list[ErrorDetail] | None = None
 
 
 # ===== Custom Exceptions =====
@@ -246,17 +226,3 @@ def raise_validation_error(detail: str) -> None:
         ValidationError: Always raises
     """
     raise ValidationError(detail)
-
-
-def raise_database_query_error(operation: str, detail: str) -> None:
-    """
-    Raise a standardized 500 error for database query failures.
-
-    Args:
-        operation: The operation that failed (e.g., "fetch_specs", "filter_plots")
-        detail: Error details (logged server-side only, never returned to clients)
-
-    Raises:
-        DatabaseQueryError: Always raises
-    """
-    raise DatabaseQueryError(operation, detail)

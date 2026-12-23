@@ -159,7 +159,7 @@ steps:
       # both flags means one deploy cannot undo an out-of-band change; the cost
       # is that a variable dropped from this line is no longer removed by the
       # next deploy, which is the trade already accepted for the secrets.
-      - "--update-env-vars=^|^ENVIRONMENT=production|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|GCS_BUCKET=anyplot-images|CF_ACCESS_TEAM_DOMAIN=${_CF_ACCESS_TEAM_DOMAIN}|CF_ACCESS_AUD=${_CF_ACCESS_AUD}|ADMIN_ALLOWED_EMAILS=${_ADMIN_ALLOWED_EMAILS}|AGENT_ENABLED=${_AGENT_ENABLED}|AGENT_PUBLIC_ENABLED=${_AGENT_PUBLIC_ENABLED}|AGENT_SERVICE_URL=${_AGENT_SERVICE_URL}|AGENT_TELEMETRY_DATASET=${_AGENT_TELEMETRY_DATASET}|MACHINE_READS_DATASET=${_MACHINE_READS_DATASET}"
+      - "--update-env-vars=^|^ENVIRONMENT=production|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|CF_ACCESS_TEAM_DOMAIN=${_CF_ACCESS_TEAM_DOMAIN}|CF_ACCESS_AUD=${_CF_ACCESS_AUD}|ADMIN_ALLOWED_EMAILS=${_ADMIN_ALLOWED_EMAILS}|AGENT_ENABLED=${_AGENT_ENABLED}|AGENT_PUBLIC_ENABLED=${_AGENT_PUBLIC_ENABLED}|AGENT_SERVICE_URL=${_AGENT_SERVICE_URL}|AGENT_TELEMETRY_DATASET=${_AGENT_TELEMETRY_DATASET}|MACHINE_READS_DATASET=${_MACHINE_READS_DATASET}"
       - "--cpu-throttling"
       # 40, not 15: with _MAX_INSTANCES=1 this limit is the only capacity the
       # service has, and 15 was a default nobody had measured against. On this

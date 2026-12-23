@@ -1,0 +1,263 @@
+library: echarts
+language: javascript
+specification_id: box-significance-brackets
+created: '2026-12-23T09:48:22Z'
+updated: '2026-12-23T10:16:22Z'
+generated_by: claude-sonnet
+workflow_run: 51305837581
+issue: 22883
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/echarts/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - P values computed in the code with a pooled-SD t test (Simpson integration of
+    the t density) and Benjamini–Hochberg over all pairs; the same code reproduces
+    the spec's PlantGrowth check values 0.194, 0.132 and 0.013 exactly
+  - 'Bracket placement computed, not hand-tuned: narrow pairs first, each level above
+    the highest mark of every group it spans and above any overlapping bracket, so
+    the long brackets clear intermediate whiskers and outliers'
+  - Brackets as ECharts line series on a hidden second value x-axis (−0.5 … n−0.5)
+    so tick ends sit exactly over the category centers; labels from a scatter series
+    with a formatter reading a custom data field
+  - Tick labels above 100 suppressed with an axisLabel formatter, so the bracket zone
+    reads as annotation space rather than impossible ratings
+  - Native boxplot series with per-item itemStyle (translucent fill, 3 px border)
+    and outliers with a page-colored rim; theme tokens threaded through every chrome
+    element
+  - The ordered tiers take four steps of the imprint_seq marks ramp from 96 kbps to
+    Lossless with each theme's stops, so the order reads in the colors
+  weaknesses:
+  - 'Suggestion: snap yMin and yTop to the tick interval (or set yAxis.interval) so
+    the bottom label is not an off-interval ''30'' and the top of the plot shows one
+    rule instead of the axis max line just above the last split line.'
+  - 'Suggestion: a slightly heavier median line would make the medians read faster
+    inside the tinted boxes.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: title 'Codec Listening Test · box-significance-brackets · javascript · echarts · anyplot.ai' bold dark ink, centered; y-axis 'Listener rating (0–100)', ticks 30, 40, 60, 80, 100 (labels hidden above 100); x-axis 'Streaming quality' with 96 kbps, 160 kbps, 320 kbps, Lossless; caption naming pooled-SD two-sided t tests (df = 69), Benjamini–Hochberg over all 6 pairs, 'Each tier rated by its own listener panel' and the box conventions. All text dark on light, readable.
+      Data: four boxes with translucent fills and 3 px borders in ordered imprint_seq marks steps: #009E73 green (96 kbps), teal, navy blue, dark purple (Lossless); outliers as dots in the same steps with a page rim (96 kbps: 89, 72, 46, 40; 160 kbps: 54; 320 kbps: 67, 54). Six dark-ink brackets on six stacked levels with downward ticks over group centers, labels centered above: P = 0.002, P < 0.001, P = 0.017, P < 0.001 (x3). No bracket touches another or any mark.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and caption in light ink tokens, all readable; no dark-on-dark text; subtle dark grid.
+      Data: the ramp takes its dark stops (olive for 96 kbps, green #009E73 for 160 kbps, light teal, pale lavender for Lossless), each step distinct from its neighbours and the background; brackets and labels switch to light ink and stay clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All font sizes set (title 19, axis titles 16, ticks 14–15, bracket
+          labels 15, caption 14); every text element readable in both themes. The
+          long mandated title is no deduction.
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides; bracket labels sit clear of the bracket above them
+          and of every mark.
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 px box borders, 16 px outliers with a page-colored rim, 2.5 px
+          ink brackets; clear in both themes.
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups also named on the x axis; color is never the sole signal;
+          neighbouring ramp steps read as distinct colors in both themes.
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed; plot fills the canvas with balanced margins,
+          nothing cut off.
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with the scale (0–100).
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Ordered tiers in four steps of the imprint_seq marks ramp (t.seqMarks)
+          from 96 kbps to Lossless with each theme's stops; backgrounds and chrome
+          theme-correct.
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: false
+        comment: 'Beyond the baseline: bold ink title over a soft caption, translucent
+          box fills under solid 3 px borders, outliers with a page-colored rim.'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: false
+        comment: Tick labels above 100 suppressed so the bracket zone reads as annotation
+          space, no axis ticks; the off-interval bottom tick and a double rule at
+          the top hold it back.
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: 'Data chosen to tell a diminishing-returns story: large gaps at low
+          bitrates and only P = 0.017 between 320 kbps and Lossless, plus one documented
+          inattentive-listener outlier.'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot with significance brackets.
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Quartile box, median, 1.5 IQR whiskers, outliers; bracket ends over
+          group centers with downward ticks and centered labels; stacked non-touching
+          levels that rise over intermediate groups; caption naming the test and the
+          correction; 'P < 0.001' form. All present.
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Value axis not forced to zero, extended for the brackets; boxes still
+          fill most of the height; marks at their values.
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with a descriptive prefix; legend N/A (groups
+          named on the x axis).
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Four groups, outliers on both sides, adjacent and spanning brackets,
+          small and tiny p-values.
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Codec listening test with a separate listener panel per tier, so
+          the independent-groups pooled t test fits; neutral and plausible.
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Ratings clamped to 0–100. Check values: the file''s test and BH
+          code run on the PlantGrowth table gives 0.194, 0.132, 0.013 exactly; the
+          chosen data is a different configuration, so no value is read off this render.'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short math helpers and a seeded lcg only.
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG.
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports.
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Hand quartiles allowed by the library prompt (whiskers to the last
+          value inside the fence, numbers needed for bracket placement); rampAt is
+          the library prompt's own helper.
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation off, current API.
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: Native boxplot series with per-item itemStyle; brackets as line series
+          on a hidden second value x-axis aligned with the category centers.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Multi-axis coordinate trick, a label formatter reading a custom data
+          field, an axisLabel formatter hiding ticks above the scale.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-23T10:12:11Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - alpha-blending
+  - edge-highlighting

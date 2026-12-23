@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-23
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
@@ -247,27 +247,36 @@ function arcPoints(lon1, lat1, lon2, lat2, steps, curvature) {
   return points;
 }
 
-function lerpColor(hexA, hexB, frac) {
+// Samples the Imprint marks ramp (t.seqMarks: [position, hex] stops) at frac.
+function lerpColor(stops, frac) {
+  const hi = stops.findIndex(([pos]) => pos >= frac);
+  const [p1, hexB] = stops[hi < 0 ? stops.length - 1 : hi];
+  const [p0, hexA] = stops[Math.max(hi, 1) - 1];
+  const f = hi < 0 ? 1 : hi === 0 ? 0 : (frac - p0) / (p1 - p0);
   const a = [1, 3, 5].map((i) => parseInt(hexA.slice(i, i + 2), 16));
   const b = [1, 3, 5].map((i) => parseInt(hexB.slice(i, i + 2), 16));
-  const [r, g, bl] = a.map((c, i) => Math.round(c + (b[i] - c) * frac));
+  const [r, g, bl] = a.map((c, i) => Math.round(c + (b[i] - c) * f));
   return `${r}, ${g}, ${bl}`;
 }
 
-const MIN_WIDTH = 1.5;
+const MIN_WIDTH = 2;
 const MAX_WIDTH = 9;
+// Opacity falls from 1 at the smallest flow to this value at the largest, so
+// thin arcs keep their full ramp color while thick ones let others show through.
+const ALPHA_HIGH = 0.6;
+const alphaFor = (norm) => 1 - (1 - ALPHA_HIGH) * norm;
 
 const flowSeries = FLOWS.map((flow) => {
   const origin = PORTS[flow.origin];
   const dest = PORTS[flow.dest];
   const norm = (flow.teu - teuMin) / (teuMax - teuMin);
-  const rgb = lerpColor(t.seq[0], t.seq[1], norm);
+  const rgb = lerpColor(t.seqMarks, norm);
   const curvature = curvatureFor(flow.origin, flow.dest);
   return {
     type: "line",
     name: `${flow.origin} → ${flow.dest}`,
     data: arcPoints(origin.lon, origin.lat, dest.lon, dest.lat, 28, curvature),
-    color: `rgba(${rgb}, 0.6)`,
+    color: `rgba(${rgb}, ${alphaFor(norm)})`,
     lineWidth: MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * norm,
     marker: { enabled: false },
     enableMouseTracking: true,
@@ -335,65 +344,10 @@ const portSeries = {
   zIndex: 5,
 };
 
-// --- Manual legend: core Highcharts has no gradient/width legend widget ----
-function drawLegend(chart) {
-  const boxW = 300;
-  const boxH = 150;
-  const boxX = chart.plotLeft + 24;
-  const boxY = chart.plotTop + chart.plotHeight - boxH - 20;
-
-  chart.renderer
-    .rect(boxX, boxY, boxW, boxH, 6)
-    .attr({
-      fill: t.elevatedBg,
-      stroke: t.inkSoft,
-      "stroke-width": 1,
-      zIndex: 6,
-      opacity: 0.94,
-    })
-    .add();
-
-  chart.renderer
-    .text("Shipment volume (thousand TEU)", boxX + 16, boxY + 24)
-    .attr({ zIndex: 7 })
-    .css({ color: t.ink, fontSize: "15px", fontWeight: "600" })
-    .add();
-
-  const sampleTeu = [teuMin, Math.round((teuMin + teuMax) / 2), teuMax];
-  let cursorY = boxY + 48;
-  sampleTeu.forEach((teu) => {
-    const norm = (teu - teuMin) / (teuMax - teuMin);
-    const rgb = lerpColor(t.seq[0], t.seq[1], norm);
-    const width = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * norm;
-    chart.renderer
-      .path([
-        ["M", boxX + 16, cursorY],
-        ["L", boxX + 76, cursorY],
-      ])
-      .attr({
-        stroke: `rgb(${rgb})`,
-        "stroke-width": width,
-        "stroke-linecap": "round",
-        zIndex: 7,
-      })
-      .add();
-    chart.renderer
-      .text(`~${teu} kTEU`, boxX + 92, cursorY + 5)
-      .attr({ zIndex: 7 })
-      .css({ color: t.inkSoft, fontSize: "14px" })
-      .add();
-    cursorY += 28;
-  });
-
-  chart.renderer
-    .text("Bubble size = port's total volume", boxX + 16, boxY + boxH - 14)
-    .attr({ zIndex: 7 })
-    .css({ color: t.inkSoft, fontSize: "13px" })
-    .add();
-}
-
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  colors: t.palette,
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -402,8 +356,63 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     events: {
       load: function () {
-        drawContinents(this);
-        drawLegend(this);
+        const chart = this;
+        drawContinents(chart);
+
+        // Manual key: core Highcharts has no gradient/width legend widget
+        const boxW = 300;
+        const boxH = 150;
+        const boxX = chart.plotLeft + 24;
+        const boxY = chart.plotTop + chart.plotHeight - boxH - 20;
+
+        chart.renderer
+          .rect(boxX, boxY, boxW, boxH, 6)
+          .attr({
+            fill: t.elevatedBg,
+            stroke: t.inkSoft,
+            "stroke-width": 1,
+            zIndex: 6,
+            opacity: 0.94,
+          })
+          .add();
+
+        chart.renderer
+          .text("Shipment volume (thousand TEU)", boxX + 16, boxY + 24)
+          .attr({ zIndex: 7 })
+          .css({ color: t.ink, fontSize: "15px", fontWeight: "600" })
+          .add();
+
+        const sampleTeu = [teuMin, Math.round((teuMin + teuMax) / 2), teuMax];
+        let cursorY = boxY + 48;
+        sampleTeu.forEach((teu) => {
+          const norm = (teu - teuMin) / (teuMax - teuMin);
+          const rgb = lerpColor(t.seqMarks, norm);
+          const width = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * norm;
+          chart.renderer
+            .path([
+              ["M", boxX + 16, cursorY],
+              ["L", boxX + 76, cursorY],
+            ])
+            .attr({
+              stroke: `rgba(${rgb}, ${alphaFor(norm)})`,
+              "stroke-width": width,
+              "stroke-linecap": "round",
+              zIndex: 7,
+            })
+            .add();
+          chart.renderer
+            .text(`~${teu} kTEU`, boxX + 92, cursorY + 5)
+            .attr({ zIndex: 7 })
+            .css({ color: t.inkSoft, fontSize: "14px" })
+            .add();
+          cursorY += 28;
+        });
+
+        chart.renderer
+          .text("Bubble size = port's total volume", boxX + 16, boxY + boxH - 14)
+          .attr({ zIndex: 7 })
+          .css({ color: t.inkSoft, fontSize: "13px" })
+          .add();
       },
     },
   },

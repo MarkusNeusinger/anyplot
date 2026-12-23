@@ -709,7 +709,7 @@ def test_about_page_and_its_bot_copy_name_only_the_checks_a_workflow_runs():
     assert "- name: Canvas dimension gate" in review, "impl-review.yml no longer gates the canvas size"
     # core/canvas.py has a blank-image check (AR-04), but no workflow calls it.
     workflows = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
-    blank_checked = any(re.search(r"check_blank|is_blank_png", read(path)) for path in workflows)
+    blank_checked = any("check_blank" in read(path) for path in workflows)
     for name, text in (("AboutPage.tsx", read(ABOUT_PAGE)), ("seo.py", about_bot_body())):
         prose = collapse(text).lower()
         assert "automated checks come first: the code runs, the canvas has its size." in prose, f"{name}: the checks"

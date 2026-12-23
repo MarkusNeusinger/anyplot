@@ -99,16 +99,6 @@ export type ActiveFilters = FilterGroup[];
 // Counts per filter value
 export type FilterCounts = Record<FilterCategory, Record<string, number>>;
 
-// API response for filtered plots
-export interface FilteredPlotsResponse {
-  total: number;
-  images: PlotImage[];
-  counts: FilterCounts; // Contextual counts (for AND additions)
-  globalCounts: FilterCounts; // Global counts (for reference)
-  orCounts: Record<string, number>[]; // Per-group counts for OR additions
-  specTitles: Record<string, string>; // Mapping spec_id -> title for search/tooltips
-}
-
 export interface LibraryInfo {
   id: string;
   name: string;

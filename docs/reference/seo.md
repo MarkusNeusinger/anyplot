@@ -1195,7 +1195,7 @@ changing the canonical.
 Frontend URL generation is centralized in `app/src/routes/paths.ts`:
 - `specPath(specId, language?, library?)` — builds the three-tier URL based on
   which arguments are provided.
-- `langFromPath(pathname)` — extracts the language segment from a path.
+- `specIdFromPath(pathname)` — extracts the spec ID from a path.
 - `RESERVED_TOP_LEVEL` — Set of slugs that cannot be used as spec IDs.
 
 ### Adding a new language

@@ -1,0 +1,262 @@
+library: chartjs
+language: javascript
+specification_id: bar-stacked-grouped
+created: '2026-12-23T08:34:56Z'
+updated: '2026-12-23T08:38:28Z'
+generated_by: claude-opus
+workflow_run: 51287346847
+issue: 22894
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/javascript/chartjs/plot-dark.html
+quality_score: 90
+review:
+  strengths:
+  - Uses Chart.js's native `stack` option per dataset (one stack id per Figures version)
+    with stacked x and y scales, so the library itself builds the clustered stacks
+    from the datasets, all rising from one zero baseline
+  - 'Two-tier category axis: the version name in soft 14 px under every stack, the
+    quarter in bold 17 px centered under each cluster, so any stack can be named without
+    relying on color'
+  - Legend reversed to match the bottom-to-top stacking order, filtered to one entry
+    per channel, with a scriptable onClick that hides a channel in every stack at
+    once
+  - 'Stack totals computed from the segments (verified: Q1 Prior year 182+64+28+18+0
+    = 292, Q4 Actual 236+121+79+38+31 = 505) and drawn above each stack'
+  - Zero segments become null, so the Marketplace channel before its launch (Prior
+    year Q1 and Q2) leaves no sliver and no border
+  - Page-colored 2 px separators between segments keep neighboring components (ochre
+    Click & collect, red Marketplace) distinct in both themes
+  - Canonical Imprint order for the five channels with Stores in brand green; chrome
+    fully threaded through the theme tokens
+  weaknesses:
+  - 'Suggestion: the x-axis title ''Fiscal quarter'' sits far below the bold quarter
+    tier, leaving a wide empty band; a smaller tick padding or title padding would
+    tie it to the axis.'
+  - 'Suggestion: the y-axis tops out at 600 while the tallest stack is 505, so about
+    a sixth of the plot height stays empty; a tighter suggestedMax would give the
+    stacks more height.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no white plot area.
+      Chrome: bold title "bar-stacked-grouped · javascript · chartjs · anyplot.ai" centered at the top with a soft-grey subtitle; y-axis title "Revenue (million USD)", ticks 0–600 in soft ink; subtle horizontal grid; x axis has two tiers ("Prior year / Plan / Actual" under each stack, bold "Q1 2025"…"Q4 2025" centered under each cluster) and the title "Fiscal quarter"; legend on the right titled "Sales channel" with Marketplace, Click & collect, Mobile app, Web shop, Stores top to bottom. All dark text, all readable.
+      Data: 4 clusters of 3 stacked bars, five segments each: Stores #009E73 at the bottom, Web shop lavender #C475FD, Mobile app blue #4467A3, Click & collect ochre #BD8233, Marketplace red #AE3030 on top, separated by thin page-colored lines. Totals (292…505) above each stack. Marketplace absent from Prior year Q1/Q2. Clusters separated by a wide gap, stacks inside a cluster nearly touching.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, tick labels, both x tiers, legend title and entries and the totals all switch to light ink and read clearly; grid subtle dark grey; no dark-on-dark text.
+      Data: the categorical colors are identical to the light render (brand green Stores visible); segment separators take the dark page color.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 22, ticks 14/17, legend 15, totals 13); all
+          text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; totals sit clear above each stack, group labels fit
+          their stacks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 stacks of 5 segments clearly visible; legend swatches match the
+          segments; 12 totals fit their stacks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Five distinct Imprint hues with page-colored separators; red and
+          green never the sole signal (legend + fixed order)
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, plot fills the canvas with the legend at right; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Revenue (million USD)'' with unit, ''Fiscal quarter'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Canonical Imprint order starting at #009E73; correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy decided for this chart: bold quarter tier
+          vs soft group labels, legend title, subtitle naming the three versions,
+          legend reversed to read in stack order'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored segment separators, x grid removed, tight in-cluster
+          bar spacing vs wide cluster gaps; some empty space below the quarter tier
+          and above 505
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Data chosen to tell Prior year vs Plan vs Actual, including Marketplace
+          launching in Q3 of the prior year and Actual overtaking Plan in Q3-Q4; no
+          visual focal point beyond that
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Grouped stacked bar chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Shared zero baseline, same component order/colors in every stack,
+          same group order, wider cluster gaps, group label under each stack, category
+          centered under cluster, zero leaves no segment, totals from segments
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Untruncated axis from 0; segments stack exactly; readable ticks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend 'Sales channel' names every component
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Unequal stack heights, thin and zero segments, upper segments at
+          different heights
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Retail revenue by sales channel, prior year vs plan vs actual; neutral
+          and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Quarterly revenues 285-505 M USD with a Q4 peak; totals checked against
+          segment sums (292, 505)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short valueOf helper and an inline Chart.js plugin,
+          both permitted
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; Chart global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation:false, Chart.js 4 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Native dataset `stack` grouping with stacked scales, datasets.bar
+          defaults for categoryPercentage/barPercentage, per-side borderWidth
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Legend filter + reverse + scriptable onClick toggling a channel across
+          all stacks, subtitle plugin, inline afterDatasetsDraw plugin reading getDatasetMeta,
+          tooltip callbacks naming quarter and version
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
+  rendered_at: '2026-12-23T08:35:32Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - wide-to-long
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - edge-highlighting
+  - grid-styling

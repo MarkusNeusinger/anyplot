@@ -1,0 +1,263 @@
+library: d3
+language: javascript
+specification_id: box-significance-brackets
+created: '2026-12-23T09:45:59Z'
+updated: '2026-12-23T10:14:12Z'
+generated_by: claude-sonnet
+workflow_run: 51305640678
+issue: 22883
+language_version: 22.24.0
+library_version: 7.9.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/d3/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/d3/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/d3/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/d3/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'P values are computed in the file: a pooled-SD t test (Simpson integration of
+    the t density with a Lanczos log-gamma) with Benjamini-Hochberg correction over
+    all six tested pairs; run on the PlantGrowth table the same code returns the spec''s
+    check values 0.194, 0.132 and 0.013'
+  - 'Bracket layout is computed, not hand-placed: each bracket clears the tallest
+    mark of its whole span (the Forklift outlier at 58.4 included) and every overlapping
+    bracket below it, disjoint pairs share a level, and the value range shrinks iteratively
+    so the boxes keep about 70 % of the plot height'
+  - Significant labels are set in semibold and the caption explains it, so the one
+    non-significant pair (Electric pallet truck vs Forklift, P = 0.465) stands out
+    without extra marks
+  - 'Idiomatic D3: scaleBand groups, a data join per group with a nested join for
+    outliers, d3.quantileSorted for the quartiles, axisLeft with tickSize(-iw) as
+    the grid'
+  - 'Standard Tukey boxes: whiskers run only from the quartile edges to the 1.5 IQR
+    extremes, so the box interior shows just the fill and the median line'
+  - 'Theme tokens threaded through everywhere: medians in ink flip black/white, outliers
+    carry a page-colored ring, Imprint colors identical in both renders'
+  weaknesses:
+  - 'Suggestion: the pair at P = 0.001 is rounded from a value between 0.001 and 0.0015;
+    two significant figures for P < 0.01 (for example P = 0.0012) would tell it apart
+    from the P < 0.001 labels more clearly.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: title "box-significance-brackets · javascript · d3 · anyplot.ai" centred in dark semibold; y-axis title "Trailer loading time (min)" with ticks 20-60 in steps of 5; x-axis title "Dock loading equipment" with the four group names; caption bottom left naming the pooled-SD two-sided t tests (df = 78), Benjamini-Hochberg correction over all 6 tested pairs and "Bold: P <= 0.05". Subtle horizontal grid. All text readable.
+      Data: four boxes in Imprint order - Manual pallet jack #009E73 (median ~51, low outlier ~34), Electric pallet truck purple (median ~39, low outlier ~24), Forklift blue (median ~37, high outlier ~58), Roller conveyor ochre (median ~30, high outlier ~46). Translucent fills, colored outlines, black median lines; whiskers run only from the box edges to capped ends, nothing crosses the box interior. Six grey brackets with downward end ticks on stacked levels above the data, labels centred above: five bold (P < 0.001 x4, P = 0.001), Electric-Forklift P = 0.465 in regular weight. No bracket touches another bracket, box, whisker or outlier.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, group names and caption in light ink; brackets and labels light grey/white; grid subtle dark grey. No dark-on-dark text.
+      Data: box, whisker and outlier colors identical to the light render; medians flip to near-white; translucent fills over the dark page; whiskers again only outside the boxes. Bracket layout identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: 'Title 22px semibold, axis titles 18px, ticks and bracket labels
+          16px, caption 15px: all explicitly set and readable in both themes'
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; every bracket label sits clear of the bracket
+          above it and of all marks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: '2.5px box outlines and whiskers, r=7 outliers with a page-colored
+          ring, 2px brackets: clearly visible in both themes; no legend needed (groups
+          on the x axis)'
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups also identified by position and axis labels; significance
+          carried by text, no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Canvas well used: boxes keep about 70 % of the plot height, the
+          six brackets fill the upper zone; nothing cut off'
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Trailer loading time (min)'' and ''Dock loading equipment'': descriptive,
+          with unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, Imprint order, identical in both renders; #FAF8F1
+          / #1A1A17 backgrounds'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: bracket labels weighted
+          by significance (semibold for P <= 0.05), ink-colored medians over translucent
+          fills, rounded box corners'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Bracket levels packed so disjoint pairs share a level, page-colored
+          rings on outliers, whiskers drawn only outside the box, caption aligned
+          with the plot's left edge
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Semibold for significant pairs makes the single non-significant pair
+          (P = 0.465) the visible exception, explained in the caption
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot per group with pairwise significance brackets
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Standard box (Q1-Q3, median line, whiskers from the quartile edges
+          to the 1.5 IQR extremes, outliers); brackets with downward ticks over group
+          centres and centred labels; stacked levels clear of each other and of every
+          box, whisker and outlier, also over intermediate groups; caption names test
+          and correction; P < 0.001 form
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Value axis fitted to the data, not forced to zero; marks at their
+          values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; legend N/A (groups labelled on the x axis)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Outliers above and below, significant and non-significant pairs,
+          adjacent and spanning brackets
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Trailer loading time by dock equipment: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Loading times 21-60 min plausible. Checked: the file''s pooled-SD
+          t test + BH code, run on the PlantGrowth table, returns 0.194 (ctrl, trt1),
+          0.132 (ctrl, trt2), 0.013 (trt1, trt2), matching the check values'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; lgamma and tTwoSided are short math helpers above
+          their first use; seeded generator is library-style
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Only the d3 global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Quartiles via d3.quantileSorted; t integration explicitly permitted
+          by the Notes; BH has no d3 call
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, D3 7 API, no animation
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: scaleBand with paddingInner/Outer, a data join per group with a nested
+          join for outliers, axisLeft with tickSize(-iw) as the grid
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Nested selections (data as a function of the parent datum) and band-scale
+          geometry driving the bracket path strings
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  rendered_at: '2026-12-23T10:10:32Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  - groupby-aggregation
+  dataprep: []
+  styling:
+  - alpha-blending
+  - edge-highlighting
+  - grid-styling

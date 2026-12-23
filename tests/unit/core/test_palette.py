@@ -403,11 +403,28 @@ class TestContinuousRamps:
                 assert copy(stops, math.nan) == "none", library
 
     def test_every_prompt_copy_of_ramp_at_is_the_same_helper(self) -> None:
-        """The chartjs, echarts and muix prompts write ``rampAt`` out; muix only adds TypeScript types to it."""
-        copies = {library: _ramp_at(library) for library in ("chartjs", "echarts", "muix")}
+        """Four JavaScript prompts write ``rampAt`` out; muix only adds TypeScript types to it."""
+        copies = {library: _ramp_at(library) for library in ("chartjs", "echarts", "highcharts", "muix")}
         untyped = re.sub(r": (?:\[number, string\]\[\]|(?:number|string)\b)", "", copies["muix"])
-        assert copies["chartjs"] == copies["echarts"] == untyped
+        assert copies["chartjs"] == copies["echarts"] == copies["highcharts"] == untyped
         assert 'if (!Number.isFinite(v)) return "transparent";' in copies["chartjs"]
+
+    @pytest.mark.parametrize("library", ["chartjs", "highcharts"])
+    def test_a_null_is_no_value_when_the_prompt_scales_the_data(self, library: str) -> None:
+        """``null - lo`` is a number in JavaScript, so a scale without a check would color a gap."""
+        node = shutil.which("node")
+        if node is None:
+            skip_or_fail_js_runtime("needs node on PATH")
+        text = (ROOT / f"prompts/library/{library}.md").read_text(encoding="utf-8")
+        share = re.search(r"^const share = .*$", text, re.MULTILINE)
+        assert share, library
+        script = (
+            f"const scaled = (lo, hi, v) => {{ {share.group(0)} return share(v); }};"
+            "console.log(JSON.stringify([scaled(5, 10, null), scaled(-3, 3, null), scaled(5, 10, 10), scaled(5, 5, 5)]));"
+        )
+        run = subprocess.run([node, "-"], input=script, capture_output=True, text=True, timeout=60, check=False)
+        assert run.returncode == 0, run.stderr
+        assert json.loads(run.stdout) == [None, None, 1, 0]
 
     def test_ramp_at_blends_like_ramp_color_and_draws_nothing_for_a_missing_value(self) -> None:
         """A missing value gets "transparent": a canvas (Chart.js) ignores "none" and keeps the last fill."""

@@ -123,7 +123,7 @@ charts rendered by different engines defeat the point.
 - Treating earlier-generated sibling impls as a template
 
 **Encouraged differences (all spec-compliant variants are valid):**
-- Different example subject: a new implementation takes one that starts with the letter its run gives it (`EXAMPLE_LETTER`). Without a letter, choose a subject of your own, not the first one the spec suggests, because every other library reads the same spec and tends to the same first idea. An existing implementation keeps its subject
+- Different example subject: a new implementation takes one from the field its run gives it (`EXAMPLE_FIELD`). Without a field, choose a subject of your own, not the first one the spec suggests, because every other library reads the same spec and tends to the same first idea. An existing implementation keeps its subject
 - Different valid visual interpretation (e.g., for sparklines: pure line vs. filled-area vs. min/max-highlighted vs. endpoint-marked)
 - Different aspect ratio within the spec's allowed range
 - Different idiomatic API choice that plays to this library's strengths

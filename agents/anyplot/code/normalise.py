@@ -757,7 +757,7 @@ def _keyword_literal(keyword: ast.keyword) -> tuple[object, bool]:
         return None, False
 
 
-def _append_keywords(code: str, index: SourceIndex, call: ast.Call, text: str) -> TextEdit:
+def _append_keywords(index: SourceIndex, call: ast.Call, text: str) -> TextEdit:
     """The insertion of `, <text>` after the last argument of `call` (or `<text>` into an empty call)."""
     items: list[ast.expr | ast.keyword] = [*call.args, *call.keywords]
     if not items:
@@ -1226,7 +1226,7 @@ def _pygal_canvas(code: str) -> StepResult:
                 edits.append((span.start, span.end, str(sizes.pop(keyword.arg))))
         added = [f"{name}={value}" for name, value in sizes.items()]
         if added:
-            edits.append(_append_keywords(code, index, call, ", ".join(added)))
+            edits.append(_append_keywords(index, call, ", ".join(added)))
         how = f"{save.func}(output_width={tw}, output_height={th})"
     else:
         receiver = call.func.value if isinstance(call.func, ast.Attribute) else None
@@ -1436,7 +1436,7 @@ def _letsplot_canvas(code: str) -> StepResult:
         span = index.node_span(keyword.value)
         edit: TextEdit = (span.start, span.end, literal)
     else:
-        edit = _append_keywords(code, index, call, f"scale={literal}")
+        edit = _append_keywords(index, call, f"scale={literal}")
     after = _letsplot_pixels(size, float(literal))
     change = f"canvas: {rendered}; scale={literal} renders {after[0]}x{after[1]}{how}"
     return _apply(code, [edit]), [change], []
@@ -2230,7 +2230,7 @@ def _plotly_render_mode(code: str) -> StepResult:
             name = functions.get(func.id)
         if name not in PX_RENDER_MODE or any(kw.arg in ("render_mode", None) for kw in node.keywords):
             continue
-        edits.append(_append_keywords(code, index, node, 'render_mode="svg"'))
+        edits.append(_append_keywords(index, node, 'render_mode="svg"'))
         changes.append(f'added render_mode="svg" to {ast.unparse(func)} at {index.node_span(node).lines()}')
     if not edits:
         return code, [], []

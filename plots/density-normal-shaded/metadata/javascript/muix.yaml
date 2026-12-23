@@ -1,0 +1,263 @@
+library: muix
+language: javascript
+specification_id: density-normal-shaded
+created: '2026-12-23T12:14:11Z'
+updated: '2026-12-23T12:17:47Z'
+generated_by: claude-opus
+workflow_run: 51328815697
+issue: 22900
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/muix/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - Exact normal density on 401 evenly spaced rows across ±4σ (38–78 g). The cut-offs
+    53 g and 63 g fall on grid rows, so both fills start exactly at the dashed cut-off
+    lines and run down to the zero baseline.
+  - 'The two tails are separate LineChart area series that hold null outside their
+    range, with baseline: 0 and connectNulls: false. The central region stays unfilled.
+    The curve is a third series drawn on top at strokeWidth 3.'
+  - The probabilities come from the normal CDF, so each tail includes the mass beyond
+    the axis ends. The plot reads 15.9% per tail ('in this tail'), 31.7% for both
+    tails together and 68.3% for the medium band, which matches the spec's check value
+    0.6827 within ±1σ.
+  - The x ticks sit on every standard-deviation step (38, 43, …, 78), and the cut-offs
+    land on them. ChartsReferenceLine adds labelled dashed markers ('cut-off 53 g'),
+    and the density axis starts at 0.
+  - 'Egg weight grading is a real, neutral context: small below 53 g, medium from
+    53 to 63 g, large from 63 g. Each tail gets a direct two-line label with bold
+    probability over a soft category name, which replaces a legend.'
+  - 'Idiomatic MUI X v9 composition: area series, ChartsReferenceLine children, a
+    custom layer placed with useXScale/useYScale, and per-series styling through [data-series]
+    selectors. skipAnimation is set and all chrome comes from the theme tokens.'
+  weaknesses:
+  - 'Suggestion: the mean and standard deviation are local to the Data block and then
+    re-estimated from the curve by trapezoid moments. Top-level constants next to
+    LOWER_CUT/UPPER_CUT would make the parameters easier to find.'
+  - 'Suggestion: the y axis carries 17 ticks at 0.005 steps; a coarser tickInterval
+    (0.01) would calm the grid.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: the title 'density-normal-shaded · javascript · muix · anyplot.ai' is top-left in dark ink. The y axis reads 'Probability density (per g)' with ticks from 0.000 to 0.080 in 0.005 steps. The x axis reads 'Egg weight (g)' with ticks 38, 43, …, 78 (SD steps). Dashed cut-off lines at 53 and 63 are labelled 'cut-off 53 g' and 'cut-off 63 g'. The horizontal grid is subtle. All text is dark on light and readable.
+      Data: a black bell curve peaks at about 0.080 at 58 g. The lower tail (<53 g) is filled in Imprint green #009E73 at 0.55 opacity and the upper tail (≥63 g) in the second Imprint color; the central region is unfilled. Labels read '15.9% of eggs in this tail / Small · under 53 g', '15.9% of eggs in this tail / Large · 63 g and over' and 'Medium · 53 to 63 g: 68.3% of eggs / Both shaded tails together: 31.7%'.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title, axis titles, tick labels, cut-off labels and probability texts are light ink. The grid is dark grey and subtle. There is no dark-on-dark text.
+      Data: the curve flips to light ink. The tail fills use the same palette colors as the light render (green, then purple); they look darker only because the 0.55 alpha blends over the dark page. The layout is identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit font sizes (title 22 px, axis titles 17 px, ticks 15 px,
+          annotations 16–18 px); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Probability labels sit in empty space beside the curve; cut-off labels
+          clear of the curve
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Curve at 3 px, both tail fills clearly visible against the page in
+          both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple tails are CVD-distinguishable and also separated
+          by position and direct labels
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Egg weight (g)'' and ''Probability density (per g)'' with units'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, second Imprint position next; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold probability
+          lines over soft-ink category names, the central share in semi-bold'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Direct labels replace a legend, anchored to each cut-off and aligned
+          away from the curve; fill strokes removed so the curve alone outlines the
+          area
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Framed as small/medium/large egg grades, with the medium share as
+          the central focal message and the combined tail share stated
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Exact normal bell curve with shaded tails
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: fill from cut-off
+          to zero, separate tails, CDF probabilities with per-tail/total wording,
+          cut-offs and SD steps on the x axis, density axis from 0'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x spans ±4σ (38–78), y from 0, fills start exactly at the cut-off
+          rows
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format; tails keyed by direct labels; legend hidden
+          as nothing else needs a key
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Both tails and the central interval with their probabilities
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Egg weight grading of a laying flock, neutral and real-world (53/63
+          g grade limits)
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: cut-offs at ±1σ give 68.3% within (spec 0.6827) and 15.9%
+          per tail from the CDF; peak density 1/(5√(2π)) ≈ 0.0798 read off the axis
+          at ~0.080'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Columns → Data → Plot top to bottom; the ProbabilityLabels component
+          is a muix component, not deducted
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic, no randomness
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: The erf approximation is needed since no stats helpers are available
+          (library Computation line)
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-exported component, skipAnimation, MUI X v9 API (hideLegend,
+          axis height/width, data-series selectors)
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: LineChart area series with baseline and null gaps, ChartsReferenceLine
+          children, axis tickInterval/valueFormatter
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Custom SVG layer placed in data coordinates via useXScale/useYScale
+          hooks, and per-series styling through [data-series] selectors
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
+  rendered_at: '2026-12-23T12:14:45Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - manual-ticks
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - alpha-blending
+  - publication-ready

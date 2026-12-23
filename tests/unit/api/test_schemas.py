@@ -9,11 +9,8 @@ from typing import get_args
 import pytest
 
 from api.schemas import (
-    FilterCountsResponse,
     FilteredPlotsResponse,
-    ImageResponse,
     ImplementationResponse,
-    LibraryInfo,
     SpecDetailResponse,
     SpecListItem,
     SpecSources,
@@ -144,48 +141,6 @@ class TestSpecListItem:
         assert item.library_count == 5
 
 
-class TestImageResponse:
-    """Tests for ImageResponse schema."""
-
-    def test_minimal(self) -> None:
-        img = ImageResponse(spec_id="scatter-basic", library="matplotlib")
-        assert img.url is None
-        assert img.html is None
-        assert img.code is None
-
-    def test_full(self) -> None:
-        img = ImageResponse(
-            spec_id="scatter-basic",
-            library="matplotlib",
-            url="https://example.com/img.png",
-            html="<div></div>",
-            code="import matplotlib",
-        )
-        assert img.url == "https://example.com/img.png"
-
-
-class TestFilterCountsResponse:
-    """Tests for FilterCountsResponse schema."""
-
-    def test_defaults_empty(self) -> None:
-        counts = FilterCountsResponse()
-        assert counts.lib == {}
-        assert counts.spec == {}
-        assert counts.plot == {}
-        assert counts.data == {}
-        assert counts.dom == {}
-        assert counts.feat == {}
-        assert counts.dep == {}
-        assert counts.tech == {}
-        assert counts.pat == {}
-        assert counts.prep == {}
-        assert counts.style == {}
-
-    def test_with_counts(self) -> None:
-        counts = FilterCountsResponse(lib={"matplotlib": 5, "seaborn": 3}, plot={"scatter": 8})
-        assert counts.lib["matplotlib"] == 5
-
-
 class TestFilteredPlotsResponse:
     """Tests for FilteredPlotsResponse schema."""
 
@@ -208,27 +163,6 @@ class TestFilteredPlotsResponse:
         )
         assert resp.offset == 10
         assert resp.limit == 20
-
-
-class TestLibraryInfo:
-    """Tests for LibraryInfo schema."""
-
-    def test_minimal(self) -> None:
-        lib = LibraryInfo(id="matplotlib", name="Matplotlib", language="python")
-        assert lib.language == "python"
-        assert lib.version is None
-        assert lib.documentation_url is None
-
-    def test_full(self) -> None:
-        lib = LibraryInfo(
-            id="matplotlib",
-            name="Matplotlib",
-            language="python",
-            version="3.10.0",
-            documentation_url="https://matplotlib.org",
-            description="A comprehensive plotting library",
-        )
-        assert lib.version == "3.10.0"
 
 
 class TestStatsResponse:

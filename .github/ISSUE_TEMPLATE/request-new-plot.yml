@@ -15,7 +15,7 @@ body:
         2. Assign a spec ID (e.g., `scatter-regression-linear`)
         3. Create the specification for review
 
-        **After submission:** A maintainer will review your request and add the `spec-request` label to start AI spec creation, then the `approved` label to start code generation.
+        **After submission:** A maintainer will review your request and add the `spec-request` label to start AI spec creation, then the `approved` label to merge the specification. The implementations follow in a separate run.
 
   - type: textarea
     id: description
