@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-23
@@ -80,7 +80,6 @@ for altitude, dawn, dusk in [
 df = pd.DataFrame(events)
 
 # Plot: reads only df and the constants above
-ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 DAWNS = [ASTRONOMICAL_DAWN, NAUTICAL_DAWN, CIVIL_DAWN, SUNRISE]  # each lifts the sky one band
 DUSKS = [SUNSET, CIVIL_DUSK, NAUTICAL_DUSK, ASTRONOMICAL_DUSK]  # each lowers it one band
 top_band = len(BANDS) - 1
