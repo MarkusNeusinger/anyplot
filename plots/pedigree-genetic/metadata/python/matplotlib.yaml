@@ -1,0 +1,262 @@
+library: matplotlib
+language: python
+specification_id: pedigree-genetic
+created: '2026-12-23T23:08:07Z'
+updated: '2026-12-23T23:16:40Z'
+generated_by: claude-opus
+workflow_run: 51459242164
+issue: 22898
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 89
+review:
+  strengths:
+  - 'Complete standard pedigree notation: squares and circles at one common size,
+    filled Imprint green #009E73 for affected, a diagonal slash for the three deceased
+    people and one arrow at proband IV-1, all readable in both themes'
+  - 'The family fits X-linked recessive colour vision deficiency exactly: affected
+    grandfather I-1, unaffected carrier daughters II-2 and II-6, affected grandsons
+    III-1 and III-8, carrier III-3 passing it to the proband IV-1, and an unaffected
+    son II-3'
+  - 'Right-angle connecting lines in one LineCollection: mating line, drop from its
+    midpoint to a sibship line, short drop to each child; couples sit centred over
+    their sibships via an isotonic-regression row layout that keeps IDs in order with
+    separate kin and family gaps'
+  - Legend uses HandlerTuple composite glyphs (filled square plus circle for Affected,
+    a slash drawn through an open square for Deceased) so every entry matches the
+    marks in the chart
+  - Roman generation labels on the y-axis and Arabic person numbers under each symbol,
+    rising left to right; theme tokens threaded through every chrome element
+  weaknesses:
+  - 'Suggestion: the two-column legend leaves a wide empty gutter between the long
+    Affected label and the Deceased/Proband column; a single column or tighter columnspacing
+    would make the box more compact.'
+  - 'Suggestion: the sibship lines of I and II-1/II-2 run horizontally above the married-in
+    III-2, II-4 and II-5; a little more family gap would make clearer at a glance
+    who hangs from which line.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no spines, no grid.
+      Chrome: title "Colour Vision Deficiency · pedigree-genetic · python · matplotlib · anyplot.ai" in dark ink at the top, about 67% of the width; Roman numerals I–IV at the left of each row in dark ink with a rotated "Generation" axis label; Arabic person numbers in soft grey under each symbol; framed legend at the lower right (Male, Female, Affected (red-green deficiency), Deceased, Proband). All readable.
+      Data: 20 people in four rows; open squares and circles with dark outlines, affected people (I-1, III-1, III-8, IV-1) filled #009E73; diagonal slashes through I-1, I-2 and II-1; a dark arrow from lower left to IV-1; grey right-angle mating, descent and sibship lines.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, Roman numerals and Generation label in light ink; person numbers and legend text in light grey; legend frame on the elevated #242420 surface with a grey edge. No dark-on-dark text.
+      Data: identical #009E73 fill for affected symbols; symbol outlines, slashes and the proband arrow flip to light ink; connecting lines light grey. Same layout as the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 10 pt scaled to its length, Roman labels 11 pt, numbers and
+          legend 8 pt; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; legend sits in empty lower-right space; proband
+          arrow clear of the number label
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Symbols at one prominent size, 1.6 lw outlines; legend glyphs visible
+          in both themes and match the marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Affected status is fill vs open, not hue alone; single green on neutral
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Tree fills the canvas, legend uses the empty lower right, nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Generation axis label with Roman row labels; x-axis carries no value
+          and is correctly hidden
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Affected in #009E73, theme backgrounds and ink tokens correct in
+          both renders'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Hierarchy beyond baseline: Roman row headers in full ink vs person
+          numbers in soft ink, title fontsize scaled to the prefixed title, composite
+          legend glyphs mirroring the chart'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Distinct kin and family gaps keep families visually grouped; projecting
+          line caps give clean right-angle joints; slash drawn through the legend
+          square as in the chart
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: A single accent colour on a neutral tree lets the affected males
+          stand out so the X-linked skip through carrier daughters reads at a glance
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Standard pedigree chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Shapes, fill, slash, proband arrow, mating/sibship lines, male left,
+          birth order, Roman and Arabic labels, legend: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned type; rows by generation, IDs in order
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend explains every
+          marking in use
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Four generations, married-in partners, carriers, deceased and proband
+          all shown; no unknown sex (permitted)
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented family with X-linked red-green colour vision deficiency
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 20 people in 4 generations (spec 15-25, 3-4); every affected
+          male has a carrier mother or is the founder; II-3 son of affected father
+          unaffected; consistent with X-linked recessive'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat Imports, Data, Plot, Save; only a short roman() helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data and layout
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout via isotonic_regression rather than a hand-written constraint
+          solver; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 400 dpi, current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: LineCollection for all connectors, scatter per sex group with vectorised
+          face colours, annotate with offset points for numbers and the proband arrow
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: HandlerTuple composite legend handles, a custom Path marker for the
+          deceased slash, a mathtext marker for the proband legend entry
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-23T23:13:54Z'
+impl_tags:
+  dependencies:
+  - scikit-learn
+  techniques:
+  - custom-legend
+  - annotations
+  - custom-markers
+  - line-collection
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - columns-config
+  dataprep:
+  - isotonic-regression
+  - hierarchical-layout
+  styling:
+  - publication-ready
+  - minimal-chrome
