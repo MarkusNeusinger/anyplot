@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-23
+// Quality: 88/100 | Updated: 2026-12-23
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
@@ -261,6 +261,10 @@ function lerpColor(stops, frac) {
 
 const MIN_WIDTH = 2;
 const MAX_WIDTH = 9;
+// Opacity falls from 1 at the smallest flow to this value at the largest, so
+// thin arcs keep their full ramp color while thick ones let others show through.
+const ALPHA_HIGH = 0.6;
+const alphaFor = (norm) => 1 - (1 - ALPHA_HIGH) * norm;
 
 const flowSeries = FLOWS.map((flow) => {
   const origin = PORTS[flow.origin];
@@ -272,7 +276,7 @@ const flowSeries = FLOWS.map((flow) => {
     type: "line",
     name: `${flow.origin} → ${flow.dest}`,
     data: arcPoints(origin.lon, origin.lat, dest.lon, dest.lat, 28, curvature),
-    color: `rgba(${rgb}, 0.6)`,
+    color: `rgba(${rgb}, ${alphaFor(norm)})`,
     lineWidth: MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * norm,
     marker: { enabled: false },
     enableMouseTracking: true,
@@ -340,63 +344,6 @@ const portSeries = {
   zIndex: 5,
 };
 
-// --- Manual legend: core Highcharts has no gradient/width legend widget ----
-function drawLegend(chart) {
-  const boxW = 300;
-  const boxH = 150;
-  const boxX = chart.plotLeft + 24;
-  const boxY = chart.plotTop + chart.plotHeight - boxH - 20;
-
-  chart.renderer
-    .rect(boxX, boxY, boxW, boxH, 6)
-    .attr({
-      fill: t.elevatedBg,
-      stroke: t.inkSoft,
-      "stroke-width": 1,
-      zIndex: 6,
-      opacity: 0.94,
-    })
-    .add();
-
-  chart.renderer
-    .text("Shipment volume (thousand TEU)", boxX + 16, boxY + 24)
-    .attr({ zIndex: 7 })
-    .css({ color: t.ink, fontSize: "15px", fontWeight: "600" })
-    .add();
-
-  const sampleTeu = [teuMin, Math.round((teuMin + teuMax) / 2), teuMax];
-  let cursorY = boxY + 48;
-  sampleTeu.forEach((teu) => {
-    const norm = (teu - teuMin) / (teuMax - teuMin);
-    const rgb = lerpColor(t.seqMarks, norm);
-    const width = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * norm;
-    chart.renderer
-      .path([
-        ["M", boxX + 16, cursorY],
-        ["L", boxX + 76, cursorY],
-      ])
-      .attr({
-        stroke: `rgb(${rgb})`,
-        "stroke-width": width,
-        "stroke-linecap": "round",
-        zIndex: 7,
-      })
-      .add();
-    chart.renderer
-      .text(`~${teu} kTEU`, boxX + 92, cursorY + 5)
-      .attr({ zIndex: 7 })
-      .css({ color: t.inkSoft, fontSize: "14px" })
-      .add();
-    cursorY += 28;
-  });
-
-  chart.renderer
-    .text("Bubble size = port's total volume", boxX + 16, boxY + boxH - 14)
-    .attr({ zIndex: 7 })
-    .css({ color: t.inkSoft, fontSize: "13px" })
-    .add();
-}
-
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -409,8 +356,63 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     events: {
       load: function () {
-        drawContinents(this);
-        drawLegend(this);
+        const chart = this;
+        drawContinents(chart);
+
+        // Manual key: core Highcharts has no gradient/width legend widget
+        const boxW = 300;
+        const boxH = 150;
+        const boxX = chart.plotLeft + 24;
+        const boxY = chart.plotTop + chart.plotHeight - boxH - 20;
+
+        chart.renderer
+          .rect(boxX, boxY, boxW, boxH, 6)
+          .attr({
+            fill: t.elevatedBg,
+            stroke: t.inkSoft,
+            "stroke-width": 1,
+            zIndex: 6,
+            opacity: 0.94,
+          })
+          .add();
+
+        chart.renderer
+          .text("Shipment volume (thousand TEU)", boxX + 16, boxY + 24)
+          .attr({ zIndex: 7 })
+          .css({ color: t.ink, fontSize: "15px", fontWeight: "600" })
+          .add();
+
+        const sampleTeu = [teuMin, Math.round((teuMin + teuMax) / 2), teuMax];
+        let cursorY = boxY + 48;
+        sampleTeu.forEach((teu) => {
+          const norm = (teu - teuMin) / (teuMax - teuMin);
+          const rgb = lerpColor(t.seqMarks, norm);
+          const width = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * norm;
+          chart.renderer
+            .path([
+              ["M", boxX + 16, cursorY],
+              ["L", boxX + 76, cursorY],
+            ])
+            .attr({
+              stroke: `rgba(${rgb}, ${alphaFor(norm)})`,
+              "stroke-width": width,
+              "stroke-linecap": "round",
+              zIndex: 7,
+            })
+            .add();
+          chart.renderer
+            .text(`~${teu} kTEU`, boxX + 92, cursorY + 5)
+            .attr({ zIndex: 7 })
+            .css({ color: t.inkSoft, fontSize: "14px" })
+            .add();
+          cursorY += 28;
+        });
+
+        chart.renderer
+          .text("Bubble size = port's total volume", boxX + 16, boxY + boxH - 14)
+          .attr({ zIndex: 7 })
+          .css({ color: t.inkSoft, fontSize: "13px" })
+          .add();
       },
     },
   },
