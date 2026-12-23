@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-marey-timetable: Marey Train Schedule (Time-Distance Diagram)
-Library: matplotlib | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-23
 """
 
 import os
