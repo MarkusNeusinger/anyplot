@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: mindmap-basic
 created: '2026-12-23T14:22:59Z'
-updated: '2026-12-23T14:26:53Z'
-generated_by: claude-opus
-workflow_run: 51354029052
+updated: '2026-12-23T15:07:06Z'
+generated_by: claude-sonnet
+workflow_run: 51362896713
 issue: 22880
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,35 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/letsplot/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - Two-sided layout balances the six main branches 3/3 and keeps sibling_order, ordered
-    clockwise from the top right
-  - Each label rests on its own underline that continues the branch curve, so curves
-    join without gaps and labels grow away from the centre on both sides
-  - Line width steps 3.4 -> 2.0 -> 1.1 make depth read from width as well as from
-    distance
-  - Root as a rounded geom_label pill in the ink color inverts cleanly between themes
-    and stands out from every branch
-  - Depth-wise typographic hierarchy (bold INK main labels, INK_SOFT outer labels)
-    reads well in both themes
+  - Two-sided layout splits the six main branches 3/3 by outer-idea count and keeps
+    sibling_order, running clockwise from the top right
+  - Every label now stands just above its own underline with a visible gap, and each
+    underline runs past the end of its label, so no text is cut by a colored bar in
+    either theme
+  - Underlines continue the cubic branch curves without gaps, and line widths step
+    3.4 -> 2.0 -> 1.1 so depth reads from width as well as distance
+  - Root drawn as a rounded borderless geom_label pill in the ink token that inverts
+    cleanly between themes and stands out from every branch
+  - Depth-wise typography (bold INK main labels, INK_SOFT outer labels) gives a clear
+    centre -> theme -> keyword hierarchy in both renders
+  - 'Idiomatic lets-plot layering: one geom_path per depth with mapped branch color
+    and scale_color_manual limits, theme_void, tooltips=''none'' for a clean HTML
+    view'
   weaknesses:
-  - 'Suggestion: the empty band below the lowest branches (about 90 px) could be shared
-    with the top by centring the map vertically on the canvas.'
+  - 'Suggestion: the empty band below the lowest branches (about 90 px at display
+    scale) could be shared with the top by centring the map vertically on the canvas.'
   - 'Suggestion: the outer keyword labels at geom_text size 5.2 could step up slightly
     to narrow the gap to the main-branch labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: bold near-black title 'mindmap-basic · python · letsplot · anyplot.ai' centred at top; root 'Riverside District' as a near-black rounded pill with off-white bold text; main labels bold near-black, outer labels dark grey; all readable.
-      Data: six branches in Imprint order - Parks #009E73, Libraries purple, Transit blue on the right; Waste ochre, Safety red, Health cyan on the left. Curves taper 3.4 -> 2.0 -> 1.1 by depth, each label on its own underline, left labels right-aligned growing left.
+      Chrome: bold near-black title 'mindmap-basic · python · letsplot · anyplot.ai' centred at top; root 'Riverside District' as a near-black rounded pill with off-white bold text; bold near-black main labels (Parks, Libraries, Transit, Health, Safety, Waste), dark-grey outer labels; all readable.
+      Data: six branches in Imprint order - Parks #009E73, Libraries #C475FD, Transit #4467A3 on the right; Waste #BD8233, Safety #AE3030, Health #2ABCCD on the left. Curves taper 3.4 -> 2.0 -> 1.1 by depth; every label sits just above its own underline with a small gap (no descender or bold foot touches the bar) and each underline extends past its label's end; left labels right-aligned growing left, right labels growing right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and main labels in light ink, outer labels light grey, root pill inverts to light fill with dark text; no dark-on-dark text.
-      Data: branch colors identical to the light render; same layout and line widths.
+      Chrome: title and main labels in light ink, outer labels light grey, root pill inverts to a light fill with dark text; no dark-on-dark text.
+      Data: branch colors identical to the light render; same layout, line widths and label gaps.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,34 +57,34 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes for title (16), root (7), main (6.2 bold), outer (5.6/5.2);
-          every label clearly readable in both themes
+          every label fully readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label crosses another label or another idea's line; labels sit
-          on their own underlines
+        comment: No label touches another label or any line; each label stands above
+          its own line with a visible gap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branch lines 3.4/2.0/1.1 widths all clearly visible; 33 nodes well
-          spaced
+        comment: Branch lines 3.4/2.0/1.1 all clearly visible; 33 nodes well spaced
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct Imprint hues; branch identity is also carried by position
-          and the label text, so color is never the sole signal
+        comment: Six distinct Imprint hues; branch identity also carried by position
+          and label text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the 3200x1800 canvas with balanced margins; nothing clipped
+        comment: Map fills the 3200x1800 canvas with balanced side margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,31 +100,30 @@ review:
         comment: 'Imprint palette in canonical order starting #009E73; backgrounds
           #FAF8F1 / #1A1A17; root inverts with the ink token'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Typographic hierarchy decided per depth (bold INK main labels, soft
-          INK_SOFT outer labels) and an inverted rounded root pill that flips with
-          the theme
+        passed: false
+        comment: 'Beyond baseline: inverted rounded root pill flipping with the theme
+          and a per-depth weight/ink typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Each label rests on its own underline, which continues the branch
-          curve; consistent row rhythm with extra BRANCH_GAP between main branches
+        passed: false
+        comment: 'Beyond baseline: per-depth label lift (LIFT) clear of the bar, underlines
+          sized to run past each label, BRANCH_GAP rhythm between main branches'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Root inversion plus ink-weight hierarchy guides the eye centre ->
-          theme -> keyword
+        passed: false
+        comment: Root inversion plus ink-weight hierarchy (chosen by the implementation,
+          beyond the spec's 'stands out') guides centre -> theme -> keyword
     spec_compliance:
       score: 15
       max: 15
@@ -130,30 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Two-sided mind map; only the basic encodings (tree, labels, branch
+        comment: Two-sided mind map with only the basic encodings (tree, labels, branch
           color, depth by width)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Branches split 3/3, sibling_order kept, one color per subtree, smooth
-          gapless curves thinner per level, horizontal labels growing away from the
-          centre, no axes/grid/legend
+        comment: 'C1-C5 met: 3/3 split, sibling_order kept, one color per subtree,
+          smooth gapless curves thinner per level, horizontal labels growing away
+          from the centre, no axes/grid/legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every node of the table is drawn and connected to its parent; layout-positioned
-          type
+        comment: Every node drawn and connected to its parent; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'mindmap-basic · python · letsplot · anyplot.ai'; no legend,
-          as the spec asks, branches labelled directly
+          branches labelled directly as the spec asks
     data_quality:
       score: 15
       max: 15
@@ -169,15 +171,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible district-improvement brainstorm (parks, libraries,
-          transit, waste, safety, health)
+        comment: Neutral, plausible district-improvement brainstorm with concrete
+          keywords
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Node count 33 within 20-40, 6 branches within 4-8, depth 2-3 as specified;
-          no Check values in the Notes
+        comment: 'Checked: 33 nodes within 20-40, 6 branches within 4-8, depth 2-3;
+          no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -222,7 +224,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Grammar layering: geom_path per depth with mapped color, scale_color_manual
           with limits, theme_void, geom_label for the root'
       - id: LM-02
@@ -235,7 +237,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
-  rendered_at: '2026-12-23T14:23:36Z'
+  rendered_at: '2026-12-23T15:03:53Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -244,6 +246,7 @@ impl_tags:
   - annotations
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
