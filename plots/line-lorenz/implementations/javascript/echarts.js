@@ -57,6 +57,13 @@ const curves = groups.map((group, i) => {
 });
 const label = (c) => `${c.group}   Gini ${c.gini.toFixed(2)}`;
 const equality = "Line of equality";
+// opaque faint tint: 22 % of the curve color mixed into the page background
+const tint = (hex) => {
+  const mix = (page, ink) => Math.round(page * 0.78 + ink * 0.22);
+  const [pr, pg, pb] = [1, 3, 5].map((i) => parseInt(t.pageBg.slice(i, i + 2), 16));
+  const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${mix(pr, cr)}, ${mix(pg, cg)}, ${mix(pb, cb)})`;
+};
 
 const axisStyle = (name) => ({
   type: "value",
@@ -128,7 +135,8 @@ chart.setOption({
       z: 3,
     })),
     // the gap between curve and diagonal: the curve's points form a polygon whose closing edge is the diagonal;
-    // the largest gap is painted first so every smaller, nested gap keeps its own tint on top
+    // the largest gap is painted first and each smaller one covers it with a solid tint (curve color mixed into the page),
+    // so the area directly above every curve reads as that curve's own color
     ...[...curves]
       .sort((a, b) => b.gini - a.gini)
       .map((c) => ({
@@ -139,7 +147,7 @@ chart.setOption({
         renderItem: (params, api) => ({
           type: "polygon",
           shape: { points: c.points.map((p) => api.coord(p)) },
-          style: { fill: c.color, opacity: 0.18 },
+          style: { fill: tint(c.color) },
         }),
         z: 2,
       })),
