@@ -1,0 +1,252 @@
+library: bokeh
+language: python
+specification_id: box-significance-brackets
+created: '2026-12-23T09:19:17Z'
+updated: '2026-12-23T09:23:42Z'
+generated_by: claude-opus
+workflow_run: 51295255613
+issue: 22883
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/bokeh/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Brackets are placed by a shortest-first greedy level assignment and sit above
+    the highest whisker/outlier with a fixed gap, so all four brackets (including
+    the two that span intermediate groups) clear every box, whisker, outlier and each
+    other in both renders
+  - Pairwise t tests use the SD pooled over all four arms (df = 84) and Holm correction
+    over all 6 tested pairs, not only the 4 drawn; the caption names both, and tiny
+    values read 'P < 0.001'
+  - Box elements are computed per the spec (quartiles, median, 1.5 IQR whiskers to
+    the most extreme in-fence value, one outlier for ACE + diuretic) and the value
+    axis is not forced to zero; boxes still fill most of the plot height
+  - Bracket ink is mapped per row through the ColumnDataSource (INK for significant,
+    INK_MUTED for non-significant), one segment/text call per element kind
+  - Theme tokens are threaded through every chrome element; both renders read cleanly,
+    with identical Imprint fills
+  weaknesses:
+  - 'Suggestion: a HoverTool on the boxes (n, median, quartiles) would add value to
+    the HTML view without changing the PNG.'
+  - 'Suggestion: the caption could also state the drawn-pair choice (each arm vs Placebo
+    plus the two highest-mean arms) so readers know two tested pairs are not shown.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no pure white anywhere.
+      Chrome: bold dark title "box-significance-brackets · python · bokeh · anyplot.ai" top-left (~55% width); italic y-axis title "Systolic blood pressure reduction at 12 weeks (mmHg)", x-axis title "Treatment arm", x categories Placebo / ACE inhibitor / Beta blocker / ACE + diuretic, y ticks −10 to 40, subtle horizontal grid, left/bottom axis lines only; muted grey caption below naming the pooled-SD t tests (df = 84) and Holm correction over all 6 pairs. All readable.
+      Data: four boxes in Imprint order (#009E73 Placebo, #C475FD, #4467A3, #BD8233) at alpha 0.85 with dark median lines, capped whiskers, one outlier dot at about −3 for ACE + diuretic. Four stacked black brackets with downward ticks over the group centers: Placebo–ACE inhibitor P = 0.007, Placebo–Beta blocker P = 0.029, ACE inhibitor–ACE + diuretic P < 0.001, Placebo–ACE + diuretic P < 0.001, labels centered above each line; no bracket touches another or any mark.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, caption in light muted grey, grid faint but visible; no dark-on-dark text.
+      Data: same Imprint fills (alpha over the dark page reads deeper), light median lines and outlines, brackets and P labels in light ink; positions identical to the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 50pt, axis titles 42/38pt, ticks 36/34pt, bracket labels 32pt,
+          caption 28pt; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text or bracket collisions; labels sit clear between bracket levels
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thick box outlines, whiskers and caps; outlier at size 26 visible;
+          brackets 4px
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups separated by position and labelled axis; brackets in ink,
+          not hue
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the canvas, balanced margins, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive y label with mmHg unit, 'Treatment arm' on x
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, Imprint order, correct backgrounds, identical
+          fills in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear typographic hierarchy: bold title, ink median lines over 0.85-alpha
+          fills, caption in muted ink left-aligned with the title'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Bracket levels evenly spaced shortest-first with consistent gap above
+          the data; x grid removed for the categorical axis
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Chose the drawn comparisons itself (each arm vs placebo plus the
+          two strongest arms), with ns brackets muted by ink
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot with significance brackets
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Box elements, ticked brackets over group centers, stacked non-touching
+          levels, spanning brackets rise above intermediate whiskers, caption names
+          test and correction, 'P < 0.001' form
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Value axis not forced to zero, extended upward for brackets; marks
+          at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; no legend needed (groups on x axis)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Outlier present, brackets spanning intermediate groups, several levels
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible antihypertensive trial with placebo and real drug classes,
+          22 patients per arm
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'BP reductions of −9 to 26 mmHg plausible; P-values fall out of the
+          pooled-SD t + Holm computation (lines 71-79). PlantGrowth check values skipped:
+          the implementation chose a different dataset and correction'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear Imports → Data → Plot → Save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: scipy t.sf and statsmodels multipletests used rather than hand-rolled
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource-driven glyphs with field-mapped fill and per-bracket
+          line_color, FactorRange categories, caption as a Title layout 'below'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond the mandated bokeh setup; no HoverTool in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-23T09:20:39Z'
+impl_tags:
+  dependencies:
+  - scipy
+  - statsmodels
+  - selenium
+  techniques:
+  - annotations
+  - html-export
+  patterns:
+  - data-generation
+  - columndatasource
+  dataprep:
+  - statistical-test
+  - quantiles
+  styling:
+  - publication-ready
+  - alpha-blending
