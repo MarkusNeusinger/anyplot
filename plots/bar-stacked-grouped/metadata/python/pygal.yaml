@@ -1,0 +1,241 @@
+library: pygal
+language: python
+specification_id: bar-stacked-grouped
+created: '2026-12-23T08:21:47Z'
+updated: '2026-12-23T08:25:05Z'
+generated_by: claude-opus
+workflow_run: 51284543790
+issue: 22894
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/pygal/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Native pygal.StackedBar takes every component through chart.add(); an empty x
+    slot between releases makes the gap between clusters clearly wider than the gap
+    between stacks, exactly as the spec asks
+  - 'Two-tier x axis: platform labels under each stack and a bold release label centered
+    under each cluster, so every stack can be named without color'
+  - print_zeroes=False plus None values leave no segment and no label for Linux code
+    signing (value 0), matching the zero rule of the spec
+  - Per-position value_colors keep the in-segment numbers readable on each fill (light
+    text on green and blue, dark text on purple and amber) in both themes
+  - Per-datum tooltip labels ('Linux · v4.0') give the HTML view a precise hover readout
+  weaknesses:
+  - 'Suggestion: the x-axis title sits only a few pixels above the bottom legend,
+    and the legend swatches touch their text; a little more vertical room (margin_bottom)
+    and a larger legend_box gap would let the bottom band breathe.'
+  - 'Suggestion: optional stack totals above each stack would make the total comparison
+    across platforms quicker to read.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "CI Build Time by Release and Platform · bar-stacked-grouped · python · pygal · anyplot.ai" in dark ink, ~83% width; y-axis "CI wall-clock time (minutes)" with ticks 0–60; x axis has platform labels (Linux, macOS, Windows) under each stack, bold release labels v4.0–v4.3 centered under each cluster, and the axis title "Build platform within each release"; bottom legend Compile, Unit tests, Integration tests, Code signing. Subtle dotted horizontal grid. All text dark and readable.
+      Data: 4 clusters × 3 stacks, each split into Compile (#009E73), Unit tests (#C475FD), Integration tests (#4467A3), Code signing (#BD8233) from a shared zero baseline; value labels in every segment; Linux stacks have no code-signing segment (value 0). Cluster gaps clearly wider than stack gaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, ticks, axis titles, platform and release labels, legend all in light ink; grid subtle grey dotted; no dark-on-dark text.
+      Data: identical categorical colors and stacking order to the light render; in-segment value labels keep the same per-fill contrast colors and stay readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit font sizes; all text readable in both themes, segment labels
+          contrast with their fills
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; labels fit inside segments
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars and legend swatches clearly visible in both themes; in-segment
+          labels fit their marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Neighbouring segments green/purple/blue/amber distinguishable; values
+          also printed
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Chart fills the 3200x1800 canvas; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with unit (minutes)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint order from #009E73; theme backgrounds correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold second-tier release labels and per-fill value text colors form
+          a clear type hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: x guides off, slot-based cluster spacing, tuned range headroom (top*1.08)
+          chosen for this chart
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no focal point chosen beyond the spec
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Grouped stacked bars
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Shared zero baseline, same component order/colors, wider cluster
+          gap, group label per stack, centered category label, zero leaves no segment
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Zero-based untruncated axis, segments at values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title with descriptive prefix; legend names components
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Unequal totals, varying composition, and a zero component exercised
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: CI build times per release and platform, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 9-25 minute stages, totals 32-59 minutes plausible; no Check values
+          in spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-down; add_category_tier is the callback pygal's add_xml_filter
+          calls, not scored
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: pivot_table builds the stacks; appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: StackedBar with per-datum dicts, print_zeroes=False, legend_at_bottom_columns,
+          value_formatter
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-datum tooltip labels and per-series value_colors; the XML-filter
+          tier earns nothing
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-23T08:22:20Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - hover-tooltips
+  - html-export
+  - annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - pivot-table
+  styling:
+  - publication-ready
