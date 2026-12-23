@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-marey-timetable: Marey Train Schedule (Time-Distance Diagram)
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-23
@@ -119,8 +119,7 @@ n_directions = df[DIRECTION].nunique()
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 # Light grid: one line per station and per hour, behind the trips
-for km in station_km:
-    ax.axhline(km, color=INK, alpha=0.12, linewidth=0.6, zorder=0)
+ax.yaxis.grid(True, alpha=0.12, linewidth=0.6, zorder=0)
 ax.xaxis.set_major_locator(mdates.HourLocator())
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
 ax.xaxis.grid(True, alpha=0.15, linewidth=0.6, zorder=0)
