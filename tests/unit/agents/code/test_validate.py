@@ -197,6 +197,29 @@ class TestParse:
         validate_security(code, library=library)
         assert time.process_time() - started < 2
 
+    @pytest.mark.parametrize(
+        ("library", "constant", "entry", "call"),
+        [
+            pytest.param("matplotlib", "A = ({})\n", "'sum',", "df.agg((A, A))\n", id="functions"),
+            pytest.param("matplotlib", "A = {{{}}}\n", "'estimator':len,", "f(**A)\n", id="functions by keyword"),
+            pytest.param("matplotlib", "A = {{{}}}\n", "'a':'sum',", "df.agg(**A)\n", id="aggregations"),
+            pytest.param("matplotlib", "A = {{{}}}\n", "'a':1,", "f(**{**A})\n", id="keywords"),
+            pytest.param("bokeh", "A = {{{}}}\n", "'a':1,", "f(**A)\n", id="bokeh's options"),
+            pytest.param("bokeh", "A = [{}]\n", "('a','b'),", "f(tooltips=A)\n", id="tooltips"),
+            pytest.param("pygal", "A = {{{}}}\n", "'a':1,", "f(**A)\n", id="pygal's options"),
+            pytest.param("plotnine", "A = '{}1'\n", "x+", "aes(x=A)\n", id="expressions"),
+        ],
+    )
+    def test_calls_that_share_a_constant_take_no_time(self, library: str, constant: str, entry: str, call: str) -> None:
+        """A file of the largest size, half of it one constant and half of it calls that name it: the constant is read
+        once, not once per call."""
+        half = (MAX_CODE_CHARS - len(library_plot(library)) - 100) // 2
+        body = constant.format(entry * (half // len(entry))) + call * (half // len(call))
+        started = time.process_time()
+        findings = validate_security(library_plot(library, body), library=library)
+        assert time.process_time() - started < 1
+        assert "size" not in {finding.rule for finding in findings}
+
     @pytest.mark.parametrize("line", ["A{} |= A{}\n", "A{}.update(A{})\n", "A{} = {{**A{}}}\n", "A{} = A{}\n"])
     def test_a_long_chain_of_names_never_raises(self, line: str) -> None:
         chain = "A0 = {'memory': 'c'}\n" + "".join(line.format(n + 1, n) for n in range(1500))
@@ -1464,7 +1487,19 @@ class TestStringConsumers:
     @pytest.mark.parametrize("body", CHANGED_FUNCTIONS)
     def test_a_function_that_may_have_changed_is_refused(self, body: str) -> None:
         findings = validate_security(plot(GROUPS + body), library="matplotlib")
-        assert any("takes a method name written as a string literal" in finding.message for finding in findings)
+        assert any(finding.message.endswith("in a lambda") for finding in findings)
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            pytest.param("LOW = ('mean',)\nBOTH = (LOW, 'to_csv')\ndf.agg(LOW)\ndf.agg(BOTH)\n", id="next to one read"),
+            pytest.param("LOW = ('to_csv',)\nBOTH = ('mean', LOW)\ndf.agg(BOTH)\n", id="in a constant of a constant"),
+            pytest.param("NAMED = {'m': ('load', 'to_csv')}\n" + "groups.agg(**NAMED)\n" * 2, id="unpacked twice"),
+            pytest.param("KIND = {'estimator': 'to_csv'}\nplt.plot(**{'lw': 1, **KIND})\n", id="in a dict of a dict"),
+        ],
+    )
+    def test_a_name_that_a_constant_holds_is_read(self, body: str) -> None:
+        assert security_rules(GROUPS + body) == {"banned-call"}
 
     @pytest.mark.parametrize("body", FUNCTIONS)
     def test_ordinary_code_passes(self, body: str) -> None:
@@ -1547,9 +1582,46 @@ class TestStringConsumers:
     def test_altairs_aggregates_pass(self) -> None:
         assert rules_of(altair_plot("y = alt.Y('a:Q').aggregate('distinct')\n"), "altair") == set()
 
-    def test_the_refusal_says_what_to_write_instead(self) -> None:
-        findings = validate_security(plot(GROUPS + "x = df.agg(how)\n"), library="matplotlib")
-        assert [f.message.partition(" → ")[2] for f in findings] == ["call any other function in a lambda"]
+    @pytest.mark.parametrize(
+        ("refused", "advice", "repaired"),
+        [
+            pytest.param(
+                "from matplotlib.colors import to_rgb\nx = df['a'].apply(to_rgb)\n",
+                "call any other function in a lambda",
+                "from matplotlib.colors import to_rgb\nx = df['a'].apply(lambda name: to_rgb(name))\n",
+                id="a function of another module",
+            ),
+            pytest.param(
+                "tone = plt.get_cmap('viridis')\nx = df['a'].apply(tone)\n",
+                "call a function in a lambda",
+                "tone = plt.get_cmap('viridis')\nx = df['a'].apply(lambda value: tone(value))\n",
+                id="a function in a variable",
+            ),
+            pytest.param(
+                "spec = {'a': 'mean'}\nspec['b'] = 'sum'\nx = groups.agg(spec)\n",
+                "write method names in the call itself (a string, a list or a dict)",
+                "x = groups.agg({'a': 'mean', 'b': 'sum'})\n",
+                id="method names in a variable",
+            ),
+            pytest.param(
+                "for how in ['sum', 'mean']:\n    x = df.pivot_table(index='a', aggfunc=how)\n",
+                "to pick one in a loop, keep lambdas in a dict and call the picked one in a lambda",
+                "for name, how in {'sum': lambda s: s.sum(), 'mean': lambda s: s.mean()}.items():\n"
+                "    x = df.pivot_table(index='a', aggfunc=lambda s: how(s))\n",
+                id="a method name of a loop",
+            ),
+            pytest.param(
+                "x = encoder.transform(['x', 'y'])\n",
+                "values as np.array([...])",
+                "x = encoder.transform(np.array(['x', 'y']))\n",
+                id="values for a transformer of scikit-learn",
+            ),
+        ],
+    )
+    def test_the_refusal_says_what_to_write_instead(self, refused: str, advice: str, repaired: str) -> None:
+        findings = validate_security(plot(GROUPS + refused), library="matplotlib")
+        assert findings and all(advice in finding.message.partition(" → ")[2] for finding in findings)
+        assert security_rules(GROUPS + repaired) == set()
 
     def test_every_allowed_name_only_computes(self) -> None:
         banned = validate.BANNED_NAMES | BANNED_ATTRIBUTES | BANNED_IO | ESCAPE_ATTRIBUTES | UNSAFE_HELPERS

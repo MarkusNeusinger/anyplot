@@ -381,8 +381,9 @@ Decisions this module takes where the design leaves room:
   (`np.ptp`, `pd.to_numeric`) pass, and so do lists, dicts and comprehensions of them and a
   module-level constant nothing changes. Anything else, a parameter, a loop variable, an
   overwritten `np.mean`, is a `banned-call`; the message says to call such a function in a
-  lambda. In a named aggregation (`agg(low=("load", "min"))`) the first of the pair is a
-  column, and in a list (`agg([("Lowest", "min")])`) it is the title of one. A method called
+  lambda, and for a variable, which may hold method names too, to write those in the call. In
+  a named aggregation (`agg(low=("load", "min"))`) the first of the pair is a column, and in a
+  list (`agg([("Lowest", "min")])`) it is the title of one. A method called
   on its class takes the table first, so unless the file's imports name the receiver, the walk
   reads both positions. These methods are only called where they are named, as the save names
   are, except `to_px = ax.transData.transform`; and because matplotlib and scikit-learn use
@@ -2612,12 +2613,18 @@ class _Scan:
         """The names of `SPELLED_CALLS` the file binds to the call itself (`_check_spelled_calls`)."""
         self.judged: set[ast.expr] = set()
         """The function arguments and method names `_check_function_argument` has read."""
-        # These walks follow a name to its value and the names in that value on. Each keeps what it found, so that the
-        # work grows with the length of the code and not with the depth of its constants.
-        self.function_names: dict[tuple[str, int], list[ast.Constant] | None] = {}
+        self.judged_constants: set[tuple[str, bool]] = set()
+        """The names whose constant `_check_dispatch_names` has read, without and with titles."""
+        self.judged_aggregations: set[str] = set()
+        """The names whose aggregations `_unpacked_aggregations` has handed out."""
+        # These walks follow a name to its value and the names in that value on. Each keeps what it found, so that
+        # neither the depth of the constants nor the number of calls that share one multiplies the work.
+        self.function_names: dict[tuple[str, int], list[ast.expr] | None] = {}
         self.literal_options: dict[tuple[str, int], bool] = {}
+        self.pygal_options: dict[str, bool] = {}
         self.tooltip_texts: dict[tuple[str, int], list[str] | None] = {}
-        self.unpacked_keys: dict[str, list[ast.expr]] = {}
+        self.tooltip_problems: dict[str, str | None] = {}
+        self.read_expressions: set[tuple[ast.Constant, str]] = set()
         self.dict_parts: dict[str, tuple[list[ast.expr], list[ast.expr]]] = {}
         self.module_values: dict[tuple[str, Callable[[ast.Name], bool] | None], ast.expr | None] = {}
         self.findings: list[Finding] = []
@@ -3165,7 +3172,7 @@ class _Scan:
             self.add("banned-attribute", message, attribute)
 
     def _check_keywords(self) -> None:
-        """`BANNED_KEYWORDS` as a keyword, or as a key that a `**` argument passes as one (`_unpacked_keys`):
+        """`BANNED_KEYWORDS` as a keyword, or as a key that a `**` argument passes as one (`unpacked_keys`):
         `**{"memory": "dir"}`, and `kw = {"eval_str": True}; f(**kw)` (the second opinion of 2026-11-02). A key built
         at run time (`**{k: True}`, `kw[name] = ...`, a dict comprehension) is refused, because no rule can read the
         keyword it passes, unless it starts with literal text no banned or private keyword starts with: plotly's
@@ -3187,31 +3194,30 @@ class _Scan:
             ):
                 # plotly's `_validate=False` skips every validator of a figure or a trace.
                 self.add("banned-keyword", f"the private keyword '{keyword.arg}=' is not allowed", keyword)
-            elif keyword.arg is None:
-                for key in self._unpacked_keys(keyword.value):
-                    if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
-                        head = _literal_head(key)
-                        if head and not head.startswith("_") and not any(word.startswith(head) for word in ruled):
-                            continue  # `f"xaxis{n}"`: whatever follows, no ruled keyword starts with "xaxis"
-                        message = "a keyword name built at run time is not allowed: give ** string-literal keys"
-                        self.add("banned-keyword", message, key)
-                    elif key.value in BANNED_KEYWORDS or key.value in own:
-                        self.add("banned-keyword", f"the keyword '{key.value}=' is not allowed", key)
-                    elif key.value.startswith("_") and self.library in PRIVATE_NAME_LIBRARIES:
-                        self.add("banned-keyword", "a private keyword is not allowed", key)
+        for key in self.unpacked_keys:
+            if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+                head = _literal_head(key)
+                if head and not head.startswith("_") and not any(word.startswith(head) for word in ruled):
+                    continue  # `f"xaxis{n}"`: whatever follows, no ruled keyword starts with "xaxis"
+                message = "a keyword name built at run time is not allowed: give ** string-literal keys"
+                self.add("banned-keyword", message, key)
+            elif key.value in BANNED_KEYWORDS or key.value in own:
+                self.add("banned-keyword", f"the keyword '{key.value}=' is not allowed", key)
+            elif key.value.startswith("_") and self.library in PRIVATE_NAME_LIBRARIES:
+                self.add("banned-keyword", "a private keyword is not allowed", key)
 
-    def _unpacked_keys(self, value: ast.expr) -> list[ast.expr]:
-        """The expressions a `**value` argument may pass as keyword names: the keys of a dict literal and of the dicts
-        it unpacks, the key of a dict comprehension, and for a name the same of every dict bound to it (`name = {...}`,
-        `name: T = {...}`, `name |= {...}`), every key a store subscripts it with (`name[key] = ...`), the first argument
-        of its `.setdefault(...)` and the dicts its `.update(...)` takes. A `**` entry the walk cannot read (`{**f()}`)
-        and an `.update` argument other than a dict or a name are returned themselves, so the caller refuses them. Any
-        other value gives nothing: a parameter's keywords are checked where its caller passes them. Each name is read
-        once, however often and however deep the dicts unpack it."""
-        if isinstance(value, ast.Name) and value.id in self.unpacked_keys:
-            return self.unpacked_keys[value.id]
-        found: dict[ast.expr, None] = {}
-        pending: list[ast.expr] = [value]
+    @cached_property
+    def unpacked_keys(self) -> dict[ast.expr, ast.expr | None]:
+        """The expressions the file's `**value` arguments may pass as keyword names → the value a dict literal gives
+        each, None for a key stored another way: the keys of a dict literal and of the dicts it unpacks, the key of a
+        dict comprehension, and for a name the same of every dict bound to it (`name = {...}`, `name: T = {...}`,
+        `name |= {...}`), every key a store subscripts it with (`name[key] = ...`), the first argument of its
+        `.setdefault(...)` and the dicts its `.update(...)` takes. A `**` entry the walk cannot read (`{**f()}`) and an
+        `.update` argument other than a dict or a name stand for themselves, so the caller refuses them. Any other value
+        gives nothing: a parameter's keywords are checked where its caller passes them. A key is judged alike in every
+        call, so the calls share one walk, which reads each name once."""
+        found: dict[ast.expr, ast.expr | None] = {}
+        pending: list[ast.expr] = [keyword.value for keyword in self.of(ast.keyword) if keyword.arg is None]
         read: set[str] = set()
         while pending:
             item = pending.pop()
@@ -3219,21 +3225,21 @@ class _Scan:
                 found[item.key] = None
             elif isinstance(item, ast.Dict):
                 for key, inner in zip(item.keys, item.values, strict=True):
-                    if key is None and isinstance(inner, ast.Dict | ast.DictComp | ast.Name):
+                    if key is not None:
+                        found[key] = inner
+                    elif isinstance(inner, ast.Dict | ast.DictComp | ast.Name):
                         pending.append(inner)
                     else:
-                        found[inner if key is None else key] = None
+                        found[inner] = None
             elif isinstance(item, ast.Name) and item.id not in read:
                 read.add(item.id)
                 keys, dicts = self._dict_parts(item.id)
                 found.update(dict.fromkeys(keys))
                 pending.extend(dicts)
-        if isinstance(value, ast.Name):
-            self.unpacked_keys[value.id] = list(found)
-        return list(found)
+        return found
 
     def _dict_parts(self, variable: str, depth: int = 0) -> tuple[list[ast.expr], list[ast.expr]]:
-        """The keys the file stores in `variable` and the dicts it takes over (`_unpacked_keys`). What `|=` adds counts
+        """The keys the file stores in `variable` and the dicts it takes over (`unpacked_keys`). What `|=` adds counts
         as a key the walk cannot read when it is no dict the file fills, or when too many names lead to one."""
         if variable in self.dict_parts:
             return self.dict_parts[variable]
@@ -3373,8 +3379,7 @@ class _Scan:
             for keyword in call.keywords:
                 if keyword.arg in _FUNCTION_KEYWORDS and not model:
                     self._check_function_argument(keyword.value, keyword.arg)
-                elif keyword.arg is None:
-                    self._check_unpacked_functions(keyword.value)
+        self._check_unpacked_functions()
         for attribute in self.of(ast.Attribute):
             if attribute.attr in _STRING_DISPATCH_METHODS and not self._is_called(attribute):
                 if attribute.attr == "transform" and self._is_point_transform(attribute):
@@ -3418,15 +3423,14 @@ class _Scan:
         given = [*given[:1], *(argument for argument in given[1:] if not _is_axis(argument))]
         return [*given, *(item.value for item in call.keywords if item.arg == keyword)]
 
-    def _check_unpacked_functions(self, value: ast.expr) -> None:
+    def _check_unpacked_functions(self) -> None:
         """`**{"estimator": "median"}`: the function is read in its dict literal; stored under the key later, it could
         be anything."""
-        for key in self._unpacked_keys(value):
+        for key, function in self.unpacked_keys.items():
             if not isinstance(key, ast.Constant) or key.value not in _FUNCTION_KEYWORDS:
                 continue
-            holder = self.parents.get(key)
-            if isinstance(holder, ast.Dict) and key in holder.keys:
-                self._check_function_argument(holder.values[holder.keys.index(key)], key.value)
+            if function is not None:
+                self._check_function_argument(function, key.value)
             else:
                 self.add("banned-call", f"'{key.value}' is given as a keyword, not through **", key)
 
@@ -3525,11 +3529,19 @@ class _Scan:
 
     def _unpacked_aggregations(self, value: ast.expr) -> list[ast.expr]:
         """The aggregations a `**value` names: those of a dict literal or a dict comprehension, written in place or as
-        a module-level constant nothing changes. Any other value is returned itself, so the caller refuses it."""
-        read = self._module_value(value.id, self._is_function_read) if isinstance(value, ast.Name) else value
-        if isinstance(read, ast.Dict) and None not in read.keys:
-            return read.values
-        return [read.value] if isinstance(read, ast.DictComp) else [value]
+        a module-level constant nothing changes, which hands them to the first call that unpacks it, since every call
+        judges them alike. Any other value is returned itself, so the caller refuses it."""
+        name = value.id if isinstance(value, ast.Name) else None
+        if name in self.judged_aggregations:
+            return []
+        read = value if name is None else self._module_value(name, self._is_function_read)
+        if isinstance(read, ast.DictComp):
+            return [read.value]
+        if not isinstance(read, ast.Dict) or None in read.keys:
+            return [value]
+        if name is not None:
+            self.judged_aggregations.add(name)
+        return read.values
 
     def _check_function_argument(self, node: ast.expr, method: str, *, titled: bool = False) -> None:
         """What `method` takes as its function, each value once: many calls may share the constant that holds it. With
@@ -3538,15 +3550,30 @@ class _Scan:
         if node in self.judged:
             return
         names = self._function_names(node)
-        if names is None:
+        if names is not None:
+            self._check_dispatch_names(names, method, titled=titled)
+        elif self._is_variable(node):
             message = (
-                f"{method} takes a method name written as a string literal, a function of this file or a lambda → "
-                "call any other function in a lambda"
+                f"{method} gets its function or method name from a variable the check cannot follow → write method names "
+                "in the call itself (a string, a list or a dict); call a function in a lambda; to pick one in a loop, "
+                "keep lambdas in a dict and call the picked one in a lambda"
             )
             self.add("banned-call", message, node)
         else:
-            self._check_dispatch_names([name for name in names if not (titled and self._is_title(name))], method)
+            message = (
+                f"{method} takes a method name written as a string literal, a list or dict of them, a function of this "
+                "file or a lambda → call any other function in a lambda"
+            )
+            self.add("banned-call", message, node)
         self.judged.add(node)
+
+    def _is_variable(self, node: ast.expr) -> bool:
+        """Whether an argument the walk cannot read may hold method names as well as a function, so that the refusal
+        names both repairs: a subscript, or a name with a binding other than a `def` or an import."""
+        if not isinstance(node, ast.Name):
+            return isinstance(node, ast.Subscript)
+        bound = self._binding_nodes(node.id)  # stores and parameters come first
+        return bool(bound) and not isinstance(bound[0], ast.FunctionDef | ast.alias)
 
     def _is_title(self, constant: ast.Constant) -> bool:
         """The first of a pair in a list, which names the column that the second computes. Only a group reads it that
@@ -3556,8 +3583,10 @@ class _Scan:
             return False
         return isinstance(self.parents.get(pair), ast.List) and constant.value not in BANNED_ATTRIBUTES | BANNED_IO
 
-    def _function_names(self, node: ast.expr, depth: int = 0) -> list[ast.Constant] | None:
-        """The string literals a function argument can be, each once, or None when the walk cannot tell what it is."""
+    def _function_names(self, node: ast.expr, depth: int = 0) -> list[ast.expr] | None:
+        """The string literals a function argument can be and the names of the constants that hold more of them, or None
+        when the walk cannot tell what it is. A constant stands as its name (`_check_dispatch_names` reads it), so a
+        list that repeats one is no longer than its own text."""
         if depth > MAX_TEMPLATE_DEPTH:
             return None
         if isinstance(node, ast.Constant):
@@ -3576,7 +3605,8 @@ class _Scan:
         elif isinstance(node, ast.IfExp):
             parts = [node.body, node.orelse]
         elif isinstance(node, ast.Name):
-            return self._named_function(node.id, depth)
+            held = self._named_function(node.id, depth)
+            return [node] if held else held
         elif isinstance(node, ast.Attribute):
             root = node.value
             of_builtin = isinstance(root, ast.Name) and root.id in _BUILTIN_TYPES and self._is_builtin(root.id)
@@ -3586,24 +3616,24 @@ class _Scan:
             return [] if self._imported(node.func) in ("functools.partial", "pandas.NamedAgg") else None
         if parts is None:
             return None
-        found: dict[ast.Constant, None] = {}
+        found: list[ast.expr] = []
         for part in parts:
             names = self._function_names(part, depth + 1)
             if names is None:
                 return None
-            found.update(dict.fromkeys(names))
-        return list(found)
+            found.extend(names)
+        return found
 
-    def _named_function(self, variable: str, depth: int) -> list[ast.Constant] | None:
-        """A name given as a function: a builtin, a plain `def`, a function of `FUNCTION_MODULES`, or a module-level
-        literal nothing changes."""
+    def _named_function(self, variable: str, depth: int = 0) -> list[ast.expr] | None:
+        """What a name given as a function holds (`_function_names`): nothing for a builtin, a plain `def` and a function
+        of `FUNCTION_MODULES`, the strings of a module-level literal nothing changes."""
         if self.in_expression:
             return None
         if (variable, depth) not in self.function_names:
             self.function_names[variable, depth] = self._read_named_function(variable, depth)
         return self.function_names[variable, depth]
 
-    def _read_named_function(self, variable: str, depth: int) -> list[ast.Constant] | None:
+    def _read_named_function(self, variable: str, depth: int) -> list[ast.expr] | None:
         nodes = self._binding_nodes(variable)
         if all(isinstance(node, ast.FunctionDef) and not node.decorator_list for node in nodes):
             return []  # no binding at all is a builtin
@@ -3665,16 +3695,24 @@ class _Scan:
             if starred or unpacked or any(not _is_none(target) for target in targets):
                 self.add("banned-call", f"'.{attribute.attr}()' with a target is not allowed", call)
 
-    def _check_dispatch_names(self, constants: list[ast.Constant], method: str) -> None:
-        """`df.agg("to_csv")` reaches the method by `getattr`, so only the names of `DISPATCH_FUNCTIONS` pass."""
-        for constant in set(constants) - self.judged:
-            if constant.value not in DISPATCH_FUNCTIONS:
-                message = (
-                    f"a string given to {method} may only name a reduction or a transform such as 'mean' → "
-                    "pass a function"
-                )
-                self.add("banned-call", message, constant)
-        self.judged.update(constants)
+    def _check_dispatch_names(self, names: list[ast.expr], method: str, *, titled: bool = False) -> None:
+        """`df.agg("to_csv")` reaches the method by `getattr`, so only the names of `DISPATCH_FUNCTIONS` pass. `names` are
+        those of `_function_names`: each literal is judged once, and so is each constant, however many calls name it.
+        With `titled`, a column's title is no method name (`_is_title`)."""
+        pending = list(names)
+        while pending:
+            item = pending.pop()
+            if isinstance(item, ast.Name) and (item.id, titled) not in self.judged_constants:
+                self.judged_constants.add((item.id, titled))
+                pending.extend(self._named_function(item.id) or [])
+            if not isinstance(item, ast.Constant) or item in self.judged or (titled and self._is_title(item)):
+                continue
+            self.judged.add(item)
+            if item.value not in DISPATCH_FUNCTIONS:
+                # scikit-learn's `.transform` takes the values themselves.
+                values = ", or values as np.array([...])" if method == "transform" else ""
+                message = f"a string given to {method} may only name a reduction or a transform such as 'mean' → "
+                self.add("banned-call", f"{message}pass a function{values}", item)
 
     def _check_statements(self) -> None:
         for node_type, label in _BANNED_STATEMENTS.items():
@@ -4029,7 +4067,11 @@ class _Scan:
 
     def _check_expression(self, text: str, call_name: str, node: ast.Constant) -> None:
         """One expression string: every parsable term walked with this profile's name, attribute, call, save and
-        buffer-writer rules. A bare identifier and a text that does not parse are column names plotnine looks up."""
+        buffer-writer rules. A bare identifier and a text that does not parse are column names plotnine looks up. A
+        literal that several calls share through a constant is parsed once per kind of call."""
+        if (node, call_name) in self.read_expressions:
+            return
+        self.read_expressions.add((node, call_name))
         for term in [text, *_FORMULA_SPLIT.split(text)]:
             term = term.strip()
             if not term or term == "." or term.isidentifier():
@@ -4136,19 +4178,28 @@ class _Scan:
     def _check_pygal_options(self, keyword: ast.keyword) -> None:
         """A `**` argument: a dict literal with string keys, or a name bound once at module level to one and used only
         as `**name`, whose `css`, `js` and `defs` keys are checked like keywords."""
-        value: ast.expr | None = keyword.value
+        value = keyword.value
         if isinstance(value, ast.Name):
-            value = self._module_value(value.id, self._is_unpacked)
-        if not (
-            isinstance(value, ast.Dict)
-            and all(isinstance(key, ast.Constant) and isinstance(key.value, str) for key in value.keys)
-        ):
+            if value.id not in self.pygal_options:
+                bound = self._module_value(value.id, self._is_unpacked)
+                self.pygal_options[value.id] = self._read_pygal_options(bound)
+            readable = self.pygal_options[value.id]
+        else:
+            readable = self._read_pygal_options(value)
+        if not readable:
             message = "** takes only a dict literal with string keys, or a name bound once to one and only unpacked"
             self.add("banned-keyword", message, keyword)
-            return
+
+    def _read_pygal_options(self, value: ast.expr | None) -> bool:
+        """Checks the options of a dict literal; False when `value` is no such dict or a key of it is no string."""
+        if not isinstance(value, ast.Dict):
+            return False
+        if not all(isinstance(key, ast.Constant) and isinstance(key.value, str) for key in value.keys):
+            return False
         for key, item in zip(value.keys, value.values, strict=True):
             if isinstance(key, ast.Constant) and key.value in PYGAL_CONFIG_KEYS:
                 self._check_pygal_option(key.value, item, key)
+        return True
 
     def _is_unpacked(self, name: ast.Name) -> bool:
         parent = self.parents.get(name)
@@ -4180,7 +4231,12 @@ class _Scan:
                 message = "'.tooltips' may only be assigned; build the whole list first and assign it once"
                 self.add("banned-attribute", message, attribute)
         for node, value in values:
-            problem = self._tooltips_problem(value)
+            if isinstance(value, ast.Name):
+                if value.id not in self.tooltip_problems:
+                    self.tooltip_problems[value.id] = self._tooltips_problem(value)
+                problem = self.tooltip_problems[value.id]
+            else:
+                problem = self._tooltips_problem(value)
             if problem is not None:
                 self.add("banned-keyword", f"tooltips: {problem}", node)
 
@@ -4359,9 +4415,17 @@ class _Scan:
         parent = self.parents.get(name)
         if isinstance(parent, ast.keyword):
             return parent.arg is None
-        return isinstance(parent, ast.Dict) and any(
-            key is None and item is name for key, item in zip(parent.keys, parent.values, strict=True)
-        )
+        return name in self.unpacked_entries
+
+    @cached_property
+    def unpacked_entries(self) -> set[ast.expr]:
+        """The values of the `**` entries of the file's dict literals."""
+        return {
+            item
+            for literal in self.of(ast.Dict)
+            for key, item in zip(literal.keys, literal.values, strict=True)
+            if key is None
+        }
 
     def _check_url_contexts(self) -> None:
         """Where the library expects a URL (`URL_CONTEXTS`, plotly's image `source`, and a flat key that names one in
