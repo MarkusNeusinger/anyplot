@@ -1,7 +1,7 @@
 # anyplot.ai
 # bar-line-dual-axis: Combo Chart with Bars and a Line on Two Y Axes
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2026-12-23
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 87/100 | Created: 2026-12-23
 
 using CairoMakie
 using Colors
