@@ -22,7 +22,7 @@ A rainflow counting matrix visualizes the results of rainflow cycle counting fro
 ## Notes
 
 - Display as a 2D heatmap with amplitude on the y-axis and mean on the x-axis
-- Use a sequential colormap (e.g., viridis or hot) with a logarithmic or linear color scale to clearly distinguish high-frequency from low-frequency cycle bins
+- Use a sequential colormap with a logarithmic or linear color scale to clearly distinguish high-frequency from low-frequency cycle bins
 - Include a colorbar indicating cycle count values
 - Axis labels should indicate physical units (e.g., MPa, kN) where applicable
 - Consider adding axis tick labels corresponding to bin centers or edges

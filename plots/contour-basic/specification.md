@@ -21,7 +21,7 @@ A contour plot displays isolines (level curves) of a 2D scalar field, connecting
 
 ## Notes
 
-- Use a diverging or sequential colormap appropriate for the data (e.g., viridis, coolwarm)
+- Use a sequential colormap, or a diverging one where the field has a meaningful midpoint
 - Include a colorbar to show the value scale
 - Consider using both contour lines and filled regions for clarity
 - Label key contour levels when practical

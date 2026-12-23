@@ -20,7 +20,7 @@ A 3D surface plot visualizes a function of two variables as a continuous surface
 
 ## Notes
 
-- Use a smooth colormap (e.g., viridis, coolwarm) to show height variation
+- Use a smooth colormap to show height variation
 - Include axis labels for x, y, and z dimensions
 - Consider adding a colorbar to show the value scale
 - For interactive libraries, enable rotation to explore the surface from different angles

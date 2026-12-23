@@ -24,7 +24,7 @@ A contour map overlays isolines (lines of equal value) onto a geographic basemap
 - Overlay smooth contour lines on a geographic basemap (coastlines, borders, or terrain)
 - Label contour lines with values at appropriate intervals
 - Support both line-only contours and optional filled contours between levels
-- Use colormap appropriate to data type (terrain colors for elevation, temperature scales for weather)
+- Use a sequential colormap (elevation, for example), or a diverging one where the field has a meaningful midpoint (temperature around 0 °C, or an anomaly around zero)
 - Include a colorbar legend showing the value range
 - Ensure contour intervals are meaningful for the data (e.g., 100m for elevation, 4mb for pressure)
 
@@ -34,5 +34,5 @@ A contour map overlays isolines (lines of equal value) onto a geographic basemap
 - A good version shows: contour levels at an interval that is meaningful for the data, as the Notes ask: round values in the variable's unit, evenly stepped unless the variable's range calls for another spacing.
 - A good version shows: value labels on the contour lines at appropriate intervals, as the Notes ask, set along their lines and readable against the basemap, thinned where lines crowd.
 - A good version shows: filled bands between levels, if drawn as the Notes allow, that match the line levels and leave the basemap readable; a line-only version is equally valid.
-- A good version shows: a colormap appropriate to the data type and a color bar legend showing the value range, as the Notes ask, naming the variable and its unit.
+- A good version shows: a sequential colormap, or a diverging one centered on the field's meaningful midpoint, and a color bar legend showing the value range, as the Notes ask, naming the variable and its unit.
 - Expected, not a defect: closed loops around highs and lows, lines bunching where the field changes steeply and spreading where it is flat, lines that run off the map edge, and lines crossing coastlines and borders, which the field ignores.

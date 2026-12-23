@@ -15,21 +15,23 @@ A two-dimensional histogram that displays the joint distribution of two continuo
 
 - `x` (numeric) - continuous values for the horizontal axis
 - `y` (numeric) - continuous values for the vertical axis
-- Size: 500-100,000+ points (designed for datasets where scatter plots become unreadable)
-- Example: Bivariate normal distribution with correlation
+- Size: about 2,000-100,000 points, enough that the bins of the dense core hold dozens of points each and differ by density rather than by chance
+- Example: two measured quantities, named with their units, whose joint distribution has a shape a correlation coefficient would not describe, such as a second cluster, a curved ridge or a spread that widens along one axis
 
 ## Notes
 
 - Include a colorbar to show the density/count scale
-- Use a perceptually uniform colormap (e.g., viridis) for accurate density interpretation
+- The colormap is the sequential Imprint ramp for fields: the sparsest occupied bins take the end nearest the page color, the densest the end furthest from it
+- The color steps stay visible over the whole range of counts. Where a linear scale would leave most occupied bins in nearly one color, a logarithmic or square-root color scale can spread them; the color bar's ticks still read as plain counts or densities, not as their logarithms or roots
+- Empty bins stay blank: the page shows through without a fill or an outline, so that no points and few points look different
 - Bins parameter controls resolution (more bins = finer detail but noisier)
-- Consider log scale for color mapping when density varies widely
 - Optional: add marginal 1D histograms on top and right edges for univariate context
 
 ## What a good version looks like
 
-- A good version shows: rectangular bins on a regular grid aligned with both axes, tiling the plot without gaps, each colored by the number of points that fall inside it.
-- A good version shows: a sequential, perceptually uniform colormap, as the Notes ask, with a color bar labeled as a count or density, or as a log count when the log scale the Notes suggest is applied, and low-count bins that remain distinguishable from the page in both themes.
-- A good version shows: a bin count that fits the sample: fine enough to show the shape and tilt of the joint distribution, coarse enough that the dense region reads as a gradient rather than salt-and-pepper noise.
+- A good version shows: rectangular bins on a regular grid aligned with both axes, neighboring occupied bins meeting without gaps, each colored by the number of points that fall inside it.
+- A good version shows: one sequential ramp on which sparse rim, flank and dense core are told apart in both themes, the densest bins standing out most and single-point bins still visible; a color bar titled as a count or density, on which a bin's color is found at its count and a non-linear scale is plain to see.
+- A good version shows: numeric axes with round tick values at their true positions rather than bin centers used as labels, and a color bar with a few round count ticks, so that a bin's position and its count can be read off.
+- A good version shows: a bin count that fits the sample: fine enough to show the shape of the joint distribution, coarse enough that each dense region reads as a gradient rather than salt-and-pepper noise.
 - A good version shows: marginal histograms, if drawn as the Notes allow, on the top and right edges, each sharing its axis with the heatmap so its bars sit over the bins they summarize.
-- Expected, not a defect: empty bins at the fringes, drawn blank or in the lowest color, uneven counts between neighboring bins in the tails, and a few isolated low-count bins from outlying points.
+- Expected, not a defect: blank bins at the fringes and a few blank holes near the rim, uneven counts between neighboring bins in the tails, and a few isolated low-count bins from outlying points.

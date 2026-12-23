@@ -22,7 +22,7 @@ A geographic heatmap visualizes spatial density or intensity values across a map
 ## Notes
 
 - Use kernel density estimation (KDE) or similar interpolation to create the continuous heatmap layer
-- Apply a sequential colormap (e.g., YlOrRd, inferno) with transparency to allow the basemap to show through
+- Apply a sequential colormap with transparency to allow the basemap to show through
 - Include a colorbar legend showing the density or intensity scale
 - Add geographic context with country boundaries, coastlines, or street maps as a basemap
 - Consider adjusting the bandwidth/radius parameter based on data density and geographic scale
