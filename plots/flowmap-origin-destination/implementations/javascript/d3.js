@@ -238,7 +238,7 @@ const tooltip = d3
   .style("border", `1px solid ${t.grid}`)
   .style("border-radius", "6px")
   .style("padding", "8px 10px")
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-family", "sans-serif")
   .style("line-height", "1.5")
   .style("box-shadow", "0 2px 8px rgba(0,0,0,0.25)")
@@ -268,7 +268,7 @@ arcLayer
 const nodeLayer = mapG.append("g");
 nodeLayer
   .selectAll("circle.city")
-  .data(cities)
+  .data(cities.slice().sort((a, b) => (nodeTotals.get(b.id) || 0) - (nodeTotals.get(a.id) || 0)))
   .join("circle")
   .attr("class", "city")
   .attr("cx", (d) => projection([d.lon, d.lat])[0])
@@ -313,7 +313,7 @@ nodeLayer
   .attr("class", "city-label")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text((d) => d.name)
   .each(function (d) {
     const [px, py] = projection([d.lon, d.lat]);
@@ -364,7 +364,7 @@ legendG
   .append("text")
   .attr("y", 44)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text("origin → destination");
 
 legendG
@@ -394,7 +394,7 @@ widthLegend.forEach((d, i) => {
     .append("text")
     .attr("x", 74).attr("y", y + 5)
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
+    .style("font-size", "14px")
     .text(d.label);
 });
 
@@ -412,14 +412,14 @@ legendG
   .attr("x", 26)
   .attr("y", 216)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text("City, sized by");
 legendG
   .append("text")
   .attr("x", 26)
   .attr("y", 232)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text("total connected volume");
 
 // --- Title -----------------------------------------------------------------
