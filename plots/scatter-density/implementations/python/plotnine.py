@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-density: Scatter Plot Colored by Point Density
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -105,7 +105,7 @@ plot = (
     + scale_x_continuous(limits=limits)
     + scale_y_continuous(limits=limits)
     + coord_fixed(ratio=1)
-    + labs(title=title, color="Point density\n(KDE, relative)")
+    + labs(title=title, color="Point density (KDE, relative)")
     + theme_minimal()
     + theme(
         figure_size=(6, 6),
@@ -122,9 +122,11 @@ plot = (
         legend_key=element_rect(fill=PAGE_BG, color="none"),
         legend_title=element_text(size=8, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_position="right",
-        legend_key_height=60,
-        legend_key_width=8,
+        legend_position="bottom",
+        legend_direction="horizontal",
+        legend_title_position="top",
+        legend_key_width=140,
+        legend_key_height=7,
     )
 )
 
