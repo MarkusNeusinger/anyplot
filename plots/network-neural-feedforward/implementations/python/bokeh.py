@@ -52,7 +52,7 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 layers = df.sort_values(LAYER_ORDER, kind="stable").reset_index(drop=True)
 types = list(layers[LAYER_TYPE].dropna().unique())
-type_color = dict(zip(types, IMPRINT_PALETTE))
+type_color = dict(zip(types, IMPRINT_PALETTE, strict=False))
 
 # Unit positions: each column centered on y = 0, one slot per drawn circle plus one for the ellipsis
 nodes, ellipses, columns = [], [], []
