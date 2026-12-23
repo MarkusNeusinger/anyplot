@@ -9,6 +9,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from api.cache import clear_cache
+
 # Import the tool functions from the module
 # With FastMCP's @mcp_server.tool() decorator, these are plain async functions
 from api.mcp.server import (
@@ -23,7 +25,7 @@ from api.mcp.server import (
 
 @contextmanager
 def _repo_patches(mock_spec_repo, *specs):
-    """Patch SpecRepository and ImplRepository in api.mcp.server.
+    """Patch SpecRepository and ImplRepository where the tools and the cached index read them.
 
     `get_ids_with_code` mirrors the SQL presence probe: it returns the ids of
     every impl (across *specs*) whose mocked `code` is non-None.
@@ -34,27 +36,33 @@ def _repo_patches(mock_spec_repo, *specs):
     with (
         patch("api.mcp.server.SpecRepository", return_value=mock_spec_repo),
         patch("api.mcp.server.ImplRepository", return_value=mock_impl_repo),
+        patch("api.routers.plots.SpecRepository", return_value=mock_spec_repo),
+        patch("api.routers.plots.ImplRepository", return_value=mock_impl_repo),
     ):
         yield
 
 
 @pytest.fixture
 def mock_db_context():
-    """Mock database session for MCP handlers."""
+    """Mock the database sessions of the MCP handlers and of the cached index, with an empty cache."""
     mock_session = AsyncMock()
     mock_session.close = AsyncMock()
 
+    clear_cache()
     with (
         patch("api.mcp.server.get_mcp_db_session", AsyncMock(return_value=mock_session)),
+        patch("api.routers.plots.get_db_context"),
         patch("api.mcp.server.is_db_configured", return_value=True),
     ):
         yield mock_session
+    clear_cache()
 
 
 @pytest.fixture
 def mock_spec():
     """Create a mock spec."""
     mock_impl = MagicMock()
+    mock_impl.library_id = "matplotlib"
     mock_impl.library.id = "matplotlib"
     mock_impl.library.name = "Matplotlib"
     mock_impl.library.language = "python"
@@ -134,7 +142,8 @@ async def test_list_specs_pagination(mock_db_context):
 @pytest.mark.asyncio
 async def test_list_specs_excludes_codeless_impls(mock_db_context, mock_spec):
     """library_count counts only impls whose code column is non-NULL."""
-    codeless = MagicMock()
+    codeless = MagicMock(library_id="seaborn", impl_tags=None)
+    codeless.library.language = "python"
     codeless.code = None
     mock_spec.impls = [mock_spec.impls[0], codeless]
 
@@ -163,14 +172,16 @@ async def test_search_specs_by_tags_spec_level(mock_db_context, mock_spec):
     mock_repo.search_by_tag_filters.assert_awaited_once_with({"plot_type": ["scatter"], "domain": ["statistics"]})
     assert len(result) == 1
     assert result[0]["id"] == "scatter-basic"
+    # The tool opens the session itself, so nothing else would close it.
+    mock_db_context.close.assert_awaited_once_with()
 
 
 @pytest.mark.asyncio
 async def test_search_specs_by_tags_impl_level(mock_db_context, mock_spec):
     """Test search_specs_by_tags with impl-level filters."""
     mock_repo = MagicMock()
-    # No spec-level tag filter → search_specs falls back to get_all; the
-    # impl-level filter loop checks code presence via get_ids_with_code.
+    # No spec-level tag filter: the specs come from the cached index, which
+    # loads them with get_all and checks code presence via get_ids_with_code.
     mock_repo.get_all = AsyncMock(return_value=[mock_spec])
 
     with _repo_patches(mock_repo, mock_spec):
@@ -528,7 +539,8 @@ async def test_get_tag_values_spec_level(mock_db_context, mock_spec):
 @pytest.mark.asyncio
 async def test_get_tag_values_impl_level(mock_db_context, mock_spec):
     """Impl-level counts cover implementations with code only."""
-    codeless = MagicMock()
+    codeless = MagicMock(library_id="seaborn")
+    codeless.library.language = "python"
     codeless.code = None
     codeless.impl_tags = {"patterns": ["data-generation", "explicit-figure"]}
     mock_spec.impls = [mock_spec.impls[0], codeless]

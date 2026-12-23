@@ -5,14 +5,16 @@ Tests full API stack using FastAPI's dependency override mechanism
 with SQLite in-memory database for fast, isolated testing.
 """
 
-from unittest.mock import patch
+import json
+from unittest.mock import MagicMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from api.cache import clear_cache
 from api.dependencies import get_db
-from api.main import app, fastapi_app
+from api.main import app, fastapi_app, mcp_http_app
 
 
 pytestmark = pytest.mark.integration
@@ -206,6 +208,43 @@ class TestPlotsFilterEndpoints:
         assert data["total"] == 1  # Only scatter-matplotlib
         assert data["images"][0]["library"] == "matplotlib"
         assert data["images"][0]["spec_id"] == "scatter-basic"
+
+
+class TestMcpEndpoint:
+    """The MCP tools over the real transport and a real session; the unit tests mock both."""
+
+    async def test_one_database_session_answers_every_catalogue_tool(self, client, test_engine):
+        """The first call loads the cached index inside the MCP request; the calls after it need no database."""
+
+        async def call(tool: str, **arguments):
+            response = await client.post(
+                "/mcp/",
+                headers={"Accept": "application/json, text/event-stream"},
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {"name": tool, "arguments": arguments},
+                },
+            )
+            [event] = [line for line in response.text.splitlines() if line.startswith("data:")]
+            return json.loads(event.removeprefix("data:"))["result"]["structuredContent"]["result"]
+
+        sessions = MagicMock(side_effect=async_sessionmaker(test_engine, expire_on_commit=False))
+        with (
+            patch("api.mcp.server.is_db_configured", return_value=True),
+            patch("core.database.connection.engine", test_engine),
+            patch("core.database.connection.AsyncSessionLocal", sessions),
+        ):
+            async with mcp_http_app.lifespan(fastapi_app):
+                specs = await call("list_specs")
+                with_seaborn = await call("search_specs_by_tags", library=["seaborn"])
+                plot_types = await call("get_tag_values", category="plot_type")
+
+        assert {spec["id"]: spec["library_count"] for spec in specs} == {"scatter-basic": 2, "bar-grouped": 1}
+        assert with_seaborn == [spec for spec in specs if spec["id"] == "scatter-basic"]
+        assert plot_types == [{"value": "bar", "count": 1}, {"value": "scatter", "count": 1}]
+        sessions.assert_called_once_with()
 
 
 class TestDownloadEndpoints:
