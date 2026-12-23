@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-missingness: Missing Data Matrix (Nullity Matrix)
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-23
@@ -84,23 +84,23 @@ fig.add_trace(
         zmin=0,
         zmax=1,
         colorscale=[[0.0, MISSING_COLOR], [0.5, MISSING_COLOR], [0.5, PRESENT_COLOR], [1.0, PRESENT_COLOR]],
-        xgap=3,
+        xgap=6,
         ygap=0,
         customdata=np.where(present.to_numpy() == 1, "Present", "Missing"),
         hovertemplate=f"{RECORD} %{{y}}<br>%{{x}}: %{{customdata}}<extra></extra>",
         colorbar={
-            "title": {"text": "Cell", "font": {"size": 11, "color": INK}},
+            "title": {"text": "Cell", "font": {"size": 22, "color": INK}},
             "tickvals": [0.25, 0.75],
             "ticktext": ["Missing", "Present"],
-            "tickfont": {"size": 10, "color": INK_SOFT},
+            "tickfont": {"size": 20, "color": INK_SOFT},
             "ticks": "",
             "len": 0.22,
-            "thickness": 14,
+            "thickness": 28,
             "y": 1.0,
             "yanchor": "top",
             "x": 1.01,
             "outlinecolor": INK_SOFT,
-            "outlinewidth": 1,
+            "outlinewidth": 2,
             "bgcolor": PAGE_BG,
         },
     ),
@@ -113,7 +113,7 @@ fig.add_trace(
         x=present_per_record,
         y=df[RECORD],
         mode="lines",
-        line={"color": BRAND, "width": 1.6, "shape": "hvh"},
+        line={"color": BRAND, "width": 3.2, "shape": "vhv"},
         hovertemplate=f"{RECORD} %{{y}}<br>%{{x}} of {n_variables} variables present<extra></extra>",
         showlegend=False,
     ),
@@ -129,20 +129,20 @@ for name, share in present_share.items():
         xref="x",
         yref="y domain",
         yanchor="bottom",
-        yshift=4,
+        yshift=8,
         text=f"{share:.0%}",
         showarrow=False,
-        font={"size": 11, "color": INK},
+        font={"size": 22, "color": INK},
     )
 
 # Style
 title = "Gaps in Store Orders · heatmap-missingness · python · plotly · anyplot.ai"
-title_size = round(16 * min(1.0, 67 / len(title)))
+title_size = round(32 * min(1.0, 67 / len(title)))
 fig.update_layout(
     autosize=False,
-    width=800,
-    height=450,
-    margin={"l": 70, "r": 90, "t": 62, "b": 90},
+    width=1600,
+    height=900,
+    margin={"l": 140, "r": 180, "t": 124, "b": 176},
     title={"text": title, "font": {"size": title_size, "color": INK}, "x": 0.5, "xanchor": "center", "y": 0.97},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
@@ -150,12 +150,12 @@ fig.update_layout(
     showlegend=False,
 )
 fig.update_xaxes(
-    tickfont={"size": 10, "color": INK_SOFT}, tickangle=-30, showgrid=False, ticks="", showline=False, row=1, col=1
+    tickfont={"size": 20, "color": INK_SOFT}, tickangle=-30, showgrid=False, ticks="", showline=False, row=1, col=1
 )
 fig.update_xaxes(
-    title={"text": "Variables<br>present", "font": {"size": 11, "color": INK}},
+    title={"text": "Variables<br>present", "font": {"size": 22, "color": INK}},
     range=[0, n_variables + 0.5],
-    tickfont={"size": 10, "color": INK_SOFT},
+    tickfont={"size": 20, "color": INK_SOFT},
     showgrid=True,
     gridcolor=GRID,
     showline=True,
@@ -166,9 +166,9 @@ fig.update_xaxes(
     col=2,
 )
 fig.update_yaxes(
-    title={"text": f"{RECORD} (table order)", "font": {"size": 12, "color": INK}},
+    title={"text": f"{RECORD} (table order)", "font": {"size": 24, "color": INK}},
     range=[df[RECORD].max() + 0.5, df[RECORD].min() - 0.5],
-    tickfont={"size": 10, "color": INK_SOFT},
+    tickfont={"size": 20, "color": INK_SOFT},
     showgrid=False,
     zeroline=False,
     ticks="",
@@ -178,5 +178,5 @@ fig.update_yaxes(
 fig.update_yaxes(showgrid=False, zeroline=False, row=1, col=2)
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=1600, height=900, scale=2)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
