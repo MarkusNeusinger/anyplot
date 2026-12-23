@@ -1464,6 +1464,17 @@ JSON, whose body records the previous quality. `impl-review.yml` keeps them
 under `$RUNNER_TEMP`. The previous review is handed over without its scores,
 but its own wording can still quote one.
 
+The Todoist rules in the same file serve the owner's own sessions, and the
+workflows' Claude steps can't use them. A session gets the
+[connectors of a claude.ai account](https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claude-ai)
+only through a claude.ai login. A token from `claude setup-token`, an API key,
+and workload identity federation load none, and
+[`CLAUDE_AUTH`](#claude-credentials) chooses among only these. Keep it that
+way, because some of these steps read text from strangers: don't commit a
+`.mcp.json` with a server named `Todoist` or pass a workflow one with
+`--mcp-config`, don't store a Todoist token as a secret, and don't replace a
+workflow's credential with a claude.ai login.
+
 The sessions that write and review an implementation run in the foreground
 only: the Claude steps of `impl-generate` and `impl-repair` (first attempt and
 retry), the review step of `impl-review` and its mirror in `review-retest` set

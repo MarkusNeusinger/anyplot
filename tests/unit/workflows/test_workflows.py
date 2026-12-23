@@ -669,8 +669,10 @@ class TestReviewRetestWorkflow:
         assert {"Bash(gh *)", "Bash(git push *)", "Bash(git commit *)", "WebFetch"} <= deny
         allow = set(settings["permissions"]["allow"])
         assert "Read(//tmp/anyplot-*)" in allow  # predecessor files live in /tmp, as in production
-        # Production's allow list minus what the retest denies — nothing else drifts.
-        assert allow == set(production["permissions"]["allow"]) - deny
+        # The owner's Todoist rules serve interactive sessions; a harness that never writes doesn't carry them.
+        todoist = {rule for rule in production["permissions"]["allow"] if "Todoist__" in rule}
+        # Production's allow list minus those and what the retest denies — nothing else drifts.
+        assert allow == set(production["permissions"]["allow"]) - todoist - deny
         assert settings.get("env") == production.get("env")
 
     def test_prompt_matches_impl_review(self) -> None:
