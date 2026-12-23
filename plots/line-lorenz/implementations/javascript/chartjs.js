@@ -65,13 +65,13 @@ const curves = groups.map((group, i) => {
     tension: 0,
   };
 });
-// the filler paints the last dataset first, so the least unequal curve sits right after the
-// equality line: its small gap is painted last and keeps its own color where the gaps nest
+// each curve shades only the band up to the next curve toward the diagonal (the least unequal
+// curve up to the equality line, dataset 0), so the bands never overlap and every one is a
+// plain faint tint of its own curve's color, equally strong in both themes
 curves.sort((a, b) => a.gini - b.gini);
-// inner gaps lie under every outer one, so they get the stronger tint to keep their own hue
 curves.forEach((c, k) => {
-  const alpha = Math.round(255 * 0.34 * 0.45 ** k);
-  c.backgroundColor = c.borderColor + alpha.toString(16).padStart(2, "0");
+  c.fill = { target: k };
+  c.backgroundColor = c.borderColor + "38";
 });
 
 const equality = {
