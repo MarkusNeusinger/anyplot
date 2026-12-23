@@ -25,8 +25,8 @@ A stacked dot plot shows every observation as one dot above a number line. Equal
 - All dots are round in the image (not only in data units) and have the same size, also across groups
 - The lowest dot of a stack touches the baseline and every further dot touches the one below it, without overlap and without a gap. Touching dots stay countable: a thin edge in the page color around each dot does this and does not count as a gap
 - Dots of neighboring stacks never overlap. A dot is as wide as its bin (for coarse values, as wide as one recording step), or narrower where the tallest stack would otherwise not fit the height of the plot; then neighboring stacks stand apart with a gap between them, which is right
-- Values recorded in coarse steps, such as whole numbers or half hours, stand exactly above their value, one stack per value. Values recorded so finely that nearly every one would get a stack of a single dot are grouped into bins of equal width: the stack stands at the center of its bin, and the plot states the bin width with its unit, for example "Bin width: 0.5 kg". A value on the border of two bins belongs to the bin on the right
-- The classic method, which starts each bin at the smallest value not yet placed and centers the stack on the mean of its values, is right as well, as long as neighboring stacks are moved apart where they would overlap
+- Values recorded in steps so coarse that they often repeat, such as half hours of sleep or small counts, stand exactly above their value, one stack per value. Values that rarely repeat, because they are recorded finely or spread widely (waiting times from 5 to 90 whole minutes), are grouped into bins of equal width: the stack stands at the center of its bin, and the plot states the bin width with its unit, for example "Bin width: 0.5 kg". A value on the border of two bins belongs to the bin on the right
+- The classic method, which starts each bin at the smallest value not yet placed and centers the stack on its values, is right as well, as long as neighboring stacks are moved apart where they would overlap
 - The horizontal axis is a number line with numeric ticks and an axis label with the unit, not a list of categories: values that do not occur leave an empty place, and an outlier stands at its true distance
 - With one group, the dots take brand green. With several groups, each group has its own baseline, one below the other, with enough room above each for its tallest stack, on one shared number line with the same bins and the same dot size; the groups take the Imprint colors in order, and the group name with its number of observations (for example "Class A (n = 28)") stands at its baseline, so no legend is needed
 - A vertical axis is not needed. If one is drawn, it counts dots, so the tick 5 is level with the upper edge of the fifth dot
@@ -37,7 +37,7 @@ A stacked dot plot shows every observation as one dot above a number line. Equal
 
 ## What a good version looks like
 
-- A good version shows: one round dot per observation, all of one size, stacked from the baseline so that each dot touches the one below it and every dot can be counted.
+- A good version shows: one round dot per observation, all of one size, stacked from the baseline so that each dot touches the one below it, dots of neighboring stacks never overlap and every dot can be counted.
 - A good version shows: a numeric number line with its unit on which values that do not occur leave an empty place and an outlier stands at its true distance from the rest.
 - A good version shows: the short text that one dot is one observation in the words of the example, and the bin width with its unit wherever values are grouped into bins.
 - A good version shows: where there are several groups, one baseline per group on the shared number line, each labeled with its name and its number of observations, with dots of the same size and the same bins in every group.
