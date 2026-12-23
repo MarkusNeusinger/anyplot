@@ -1,0 +1,259 @@
+library: seaborn
+language: python
+specification_id: stem-leaf-basic
+created: '2026-12-23T18:03:18Z'
+updated: '2026-12-23T18:06:54Z'
+generated_by: claude-opus
+workflow_run: 51401074593
+issue: 22906
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - 'Leaf digits are drawn by sns.scatterplot through the style semantic: a markers
+    dict maps each leaf digit to a mathtext marker, so every value is a seaborn mark
+    at an integer position and the equal spacing makes each row''s length read as
+    its frequency'
+  - All 48 values appear as exactly one leaf, sorted outward smallest first (rows
+    4 | 5, 5 | 13345667899999999, 6 | 01112234566667789, 7 | 0001112334579), with
+    stems in one numeric column
+  - 'The left spine is the divider: a 2.2 pt ink rule between the stems and the leaves,
+    with the x-axis ticks and bottom spine removed because a text display needs no
+    frequency axis'
+  - Leaf unit and stem unit are calculated from the data span, so the spec's check
+    values give 4 | 4679, 5 |, 6 | 34688, 7 | 2256, 8 | 148, 9 |, 10 | 6, and empty
+    stems keep their row through np.arange
+  - 'The reading key ''Key: 6 | 3 = 63 (muon counts per minute)'' sits in a rounded
+    elevated box in the empty bottom-right corner, clear of every leaf, and both themes
+    thread INK, INK_SOFT and ELEVATED_BG correctly'
+  - 'The scenario is plausible and neutral: Poisson muon counts per minute around
+    64 from a classroom detector, with a seeded draw'
+  weaknesses:
+  - 'Suggestion: the stem labels at 16 pt are larger than both axis titles at 10 pt.
+    Sizing them closer to the leaf digits would tie the two columns together typographically.'
+  - 'Suggestion: a sample whose range spans a stem with no values would also show
+    the empty-row behavior the code already supports.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, not pure white.
+      Chrome: the title "Muon counts per minute · stem-leaf-basic · python · seaborn · anyplot.ai" is in dark ink at the top and spans about 70 % of the width. The stem labels 4, 5, 6, 7 are large dark ink digits on the left. The rotated y title reads "Stem (units of 10)" and the x title "Leaves (leaf unit = 1), one digit per value". A thick near-black vertical rule (the left spine) separates the stems from the leaves. The key box at the bottom right reads "Key: 6 | 3 = 63 (muon counts per minute)" in INK_SOFT on an elevated, rounded box. Everything is readable.
+      Data: leaf digits in brand green #009E73, evenly spaced. Row 4: 5. Row 5: 1 3 3 4 5 6 6 7 8 9 9 9 9 9 9 9 9. Row 6: 0 1 1 1 2 2 3 4 5 6 6 6 6 7 7 8 9. Row 7: 0 0 0 1 1 1 2 3 3 4 5 7 9. That is 48 leaves, sorted outward. There is no grid and no x ticks.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: the title, stem labels and axis titles are in light ink (#F0EFE8). The divider rule is light. The key box uses the dark elevated fill with light-grey text and outline. No text is dark-on-dark, and everything is readable.
+      Data: the leaf digits are the same #009E73 green as in the light render, in identical positions. Only the chrome flips.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: 'Font sizes are set explicitly: title 12, axis titles 10, stems 16,
+          key 10. All text is readable in both themes.'
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: The key box sits below row 7 and clear of every leaf. No text collides.
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: The leaf digits are large (s=260) and crisp in both themes. The divider
+          rule is clearly visible.
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: There is a single hue, and green on both surfaces gives good contrast.
+          Color carries no meaning.
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The longest rows fill the width and the rows fill the height. The
+          title is about 70 % of the width. Nothing overflows.
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: The axis titles are 'Stem (units of 10)' and 'Leaves (leaf unit =
+          1), one digit per value'.
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'The leaves use Imprint #009E73. The backgrounds are #FAF8F1 and
+          #1A1A17, and the chrome is correct for each theme.'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'A deliberate hierarchy: green leaf digits against ink stems, and
+          a rounded elevated key box in INK_SOFT that keeps the key secondary.'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: The left spine is restyled into a 2.2 pt divider, and the x ticks
+          and bottom spine are removed for a text display. The key is placed in the
+          empty bottom-right corner.
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: The data is displayed, with no hierarchy chosen beyond the Notes.
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A correct single-sample stem-and-leaf display with no additions (no
+          bars, reference lines or callouts).
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Stems in numeric order, a vertical divider, sorted leaves with equal
+          spacing, repeated leaves, empty stems kept (np.arange), rounding to the
+          leaf unit, and the key 6 | 3 = 63 are all present.
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Each leaf is at its stem row and its sorted position, and all values
+          are shown.
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: The title follows the mandated format with a descriptive prefix.
+          The legend is N/A for a single sample, and the key explains the reading.
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows skew, a mode run and repeated leaves across 48 values in 4
+          stems. The empty-row case is conditional and supported in code.
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Muon counts per minute from a detector: plausible and neutral.'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Counts of 45 to 79 around lambda=64. Check values verified against
+          the code path: span 62 gives a leaf unit of 1 and the rows 4 | 4679, 5 |,
+          6 | 34688, 7 | 2256, 8 | 148, 9 |, 10 | 6. The 48 rendered leaves equal
+          the sample size.'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom (Imports, Data, Plot, Save) with no functions.
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42).
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, matplotlib, numpy, pandas and seaborn are all used.
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Concise stem and leaf split with groupby().cumcount(). No library
+          call computes a stem-and-leaf display.
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at the 3200x1800 canvas with tight_layout
+          and no bbox_inches.
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: A tidy leaves DataFrame goes to sns.scatterplot(data=..., x=, y=,
+          style=), with sns.set_theme rc and sns.despine.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: The seaborn style semantic with a custom markers dict maps each leaf
+          digit to its own glyph.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-23T18:03:47Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - manual-ticks
+  - annotations
+  patterns:
+  - data-generation
+  - groupby-aggregation
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
