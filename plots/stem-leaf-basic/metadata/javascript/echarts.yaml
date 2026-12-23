@@ -1,0 +1,259 @@
+library: echarts
+language: javascript
+specification_id: stem-leaf-basic
+created: '2026-12-23T18:41:41Z'
+updated: '2026-12-23T18:45:05Z'
+generated_by: claude-opus
+workflow_run: 51408657909
+issue: 22906
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/echarts/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Every leaf is a label on a native ECharts scatter series placed in fixed 60 px
+    slots on a hidden value axis, so the monospace digits keep equal width and spacing
+    and each row's length reads as its frequency (lines 51-63, 120-136)
+  - 'The back-to-back layout is correct and fully data-driven: the shared stem column
+    runs 6 to 16 in numeric order on an inverse category axis, the empty stem 15 stays
+    in place, and the leaves sort outward from the stem on both sides (Documentary
+    8 | 9 7 5 5 3 1, Fiction 8 | 6 9)'
+  - Both dividing lines are native markLines whose start labels double as the group
+    headers Documentary and Fiction, sitting exactly on top of each divider without
+    a separate legend
+  - The leaf unit and the stems are computed from the data range; fed the spec's check
+    values, the same code gives 4 | 4679, 5 |, 6 | 34688, 7 | 2256, 8 | 148, 9 | and
+    10 | 6
+  - 'The reading key ''Key: 9 | 2 = 92 · Running time (min)'' is built from the first
+    record and carries the unit, in the same monospace face as the digits'
+  - 'Theme tokens are used throughout: ink for stems and headers, inkSoft for the
+    dividers and the key, Imprint green #009E73 and the second Imprint color for the
+    groups, identical in both renders'
+  weaknesses:
+  - 'Suggestion: the leaf slots (60 px for 34 px digits) leave wide gaps between digits;
+    a slightly tighter slot would read more like a written stem-and-leaf display while
+    keeping the equal spacing'
+  - 'Suggestion: the key at 18 px in inkSoft is the quietest text on the chart; it
+    could match the 22 px group headers in weight so the reading instruction is found
+    sooner'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: bold near-black title "Film Festival Running Times · stem-leaf-basic · javascript · echarts · anyplot.ai" centered at the top; group headers "Documentary" (left) and "Fiction" (right) above the two vertical dividers in dark ink; the key "Key: 9 | 2 = 92 · Running time (min)" in monospace inkSoft at the bottom center. All readable.
+      Data: a central column of bold near-black stems 6-16 in numeric order between two dark-grey vertical lines; Documentary leaves in brand green #009E73 to the left, sorted outward (smallest next to the stem); Fiction leaves in the second Imprint color (lavender) to the right. Stem 15 is an empty row, stems 6-7 have no Fiction leaves and 14-16 no Documentary leaves. Equal-width monospace digits in fixed slots.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, group headers and stems in light ink; dividers and key in light grey inkSoft. No dark-on-dark text anywhere.
+      Data: same green Documentary and lavender Fiction digits as the light render, identical positions and colors; only chrome flipped.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Stems 34 px bold, leaves 34 px, headers 22 px, key 18 px; title scaled
+          by the mandated 22*67/len formula; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides; every digit sits in its own slot
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All 51 leaf digits large and clear; dividers visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs lavender is CVD-safe, and the side also tells the groups
+          apart
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Rows fill the height between title and key; the display is centered
+          and nothing is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by design; the key names the measure with its unit 'Running
+          time (min)'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, second the second Imprint color; correct backgrounds
+          and theme tokens'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold ink stems
+          against lighter-weight colored leaves, monospace key matching the digits'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Group headers anchored as markLine labels directly over their dividers,
+          aligned to the stem column; generous, even row spacing
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed as the spec asks; no hierarchy chosen beyond it
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Back-to-back stem-and-leaf display, no unasked additions
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Vertical line, numeric stem order, outward sorting, repeated leaves
+          (8 | 1 3 5 5), empty row 15, equal digit spacing, key, group names: all
+          present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: All 51 values checked against the data arrays; each appears once
+          as its leaf
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title has the descriptive prefix and the mandated format; group names
+          label each side
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows repeated leaves, an empty stem, uneven row lengths and the
+          back-to-back comparison
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Film festival running times of documentaries vs fiction: plausible
+          and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Running times 68-162 min are realistic. Check values: ran the file''s
+          split/leaf-unit code on the spec''s values and got 4 | 4679, 5 |, 6 | 34688,
+          7 | 2256, 8 | 148, 9 |, 10 | 6, all as expected; the rendered rows match
+          the data arrays'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: 'Top-to-bottom: tokens, columns, data, computation, one setOption;
+          only a short split helper'
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the echarts global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Leaf-unit and stem computation is short; ECharts has no stem-leaf
+          transform
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation false, ECharts 6 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Scatter series with label formatters on a hidden value axis plus
+          an inverse category axis for the stems, markLine for the dividers
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: markLine start labels reused as group headers; inverse category axis
+          keeps the stems in reading order
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-23T18:42:11Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
