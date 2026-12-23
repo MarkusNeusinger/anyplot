@@ -88,21 +88,21 @@ fig.add_trace(
         ygap=0,
         customdata=np.where(present.to_numpy() == 1, "Present", "Missing"),
         hovertemplate=f"{RECORD} %{{y}}<br>%{{x}}: %{{customdata}}<extra></extra>",
-        colorbar=dict(
-            title=dict(text="Cell", font=dict(size=11, color=INK)),
-            tickvals=[0.25, 0.75],
-            ticktext=["Missing", "Present"],
-            tickfont=dict(size=10, color=INK_SOFT),
-            ticks="",
-            len=0.22,
-            thickness=14,
-            y=1.0,
-            yanchor="top",
-            x=1.01,
-            outlinecolor=INK_SOFT,
-            outlinewidth=1,
-            bgcolor=PAGE_BG,
-        ),
+        colorbar={
+            "title": {"text": "Cell", "font": {"size": 11, "color": INK}},
+            "tickvals": [0.25, 0.75],
+            "ticktext": ["Missing", "Present"],
+            "tickfont": {"size": 10, "color": INK_SOFT},
+            "ticks": "",
+            "len": 0.22,
+            "thickness": 14,
+            "y": 1.0,
+            "yanchor": "top",
+            "x": 1.01,
+            "outlinecolor": INK_SOFT,
+            "outlinewidth": 1,
+            "bgcolor": PAGE_BG,
+        },
     ),
     row=1,
     col=1,
@@ -113,7 +113,7 @@ fig.add_trace(
         x=present_per_record,
         y=df[RECORD],
         mode="lines",
-        line=dict(color=BRAND, width=1.6, shape="hvh"),
+        line={"color": BRAND, "width": 1.6, "shape": "hvh"},
         hovertemplate=f"{RECORD} %{{y}}<br>%{{x}} of {n_variables} variables present<extra></extra>",
         showlegend=False,
     ),
@@ -132,7 +132,7 @@ for name, share in present_share.items():
         yshift=4,
         text=f"{share:.0%}",
         showarrow=False,
-        font=dict(size=11, color=INK),
+        font={"size": 11, "color": INK},
     )
 
 # Style
@@ -142,20 +142,20 @@ fig.update_layout(
     autosize=False,
     width=800,
     height=450,
-    margin=dict(l=70, r=90, t=62, b=90),
-    title=dict(text=title, font=dict(size=title_size, color=INK), x=0.5, xanchor="center", y=0.97),
+    margin={"l": 70, "r": 90, "t": 62, "b": 90},
+    title={"text": title, "font": {"size": title_size, "color": INK}, "x": 0.5, "xanchor": "center", "y": 0.97},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    font=dict(color=INK),
+    font={"color": INK},
     showlegend=False,
 )
 fig.update_xaxes(
-    tickfont=dict(size=10, color=INK_SOFT), tickangle=-30, showgrid=False, ticks="", showline=False, row=1, col=1
+    tickfont={"size": 10, "color": INK_SOFT}, tickangle=-30, showgrid=False, ticks="", showline=False, row=1, col=1
 )
 fig.update_xaxes(
-    title=dict(text="Variables<br>present", font=dict(size=11, color=INK)),
+    title={"text": "Variables<br>present", "font": {"size": 11, "color": INK}},
     range=[0, n_variables + 0.5],
-    tickfont=dict(size=10, color=INK_SOFT),
+    tickfont={"size": 10, "color": INK_SOFT},
     showgrid=True,
     gridcolor=GRID,
     showline=True,
@@ -166,9 +166,9 @@ fig.update_xaxes(
     col=2,
 )
 fig.update_yaxes(
-    title=dict(text=f"{RECORD} (table order)", font=dict(size=12, color=INK)),
+    title={"text": f"{RECORD} (table order)", "font": {"size": 12, "color": INK}},
     range=[df[RECORD].max() + 0.5, df[RECORD].min() - 0.5],
-    tickfont=dict(size=10, color=INK_SOFT),
+    tickfont={"size": 10, "color": INK_SOFT},
     showgrid=False,
     zeroline=False,
     ticks="",
