@@ -39,7 +39,7 @@ invocation** (env does not persist between calls).
 
 ```bash
 docker run --rm -d --name pg-migrate-check -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=anyplot -p 55432:5432 postgres:18
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=anyplot -p 127.0.0.1:55432:5432 postgres:18
 ```
 
 (WSL: if the daemon isn't running, `sudo service docker start` first —

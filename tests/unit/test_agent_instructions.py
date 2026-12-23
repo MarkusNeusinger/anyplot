@@ -333,6 +333,13 @@ MIRRORED_RULES = {
         "never take a whole file from one side during a merge",
         ".claude/skills/open-pr/scripts/merge_audit.py origin/main",
     ],
+    # The prohibition and its scope (every author). An agent that adds a CI job,
+    # and a reviewer who reads one, both have to know it; the workflow itself is
+    # held by TestCiHoldsNoProductionCredential in test_workflows.py.
+    "CI's test jobs hold no production credential": [
+        "no job in `ci-tests.yml` has a gcp login or a database secret, whoever opened the pr",
+        "the e2e tests run against a throwaway postgresql 18",
+    ],
 }
 
 

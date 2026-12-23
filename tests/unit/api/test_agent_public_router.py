@@ -130,8 +130,8 @@ def upstream():
 def isolated(monkeypatch):
     """No database, no bucket, a fresh feedback limiter and no open stream for every test.
 
-    In CI the test job exports the production `DATABASE_URL`, so a route that takes the
-    database without these overrides would open a session there.
+    A developer's shell or `.env` can set the production `DATABASE_URL`, so a route that
+    takes the database without these overrides would open a session there.
     """
 
     async def mock_get_db():
