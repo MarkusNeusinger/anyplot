@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stem-leaf-basic: Stem-and-Leaf Plot for Small Numeric Samples
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -18,7 +18,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — a single sample uses it alone
-LEAF_INK = "#FAF8F1"  # leaf digits sit on the green tiles in both themes
 
 # Constants
 ROW_TARGET = 12  # the leaf unit is the power of ten that keeps the stems to about this many rows
@@ -55,7 +54,7 @@ custom_style = Style(
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     colors=(BRAND,) * widest,  # every leaf position is the same single sample
-    value_colors=(LEAF_INK,) * widest,
+    value_colors=(INK,) * widest,  # leaf digits stand on the page, not on tiles
     title_font_size=round(66 * min(1.0, 67 / len(title))),
     label_font_size=72,
     major_label_font_size=72,
@@ -65,8 +64,8 @@ custom_style = Style(
     label_font_family="monospace",
     major_label_font_family="monospace",
     value_font_family="monospace",
-    opacity="1",
-    opacity_hover="0.8",
+    opacity="0",  # the stacked slots only place the digits; no bar is drawn
+    opacity_hover="0.25",
 )
 
 chart = pygal.HorizontalStackedBar(
@@ -86,7 +85,8 @@ chart = pygal.HorizontalStackedBar(
         "file://style.css",
         "file://graph.css",
         f"inline:.axis.x text, .axis.x .guide.line {{display: none}} "
-        f".axis.x .axis.line {{stroke: {INK} !important; stroke-width: 8 !important}}",
+        f".axis.x .axis.line {{stroke: {INK} !important; stroke-width: 8 !important}} "
+        ".series .rect {stroke: none !important}",
     ],
     print_values=True,
     print_values_position="center",
@@ -105,7 +105,6 @@ for position in range(widest):
                 "value": 1,
                 "formatter": lambda _, digit=int(row[position] % 10): str(digit),
                 "label": f"{row[position] * leaf_unit:.{decimals}f}",
-                "style": f"stroke: {PAGE_BG}; stroke-width: 10",
             }
             if position < len(row)
             else None
