@@ -1,0 +1,32 @@
+# Specification-level metadata for line-zoomed-inset
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: line-zoomed-inset
+title: Line Plot with a Zoomed Inset of a Marked Region
+
+# Specification tracking
+created: 2026-12-23T06:46:45Z
+updated: null
+issue: 22981
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - line
+  data_type:
+    - numeric
+    - continuous
+    - timeseries
+  domain:
+    - physics
+    - engineering
+    - machine-learning
+    - signal-processing
+  features:
+    - inset
+    - zoom
+    - multi
+    - comparison
+    - annotated
