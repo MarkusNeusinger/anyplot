@@ -1,0 +1,248 @@
+library: plotly
+language: python
+specification_id: box-significance-brackets
+created: '2026-12-23T09:15:17Z'
+updated: '2026-12-23T09:26:58Z'
+generated_by: claude-opus
+workflow_run: 51294670106
+issue: 22883
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/plotly/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - go.Box with boxpoints="outliers" computes quartiles, 1.5 IQR whiskers and outliers
+    natively; the 224.5 EUR Summer outlier shows as an individual point
+  - Pooled-SD t tests over all four groups with scipy's false_discovery_control (BH)
+    across all six pairs; the caption names both test and correction
+  - Bracket levels are packed by span (lowest free level), and the spacing is computed
+    in screen pixels then converted to data units, so all six brackets stack without
+    touching each other, the boxes or the outlier
+  - Tiny p-values read 'P < 0.001', never 0, as the Notes require
+  - Brackets are Scatter traces with hovertemplates that carry the pair and the BH-corrected
+    P in the HTML view
+  - 'Chrome is threaded through the theme tokens: both renders are fully legible and
+    the Imprint colors are identical across themes'
+  weaknesses:
+  - 'Suggestion: the 250 EUR gridline runs right under the ''P < 0.001'' label of
+    the Winter–Summer bracket; ending the gridlines below the bracket zone (for example
+    dtick or a tickvals list up to data_max) would keep the bracket area clean.'
+  - 'Suggestion: the ELEVATED_BG token is defined but never used and could be dropped.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas
+      Chrome: two-line title "Visitor Spend by Season / box-significance-brackets · python · plotly · anyplot.ai" in dark ink, y-axis "Daily spend per visitor (EUR)" with ticks 100–250, x-axis "Season of visit" with Winter/Spring/Summer/Autumn, a soft-grey two-line caption naming the pooled-SD t tests and BH correction over all 6 pairs; subtle horizontal gridlines, no x grid
+      Data: four boxes in Imprint order (#009E73 Winter, #C475FD Spring, #4467A3 Summer, #BD8233 Autumn) with translucent fills, median lines, whiskers, and one Summer outlier at about 224 EUR; six dark brackets stacked on five levels above the data, labelled P < 0.001 (four pairs), P = 0.041 and P = 0.099, each label centered above its line and each tick ending over the group centers
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles and bracket labels in light ink, ticks and caption in soft light grey; gridlines subtle; no dark-on-dark text
+      Data: the box colors are identical to the light render (only the translucent fills read darker against the page); brackets switch to light ink; same layout and labels
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes at the plotly prompt's 16/12/10 scale (title 15, labels
+          10); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Labels sit clear of the brackets above them; no text collision
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 2.5 px box outlines, 9 px outlier marker, 2 px brackets all clearly
+          visible
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups also separated by x position and labels; no red-green reliance
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas well used; balanced margins; caption fits
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Daily spend per visitor (EUR)'' and ''Season of visit'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order starting #009E73; correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Translucent fills under full-strength outlines, a two-line title
+          hierarchy and a soft-ink caption tier
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Bracket spacing computed in pixels so levels are evenly spaced regardless
+          of data range
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data and tests displayed; no focal point beyond what the Notes prescribe
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot with stacked significance brackets
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Box elements, ticked brackets ending on group centers, separate levels,
+          extended axis, caption with test and correction, 'P < 0.001' form; spanning
+          brackets clear the Summer outlier
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Value axis not forced to zero, fitted to data plus bracket room
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct mandated title with descriptive prefix; legend N/A, groups
+          labelled on the axis
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Four groups of 18-27 rows, an outlier, significant and non-significant
+          pairs, spanning brackets
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Tourism visitor spend by season, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 70-225 EUR daily spend is plausible. The PlantGrowth check values
+          apply only to that table; this data differs, and the method (SD pooled over
+          all groups, dof N-k, BH over all pairs) matches the one they assume
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, save; one short hex_to_rgba helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: default_rng(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Uses scipy t.sf and false_discovery_control; the pooled-over-all-groups
+          test has no single scipy call
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html, current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: go.Box with boxpoints='outliers' does the box statistics natively;
+          brackets are data traces, not layout shapes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-bracket hovertemplates carrying the pair and corrected P in the
+          HTML view
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-23T09:23:44Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - hypothesis-testing
+  styling:
+  - alpha-blending
+  - publication-ready
