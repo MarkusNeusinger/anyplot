@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -25,7 +25,6 @@ from lets_plot import (
     guide_legend,
     guides,
     labs,
-    layer_key,
     scale_fill_manual,
     scale_shape_manual,
     theme,
@@ -184,6 +183,41 @@ proband = proband.assign(
     x1=proband["x"] - SYMBOL * 0.5,
     y1=proband["y"] - SYMBOL * 0.42,
 )
+
+# Key row under the last generation: the native legend draws segments as flat lines,
+# so the markings are explained with the same diagonal and arrow the pedigree uses
+key_y = people["y"].min() - ROW_SPACING * 0.75
+cursor = people["x"].min() - SYMBOL / 2
+key_half = SYMBOL * 0.4
+key_text = []
+if len(deceased):
+    deceased = pd.concat(
+        [
+            deceased,
+            pd.DataFrame(
+                {"x0": [cursor], "y0": [key_y - key_half], "x1": [cursor + 2 * key_half], "y1": [key_y + key_half]}
+            ),
+        ]
+    )
+    key_text.append((cursor + 2 * key_half + 0.25, key_y, DECEASED))
+    cursor += 2 * key_half + 2.0
+if len(proband):
+    proband = pd.concat(
+        [
+            proband,
+            pd.DataFrame(
+                {
+                    "x0": [cursor],
+                    "y0": [key_y - SYMBOL * 0.29],
+                    "x1": [cursor + SYMBOL * 0.85],
+                    "y1": [key_y + SYMBOL * 0.29],
+                }
+            ),
+        ]
+    )
+    key_text.append((cursor + SYMBOL * 0.85 + 0.25, key_y, PROBAND))
+key_labels = pd.DataFrame(key_text, columns=["x", "y", "label"])
+
 rows_info = people.groupby("gen", sort=True).agg(gen_label=("gen_label", "first"), y=("y", "first")).reset_index()
 rows_info["x"] = people["x"].min() - 1.3
 
@@ -202,21 +236,15 @@ plot = (
         stroke=1.4,
         tooltips="none",
     )
-    + geom_segment(
-        aes(x="x0", y="y0", xend="x1", yend="y1"),
-        data=deceased,
-        color=INK,
-        size=1.1,
-        manual_key=layer_key("Deceased (diagonal line)"),
-    )
+    + geom_segment(aes(x="x0", y="y0", xend="x1", yend="y1"), data=deceased, color=INK, size=1.1)
     + geom_segment(
         aes(x="x0", y="y0", xend="x1", yend="y1"),
         data=proband,
         color=INK,
         size=1.3,
         arrow=arrow(length=9, type="closed", angle=25),
-        manual_key=layer_key("Proband (arrow)"),
     )
+    + geom_text(aes(x="x", y="y", label="label"), data=key_labels, color=INK_SOFT, size=6, hjust=0)
     + geom_text(
         aes(x="x", y="y", label="number"), data=people.assign(y=people["y"] - SYMBOL * 0.95), color=INK_SOFT, size=5.5
     )
@@ -230,7 +258,7 @@ plot = (
         fill=guide_legend(override_aes={"shape": 22, "color": INK, "size": 5}),
     )
     + coord_fixed(ratio=1)
-    + labs(title=title, manual="Markings")
+    + labs(title=title)
     + theme_void()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
