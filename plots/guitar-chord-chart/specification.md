@@ -13,7 +13,7 @@ A guitar chord diagram is a small picture of one section of a guitar neck, usual
 
 ## Data
 
-- `chord` (string) - name of the chord, for example C or C♯m
+- `chord` (string) - name of the chord, different for every diagram, for example C, C♯m or E (barre)
 - `string` (integer, 6 to 1) - the string, where 6 is the low E string and 1 the high E string
 - `fret` (integer) - the fret that is pressed, 0 for an open string, -1 for a string that is not played
 - `finger` (integer, 1 to 4, optional) - 1 index, 2 middle, 3 ring, 4 little finger; empty for a string that is open or not played
@@ -33,10 +33,10 @@ A guitar chord diagram is a small picture of one section of a guitar neck, usual
 - In the data, the strings between the two ends of a barre are pressed at the barre's fret or higher, never open or unplayed, and one finger presses only one fret in a chord
 - The finger number stands inside each dot and once inside the barre, in a color that reads on the dot's fill in both themes
 - One short key for the whole chart names the four fingers (1 index, 2 middle, 3 ring, 4 little) and says what the hollow circle and the cross mean
-- Color is optional. If used, it only repeats the finger number, with the same Imprint color for the same finger in every diagram and in the key; circles, crosses, strings and frets stay in the ink color
-- The names of the sounding notes may stand below the strings, one under each sounding string and nothing under a string that is not played. Sharps and flats use their proper signs, for example C♯m, F♯4 and B♭, never `#` or `b`
+- The dots and barres are all in the ink, all in the first Imprint color (brand green), or colored by finger number, with the same Imprint color for the same finger in every diagram and in the key; circles, crosses, strings and frets stay in the ink color
+- The names of the sounding notes may stand below the strings, one under each sounding string, nothing under a string that is not played, and spelled as the chord spells them (B♭, not A♯, in the chord B♭). Sharps and flats use their proper signs, for example C♯m, F♯4 and B♭, never `#` or `b`
 - No axes, ticks or gridlines beyond the strings and frets themselves. If the chords belong to a song, the song is invented and named as such
-- Check values: three results a correct implementation reproduces from its own tuning and fret data, never hard-coded. The open strings are E2, A2, D3, G3, B3 and E4 (https://en.wikipedia.org/wiki/Guitar_tunings), and each fret raises the note by one semitone. (1) From string 6 to 1, C (not played, 3, 2, 0, 1, 0) sounds C3, E3, G3, C4, E4. (2) F as a barre chord (1, 3, 3, 2, 1, 1) sounds F2, C3, F3, A3, C4, F4. (3) C♯m (not played, 4, 6, 6, 5, 4) starts at fret 4 with `4 fr` and sounds C♯3, G♯3, C♯4, E4, G♯4. Every chord sounds only notes that belong to it
+- Check values: three results that follow from the tuning and the fret data; a chart that shows note names computes them, never hard-coded, and a chart without note names needs no such code. The open strings are E2, A2, D3, G3, B3 and E4 (https://en.wikipedia.org/wiki/Guitar_tunings), and each fret raises the note by one semitone. (1) From string 6 to 1, C (not played, 3, 2, 0, 1, 0) sounds C3, E3, G3, C4, E4. (2) F as a barre chord (1, 3, 3, 2, 1, 1) sounds F2, C3, F3, A3, C4, F4. (3) C♯m (not played, 4, 6, 6, 5, 4) starts at fret 4 with `4 fr` and sounds C♯3, G♯3, C♯4, E4, G♯4. Every chord sounds only notes that belong to it
 - Shares only its name with `chord-basic`, which shows flows between groups around a circle; `piano-roll-midi` shows notes over time, and `chessboard-pieces` places pieces on a board
 - Reference: https://www.dummies.com/article/academics-the-arts/music/instruments/guitar/how-to-read-a-guitar-chord-diagram-198024/ and https://fachords.com/how-to-read-chords-diagram
 
