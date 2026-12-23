@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
-Library: seaborn | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-23
 """
 
 import os
