@@ -1,0 +1,247 @@
+library: d3
+language: javascript
+specification_id: bar-line-dual-axis
+created: '2026-12-23T07:31:05Z'
+updated: '2026-12-23T07:34:08Z'
+generated_by: claude-opus
+workflow_run: 51276125469
+issue: 22886
+language_version: 22.24.0
+library_version: 7.9.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/javascript/d3/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/javascript/d3/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/javascript/d3/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/javascript/d3/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Each axis is tied to its mark twice over: the axis title and the axis domain
+    line are drawn in the mark''s color (green bars left, lilac line right), and the
+    legend entries say ''· left axis'' / ''· right axis'''
+  - Line axis domain comes from d3.extent of the latency data with a symmetric pad
+    and .nice(), so its range follows its own data (130–190 ms) and is not tuned to
+    meet the column tops
+  - Gridlines come only from the left (column) axis via the d3.axisLeft(yBar).tickSize(-iw)
+    idiom, so no second grid competes
+  - Line markers sit at x(d) + x.bandwidth()/2, exactly centered over each column,
+    with a page-colored halo that keeps them legible where they cross the green columns
+    in both themes
+  - 'Idiomatic D3: scaleBand + two scaleLinear, axisLeft/axisRight/axisBottom, selection.join()
+    data joins for rects and circles, and d3.line().defined() so null values break
+    the line instead of dropping to zero'
+  weaknesses:
+  - 'Suggestion: the bars use rx=3, which rounds the bottom corners on the zero baseline
+    as well; a path with only the top corners rounded would sit flush on the axis.'
+  - 'Suggestion: a slightly lighter column fill (or a little more band padding) would
+    give the lilac line a bit more separation where it runs across the column tops
+    in 2025-04 to 2025-08.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: title "bar-line-dual-axis · javascript · d3 · anyplot.ai" centered at top in dark ink (~30% of width); left-aligned legend above the plot (green swatch "API requests (millions) · left axis", lilac line-with-dot "p95 latency (ms) · right axis"); left y-axis 0–450 with bold green rotated title "API requests (millions)" and a green domain line; right y-axis 130–190 with bold lilac rotated title "p95 latency (ms)" and a lilac domain line; x-axis 2025-01…2025-12 with title "Month". Light gray horizontal gridlines from the left axis only. All text dark and readable.
+      Data: 12 green (#009E73) columns rising from zero (182 → 420 M); lilac (palette[1]) line with 12 halo-outlined markers centered on each column, rising to a 181 ms peak in 2025-07, dropping to 147 ms in 2025-10, ending at 158 ms.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text, tick labels and "Month" in light ink, all readable; colored axis titles and domain lines identical in hue to light; gridlines subtle dark gray; no dark-on-dark text.
+      Data: columns and line in the same #009E73 and lilac as the light render; marker halos switch to the dark page color, as intended.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22px, axis titles 17px, ticks/legend 15px, all at or above
+          the JS references and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; legend sits clear above the plot area
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 wide columns, 4px line and r=8 haloed markers well sized for sparse
+          data; legend glyphs match marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs lilac distinguishable under CVD, and position plus legend
+          carry the encoding
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the canvas with balanced margins; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both y titles name measure and unit; x titled Month
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, second Imprint position; correct theme backgrounds'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold colored axis titles and colored axis domain lines build a clear
+          two-axis color system beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored marker halos, tick marks removed with chosen padding,
+          legend aligned to the plot's left edge
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The latency line's summer peak against steadily rising traffic reads
+          as the focal contrast; no further hierarchy
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Columns on left axis plus line on independent right axis
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Zero baseline left, own-range right axis, colored axis ties, centered
+          markers, one-axis grid, natural period order — all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Columns from zero; line axis from its own extent with pad, not tuned
+          to the columns
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names both measures and their axes
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Line crosses column tops and also runs below them, showing the independence
+          of scales
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: API traffic vs p95 latency is a plausible, neutral ops scenario
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 182–420 M requests/month and 138–181 ms p95 are sensible; 12 periods
+          inside 6–24
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom zones; only a one-line cx helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Only the d3 global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Uses d3.max/d3.extent, axis generators, line generator; no hand-rolled
+          algorithms
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract followed, svg sized to ANYPLOT_SIZE, D3 7 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: selection.join() data joins, scaleBand bandwidth centering, axis
+          generators with .call() chains
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: d3.line().defined() for gaps and the axisLeft.tickSize(-iw) gridline
+          idiom
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  rendered_at: '2026-12-23T07:31:31Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - twin-axes
+  - layer-composition
+  - custom-legend
+  - html-export
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - publication-ready
