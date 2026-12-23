@@ -1020,8 +1020,11 @@ class TestGetMonolisaFontPath:
 
         assert result == fake_font
 
-    def test_downloads_from_gcs_on_cache_miss(self, tmp_path: Path) -> None:
-        """Should download font from GCS when not cached."""
+    @pytest.mark.parametrize(
+        ("italic", "filename"), [(False, "MonoLisaCodeUpright.ttf"), (True, "MonoLisaCodeItalic.ttf")]
+    )
+    def test_downloads_from_gcs_on_cache_miss(self, tmp_path: Path, italic: bool, filename: str) -> None:
+        """Each face comes from GCS, under its own object name, when it is not cached."""
         from unittest.mock import MagicMock, patch
 
         import core.images
@@ -1038,13 +1041,13 @@ class TestGetMonolisaFontPath:
             patch("core.images.FONT_CACHE_DIR", tmp_path),
             patch("google.cloud.storage.Client", return_value=mock_client),
         ):
-            result = core.images._get_monolisa_font_path()
+            result = core.images._get_monolisa_font_path(italic=italic)
 
         # Verify GCS interactions
         mock_client.bucket.assert_called_once_with("anyplot-static")
-        mock_bucket.blob.assert_called_once_with("fonts/v3/desktop/MonoLisaCodeUpright.ttf")
+        mock_bucket.blob.assert_called_once_with(f"fonts/v3/desktop/{filename}")
         mock_blob.download_to_filename.assert_called_once()
-        assert result == tmp_path / "MonoLisaCodeUpright.ttf"
+        assert result == tmp_path / filename
         assert result.read_bytes() == b"font bytes"
         assert not list(tmp_path.glob("*.part"))
 
