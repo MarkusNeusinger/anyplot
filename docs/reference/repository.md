@@ -488,7 +488,7 @@ gs://anyplot-static/
 
 The bucket itself isn't public. It uses uniform bucket-level access, so IAM alone decides who can read a file. Three [managed folders](https://docs.cloud.google.com/storage/docs/managed-folders) hold the public read grant, because the website points visitors' browsers at their files: `fonts/v3/code/`, `fonts/v3/text/`, and `images/`. `fonts/v3/desktop/` needs an account with read access to the bucket, such as the API's runtime account (`api/cloudbuild.yaml` lists its grants) or the owner's login.
 
-A new folder outside these three is private until its own managed folder makes it public. Set that up before the site links to a file in it, for example for the next font version. A new folder inside one of the three is public at once, so keep private files out of them. Don't give the bucket, `fonts/`, or `fonts/v3/` a public grant: grants add up, so it would also apply to the desktop files.
+A new folder outside these three is private until its own managed folder makes it public. Set that up before the site links to a file in it, for example for the next font version. A new folder inside one of the three is public at once, so keep private files out of them. The public grant is `roles/storage.legacyObjectReader` for `allUsers`, never `roles/storage.objectViewer`, which would also let anyone list the files ([Bucket public-access policy](../../agentic/docs/project-guide.md#bucket-public-access-policy)). Don't give the bucket, `fonts/`, or `fonts/v3/` a public grant: grants add up, so it would also apply to the desktop files.
 
 ---
 

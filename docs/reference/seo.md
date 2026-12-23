@@ -644,7 +644,7 @@ Layout:
 
 ### Caching
 
-- **TTL**: 1 hour (3600 seconds)
+- **TTL**: 24 hours (`cache_ttl` in `core/config.py`); a database sync clears the cache earlier
 - **Cache Key**: `og:{spec_id}:{library}` or `og:{spec_id}:collage`
 - **Storage**: In-memory API cache
 
@@ -663,8 +663,9 @@ Uses **MonoLisa Code 3.000** variable font (commercial, not in repo):
   `GRAD` at its default of 0
 - Fallback: DejaVuSansMono-Bold. A card drawn in it is still a valid 200 PNG; the
   signal is the warning `Could not load MonoLisa font from GCS` in the API's log.
-  The loader tries again after 10 minutes, but the home card and cached cards keep
-  the fallback until the instance restarts or their cache entry expires
+  The loader tries again after 10 minutes, but the home card keeps the fallback
+  until the instance restarts, and a cached card keeps it until its cache entry
+  expires or a database sync clears the cache
 
 ### Text shaping (libraqm)
 
