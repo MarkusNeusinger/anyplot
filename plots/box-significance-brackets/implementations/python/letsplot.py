@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Created: 2026-12-23
@@ -128,7 +128,6 @@ plot = (
     + geom_boxplot(
         aes(group=METHOD, fill=METHOD),
         width=0.55,
-        alpha=0.85,
         color=INK_SOFT,
         size=0.9,
         outlier_size=1.6,
