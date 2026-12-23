@@ -1,0 +1,257 @@
+library: letsplot
+language: python
+specification_id: pedigree-genetic
+created: '2026-12-23T23:33:58Z'
+updated: '2026-12-23T23:45:39Z'
+generated_by: claude-opus
+workflow_run: 51463359885
+issue: 22898
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/letsplot/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'The layout is computed from the data alone: each family is centred over its sibship,
+    couples follow from shared children with the male on the left, and every connector
+    is a right-angle geom_segment from the mating line down to the sibship line and
+    each child'
+  - Symbols use size_unit='x', so squares, circles and the diamond stay one common
+    size in data units and the deceased diagonals and the proband arrow fit them exactly
+    in both renders
+  - 'Standard pedigree notation is complete: filled affected symbols in Imprint #009E73,
+    open unaffected symbols in the page color, diagonals through all three deceased
+    people, one closed arrow at the proband III-3, bold Roman numerals at the left
+    and Arabic numbers under each symbol'
+  - The PTC non-tasting family is consistent with autosomal recessive inheritance
+    in every sibship (affected children come from carrier or affected parents), with
+    22 people in 4 generations
+  - Native guide_legend with override_aes explains fill and shape, and a small key
+    row drawn with the same diagonal and arrow geoms explains the deceased and proband
+    markings that the native legend would render as flat lines
+  - 'Theme tokens thread through every element: INK symbol outlines, INK_SOFT connectors
+    and numbers, ELEVATED_BG legend boxes, and the gggrid wrapper carries the page
+    color as the library prompt asks'
+  weaknesses:
+  - 'Suggestion: the legend key cells keep their own default background, which shows
+    as slightly different squares behind the glyphs inside the elevated legend boxes
+    (most visible in the dark render); setting legend_key to the legend background
+    would make the boxes uniform.'
+  - 'Suggestion: the generation-I couple stands so close that I-1''s deceased diagonal
+    nearly touches I-2''s circle; a little more spacing inside couples would give
+    the mating line more length.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no white strips.
+      Chrome: title "PTC Tasting in a Family · pedigree-genetic · python · letsplot · anyplot.ai" top left in dark ink; bold Roman numerals I-IV at the left of each row; Arabic numbers under each symbol in INK_SOFT; key row "Deceased" (diagonal) and "Proband" (arrow) below generation IV; two boxed legends at the bottom, "PTC tasting" (Affected (non-taster) green square, Unaffected (taster) open square) and "Sex" (Male square, Female circle, Unknown diamond). All text readable.
+      Data: 22 people in 4 generations; affected symbols filled #009E73 with near-black outlines, unaffected open; right-angle mating, drop and sibship lines in dark grey; diagonals through I-1, I-2 and the unknown-sex diamond III-4; arrow pointing at III-3.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, no light strips.
+      Chrome: title, Roman numerals and legend titles in light ink; numbers, connector lines and legend texts in light grey; legend boxes on the elevated #242420 surface with light borders. No dark-on-dark text anywhere.
+      Data: identical #009E73 fills as in the light render; symbol outlines, diagonals and the proband arrow flip to light ink and stay clearly visible; open symbols take the dark page color.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes; title, Roman numerals, person numbers and legends
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Numbers sit clear under symbols; no text collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Large symbols with heavy outlines, diagonals and arrow visible; legend
+          glyphs match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Affected status is filled vs open, not hue alone
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Pedigree spans the canvas width, legends below; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by design; generation labels and descriptive legend titles
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Affected fill #009E73 (Imprint position 1), correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Hierarchy chosen beyond the baseline: bold INK Roman numerals, INK
+          symbol outlines over softer INK_SOFT connectors, matched stroke weights'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Families centred over their sibships with extra gaps between sibling
+          families; consistent number placement; custom key row aligned with the pedigree
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Trait-specific framing (PTC non-taster vs taster) in title and legend
+          makes the recessive pattern readable
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Standard pedigree chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: shapes incl. diamond, fill,
+          diagonals, one proband arrow, mating/sibship lines at right angles, male
+          left, birth order, Roman and Arabic labels, legend for every marking'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned type; every person in its generation row and seat
+          order
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title with descriptive prefix; legends readable, key row
+          covers deceased and proband
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Males, females, one unknown, affected/unaffected, deceased, proband,
+          married-in partners, a childless sibling, 4 generations
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: PTC tasting class survey, invented neutral family
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 22 people in 4 generations (in range); every affected child
+          has carrier/affected parents, consistent with autosomal recessive'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-down zones; only a short roman_to_int helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout logic proportionate to the plot type; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html via ggsave
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grammar layers over tidy frames, manual shape/fill scales, guides(guide_legend(override_aes=...)),
+          native arrow()
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: size_unit='x' ties symbol size to data units; tooltips='none' for
+          the HTML export
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-23T23:42:39Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - annotations
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
