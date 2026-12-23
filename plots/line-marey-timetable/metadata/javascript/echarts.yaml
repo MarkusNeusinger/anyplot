@@ -2,7 +2,7 @@ library: echarts
 language: javascript
 specification_id: line-marey-timetable
 created: '2026-12-23T21:13:27Z'
-updated: '2026-12-23T21:17:00Z'
+updated: '2026-12-23T21:22:07Z'
 generated_by: claude-opus
 workflow_run: 51438669941
 issue: 22908
@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-mare
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Stations sit at their real, uneven distances on a value y-axis, and ECharts' customValues
-    on axisLabel and axisTick puts a name label and a tick exactly at each station,
-    so no name moves off its grid line
-  - A second right-hand y-axis shares the scale and gives each station's km, so the
-    distances are readable without extra annotation
-  - 'The data generator schedules trips under a real two-track headway rule: same-direction
-    trains are held at a station until the section ahead is clear, so overtakes happen
-    only at station rows, where the overtaken train waits on a visible flat segment
-    (Pine Hollow about 08:15, Riverside Park about 07:20)'
-  - Express and stopping trips can be told apart at a glance by their steeper slopes
-    and fewer flat segments, and the two directions are Imprint green and lavender,
-    named once each in a deduplicated series legend
-  - 'Interactive HTML: emphasis focus ''series'' highlights a single trip on hover,
-    and the item tooltip names the trip, station and time'
-  - Theme tokens are threaded through every chrome element; both renders are fully
-    legible
+  - Stations sit at their real, uneven distances on a value y-axis, labelled by name
+    through yAxis.axisLabel.customValues with a matching km read-out on a second right-hand
+    axis, and grid lines at every station and every hour behind the trip lines
+  - The schedule is computed with a headway rule per track section, so same-direction
+    trains overtake only at stations where the slower one waits (for example Ski Village
+    around 09:05 and Pine Hollow around 10:15); a check of all 33 trips found no same-direction
+    crossing between stations
+  - Express and stopping trips read apart at once by slope and by the number of flat
+    stop segments, and the two directions use Imprint green and purple, identical
+    in both themes
+  - 'emphasis.focus: ''series'' with a thicker line and an item tooltip naming trip,
+    station and time keep each trip traceable in the HTML view'
+  - The subtitle states how to read the chart (steeper line = faster train, flat segment
+    = stop), a reading key that sits beside the mandated title without crowding it
   weaknesses:
-  - 'CQ-04 (code): the `hours` array at line 118 is computed but never used; the hourly
-    grid comes from the axis interval → delete the line. Likely cause: a leftover
-    from an earlier customValues approach for the time axis.'
-  - 'Suggestion: name the left axis after the distance column (for example "Station
-    (distance from Lakeport Central)") so the vertical scale reads as distance as
-    well as stations.'
+  - 'Suggestion: the stopping trips'' one-minute dwells are only a few pixels wide;
+    a slightly thinner line (about 1.4 px) would make each flat segment stand out
+    more clearly where many lines crowd together.'
+  - 'Suggestion: a dashed or lighter line style for express trips could make the express/stopping
+    distinction readable without having to compare slopes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page, no pure white.
-      Chrome: bold title "Lakeport–Summit Railway · line-marey-timetable · javascript · echarts · anyplot.ai" centred at the top, with a soft-ink subtitle ("Morning service on a two-track line · steeper line = faster train · flat segment = stop"). Below it a legend with two line samples: "Uphill to Summit Station" (green) and "Downhill to Lakeport Central" (lavender). The left axis is named "Station" and lists 12 station names, Lakeport Central to Summit Station, at uneven gaps (for example 2.8 km between Lakeport Central and Marina, 5.5 km between Glen Falls and Larch Meadow). The right axis is named "km" and gives 0.0–47.0 at the same rows. The x-axis "Time of day" runs 06:00–13:00 with hourly labels. Thin grid lines sit at every station and every hour, behind the trips. All text is dark and readable.
-      Data: 33 trips drawn as thin 1.8 px lines, green (#009E73) rising uphill and lavender (#C475FD) falling downhill. Stopping trips show small flat stop segments at every station; express trips are steeper and stop only at Arena and Ski Village. Overtakes appear as longer flat waits at a station row (Pine Hollow about 08:15, Riverside Park about 07:20, Fernbrook about 08:00 for a downhill train). Opposite-direction trains cross between stations.
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: bold dark title "Lakeport–Summit Railway · line-marey-timetable · javascript · echarts · anyplot.ai" centred at the top, a grey subtitle reading key below it, and a legend with line samples for "Uphill to Summit Station" (green) and "Downhill to Lakeport Central" (purple). The left axis is titled "Station" and lists 12 station names at uneven distances from Lakeport Central to Summit Station. The right axis is titled "km" and shows 0.0 to 47.0. The x-axis "Time of day" has hour labels from 06:00 to 13:00. Light grid lines run at every station and every hour. All text is dark and readable.
+      Data: 33 trips. The uphill trips are green #009E73 lines rising left to right, and the downhill trips are purple lines falling. Steep express lines cut between the stopping lines, which have short flat dwell segments at every station. A dense but traceable web of crossings.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend, station names, km labels and hour labels are all light ink and clearly readable; grid lines are subtle but visible. No dark-on-dark text.
-      Data: the same green #009E73 and lavender #C475FD as the light render, identical geometry; both colors read well on the dark surface.
+      Chrome: the title, subtitle, legend, station names, km labels and hour labels are all in light ink and clearly readable. The grid is subtle grey and there is no dark-on-dark text.
+      Data: the green and purple trip colors are identical to the light render, and the green stays clearly visible on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,50 +57,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22 scaled to the title length, axis names 16,
-          ticks 13-14); readable in both themes
+        comment: 'Explicit font sizes: title 18, axis titles 16, ticks 13–14, legend
+          15. Everything is readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the dense line web is permitted by the spec
+        comment: No text collisions. The line crossings are inherent to the chart
+          type and expected by the spec.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin 1.8 px lines keep 33 trips traceable; legend line samples visible
-          in both themes
+        comment: 1.8 px lines at 0.9 opacity keep each of the 33 trips traceable,
+          and the legend line samples are visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe, and direction is also carried by the
-          slope
+        comment: The green/purple pair is CVD-safe, and direction is also encoded
+          by slope.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing clipped
+        comment: The plot area fills the canvas with balanced margins, and nothing
+          is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Station / km / Time of day are reader text; km unit given on the
-          right axis
+        comment: Station, km, and Time of day labels.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1 and 2, first series #009E73, theme backgrounds
-          correct'
+        comment: 'The first series is #009E73 and the second is the Imprint purple.
+          Theme backgrounds are correct.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,23 +109,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear three-level hierarchy (bold title, soft explanatory subtitle,
-          legend), with station names in full ink and km in soft ink on a mirrored
-          axis
+        comment: Clear type hierarchy (title, a subtitle that serves as a reading
+          key, legend), with station names in ink and km labels in soft ink on a paired
+          right axis.
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Secondary km axis aligned row for row with the station names, and
-          2% padding so the terminal rows clear the frame
+        comment: The grid follows the uneven station spacing instead of round km values,
+          and the left names line up with the right km read-out.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The subtitle teaches how to read the chart (slope = speed, flat =
-          stop), and the generated schedule makes overtakes and meets show
+        comment: The subtitle explains how to read slope and flat segments, and the
+          computed schedule shows real overtakes and waits.
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Marey time-distance diagram
+        comment: A correct Marey time-distance diagram.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Real distances, station-named axis, hourly labels, a grid at every
-          station and hour behind the lines, one connected forward line per trip,
-          two colored directions with a legend, overtakes only at stations
+        comment: 'All Notes and ''A good version shows'' bullets are met: real distances,
+          station grid and hour grid, connected forward-in-time lines, two colors
+          with a legend, overtakes only at stations.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x and distance on y at real values; axes fitted to the data
+        comment: Time is on x and distance on y. Marks sit at their data values, and
+          the axes cover all the data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus the mandated title; the legend names both
-          directions
+        comment: The title format is correct with a descriptive prefix, and the legend
+          names both directions.
     data_quality:
       score: 15
       max: 15
@@ -168,22 +167,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stopping and express trips, meets, overtakes with waits, held departures
+        comment: Express and stopping trips, meets in both directions, overtakes with
+          waiting segments.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible invented mountain railway with a morning service
+        comment: An invented two-track mountain railway with plausible station names.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 12 stations (8-14), 33 trips (20-60), uneven 2.8-6.5 km
-          gaps, 06:00-12:30, none past midnight; plausible speeds of about 40-75 km/h'
+        comment: 12 stations over 47 km and 33 trips (both within the spec ranges).
+          Stopping trips run at about 41 km/h and express trips at about 63–73 km/h,
+          all between 06:00 and 13:00. A simulation of all trips found no same-direction
+          crossing off a station.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -191,32 +193,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the scheduler sits inside the Data block, and the
-          short helpers are above their first use
+        comment: Reads top to bottom. The short helpers toMinutes, clock and timeAtKm
+          sit above their first use, and data generation is in the Data block.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Fully deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports. Everything uses the harness globals.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Unused `hours` array at line 118 (defect line)
+        comment: The complexity fits the schedule-with-headway generation.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed, animation false, ECharts 6 API
+        comment: 'Mount-node contract with animation: false, rendered by the harness.'
     library_mastery:
       score: 7
       max: 10
@@ -226,32 +228,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Line series fed the data directly, series named by direction so the
-          legend deduplicates, a shared value scale on two y-axes
+        comment: One line series per trip on value axes. ECharts 5.5+ customValues
+          place the ticks and labels exactly at the stations.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: axisLabel/axisTick customValues for station rows, emphasis focus
-          'series' for highlighting a trip on hover, a formatter tooltip
-  verdict: REJECTED
+        comment: Paired y-axes (names and km), emphasis.focus 'series' that highlights
+          one trip on hover, and an item tooltip formatter.
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
-  rendered_at: '2026-12-23T21:14:02Z'
+  rendered_at: '2026-12-23T21:19:04Z'
 impl_tags:
   dependencies: []
   techniques:
-  - twin-axes
-  - manual-ticks
+  - dual-axis
+  - custom-tick-labels
   - hover-tooltips
-  - html-export
+  - legends
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - time-series
-  - interpolation
+  - time-conversion
+  - simulation
   styling:
   - publication-ready
-  - grid-styling
+  - minimal-chrome
