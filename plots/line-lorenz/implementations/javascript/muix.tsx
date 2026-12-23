@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-lorenz: Lorenz Curve with Gini Coefficient
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-23
+// Quality: pending | Created: 2026-12-23
 //# anyplot-orientation: square
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
