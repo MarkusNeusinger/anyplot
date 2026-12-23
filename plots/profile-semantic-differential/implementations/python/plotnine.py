@@ -1,7 +1,7 @@
 """ anyplot.ai
 profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-23
+Quality: 87/100 | Created: 2026-12-23
 """
 
 import os
@@ -91,7 +91,15 @@ plot = (
     ggplot(profiles, aes(x=MEAN_RATING, y=ITEM_ORDER, color=RESERVE, shape=RESERVE, group=RESERVE))
     + geom_vline(xintercept=NEUTRAL, color=INK_SOFT, linetype="dashed", size=0.6, alpha=0.6)
     + annotate(
-        "text", x=NEUTRAL, y=top_row - 0.75, label="neutral", color=INK_SOFT, size=8, fontstyle="italic", va="bottom"
+        "text",
+        x=NEUTRAL + 0.06,
+        y=top_row - 0.75,
+        label="neutral",
+        color=INK_SOFT,
+        size=8,
+        fontstyle="italic",
+        ha="left",
+        va="bottom",
     )
     + geom_text(
         aes(x="left_x", y=ITEM_ORDER, label=LEFT_POLE), data=rows, inherit_aes=False, ha="right", color=INK, size=9
