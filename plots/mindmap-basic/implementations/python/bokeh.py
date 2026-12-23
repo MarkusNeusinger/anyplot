@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 mindmap-basic: Mind Map with Colored Branches
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-23
