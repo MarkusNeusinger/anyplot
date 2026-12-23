@@ -198,25 +198,24 @@ async def search_specs_by_tags(
     else:
         specs = (await cached_index()).specs
 
-    # Impl-level filters: a spec stays when one of its implementations satisfies all of them.
-    impl_filters = {
+    # Impl-level filters: a spec stays when one of its implementations satisfies all of them. As sets, because a caller
+    # can send any number of values, and each implementation of the catalogue is compared with them.
+    libraries = set(library or [])
+    requested = {
         "dependencies": dependencies,
         "techniques": techniques,
         "patterns": patterns,
         "dataprep": dataprep,
         "styling": styling,
     }
+    impl_filters = {category: set(values) for category, values in requested.items() if values}
 
     def satisfies_all(impl: CatalogueImpl) -> bool:
-        if library and impl.library_id not in library:
+        if libraries and impl.library_id not in libraries:
             return False
-        return all(
-            any(value in tag_values(impl.tags, category) for value in values)
-            for category, values in impl_filters.items()
-            if values
-        )
+        return all(not values.isdisjoint(tag_values(impl.tags, category)) for category, values in impl_filters.items())
 
-    if library or any(impl_filters.values()):
+    if libraries or impl_filters:
         specs = [spec for spec in specs if any(satisfies_all(impl) for impl in spec.impls)]
 
     return [_spec_summary(spec) for spec in specs[:limit]]

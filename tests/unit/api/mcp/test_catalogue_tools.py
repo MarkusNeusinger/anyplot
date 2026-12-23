@@ -17,6 +17,7 @@ import pytest
 
 from api.cache import clear_cache, get_cache
 from api.mcp.server import get_tag_values, list_specs, search_specs_by_tags
+from api.routers.plots import tag_values
 from tests.unit.api.test_plots_index import IMPL_TAGS, LIBRARIES, SPEC_TAGS, ids_with_code, random_catalogue
 
 
@@ -150,6 +151,13 @@ async def test_every_answer_equals_the_rows_and_the_catalogue_is_read_once(specs
     repository.get_all.assert_awaited_once()
     # The entry that the startup prewarm fills and `/plots/filter` reads.
     assert len(get_cache("filter:all").specs) == len(specs)
+
+
+async def test_a_search_reads_each_tag_category_once_however_many_values_it_asks_for(specs, repository) -> None:
+    """The comparison runs on the event loop, so its work must not grow with values times implementations."""
+    with patch("api.mcp.server.tag_values", side_effect=tag_values) as read:
+        assert await search_specs_by_tags(techniques=[f"unknown-{n}" for n in range(1000)]) == []
+    assert read.call_count == sum(len(_with_code(spec)) for spec in specs)
 
 
 async def test_an_answer_shares_nothing_with_the_index(specs, repository) -> None:
