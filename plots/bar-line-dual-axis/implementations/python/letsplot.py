@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-line-dual-axis: Combo Chart with Bars and a Line on Two Y Axes
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-23
+Quality: 86/100 | Created: 2026-12-23
 """
 
 import os
@@ -61,6 +61,11 @@ df = pd.DataFrame(
 periods = df[MONTH].astype(str).tolist()
 bar_top = df[UNITS].max() * 1.12
 
+# An explicit pad of 0.6 on the columns' discrete axis lands at 0.6 plus half the bar width;
+# the line layer pads by that sum, so every marker sits over its own column and month label
+BAR_WIDTH = 0.68
+X_PAD = 0.6 + BAR_WIDTH / 2
+
 # The line axis follows its own data range with a margin, independent of the columns
 line_min, line_max = df[FIRST_PASS_YIELD].min(), df[FIRST_PASS_YIELD].max()
 line_pad = (line_max - line_min) * 0.25 if line_max > line_min else max(abs(line_max) * 0.05, 1.0)
@@ -87,11 +92,11 @@ columns = (
         aes(y=UNITS),
         stat="identity",
         fill=BAR_COLOR,
-        width=0.68,
+        width=BAR_WIDTH,
         size=0,
         tooltips=layer_tooltips().line(f"{MONTH}|@{{{MONTH}}}").line(f"{UNITS}|@{{{UNITS}}}"),
     )
-    + scale_x_discrete(limits=periods)
+    + scale_x_discrete(limits=periods, expand=[0, 0.6])
     + scale_y_continuous(name=UNITS, limits=[0, bar_top], expand=[0, 0], format=",d")
     + base_theme
     + theme(
@@ -114,8 +119,10 @@ line = (
         stroke=1.6,
         tooltips=layer_tooltips().line(f"{MONTH}|@{{{MONTH}}}").line(f"{FIRST_PASS_YIELD}|@{{{FIRST_PASS_YIELD}}}"),
     )
-    + scale_x_discrete(limits=periods)
-    + scale_y_continuous(name=FIRST_PASS_YIELD, position="right", limits=[line_lo, line_hi], expand=[0, 0])
+    + scale_x_discrete(limits=periods, expand=[0, X_PAD])
+    + scale_y_continuous(
+        name=FIRST_PASS_YIELD, position="right", limits=[line_lo, line_hi], expand=[0, 0], format=".1f"
+    )
     + base_theme
     + theme(
         plot_background=element_blank(),
