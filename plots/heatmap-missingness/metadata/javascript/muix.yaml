@@ -12,25 +12,28 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - 'Encodes the nullity matrix with the library''s own stacked BarChart: each column
     becomes alternating present/missing run lengths in table order, so every cell
     keeps its record position and MUI X draws all marks'
   - A second band x-axis at position top with a valueFormatter prints the share of
-    present values above every column (bold, ink), keeping the percentages aligned
-    with their columns without a separate annotation layer
+    present values above every column, aligned without a separate annotation layer
   - Missing cells stay empty (page color) and the 0.14 category gap separates neighbouring
     columns, so single-record gaps read as thin breaks (Party size, Nights at 99.5%)
     in both themes
   - The invented hotel-booking table carries one complete variable (Check-in 100%),
     scattered gaps, and a channel-manager sync outage (bookings 1119-1141) that forms
     an aligned horizontal band across Rate, Channel, Loyalty tier and Breakfast
-  - Y axis labels records by their booking id via a valueFormatter, and the tooltip
-    formatter reports run lengths as 'N consecutive records' for the HTML view
   - crispEdges shape rendering keeps the 4 px record rows sharp in the 2x render
+  - Per-series tooltip valueFormatter reports run lengths as 'N consecutive records'
   weaknesses:
+  - 'LM-01 (code): the tooltip keeps the default axis trigger over a stack of up to
+    91 run series, so hovering a column lists every run of that column at once and
+    the list runs out of the window in the HTML view → trigger ''item'' with one short
+    line for the run under the pointer. Likely cause: no slotProps.tooltip trigger,
+    and the valueFormatter returns only ''N consecutive records''.'
   - 'Suggestion: the bottom ''Variable'' axis title sits about 40 px below the column
     names in a 70 px band; a tighter band would close the gap and give the matrix
     a little more height.'
@@ -38,14 +41,14 @@ review:
     could be drawn beside the matrix as a narrow LineChart sharing the record scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: title "heatmap-missingness · javascript · muix · anyplot.ai" bold dark ink centred at top; legend below it (green filled square "Present", outlined empty square "Missing"); "Share of present values" axis title and bold percentages (100.0%, 90.5%, 97.0%, 99.5%, 99.5%, 86.0%, 87.5%, 81.0%, 85.5%, 66.0%, 87.5%) above the 11 columns; column names at bottom with "Variable" axis title; y axis "Booking (table order)" with ticks 1001…1181. All text dark and readable.
-      Data: 11 columns in brand green #009E73, missing cells left empty so the page shows through as thin horizontal breaks; Check-in fully solid; a horizontal empty band at bookings ~1119-1141 across Rate (EUR), Channel, Loyalty tier and Breakfast; Review score densely speckled with gaps. Columns separated by page-colored gaps.
+      Background: warm off-white #FAF8F1 across the canvas.
+      Chrome: bold title 'heatmap-missingness · javascript · muix · anyplot.ai' centred at top; legend (green filled square 'Present', outlined empty square 'Missing'); 'Share of present values' axis title with bold percentages (100.0%, 90.5%, 97.0%, 99.5%, 99.5%, 86.0%, 87.5%, 81.0%, 85.5%, 66.0%, 87.5%) above 11 columns; column names and 'Variable' title at bottom; y axis 'Booking (table order)' with ticks 1001-1181. All text dark and readable.
+      Data: 11 columns in #009E73, missing cells empty so the page shows through as thin horizontal breaks; Check-in fully solid; aligned empty band at bookings ~1119-1141 across Rate (EUR), Channel, Loyalty tier and Breakfast; Review score densely speckled. Columns separated by page-colored gaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text, percentages, column names and axis titles in light ink; y tick labels in the softer light ink; no dark-on-dark text. The Missing legend swatch keeps a visible light outline.
+      Chrome: title, legend text, percentages, column names and axis titles in light ink; y ticks in soft light ink; no dark-on-dark text; the Missing legend swatch keeps a visible light outline.
       Data: identical #009E73 green and identical gap pattern to the light render; missing cells and column gaps show the dark page, contrasting clearly with the green.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,21 +61,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, ticks 15-16 px, axis titles 17 px; all readable in both
-          themes
+        comment: Title 22 px, ticks 15-16 px, axis titles 17 px, legend 16 px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; percentages sit cleanly above their columns
+        comment: No text collisions; share percentages sit cleanly above their columns
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Single-record gaps visible as thin breaks; legend swatches (filled
-          green, outlined empty) match the marks in both themes
+        comment: Single-record gaps read as thin breaks; legend swatches (filled green,
+          outlined empty) match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,7 +87,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Matrix fills the canvas; nothing cut off
+        comment: Matrix fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,16 +110,16 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Deliberate typographic hierarchy: bold 600 share labels vs. regular
           column names, inkSoft record ticks vs. ink variable names'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: crispEdges on the 4 px rows, no grid chosen for the matrix, outlined
-          legend swatch so the empty Missing state reads on both pages
+        passed: false
+        comment: crispEdges on the 4 px rows, no grid for the matrix, outlined legend
+          swatch so the empty Missing state reads on both pages
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -188,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, columns, data block, plot block, default-exported component
-          as the harness asks
+        comment: Columns, data block, plot block, default-exported component as the
+          harness asks; seeded generator allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +210,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact run-length encoding; community MUI X has no heatmap, so nothing
+        comment: Compact run-length encoding; community MUI X has no heatmap, nothing
           to replace
       - id: CQ-05
         name: Output & API
@@ -216,27 +219,33 @@ review:
         passed: true
         comment: Harness contract, skipAnimation, v9 axis height/width bands
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Stacked BarChart series with shared stack id, reversed y axis with
-          valueFormatter for booking ids, sized axis bands per the v9 API
+        passed: false
+        comment: Stacked BarChart series with shared stack id and reversed y axis,
+          but the default axis tooltip lists every run series of the column at once
+          (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Second band x-axis at position 'top' with its own valueFormatter
-          for the shares; per-series tooltip valueFormatter for run lengths
+          prints the shares aligned with the columns
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
   rendered_at: '2026-12-23T17:27:32Z'
+  last_kept:
+    pr: 23202
+    code: no_defect_improvement
+    note: '#23202 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
