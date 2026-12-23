@@ -155,7 +155,7 @@ class TestClearSpecCache:
         set_cache("spec:scatter-basic", "spec detail")
         set_cache("spec_images:scatter-basic", "spec images")
         set_cache("specs_list", "all specs")
-        set_cache("filter:lib=matplotlib", "filter result")
+        set_cache("filter:all", "filter result")
         set_cache("stats", "stats data")
         set_cache("sitemap_xml", "sitemap")
         set_cache("seo:scatter-basic", "seo overview")
@@ -171,7 +171,7 @@ class TestClearSpecCache:
         assert get_cache("spec:scatter-basic") is None
         assert get_cache("spec_images:scatter-basic") is None
         assert get_cache("specs_list") is None
-        assert get_cache("filter:lib=matplotlib") is None
+        assert get_cache("filter:all") is None
         assert get_cache("stats") is None
         assert get_cache("sitemap_xml") is None
         assert get_cache("seo:scatter-basic") is None
@@ -199,7 +199,7 @@ class TestClearLibraryCache:
         # Set various cache entries
         set_cache("lib_images:matplotlib", "lib images")
         set_cache("libraries", "all libraries")
-        set_cache("filter:lib=matplotlib", "filter result")
+        set_cache("filter:all", "filter result")
         set_cache("stats", "stats data")
         set_cache("sitemap_xml", "sitemap")
         set_cache("unrelated:key", "unrelated")
@@ -211,7 +211,7 @@ class TestClearLibraryCache:
         assert count > 0
         assert get_cache("lib_images:matplotlib") is None
         assert get_cache("libraries") is None
-        assert get_cache("filter:lib=matplotlib") is None
+        assert get_cache("filter:all") is None
         assert get_cache("stats") is None
         assert get_cache("sitemap_xml") is None
 
@@ -402,6 +402,88 @@ class TestGetOrSetCache:
         assert refresh_called
         assert get_cache("test_swr") == "refreshed"
 
+    async def test_requests_at_the_same_moment_start_one_refresh(self) -> None:
+        """The refresh task has not run yet when the next request finds the same stale value."""
+        from api.cache import _background_tasks
+
+        clear_cache()
+        loads = 0
+
+        async def load() -> int:
+            nonlocal loads
+            loads += 1
+            await asyncio.sleep(0)
+            return loads
+
+        set_cache("test_swr_burst", 0)
+        for expected in (1, 2):  # the second round: a finished refresh leaves the next one free to start
+            await asyncio.gather(*(get_or_set_cache("test_swr_burst", load, refresh_after=-1) for _ in range(5)))
+            await asyncio.gather(*_background_tasks)
+            assert (loads, get_cache("test_swr_burst")) == (expected, expected)
+
+    @pytest.mark.parametrize("stale_entry", [True, False], ids=["background refresh", "cold load"])
+    async def test_a_load_from_before_a_clear_is_not_stored_after_it(self, stale_entry: bool) -> None:
+        """It read the data from before the database sync, and storing it would hide the sync for another hour."""
+        from api.cache import _background_tasks
+
+        clear_cache()
+        key, database = "test_clear_during_load", "before the sync"
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def load() -> str:
+            row = database
+            started.set()
+            await release.wait()
+            return row
+
+        if stale_entry:
+            set_cache(key, database)
+        request = asyncio.create_task(get_or_set_cache(key, load, refresh_after=-1))
+        await started.wait()
+        database = "after the sync"
+        clear_cache()
+        release.set()
+
+        assert await request == "before the sync"  # the caller that was already waiting still gets its answer
+        await asyncio.gather(*_background_tasks)
+        assert get_cache(key) is None
+        assert await get_or_set_cache(key, load) == get_cache(key) == "after the sync"
+
+    async def test_a_refresh_from_before_a_clear_leaves_the_next_one_marked(self) -> None:
+        """Its cleanup must not free the slot of the refresh that runs now, or a third one would start beside it."""
+        from api.cache import _background_tasks
+
+        clear_cache()
+        key = "test_clear_during_refresh"
+        started: list[asyncio.Event] = []
+
+        async def load() -> str:
+            release = asyncio.Event()
+            started.append(release)
+            await release.wait()
+            return "loaded"
+
+        async def request_on_a_stale_entry() -> None:
+            await get_or_set_cache(key, load, refresh_after=-1)
+            await asyncio.sleep(0)
+
+        set_cache(key, "stale")
+        await request_on_a_stale_entry()
+        (before_the_clear,) = _background_tasks
+        clear_cache()
+        set_cache(key, "stale again")
+        await request_on_a_stale_entry()
+        assert len(started) == 2
+
+        started[0].set()
+        await before_the_clear
+        await request_on_a_stale_entry()
+        assert len(started) == 2
+
+        started[1].set()
+        await asyncio.gather(*_background_tasks)
+        assert get_cache(key) == "loaded"
+
     async def test_background_refresh_task_strongly_referenced(self) -> None:
         """The scheduled refresh task must be held in _background_tasks until done
         (asyncio only keeps weak refs — a GC'd task would jam refresh for the key)."""
@@ -496,7 +578,7 @@ class TestPageCache:
     def test_a_sweep_over_the_catalogue_evicts_pages_and_no_api_answer(self) -> None:
         """What the cache is for: more pages than it holds leave every shared entry in place."""
         set_cache("sitemap", "<urlset/>")
-        set_cache("filter:lib=matplotlib", {"total": 3})
+        set_cache("filter:all", {"total": 3})
         pages_maxsize = get_cache_stats()["pages_maxsize"]
 
         for index in range(pages_maxsize + 50):
@@ -505,7 +587,7 @@ class TestPageCache:
         stats = get_cache_stats()
         assert stats["pages"] == pages_maxsize
         assert stats["size"] == 2
-        assert get_cache("sitemap") == "<urlset/>" and get_cache("filter:lib=matplotlib") == {"total": 3}
+        assert get_cache("sitemap") == "<urlset/>" and get_cache("filter:all") == {"total": 3}
         # The oldest pages went, the newest stayed.
         assert get_page_cache("seo:spec-0") is None
         assert get_page_cache(f"seo:spec-{pages_maxsize + 49}") == "<html/>"
