@@ -1,0 +1,254 @@
+library: plotnine
+language: python
+specification_id: bar-stacked-grouped
+created: '2026-12-23T08:18:09Z'
+updated: '2026-12-23T08:21:23Z'
+generated_by: claude-opus
+workflow_run: 51283984406
+issue: 22894
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - 'Two-tier labelling done in the grammar: each stack carries its ledger label and
+    each production name sits bold and centred under its cluster, so any stack can
+    be named without relying on color'
+  - position_stack(reverse=True) paired with guide_legend(reverse=True) keeps the
+    legend order identical to the visual stacking order (Cast & crew at the bottom
+    of both)
+  - Totals are computed from the plotted segments with groupby().sum() and checked
+    against the data (618, 658, 507, 531, 482, 489, 365, 399), and zero values are
+    filtered before plotting so Macbeth has no Live music segment
+  - Cluster spacing is driven by one CLUSTER_GAP constant, giving a clearly wider
+    gap between productions than between the touching Budget/Actual stacks
+  - Segment outlines in the page color separate neighbouring components cleanly in
+    both themes; theme tokens are threaded through every text element
+  - mizani breaks_extended filtered to non-negative breaks keeps the value axis readable
+    while the panel extends below zero to host the label tiers
+  weaknesses:
+  - 'Suggestion: facet_grid(cols=PRODUCTION, switch=''x'', scales=''free_x'', space=''free_x'')
+    with the production names as bottom strips and a discrete ledger axis would give
+    the two-tier axis through plotnine''s own faceting instead of computed x slots
+    and geom_text labels.'
+  - 'Suggestion: the x-axis title ''Ledger within each production'' repeats what the
+    two label tiers already show and could be dropped to give the clusters more vertical
+    room.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across plot and panel; legend box on the slightly lighter elevated surface without a frame.
+      Chrome: title "Theatre Season Costs · bar-stacked-grouped · python · plotnine · anyplot.ai" in dark ink at ~72% of the width; y-axis title "Cost (thousand EUR)", ticks 0/200/400/600 in soft dark ink; subtle horizontal grid; a soft-ink zero baseline; below it the ledger labels "Budget"/"Actual" under each stack and the bold production names (The Tempest, Macbeth, Twelfth Night, Medea) centred under each cluster; x title "Ledger within each production". All text readable.
+      Data: 8 stacks in 4 clusters of 2, each split into Cast & crew #009E73 (bottom), Sets & costumes #C475FD, Lighting & sound #4467A3, Live music #BD8233, Marketing #AE3030 (top), separated by thin page-color outlines; totals 618/658, 507/531, 482/489, 365/399 above the stacks; Macbeth has no Live music segment (zero). Legend "Cost item" on the right, reversed to match the stacking order.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; legend on the #242420 elevated surface.
+      Chrome: title, axis titles, ledger labels and bold production names in light ink; tick labels, totals and legend entries in soft light grey; grid subtle; baseline light grey. No dark-on-dark text anywhere.
+      Data: component colors identical to the light render (#009E73, #C475FD, #4467A3, #BD8233, #AE3030); segment outlines switch to the dark page color, still separating segments.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text sized explicitly (title 12, axis titles 10, ticks 8, stack
+          labels 9, cluster labels 9.5 bold) and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: 'No collisions: totals clear of stack tops, label tiers clear of
+          each other'
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Wide stacks, page-color segment outlines, legend swatches visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Neighbouring segments (green/purple/blue/ochre/red) distinct in both
+          themes; red-green never the sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, chart fills the canvas with legend at right, nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Cost (thousand EUR)'' with units; readable x title'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-5 in canonical order, first component #009E73,
+          backgrounds #FAF8F1/#1A1A17'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: deliberate typographic hierarchy between bold cluster
+          names, regular ledger labels and soft-ink totals'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: page-color separators between segments and a legend
+          reversed to mirror the stacking order'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Budget-vs-actual pairing with totals makes overruns (Tempest +40,
+          Medea +34) readable at a glance
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct grouped stacked bar chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Shared zero baseline, wider gap between clusters, same group order,
+          per-stack group label and centred category label, legend, totals equal segment
+          sums, zero component leaves no segment
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stacks from zero, segments contiguous, readable breaks 0-600
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with descriptive prefix; legend 'Cost item'
+          names every component
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 categories x 2 groups x 5 components incl. a zero value; unequal
+          heights
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Theatre season budget vs actual, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: totals 618/658/507/531/482/489/365/399 equal the segment
+          sums in the data block'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports -> data -> plot -> save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 3200x1800 with plotnine 0.15 API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Layered grammar with geom_col/position_stack and data-backed geom_text
+          layers; the two-tier axis is hand-positioned rather than faceted
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: position_stack(reverse=True) with guide_legend(reverse=True) and
+          mizani breaks_extended
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-23T08:18:37Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - manual-ticks
+  patterns:
+  - data-generation
+  - groupby-aggregation
+  dataprep: []
+  styling:
+  - edge-highlighting
+  - grid-styling
