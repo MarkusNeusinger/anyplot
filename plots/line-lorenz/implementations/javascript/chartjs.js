@@ -56,7 +56,6 @@ const curves = groups.map((group, i) => {
     data: points,
     gini,
     borderColor: t.palette[i],
-    backgroundColor: `${t.palette[i]}24`,
     borderWidth: 4,
     pointRadius: 3.5,
     pointBackgroundColor: t.palette[i],
@@ -66,8 +65,14 @@ const curves = groups.map((group, i) => {
     tension: 0,
   };
 });
-// most unequal first in the legend, so the numbers read from high to low
-curves.sort((a, b) => b.gini - a.gini);
+// the filler paints the last dataset first, so the least unequal curve sits right after the
+// equality line: its small gap is painted last and keeps its own color where the gaps nest
+curves.sort((a, b) => a.gini - b.gini);
+// inner gaps lie under every outer one, so they get the stronger tint to keep their own hue
+curves.forEach((c, k) => {
+  const alpha = Math.round(255 * 0.34 * 0.45 ** k);
+  c.backgroundColor = c.borderColor + alpha.toString(16).padStart(2, "0");
+});
 
 const equality = {
   label: "Line of equality",
@@ -113,7 +118,15 @@ new Chart(canvas, {
       },
       legend: {
         position: "top",
-        labels: { color: t.ink, font: { size: 15 }, boxWidth: 40, boxHeight: 14, padding: 20 },
+        labels: {
+          color: t.ink,
+          font: { size: 15 },
+          boxWidth: 40,
+          boxHeight: 14,
+          padding: 20,
+          // equality line first, then the curves most unequal first, so the Ginis read from high to low
+          sort: (a, b) => (a.datasetIndex === 0 ? -1 : b.datasetIndex === 0 ? 1 : b.datasetIndex - a.datasetIndex),
+        },
       },
       tooltip: {
         callbacks: { label: (c) => `${c.dataset.label}: ${percent(c.parsed.x)} of earners, ${percent(c.parsed.y)} of earnings` },
