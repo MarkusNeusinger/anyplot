@@ -78,20 +78,24 @@ const points = cells
   .map((c) => ({ x: c.lon, y: c.lat, d: c.density / maxDensity }))
   .filter((c) => c.d > DENSITY_FLOOR);
 
-// --- Imprint sequential colormap (brand green -> blue) ----------------------
+// --- Imprint sequential colormap (fields stops from the theme tokens) ----------------------
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
-function lerpRGB(hexA, hexB, f) {
-  const a = [1, 3, 5].map((i) => parseInt(hexA.slice(i, i + 2), 16));
-  const b = [1, 3, 5].map((i) => parseInt(hexB.slice(i, i + 2), 16));
-  return a.map((v, i) => Math.round(v + (b[i] - v) * f));
+// The color at v (0..1) along the [position, hex] stops, blended linearly in sRGB.
+function rampAt(stops, v) {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
 }
 function densityColor(f, alpha) {
-  const [r, g, b] = lerpRGB(t.seq[0], t.seq[1], f);
+  const [r, g, b] = rampAt(t.seqFields, f);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
@@ -136,7 +140,7 @@ const basemapPlugin = {
     ctx.lineTo(ca.left, ca.top);
     ctx.lineTo(ca.left, ca.bottom);
     ctx.closePath();
-    ctx.fillStyle = hexToRgba(t.seq[1], 0.1);
+    ctx.fillStyle = hexToRgba(t.palette[2], 0.1);
     ctx.fill();
 
     ctx.beginPath();
@@ -168,8 +172,7 @@ const colorbarPlugin = {
 
     ctx.save();
     const grad = ctx.createLinearGradient(0, ca.bottom, 0, ca.top);
-    grad.addColorStop(0, t.seq[0]);
-    grad.addColorStop(1, t.seq[1]);
+    for (const [pos, hex] of t.seqFields) grad.addColorStop(pos, hex);
     ctx.fillStyle = grad;
     ctx.fillRect(barX, ca.top, barW, barH);
     ctx.strokeStyle = t.inkSoft;
