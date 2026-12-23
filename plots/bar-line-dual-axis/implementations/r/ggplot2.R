@@ -37,17 +37,17 @@ df <- tibble::tibble(
 # Plot: reads only df and the constants above
 df <- df |> mutate(!!MONTH := factor(.data[[MONTH]], levels = unique(.data[[MONTH]])))
 
-# Left axis: columns from a zero baseline up to a little above the tallest column
-bar_top <- max(df[[FUNDING]], na.rm = TRUE) * 1.12
+# Left axis: zero baseline up to the pretty limit above the tallest column (with headroom)
+bar_breaks <- pretty(c(0, max(df[[FUNDING]], na.rm = TRUE) * 1.1))
+bar_top    <- max(bar_breaks)
 
-# Right axis: its own range from the line's data, padded on both sides,
-# mapped linearly onto the left axis span so the two scales stay independent
-line_range <- range(df[[SUCCESS]], na.rm = TRUE)
-line_span  <- diff(line_range)
-if (line_span == 0) line_span <- max(abs(line_range[1]), 1)
-line_lo    <- line_range[1] - 0.25 * line_span
-line_hi    <- line_range[2] + 0.15 * line_span
-k          <- bar_top / (line_hi - line_lo)
+# Right axis: the pretty limits of the line's own data, chosen without regard to
+# the column axis, then mapped linearly onto the left span (two independent scales)
+line_breaks <- pretty(range(df[[SUCCESS]], na.rm = TRUE))
+line_lo     <- min(line_breaks)
+line_hi     <- max(line_breaks)
+if (line_hi == line_lo) line_hi <- line_lo + 1
+k           <- bar_top / (line_hi - line_lo)
 df <- df |> mutate(line_y = (.data[[SUCCESS]] - line_lo) * k)
 
 plot_title <- "bar-line-dual-axis · r · ggplot2 · anyplot.ai"
@@ -60,13 +60,13 @@ p <- ggplot(df, aes(x = .data[[MONTH]])) +
   scale_y_continuous(
     name   = FUNDING,
     limits = c(0, bar_top),
-    breaks = breaks_pretty(n = 6),
+    breaks = bar_breaks,
     labels = label_comma(),
     expand = expansion(mult = c(0, 0)),
     sec.axis = sec_axis(
       transform = ~ . / k + line_lo,
       name      = SUCCESS,
-      breaks    = breaks_pretty(n = 6),
+      breaks    = line_breaks,
       labels    = label_number(accuracy = 1, suffix = "%")
     )
   ) +
