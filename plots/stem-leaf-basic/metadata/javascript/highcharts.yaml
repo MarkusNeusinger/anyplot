@@ -1,0 +1,246 @@
+library: highcharts
+language: javascript
+specification_id: stem-leaf-basic
+created: '2026-12-23T18:22:20Z'
+updated: '2026-12-23T18:25:35Z'
+generated_by: claude-opus
+workflow_run: 51404889396
+issue: 22906
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/highcharts/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - Every one of the 49 values appears as exactly one leaf; rows sorted outward from
+    the stem on both sides
+  - Group names inked in their side's color, placed directly over the leaves, replace
+    a legend
+  - Even digit pitch at 34px bold makes row length read as frequency in both themes
+  - Tooltip pointFormatter restores each leaf's full value in the interactive HTML
+  - 'Theme tokens flow through every element: no dark-on-dark text'
+  weaknesses:
+  - 'Suggestion: name the species in the subtitle (e.g. loggerhead turtle clutch size)
+    so ''Pelican Point'' doesn''t read as pelican eggs.'
+  - 'Suggestion: LEAF_COLUMNS = 13 reserves room for far more leaves than the longest
+    row (6); a tighter reach would let the digits spread a little wider on the landscape
+    canvas.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no grid or axes.
+      Chrome: title "stem-leaf-basic · javascript · highcharts · anyplot.ai" in dark ink, top center; subtitle in soft ink "Clutch size (eggs per nest) by nesting beach · Key: 11 | 2 = 112"; group headers "Pelican Point" (green) and "Sandbar Cove" (lavender) above the two sides. All readable.
+      Data: bold dark stems 6-15 in a central column between two grey vertical dividers; Pelican Point leaves in #009E73 extend left (longest row 11 | 023578), Sandbar Cove leaves in Imprint lavender extend right (longest row 10 | 024479). Even digit pitch.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, stems and dividers flip to light ink and are clearly readable; no dark-on-dark text.
+      Data: green and lavender leaf colors identical to the light render; same layout.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Fonts set explicitly (title 22px, subtitle 18px, group names 20px,
+          digits 34px); everything reads clearly in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Digits sit at an even pitch; group names, dividers and stems never
+          collide
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bold 34px leaf digits are prominent; markers hidden so only the digits
+          show
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs lavender is CVD-safe, and side position also separates the
+          groups
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Rows fill the canvas height; the display is centered with balanced
+          margins and nothing is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by design; subtitle names the measure with unit (eggs per
+          nest) and the key
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, second Imprint position 2; backgrounds #FAF8F1
+          / #1A1A17; ink tokens flip correctly'
+      score: 30
+    design_excellence:
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Group headers inked in their side's color tie the names to the leaves
+          without a legend; bold ink stems carry the column hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Axes and grid removed for a type-set display; group headers aligned
+          to the dividers; dividers stop at the stem rows
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no focal choice beyond the spec
+      score: 10
+    spec_compliance:
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Back-to-back stem-and-leaf display, no extra layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Stems in numeric order, vertical dividers, leaves sorted outward
+          from the stem, equal pitch, key 11 | 2 = 112, group names on both sides;
+          empty-stem handling via the full stemRows range
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Checked all 49 values against the rendered rows; each is present
+          once with the correct leaf
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct; groups labeled directly, no legend needed
+      score: 15
+    data_quality:
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two groups with different shapes, repeated leaves (108, 108; 104,
+          104), and rows with leaves on one side only (6 | , 15 |)
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Sea-turtle-style clutch sizes on two fictional beaches; neutral and
+          plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Values 64-151 eggs are plausible. Check values: split() maps 106
+          to 10 | 6 and rounds to the leaf unit; stem unit 10 for spans of 62/87 verified
+          in code'
+      score: 15
+    code_quality:
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; only short helpers (split, digitLabels, groupLabel)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fixed data, deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the global Highcharts and tokens
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Compact stem/leaf split with no dead code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation disabled, current API'
+      score: 10
+    library_mastery:
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Scatter series with dataLabels formatted from a point property, hidden
+          axes; a standard Highcharts approach
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: pointFormatter tooltip rebuilds each leaf's full value in the HTML
+          view; palette.colorScheme follows the theme
+      score: 5
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-6f8ee5779c
+  rendered_at: '2026-12-23T18:22:48Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
