@@ -77,7 +77,7 @@ for name, direction in sides:
             y=part["stem"],
             mode="text",
             text=part["leaf"].astype(str),
-            textfont=dict(family=MONO, size=digit_size, color=color),
+            textfont={"family": MONO, "size": digit_size, "color": color},
             customdata=part[AGE],
             name=str(name) if name is not None else AGE,
             hovertemplate=f"{AGE}: %{{customdata}}<extra>{name if name is not None else ''}</extra>",
@@ -90,7 +90,7 @@ fig.add_trace(
         y=stems,
         mode="text",
         text=[str(s) for s in stems],
-        textfont=dict(family=MONO, size=digit_size, color=INK),
+        textfont={"family": MONO, "size": digit_size, "color": INK},
         hoverinfo="skip",
         showlegend=False,
     )
@@ -103,7 +103,7 @@ for _, direction in sides:
         x1=direction * stem_half,
         y0=stems[0] - 0.5,
         y1=stems[-1] + 0.5,
-        line=dict(color=INK_SOFT, width=2.5),
+        line={"color": INK_SOFT, "width": 2.5},
     )
 
 # Group names above each side, colored like their leaves
@@ -118,7 +118,7 @@ for name, direction in sides:
         xanchor="right" if direction == -1 else "left",
         text=f"<b>{name}</b>  (n = {len(side_rows[direction])})",
         showarrow=False,
-        font=dict(size=14, color=color),
+        font={"size": 14, "color": color},
     )
 
 # Reading key built from the median value of the data
@@ -137,7 +137,7 @@ fig.add_annotation(
     yanchor="top",
     text=key,
     showarrow=False,
-    font=dict(family=MONO, size=12, color=INK_SOFT),
+    font={"family": MONO, "size": 12, "color": INK_SOFT},
 )
 
 # Style
@@ -146,14 +146,14 @@ fig.update_layout(
     autosize=False,
     width=800,
     height=450,
-    margin=dict(l=60, r=60, t=70, b=70),
-    title=dict(text=title, font=dict(size=16, color=INK), x=0.5, xanchor="center"),
+    margin={"l": 60, "r": 60, "t": 70, "b": 70},
+    title={"text": title, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    font=dict(color=INK),
+    font={"color": INK},
     showlegend=False,
-    xaxis=dict(visible=False, range=[x_left, x_right], fixedrange=True),
-    yaxis=dict(visible=False, range=[stems[-1] + 0.6, stems[0] - 0.9], fixedrange=True),
+    xaxis={"visible": False, "range": [x_left, x_right], "fixedrange": True},
+    yaxis={"visible": False, "range": [stems[-1] + 0.6, stems[0] - 0.9], "fixedrange": True},
 )
 
 # Save
