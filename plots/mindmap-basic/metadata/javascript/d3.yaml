@@ -1,0 +1,244 @@
+library: d3
+language: javascript
+specification_id: mindmap-basic
+created: '2026-12-23T14:34:55Z'
+updated: '2026-12-23T14:38:15Z'
+generated_by: claude-opus
+workflow_run: 51356586641
+issue: 22880
+language_version: 22.24.0
+library_version: 7.9.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/d3/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/d3/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/d3/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/d3/plot-dark.html
+quality_score: 90
+review:
+  strengths:
+  - Tree built idiomatically with d3.stratify from node/parent records and laid out
+    per side with d3.tree().nodeSize().separation(), so sibling_order and depth come
+    from d3-hierarchy rather than hand-placed coordinates
+  - Every line is a d3.linkHorizontal curve flowing into a straight underline whose
+    length is the label's measured getComputedTextLength, so each label sits on its
+    own line and reads away from the center on both sides
+  - 'Main branches split 3/3 by a leaf-balancing pass; each subtree keeps one Imprint
+    color in canonical order starting with #009E73 (Equipment), identical in both
+    themes'
+  - 'Clear depth hierarchy: stroke widths 13 → 6.5 → 3.25 px with rounded caps and
+    joins, and font sizes 26/22/18/16 px with bold main-branch labels'
+  - Central topic is a large pill in the theme ink with page-colored text, drawn over
+    the line roots so branches join it without gaps; it inverts correctly between
+    light and dark
+  - 'No axes, ticks, grid, legend or other layers: exactly the basic variant''s encodings
+    on a plain theme background'
+  weaknesses:
+  - 'Suggestion: the rightmost leaf underlines (Probe calibration, CAM basics) end
+    about 50 px (CSS ~25 px) from the right edge while the left side keeps ~100 px;
+    a symmetric outer margin would balance the frame.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: title "mindmap-basic · javascript · d3 · anyplot.ai" centered at top in dark ink, about 28 % of the width; all branch labels in dark ink, horizontal, readable.
+      Data: central topic "Commission CNC cell" as a large near-black pill with off-white text. Six main branches: right side Equipment (#009E73 green), Quality (blue #4467A3), Staffing (matte red #AE3030); left side Tooling (lavender #C475FD), Safety (ochre #BD8233), Schedule (cyan #2ABCCD). Curved lines taper from thick main branches to thin third-level leaves (Spindle run-in, Probe calibration, Zero-point clamps, Soft jaws, CAM basics, Setup drills). Labels sit above their own underlines, left-side text right-aligned growing left, right-side text growing right. No overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and all branch labels in light ink, clearly readable; no dark-on-dark text.
+      Data: branch colors identical to the light render (green, lavender, blue, ochre, red, cyan); the central pill flips to light ink with dark text and still stands out. Brand green clearly visible. Same layout, no overlaps.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit px sizes 26/22/18/16 plus 22 px title; all text readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label crosses another label or another idea's line
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines from 13 px down to 3.25 px stay clearly visible on both backgrounds
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Six distinct Imprint hues; branches also separated by position
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map fills the landscape canvas, nothing cut off; canvas gate passed
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by spec); labels are reader text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint canonical order from #009E73; correct theme backgrounds'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Four-step type hierarchy with bold main-branch labels, inverted ink
+          pill for the topic, rounded caps/joins
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Underline length fitted to measured text, gap between levels computed
+          from free width, row height scaled to the busier side
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Bold, larger main-branch labels make the six themes the first read
+          before the leaves
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Two-sided mind map, no unasked additions
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Even 3/3 split, sibling_order kept, one color per subtree, tapering
+          curved lines without gaps, labels on their lines reading outward, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned type; tree follows node/parent exactly
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; no legend needed, branches are directly labeled
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 31 nodes, 6 main branches, 2 and 3 levels deep
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Commissioning a CNC machining cell: plausible, neutral, specific'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Node count 31 and depth 3 within the spec's 20-40 nodes and 2-3 levels;
+          no Check values in Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom, only short helpers (hasParent, fontSize, lineWidth,
+          pathSpan)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded records
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: d3 global only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Uses d3.stratify, d3.tree, d3.linkHorizontal instead of hand-rolled
+          layout
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, D3 7 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Data joins, d3.stratify, scaleOrdinal over branch ids, selection
+          chaining
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: d3.tree nodeSize/separation per side, d3.linkHorizontal paths, SVG
+          text measurement driving geometry
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  rendered_at: '2026-12-23T14:35:22Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - bezier-curves
+  - html-export
+  - layer-composition
+  patterns:
+  - explicit-figure
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready
