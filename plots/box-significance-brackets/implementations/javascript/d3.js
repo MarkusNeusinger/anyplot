@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2026-12-23
+// Quality: 88/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -117,9 +117,12 @@ g.append("text").attr("transform", "rotate(-90)").attr("x", -(ih + reserve) / 2)
 const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 const box = g.selectAll(".box").data(groups).join("g").attr("transform", (gName) => `translate(${x(gName)},0)`);
 const bw = x.bandwidth();
-box.append("line").attr("x1", bw / 2).attr("x2", bw / 2)
-  .attr("y1", (gName) => y(stats.get(gName).lo)).attr("y2", (gName) => y(stats.get(gName).hi))
-  .attr("stroke", color).attr("stroke-width", 2.5);
+// Whiskers run only outside the box: quartile edge to whisker end
+for (const [from, to] of [["q1", "lo"], ["q3", "hi"]]) {
+  box.append("line").attr("x1", bw / 2).attr("x2", bw / 2)
+    .attr("y1", (gName) => y(stats.get(gName)[from])).attr("y2", (gName) => y(stats.get(gName)[to]))
+    .attr("stroke", color).attr("stroke-width", 2.5);
+}
 for (const key of ["lo", "hi"]) {
   box.append("line").attr("x1", bw * 0.3).attr("x2", bw * 0.7)
     .attr("y1", (gName) => y(stats.get(gName)[key])).attr("y2", (gName) => y(stats.get(gName)[key]))
