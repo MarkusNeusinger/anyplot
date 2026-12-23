@@ -44,10 +44,11 @@ x = Float64.(rows[!, MEASURED])
 y = Float64.(rows[!, PREDICTED])
 n = length(x)
 
-# Gaussian KDE on standardised positions (each axis divided by its spread), Scott's bandwidth
+# Gaussian KDE on standardised positions (each axis divided by its spread); a fifth of Scott's bandwidth
+# keeps a point beside the dense core from inheriting the core's density
 sx = std(x)
 sy = std(y)
-bandwidth = n^(-1 / 6)
+bandwidth = 0.2 * n^(-1 / 6)
 density = [sum(exp.(-(((x .- x[i]) ./ sx) .^ 2 .+ ((y .- y[i]) ./ sy) .^ 2) ./ (2 * bandwidth^2))) for i in 1:n]
 density ./= maximum(density)
 order = sortperm(density)
