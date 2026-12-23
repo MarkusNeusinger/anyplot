@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-stacked-grouped: Grouped Stacked Bar Chart (Clustered Stacked Bars)
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -83,7 +83,7 @@ for i, component in enumerate(components):
     bottoms += np.nan_to_num(values, nan=0.0)
 
 for x, total in zip(positions, totals, strict=True):
-    ax.text(x, total + top * 0.012, f"{total:,.0f}", ha="center", va="bottom", fontsize=6.5, color=INK_SOFT)
+    ax.text(x, total + top * 0.012, f"{total:,.0f}", ha="center", va="bottom", fontsize=8, color=INK_SOFT)
 
 # Two-tier x axis: group label under each stack, category label centred under each cluster
 ax.set_xticks(positions, [year for _ in categories for year in groups])
