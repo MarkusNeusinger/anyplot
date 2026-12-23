@@ -80,7 +80,13 @@ const series = Array.from({ length: runCount }, (_, k) => ({
   data: runs.map((r) => r[k] ?? 0),
   color: k % 2 === 0 ? PRESENT_COLOR : MISSING_COLOR,
   label: k === 0 ? "Present" : k === 1 ? "Missing" : undefined,
-  valueFormatter: (v: number | null) => (v ? `${v} consecutive record${v === 1 ? "" : "s"}` : null),
+  // hover names the run under the pointer: variable, state, first and last booking number
+  valueFormatter: (v: number | null, ctx: { dataIndex: number }) => {
+    if (!v) return null;
+    const first = runs[ctx.dataIndex].slice(0, k).reduce((a, b) => a + b, 0);
+    const bookings = v === 1 ? `booking ${data[first][BOOKING]}` : `bookings ${data[first][BOOKING]}–${data[first + v - 1][BOOKING]}`;
+    return `${VARIABLES[ctx.dataIndex]}: ${k % 2 === 0 ? "present" : "missing"}, ${bookings}`;
+  },
 }));
 
 const recordLabel = (v: number) => {
@@ -142,6 +148,7 @@ export default function Chart() {
           },
         ]}
         slotProps={{
+          tooltip: { trigger: "item" },
           legend: {
             direction: "horizontal",
             position: { vertical: "top", horizontal: "center" },
