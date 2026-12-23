@@ -45,14 +45,20 @@ const columns = layers.map((d, x) => {
 const halfSpan = Math.max(1, ...columns.map((c) => Math.max(0, ...c.ys.map(Math.abs))));
 
 // Links: every drawn circle to every drawn circle of the next layer, one polyline broken by gaps
-const links = columns.slice(0, -1).flatMap((c, i) =>
-  c.ys.flatMap((y0) => columns[i + 1].ys.flatMap((y1) => [{ x: c.x, y: y0 }, { x: c.x + 1, y: y1 }, { x: c.x + 1, y: null }])),
+const linkSegments = columns.slice(0, -1).flatMap((c, i) =>
+  c.ys.flatMap((y0) => columns[i + 1].ys.map((y1) => ({ from: c, to: columns[i + 1], y0, y1 }))),
 );
-const linkCount = links.length / 3;
+const linkCount = linkSegments.length;
+const isShown = (c, hidden) => !hidden.has(c.layer[LAYER_TYPE]);
+const linkPoints = (hidden) =>
+  linkSegments
+    .filter((s) => isShown(s.from, hidden) && isShown(s.to, hidden))
+    .flatMap((s) => [{ x: s.from.x, y: s.y0 }, { x: s.to.x, y: s.y1 }, { x: s.to.x, y: null }]);
 
-const ellipsisDots = columns
-  .filter((c) => c.wide)
-  .flatMap((c) => [-0.28, 0, 0.28].map((dy) => ({ x: c.x, y: dy })));
+const ellipsisPoints = (hidden) =>
+  columns
+    .filter((c) => c.wide && isShown(c, hidden))
+    .flatMap((c) => [-0.28, 0, 0.28].map((dy) => ({ x: c.x, y: dy })));
 
 const weights = layers
   .slice(0, -1)
@@ -81,7 +87,7 @@ new Chart(canvas, {
     datasets: [
       {
         label: "links",
-        data: links,
+        data: linkPoints(new Set()),
         showLine: true,
         spanGaps: false,
         borderColor: t.ink + "2E",
@@ -92,7 +98,7 @@ new Chart(canvas, {
       },
       {
         label: "ellipsis",
-        data: ellipsisDots,
+        data: ellipsisPoints(new Set()),
         backgroundColor: t.inkSoft,
         borderWidth: 0,
         pointRadius: 4.5,
@@ -117,7 +123,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: `${layers.length} fully connected layers · ${weights.toLocaleString("en-US")} weights without biases · ${linkCount} links drawn`,
+        text: `${layers.length - 1} fully connected layers · ${weights.toLocaleString("en-US")} weights without biases · ${linkCount} links drawn`,
         color: t.inkSoft,
         font: { size: 16 },
         padding: { bottom: 10 },
@@ -133,6 +139,14 @@ new Chart(canvas, {
           boxHeight: 14,
           padding: 24,
           filter: (item) => item.datasetIndex >= 2,
+        },
+        onClick: (e, item, legend) => {
+          const chart = legend.chart;
+          chart.setDatasetVisibility(item.datasetIndex, !chart.isDatasetVisible(item.datasetIndex));
+          const hidden = new Set(types.filter((_, i) => !chart.isDatasetVisible(i + 2)));
+          chart.data.datasets[0].data = linkPoints(hidden);
+          chart.data.datasets[1].data = ellipsisPoints(hidden);
+          chart.update();
         },
       },
       tooltip: {
