@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
-Library: pygal | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-23
 """
 
 import os
