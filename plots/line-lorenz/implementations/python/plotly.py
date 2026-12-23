@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: pending | Created: 2026-12-23
+Quality: 88/100 | Created: 2026-12-23
 """
 
 import os
