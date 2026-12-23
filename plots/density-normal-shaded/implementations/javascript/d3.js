@@ -94,7 +94,8 @@ for (const [lo, hi] of [[0, 0.36], [0.53, 1]]) {
 if (CUTOFF >= xLo && CUTOFF <= xHi) {
   g.append("line").attr("x1", x(CUTOFF)).attr("x2", x(CUTOFF)).attr("y1", ih + 10).attr("y2", y(yMax * 0.62))
     .attr("stroke", t.ink).attr("stroke-width", 2.5);
-  g.append("text").attr("x", x(CUTOFF)).attr("y", y(yMax * 0.62) - 12).attr("text-anchor", "middle")
+  // Label starts right of the line, where the curve has already dropped below it
+  g.append("text").attr("x", x(CUTOFF) + 10).attr("y", y(yMax * 0.62) + 6).attr("text-anchor", "start")
     .attr("fill", t.ink).style("font-size", "16px").style("font-weight", "600")
     .text(`Free allowance ${CUTOFF} kg`);
 }
@@ -107,7 +108,7 @@ const fmt = d3.format(".1f");
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x).tickValues([...sdSteps, ...cutTicks]).tickFormat(fmt).tickSizeOuter(0).tickPadding(10));
 xAxis.selectAll(".tick").filter((v) => !cutTicks.includes(v)).append("text").attr("y", 50)
-  .attr("fill", t.inkSoft).style("font-size", "13px")
+  .attr("fill", t.inkSoft).style("font-size", "15px")
   .text((v) => {
     const k = Math.round((v - mu) / sigma);
     return k === 0 ? "μ" : `${k > 0 ? "+" : "−"}${Math.abs(k)}σ`;
