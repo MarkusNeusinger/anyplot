@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-23
+// Quality: 87/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -30,7 +30,7 @@ const quantile = (sorted, q) => {
 
 // Columns: set these to your data's column names
 const BITRATE = "Streaming quality";  // role: group
-const SCORE = "Listening-test score (MUSHRA, 0–100)";  // role: value
+const SCORE = "Listener rating (0–100)";  // role: value
 
 // Data: replace this block with your own records, one object per row
 const lcg = (() => {
@@ -111,6 +111,14 @@ const yMin = Math.floor((valueMin - span * 0.04) / step) * step;
 const labelCeil = Math.ceil(valueMax / step) * step;
 const pLabel = (p) => (p < 0.001 ? "P < 0.001" : `P = ${p.toFixed(3)}`);
 const fillAlpha = (hex) => `${hex}59`;
+// Four ordered steps of the Imprint sequential marks ramp, 96 kbps (low) to Lossless (high)
+const rampAt = (stops, v) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * ((v - p0) / (p1 - p0))).toString(16).padStart(2, "0")).join("");
+};
+const tierColors = groups.map((_, i) => rampAt(t.seqMarks, i / (groups.length - 1)));
 
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
@@ -129,7 +137,7 @@ chart.setOption({
       text:
         `Two-sided t tests with the SD pooled over all ${groups.length} groups (df = ${dfPooled}); ` +
         `P values Benjamini–Hochberg corrected over all ${pairs.length} pairs. ` +
-        `Boxes: quartiles and median; whiskers: 1.5 × IQR; dots: outliers.`,
+        `Each tier rated by its own listener panel. Boxes: quartiles and median; whiskers: 1.5 × IQR; dots: outliers.`,
       left: "center",
       bottom: 18,
       textStyle: { color: t.inkSoft, fontSize: 14, fontWeight: "normal" },
@@ -171,7 +179,7 @@ chart.setOption({
       boxWidth: ["30%", "52%"],
       data: stats.map((s, i) => ({
         value: s.box,
-        itemStyle: { color: fillAlpha(t.palette[i]), borderColor: t.palette[i], borderWidth: 3 },
+        itemStyle: { color: fillAlpha(tierColors[i]), borderColor: tierColors[i], borderWidth: 3 },
       })),
     },
     {
@@ -179,7 +187,7 @@ chart.setOption({
       name: "Outliers",
       symbolSize: 16,
       data: stats.flatMap((s, i) =>
-        s.outliers.map((v) => ({ value: [i, v], itemStyle: { color: t.palette[i], borderColor: t.pageBg, borderWidth: 1.5 } })),
+        s.outliers.map((v) => ({ value: [i, v], itemStyle: { color: tierColors[i], borderColor: t.pageBg, borderWidth: 1.5 } })),
       ),
     },
     ...placed.map((b) => ({
