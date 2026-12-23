@@ -1,0 +1,259 @@
+library: bokeh
+language: python
+specification_id: pedigree-genetic
+created: '2026-12-23T23:17:36Z'
+updated: '2026-12-23T23:30:12Z'
+generated_by: claude-opus
+workflow_run: 51460797471
+issue: 22898
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/bokeh/plot-dark.html
+quality_score: 84
+review:
+  strengths:
+  - 'Standard pedigree notation is followed throughout: squares, circles and one diamond
+    at a common size, filled Imprint green #009E73 when affected and open when not,
+    right-angle mating, descent and sibship lines, with the male partner on the left
+    in every couple'
+  - 'The family is a coherent autosomal-dominant pedigree over 20 people in 4 generations:
+    every affected child has an affected parent, and the married-in partners are unaffected'
+  - The layout centres each sibship under its parents' mating line, so the inheritance
+    reads cleanly from row I to row IV with no crossing lines
+  - Bold Roman numerals at the left, soft-ink person numbers under each symbol and
+    an elevated-surface legend give a clear typographic hierarchy that reads in both
+    themes
+  - All lines go through one vectorized p.segment call and the symbols through p.scatter
+    with a field-driven size and a screen-unit y_offset for the labels; a HoverTool
+    on the symbol renderers shows each person's record in the HTML
+  weaknesses:
+  - 'VQ-03 (both): the legend glyphs for ''Deceased (diagonal line)'' and ''Proband''
+    do not match their marks: the deceased glyph is a horizontal dash, but the plot
+    draws a 45° slash, and the proband glyph is a flat line with an upward triangle,
+    but the plot draws a diagonal arrow → legend glyphs drawn at the same angle as
+    the marks. Likely cause: the legend draws the ''dash'' scatter and the triangle
+    without their angle.'
+  - 'CQ-04 (code): the proband arrow is assembled by hand from a p.segment shaft,
+    a rotated triangle scatter and offsets computed in pixels per data unit (lines
+    198-210) → bokeh.models.Arrow with a NormalHead or VeeHead end draws the shaft
+    and the head in one annotation. Likely cause: the arrow was built from glyphs
+    so that it could appear in the legend.'
+  - 'Suggestion: a light tint for the married-in partners'' row positions, or a shorter
+    sibship span, could make it clearer that II-4 and III-5 hang under a sibship line
+    without descending from it.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no axes or grid (none needed for a pedigree).
+      Chrome: the bold near-black title "Familial Hypercholesterolemia · pedigree-genetic · python · bokeh · anyplot.ai" sits top-left at about 68% of the width; bold Roman numerals I-IV at the left; dark-grey person numbers under each symbol; the legend "Pedigree symbols" sits top-right on an elevated #FFFDF6 box with an INK_SOFT border. All of it is readable.
+      Data: 20 symbols in 4 rows. Affected people are filled #009E73 and unaffected people are open, all with near-black outlines; one diamond (IV-3, unknown sex); diagonal slashes on I-1, I-2, II-1 and II-4; a black arrow with a "P" points at IV-4. Mating, descent and sibship lines are near-black and drawn at right angles.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title, the Roman numerals and the legend title are light (#F0EFE8); person numbers and legend labels are light grey; the legend box is elevated #242420. No text renders dark on dark.
+      Data: the affected fill is the same #009E73 as in the light render; the open symbols are filled with the page colour and have light outlines; slashes, the arrow and all lines flip to light ink and stay clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title about 41 pt, numerals 46 pt, numbers 32 pt and legend 34 pt;
+          all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; the P label and the arrow sit clear of the IV-5 label
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Symbols prominent, but the deceased and proband legend glyphs are
+          horizontal while the marks are diagonal (defect line)
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Affected status is shown by fill versus open, not by hue alone
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The tree and the legend fill the canvas well, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes; generation numerals and a descriptive title prefix
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Affected fill #009E73; theme-correct backgrounds and chrome'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Deliberate hierarchy: bold Roman numerals, soft-ink numbers, an
+          italic legend title on an elevated box'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Sibships centred under their mating lines, label gap tuned to the
+          symbol edge, diamond optically resized
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The title names the condition, and the proband's ID in the legend
+          ties the arrow to the story
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct pedigree chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes bullet and every ''A good version shows'' bullet is
+          met: numerals, numbering, shapes, fill, slashes, proband arrow, right-angle
+          lines, male on the left, legend'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Rows by generation, siblings in ID order
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: The title has the correct format with a descriptive prefix; the legend
+          labels are readable text
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows deceased people, a proband, unknown sex, married-in partners
+          and 4 generations
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: An invented family referred for familial hypercholesterolemia; plausible
+          and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 20 people in 4 generations, within 15-25; I checked that every affected
+          child has an affected parent (autosomal dominant)
+    code_quality:
+      score: 9
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 1
+        max: 2
+        passed: true
+        comment: Hand-built arrow from segment + triangle + pixel offsets at lines
+          198-210 instead of bokeh Arrow (defect line)
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: ColumnDataSource, scatter and segment glyphs, LegendItem; the default
+          level
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Field-driven screen-unit y_offset for the labels and a HoverTool
+          limited to the symbol renderers
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-23T23:26:55Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
