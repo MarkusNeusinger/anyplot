@@ -1,0 +1,252 @@
+library: muix
+language: javascript
+specification_id: stem-leaf-basic
+created: '2026-12-23T18:43:46Z'
+updated: '2026-12-23T18:51:57Z'
+generated_by: claude-opus
+workflow_run: 51409269939
+issue: 22906
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/javascript/muix/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'Every leaf is a data point of a ScatterPlot series, drawn through MUI X''s marker
+    slot as its digit: the library places the data, the slot only swaps the glyph
+    (lines 102-140)'
+  - 'Stems and leaves recompute correctly from the data: Willow Creek 11|8, 12|47,
+    13|13589, 14|224679, 15|13568, 16|147, 17|26, 18| (empty), 19|3 and Stonebridge
+    13|4 … 19|7 match the 25 + 24 values, with leaves sorted outward from the stem
+    on both sides'
+  - Monospace tabular digits in equal cells make each row's length read as its frequency;
+    bold ink stems against medium-weight colored leaves give a clear hierarchy
+  - Group names sit above their own side in the series color, so the back-to-back
+    sides are labeled without a separate legend box
+  - Dividing lines use ChartsReferenceLine on the hidden x axis, and the key '13 |
+    1 = 131 · Build time (days)' is computed from the data with its unit
+  - 'Theme tokens thread through all chrome: correct page backgrounds and readable
+    ink/inkSoft text in both renders'
+  weaknesses:
+  - 'Suggestion: the leaf cells are capped at 46 px, leaving wide empty margins left
+    and right; a slightly tighter digit spacing would read more like printed text
+    and concentrate the display.'
+  - 'Suggestion: the ''Stem'' column header at 16 px reads a little lighter than the
+    18 px group names; matching their size would balance the header row.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold title "stem-leaf-basic · javascript · muix · anyplot.ai" centred at the top in dark ink; header row "Willow Creek" (green), "Stem" (inkSoft), "Stonebridge" (purple); key "Key: 13 | 1 = 131 · Build time (days)" at the bottom in inkSoft. All readable.
+      Data: back-to-back stem-and-leaf: bold dark stems 11-19 in a central column between two grey vertical dividers; Willow Creek leaves in brand green #009E73 to the left, sorted outward (e.g. 14 | 9 7 6 4 2 2 read right-to-left from the stem), Stonebridge leaves in Imprint purple to the right (16 | 2 3 5 6 8 9). Empty rows kept: Willow Creek at 18, Stonebridge at 11 and 12. Monospace digits in equal cells.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, stems and dividers flip to light ink / light grey; "Stem" header and key in light inkSoft; no dark-on-dark text anywhere.
+      Data: leaf colors identical to the light render (green #009E73 left, purple right); same layout and positions.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 22, group names 18, key 16, digits ~37 px);
+          all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; header labels clear of digits and dividers
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 49 large digits, prominent and evenly spaced; bold stems
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple is CVD-safe; sides are also separated by position
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Rows fill the canvas height; width follows the equal-cell layout;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No numeric axes by design; the key names the variable with its unit
+          (days)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, second Imprint position 2; correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Monospace tabular digits, bold ink stems vs medium colored leaves,
+          group headers in the series colors
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Chrome-free table form with aligned header row and a quiet key line;
+          generous but consistent spacing
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Back-to-back form shows the shift between subdivisions; no hierarchy
+          chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct back-to-back stem-and-leaf; no unasked layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Stem column in order with dividing lines, sorted outward leaves,
+          repeated leaves, empty rows kept, equal digit widths, key and group names
+          all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Each leaf at its slot and stem row; every value present exactly once
+          (25 + 24)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct; each side labeled with its group name in its
+          color
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows two groups, repeated leaves (142, 142), empty stem rows on
+          both sides and differing row lengths
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Home build times in two fictional subdivisions: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Check values belong to the spec's example data and do not apply to
+          this configuration; recomputed all rows from the 49 values and the render
+          matches; 118-197 days is plausible
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom constants, data, layout computation, component; short
+          helpers; DigitMarker is the library's marker slot
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All five imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-exported component, skipAnimation, v9 ChartsContainer API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Composed ChartsContainer with ScatterPlot + ChartsReferenceLine,
+          hidden axes via position none, series with ids and labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Custom marker slot (slots.marker) turns scatter points into digits;
+          tooltips on each leaf in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
+  rendered_at: '2026-12-23T18:49:10Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-markers
+  - reference-lines
+  - custom-legend
+  patterns:
+  - iteration-over-groups
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
