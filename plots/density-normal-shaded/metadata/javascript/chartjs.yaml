@@ -1,0 +1,258 @@
+library: chartjs
+language: javascript
+specification_id: density-normal-shaded
+created: '2026-12-23T12:04:45Z'
+updated: '2026-12-23T12:08:14Z'
+generated_by: claude-opus
+workflow_run: 51327092838
+issue: 22900
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/chartjs/plot-dark.html
+quality_score: 91
+review:
+  strengths:
+  - 'Fill reaches exactly from the cut-off at 32 MPa down to zero: the tail dataset
+    ends in an interpolated point at the cut-off and fills with Chart.js fill: ''origin'',
+    so there is no gap or overshoot at the dashed cut-off line'
+  - Printed probability P(X < 32) = 0.0668 comes from the normal CDF of z = (32 −
+    38)/4 = −1.5 (exact Φ(−1.5) = 0.06681), including the part of the tail beyond
+    the axis end, with a plain-language restatement (6.7 % of cylinders below f′c)
+  - Two-line x tick labels (value over μ / ±kσ step, plus f′c at the cut-off) built
+    with afterBuildTicks and array tick callbacks mark both the standard-deviation
+    steps and the cut-off readably
+  - 'Realistic concrete acceptance-testing scenario: 38 MPa mean against a 32 MPa
+    specified strength with a 4 MPa batch standard deviation, with units on both axes'
+  - 'Theme tokens threaded through every chrome element; the curve and fill keep #009E73
+    in both renders while text, grid, dashed cut-off and leader line flip'
+  - 'Native Chart.js idioms: line datasets on a linear scale with parsing: false,
+    a custom legend via generateLabels (filled swatch for the tail, line sample for
+    the curve), the subtitle plugin, tooltips enabled for the HTML view, animation
+    disabled'
+  weaknesses:
+  - 'Suggestion: the leader line from the probability label crosses the curve before
+    it reaches the fill; ending it just inside the fill near the cut-off would read
+    cleaner.'
+  - 'Suggestion: the dashed cut-off line ends in mid-air at about 0.055, above the
+    curve; stopping it at the curve height would tie it to the fill edge.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 (sampled 250,248,241), no white plot panel.
+      Chrome: bold title "density-normal-shaded · javascript · chartjs · anyplot.ai" centred, grey subtitle about concrete cylinder acceptance tests, legend top-right ("Below specified strength f′c = 32 MPa (lower tail)" with a filled swatch, "Normal model, μ = 38.0 MPa, σ = 4.0 MPa" with a line sample). Y axis "Probability density (1/MPa)" 0.000–0.120 starting at 0; x axis "28-day compressive strength (MPa)" 22–54 with two-line ticks (value over −4σ…+4σ, μ at 38, f′c at 32). Subtle grey grid. All text dark and readable.
+      Data: one smooth symmetric #009E73 bell curve peaking near 0.0997 at 38 MPa, reaching almost zero at both ends; lower tail left of 32 filled in translucent green down to zero, ending exactly at a black dashed cut-off line at 32. Bold label "P(X < 32) = 0.0668" with "6.7 % of cylinders below f′c" beneath, upper left, with a thin leader line into the fill.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17 (sampled 26,26,23).
+      Chrome: title, subtitle, legend, axis titles and tick labels in light ink, all readable; grid subtle; dashed cut-off line and leader line light. No dark-on-dark text.
+      Data: same #009E73 curve and the same green fill at the same alpha (reads darker over the dark page), identical to the light render; fill clearly distinct from the unshaded area.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 26, ticks 16, axis titles 19, label 26/18 CSS
+          px); everything readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the close 30/32/34 ticks stay separate
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 px curve, translucent fill clearly visible; legend swatch and line
+          sample match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single hue plus fill vs no fill; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, canvas gate passed; plot fills the canvas with balanced
+          margins, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units (MPa, 1/MPa)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Curve and fill #009E73; backgrounds #FAF8F1 / #1A1A17; chrome from
+          tokens'
+    design_excellence:
+      score: 14
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'Clear typographic hierarchy: bold probability headline with a softer
+          plain-language line, subtitle in inkSoft, right-aligned legend'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Two-line value/σ-step ticks placed only at σ steps and the cut-off,
+          the σ tick nearest the cut-off dropped to avoid crowding, custom legend
+          glyphs
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Probability label phrased in the domain (share of cylinders below
+          f′c) and a subtitle framing the acceptance question
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Exact normal density curve with a shaded lower tail
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Fill from curve to zero starting exactly at the cut-off; probability
+          from the CDF printed near the region; cut-off and σ steps on the x axis;
+          density axis from 0; ±4σ span
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x strength, y density; tension 0 on 321 points, no overshoot; readable
+          ticks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend keys fill and curve in reader text
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Bell curve, a shaded tail, its CDF probability and the cut-off are
+          all shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Concrete cylinder acceptance against specified strength f′c, neutral
+          and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: printed 0.0668 equals Φ((32−38)/4)=Φ(−1.5)=0.06681 and
+          comes from normalCdf; peak 0.0997 = 1/(4√2π); 321 rows over ±4σ (22–54).
+          The spec''s check values are for other configurations and do not apply'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short normalCdf and fmt helpers, a Chart.js plugin
+          object, Data IIFE inside the Data block
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic formula data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; Chart global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Written-out erf approximation and moments are allowed (Chart.js has
+          no statistics helpers)
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation false, Chart.js 4 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Line datasets with fill: ''origin'', dataset order for layering,
+          parsing: false with {x,y} points on a linear scale'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: afterBuildTicks with multi-line array tick labels, legend generateLabels,
+          subtitle plugin, afterDatasetsDraw plugin hook for the label
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
+  rendered_at: '2026-12-23T12:05:11Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - manual-ticks
+  - html-export
+  patterns:
+  - data-generation
+  dataprep:
+  - normal-distribution
+  styling:
+  - alpha-blending
+  - publication-ready
