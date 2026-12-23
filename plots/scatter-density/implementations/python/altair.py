@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-density: Scatter Plot Colored by Point Density
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -87,7 +87,12 @@ scatter = (
             title=DENSITY,
             scale=color_scale,
             legend=alt.Legend(
-                orient="top-left", gradientLength=150, gradientThickness=12, format=".1f", direction="vertical"
+                orient="top-left",
+                gradientLength=150,
+                gradientThickness=12,
+                format=".1f",
+                direction="vertical",
+                tickCount=5,
             ),
         ),
         order=alt.Order(d_field, type="quantitative", sort="ascending"),
