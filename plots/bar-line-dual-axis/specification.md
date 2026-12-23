@@ -16,14 +16,14 @@ A combo chart shows one measure as columns and a second measure, in a different 
 - `bar_value` (numeric, zero or more) - the column height, for example 420 (revenue in thousand EUR)
 - `line_value` (numeric) - the height of the line point, for example 18.5 (gross margin in percent)
 - Size: 6 to 24 periods, one row per period
-- Example: 12 months of revenue in thousand EUR with the gross margin in percent; the measure names and units are constant text for the axis titles, not columns
+- Example: 12 months of revenue in thousand EUR with the gross margin in percent; the measure names and units are constant text for the axis titles, not columns. The two measures part in some periods, so the line does not just repeat or mirror the column tops
 
 ## Notes
 
 - The column axis is on the left and starts at zero; the line axis is on the right and has its own range, which its tick labels show
-- Each axis title names its measure and unit, and each axis is tied to its mark by color or by a direct label
+- Each axis title names its measure and unit, and each axis is tied to its mark by color or by a direct label; a colored axis title or axis line is enough, tick labels may stay in the theme's text color, and a legend is then not needed
 - Each line marker sits at the horizontal center of its column
-- Gridlines, if drawn, belong to one of the two axes only
+- Gridlines, if drawn, belong to one of the two axes only and end at the right axis, so none runs through its tick labels
 - The two scales are independent, so a point where the line meets a column top has no meaning, and the ranges are not tuned to suggest one
 - Periods keep their natural order and are never sorted by value
 - Differs from `bar-pareto`, which sorts one measure in descending order and draws the cumulative percentage of those same bars as its line; here the line is a separate measure

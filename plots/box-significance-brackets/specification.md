@@ -14,15 +14,15 @@ One box plot per group, with horizontal brackets above the compared pairs of gro
 
 - `group` (categorical) - the group of the observation, for example `low dose`
 - `value` (numeric) - one measurement, for example 35.9 (plant height in cm)
-- Size: 3 or 4 groups with 10 to 30 rows each, one row per observation
+- Size: 3 or 4 groups with 10 to 30 rows each, one row per observation; the groups are independent samples, so no person or item is measured in two of them
 - Example: quartiles, whiskers, outliers and p-values are calculated from these rows in the code; they are not columns
 
 ## Notes
 
-- Standard box elements: a box from the first to the third quartile with a median line, whiskers to the most extreme values within 1.5 times the IQR, and outliers as individual points beyond the whiskers
-- Every bracket is a horizontal line with short downward ticks whose ends sit exactly over the centers of the two groups it compares; its label (p-value or stars) sits centered above the line
+- Standard box elements: a box from the first to the third quartile with a median line, whiskers from the edges of the box to the most extreme values within 1.5 times the IQR (no whisker line runs through the inside of the box), and outliers as individual points beyond the whiskers
+- Every bracket is a horizontal line with short downward ticks whose ends sit exactly over the centers of the two groups it compares; its label (p-value or stars) sits centered above the line and clear of the end ticks of the bracket on the next level
 - Brackets touch neither each other nor the boxes, whiskers and outliers: brackets are stacked on separate levels above the data, and the value axis is extended to leave room for them without squeezing the boxes
-- The p-values are computed in the code and corrected for all pairs that were tested, not only the pairs drawn; a caption names the test and the correction method. Where the language has no t distribution, a short numerical integration of its density is enough
+- The p-values are computed in the code and corrected for all pairs that were tested, not only the pairs drawn; a caption names the test and the correction method, and says which pairs are drawn when some tested pairs have no bracket. A standard deviation pooled over all groups suits groups of similar spread. Where the language has no t distribution, a short numerical integration of its density is enough
 - If stars are used, a note gives their thresholds, for example `*` for P ≤ 0.05, `**` for P ≤ 0.01 and `***` for P ≤ 0.001, and a non-significant pair reads `ns`; if p-values are used, a tiny one reads `P < 0.001`, never 0
 - Check values: for the published PlantGrowth table (30 plant weights, three groups `ctrl`, `trt1`, `trt2` of 10, written into the code; https://vincentarelbundock.github.io/Rdatasets/csv/datasets/PlantGrowth.csv), t tests with the standard deviation pooled over all three groups and Benjamini-Hochberg correction give 0.194 (ctrl, trt1), 0.132 (ctrl, trt2) and 0.013 (trt1, trt2), as shown in https://www.datanovia.com/learn/biostatistics/anova/anova-in-r
 - Differs from `cat-box-strip`, which overlays raw points but tests no pairs, and from `box-notched`, where notches hint at different medians but no pair carries a test result
