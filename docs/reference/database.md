@@ -617,6 +617,26 @@ DB_NAME=anyplot
 
 Uses `cloud-sql-python-connector[asyncpg]` for secure connection without exposing public IP.
 
+### GitHub Actions (`sync-postgres.yml`)
+
+The sync job connects through the same connector. Its four values
+(`INSTANCE_CONNECTION_NAME`, `DB_USER`, `DB_PASS`, `DB_NAME`) are secrets of the
+GitHub environment `production-database`, not repository secrets. The
+environment's branch policy admits only `main`, so a workflow on any other
+branch can't read them, and a manual start of the sync on another branch is
+refused.
+
+When the database password changes, update the environment's secret:
+
+```bash
+gh secret set DB_PASS --env production-database
+```
+
+The command prompts for the value. Don't store these names as repository
+secrets again: a workflow on any pushed branch could read them there. The
+sync wouldn't show the mistake, because an environment secret takes precedence
+over a repository secret with the same name.
+
 ### Connection pooling
 
 ```python
