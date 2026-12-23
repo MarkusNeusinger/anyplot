@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-lorenz: Lorenz Curve with Gini Coefficient
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 85/100 | Created: 2026-12-23
+# Quality: 87/100 | Created: 2026-12-23
 
 using CairoMakie
 using Colors

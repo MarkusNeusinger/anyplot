@@ -2,7 +2,7 @@ library: makie
 language: julia
 specification_id: line-lorenz
 created: '2026-12-23T13:24:15Z'
-updated: '2026-12-23T13:27:56Z'
+updated: '2026-12-23T13:40:02Z'
 generated_by: claude-opus
 workflow_run: 51341628257
 issue: 22910
@@ -12,48 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-lore
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Gini coefficients are computed from the drawn points with the trapezoidal rule
-    (G = 1 − 2 × area) and printed with two decimals in the legend labels (0.18, 0.30,
-    0.47), ordered as the curves sag
-  - Square 2400×2400 canvas with aspect = 1 and limits!(0,1,0,1) gives the required
-    square 0–100 % plot area with percent tick labels on both axes
-  - Gaps drawn natively with band!(ax, p, share, p) between each curve and the diagonal,
-    curves drawn on top so all three lines stay crisp
-  - Composite legend entries (PolyElement shading under a LineElement) in an axislegend
-    on the elevated surface, placed in the empty upper-left triangle above the diagonal
-  - Line of equality drawn as a dashed INK line, named both in the legend and by a
-    45° label along the diagonal; it reads apart from the group curves in both themes
-  - 'Realistic invented scenario: dwelling floor area per household in three invented
-    towns, log-normal samples with rising spread, 61 points per curve including (0,0)
-    and (1,1)'
-  - 'Full theme-token threading: every text, spine and grid element flips correctly,
-    and the categorical colors are identical in both renders'
+  - Gini coefficients are computed from the plotted points with the trapezoidal rule
+    (G = 1 − 2 × area) and printed with two decimals in the legend labels; the order
+    0.18 < 0.30 < 0.47 matches how far each curve sags, and the values fall close
+    to erf(σ/2) for the three log-normal spreads (σ = 0.35, 0.6, 0.9 → 0.19, 0.33,
+    0.48 theoretical).
+  - Square 2400×2400 canvas with aspect = 1 and limits 0–1 on both axes, percent tick
+    labels at 20 % steps, so the plot area is square as the spec asks.
+  - Composite legend entries ([PolyElement, LineElement]) show each town's line on
+    its own translucent tint, a native Makie idiom, and the dashed line of equality
+    gets both a legend entry and a rotated in-line label.
+  - The legend sits in the empty triangle above the diagonal on an elevated background,
+    so it hides no data; chrome is threaded through the theme tokens and reads cleanly
+    in both renders.
+  - Fictional towns and a floor-area-per-household scenario give a plausible, neutral
+    inequality story; data follows the zoned adaptable layout with column constants
+    and a seeded Data block.
   weaknesses:
-  - 'SC-02 (both): the gap between the diagonal and the Marlow Bay curve is overpainted
-    by all three 0.14-alpha tints (Oran Vale blue under Kestrel Hill lavender under
-    Marlow Bay green), so it reads as slate blue-grey rather than green, and the Oran
-    Vale gap in the dark render is barely tinted; the ''gap shaded in its curve''s
-    color'' property is not visible for Marlow Bay → each gap visibly in its own curve''s
-    hue, e.g. shade only the strip between a curve and the next curve above it (or
-    the diagonal) in that curve''s color, or give the narrow top gap enough alpha
-    to read green. Likely cause: band!(ax, p, share, p) from each curve to the diagonal,
-    stacked with alpha 0.14 widest first.'
-  - 'Suggestion: placing each Gini value directly next to its curve near the 60–80
-    % region would let the eye read inequality without a trip to the legend.'
+  - 'SC-02 (both): each curve shades only the strip up to the next curve above it,
+    so the gap between Kestrel Hill or Oran Vale and the line of equality is not shaded
+    in that curve''s color (Oran Vale''s gap shows green, lavender and blue) → shade
+    each curve''s full gap to the diagonal in its own color with a translucency that
+    keeps nested gaps and every curve distinguishable (the spec permits nested shaded
+    areas). Likely cause: `above = rank == 1 ? p : lerp_curve(curves[order[rank -
+    1]], p)` in the band! loop instead of `band!(ax, p, share, p)`.'
+  - 'Suggestion: with full-gap shading the lerp_curve helper becomes unnecessary and
+    can be dropped.'
+  - 'Suggestion: placing each Gini value next to its curve near the right end, in
+    the curve''s color, would let the reader match number and curve without the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 for figure and axis; square plot area, 2400x2400 canvas.
-      Chrome: bold title "line-lorenz · julia · makie · anyplot.ai" in dark ink, axis labels "Cumulative share of households (smallest dwelling first)" and "Cumulative share of residential floor area" in INK, percent tick labels 0 %–100 % in INK_SOFT, subtle grid, left/bottom spines only. Legend "Town" on the elevated #FFFDF6 surface in the upper-left triangle. All readable.
-      Data: three Lorenz curves - Marlow Bay #009E73 (Gini 0.18), Kestrel Hill #C475FD (0.30), Oran Vale #4467A3 (0.47) - from (0,0) to (1,1), convex, below a dark dashed line of equality labelled at 45°. Gaps shaded at alpha 0.14, nested; the strip next to the diagonal reads slate blue-grey because all three tints stack there.
+      Background: warm off-white #FAF8F1 across canvas and axis; legend on the slightly lighter elevated #FFFDF6 with a faint frame.
+      Chrome: bold title "line-lorenz · julia · makie · anyplot.ai" centered on top; x label "Cumulative share of households (smallest dwelling first)", y label "Cumulative share of residential floor area"; tick labels 0 % … 100 % in soft ink; subtle grid; top and right spines removed. All readable.
+      Data: square plot area 0–100 % on both axes. Black dashed line of equality from corner to corner with a rotated "Line of equality" label above its middle. Three Lorenz curves from (0,0) to (1,1): Marlow Bay #009E73 (Gini 0.18), Kestrel Hill #C475FD (0.30), Oran Vale #4467A3 (0.47), each over a translucent strip in its own color reaching up to the next curve above (green strip up to the diagonal). Legend "Town" upper left lists each town with its Gini and the line of equality.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend on #242420.
-      Chrome: title, axis labels and legend title in light ink, ticks and legend labels in INK_SOFT, light dashed diagonal; no dark-on-dark text.
-      Data: same three categorical colors as light (identical hex). Shading nested; the Oran Vale gap is only faintly tinted, the top strip reads slate blue.
+      Background: warm near-black #1A1A17; legend on elevated #242420.
+      Chrome: title, axis labels in light ink, ticks in soft light grey; grid subtle; no dark-on-dark text anywhere.
+      Data: identical curve colors (#009E73, #C475FD, #4467A3) and strip layout; the dashed line of equality flips to light ink and stays clearly distinct from the curves; the strips read darker on the dark page but remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,49 +65,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 20, labels 16, ticks 14, legend 15/16 at 2x);
-          all text readable in both themes
+        comment: Title 20, labels 16, ticks 14, legend 15 on the square canvas; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits in the empty triangle above the diagonal; diagonal label
-          clear of the dashes; no collisions
+        comment: Legend in the empty triangle, diagonal label clear of the curves,
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px curves on top of the shading, dashed 2.5 px diagonal; legend
-          glyphs match the marks in both themes
+        comment: 3.5 px curves and 2.5 px dashed diagonal clearly visible; legend
+          glyphs match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender, blue differ in lightness and hue; no red-green pairing
+        comment: Green, lavender, blue are CVD-distinct; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for a square plot area, filled well; nothing cut off
+        comment: Square plot area fills the 2400×2400 canvas; nothing cut off; canvas
+          gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with the ordering stated
+        comment: Descriptive axis labels with percent ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in order, first series #009E73; correct page
-          colors in both renders'
+        comment: 'Imprint positions 1–3 in order, first series #009E73, correct theme
+          backgrounds'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,21 +116,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Composite shading+line legend swatches on the elevated surface, Gini
-          folded into the legend labels, ticks hidden for a clean frame
+        comment: Composite tint-plus-line legend swatches with Gini embedded in the
+          labels, rotated in-line diagonal label, elevated legend surface
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Tick marks hidden, legend placed in the empty upper-left triangle
+          with generous padding, right figure padding sized for the 100 % tick
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Legend placed in the empty triangle above the diagonal with generous
-          padding; diagonal label rotated to run along the line
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Data displayed clearly; no focal point chosen beyond the spec
+        comment: Spreads chosen so the three towns step clearly from near-equal to
+          unequal, reading as an ordered progression
     spec_compliance:
       score: 14
       max: 15
@@ -139,28 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Lorenz curves with diagonal and shaded gaps
+        comment: Lorenz curves with line of equality
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Diagonal named, Gini with two decimals, square 0-100 % axes all present;
-          the Marlow Bay gap does not read in its curve's color (defect line)
+        passed: false
+        comment: Diagonal named, Gini with two decimals, square percent axes present;
+          but each curve's gap to the diagonal is not shaded in its own color, only
+          a strip to the next curve (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Population share on x, floor-area share on y, both 0-1; curves through
-          their computed points
+        comment: Population share on x, floor-area share on y, both 0–1; curves through
+          computed points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Town' with names, Gini values and the line
-          of equality
+        comment: Mandated title; legend titled Town with readable entries and the
+          line of equality
     data_quality:
       score: 15
       max: 15
@@ -170,24 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three groups with clearly different inequality, all from (0,0) to
-          (1,1), nested gaps
+        comment: Three groups of 61 points including (0,0) and (1,1), clearly different
+          inequality levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Residential floor area per household in invented towns; neutral and
-          plausible
+        comment: Residential floor area per household in fictional towns; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Check values apply to formula curves (Pareto alpha=2, log-normal
-          sigma=1), not to these log-normal samples with sigma 0.35/0.6/0.9; checked
-          instead that the printed Ginis 0.18/0.30/0.47 fall out of the trapezoidal
-          computation and sit near the theoretical erf(sigma/2) = 0.20/0.33/0.47
+        comment: Check values apply to formula curves, not samples; not applicable
+          here. Sample Ginis 0.18/0.30/0.47 are close to the log-normal theory erf(σ/2)
+          = 0.19/0.33/0.48 and computed by trapezoid, not placed
     code_quality:
       score: 10
       max: 10
@@ -197,8 +199,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, constants, data block, plot, save top to bottom; the map
-          do-block is a lambda passed to an iterator
+        comment: Top-to-bottom zones; one short interpolation helper above use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,14 +217,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Trapezoidal rule in one vectorised line as the spec asks; no dead
-          code
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png"; px_per_unit = 2), Makie 0.24 API
+        comment: Saves plot-$(THEME).png with px_per_unit = 2; current 0.24 API
     library_mastery:
       score: 6
       max: 10
@@ -233,25 +233,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: band! for the gaps, aspect = 1 with limits!, axislegend, text! with
-          rotation
+        comment: band! for the shaded areas, lines!, text! with rotation/offset, axislegend
+          positioned inside the axis
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Layered composite legend entries (vector of PolyElement + LineElement)
-          are a Makie-specific legend idiom
-  verdict: REJECTED
+        comment: Composite legend entries combining PolyElement and LineElement per
+          series
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-23T13:25:13Z'
+  rendered_at: '2026-12-23T13:37:19Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - custom-legend
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
@@ -259,4 +260,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready
