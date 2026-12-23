@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-23
@@ -81,24 +81,35 @@ curves = []
 for i, (depot, rows) in enumerate(df.groupby(DEPOT, sort=False)):
     rows = rows.dropna(subset=[ROUTE_SHARE, PARCEL_SHARE]).sort_values([ROUTE_SHARE, PARCEL_SHARE])
     gini = 1 - 2 * np.trapezoid(rows[PARCEL_SHARE], rows[ROUTE_SHARE])
-    curves.append((ColumnDataSource(rows), IMPRINT_PALETTE[i], f"{depot} · Gini {gini:.2f}"))
+    curves.append((ColumnDataSource(rows), IMPRINT_PALETTE[i], f"{depot} · Gini {gini:.2f}", gini))
 
-# All gaps first, so no translucent fill dims a curve drawn before it.
-# Each polygon runs along the curve and closes back along the diagonal: the gap to equality
-for source, color, label in curves:
+# Each curve is shaded only up to the next curve above it (the diagonal for the least unequal one),
+# so the bands never overlap and every tint is a single translucent layer of its own curve's color.
+# Fills are drawn before the curves, so no band dims a line.
+ranked = sorted(curves, key=lambda c: c[3])
+for rank, (source, color, label, _) in enumerate(ranked):
+    lower_x = np.asarray(source.data[ROUTE_SHARE])
+    lower_y = np.asarray(source.data[PARCEL_SHARE])
+    if rank == 0:
+        upper_x, upper_y = np.array([0.0, 1.0]), np.array([0.0, 1.0])
+    else:
+        upper_x = np.asarray(ranked[rank - 1][0].data[ROUTE_SHARE])
+        upper_y = np.asarray(ranked[rank - 1][0].data[PARCEL_SHARE])
+    band_x = np.union1d(lower_x, upper_x)
+    band_lower = np.interp(band_x, lower_x, lower_y)
+    band_upper = np.interp(band_x, upper_x, upper_y)
     p.patch(
-        x=ROUTE_SHARE,
-        y=PARCEL_SHARE,
-        source=source,
+        x=np.concatenate([band_x, band_x[::-1]]),
+        y=np.concatenate([band_lower, band_upper[::-1]]),
         fill_color=color,
-        fill_alpha=0.13,
+        fill_alpha=0.2,
         line_alpha=0,
         legend_label=label,
     )
 
 curve_renderers = [
     p.line(x=ROUTE_SHARE, y=PARCEL_SHARE, source=source, line_color=color, line_width=6, legend_label=label)
-    for source, color, label in curves
+    for source, color, label, _ in curves
 ]
 
 p.add_tools(
