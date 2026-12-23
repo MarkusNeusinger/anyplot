@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-line-dual-axis: Combo Chart with Bars and a Line on Two Y Axes
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 82/100 | Created: 2026-12-23
+Quality: 85/100 | Created: 2026-12-23
 """
 
 import math
