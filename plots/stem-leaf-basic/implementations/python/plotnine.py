@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 stem-leaf-basic: Stem-and-Leaf Plot for Small Numeric Samples
-Library: plotnine | Python 3.13
-Quality: pending | Created: 2026-12-23
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-23
 """
 
 import os
