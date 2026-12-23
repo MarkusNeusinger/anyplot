@@ -1,0 +1,257 @@
+library: plotly
+language: python
+specification_id: profile-semantic-differential
+created: '2026-12-23T19:15:03Z'
+updated: '2026-12-23T19:18:37Z'
+generated_by: claude-opus
+workflow_run: 51415509095
+issue: 22890
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/plotly/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Marker shape (circle, diamond, square) is mapped to the group on top of the Imprint
+    color, so markers that nearly coincide (dated, collaborative rows) stay distinguishable
+    in both themes and every marker sits at its mean rating
+  - Right-hand pole words sit on a second y axis that overlays and matches the first
+    (overlaying='y', matches='y'), so both pole columns line up with their rows without
+    hand-placed annotations
+  - Neutral line drawn natively with fig.add_vline and its own 'neutral' annotation,
+    dashed in INK_MUTED and placed below the traces, so it stays fainter than the
+    profiles
+  - Theme tokens threaded through every chrome element; categorical colors identical
+    in light and dark, with page-colored marker outlines that separate overlapping
+    markers on either surface
+  - Hovertemplate with customdata shows the word pair, the rating and the editor in
+    the HTML output
+  weaknesses:
+  - 'Suggestion: align the ''Code editor'' legend title vertically with the legend
+    entries (legend.title.side=''left'' with a matching baseline) so the legend reads
+    as one line.'
+  - 'Suggestion: a slightly heavier weight for the pole words on the side each group
+    leans toward could guide the eye to where the editors diverge most.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across paper and plot area.
+      Chrome: title "Developer Survey of Three Editors · profile-semantic-differential · python · plotly · anyplot.ai" centered in dark ink; "neutral" label in muted grey above a dashed grey vertical line at 4; x axis "Mean rating (1–7)" with ticks 1–7; ten left pole words (slow … expensive) right-aligned on the left and ten right pole words (fast … affordable) on the right, in dark ink; subtle horizontal and vertical grid; horizontal legend below with title "Code editor". All text readable.
+      Data: three profiles joined by straight segments top to bottom — Quillcode #009E73 circles, Brackett Studio #C475FD diamonds, Nimbus IDE #4467A3 squares, each marker outlined in the page color; profiles cross and zigzag as expected.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, pole words, axis title and legend in light ink; tick labels and "neutral" label in light grey; neutral line light grey dashed; grid subtle but visible. No dark-on-dark text.
+      Data: the same three categorical colors and shapes as the light render; marker outlines switch to the dark page color; brand green stays clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes at or above the plotly references (title scaled to
+          12 for its length, pole words 14, axis title 12, ticks 10); readable in
+          both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; overlapping markers are kept apart by shape and
+          page-colored outlines
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 30 markers at size 17 with 3.5 px lines suit sparse data; legend
+          glyphs match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, purple, blue plus redundant marker shapes; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Landscape canvas well used; pole columns, scale and legend balanced;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Mean rating (1–7)'' states the scale; legend titled ''Code editor'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order starting with #009E73; correct theme
+          backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: redundant shape encoding per group and page-colored
+          marker outlines; mirrored pole columns in clear typographic hierarchy (pole
+          words larger than ticks)'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Tick marks removed, x line kept as a base, neutral annotation placed
+          above the plot area clear of data, legend centered below
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no focal point chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Semantic differential profile with straight segments
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Rows in item order top to bottom, pole words on both ends, ticks
+          at 1–7, labeled neutral line at 4 fainter than profiles, per-group color
+          and marker, legend; all good-version bullets met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Markers at their mean ratings; range 0.6–7.4 shows the full scale;
+          linear line shape, no smoothing
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with descriptive prefix; legend names every
+          group
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Ten pairs, three groups, agreement and divergence, crossings, both
+          sides of neutral
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented developer survey of three fictional code editors with plausible
+          word pairs; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Means between 2.2 and 6.4 on the 1–7 scale; no Check values in the
+          spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → constants → data → plot → save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hard-coded means
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, pandas, plotly.graph_objects all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; the invisible y2 trace is the standard way
+          to make plotly render a second axis
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html with current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: go.Scatter per group from df.groupby, add_vline with built-in annotation,
+          layout dict axes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Overlaying matched y2 axis for the right poles; customdata hovertemplate
+          in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-23T19:15:58Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - twin-axes
+  - manual-ticks
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - grid-styling
+  - edge-highlighting
