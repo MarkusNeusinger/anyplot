@@ -187,7 +187,11 @@ const rampAt = (stops, v) => {
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
-backgroundColor: values.map((v) => rampAt(t.seqMarks, (v - lo) / (hi - lo)))
+const known = values.filter(Number.isFinite);
+const [lo, hi] = [Math.min(...known), Math.max(...known)];
+// null - lo is a number in JavaScript, so check the value itself before you scale it
+const share = (v) => (Number.isFinite(v) ? (v - lo) / (hi - lo || 1) : NaN);
+backgroundColor: values.map((v) => rampAt(t.seqMarks, share(v)))
 ```
 
 ## Theme-adaptive chrome (Chart.js mapping)
