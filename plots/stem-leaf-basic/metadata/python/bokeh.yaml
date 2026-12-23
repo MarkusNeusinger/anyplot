@@ -1,0 +1,263 @@
+library: bokeh
+language: python
+specification_id: stem-leaf-basic
+created: '2026-12-23T18:11:08Z'
+updated: '2026-12-23T18:15:12Z'
+generated_by: claude-opus
+workflow_run: 51402361156
+issue: 22906
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/bokeh/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'Every value is one leaf digit: the render shows 26 sedentary and 24 active leaves
+    (5+13+7+1 and 2+12+9+1), matching the seeded group sizes, with leaves sorted outward
+    from the stem on both sides (left row 6 reads 9 6 6 3 2, smallest next to the
+    stem)'
+  - Back-to-back form on one shared stem column 4–9 with a dividing line on each side,
+    empty half-rows kept in place (sedentary at 4 and 5, active at 8 and 9) so the
+    shift between the two groups reads at a glance
+  - 'Leaves are monospace bold text glyphs on fixed one-cell x steps, so row length
+    reads directly as frequency; group names in each side''s Imprint color (#009E73,
+    #C475FD) act as direct labels with no legend needed'
+  - Leaf unit computed from the data span (power of ten), values rounded to it first
+    and stems from range(min, max+1), so the spec's check values (4 | 4679, 5 |, ...,
+    10 | 6) fall out of the computation
+  - 'Reading key ''Key: 4 | 6 = 46 · Resting heart rate (bpm), leaf unit 1'' is built
+    from the smallest data value and names the variable with its unit'
+  - One ColumnDataSource feeds the leaf text glyphs with a per-row color field, and
+    a HoverTool restricted to the leaf renderer shows each leaf's group and original
+    value in the HTML
+  - 'Chrome is fully theme-adaptive: no axes or grid, INK stems, INK_SOFT dividing
+    lines and key, page background #FAF8F1 / #1A1A17'
+  weaknesses:
+  - 'Suggestion: the left half above stems 4 and 5 stays empty because the sedentary
+    group starts at 62 bpm; a slightly lower sedentary mean would let both halves
+    use their width more evenly while keeping the shift visible.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas (pixel-checked at edges).
+      Chrome: title "stem-leaf-basic · python · bokeh · anyplot.ai" bold near-black at top centre; group headers "Sedentary adults" (green, right-aligned left of the stem column) and "Regularly active adults" (purple, left of the right side); key line "Key: 4 | 6 = 46 · Resting heart rate (bpm), leaf unit 1" in soft grey at the bottom. No axes or grid. All text dark on light and clearly readable.
+      Data: stem column 4–9 in bold near-black monospace, flanked by two grey vertical dividing lines. Left (sedentary, #009E73): 6 | 9 6 6 3 2, 7 | 9 8 8 6 5 5 5 3 3 3 3 3 0, 8 | 9 9 3 2 1 1 0, 9 | 0. Right (active, #C475FD): 4 | 6 8, 5 | 0 1 1 2 3 5 6 6 7 8 8 9, 6 | 0 1 1 1 2 3 5 6 7, 7 | 3. Large evenly spaced digits; first series is #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17 across the whole canvas.
+      Chrome: title and stems in light ink #F0EFE8, dividing lines and key in light grey INK_SOFT; group headers in the same green and purple. No dark-on-dark text anywhere.
+      Data: identical layout and leaves; leaf colors #009E73 and #C475FD identical to the light render, only chrome flipped.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All sizes set (title 50pt, digits ~63pt scaled to the row count,
+          headers 40pt, key 36pt); readable in both themes, title ~44% of width
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; headers, rows and key clear of each other
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 50 leaf digits large, bold and evenly spaced; dividing lines visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple is CVD-safe and the side of the stem also separates
+          the groups
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Display fills the height and most of the width; balanced margins;
+          empty quadrant is inherent to the data (permitted row-length differences)
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by nature; the key names the variable with its unit (bpm)
+          and the leaf unit
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, second #C475FD (Imprint order), identical across
+          themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: digit size scaled to the number of stems, group
+          headers set in their side''s color, key demoted to INK_SOFT so the digits
+          carry the hierarchy'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Axes and grid removed entirely for a typeset look, header row reserved
+          above the stems, headers aligned to the dividing lines
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Data chosen so the two groups shift by about one stem: the active
+          side''s mass at 5–6 against the sedentary mass at 7–8 is the immediate story'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Back-to-back stem-and-leaf (offered by the optional group column);
+          no bars, curves, reference lines or callouts
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Stem column in order with dividing lines, leaves sorted outward,
+          repeated leaves repeated, empty half-rows kept, equal-width digits, rounding
+          to the leaf unit, key, group names: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Each leaf in its stem row at a fixed cell position; all 50 values
+          shown
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct; groups labelled directly by name in their color
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two groups, repeated leaves (seven 3s on sedentary 7), rows of very
+          different length, empty half-rows on each side
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Resting heart rate of sedentary vs regularly active adults: real,
+          neutral health scenario'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: rendered counts 26/24 equal the generated sizes; 46–73
+          bpm active and 62–90 bpm sedentary are plausible. Spec check values (44…106)
+          not this configuration, verified in the code instead: span 62 gives unit
+          1, stems 4–10 from range(min,max+1) with 5 and 9 empty, 106 → 10 | 6'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions or classes
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Every import used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Stem/leaf split by integer division; no available call replaces it
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.html and plot-{THEME}.png via Selenium, Bokeh 3 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: One ColumnDataSource drives the leaf text glyphs with a vectorised
+          color field (text_color='color') instead of per-digit calls; Range1d inverted
+          to put the smallest stem on top
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: HoverTool bound only to the leaf renderer, reading extra CDS columns
+          (group, original value) per digit in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-23T18:12:01Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - columndatasource
+  - iteration-over-groups
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
