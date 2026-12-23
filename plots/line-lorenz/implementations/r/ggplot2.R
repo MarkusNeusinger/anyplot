@@ -68,18 +68,23 @@ group_labels <- setNames(
 draw_order <- as.character(gini[[UNIVERSITY]][order(-gini$gini)])
 df <- df |> mutate(shade_order = factor(as.character(.data[[UNIVERSITY]]), levels = draw_order))
 
+# Opaque faint tints (16 % of the curve color over the page), so stacked gaps never mix:
+# each ribbon covers the wider ones beneath it and the area above a curve keeps its own hue
+TINT_SHARE <- 0.16
+TINTS <- col_mix(IMPRINT_PALETTE, PAGE_BG, amount = 1 - TINT_SHARE)
+
 title_text <- "line-lorenz · r · ggplot2 · anyplot.ai"
 
 p <- ggplot(df, aes(x = .data[[FACULTY]], color = .data[[UNIVERSITY]], fill = .data[[UNIVERSITY]])) +
   geom_ribbon(aes(ymin = .data[[FUNDING]], ymax = .data[[FACULTY]], group = shade_order),
-              alpha = 0.16, color = NA) +
+              color = NA) +
   annotate("segment", x = 0, y = 0, xend = 1, yend = 1,
            color = INK_SOFT, linewidth = 0.7, linetype = "dashed") +
   annotate("text", x = EQUALITY_LABEL_AT, y = EQUALITY_LABEL_AT + 0.03, label = "Line of equality", angle = 45,
            color = INK_SOFT, size = 3.2, hjust = 0.5, vjust = 0) +
   geom_line(aes(y = .data[[FUNDING]]), linewidth = 1.3) +
   scale_color_manual(values = IMPRINT_PALETTE, labels = group_labels) +
-  scale_fill_manual(values = IMPRINT_PALETTE, labels = group_labels) +
+  scale_fill_manual(values = TINTS, labels = group_labels) +
   scale_x_continuous(labels = percent_format(accuracy = 1), breaks = seq(0, 1, 0.2),
                      expand = expansion(mult = 0.01)) +
   scale_y_continuous(labels = percent_format(accuracy = 1), breaks = seq(0, 1, 0.2),
@@ -87,7 +92,7 @@ p <- ggplot(df, aes(x = .data[[FACULTY]], color = .data[[UNIVERSITY]], fill = .d
   coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
   labs(
     title = title_text,
-    x = paste(FACULTY, "(%)", sep = " "),
+    x = paste0(FACULTY, ", sorted from lowest funding (%)"),
     y = paste(FUNDING, "(%)", sep = " "),
     color = UNIVERSITY, fill = UNIVERSITY
   ) +
