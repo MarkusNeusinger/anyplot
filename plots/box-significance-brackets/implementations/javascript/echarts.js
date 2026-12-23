@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-23
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
