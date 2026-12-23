@@ -20,14 +20,14 @@ For one place, the chart puts the date on the x-axis and the height above the gr
 - `grain_type` (string) - the grain type of the layer on that date: one of new snow, rounded grains, faceted crystals, depth hoar, surface hoar and melt forms (5 or all 6 of them), for example surface hoar
 - Size: 90 to 180 dates with snow, up to 20 layers on each date, one row per layer and date, about 1,000 to 2,500 rows
 - A date without snow has no rows
-- Example: an invented station, for example "Alp Fergen, 2,100 m", through one winter from early November to late May, with profiles every day or every second day. The subject is always snow; the place, the climate and the winter may vary.
+- Example: an invented station, for example "Alp Tannrausch, 2,100 m", through one winter from early November to late May, with profiles every day or every second day. The subject is always snow; the place, the climate and the winter may vary.
 
 ## Notes
 
 - Generate the data from a small snowpack model rather than drawing the edges by hand. Each layer has a mass per area from its snowfall and a density that rises as it settles. Its thickness is that mass divided by the density, and the layers are stacked from the ground in the order they formed. This makes the stack, the settling and the check values below hold together.
 - On every date the layers fill the height from the ground to the snow surface with no gaps and no overlaps. The upper edge of the highest layer is the snow height and is drawn as a clear outline in the neutral ink color on the top edge of the stack.
 - The same layer on neighboring dates forms one continuous band with no seams between the dates. Layers never change their order, and a new layer only starts on top of the stack.
-- On its first date a layer starts with a vertical edge at its full thickness and does not taper in from the day before. After that, its edges may run in daily steps or as straight lines from date to date. Both are correct, but one chart uses one style throughout.
+- On its first date a layer starts with a vertical edge at its full thickness and does not taper in from the day before; the snow height outline rises along that edge too. After that, its edges may run in daily steps or as straight lines from date to date. A layer that melts away may end with a vertical edge on its last date or thin to nothing by the next one. All of these are correct, but one chart uses one style throughout.
 - After it has formed, a layer never gets thicker. The snow height jumps up with a snowfall, sinks slowly while the snow settles, and falls fast in the spring melt, which removes layers from the top.
 - At least one layer of surface hoar, about 1 to 2 cm thick, forms on the surface, is buried by the next snowfall and stays visible as a thin band that sinks toward the ground over the following weeks. It is drawn at its true thickness, not widened. A text label names it, for example "Surface hoar, buried 12 Jan", and a thin leader line runs from the label to the band, ending on the band itself.
 - A layer can change its grain type, for example from new snow to rounded grains as it settles, or from rounded grains to melt forms in spring. The band then changes color on that date and keeps its place in the stack.
@@ -45,7 +45,7 @@ For one place, the chart puts the date on the x-axis and the height above the gr
 - The title names the station and the winter.
 - Check values: leaving wind and evaporation aside, a layer keeps its mass until it melts, and its mass per area is its thickness in meters times its density. A layer of 30 cm at 100 kg/m³ holds 30 kg/m², which equals 30 mm of water. Once it has settled to 300 kg/m³, it is 10 cm thick. ([International Classification for Seasonal Snow on the Ground, section 2.5](https://cryosphericsciences.org/wp-content/uploads/2019/02/snowclass_2009-11-23-tagged-highres.pdf))
 - Differs from the existing `area-stacked` and `area-cumulative-flow` specs, where the same series run through the whole chart, and from `column-stratigraphic`, which shows the layers of one place at one time.
-- Reference: [NHESS 20, 1557, 2020, figure 3 (a, c, e)](https://nhess.copernicus.org/articles/20/1557/2020/), which draws simulated layer heights and grain types through one winter and notes that the conventional fuchsia for surface hoar has little contrast with the layers around it.
+- Reference: [NHESS 20, 1557, 2020, figure 3 (a, c, e)](https://nhess.copernicus.org/articles/20/1557/2020/), which draws simulated layer heights and grain types through part of a winter and notes that the conventional fuchsia for surface hoar has little contrast with the layers around it.
 
 ## What a good version looks like
 
@@ -53,5 +53,5 @@ For one place, the chart puts the date on the x-axis and the height above the gr
 - A good version shows: the snow height jumping with each snowfall, sinking slowly as the snow settles and falling fast in the spring melt, while every band keeps its order and never thickens after its first date.
 - A good version shows: a thin surface hoar band at its true thickness in a purple that stands out from its neighbors, followed from burial toward the ground, with a label whose leader line ends on the band.
 - A good version shows: the grain-type colors mapped as the Notes ask, a legend naming every grain type in words, a height axis in centimeters from 0, and a date axis spanning the whole winter.
-- Expected, not a defect: vertical edges where a snowfall starts a new layer, steps or kinks in band edges at every date, bands that change color on one date, neighboring layers of one grain type merging into one color, and empty space before the first snow and after the melt.
+- Expected, not a defect: vertical edges where a snowfall starts a new layer or a melted layer ends, steps or kinks in band edges at every date, bands that change color on one date, neighboring layers of one grain type merging into one color, and empty space before the first snow and after the melt.
 - A good version shows: where a layer changes its grain type, the band changing color on that date without a gap or seam and keeping its place in the stack.
