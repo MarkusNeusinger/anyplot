@@ -1,0 +1,32 @@
+# Specification-level metadata for curve-hype-maturity
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: curve-hype-maturity
+title: Technology Hype Curve with Maturity Phases
+
+# Specification tracking
+created: "2026-12-23T06:57:26Z"
+updated: null
+issue: 22988
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - line
+    - scatter
+  data_type:
+    - categorical
+    - ordinal
+    - text
+  domain:
+    - technology
+    - business
+    - research
+    - education
+  features:
+    - annotated
+    - color-mapped
+    - conceptual
+    - temporal

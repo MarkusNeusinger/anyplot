@@ -1,0 +1,249 @@
+library: letsplot
+language: python
+specification_id: scatter-density
+created: '2026-12-23T10:47:24Z'
+updated: '2026-12-23T10:51:35Z'
+generated_by: claude-opus
+workflow_run: 51312459571
+issue: 22892
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/letsplot/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - KDE computed with scipy gaussian_kde on std-scaled x/y and points sorted by density
+    before drawing, so the dense core sits on top and every one of the 3,200 points
+    stays at its exact value
+  - 'Correct Imprint sequential marks ramp per theme sampled into scale_color_gradientn
+    via the prescribed ramp_color helper; the sparse end (#009E73 light, #6F7E20 dark)
+    stays visible on both pages'
+  - Equal-aspect shared scale via coord_fixed with data-derived xlim/ylim, dashed
+    geom_abline 1:1 line and an italic 45° '1:1 line' label laid along it
+  - Realistic beat-tracking scenario (annotated vs estimated BPM) whose octave errors
+    form visible half/double-time streaks off the diagonal, giving the outliers a
+    real story
+  - Fixed-aspect panel wrapped in a one-panel gggrid painted with the page color,
+    legend placed below so the square panel fills the canvas; interactive HTML export
+    keeps lets-plot hover tooltips
+  weaknesses:
+  - 'Suggestion: the ELEVATED_BG token is defined but never used; drop it or use it
+    for the color-bar legend background'
+  - 'Suggestion: a slightly longer color bar title such as ''Relative point density
+    (Gaussian KDE)'' would name the estimator more precisely'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas, no white strips.
+      Chrome: title "scatter-density · python · letsplot · anyplot.ai" dark ink at top left (~60% width); axis titles "Annotated tempo (BPM)" / "Estimated tempo (BPM)" dark; tick labels 40–220 in soft dark grey; subtle major grid; x axis line; horizontal color bar below titled "Relative point density (KDE)" with ticks 0–1. All readable.
+      Data: ~3,200 small opaque points along the diagonal; low density in brand green #009E73, rising through blue #024582 to deep purple #351E45 in the dense core near 120–128 BPM, drawn on top. Outlier streaks at double tempo (upper left) and half tempo (lower right). Dashed grey 1:1 line from (40,40) to the corner with italic "1:1 line" label rotated 45°. Equal aspect.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, full canvas.
+      Chrome: title, axis titles in light ink; tick labels light grey; grid subtle but visible; color bar title and ticks light. No dark-on-dark text.
+      Data: identical point positions; the ramp uses the dark marks stops — olive #6F7E20 for sparse points, through brand green #009E73, to lavender #CDD9FF in the bright core. Sparse olive points remain visible on the dark page. 1:1 line and label in light grey.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, legend 10, label
+          geom_text 5.5); all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the dense core is a permitted solid-looking concentration
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Small opaque size-1.3 markers suit 3,200 ramp-colored points; color
+          bar visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Ramp changes in lightness and hue; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas filled by the equal-aspect panel with legend below;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with BPM units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: imprint_seq marks stops per theme; correct page backgrounds
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Italic 45° 1:1 label set along the diagonal, wide thin color bar
+          with quarter breaks balanced under the panel
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Axis ticks and minor grid removed, padded shared limits so the diagonal
+          runs corner to corner, legend aligned under the panel
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Scenario chosen so octave errors form readable half/double-tempo
+          streaks against the bright core
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Scatter colored by KDE density
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Density from x/y with scaling, sorted low-to-high, no binning/jitter,
+          small opaque markers, marks ramp with named color bar, shared scale + equal
+          aspect + labeled 1:1 line
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: All points at exact values; limits from the data
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; color bar titled with the density measure
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Dense core, sparse fringe, isolated outliers
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Tempo estimation vs annotation, with octave errors — plausible and
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: BPM 58–200 annotated, estimates up to ~228 from double-time errors;
+          3,200 rows within 2,000–5,000; no Check values in Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; only the prescribed ramp_color helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: KDE via scipy gaussian_kde; no hand-rolled algorithm
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html via ggsave
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grammar layering with geom_abline, coord_fixed(xlim, ylim), guide_colorbar(nbin)
+          and the gggrid canvas wrap
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: guide_colorbar barwidth/barheight/nbin control and lets-plot's interactive
+          HTML with hover tooltips
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-23T10:48:37Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - colorbar
+  - annotations
+  - reference-line
+  - equal-aspect
+  patterns:
+  - data-generation
+  dataprep:
+  - kde
+  - sorting
+  - normalization
+  styling:
+  - publication-ready
