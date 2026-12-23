@@ -1,0 +1,261 @@
+library: makie
+language: julia
+specification_id: network-neural-feedforward
+created: '2026-12-23T22:23:43Z'
+updated: '2026-12-23T22:27:10Z'
+generated_by: claude-opus
+workflow_run: 51451651336
+issue: 22873
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-neural-feedforward/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-neural-feedforward/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'A five-layer funnel (18 → 48 → 24 → 8 → 2) on a plausible offshore wave-forecast
+    model: the 18 inputs are explained as six buoy sensors over three hours, and the
+    two linear outputs as wave height and peak period'
+  - All links between drawn circles of neighboring layers come from one batched linesegments!
+    call over Point2f pairs; no links join units inside a layer or skip a layer, and
+    the ellipsis slot gets no links
+  - Layers wider than nine units draw four circles above and four below a three-dot
+    vertical ellipsis, and the label under each layer gives the true unit count and
+    activation (18, 48, 24 units)
+  - 'Clear type hierarchy: bold layer names in INK above each column, unit count and
+    activation in INK_SOFT below it'
+  - Circles get a page-colored stroke, so every node stands clear of the translucent
+    mesh in both themes; the links are 0.8 px at 28 % alpha behind the circles
+  - The legend is built from MarkerElement entries in each layer-type color, sits
+    horizontally below the diagram with no frame, and leaves the diagram uncluttered
+  - 'Layer types take Imprint positions in order of first appearance (input #009E73,
+    hidden #C475FD, output #4467A3), and hidedecorations!/hidespines! remove all axes,
+    ticks and grid as the spec asks'
+  weaknesses:
+  - 'Suggestion: the mandated title fills only about 40 % of the width at 17 pt; the
+    title-scaling factor could be relaxed so it reaches the style guide''s 20 pt.'
+  - 'Suggestion: the empty band between the unit/activation labels and the legend
+    could be tightened, for example by raising the legend or reducing the bottom y-padding,
+    to bring the key closer to the diagram.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and axis, no frame, axes, ticks or grid.
+      Chrome: title "Wave Forecast Network · network-neural-feedforward · julia · makie · anyplot.ai" centered at top in dark ink; bold layer names (Buoy readings, Hidden 1, Hidden 2, Hidden 3, Wave forecast) above each column; unit count and activation in soft gray below (18 units; 48 units ReLU; 24 units ReLU; 8 units tanh; 2 units linear); horizontal legend "Layer type: Input layer, Hidden layer, Output layer" at the bottom. All readable.
+      Data: five evenly spaced, vertically centered columns. Input circles are #009E73 green, the three hidden layers #C475FD purple, the output #4467A3 blue. The 18-, 48- and 24-unit layers each draw 4 + 4 circles around a three-dot vertical ellipsis; Hidden 3 draws all 8 and the output both of its 2. Thin, light gray links join only neighboring layers and lie behind circles that have page-colored rims.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, no axes, ticks or grid.
+      Chrome: the title and bold layer names are in light ink, the unit/activation labels and ellipsis dots in light gray, and the legend labels in light ink. Nothing is dark-on-dark.
+      Data: the circle colors (green, purple, blue) are identical to the light render; the links switch to a light-gray translucent mesh, which stays behind the circles, and each circle stays clearly visible on top of it.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: 'Explicit sizes: title 17 pt, layer names 19 pt bold, details 17
+          pt, legend 16 pt; all readable in both themes'
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; labels sit clear of the columns; the link mesh
+          is expected and stays behind the circles
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Circles at 40 px with page-colored rims stand out on the mesh; the
+          ellipsis dots and legend glyphs are visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, purple and blue are well separated, and the layer type is
+          also clear from its position
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The diagram fills the landscape canvas with balanced margins; nothing
+          overflows
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axis labels (the spec has no axes); layer labels are descriptive
+          text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'The first type is #009E73, then Imprint positions 2 and 3; backgrounds
+          are #FAF8F1 and #1A1A17; chrome is correct for each theme'
+      score: 30
+    design_excellence:
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'A deliberate type hierarchy: bold ink layer names over soft-ink
+          unit/activation detail, with a matching legend title weight'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored rims cut each circle out of the mesh; very light 0.8
+          px links; ellipsis dots in soft ink at the gap's center; a frameless bottom
+          legend
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Named input and output layers (Buoy readings, Wave forecast) plus
+          a descriptive title prefix make the funnel tell a forecasting story
+      score: 12
+    spec_compliance:
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A feed-forward layer diagram with columns of circles and full connections
+          between neighboring layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes and good-version bullet is met: neighbor-only links,
+          ellipsis for wide layers, true counts and activations, even spacing and
+          centering, colors by type, links behind circles, no axes'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x is the layer order and y the unit index centered on 0; the links
+          connect only drawn circles
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title is a descriptive prefix plus the mandated format; legend 'Layer
+          type' with readable entries
+      score: 15
+    data_quality:
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows truncated wide layers with an ellipsis, a fully drawn narrow
+          layer, three layer types, and activations with an empty input activation
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A neutral, plausible buoy-sensor wave-forecast regressor
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 18 inputs = 6 sensors × 3 h, sensible hidden widths, linear
+          output for regression; the links loop builds len(a)×len(b) pairs, which
+          gives 20 and 32 for the check-value networks'
+      score: 15
+    code_quality:
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom with no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors (colorant, red/green/blue) and DataFrames are
+          all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; one batched linesegments! call
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-$(THEME).png with the size/px_per_unit pair; current API
+      score: 10
+    library_mastery:
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Idiomatic Makie: linesegments! over a Point2f pair vector, hidedecorations!/hidespines!,
+          text! with align tuples and lineheight, xlims!/ylims!'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: A Legend built from MarkerElement objects in its own figure grid
+          cell (fig[2,1]) with horizontal orientation and a left-placed title
+      score: 6
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-23T22:24:33Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
