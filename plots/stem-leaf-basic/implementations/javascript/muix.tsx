@@ -88,7 +88,7 @@ const toPx = (x) => (x - leftEdge) * cell;
 
 // One scatter series per group: each leaf is a point at (its slot, its stem row), drawn as its digit
 const marks = {
-  stems: stems.map((stem, row) => ({ x: 0, y: row, text: String(stem), value: "" })),
+  stems: stems.map((stem, row) => ({ x: 0, y: row, text: String(stem) })),
 };
 sides.forEach((side, i) => {
   marks[`group-${i}`] = stems.flatMap((stem, row) =>
@@ -96,7 +96,6 @@ sides.forEach((side, i) => {
       x: side.start + side.dir * (LEAD + 0.5 + k),
       y: row,
       text: String(leaf),
-      value: `${side.group}: ${((stem * 10 + leaf) * unit).toFixed(decimals)}`,
     })),
   );
 });
@@ -107,7 +106,6 @@ const series = [
   ...s,
   type: "scatter" as const,
   data: marks[s.id].map((m, j) => ({ id: j, x: m.x, y: m.y })),
-  valueFormatter: (v) => (v ? marks[s.id][v.id].value || marks[s.id][v.id].text : ""),
 }));
 const dividers = [...new Set(sides.map((side) => side.start))];
 
