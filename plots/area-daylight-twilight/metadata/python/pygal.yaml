@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: area-daylight-twilight
 created: '2026-12-23T15:44:08Z'
-updated: '2026-12-23T15:48:04Z'
+updated: '2026-12-23T15:55:48Z'
 generated_by: claude-opus
 workflow_run: 51371154090
 issue: 22879
@@ -12,38 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-dayl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Bands come from a per-day light-level timeline, so the after-midnight dusk continues
-    at 00:00 and summer night is left out rather than drawn at zero
-  - Ordered imprint_seq fields steps with night dark and daylight light in both themes;
-    the nesting reads without the legend
-  - DST jumps kept in the data and the title names Bergen and Europe/Oslo
-  - pygal StackedLine with fill, x_labels_major month ticks and None-titled series
-    for a one-entry-per-band legend
+  - 'pygal draws every band itself: thirteen filled StackedLine series, one per stack
+    slot, carry the hours of each light level per day, so the nested bands fill 00:00
+    to 24:00 with no gaps in both renders'
+  - 'The five bands are ordered steps of the Imprint sequential fields ramp, from
+    night at the dark end to daylight at the light end in both themes (#351E45 → #66E2B2
+    on light, #404C02 → #CDD9FF on dark), so the nesting reads without the legend'
+  - 'Bergen (60.39 N) is a high-latitude place: from May to August night is left out
+    and the twilight bands run through local midnight. The bands shrink to zero at
+    the darkest point (about 01:40 CEST) and are never drawn at zero'
+  - Both daylight saving changes (30 March and 26 October) show a one-hour step in
+    every border, and the title names the place and the Europe/Oslo time zone
+  - Daylight on 21 June runs from about 04:10 to 23:10 and on 21 December from about
+    09:45 to 15:30. Both match an independent sunrise-equation check (04:09/23:11
+    and 09:48/15:32)
+  - Month ticks come from x_labels_major with show_minor_x_labels=False over 365 daily
+    labels. Hour labels come from y_labels dicts (00:00–24:00). The legend names only
+    the upper occurrence of each band (None titles), so it reads daylight → night
+  - The interactive HTML export keeps pygal's native hover tooltips for each band
   weaknesses:
-  - 'SC-03 (both): at the four dates where a band appears or vanishes (around 22 Apr,
-    12 May, 1 Aug, 22 Aug) a one-day wedge of night or astronomical twilight reaches
-    up to about 04:00, ~2 h above where the neighbouring days place that band → each
-    band only where the data has it, no wedge. Likely cause: StackedLine interpolates
-    linearly between days while the slot that carries a band changes from one day
-    to the next (LAYER_LEVELS slot assignment), so the stacked polygon draws a sliver
-    across the change.'
-  - 'Suggestion: tooltips in the HTML show band thickness in hours per stack slot
-    rather than clock times; a formatter giving the border times would make hover
-    useful.'
+  - 'Suggestion: a one-hour y-tick step (with labels every two hours) would make dawn
+    and dusk times easier to read for a given date'
+  - 'Suggestion: centring the bottom legend under the plot, or putting it in one row,
+    would tighten the large empty space between the legend columns'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'Bergen, Norway 2025 · Europe/Oslo time · area-daylight-twilight · python · pygal · anyplot.ai' in dark ink at the top; y-axis 'Local clock time (CET / CEST)' with 00:00-24:00 ticks every two hours; x-axis 'Date (2025)' with month ticks Jan-Dec; legend in three columns at the bottom (Daylight, Civil, Nautical, Astronomical twilight, Night). All readable.
-      Data: nested filled bands over the year: dark violet night at top and bottom in winter, deep blue astronomical, teal nautical, green civil, pale mint daylight in the middle. DST steps at end of March and end of October. In summer night and then astronomical twilight vanish, nautical and a civil sliver continue from 00:00 at the lower edge. Thin one-day wedge slivers at the four band-appearance dates (late Apr, mid May, early Aug, late Aug).
+      Background: warm off-white #FAF8F1 across canvas and plot area, landscape 3200x1800.
+      Chrome: monospace title "Bergen, Norway 2025 · Europe/Oslo time · area-daylight-twilight · python · pygal · anyplot.ai" (~84% of width, not clipped). y-axis "Local clock time (CET / CEST)" with ticks 00:00–24:00 every 2 h. x-axis "Date (2025)" with month ticks Jan–Dec. Bottom legend in 3 columns: Daylight, Civil twilight, Nautical twilight, Astronomical twilight, Night. All text is dark ink and readable; no grid.
+      Data: five nested filled bands as steps of the Imprint sequential fields ramp: night deep plum #351E45, astronomical dark blue, nautical teal, civil green, daylight light mint #66E2B2. Daylight is a wide lens peaking in late June (about 04:10–23:10). Night disappears from the bottom and top in May–August, where nautical and civil twilight run through midnight and meet at the darkest point around 01:40. Civil twilight continues from 00:00 at the lower edge in June. One-hour DST steps on 30 Mar and 26 Oct in every border. No gaps between bands. This is a ramp plot, so no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same title, axes and legend in light ink; no dark-on-dark text.
-      Data: same geometry; the ramp takes the dark fields stops (dark olive night, dark green astronomical, brand green nautical, teal civil, pale blue daylight): ordered-category steps flip per theme as intended, night still at the dark end and daylight at the light end.
+      Chrome: title, axis titles, tick labels and legend text are all light ink and clearly readable. No dark-on-dark text.
+      Data: identical geometry. The bands use the dark-theme stops of the same ramp, as ordered steps should: night dark olive #404C02, astronomical dark green, nautical brand green, civil light teal, daylight pale blue #CDD9FF. Night is still at the dark end and daylight at the light end. Neighbouring steps are distinguishable, and the brand green band is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,79 +60,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 48 px, labels and ticks 44 px set explicitly; all text reads
-          clearly on both backgrounds
+        comment: All font sizes explicit (title 48, labels/legend 44); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits clear below the x-axis title
+        comment: No text collisions; bands abut without overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five bands and their sub-hour slivers visible; legend swatches
-          match the band fills in both themes
+        comment: Every band and legend swatch visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring ramp steps differ in lightness in both themes; order
-          readable without hue
+        comment: Lightness steps carry the order; neighbouring steps distinct in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; title ~85% width as expected for
-          the long mandated title; nothing clipped
+        comment: Plot fills the canvas; legend below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date (2025)'' and ''Local clock time (CET / CEST)'' are descriptive
-          with units'
+        comment: '''Date (2025)'' and ''Local clock time (CET / CEST)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered bands are steps of imprint_seq with the theme''s fields
-          stops (bands fill the plot), night at the dark end and daylight at the light
-          end in both themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: Ordered steps of the Imprint sequential fields ramp with the stops
+          of each theme; correct backgrounds
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: clean typography and ramp, nothing decided
+        passed: true
+        comment: 'The style-guide baseline: explicit sizes, tokens, ramp; nothing
           beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Guides switched off because the bands fill the whole plot, and the
-          legend lists only one entry per band in the daylight-to-night order of the
-          ramp
+        passed: true
+        comment: Guides dropped so the nested bands read cleanly; legend ordered daylight
+          → night to match the stack, duplicate band slots hidden from the legend
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Bergen at 60 N was chosen so the summer nights show twilight running
-          through midnight and the night band vanishing, a focal story the spec's
-          Zurich example does not have
+        passed: true
+        comment: A high-latitude place chosen so the summer nights without night and
+          the darkest point at ~01:40 become the focal feature
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,30 +134,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested filled bands over day of year x clock time
+        comment: Nested filled bands over days × clock time
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Month ticks, 00:00-24:00 axis, five named bands, place and time zone
-          in the title, DST steps at both changes, after-midnight dusk continuing
-          at the lower edge, night left out where it does not occur
+        comment: Month ticks, 00:00–24:00 hour ticks, all five bands in ramp order
+          with a legend, place + time zone in title, DST steps kept, after-midnight
+          continuation at the lower edge, night left out when it does not occur
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: One-day wedge slivers at the four dates where a band appears or vanishes
-          draw night/astronomical twilight up to ~2 h past where the data puts them
-          (defect line)
+        passed: true
+        comment: y spans exactly 0–24, all 365 days shown, no gaps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend names each band
-          once
+        comment: Descriptive prefix + mandated title; legend names each band
     data_quality:
       score: 15
       max: 15
@@ -168,23 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the full year, DST jumps, after-midnight dusk and the disappearance
-          of night and astronomical twilight in summer
+        comment: Shows DST jumps, after-midnight dusk and a summer without night
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bergen 2025 sun times from NOAA solar formulas; neutral and real
+        comment: Bergen, Norway, 2025, computed from NOAA solar formulas
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Spec check values are for Zurich and do not apply to Bergen; read
-          off the axis, Bergen midsummer sunrise ~04:15 and sunset ~23:10, end-of-December
-          sunset ~15:35, plausible for 60.4 N; values fall out of the computation.
-          Not checked to the minute
+        comment: The Zurich check values do not apply to Bergen. Checked 21 Jun daylight
+          about 04:10–23:10 and 21 Dec about 09:45–15:30 in the render against a hand
+          sunrise-equation computation (04:09/23:11, 09:48/15:32); the values come
+          from the computation
     code_quality:
       score: 10
       max: 10
@@ -194,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, data, plot, save top to bottom; ramp_color is the library
-          prompt's helper and sun_event_utc sits in the Data block
+        comment: Top to bottom; ramp_color is a short helper, sun_event_utc sits in
+          the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,13 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The per-day segment loop has no library call that would replace it
+        comment: The stacking-slot construction is needed for StackedLine; no available
+          call replaces it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png and .html, pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -228,32 +224,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.StackedLine(fill=True), y_labels as value/label dicts, x_labels_major
-          for month ticks, Style object for theme
+        passed: true
+        comment: StackedLine(fill=True) with Style tokens, y_labels dicts and x_labels_major/show_minor_x_labels
+          for month ticks over daily labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Series added with a None title to keep repeated stack slots out of
-          the legend, and show_minor_x_labels with x_labels_major for month-only ticks
-          over 365 daily labels
-  verdict: REJECTED
+        comment: None-titled series to keep repeated stack slots out of pygal's legend;
+          native HTML tooltips
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-23T15:44:37Z'
+  rendered_at: '2026-12-23T15:52:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - layer-composition
   - manual-ticks
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - matrix-construction
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
