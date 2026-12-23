@@ -24,6 +24,17 @@ const IMPRINT_PALETTE = [
 
 # Constants
 const EQUALITY_LABEL_AT = 0.47  # where the diagonal's name sits along the 0 to 1 share axes
+const SHADE_ALPHA = 0.30       # tint of each curve's shaded strip
+
+# Linear interpolation of a Lorenz curve at the population shares xs (curves need not share a grid)
+function lerp_curve(curve, xs)
+    p, share = curve[!, HOUSEHOLD_SHARE], curve[!, FLOOR_SHARE]
+    map(xs) do x
+        j = clamp(searchsortedlast(p, x), 1, length(p) - 1)
+        t = (x - p[j]) / (p[j + 1] - p[j])
+        share[j] + t * (share[j + 1] - share[j])
+    end
+end
 
 # Columns: set these to your table's column names
 const TOWN = "Town"                                            # role: group
@@ -96,17 +107,20 @@ ginis = map(curves) do curve
     1 - 2 * sum((p[2:end] .- p[1:end-1]) .* (share[2:end] .+ share[1:end-1]) ./ 2)
 end
 
-# Gaps shaded widest first, so each narrower gap keeps its own tint on top; curves drawn last
-for i in sortperm(ginis; rev = true)
-    p = curves[i][!, HOUSEHOLD_SHARE]
-    band!(ax, p, curves[i][!, FLOOR_SHARE], p; color = (IMPRINT_PALETTE[i], 0.14))
+# Each curve shades only the strip up to the next curve above it (the diagonal for the most equal),
+# so the tints never stack and every strip reads in its own curve's hue; curves drawn last
+order = sortperm(ginis)
+for (rank, i) in enumerate(order)
+    p, share = curves[i][!, HOUSEHOLD_SHARE], curves[i][!, FLOOR_SHARE]
+    above = rank == 1 ? p : lerp_curve(curves[order[rank - 1]], p)
+    band!(ax, p, share, above; color = (IMPRINT_PALETTE[i], SHADE_ALPHA))
 end
 legend_entries = Any[]
 legend_labels = String[]
 for (i, town) in enumerate(groups)
     color = IMPRINT_PALETTE[i]
     lines!(ax, curves[i][!, HOUSEHOLD_SHARE], curves[i][!, FLOOR_SHARE]; color = color, linewidth = 3.5)
-    push!(legend_entries, [PolyElement(color = (color, 0.14)), LineElement(color = color, linewidth = 3.5)])
+    push!(legend_entries, [PolyElement(color = (color, SHADE_ALPHA)), LineElement(color = color, linewidth = 3.5)])
     push!(legend_labels, @sprintf("%s · Gini %.2f", town, ginis[i]))
 end
 push!(legend_entries, LineElement(color = INK, linewidth = 2.5, linestyle = :dash))
