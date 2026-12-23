@@ -1,8 +1,7 @@
 // anyplot.ai
 // density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-23
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 89/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
