@@ -1,0 +1,252 @@
+library: bokeh
+language: python
+specification_id: profile-semantic-differential
+created: '2026-12-23T19:19:03Z'
+updated: '2026-12-23T19:22:53Z'
+generated_by: claude-opus
+workflow_run: 51416133782
+issue: 22890
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/bokeh/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Left words sit on the left axis and right words on a second LinearAxis via extra_y_ranges,
+    both set through major_label_overrides, so each row reads as one word pair framing
+    the shared 1-7 scale
+  - Each district has its own Imprint color and its own marker shape (circle, square,
+    triangle) with page-colored outlines, so markers that nearly coincide (unfriendly
+    row, 4.6 vs 4.8) stay distinguishable in both themes
+  - A dashed INK_MUTED Span marks the neutral middle with an italic 'neutral' Label;
+    it is thinner and fainter than the profile lines
+  - 'Theme tokens are threaded through every chrome element: text, axes, grid, and
+    the elevated legend frame are all readable in both renders'
+  - Data block, column-role constants and plot block are separated, so the plot reads
+    only df and the constants and can be pointed at another table
+  weaknesses:
+  - 'Suggestion: Bokeh''s triangle marker draws visibly smaller than the circle and
+    square at the same size=42; a slightly larger triangle size would give the three
+    groups equal visual weight.'
+  - 'Suggestion: a HoverTool showing the word pair, district and exact mean rating
+    would add value in the HTML view.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 on the page, the plot area and the border.
+      Chrome: title "How Residents See Their District · profile-semantic-differential · python · bokeh · anyplot.ai" top-left in dark ink, about 60% of the width; ten left words (noisy … run-down) on the left axis and ten right words (quiet … well-kept) on the right axis in dark ink; x ticks 1-7 in soft ink; x-axis title "Mean rating (1 = left word, 7 = right word)"; subtle vertical and horizontal grid; dashed muted neutral line at 4 with an italic "neutral" label on top; horizontal legend "District" in an elevated frame below. All text readable.
+      Data: three profiles — Harborview #009E73 circles, Old Mill Quarter #C475FD squares, Linden Heights #4467A3 triangles — one marker per row joined top to bottom by straight segments; profiles cross and zigzag. Markers have page-colored outlines.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, pole words and axis title in light ink, x ticks in light soft ink, grid faint but visible, neutral line and label in muted light gray, legend frame on #242420 with light text. No dark-on-dark text.
+      Data: identical categorical colors and shapes to the light render (#009E73, #C475FD, #4467A3); marker outlines now in the dark page color. The blue Linden Heights line has lower contrast than on light but stays clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 34pt+, pole words 36pt, ticks 34pt, axis title
+          40pt); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; near-coinciding markers distinguished by shape
+          and outline
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 30 markers at size 42 with outlines and 5px lines; legend glyphs
+          match marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups differ by color and marker shape; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, plot uses the canvas with room for both pole axes and
+          the legend; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive x-axis title explaining the scale poles
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-3 in order, first #009E73; correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Pole words in full ink against soft-ink scale ticks, italic neutral
+          label, legend on the elevated surface: a typographic hierarchy beyond the
+          baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored marker outlines, x grid slightly stronger than the row
+          grid, neutral label backed by the page color, symmetric pole margins
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; no focal point chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Semantic differential profile
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A good version shows bullets met: rows in item order,
+          poles on both ends, 1-7 ticks, faint neutral line labeled, straight unsmoothed
+          segments, legend, distinguishable markers'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Markers at their mean ratings; scale 0.75-7.25 shows all seven points
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend names every
+          district
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Agreement, divergence, crossings and leanings to both sides of neutral
+          all shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented resident survey of three fictional districts on ten plausible
+          word pairs
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Means between 2.1 and 6.5 on the 1-7 scale; no Check values in the
+          spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, save top to bottom; no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the library prompt's
+          Selenium pattern
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource per group, p.line/p.scatter with marker names, Legend
+          placed below via add_layout, Span and Label annotations
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: extra_y_ranges with a second LinearAxis and major_label_overrides
+          to put the right-pole words on their own axis
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-23T19:20:16Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - twin-axes
+  - manual-ticks
+  - annotations
+  - layer-composition
+  - html-export
+  patterns:
+  - iteration-over-groups
+  - columndatasource
+  dataprep: []
+  styling:
+  - publication-ready
