@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import tokensCss from 'src/styles/tokens.css?raw';
 import { colors, theme } from 'src/theme';
 import { darkPalette, lightPalette } from 'src/theme/palette';
-import { filledSubjectOpacity } from 'src/theme/tokens';
+import { filledSubjectOpacity, statusInk, tint } from 'src/theme/tokens';
 
 const THEMES = { light: ':root', dark: "[data-theme='dark']" } as const;
 type SiteTheme = keyof typeof THEMES;
@@ -49,17 +49,21 @@ describe.each(['light', 'dark'] as const)('the %s theme', mode => {
         ).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps the words of a selected chip at 4.5:1 or more on its tint', () => {
-    const tint = /^color-mix\(in srgb, (#\w{6}) (\d+)%, var\((--[\w-]+)\)\)$/.exec(
-      colors.highlight.bg
-    )!;
-    const [green, surface] = [tint[1], token(mode, tint[3])];
+  it.each([
+    ['selected chip', colors.highlight.bg, colors.highlight.text],
+    ['success', tint(colors.success), statusInk.success],
+    ['warning', tint(colors.warning), statusInk.warning],
+    ['error', tint(colors.error), statusInk.error],
+  ])('keeps the words of a %s at 4.5:1 or more on its tint', (_, background, text) => {
+    const [, fill, share, under] =
+      /^color-mix\(in srgb, (#\w{6}) (\d+)%, var\((--[\w-]+)\)\)$/.exec(background)!;
+    const surface = token(mode, under);
     const mixed = [1, 3, 5].map(at => {
-      const [over, under] = [green, surface].map(hex => parseInt(hex.slice(at, at + 2), 16));
-      const channel = under + ((over - under) * Number(tint[2])) / 100;
+      const [over, below] = [fill, surface].map(hex => parseInt(hex.slice(at, at + 2), 16));
+      const channel = below + ((over - below) * Number(share)) / 100;
       return Math.round(channel).toString(16).padStart(2, '0');
     });
-    const ink = token(mode, /^var\((.+)\)$/.exec(colors.highlight.text)![1]);
+    const ink = token(mode, /^var\((.+)\)$/.exec(text)![1]);
     expect(contrast(ink, `#${mixed.join('')}`)).toBeGreaterThanOrEqual(4.5);
   });
 

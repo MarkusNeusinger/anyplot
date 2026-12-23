@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import { SectionHeader } from 'src/components/SectionHeader';
 import { LIB_ABBREV, LIB_TO_LANG, LIBRARIES } from 'src/constants';
 import { specPath } from 'src/routes/paths';
-import { countImpls, formatDateShort, scoreColor, scoreFill } from 'src/sections/debug/debugFormat';
+import { countImpls, formatDateShort, scoreColor, scoreTint } from 'src/sections/debug/debugFormat';
 import { timeAgo } from 'src/sections/debug/format';
 import { HeaderCell } from 'src/sections/debug/HeaderCell';
 import { SortableHeader, SortDir } from 'src/sections/debug/SortableHeader';
@@ -386,7 +386,7 @@ export function SpecMatrix({
                   fontSize: fontSize.xxs,
                   fontWeight: 600,
                   textDecoration: 'none',
-                  bgcolor: missing ? 'var(--bg-elevated)' : `${scoreFill(score)}22`,
+                  bgcolor: missing ? 'var(--bg-elevated)' : scoreTint(score),
                   color: missing ? 'var(--ink-muted)' : scoreColor(score),
                 };
                 if (missing) {

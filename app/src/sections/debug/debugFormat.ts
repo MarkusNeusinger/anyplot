@@ -1,6 +1,6 @@
 import { LIBRARIES } from 'src/constants';
 import type { SpecStatus } from 'src/sections/debug/SpecMatrix';
-import { colors, statusInk } from 'src/theme';
+import { colors, statusInk, tint } from 'src/theme';
 
 type Status = keyof typeof statusInk;
 
@@ -23,7 +23,7 @@ function pingStatus(ms: number): Status {
 // take the palette's fixed hex.
 export const scoreColor = (score: number | null): string =>
   score === null ? 'var(--ink-muted)' : statusInk[scoreStatus(score)];
-export const scoreFill = (score: number): string => colors[scoreStatus(score)];
+export const scoreTint = (score: number): string => tint(colors[scoreStatus(score)]);
 export const pingColor = (ms: number): string => statusInk[pingStatus(ms)];
 export const pingFill = (ms: number): string => colors[pingStatus(ms)];
 

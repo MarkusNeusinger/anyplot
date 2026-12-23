@@ -8,10 +8,10 @@ import {
   pingColor,
   pingFill,
   scoreColor,
-  scoreFill,
+  scoreTint,
 } from 'src/sections/debug/debugFormat';
 import type { SpecStatus } from 'src/sections/debug/SpecMatrix';
-import { colors, statusInk } from 'src/theme';
+import { colors, statusInk, tint } from 'src/theme';
 
 function makeSpec(overrides: Partial<SpecStatus> = {}): SpecStatus {
   return {
@@ -63,7 +63,8 @@ describe('debugFormat', () => {
     });
 
     it('keeps the palette hex of the same threshold for the tint', () => {
-      expect([90, 75, 74.9].map(scoreFill)).toEqual([colors.success, colors.warning, colors.error]);
+      const fills = [colors.success, colors.warning, colors.error];
+      expect([90, 75, 74.9].map(scoreTint)).toEqual(fills.map(tint));
     });
   });
 

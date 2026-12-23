@@ -7,7 +7,7 @@ import { HeaderCell } from 'src/sections/debug/HeaderCell';
 import { SortableHeader } from 'src/sections/debug/SortableHeader';
 import { SpecMatrix, type SpecStatus } from 'src/sections/debug/SpecMatrix';
 import { render, screen, styleAt, userEvent } from 'src/test-utils';
-import { colors } from 'src/theme';
+import { colors, tint } from 'src/theme';
 
 function makeSpec(overrides: Partial<SpecStatus> & { id: string; title: string }): SpecStatus {
   return {
@@ -285,6 +285,6 @@ describe('SpecMatrix', () => {
     // jsdom applies the desktop breakpoint, which hides this list.
     const links = screen.getAllByRole('link', { hidden: true });
     const chip = links.find(link => link.textContent === 'sns78')!;
-    expect(getComputedStyle(chip).backgroundColor).toBe('rgba(221, 204, 119, 0.133)');
+    expect(styleAt(chip).backgroundColor).toBe(tint(colors.warning));
   });
 });

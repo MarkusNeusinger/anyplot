@@ -21,6 +21,10 @@ export const typography = {
   text: '"MonoLisa Text", "MonoLisa Code", "MonoLisa Fallback", system-ui, sans-serif',
 } as const;
 
+// The fill behind a colored word. It is about as strong as the ink allows: at 10% the green ink misses
+// 4.5:1 in light. It is mixed into the surface, so the page behind it does not change the contrast.
+export const tint = (fill: string): string => `color-mix(in srgb, ${fill} 8%, var(--bg-surface))`;
+
 export const colors = {
   // Brand — imprint palette
   primary: '#009E73', // Brand green — slot 0, always first series
@@ -68,10 +72,9 @@ export const colors = {
   primaryDark: '#007A59', // Darker green — hover accents
   accentBg: '#FAF8F1', // Surface background
 
-  // A selected chip or filter. The tint is about as strong as the ink allows: at 10% it misses 4.5:1
-  // in light. It is mixed into the surface, so the page behind it does not change the contrast.
+  // A selected chip or filter
   highlight: {
-    bg: 'color-mix(in srgb, #009E73 8%, var(--bg-surface))',
+    bg: tint('#009E73'),
     text: 'var(--ink-success)',
   },
   tooltipLight: '#2ABCCD', // Cyan on dark tooltip backgrounds

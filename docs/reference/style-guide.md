@@ -446,7 +446,7 @@ A tag cloud (the tags on `/stats`, the common weaknesses on `/debug`) shows how 
 
 In code, they are `statusInk.success`, `statusInk.warning`, and `statusInk.error` from `src/theme`. ESLint refuses `colors.success`, `colors.warning`, and `colors.error` as a `color`, and `app/src/theme/palette.test.ts` holds every ink of this section at 4.5:1 or more on every surface.
 
-**Stock MUI controls** take both themes from `app/src/theme/palette.ts`: a light and a dark palette in raw hexes, because MUI computes its hover and disabled shades from them. An icon button, a menu row, a text field, or a disabled button is legible in both themes without an `sx` for its color.
+**Stock MUI controls** take both themes from `app/src/theme/palette.ts`: a light and a dark palette in raw hexes, because MUI computes its hover and disabled shades from them. An icon button, a menu row, or a text field is legible in both themes without an `sx` for its color. A disabled control has its own shades only in the dark palette; the light one keeps MUI's faint default.
 
 ### 4.4 UI Color Application
 

@@ -6,7 +6,8 @@ import { colors } from 'src/theme/tokens';
  * The two MUI palettes of the site's theme. MUI computes hover and alpha shades from its palette, so
  * it takes raw colors, never `var(...)`: these are the values `src/styles/tokens.css` gives each
  * theme, pinned equal by `palette.test.ts`. MUI writes both out as CSS variables of its own and
- * picks one by `[data-theme]`, so a stock control is legible in both themes without any `sx`.
+ * picks one by `[data-theme]`, so an enabled stock control is legible in both themes without
+ * any `sx`.
  */
 export const lightPalette = {
   mode: 'light',
