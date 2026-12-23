@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
-Library: seaborn | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 84/100 | Created: 2026-12-23
 """
 
 import os
