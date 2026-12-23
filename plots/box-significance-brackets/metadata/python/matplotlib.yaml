@@ -1,0 +1,253 @@
+library: matplotlib
+language: python
+specification_id: box-significance-brackets
+created: '2026-12-23T09:09:06Z'
+updated: '2026-12-23T09:17:57Z'
+generated_by: claude-opus
+workflow_run: 51293487969
+issue: 22883
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'Bracket stacking is computed from the data: each bracket sits above the tallest
+    whisker or outlier of every group it spans and one level above any bracket it
+    overlaps, so the Annealed–Quench + temper 650 °C bracket clears the Normalized
+    outlier and no two brackets touch in either render'
+  - 'Correct statistics: two-sided t tests with the SD pooled over all four groups
+    (df = 56) and Benjamini–Hochberg correction over all six pairs via scipy.stats.false_discovery_control,
+    with a two-line caption naming the test, the correction and the star thresholds
+    including ns'
+  - 'Typographic hierarchy for the result: significant labels in INK at 10 pt, ns
+    labels in INK_MUTED at 8 pt, so the eye lands on the differences that matter'
+  - Idiomatic ax.boxplot with tick_labels, patch_artist and the medianprops/whiskerprops/capprops/boxprops
+    dicts, fliers styled per group, and ax.annotate with offset points to center labels
+    above the bracket lines
+  - 'Plausible materials-science scenario: tensile strength rising from annealed to
+    quench-and-temper at 550 °C, with one flawed coupon per group producing a high
+    and a low outlier'
+  weaknesses:
+  - 'Suggestion: the ''*'' label of the Annealed–Quench + temper 650 °C bracket sits
+    directly under the left end tick of the Normalized–Quench + temper 550 °C bracket;
+    a slightly larger level_step would give it more air'
+  - 'Suggestion: the brackets take a little over 40 % of the plot height; a level_step
+    near 0.12 × span would give the boxes more room while keeping the levels separate'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and axes.
+      Chrome: title "box-significance-brackets · python · matplotlib · anyplot.ai" in dark ink at about 60 % of the width; y label "Ultimate tensile strength (MPa)", x label "Heat treatment", tick labels 600–800 and four group names in INK_SOFT; subtle horizontal grid; top and right spines removed; two-line caption below (test, correction, star thresholds). All readable.
+      Data: four boxes in Imprint order (#009E73 Annealed, #C475FD Normalized, #4467A3 Quench + temper 650 °C, #BD8233 Quench + temper 550 °C) with dark median lines, whiskers, a high outlier at ~688 (Normalized) and a low outlier at ~571 (Q+T 650). Six dark brackets with down-ticks on stacked levels: ns, ns, ***, *, ***, *** (ns muted grey, smaller). None touches another or any mark.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis labels and caption in light ink, tick labels light grey; grid subtle; no dark-on-dark text.
+      Data: box fills identical Imprint hues to the light render (alpha 0.85 over the dark page), median lines flip to light ink, bracket lines light, ns labels muted grey still readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 12 pt, axis labels 10 pt, ticks/caption 8 pt; all readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text, brackets or marks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Boxes, whiskers, outliers and brackets clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups separated by position and labels; color is not the sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, balanced margins, boxes fill the lower half with six bracket
+          levels above
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive labels with units (MPa)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-4 in order starting #009E73; correct theme backgrounds'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: significant labels INK
+          10 pt vs ns INK_MUTED 8 pt, muted two-line caption'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Bracket levels computed with consistent clearance above spanned marks;
+          restrained grid and caption spacing
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: De-emphasized ns labels make the significant differences the focal
+          point
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot with pairwise significance brackets
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Quartile boxes, 1.5 IQR whiskers, outliers, ticked brackets centered
+          over groups, stacked levels clear of marks incl. spanned groups, caption
+          with test, correction, thresholds and ns
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Value axis not forced to zero, extended for brackets; marks at their
+          values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; no legend needed (groups labelled on axis)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Outliers, ns and significant pairs, brackets spanning intermediate
+          groups all shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Steel heat treatments vs tensile strength, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Strengths 570-710 MPa plausible; method checked in code: pooled-SD
+          t tests with df=56 and BH over all 6 pairs. PlantGrowth check values do
+          not apply to this dataset and were not numerically verified'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; one short stars() helper above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: BH via scipy.stats.false_discovery_control, t via stats.t.sf; no
+          hand-rolled algorithm
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png, tick_labels (current API), no bbox_inches tight
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ax.boxplot with patch_artist, tick_labels and prop dicts; artists
+          styled through the returned dict
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: ax.annotate with textcoords='offset points' for point-exact label
+          offsets above data-space brackets
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-23T09:15:00Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - annotations
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - explicit-figure
+  dataprep:
+  - hypothesis-testing
+  styling:
+  - edge-highlighting
+  - grid-styling
