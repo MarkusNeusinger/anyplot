@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-density: Scatter Plot Colored by Point Density
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
