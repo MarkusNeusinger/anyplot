@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: profile-semantic-differential
 created: '2026-12-23T19:23:37Z'
-updated: '2026-12-23T19:26:39Z'
-generated_by: claude-opus
-workflow_run: 51417369133
+updated: '2026-12-23T20:24:18Z'
+generated_by: claude-sonnet
+workflow_run: 51429008006
 issue: 22890
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,44 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/profile-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Polarity layout reads as intended: the left word sits right-aligned just left
-    of scale point 1 and the right word left-aligned just right of 7 on every row,
-    via two geom_text layers fed by a per-row frame with inherit_aes=False'
-  - Color and shape are mapped to the same reserve column with matching scale names,
-    so plotnine merges them into one legend whose glyphs (circle, square, diamond
-    on a line sample) match the marks in both themes, and the three profiles stay
-    distinguishable where markers come close (barren, unsafe, forgettable rows)
-  - scale_y_reverse keeps item_order running top to bottom with exact breaks, and
-    geom_path joins each profile with straight segments only
-  - Neutral line at 4 is dashed, INK_SOFT at alpha 0.6 and labelled with a small italic
-    'neutral', clearly fainter than the profiles
-  - 'Text hierarchy: bold title, INK_SOFT subtitle that frames the survey, INK pole
-    words, softer tick labels; horizontal row guides at half the alpha of the vertical
-    scale grid'
-  - The x padding for the pole words is derived from the longest word in the data,
-    so the layout adapts to another table without hand-typed limits
-  - 'Realistic invented scenario (visitor image of three fictional nature reserves)
-    whose profiles diverge clearly: Caldmoor Highlands secluded, wild and scenic but
-    hard to reach'
+  - 'Polarity layout reads as intended: left words right-aligned beside scale point
+    1 and right words left-aligned beside 7 on every row, via two geom_text layers
+    fed by a per-row frame with inherit_aes=False'
+  - Color and shape mapped to the same reserve column with matching scale names merge
+    into one legend whose circle/square/diamond glyphs match the marks in both themes
+    and keep near-coinciding markers apart (barren, unsafe, forgettable rows)
+  - scale_y_reverse keeps item_order top to bottom with exact breaks, and geom_path
+    joins each profile with straight segments only
+  - Italic 'neutral' label sits just right of the dashed line at the top, clear of
+    the dashes, so line and label both read
+  - 'Text hierarchy: bold title, INK_SOFT subtitle and ticks, INK pole words; row
+    guides at half the alpha of the scale grid'
+  - Pole-word padding derived from the longest word, so the layout adapts to another
+    table
   weaknesses:
   - 'Suggestion: the gap between the tick labels and the x-axis title is generous;
-    tightening it would bring the title closer to the scale it describes.'
+    tightening it would bring the title closer to the scale.'
   - 'Suggestion: geom_point(fill=None) has no visible effect on the solid markers
     and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across plot and panel; legend on a slightly lighter elevated box.
-      Chrome: bold dark title "profile-semantic-differential · python · plotnine · anyplot.ai" (~70% width), grey subtitle, x-axis title "Mean visitor rating (1 = left word, 7 = right word)", tick labels 1–7 in soft ink, pole words (crowded/secluded … forgettable/memorable) in dark ink on both sides of ten rows; italic "neutral" above a dashed grey line at 4. All readable.
-      Data: three profiles — Harrow Fen Wetlands #009E73 circles, Caldmoor Highlands #C475FD squares, Tessel Bay Marine Park #4467A3 diamonds — joined top to bottom with straight segments; markers at their mean ratings, shapes keep close markers apart. Bottom legend "Nature reserve" with matching shape+line glyphs.
+      Background: warm off-white #FAF8F1 on plot and panel; legend on a slightly lighter elevated box.
+      Chrome: bold dark title "profile-semantic-differential · python · plotnine · anyplot.ai" (~70% width), grey subtitle, x title "Mean visitor rating (1 = left word, 7 = right word)", ticks 1-7 in soft ink, pole words crowded/secluded ... forgettable/memorable on both sides of ten rows; italic "neutral" left-aligned just right of the dashed grey line at 4, clear of the dashes. All readable.
+      Data: Harrow Fen Wetlands #009E73 circles, Caldmoor Highlands #C475FD squares, Tessel Bay Marine Park #4467A3 diamonds, joined top to bottom by straight segments; bottom legend "Nature reserve" with matching line+shape glyphs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend on a slightly lighter #242420 box.
-      Chrome: title, pole words and axis title in light ink, subtitle and ticks in light grey; neutral line and label visible but faint. No dark-on-dark text.
-      Data: identical categorical colors and shapes to the light render (#009E73, #C475FD, #4467A3); all three profiles clearly visible on the dark surface.
+      Background: warm near-black #1A1A17; legend on a #242420 box.
+      Chrome: title, pole words and axis title in light ink, subtitle, ticks and the neutral label in light grey; no dark-on-dark text.
+      Data: identical categorical colors and shapes to the light render; all profiles clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,22 +56,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 12, axis title 10, ticks 8,
-          pole words 9); readable in both themes
+        comment: All sizes set explicitly (title 12, axis title 10, pole words 9,
+          ticks 8); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; pole words clear of markers; neutral label above
-          the top row
+        comment: No collisions; the italic neutral label now sits right of the dashed
+          line, clear of the dashes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers size 3.6 prominent for 30 points; legend glyphs match marks
-          in both themes
+        comment: Size-3.6 markers prominent for 30 points; legend glyphs match the
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,47 +83,44 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; drawing fills the canvas with balanced margins; nothing
-          cut off
+        comment: 3200x1800; drawing uses the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive x title stating the scale ends; y axis carries the pole
-          words instead
+        comment: Descriptive x title naming the scale ends
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in order starting #009E73; theme-correct backgrounds'
+        comment: 'Imprint positions 1-3 in order from #009E73; theme-correct backgrounds'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: deliberate ink hierarchy (bold title, INK_SOFT
-          subtitle, italic neutral label, INK pole words vs soft ticks)'
+        passed: false
+        comment: 'Deliberate ink hierarchy: bold title, INK_SOFT subtitle and ticks,
+          INK pole words, small italic neutral label'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Row guides at half the alpha of the scale grid, ticks removed, word
-          padding derived from the longest word so labels hug the scale ends
+        passed: false
+        comment: Row guides at half the alpha of the scale grid, ticks removed, pole-word
+          padding derived from the longest word
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Subtitle frames the comparison and the data gives each reserve a
-          distinct profile (Caldmoor remote and wild vs accessible Harrow Fen); no
-          further focal emphasis
+        passed: false
+        comment: Profiles displayed with a framing subtitle; no focal hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,21 +130,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semantic differential profile with shared 1-7 scale
+        comment: Semantic differential profile on one shared 1-7 scale
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Seven ticks, labelled neutral line at 4 fainter than profiles, pole
-          words both sides, item order top to bottom, straight segments, legend, distinct
-          shapes for near-coinciding markers
+        comment: Seven ticks, labelled neutral line fainter than profiles, pole words
+          both sides, item order top to bottom, straight segments, legend, distinct
+          shapes (C1-C4, C6 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their mean ratings; integer ticks 1-7 readable
+        comment: Markers at their mean ratings; integer ticks 1-7
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Crossing profiles, both sides of neutral, a near-neutral value, wide
-          divergence
+        comment: Crossing profiles, both sides of neutral, near-coinciding markers,
+          wide divergence
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented reserves with plausible names and word pairs; neutral
+        comment: Invented nature reserves with plausible names and word pairs; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Means between 2.2 and 6.5 on 1-7, ten pairs and three groups within
-          spec range; no Check values in the spec
+        comment: Means 2.2-6.5 on 1-7; ten pairs and three groups within the spec
+          range; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, constants, data, plot, save top to bottom; no functions
+        comment: Tokens, constants, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,9 +218,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Grammar-of-graphics layering: per-row label frame with inherit_aes=False,
-          scale_y_reverse, geom_path grouped by aes'
+          scale_y_reverse, geom_path grouped via aes'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -238,17 +230,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-23T19:24:04Z'
+  rendered_at: '2026-12-23T20:21:31Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - layer-composition
   - manual-ticks
-  - annotations
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
   - grid-styling
-  - minimal-chrome
+  - alpha-blending
