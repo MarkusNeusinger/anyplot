@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 mindmap-basic: Mind Map with Colored Branches
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-23
@@ -28,10 +28,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 W, H = 3200, 1800
-BORDER_TOP, BORDER = 150, 50
-FONT_PT = {0: 44, 1: 38, 2: 32}  # center, main branches, deeper ideas
+BORDER_TOP, BORDER = 150, 30
+FONT_PT = {0: 44, 1: 38, 2: 34}  # center, main branches, deeper ideas
 PX_PER_PT = 4 / 3
-CHAR_WIDTH = 0.53  # average glyph width as a share of the font size
+CHAR_WIDTH = 0.51  # average glyph width as a share of the font size
 
 # Columns: set these to your table's column names
 NODE = "Node"  # role: node
@@ -127,19 +127,26 @@ max_slots = max([v + 1 for v in y_slot.values()] + [1])
 # One scale for text, lines and gaps, so the map fits the canvas for any table
 max_depth = max(depth.values())
 font_px = {d: FONT_PT[min(d, 2)] * PX_PER_PT for d in range(max_depth + 1)}
-label_px = {d: [len(labels[n]) * font_px[d] * CHAR_WIDTH for n in depth if depth[n] == d] for d in depth.values()}
-stem_px = {d: max(label_px[d]) + 0.8 * font_px[d] for d in range(1, max_depth + 1)}
-center_half = label_px[0][0] / 2 + font_px[0]
-gap_px = 1.7 * font_px[2]
+stem_len = {  # bold main-branch labels run wider, so their stems get more room
+    n: len(labels[n]) * font_px[depth[n]] * CHAR_WIDTH + (0.9 if depth[n] == 1 else 0.5) * font_px[depth[n]]
+    for n in depth
+}
+center_half = len(labels[root]) * font_px[0] * CHAR_WIDTH / 2 + 0.6 * font_px[0]
+gap_px = 1.1 * font_px[2]
 half_w, half_h = (W - 2 * BORDER) / 2, (H - BORDER_TOP - BORDER) / 2
-needed_w = center_half + sum(gap_px + stem_px[d] for d in range(1, max_depth + 1)) + 0.5 * font_px[2]
-scale = min(1.0, half_w / needed_w, 2 * half_h / (max_slots * 1.9 * font_px[2]))
-row_h = min(2 * half_h / max_slots, 3.2 * font_px[2] * scale)
 
-x_start, x = {}, center_half * scale
-for d in range(1, max_depth + 1):
-    x_start[d] = x + gap_px * scale
-    x = x_start[d] + stem_px[d] * scale
+# Each side gets its own columns, as wide as the longest idea there that has children
+x_start, extent = {}, {}
+for s in (1, -1):
+    x = center_half
+    for d in range(1, max_depth + 1):
+        x_start[s, d] = x + gap_px
+        x = x_start[s, d] + max([stem_len[n] for n in children if depth.get(n) == d and side[n] == s] + [0])
+    extent[s] = max([x_start[s, depth[n]] + stem_len[n] for n in depth if side[n] == s] + [center_half])
+    extent[s] += 0.5 * font_px[2]
+scale = min(1.0, 2 * half_w / (extent[1] + extent[-1]), 2 * half_h / (max_slots * 1.9 * font_px[2]))
+row_h = min(2 * (half_h - font_px[2]) / max_slots, 3.2 * font_px[2] * scale)
+x_lo = (extent[1] - extent[-1]) * scale / 2 - half_w  # centres the map by its real extent
 
 # Leaves get their slot, every parent sits at the middle of its children
 y_pos = {node: ((max_slots - 1) / 2 - slot) * row_h for node, slot in y_slot.items()}
@@ -163,10 +170,12 @@ stem = pd.DataFrame(
     }
 )
 stem["width"] = stem["depth"].map(line_px)
-stem["x0"] = stem["side"] * stem["depth"].map(x_start)
-leaf_len = [len(labels[n]) * font_px[depth[n]] * CHAR_WIDTH + 0.8 * font_px[depth[n]] for n in nodes]
-full_len = stem["depth"].map(stem_px)
-stem["x1"] = stem["x0"] + stem["side"] * np.where([n in children for n in nodes], full_len, leaf_len) * scale
+stem["x0"] = [side[n] * x_start[side[n], depth[n]] * scale for n in nodes]
+stem_end_len = [
+    x_start[side[n], depth[n] + 1] - gap_px - x_start[side[n], depth[n]] if n in children else stem_len[n]
+    for n in nodes
+]
+stem["x1"] = stem["x0"] + stem["side"] * np.array(stem_end_len) * scale
 stem_end = dict(zip(stem["node"], stem["x1"], strict=True)) | {root: 0.0}
 
 edge = stem.assign(parent=tree.set_index("node").loc[stem["node"], "parent"].to_numpy())
@@ -179,7 +188,7 @@ p = figure(
     height=H,
     title="mindmap-basic · python · bokeh · anyplot.ai",
     toolbar_location=None,
-    x_range=Range1d(-half_w, half_w),
+    x_range=Range1d(x_lo, x_lo + 2 * half_w),
     y_range=Range1d(-half_h, half_h),
     min_border_top=BORDER_TOP,
     min_border_bottom=BORDER,
