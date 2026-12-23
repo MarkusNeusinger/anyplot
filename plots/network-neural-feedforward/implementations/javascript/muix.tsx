@@ -1,8 +1,7 @@
 // anyplot.ai
 // network-neural-feedforward: Neural Network Architecture Diagram with Fully Connected Layers
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-23
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 import * as React from "react";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
