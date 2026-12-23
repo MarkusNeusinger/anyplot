@@ -1,0 +1,264 @@
+library: plotly
+language: python
+specification_id: pedigree-genetic
+created: '2026-12-23T23:16:19Z'
+updated: '2026-12-23T23:20:13Z'
+generated_by: claude-opus
+workflow_run: 51460285302
+issue: 22898
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/plotly/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Correct medical-genetics notation throughout: squares, circles and a diamond
+    at one size (MARKER=25), affected filled in #009E73, unaffected open, deceased
+    slashes via the native line-ne marker symbol, and one proband arrow (fig.add_annotation
+    with standoff) — all readable in both themes'
+  - All connector lines (mating, drop, sibship, child drops) are built in right angles
+    in a single go.Scatter trace using None-separated segments, which keeps the line
+    work in one library-native trace
+  - 'Data tells a textbook X-linked recessive story (G6PD deficiency): affected grandfather
+    I-1, carrier daughters II-2 and II-6, affected grandsons III-1 and III-8, and
+    the proband IV-3 through carrier III-4 — consistent with the one pattern, with
+    males always left in couples and siblings in ID order'
+  - Generation layout, couples and the bottom-up centring are derived from father/mother
+    ids alone, so a user's own table drives the chart; the legend lists only the markings
+    in use, via legend-only x=[None] traces
+  - Library-native hover (customdata + hovertemplate) shows the person id, sex and
+    status in the HTML view
+  - 'Theme tokens threaded through every element: INK outlines, INK_SOFT connectors
+    and numbers, ELEVATED_BG legend box; both renders fully legible'
+  weaknesses:
+  - 'Suggestion: the sibship line of II-1/II-2 runs above the married-in partners
+    III-2 and III-3; placing married-in partners at the outer end of their spouse''s
+    sibship (or shortening the line to the children) would make it clearer that only
+    III-1, III-4 and III-5 hang from it.'
+  - 'Suggestion: the legend''s Proband glyph is an arrowhead only, while the chart''s
+    proband arrow has a shaft; a glyph closer to the drawn arrow would match it more
+    exactly.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, 3200x1800 landscape.
+      Chrome: centered title "G6PD Deficiency (X-linked) · pedigree-genetic · python · plotly · anyplot.ai" in dark ink at ~70 % of the width; Roman numerals I–IV at the left of each row in dark ink; person numbers 1..n under each symbol in INK_SOFT; legend box on the right (elevated off-white, thin grey border) listing Male, Female, Unknown sex, Affected: G6PD deficiency, Deceased, Proband. No axes, no grid. All text readable.
+      Data: 23 people in four rows. Squares (male), circles (female), one diamond (III-10, unknown sex), dark outlines; affected I-1, III-1, III-8 and IV-3 filled #009E73; deceased I-1, I-2, II-1, III-10 crossed by a diagonal slash; a black arrow from the lower left points at IV-3 (proband). Mating lines, central drops, sibship lines and child drops in grey at right angles.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, Roman numerals and legend text in light ink; person numbers in light grey INK_SOFT; legend box on #242420 with a light grey border. No dark-on-dark text anywhere.
+      Data: identical layout; affected fills are the same #009E73 as in light; symbol outlines, slashes and the proband arrow flip to light ink; connectors in light grey. All markings readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title scaled by the length formula, generation numerals 16 px, numbers
+          and legend 13 px — all at or above the plotly reference; readable in both
+          themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Numbers sit clear under the symbols; deceased slashes and the proband
+          arrow touch no text
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Symbols at one prominent size with 2.5 px outlines; legend glyphs
+          visible and matching the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Affected is fill vs. open, not hue alone; single green on both surfaces
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Tree plus legend use the landscape canvas; empty lower right follows
+          from the narrower fourth row (permitted)
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No data axes; generation numerals act as row labels; legend names
+          the trait
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Single trait color #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          theme-correct'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Deliberate ink hierarchy: INK symbol outlines over INK_SOFT connectors
+          and numbers, larger generation numerals, elevated legend box'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: All axes hidden, tuned FAMILY_GAP and SIBSHIP_DROP give clear family
+          grouping and even spacing
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Data chosen so the X-linked path through carrier daughters to affected
+          grandsons reads down the rows
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Standard pedigree chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Shapes by sex incl. diamond, filled/open, deceased slash, proband
+          arrow, legend, mating/sibship lines in right angles, male left, birth order,
+          Roman row labels, Arabic numbers rising left to right
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned type; rows by generation, couples centred over
+          their children
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend explains every
+          marking in use
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Males, females, unknown sex, affected, deceased, proband, married-in
+          partners, four generations
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented family screened for G6PD deficiency, a real X-linked recessive
+          condition
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: '23 people in 4 generations (spec 15–25, 3–4); checked X-linked recessive
+          consistency: I-1 affected father has unaffected son II-3 and carrier daughters;
+          affected males III-1, III-8, IV-3 all descend through carrier mothers; no
+          Check values in Notes'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → Data → Plot → Save; only a short to_roman helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, pandas, plotly.graph_objects all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout code is required (no pedigree call in plotly); no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html, current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: go.Scatter with None-separated segments for all connectors in one
+          trace, per-point symbol arrays, legend-only traces
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Native line-ne marker symbol for the deceased slash, annotation arrow
+          with standoff for the proband, customdata hovertemplate
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-23T23:17:05Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
