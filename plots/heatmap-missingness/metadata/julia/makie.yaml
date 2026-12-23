@@ -1,0 +1,260 @@
+library: makie
+language: julia
+specification_id: heatmap-missingness
+created: '2026-12-23T17:16:38Z'
+updated: '2026-12-23T17:20:37Z'
+generated_by: claude-opus
+workflow_run: 51390780777
+issue: 22904
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - Presence is drawn by one native heatmap! over a 0/1 presence matrix with a two-stop
+    categorical cgrad (missing tint, Imprint green), so every cell is either present
+    or missing and no value is ever encoded
+  - Records keep table order top to bottom (yreversed = true) and the 18-part sensor
+    outage (parts 121-138) reads as one aligned grey band across the four adjacent
+    sensor columns, clearly distinct from the scattered single-record specks
+  - Share of present values is computed from the table and printed above every column
+    through a linked overlay Axis with xaxisposition = :top, so the labels stay aligned
+    with their columns; Cycle time reads 100.0 % and the outage-hit sensors read 88.5-89.0
+    %
+  - Page-coloured vlines! separate neighbouring columns, and a single missing record
+    stays visible as a thin break in both themes
+  - The missing fill is derived from the theme tokens (14 % ink over the page), so
+    it is a light tint on the light surface and a dark tint on the dark one, with
+    strong contrast against the green in both
+  - The optional missingno-style sparkline shares the matrix's y axis through linkyaxes!
+    and dips visibly at the outage block
+  - Legend with outlined PolyElement swatches names both states (Present, Missing)
+    and is visible in both themes
+  - Plausible, neutral machining-cell inspection log with real units (rpm, °C, mm/s,
+    bar, mm/min, µm, mm); zeros in Defects (count) are kept as present values as the
+    spec requires
+  weaknesses:
+  - 'Suggestion: the share-label axis sets all four spines invisible and then calls
+    hidespines!(ax_share) again; one of the two can go.'
+  - 'Suggestion: a slightly larger title would balance the wide matrix; at 20 pt it
+    spans only about a third of the canvas width.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: title "heatmap-missingness · julia · makie · anyplot.ai" bold, dark ink, centred over the matrix; percentage row (100.0 %, 96.5 %, 89.0 %, 88.5 %, 88.5 %, 88.5 %, 91.5 %, 96.0 %, 95.0 %, 90.0 %) above the ten columns; rotated variable names with units below (Cycle time (s) ... Operator); y axis "Part (inspection order)" with ticks 1, 25, 50 ... 200; sparkline axis "Variables present" with ticks 0 and 10; legend "Cell" with Present / Missing swatches at the top right. All text dark on light and readable; no spines, no grid on the matrix.
+      Data: ten columns in Imprint green #009E73, missing cells a pale warm grey tint, columns separated by page-coloured gaps. Cycle time is solid; single gaps show as thin grey breaks; parts 121-138 form one grey band across Spindle temp, Vibration, Coolant pressure and Feed rate. Green sparkline on the right sits at 10 and dips to about 5-6 at the outage.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: same title, percentages, variable names, axis title, ticks and legend, all in light ink and readable; no dark-on-dark text.
+      Data: present cells in the identical #009E73 green; missing cells a dark warm grey tint that stays distinct from both the green and the page; outage band and single gaps read the same as in the light render; sparkline in the same green.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 20, labels 13-14, ticks 12); all text readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Rotated variable names, percentages, sparkline and legend never collide
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Single-record gaps visible as thin breaks; legend swatches outlined
+          and visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green against a neutral tint differs strongly in lightness on both
+          surfaces; CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Matrix fills most of the landscape canvas; sparkline and legend sit
+          compactly at the right; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Variable names carry units; y axis 'Part (inspection order)'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Present = #009E73, missing a neutral token tint, correct backgrounds,
+          both themes correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Missing tint derived from the theme ink so it adapts per theme; ink-weighted
+          percentages against soft tick labels give a clear hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Share labels aligned exactly over their columns via a linked top
+          axis; sparkline stripped to one baseline and two ticks
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The four outage-hit sensors are placed side by side so the block
+          reads as one continuous band, echoed by the sparkline dip
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Nullity matrix: one column per variable, one row per record'
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Table order kept, share per variable printed, single gaps visible,
+          columns separated, two-state legend, presence only; optional sparkline included
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: All 200 records and 10 variables shown at their positions; limits
+          fitted to the matrix
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend 'Cell' with Present / Missing
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Scattered gaps, one complete variable, one consecutive block across
+          four variables
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented machining-cell inspection log with a sensor-gateway outage;
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 200 records, 10 variables (spec range); sensor values plausible;
+          shares computed from the table (Cycle time 100.0 %, outage sensors 88.5-89.0
+          %)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only a one-line dropout helper in the Data block
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Random.seed!(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors, DataFrames, Printf, Random all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; redundant hidespines! is a suggestion only
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: save plot-$(THEME).png at px_per_unit = 2; current Makie 0.24 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: heatmap! with a categorical cgrad and colorrange, GridLayout cells
+          with fixed width, linkxaxes!/linkyaxes!
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Overlay Axis with xaxisposition = :top for column shares, WilkinsonTicks
+          via get_tickvalues for row ticks
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-23T17:17:35Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - manual-ticks
+  - custom-legend
+  - layout-composition
+  - shared-axes
+  patterns:
+  - data-generation
+  - matrix-construction
+  dataprep:
+  - missing-value-detection
+  styling:
+  - minimal-chrome
+  - theme-tokens
