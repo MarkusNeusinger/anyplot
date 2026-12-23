@@ -123,7 +123,7 @@ ax.spines["bottom"].set_color(INK_SOFT)
 
 title = "profile-semantic-differential · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
-fig.suptitle(title, x=0.5, y=0.965, fontsize=title_fontsize, fontweight="medium", color=INK)
+fig.suptitle(title, x=0.5, y=0.99, fontsize=title_fontsize, fontweight="medium", color=INK)
 
 leg = ax.legend(
     title=CARRIER,
