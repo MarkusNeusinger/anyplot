@@ -1,0 +1,252 @@
+library: makie
+language: julia
+specification_id: mindmap-basic
+created: '2026-12-23T14:33:15Z'
+updated: '2026-12-23T14:36:50Z'
+generated_by: claude-opus
+workflow_run: 51355314314
+issue: 22880
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 89
+review:
+  strengths:
+  - The central topic is an ink ellipse with page-colored bold text, and it flips
+    cleanly between themes, so it stands out from all six Imprint branch colors in
+    both renders
+  - The six main branches split 3/3 between the right and left sides in sibling order,
+    with each subtree kept in its own Imprint hue (green, purple, blue, ochre, red,
+    cyan)
+  - Each branch is a poly! outline that tapers from the parent's width to the child's
+    along a smooth S-curve, so the lines meet without gaps and visibly thin at every
+    level
+  - Labels sit horizontally on underlines that are sized from Makie.text_bb measurements,
+    so no label overlaps another label or a line; a half-slot gap separates the main
+    branches
+  - 'Typographic hierarchy follows depth: bold INK main-branch labels and smaller
+    INK_SOFT labels at deeper levels'
+  weaknesses:
+  - 'Suggestion: left-side labels could right-align to the outer end of their underline
+    so the text visibly grows toward the left edge, not only along a centered line.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks, spines or grid.
+      Chrome: bold title "mindmap-basic · julia · makie · anyplot.ai" at the top center in dark ink; all labels are dark ink (bold for main branches, softer gray for deeper levels) and fully readable.
+      Data: "Dark matter" sits in a near-black ellipse at the center with off-white bold text. On the right are Evidence (#009E73 green), Candidates (purple #C475FD) and Direct detection (blue #4467A3); on the left are Alternatives (cyan), Simulations (red #AE3030) and Indirect detection (ochre #BD8233). Curved tapering lines thin from the thick main trunks to thin third-level twigs (Strong/Weak lensing, NFW cusp/Cored halos, Galactic center/Dwarf spheroidals). There are no overlaps, and nothing is clipped.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title and all labels are light (off-white bold main labels, light gray deeper labels) and readable. There is no dark-on-dark text. The center ellipse flips to off-white with dark text.
+      Data: the branch colors are identical to the light render (green, purple, blue, ochre, red, cyan), with the same layout and line widths. Brand green reads well.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes by depth (26/21/17/15/14 at px_per_unit 2); every
+          label is readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Measured underlines and slot stacking keep every label clear of other
+          labels and other lines
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Line widths of 9/5/3/2 px are all clearly visible; the center node
+          is prominent
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Six distinct Imprint hues; the branch is also identifiable by position,
+          so color is not the sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The map fills the 3200x1800 canvas edge to edge with balanced margins;
+          nothing is clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (positions carry no scale); the title is in the mandated
+          format
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'The first branch is #009E73, then Imprint in canonical order; theme
+          backgrounds are correct'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Depth-graded typography (bold INK main labels, INK_SOFT smaller leaves),
+          and a central node inverted from the page color
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Underlines sized to the measured text width, a half-slot gap between
+          main branches, and continuous tapered joins
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Branches read clockwise from top-right through the left side, which
+          gives the outline a reading order
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A two-sided mind map with no additions beyond the basic encodings
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Even 3/3 split, a color per subtree, a standout center, smooth gapless
+          tapering curves, horizontal non-overlapping labels on their lines, no axes:
+          all Notes and good-version bullets are met'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: The tree comes from node/parent and sibling_order is respected; layout-positioned
+          type
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; no legend is needed because labels name every branch
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 32 nodes, 6 main branches, depth 3 in three branches, and varied
+          subtree sizes
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A dark-matter research outline with real, neutral domain terms
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Within the spec's 20-40 nodes and 4-8 branches; no Check values given
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom cells; s_curve and taper are short geometry helpers
+          above their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors, DataFrames and LinearAlgebra (normalize) are
+          all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout is computed directly with no dead code; Makie has no mind-map
+          recipe to replace it
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-$(THEME).png with px_per_unit = 2 using the current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Figure/Label/Axis layout with a pixel-unit Axis, plus poly!/lines!/text!
+          with linecap = :round
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Makie.text_bb measures label widths before layout, so columns and
+          underlines fit the text exactly
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-23T14:34:17Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - bezier-curves
+  - manual-layout
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - explicit-figure
+  dataprep:
+  - hierarchical-data
+  styling:
+  - minimal-chrome
+  - publication-ready
