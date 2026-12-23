@@ -1,0 +1,252 @@
+library: chartjs
+language: javascript
+specification_id: mindmap-basic
+created: '2026-12-23T14:32:19Z'
+updated: '2026-12-23T14:35:39Z'
+generated_by: claude-opus
+workflow_run: 51355953511
+issue: 22880
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/chartjs/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Each idea is a Chart.js scatter dataset with showLine and a computed cubic S-curve,
+    so the library draws every branch line; borderWidth tapers by 0.55 per level and
+    borderCapStyle/borderJoinStyle round make the joins seamless from the center outward
+  - 'Clean typographic hierarchy that tapers with depth: bold 24 px main-branch labels,
+    20 px second level, 16 px leaves, and a bold two-line center label in page-colored
+    text on an ink disc that flips correctly per theme'
+  - Main branches split 3/3, ordered clockwise from the top right, with sibling_order
+    respected (Easy runs before Long runs) and extra slot gaps between branches that
+    keep every subtree visually separate
+  - Labels sit on their own line, are horizontal, and are measured with measureText
+    so each line run ends just past its text, reading away from the center on both
+    sides with no collisions
+  - Native tooltip callbacks give each idea's label on hover in the HTML view, and
+    axes, grid and legend are switched off as the spec asks
+  - Realistic marathon-training scenario with 38 nodes, 6 main branches and 3 levels,
+    inside the spec's range
+  weaknesses:
+  - 'Suggestion: the band between the title and the topmost leaves and the empty strip
+    below Sports massage could be tightened a little so the map fills more of the
+    height.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks, gridlines or legend.
+      Chrome: title "mindmap-basic · javascript · chartjs · anyplot.ai" in dark ink, centered at the top at about 31 % of the width; all labels in dark ink, clearly readable.
+      Data: a near-black ink disc in the center reads "Marathon training" in off-white bold. Six main branches: right side Running (#009E73 green), Strength (lavender), Nutrition (blue); left side Recovery (ochre), Gear (matte red), Race day (cyan). Each subtree keeps its branch color; curves are smooth S-curves, thick at level 1 and visibly thinner at levels 2 and 3, joined without gaps. Labels sit horizontally on top of their own line, left-aligned on the right side and right-aligned on the left, no overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and all branch labels in light ink, clearly readable; no dark-on-dark text.
+      Data: branch colors identical to the light render (green, lavender, blue, ochre, red, cyan); the center disc flips to a light ink fill with dark text, still standing out from every branch. Brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22 px, labels 24/20/16 px by depth, all at or above the JS
+          references and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label or a foreign line
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines from about 12 px to 3.6 px, all clearly visible; no legend
+          needed
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Six distinct Imprint hues; branch identity also carried by position
+          and labels
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map fills the width and most of the height, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); labels are reader text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First branch #009E73, Imprint positions 1-6 in canonical order,
+          correct backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Font size and weight taper with depth (bold 24 px mains to 16 px
+          leaves) and the inverted center label, beyond the style-guide baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Measured label runs, round caps and joins, BRANCH_GAP spacing between
+          subtrees
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Text size hierarchy by depth adds a reading order beyond the line-width
+          taper the spec asks for
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Two-sided mind map, no unasked encodings or layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Center stands out, 3/3 split, branch colors per subtree, smooth gapless
+          curves thinner per level, horizontal labels on their own lines reading outward,
+          no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Tree from node/parent with sibling_order kept; layout-positioned
+          type
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format; legend N/A, branches directly labelled
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 main branches, levels 1-3, branches of unequal size and depth
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Marathon training plan, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: '38 nodes, 6 main branches, 3 levels: inside 20-40 nodes, 4-8 branches,
+          2-3 levels'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Columns, Data, Plot top to bottom; short layout helpers and an inline
+          Chart.js plugin only
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data, deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the harness globals
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Bezier sampling is needed since Chart.js has no layout or curve-between-nodes
+          helper
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, responsive, animation false, Chart.js 4 API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Scatter datasets with showLine carry the lines; labels through an
+          inline plugin, at the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Per-dataset borderCapStyle/borderJoinStyle and tooltip callbacks
+          naming each idea in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
+  rendered_at: '2026-12-23T14:32:52Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - bezier-curves
+  - linewidth
+  - annotations
+  - hover-tooltips
+  - html-export
+  - minimal-chrome
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready
