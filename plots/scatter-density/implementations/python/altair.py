@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-density: Scatter Plot Colored by Point Density
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-23
+Quality: 87/100 | Created: 2026-12-23
 """
 
 import os
