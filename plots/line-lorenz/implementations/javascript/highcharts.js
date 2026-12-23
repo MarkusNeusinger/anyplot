@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-lorenz: Lorenz Curve with Gini Coefficient
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-23
+// Quality: pending | Created: 2026-12-23
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
