@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: profile-semantic-differential
 created: '2026-12-23T19:51:37Z'
-updated: '2026-12-23T19:55:20Z'
-generated_by: claude-opus
-workflow_run: 51422870288
+updated: '2026-12-23T20:20:48Z'
+generated_by: claude-sonnet
+workflow_run: 51427992173
 issue: 22890
 language_version: 22.24.0
 library_version: 9.18.1
@@ -12,24 +12,19 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/profile-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Two y axes on the same row scale (left-words and right-words) with valueFormatter
-    turn MUI X's native axes into the word-pair columns, so each left word sits beside
-    the low end and each right word beside the high end of its row
-  - Each group carries its own marker shape (circle, square, diamond) via the series
-    shape prop, so markers that nearly coincide (Saltmarsh and Hollow Pine at 'comfortable'
-    and 'exciting') stay distinguishable and the legend glyphs match
-  - Native ChartsReferenceLine draws the neutral line at 4 with an italic 'neutral'
-    label, dashed and translucent so it stays fainter than the profiles
-  - 'Straight segments (curve: ''linear'') join rows top to bottom in item order on
-    a reversed row axis; the seven scale points are ticked via tickInterval'
-  - 'The festival scenario shows real divergence: Hollow Pine leans left, Neon Quarry
-    leans right, Saltmarsh hugs neutral, and the profiles cross at the ''chaotic/well-organized''
-    and ''uncomfortable/comfortable'' rows'
-  - Theme tokens are threaded through the title, tick labels, axis label and reference
-    line; both renders read cleanly, and animation is disabled with skipAnimation
+  - Two y axes on the same reversed row scale with valueFormatter turn MUI X's native
+    axes into the left and right word columns
+  - Per-series shape prop (circle, square, diamond) keeps nearly coinciding markers
+    distinguishable and the legend glyphs match
+  - Composition API draws the native ChartsReferenceLine at 4 below LinePlot and MarkPlot,
+    so the dashed neutral line stays behind every marker
+  - ChartsTooltip with trigger='item' and a per-series valueFormatter shows each marker's
+    own word pair and mean rating in the HTML
+  - Theme tokens threaded through title, ticks, words, axis label and reference line;
+    both renders read cleanly
   weaknesses:
   - 'Suggestion: hide the right axis line (disableLine on the right-words axis) so
     the frame follows the style guide''s L-shape while the right words stay as tick
@@ -39,14 +34,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: bold title "profile-semantic-differential · javascript · muix · anyplot.ai" at top center; legend below it with three entries; left column of low-end words (intimate ... forgettable) and right column of high-end words (massive ... memorable); bottom axis with ticks 1–7 and the label "Mean rating (1 = left word, 7 = right word)"; dotted horizontal row guides; dashed grey vertical neutral line at 4 with an italic "neutral" label. All text is dark and readable.
-      Data: Hollow Pine Folk Gathering in #009E73 with circles, Saltmarsh Sound in purple with squares, Neon Quarry Weekender in blue with diamonds; straight segments join ten rows top to bottom, and the profiles cross at rows 4–5 and 7–8.
+      Chrome: bold title "profile-semantic-differential · javascript · muix · anyplot.ai" centered at top, legend below it with three entries; left column of low-end words (intimate ... forgettable), right column of high-end words (massive ... memorable); bottom axis 1-7 with label "Mean rating (1 = left word, 7 = right word)"; dotted row guides; dashed grey neutral line at 4 with an italic "neutral" label, drawn behind the markers. All text dark and readable.
+      Data: Hollow Pine Folk Gathering #009E73 circles, Saltmarsh Sound #C475FD squares, Neon Quarry Weekender #4467A3 diamonds; straight segments join ten rows top to bottom; profiles cross at rows 4-5 and 7-8.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text, word columns, ticks and axis label in light ink, all readable; row guides subtle; neutral line in a light grey dash with a light italic label. No dark-on-dark text.
-      Data: the categorical colors and marker shapes are identical to the light render (green, purple, blue).
+      Chrome: title, legend, word columns, ticks and axis label in light ink; row guides subtle; neutral line light grey dashed with light italic label. No dark-on-dark text.
+      Data: categorical colors and shapes identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,45 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly sized (title 22, ticks 17, axis label 18, legend
-          17); readable in both themes
+        comment: Fonts set explicitly (title 22, ticks and words 17, axis label 18,
+          legend 17); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the neutral label sits above the first row
+        comment: No text collisions; the italic 'neutral' label sits above the first
+          row clear of the markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large markers and 3.5 px lines for 30 points; legend glyphs visible
-          and matching the shapes
+        comment: Large markers and 3.5 px lines for 30 points; the neutral line is
+          drawn behind the marks so the 4.0 marker stays whole; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shapes double the colors; no red-green signal
+        comment: Marker shapes double the three colors; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good use of the canvas; nothing clipped; balanced word columns
+        comment: Plot fills the canvas between the two word columns; nothing clipped;
+          title at about 38% width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis label explains the scale poles
+        comment: Axis label 'Mean rating (1 = left word, 7 = right word)' explains
+          the scale and its poles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order starting at #009E73; theme-correct backgrounds'
+        comment: 'Imprint order #009E73, #C475FD, #4467A3, identical in both renders;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -105,23 +104,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Shape-per-group plus an italic, translucent neutral label give a
-          clear typographic hierarchy beyond the baseline
+        passed: true
+        comment: Italic, translucent 'neutral' label and dashed line set the reference
+          apart typographically from the bold title and the plain word columns; word
+          columns mirrored as left/right axis labels
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Dotted row-only guides chosen for this chart and no vertical grid;
-          the right axis line is still drawn
+        comment: Dotted row guides only (no vertical grid) chosen for a row-based
+          chart; generous row spacing
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Data built around three distinct leanings (left, neutral, right)
-          with crossings that show where the festivals diverge
+        comment: Three distinct leanings (left, neutral-hugging, right) with crossings
+          at the 'chaotic' and 'uncomfortable' rows make the divergence readable at
+          a glance
     spec_compliance:
       score: 15
       max: 15
@@ -137,21 +138,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Rows in item order, word pairs on both sides, shared 1–7 scale with
-          seven ticks, labeled neutral line at 4, straight linear segments, legend,
-          distinct shapes
+        comment: Rows in item order, left and right words on both sides, shared 1-7
+          scale with seven ticks, labeled neutral line at 4, linear segments, legend,
+          per-group marker shapes (all C bullets met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their mean ratings; x range 0.75–7.25 shows the full scale
+        comment: Markers at their mean ratings; x range 0.75-7.25 covers the full
+          scale; the item tooltip reports each marker's own row and rating
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names all three festivals
+        comment: Mandated title; legend names all three festivals with matching color
+          and shape glyphs
     data_quality:
       score: 15
       max: 15
@@ -162,7 +165,7 @@ review:
         max: 6
         passed: true
         comment: Agreement, divergence, crossing profiles and nearly coinciding markers
-          all present
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Means between 1.9 and 6.6 on the 1–7 scale; no Check values in the
-          Notes
+        comment: Means 1.9-6.6 on the 1-7 scale; spot-checked 1.9 (intimate, Hollow
+          Pine), 6.6 (energetic, Neon Quarry), 4.0 (predictable, Saltmarsh) against
+          the axis; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -185,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, data, then plot; the component is what muix asks for
+        comment: Constants, columns, data, then plot; the component is what muix asks
+          for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,54 +202,58 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All four imports used
+        comment: All 13 imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: A hidden x axis per series is the needed workaround for horizontal
-          profiles in LineChart
+        comment: One hidden x axis per series is the needed workaround for horizontal
+          profiles; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Renders into the harness mount with the current v9 API
+        comment: Default-exported component rendered by the harness; current v9 API;
+          skipAnimation set
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: LineChart with two y axes and valueFormatter for the word columns,
-          reversed row axis, tickInterval
+        passed: true
+        comment: Composition API (ChartsDataProvider, ChartsSurface, LinePlot, MarkPlot,
+          ChartsXAxis/YAxis) orders the reference line below the plots; two y axes
+          with valueFormatter form the word columns
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Native ChartsReferenceLine with label and the per-series shape prop
+          beyond the mandated baseline
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
-  rendered_at: '2026-12-23T19:52:14Z'
+  rendered_at: '2026-12-23T20:17:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - manual-ticks
-  - annotations
+  - layer-composition
   - hover-tooltips
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
-  - wide-to-long
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
+  - minimal-chrome
   - grid-styling
-  - linewidth
+  - publication-ready
