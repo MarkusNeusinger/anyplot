@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: mindmap-basic
 created: '2026-12-23T14:11:00Z'
-updated: '2026-12-23T14:14:28Z'
-generated_by: claude-opus
-workflow_run: 51351474449
+updated: '2026-12-23T15:01:20Z'
+generated_by: claude-sonnet
+workflow_run: 51362006633
 issue: 22880
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,38 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
   - 'Clean two-sided mind map: six main branches split 3/3 around the central topic,
-    sibling_order kept clockwise (right side top to bottom, left side bottom to top),
-    labels on the right reading rightward and on the left reading leftward'
+    sibling_order kept clockwise, labels on the right reading rightward and on the
+    left reading leftward'
   - 'Each main branch and its whole subtree carries one Imprint color (Plants in #009E73
-    first), and line width tapers visibly per level (about 6.5 → 3.4 → 1.8 px) with
-    rounded caps and smooth cubic curves joining without gaps'
+    first), and line width tapers visibly per level with rounded caps and smooth cubic
+    curves joining without gaps'
   - The central topic stands out as an ink-filled rounded pill that flips with the
-    theme (dark pill with light text on light, light pill with dark text on dark),
-    with a bold main-branch label tier and a smaller type for deeper ideas
+    theme, with a bold main-branch label tier and smaller type for deeper ideas
   - 'Idiomatic Altair layering: one mark_line with detail and order channels draws
-    every edge, strokeWidth with scale=None carries depth, a shared fixed x/y domain
-    keeps one data unit one pixel, and tooltips name each idea and its main branch
-    in the HTML'
-  - Realistic, neutral wetland-restoration scenario with 33 nodes, 6 main branches
-    and up to 3 levels, inside the spec's Data ranges
-  weaknesses:
-  - 'Suggestion: a slightly larger vertical spread would use the empty band below
-    the Water and Soil branches at the bottom of the canvas.'
+    every edge, strokeWidth with scale=None carries depth, and tooltips name each
+    idea and its main branch in the HTML'
+  - Realistic, internally consistent wetland-restoration scenario with 33 nodes, 6
+    main branches and up to 3 levels
+  weaknesses: []
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks, gridlines or legend.
-      Chrome: title "mindmap-basic · python · altair · anyplot.ai" centred at top in dark ink, about 38 % of the width; central topic "Wetland restoration" in light text on a dark-ink rounded pill; main-branch labels bold dark ink, deeper labels regular dark ink; all text readable.
-      Data: six main branches — right: Plants (#009E73), Wildlife (#C475FD), Water (#4467A3); left: Soil (#BD8233), Threats (#AE3030), Monitoring (#2ABCCD). Smooth cubic curves leave the pill, each idea sits on its own underline with the label above it, lines thin by depth (thick main, medium second level, thin third level). No label crosses another label or line.
+      Chrome: title "mindmap-basic · python · altair · anyplot.ai" centred at top in dark ink (~38 % of width); central topic "Wetland restoration" in light bold text on a dark-ink rounded pill; main-branch labels bold dark ink, deeper labels regular dark ink; all readable.
+      Data: six main branches - right: Plants (#009E73), Wildlife (#C475FD), Water (#4467A3); left: Monitoring (#2ABCCD), Threats (#AE3030), Soil (#BD8233). Smooth cubic curves from the pill, each idea on its own underline with its label above it, line width thinning per level. Labels include "Block ditches" and "Marsh wrens". No label crosses another label or line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink; central pill flips to light fill with dark text; all branch labels in light ink (#F0EFE8); no dark-on-dark text anywhere.
-      Data: branch colors identical to the light render (same six Imprint hues in the same positions); same layout, curve shapes and line widths.
+      Chrome: title in light ink; central pill flips to a light fill with dark text; all branch labels in light ink; no dark-on-dark text.
+      Data: branch colors identical to the light render; same layout, curves and widths.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,7 +51,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes per depth (15 root, 14 bold main, 11.5/11 deeper);
+        comment: Explicit sizes per depth (15 root, 14 bold main, 11.5/11 deeper);
           all text readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -68,14 +64,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Lines clearly visible at every depth, tapered widths distinguishable
+        comment: Lines clearly visible at every depth; tapered widths distinguishable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct Imprint hues plus spatial grouping; color is never the
-          sole signal for structure
+        comment: Six distinct Imprint hues plus spatial grouping; color never the
+          sole structural signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,31 +90,31 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First branch #009E73, Imprint order, correct backgrounds, theme-correct
+        comment: 'First branch #009E73, Imprint order, correct backgrounds and theme-correct
           chrome in both renders'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Ink-filled rounded pill for the root that flips per theme, bold main-branch
           tier and a depth-tapered type scale
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Labels sit on their own underlines with rounded caps and joins, extra
-          gap between neighbouring branches, text offset tuned to the line
+        passed: false
+        comment: Labels sit on their own underlines with rounded caps and joins; extra
+          gap between neighbouring branches
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Font size tapers with depth in addition to the required line width,
           so the hierarchy reads at a glance
     spec_compliance:
@@ -136,8 +132,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Even split 3/3, sibling order kept, one color per subtree, smooth
+        comment: Even 3/3 split, sibling order kept, one color per subtree, smooth
           thinning curves, horizontal labels reading away from the center, no axes
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -149,8 +146,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed since branch labels name each color
-          directly
+        comment: Mandated title; no legend needed, branch labels name each color directly
     data_quality:
       score: 15
       max: 15
@@ -166,14 +162,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Wetland restoration planning, plausible and neutral
+        comment: Wetland restoration planning, plausible and neutral; ideas are consistent
+          (Block ditches beside Raise water table, North American Marsh wrens beside
+          invasive Loosestrife)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Within the spec's 20-40 nodes and 4-8 branches; no Check values in
-          Notes
+        comment: Within 20-40 nodes and 4-8 branches; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -210,27 +207,27 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html with the mandated fit block
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: One layered chart, mark_line with detail and order channels for every
-          edge, strokeWidth with scale=None, shared fixed scales
+        passed: false
+        comment: One layered chart; a single mark_line with detail and order channels
+          draws every edge, strokeWidth with scale=None, shared fixed scales
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Vega-Lite layer composition with per-edge detail/order paths and
-          tooltips naming idea and branch in the HTML
+        comment: Nothing beyond what the library prompt mandates (layering, tooltips,
+          HTML export)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-23T14:11:27Z'
+  rendered_at: '2026-12-23T14:58:34Z'
 impl_tags:
   dependencies:
   - pillow
@@ -239,12 +236,11 @@ impl_tags:
   - bezier-curves
   - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
-  - hierarchical-data
+  - hierarchical-layout
   styling:
-  - minimal-chrome
   - publication-ready
