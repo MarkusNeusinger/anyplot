@@ -62,7 +62,18 @@ const groups = Array.from(
 );
 const color = d3.scaleOrdinal().domain(groups.map((d) => d.name)).range(t.palette);
 
-// Grid
+// Shaded gap between each curve and the diagonal, largest gap first; an opaque
+// page-colored underlay keeps each nested band in its own curve's tint alone
+const gap = d3.area()
+  .x((d) => x(d[CONTRIBUTOR_SHARE]))
+  .y0((d) => y(d[CONTRIBUTOR_SHARE]))
+  .y1((d) => y(d[COMMIT_SHARE]));
+const band = g.append("g").selectAll("g").data(groups.slice().sort((a, b) => b.gini - a.gini)).join("g");
+band.append("path").attr("d", (d) => gap(d.pts)).attr("fill", t.pageBg);
+band.append("path").attr("d", (d) => gap(d.pts))
+  .attr("fill", (d) => color(d.name)).attr("fill-opacity", 0.16);
+
+// Grid, above the fills so it stays readable inside every band
 const ticks = d3.range(0, 1.0001, 0.1);
 g.append("g").selectAll("line").data(ticks).join("line")
   .attr("x1", (d) => x(d)).attr("x2", (d) => x(d)).attr("y1", 0).attr("y2", side)
@@ -70,15 +81,6 @@ g.append("g").selectAll("line").data(ticks).join("line")
 g.append("g").selectAll("line").data(ticks).join("line")
   .attr("y1", (d) => y(d)).attr("y2", (d) => y(d)).attr("x1", 0).attr("x2", side)
   .attr("stroke", t.grid).attr("stroke-width", 1);
-
-// Shaded gap between each curve and the diagonal
-const gap = d3.area()
-  .x((d) => x(d[CONTRIBUTOR_SHARE]))
-  .y0((d) => y(d[CONTRIBUTOR_SHARE]))
-  .y1((d) => y(d[COMMIT_SHARE]));
-g.append("g").selectAll("path").data(groups).join("path")
-  .attr("d", (d) => gap(d.pts))
-  .attr("fill", (d) => color(d.name)).attr("fill-opacity", 0.14);
 
 // Line of equality
 g.append("line")
@@ -121,7 +123,7 @@ legend.append("text").attr("x", 0).attr("y", 0).attr("fill", t.ink)
 const item = legend.selectAll("g.item").data(groups).join("g").attr("class", "item")
   .attr("transform", (d, i) => `translate(0,${34 + i * 34})`);
 item.append("rect").attr("x", 0).attr("y", -13).attr("width", 34).attr("height", 18)
-  .attr("fill", (d) => color(d.name)).attr("fill-opacity", 0.14);
+  .attr("fill", (d) => color(d.name)).attr("fill-opacity", 0.16);
 item.append("line").attr("x1", 0).attr("x2", 34).attr("y1", -4).attr("y2", -4)
   .attr("stroke", (d) => color(d.name)).attr("stroke-width", 4);
 item.append("text").attr("x", 46).attr("y", 1).attr("fill", t.ink).style("font-size", "16px")
