@@ -1,0 +1,269 @@
+library: muix
+language: javascript
+specification_id: box-significance-brackets
+created: '2026-12-23T09:52:13Z'
+updated: '2026-12-23T09:55:59Z'
+generated_by: claude-opus
+workflow_run: 51301660536
+issue: 22883
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/javascript/muix/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'Composes the box plot from MUI X community parts inside ChartsContainer: AreaPlot
+    series with a q1 baseline give the IQR fills, LinePlot series with null breaks
+    draw box outlines, whiskers, caps and brackets, and ScatterPlot draws the outliers,
+    so the library draws every data mark'
+  - Bracket labels are placed through the useXScale/useYScale hooks in a small custom
+    SVG layer, so each label sits centered above its bracket in data coordinates
+  - Pairwise t tests with the SD pooled over all groups and Benjamini-Hochberg correction
+    over all 6 pairs are computed in the code (Lanczos log-gamma plus Simpson integration
+    of the t density); the same routine reproduces the spec's PlantGrowth check values
+    0.194, 0.132 and 0.013 exactly
+  - Bracket stacking places narrow spans first and lifts each bracket above every
+    mark it spans and every overlapping bracket, so the Reference-GGBS bracket clears
+    the Fly ash group and nothing touches
+  - Significant pairs are bold in ink and the non-significant P = 0.795 is regular
+    weight in soft ink, a clear focal hierarchy explained by the caption, which also
+    names the test, df, correction and whisker rule
+  - Tiny p-values read P < 0.001 as the Notes require, and the value axis starts near
+    the data, not at zero
+  - Realistic materials-science scenario (28-day compressive strength of concrete
+    mixes in MPa) with outliers in three of the four groups
+  weaknesses:
+  - 'Suggestion: the regular-weight P = 0.795 label sits just under the left tick
+    of the Fly ash-Silica bracket; a slightly larger level step would give it more
+    air.'
+  - 'Suggestion: the per-series x axes (one hidden axis per line series) could be
+    documented in a one-line comment as the reason the community LineChart can draw
+    closed box outlines.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the page and plot area.
+      Chrome: title "Concrete Mix Strength · box-significance-brackets · javascript · muix · anyplot.ai" in bold dark ink, centered, about half the width; y-axis title "28-day compressive strength (MPa)" with ticks 25-65; x-axis title "Concrete mix" with the four mix names; caption at the bottom naming two-sided t tests with pooled SD (df = 58), BH adjustment over all 6 pairs, bold = adjusted P <= 0.05, whiskers at 1.5 x IQR. Subtle dashed horizontal grid, left and bottom axis lines only. All text dark and readable.
+      Data: four boxes in Imprint order (#009E73 green for Reference, then purple, blue, ochre), translucent fills, thicker median lines, whiskers with caps, outlier dots (Reference 34.5 and 44.9, Fly ash 26.3, Silica fume 53.2). Six black brackets with downward ticks on stacked levels from about 47 to 63 MPa, labels P = 0.003, P = 0.005, P < 0.001 (x3) in bold and P = 0.795 in regular soft ink. No bracket touches another bracket or any box, whisker or outlier.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and caption in light ink; grid dashed and subtle; no dark-on-dark text anywhere.
+      Data: the same four categorical colors as the light render; box fills darker translucent tints of the same hues; brackets and bold labels in light ink, P = 0.795 in soft light ink; outlier dots identical in position and color.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title ~18 px scaled for its length, axis titles 17
+          px, ticks 15-16 px, bracket labels 15 px, caption 14 px); readable in both
+          themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text or bracket collides with another element; brackets are on
+          separate levels
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Box outlines, thick medians, whisker caps and outlier dots with a
+          page-colored ring all clearly visible
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups are also identified by the x-axis labels; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the canvas with balanced margins; boxes take the lower
+          ~60% of the value axis with six bracket levels above
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''28-day compressive strength (MPa)'' with unit, ''Concrete mix'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, Imprint order; correct theme backgrounds and
+          chrome in both renders'
+      score: 30
+    design_excellence:
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: bold ink for significant
+          labels versus regular soft ink for ns, heavier median strokes over translucent
+          box fills'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Dashed, sparse grid tuned to the chart; brackets stacked narrow-first
+          at an even step with consistent tick length; outlier dots ringed in the
+          page color
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Bold vs muted labels make the significant contrasts the focal point
+          and let the one ns pair recede, explained in the caption
+      score: 12
+    spec_compliance:
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot with pairwise significance brackets
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 1.5 IQR whiskers and outliers, brackets ending over group centers
+          with downward ticks and centered labels, stacked levels clear of all marks,
+          spanning brackets rise over the intermediate group, caption names test and
+          correction, P < 0.001 form
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their values; value axis fitted to the data, not forced
+          to zero
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in required format with descriptive prefix; groups labelled
+          on the x axis, no legend needed
+      score: 15
+    data_quality:
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Outliers above and below, significant and ns pairs, brackets spanning
+          one and two intermediate groups
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Concrete mixes (CEM I, fly ash, GGBS slag, silica fume) with plausible
+          strengths
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 26-53 MPa plausible for 28-day strength; the PlantGrowth check values
+          do not apply to this data, but the code's t/BH routine run on PlantGrowth
+          gives 0.194, 0.132, 0.013 exactly
+      score: 15
+    code_quality:
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, constants, math helpers, data block, plot block, component;
+          helpers are short or pure math, BracketLabels is a MUI component
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Numerical integration of the t density is what the Notes allow where
+          no t distribution exists
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
+          MUI X 9 composition API
+      score: 10
+    library_mastery:
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Composition API with ChartsContainer and plot slots; the per-series
+          hidden x axes are a workaround rather than a high-level idiom
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: useXScale/useYScale hooks drive a custom SVG layer inside the chart,
+          plus AreaPlot baseline fills and sx styling by data-series attribute
+      score: 5
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
+  rendered_at: '2026-12-23T09:52:46Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - alpha-blending
+  - grid-styling
+  - edge-highlighting
