@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-density: Scatter Plot Colored by Point Density
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2026-12-23
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 86/100 | Created: 2026-12-23
 
 using CairoMakie
 using Colors
