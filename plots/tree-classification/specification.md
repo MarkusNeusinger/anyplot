@@ -28,7 +28,7 @@ A top-down tree diagram of a fitted classification model. Every inner node shows
 - The yes branch is always on the left; at least the two branches of the first split are labeled yes and no
 - Every node shows its sample count, prediction and class share; inner nodes also show their split rule
 - Where classes tie for the most frequent one, as all three do at the root of the Iris tree, the node takes the tied class that comes first in the alphabet; it may mark the tie
-- The data holds a split rule as an expression with the column name; in the picture it reads in plain words with the unit, for example petal width ≤ 1.75 cm for `petal_width_cm <= 1.75`
+- The data holds a split rule as an expression with the column name; in the picture it reads in plain words, with the unit where the column name gives one, for example petal width ≤ 1.75 cm for `petal_width_cm <= 1.75`
 - Node color shows the predicted class, in a stronger tone for purer nodes (higher class share)
 - Root at the top, leaves at the bottom; node positions come from the tree layout, not from data, so no axes or grid
 - Check values: a tree the code itself fits to the 150 Iris flowers with the Gini criterion (scikit-learn `DecisionTreeClassifier`) first isolates all 50 setosa, with petal length ≤ 2.45 cm or petal width ≤ 0.80 cm, which separate them equally well; it then splits the other 100 at petal width 1.75 cm into 54 flowers (versicolor, share 0.91) and 46 flowers (virginica, share 0.98), see https://scikit-learn.org/stable/_images/iris.svg

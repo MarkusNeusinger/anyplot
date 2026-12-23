@@ -26,7 +26,7 @@ A grouped stacked bar chart places several stacked bars side by side within each
 - The groups have the same order in every category
 - The gap between categories is clearly wider than the gap between the stacks of one category; stacks of one category may touch or nearly touch
 - Each stack carries its own group label, because color already stands for the component; the category label belongs to the whole cluster and is centered under it, for example as a second axis tier below the group labels
-- Group names are short enough to stand horizontally under their stack, or they wrap onto two lines; where they are longer, a short code such as A, B and C stands under the stacks and a key names the codes
+- Group names are short enough to stand horizontally under their stack, or they wrap onto two lines; where they are longer, the stacks carry the codes A, B and C in the order of the groups, and a key names the codes
 - Stack totals are computed from the segments, not read from a column; a total above each stack is optional and equals the sum of its segments
 - A component with the value zero leaves no segment and no label
 - Differs from `bar-stacked`, which has one stack per category and no group role, and from `bar-grouped`, whose side-by-side bars are never split; this chart needs three categorical roles at once
