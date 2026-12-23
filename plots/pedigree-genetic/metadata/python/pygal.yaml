@@ -1,0 +1,258 @@
+library: pygal
+language: python
+specification_id: pedigree-genetic
+created: '2026-12-23T23:30:45Z'
+updated: '2026-12-23T23:34:01Z'
+generated_by: claude-opus
+workflow_run: 51462344253
+issue: 22898
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/pygal/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'Complete standard pedigree notation: squares, circles and a diamond at one size,
+    filled when affected, diagonal slashes for the deceased, one proband arrow, male-left
+    mating lines and one sibship line per couple with right-angle drops'
+  - The key is drawn from the chart's own symbols, so every marking in use (including
+    deceased and proband) is explained exactly as it appears
+  - 'Family data fits autosomal dominant inheritance cleanly: every affected child
+    has an affected parent, and the unaffected couple II-3 x II-4 has only unaffected
+    children'
+  - Equal x/y scale keeps squares square and circles round on the landscape canvas
+  - 'Idiomatic pygal.XY: None-interrupted series draw all lines and outlines, fill=True
+    series the filled symbols, and per-value label tooltips give ID, sex and status
+    in the HTML'
+  weaknesses:
+  - 'Suggestion: the proband arrow could sit on the outer side of III-2 so it reads
+    as belonging to her rather than sitting in the gap toward III-3'
+  - 'Suggestion: the generation numerals could be placed closer to the leftmost symbols
+    of rows III and IV to tighten the left margin'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1
+      Chrome: title "Hereditary Hearing Loss · pedigree-genetic · python · pygal · anyplot.ai" in dark ink across ~83% of the width; Roman numerals I-IV at the left in softer ink; Arabic numbers under every symbol; key on the right (Male, Female, Sex unknown, Affected (hereditary hearing loss), Deceased, Proband) — all readable
+      Data: 22 symbols in 4 rows; affected filled #009E73 (I-1, II-2, II-5, III-2, III-3, III-8, IV-1, IV-4); dark outlines, grey pedigree lines in right angles; slashes through I-1, I-2, IV-3; arrow at III-2
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17
+      Chrome: title, numerals, numbers and key text in light ink; no dark-on-dark text
+      Data: same #009E73 affected fill as light; outlines flip to light ink, pedigree lines and proband arrow light grey; slashes and arrow clearly visible
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title ~61 px, person numbers, generation numerals and key text 44
+          px on the 3200x1800 canvas; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the proband arrow sits in the gap between III-2
+          and III-3 clear of the '3' label
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 22 symbols at one common size with 8 px outlines, 7 px pedigree lines;
+          key glyphs are the same symbols and visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Affected/unaffected carried by filled vs open, not by hue alone;
+          strong contrast in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Pedigree and key fill the landscape canvas; equal x/y scale keeps
+          squares square and circles round; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (axisless notation); descriptive title prefix names
+          the trait, generation numerals label the rows
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Affected fill is Imprint #009E73 in both renders; backgrounds #FAF8F1
+          / #1A1A17; chrome flips correctly'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Key built from the chart's own symbols beside their meaning; generation
+          numerals in softer ink than the person numbers give a quiet hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Pedigree lines a step lighter and thinner (INK_SOFT, 7 px) than the
+          symbol outlines (INK, 8 px), so symbols read in front of the connecting
+          lines; numbers centred under every symbol
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Data displayed per the notation; no hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Standard genetic pedigree chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Squares/circles/diamond, filled affected, diagonal for deceased (I-1,
+          I-2, IV-3), one proband arrow (III-2), male-left mating lines, one sibship
+          line per couple with right-angle drops, Roman numerals at left, Arabic numbers
+          rising left to right, legend explains every marking in use
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned type; generations in rows, siblings in ID order,
+          every child under its parents' sibship line
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title 'Hereditary Hearing Loss · pedigree-genetic · python · pygal
+          · anyplot.ai'; key entries Male, Female, Sex unknown, Affected, Deceased,
+          Proband
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: All three sexes, affected/unaffected, deceased, proband, four couples
+          with children, married-in founders
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented family with autosomal dominant hereditary hearing loss at
+          an audiology clinic; neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: '22 people in 4 generations (within 15-25 / 3-4); checked dominant
+          pattern: every affected child (II-2, II-5, III-2, III-3, III-8, IV-1, IV-4)
+          has an affected parent, and unaffected couple II-3 x II-4 has only unaffected
+          children'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports -> constants -> data -> layout -> chart -> save; roman/symbol/text_at
+          are short helpers above their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: math, os, numpy, pandas, pygal, Style all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout logic proportionate to the notation; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: pygal.XY series with None breaks (allow_interruptions) for all lines
+          and outlines, fill=True series for filled symbols, value dicts with formatter
+          for printed labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Per-value 'label' tooltips (ID, sex, status) in the HTML output and
+          pygal's inline css option to anchor printed values
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-23T23:31:12Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting
