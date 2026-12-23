@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -72,6 +72,21 @@ series_domain = [labels[g] for g in groups] + [EQUALITY_LABEL]
 color_scale = alt.Scale(domain=series_domain, range=[IMPRINT_PALETTE[i] for i in range(len(groups))] + [INK_SOFT])
 dash_scale = alt.Scale(domain=series_domain, range=[[1, 0]] * len(groups) + [[7, 5]])
 
+
+def tint(hex_color, strength):
+    """Mix a curve color into the page background, so a nested gap shows its own curve's hue."""
+    rgb = np.array([int(hex_color[i : i + 2], 16) for i in (1, 3, 5)])
+    bg = np.array([int(PAGE_BG[i : i + 2], 16) for i in (1, 3, 5)])
+    return "#" + "".join(f"{round(v):02X}" for v in strength * rgb + (1 - strength) * bg)
+
+
+# Each gap is filled with a light tint of its curve's color; drawn largest first, the next smaller
+# gap covers it, so every band between neighbouring curves reads in the color of its upper curve
+fill_scale = alt.Scale(
+    domain=[labels[g] for g in groups],
+    range=[tint(IMPRINT_PALETTE[i], 0.22 if THEME == "light" else 0.3) for i in range(len(groups))],
+)
+
 x_field = HOUSEHOLD_SHARE.translate(ESCAPE)
 y_field = EMISSION_SHARE.translate(ESCAPE)
 x_enc = alt.X(
@@ -110,12 +125,12 @@ tooltip = [
 # Gap between each curve and the diagonal, shaded in the curve's color
 gaps = (
     alt.Chart(area_df)
-    .mark_area(opacity=0.14, interpolate="linear")
+    .mark_area(opacity=0.8, interpolate="linear")
     .encode(
         x=x_enc,
         y=alt.Y(y_field, type="quantitative", stack=None, title=EMISSION_SHARE),
         y2=alt.Y2(x_field),
-        color=alt.Color(SERIES, type="nominal", scale=color_scale, legend=legend, sort=None),
+        fill=alt.Fill(SERIES, type="nominal", scale=fill_scale, legend=None, sort=None),
         detail=alt.Detail(SERIES, type="nominal"),
     )
 )
