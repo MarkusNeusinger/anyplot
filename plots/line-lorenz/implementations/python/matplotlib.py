@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -59,9 +59,11 @@ for i, (region, rows) in enumerate(df.groupby(REGION, sort=False)):
     y = rows[REVENUE_SHARE].to_numpy(dtype=float)
     curves.append((region, x, y, 1 - 2 * np.trapezoid(y, x), IMPRINT_PALETTE[i]))
 
-# Widest gap shaded first, so each narrower gap lies on top in its own color
+# Widest gap shaded first; each narrower gap first knocks out the tints below it
+# with the page color, so every band reads in its own curve's color where gaps stack
 for _, x, y, _, color in sorted(curves, key=lambda c: -c[3]):
-    ax.fill_between(x, y, x, color=color, alpha=0.2, linewidth=0, zorder=1)
+    ax.fill_between(x, y, x, color=PAGE_BG, linewidth=0, zorder=1)
+    ax.fill_between(x, y, x, color=color, alpha=0.22, linewidth=0, zorder=1)
 for region, x, y, gini, color in curves:
     ax.plot(x, y, color=color, linewidth=2.5, label=f"{region}  ·  Gini {gini:.2f}", zorder=4)
 
@@ -83,7 +85,7 @@ ax.spines["right"].set_visible(False)
 for s in ("left", "bottom"):
     ax.spines[s].set_color(INK_SOFT)
 ax.grid(True, alpha=0.15, color=INK, linewidth=0.8)
-ax.set_axisbelow(True)
+ax.set_axisbelow("line")  # grid above the opaque gap fills, below the curves
 
 leg = ax.legend(loc="upper left", fontsize=8, title=REGION, title_fontsize=8, frameon=True, borderpad=0.8)
 leg.get_frame().set_facecolor(ELEVATED_BG)
