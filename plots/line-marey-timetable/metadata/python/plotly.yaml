@@ -1,0 +1,253 @@
+library: plotly
+language: python
+specification_id: line-marey-timetable
+created: '2026-12-23T20:41:24Z'
+updated: '2026-12-23T20:45:01Z'
+generated_by: claude-opus
+workflow_run: 51432309710
+issue: 22908
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/plotly/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Stations sit at their real, uneven distances (0 to 61 km). Each tick label pairs
+    the station name with its km value, and every station and every hour has a light
+    grid line behind the trips.
+  - 'The two directions slope opposite ways in Imprint #009E73 (Southbound) and #C475FD
+    (Northbound), with a legend titled Direction. The colors are identical in both
+    themes, and the chrome is fully theme-adaptive.'
+  - The generated timetable resolves its own conflicts with a headway rule. Locals
+    wait on visible flat segments at Barrow Hill and Mosaic Villa while expresses
+    overtake them at the station row. Express trips are steeper and have fewer flat
+    stops than locals.
+  - Reversing the y-axis starts the line at Museum Quay at the top. Data-derived padding
+    keeps the first and last trips off the frame.
+  - 'Idiomatic plotly: a go.Scatter per trip with a legendgroup per direction, so
+    one legend click toggles a whole direction. A date-typed x-axis with an hourly
+    dtick and %H:%M format, and a hovertemplate fed by customdata that shows trip,
+    station and time in the HTML.'
+  weaknesses:
+  - 'Suggestion: the hover text could say whether a point is an arrival or a departure,
+    so a stop''s two rows read apart in the HTML.'
+  - 'Suggestion: the legend''s two entries are spaced loosely for a two-item key.
+    A tighter legend item gap would let the box read as one unit.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across paper and plot area.
+      Chrome: centered title "Museum Valley Heritage Line · line-marey-timetable · python · plotly · anyplot.ai" in dark ink, about 57 % of the width. Y-axis title "Distance from Museum Quay (km)". Eleven station ticks from "Museum Quay · 0" at the top to "Excavation Park · 61" at the bottom, unevenly spaced. X-axis "Time of day" with hourly ticks from 06:00 to 12:00. Subtle grey grid at every station and hour. Legend box at the top right, titled "Direction". All text is readable.
+      Data: 30 trips drawn as 2 px lines. Southbound in #009E73 slopes down to the right, Northbound in #C475FD slopes up. Flat stop segments show at the stations, with longer waits at Barrow Hill (southbound locals) and Mosaic Villa (northbound locals). Expresses are steeper.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, tick labels in light soft grey, grid subtle but visible, legend on an elevated #242420 box with a light border. No dark-on-dark text.
+      Data: the same #009E73 and #C475FD as the light render. Both read clearly on the dark surface.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 13, axis titles 12, ticks 10). All text is
+          readable in both themes.
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions. Crossing trip lines are expected for this plot
+          type.
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 2 px lines keep 30 trips traceable. Legend line samples match the
+          trips.
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green against purple is CVD-safe, and direction is also told by slope.
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800. The plot fills the canvas, and the legend sits in the
+          right margin.
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Distance from Museum Quay (km)'' and ''Time of day''.'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint #009E73 first, #C475FD second. Theme backgrounds are correct.'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Station-plus-km tick labels and a descriptive line-name title prefix,
+          beyond the baseline.
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Reversed distance axis so the line reads from the origin at the top,
+          data-derived padding, and tickless axes.
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The data shows what the spec asks for. No focal point chosen beyond
+          the Notes.
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A Marey time-distance diagram.
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Real distances, station names, station and hour grid, one connected
+          line per trip, opposite slopes in two colors with a legend, overtakes at
+          stations: all present.'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Trips sit at their station distances and times. The axes are fitted
+          to the data.
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: The title follows the required format with a prefix. The legend 'Direction'
+          has Southbound and Northbound.
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Locals and expresses, stops, waits for overtakes, and opposite-direction
+          meets between stations.
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: An invented heritage railway with plausible station names.
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 11 stations, 30 trips, 06:00 to 12:00 (within the spec's ranges).
+          58 and 95 km/h with 1 to 2 min dwells are plausible.
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, style, save, top to bottom. The scheduling loop
+          sits in the data block.
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic.
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used.
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity.
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html.
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: go.Scatter per trip with legendgroup and showlegend for one entry
+          per direction. Date-typed axis with dtick and tickformat.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: customdata-driven hovertemplate with %{x|%H:%M} formatting, and legendgroup
+          toggling a whole direction in the HTML.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-23T20:42:04Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - hover-tooltips
+  - custom-legend
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - time-series
+  styling:
+  - publication-ready
+  - grid-styling
