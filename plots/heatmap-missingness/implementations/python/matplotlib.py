@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-missingness: Missing Data Matrix (Nullity Matrix)
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-23
@@ -134,7 +134,7 @@ ax.text(
 )
 
 # Sparkline: how many variables each record holds
-ax_spark.step(present_per_record, records, where="mid", color=BRAND, linewidth=1.0)
+ax_spark.stairs(present_per_record, y_edges, orientation="horizontal", baseline=None, color=BRAND, linewidth=1.0)
 ax_spark.set_xlim(0, n_vars)
 ax_spark.set_xticks([0, n_vars])
 ax_spark.set_title("Variables\npresent", fontsize=8, color=INK_SOFT, style="italic", pad=4)
