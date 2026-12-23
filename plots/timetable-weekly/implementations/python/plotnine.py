@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-22
@@ -89,7 +89,7 @@ programme = [
     ("Thursday", "20:00", "21:00", "Meditation", "Mind & Body"),
     ("Friday", "08:00", "09:30", "Aqua aerobics", "Aquatics"),
     ("Friday", "16:00", "17:30", "Junior tennis", "Kids"),
-    ("Friday", "18:00", "19:00", "Bootcamp", "Fitness"),
+    ("Friday", "18:00", "19:00", "Boot camp", "Fitness"),
     ("Friday", "19:30", "21:00", "Stretch & relax", "Mind & Body"),
     ("Saturday", "08:00", "09:30", "Park run club", "Fitness"),
     ("Saturday", "09:00", "10:00", "Swim school", "Aquatics"),
@@ -97,7 +97,7 @@ programme = [
     ("Saturday", "10:30", "11:30", "Yoga flow", "Mind & Body"),
     ("Saturday", "14:00", "16:00", "Climbing taster", "Kids"),
     ("Sunday", "09:00", "10:30", "Slow yoga", "Mind & Body"),
-    ("Sunday", "10:00", "11:00", "Family splash", "Aquatics"),
+    ("Sunday", "10:00", "11:00", "Family splash", "Kids"),
     ("Sunday", "11:00", "12:30", "Mini athletics", "Kids"),
     ("Sunday", "17:00", "18:00", "Sound bath", "Mind & Body"),
 ]
@@ -181,6 +181,9 @@ for _, row in blocks.iterrows():
         shown[-1] = shown[-1][: width_chars - 1].rstrip() + "…"
     elif room_lines > len(shown) and len(row["_range"]) <= width_chars:
         shown.append(row["_range"])
+    elif room_lines >= len(shown) + 2:
+        start_text, end_text = row["_range"].split("–")
+        shown += [f"{start_text} –", end_text]
     labels.append("\n".join(shown))
 blocks["_label"] = labels
 blocks["_text_x"] = blocks["_left"] + 0.015
