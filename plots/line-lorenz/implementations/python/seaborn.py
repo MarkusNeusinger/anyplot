@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -84,13 +84,16 @@ fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
 # Line of equality
 ax.plot([0, 1], [0, 1], color=INK_SOFT, linewidth=1.6, linestyle=(0, (5, 3)), label="Line of equality", zorder=1)
 
-# Gap between each curve and the diagonal, shaded in the curve's color; the widest gap
-# is laid first so each narrower, nested gap keeps its own tint on top
-for station in sorted(groups, key=gini.get, reverse=True):
-    curve = df[df[STATION] == station].sort_values(WET_DAY_SHARE)
-    ax.fill_between(
-        curve[WET_DAY_SHARE], curve[RAIN_SHARE], curve[WET_DAY_SHARE], color=colors[station], alpha=0.2, linewidth=0
-    )
+# Gap between each curve and the diagonal, shaded in the curve's color: going outward from
+# the diagonal, each curve shades only the band up to its less unequal neighbour, so the
+# translucent fills never stack and every band reads in its own curve's hue
+grid = np.unique(df[WET_DAY_SHARE].dropna().to_numpy())
+inner = grid
+for station in sorted(groups, key=gini.get):
+    curve = df[df[STATION] == station].dropna(subset=[WET_DAY_SHARE, RAIN_SHARE]).sort_values(WET_DAY_SHARE)
+    outer = np.interp(grid, curve[WET_DAY_SHARE], curve[RAIN_SHARE])
+    ax.fill_between(grid, outer, inner, color=colors[station], alpha=0.25, linewidth=0)
+    inner = outer
 
 sns.lineplot(
     data=plot_df,
