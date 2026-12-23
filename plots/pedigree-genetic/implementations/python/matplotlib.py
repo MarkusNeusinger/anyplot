@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-23
@@ -189,7 +189,7 @@ for _, person in people[people[PROBAND]].iterrows():
 
 # Legend: one entry per marking in use
 open_kw = {"linestyle": "none", "markersize": 11, "markerfacecolor": PAGE_BG, "markeredgecolor": INK, "mew": 1.4}
-handles, labels = [], []
+handles, labels, handler_map = [], [], {tuple: HandlerTuple(ndivide=None, pad=0.6)}
 sexes_drawn = set(people[SEX])
 for sex, name in SEX_NAMES.items():
     if sex in sexes_drawn:
@@ -200,12 +200,12 @@ if people[AFFECTED].any():
     handles.append((Line2D([], [], marker="s", **filled_kw), Line2D([], [], marker="o", **filled_kw)))
     labels.append(AFFECTED)
 if people[DECEASED].any():
-    handles.append(
-        (
-            Line2D([], [], marker="s", **open_kw),
-            Line2D([], [], marker=SLASH, linestyle="none", markersize=14, markeredgecolor=INK, mew=1.4),
-        )
+    deceased_handle = (
+        Line2D([], [], marker="s", **open_kw),
+        Line2D([], [], marker=SLASH, linestyle="none", markersize=14, markeredgecolor=INK, mew=1.4),
     )
+    handler_map[deceased_handle] = HandlerTuple(ndivide=1)  # slash drawn through the square, as in the chart
+    handles.append(deceased_handle)
     labels.append(DECEASED)
 if people[PROBAND].any():
     handles.append(Line2D([], [], marker=r"$\nearrow$", linestyle="none", markersize=11, color=INK))
@@ -213,7 +213,7 @@ if people[PROBAND].any():
 leg = ax.legend(
     handles,
     labels,
-    handler_map={tuple: HandlerTuple(ndivide=None, pad=0.6)},
+    handler_map=handler_map,
     loc="lower right",
     ncols=2,
     fontsize=8,
