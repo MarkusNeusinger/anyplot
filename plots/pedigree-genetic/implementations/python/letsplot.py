@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-23
+Quality: 88/100 | Created: 2026-12-23
 """
 
 import os
