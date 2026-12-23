@@ -1,7 +1,7 @@
 // anyplot.ai
 // profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
-// Library: d3 | JavaScript
-// Quality: pending | Created: 2026-12-23
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
