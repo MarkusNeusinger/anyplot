@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -31,6 +31,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 SEX_MARKER = {"male": "square", "female": "circle"}  # any other value is drawn as unknown sex
 SEX_NAME = {"male": "Male", "female": "Female"}
 SYMBOL_PX = 92  # one common symbol size for every person
+DIAMOND_SCALE = 1.3  # a diamond's area looks smaller than a square's at the same size
+LABEL_GAP_PX = 16  # clear space between a symbol's lower edge and its number
 SIBSHIP_DROP = 0.45  # height of the sibship line above the children's row, in row units
 FAMILY_GAP = 1.6  # least gap between two families in a row, in person slots
 
@@ -164,7 +166,7 @@ p.segment(x0=seg_x0, y0=seg_y0, x1=seg_x1, y1=seg_y1, line_color=INK, line_width
 # Symbols: shape by sex, filled when affected and open when not
 legend_items = []
 symbol_renderers = []
-people["shape"] = people[SEX].map(SEX_MARKER).fillna("diamond")
+people["symbol_px"] = SYMBOL_PX * people[SEX].isin(SEX_MARKER).map({True: 1.0, False: DIAMOND_SCALE})
 for sex_value in [*SEX_MARKER, None]:
     is_sex = ~people[SEX].isin(SEX_MARKER) if sex_value is None else people[SEX] == sex_value
     for affected in (False, True):
@@ -176,7 +178,7 @@ for sex_value in [*SEX_MARKER, None]:
             y="y",
             source=ColumnDataSource(rows_here),
             marker="diamond" if sex_value is None else SEX_MARKER[sex_value],
-            size=SYMBOL_PX * (1.3 if sex_value is None else 1.0),
+            size="symbol_px",
             fill_color=IMPRINT_PALETTE[0] if affected else PAGE_BG,
             line_color=INK,
             line_width=5,
@@ -193,9 +195,9 @@ if not dead.empty:
     slash = p.scatter(
         x="x",
         y="y",
-        source=ColumnDataSource(dead.assign(slash_angle=math.pi / 4)),
+        source=ColumnDataSource(dead),
         marker="dash",
-        angle="slash_angle",
+        angle=math.pi / 4,
         size=SYMBOL_PX * 1.55,
         line_color=INK,
         line_width=6,
@@ -237,12 +239,16 @@ p.text(
     x="x",
     y="y",
     text="number_label",
-    source=ColumnDataSource(people.assign(number_label=people[PERSON].str.split("-").str[-1])),
+    source=ColumnDataSource(
+        people.assign(
+            number_label=people[PERSON].str.split("-").str[-1], label_dy=people["symbol_px"] / 2 + LABEL_GAP_PX
+        )
+    ),
     text_font_size="32pt",
     text_color=INK_SOFT,
     text_align="center",
     text_baseline="top",
-    y_offset=SYMBOL_PX * 0.68,
+    y_offset="label_dy",
 )
 row_labels = people.groupby("row", sort=True).agg(y=("y", "first"), generation=("generation", "first"))
 p.text(
