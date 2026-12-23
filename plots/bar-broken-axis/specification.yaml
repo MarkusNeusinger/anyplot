@@ -1,0 +1,30 @@
+# Specification-level metadata for bar-broken-axis
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: bar-broken-axis
+title: Broken-Axis Bar Chart for Values with an Extreme Outlier
+
+# Specification tracking
+created: 2026-12-23T06:48:27Z
+updated: null
+issue: 22982
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - bar
+  data_type:
+    - categorical
+    - numeric
+  domain:
+    - general
+    - science
+    - environment
+    - engineering
+  features:
+    - broken-axis
+    - outlier
+    - annotated
+    - comparison
