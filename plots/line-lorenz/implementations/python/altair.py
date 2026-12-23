@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23

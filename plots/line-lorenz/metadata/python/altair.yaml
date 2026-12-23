@@ -2,7 +2,7 @@ library: altair
 language: python
 specification_id: line-lorenz
 created: '2026-12-23T13:02:26Z'
-updated: '2026-12-23T13:06:08Z'
+updated: '2026-12-23T13:11:54Z'
 generated_by: claude-opus
 workflow_run: 51338004190
 issue: 22910
@@ -15,38 +15,39 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-lore
 quality_score: 86
 review:
   strengths:
-  - Gini coefficients are computed in the code with np.trapezoid (G = 1 − 2 × area)
-    and printed with two decimals in the legend labels (0.25 / 0.31 / 0.50), ordered
-    with how far each curve sags
-  - Gap shading uses mark_area with y2 bound to the population-share field, so the
-    band between curve and diagonal comes straight from the data with no extra rows
-  - One merged legend from a shared color + strokeDash scale names all three curves
-    and the dashed 'Line of equality', placed in the empty upper-left triangle above
-    the diagonal
-  - Square 600×600 fit layout with 0–100 % axes on both sides and 10 % ticks, theme
-    tokens used throughout; both renders are fully legible
-  - Tooltips in the HTML show the region and both cumulative shares in percent
+  - 'Single merged legend: color and strokeDash share one domain, so each region''s
+    curve and the dashed ''Line of equality'' sit under one key in both themes, with
+    the Gini written into each label (0.25, 0.31, 0.50), ordered the same way as how
+    far each curve sags'
+  - Gaps shaded with a y/y2 area band from each curve up to the diagonal (y2 = the
+    x field), drawn largest first with a theme-specific tint of each curve's Imprint
+    color, so nested gaps read as separate bands and every curve stays clear on top
+  - Gini computed from the curve with np.trapezoid (G = 1 − 2 × area), as the spec
+    asks, and not hard-coded
+  - Square 600×600 fit chart with domain [0, 1], nice=False, and explicit 10 % ticks
+    formatted as percent on both axes; the plot area runs exactly from corner to corner
+  - Legend placed in the empty triangle above the diagonal, on an elevated card with
+    rounded corners; theme tokens thread through every chrome element, and both renders
+    are fully legible
+  - Tooltips with readable titles and percent formats in the HTML output
   weaknesses:
-  - 'SC-02 (both): the gap between Veldania and the diagonal is not shaded in Veldania''s
-    green: all three translucent areas (opacity 0.14) stack there and the band reads
-    blue-grey (light about #A8B8C4, dark about #445463), so the green curve''s own
-    shading cannot be told apart from Lunmark''s blue → the topmost band should read
-    as a green tint (the spec''s ''shaded in its curve''s color'' property). Likely
-    cause: equal opacity=0.14 for every gap area, with Lunmark''s blue area under
-    the others dominating the mix.'
-  - 'Suggestion: the x-axis end labels ''0%'' and ''100%'' are pushed inward by Vega''s
-    default labelFlush; labelFlush=False would centre them under their ticks.'
+  - 'Suggestion: in the light render, Lunmark''s 0.22 tint of #4467A3 reads almost
+    grey; a slightly stronger tint for that one band would tie it more clearly to
+    its blue curve.'
+  - 'Suggestion: the x-axis end labels ''0%'' and ''100%'' sit flush inside their
+    ticks (Vega-Lite labelFlush); centering them under the ticks would match the y
+    axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400×2400 canvas, plot area framed by a thin INK_SOFT border.
-      Chrome: bold dark title "Household CO₂ Emissions · line-lorenz · python · altair · anyplot.ai" centred (about 85 % width); axis titles "Cumulative share of households, lowest emitters first" / "Cumulative share of household CO₂ emissions" in dark ink; percent tick labels 0–100 % every 10 % in soft grey; subtle grid. Legend card (#FFFDF6, rounded) top-left in the empty triangle above the diagonal. All text readable.
-      Data: three Lorenz curves with 41 small point markers each — Veldania #009E73 (Gini 0.25), Corvessa #C475FD (0.31), Lunmark #4467A3 (0.50) — plus a grey dashed line of equality. Translucent gap shading; the band between diagonal and Veldania reads blue-grey, the Veldania–Corvessa band lavender, the Corvessa–Lunmark band pale grey-blue.
+      Background: warm off-white #FAF8F1 on a square 2400×2400 canvas; the plot area is nearly square and framed in INK_SOFT.
+      Chrome: bold dark title "Household CO₂ Emissions · line-lorenz · python · altair · anyplot.ai" fills about 85 % of the width; dark axis titles "Cumulative share of households, lowest emitters first" (x) and "Cumulative share of household CO₂ emissions" (y); percent tick labels 0 %–100 % in steps of 10 on both axes; subtle grid. All readable.
+      Data: three Lorenz curves with dot markers, Veldania #009E73 (Gini 0.25), Corvessa #C475FD (0.31), Lunmark #4467A3 (0.50), each running from (0,0) to (1,1) below a dashed dark-grey line of equality. The gaps are shaded as nested bands: green tint from the diagonal to Veldania, lavender tint from Veldania to Corvessa, grey-blue tint from Corvessa to Lunmark. The legend card sits top left in the empty triangle and lists the three regions with their Gini values plus "Line of equality".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles light (#F0EFE8), tick labels and legend labels light grey (#B8B7B0), legend card #242420 with light outline, diagonal dashed in light grey. No dark-on-dark text.
-      Data: same three curve colours as the light render (identical categorical hexes); shading reads as dark slate, purple-tinted and near-black navy bands.
+      Chrome: light title, axis titles and tick labels, all readable; no dark-on-dark text. Subtle grid; the legend card is on #242420 with a light border and light labels.
+      Data: curve colors identical to the light render (#009E73, #C475FD, #4467A3). The band fills use dark-theme tints (deep green, plum, slate blue), and the equality line is a light-grey dash. Every curve stays distinct over the shading.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,49 +60,51 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 16, axis titles 13, ticks 11, legend 12); all
-          readable in both themes
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty triangle above the diagonal;
-          curves meeting at the corners is permitted by the spec
+        comment: Legend sits in the empty triangle above the diagonal; no text collides
+          with marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px lines with small point markers for 41 points per curve; legend
-          line samples match marks in both themes
+        comment: 41 points per curve, 3 px lines with small dots; legend stroke glyphs
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / purple / blue are CVD-distinguishable; diagonal also told
-          apart by dashing
+        comment: Green, purple and blue are CVD-separable; the equality line also
+          differs by its dash
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the 2400×2400 canvas; balanced axis titles
+        comment: Canvas gate passed (2400×2400); a nearly square plot area fills the
+          canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles stating the ordering; percent ticks
+        comment: Descriptive axis titles with the ordering direction ('lowest emitters
+          first')
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–3 in order, first series #009E73; correct backgrounds
-          and chrome in both themes'
+        comment: 'Imprint positions 1–3 in order, first #009E73; correct theme backgrounds;
+          fills are tints of the curve colors'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -109,25 +112,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Elevated rounded legend card with merged line+dash glyphs and Gini
-          values inside the labels, a clear title/axis/tick hierarchy — one step beyond
-          the baseline
+        comment: Theme-specific tint strengths for the fills, and an elevated legend
+          card with rounded corners and Gini values set in with a mid-dot
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Legend deliberately placed in the empty upper-left triangle; 10 %
-          grid chosen for reading shares
+        comment: Legend placed in the dead triangle above the diagonal; gaps painted
+          largest first, so the nested bands read without muddy overlaps
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: Groups ordered from least to most unequal so the legend reads as
-          a ranking; largest gap drawn first so nested bands stay layered
+        comment: Data displayed as the Notes ask; no focal hierarchy chosen beyond
+          them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,28 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Lorenz curves with line of equality
+        comment: Lorenz curves with the equality diagonal
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Diagonal named, Gini two decimals in legend, square 0–100 % axes;
-          but Veldania's gap does not read in its own green (defect line)
+        comment: Named diagonal, shaded gaps with every curve readable, two-decimal
+          Gini in the legend, 0–100 % percent axes on a square area
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves start at (0,0), end at (1,1), drawn through their computed
-          points with linear interpolation; axes 0–1
+        comment: Population share on x, emission share on y; linear interpolation
+          through the computed points, no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend names every
-          curve and the diagonal
+        comment: Mandated title with a descriptive prefix; the legend keys every curve
+          and the equality line
     data_quality:
       score: 15
       max: 15
@@ -166,23 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three groups with clearly different inequality, nested gaps, curves
-          meeting at both corners
+        comment: Three clearly separated inequality levels with nested gaps; curves
+          meet at both corners
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Household CO₂ footprint inequality across invented regions — plausible,
-          neutral use of a Lorenz curve
+        comment: Household CO₂ footprint inequality in invented regions; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values apply to formula curves only; this uses log-normal
-          samples (sigma 0.55/0.85/1.25, n=40), so they do not apply. Verified the
-          Gini is computed (np.trapezoid) and ranks with the sag: 0.25 < 0.31 < 0.50'
+        comment: Gini comes from the trapezoid rule on each curve, and its order matches
+          the sag. The check values (0.33, 0.52) apply only to formula curves and
+          not to these 40-household samples, so they were not applicable
     code_quality:
       score: 10
       max: 10
@@ -192,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions or classes
+        comment: Reads top to bottom; tint() is a short color helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,20 +207,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Gini via np.trapezoid; gap via y2 rather than polygon construction
+        comment: np.trapezoid for the area; no hand-rolled algorithm or dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; Altair 6 API with fit-to-canvas
-          block
+        comment: plot-{THEME}.png and .html; Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -227,25 +229,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered chart with shared scales, mark_area with y2 bound to the
-          x field for the gap, typed escaped encodings
+        comment: Layered chart with shared encodings and the gap as an area band via
+          y/y2
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Color and strokeDash scales on one domain merge into a single Vega-Lite
-          legend with line-stroke symbols; HTML tooltips
-  verdict: REJECTED
+        passed: true
+        comment: Vega-Lite legend merging of color and strokeDash over one shared
+          domain, plus OverlayMarkDef points on the lines
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-23T13:03:05Z'
+  rendered_at: '2026-12-23T13:08:43Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - custom-legend
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
@@ -253,7 +255,6 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - cumulative-sum
-  - numerical-integration
   styling:
   - alpha-blending
   - publication-ready
