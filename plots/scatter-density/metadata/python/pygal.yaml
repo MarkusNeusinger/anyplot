@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: scatter-density
 created: '2026-12-23T10:42:08Z'
-updated: '2026-12-23T10:45:32Z'
+updated: '2026-12-23T10:51:34Z'
 generated_by: claude-opus
 workflow_run: 51311321154
 issue: 22892
@@ -12,52 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - 'Density is computed honestly from the positions: both axes are standardised,
-    then cKDTree.query_ball_point(..., return_length=True) counts the neighbours within
-    0.1 SD. Every one of the 3,200 points stays at its exact (x, y), and none is dropped,
-    binned or jittered.'
-  - Points are sorted by neighbour count, and the classes go to pygal.XY sparse first,
-    so the dense core sits on top in both renders.
-  - 'The colors use the theme''s own SEQ_MARKS stops. The sparse end (#009E73 on light,
-    #6F7E20 on dark) stays clearly visible on both backgrounds, and the core reads
-    dark plum on light and pale lavender on dark.'
-  - Both axes hold the same quantity, so they share one computed range on a square
-    plot area (equal aspect), with a dashed 1:1 line named in the legend.
-  - 'Idiomatic pygal: one XY chart with stroke=False for the points, and a per-series
-    stroke=True/show_dots=False/stroke_style dasharray override for the 1:1 line.
-    The HTML output keeps pygal''s native hover tooltips.'
-  - 'A realistic, neutral scenario: predicted against measured 28-day concrete cylinder
-    strength in MPa, with a gamma-shaped core and a scattered fringe of outliers.'
+  - Density is computed from the positions with scipy cKDTree.query_ball_point(return_length=True)
+    on SD-scaled axes, and points are sorted low to high so the densest core sits
+    on top in both renders
+  - Correct Imprint sequential marks ramp per theme (brand green to violet on light,
+    olive to pale blue on dark), opaque small markers; the sparse fringe stays clearly
+    visible on both pages
+  - Shared 10–85 MPa range on a square plot area gives true equal aspect, with a dashed
+    1:1 line labelled directly at its upper end through pygal's per-value label and
+    print_labels
+  - Realistic concrete strength scenario (measured vs predicted 28-day MPa) with a
+    dense core and a scattered fringe of 200 outliers
+  - Clean top-to-bottom structure with column constants and per-series stroke_style
+    override for the reference line; HTML output keeps pygal tooltips
   weaknesses:
-  - 'SC-04 (both): every density legend entry repeats the shared measure, ''NN–MM
-    neighbours within 0.1 SD'', six times, instead of a legend title that names the
-    measure once with entries that tell the classes apart (''0–11'', ''12–24'', …)
-    → name the measure once (for example in the first entry or the label text) and
-    keep only the ranges per class. Likely cause: the f-string in chart.add(f"{low}–{high}
-    neighbours within {RADIUS_SD:g} SD", …).'
-  - 'VQ-03 (both): the legend glyph for the dashed 1:1 line is a solid filled square,
-    which does not match the dashed line it explains → a glyph that reads as the line,
-    or label the line directly at its end. Likely cause: pygal''s default square legend
-    box for every series, including the stroked 1:1 series.'
-  - 'Suggestion: the 455 px right margin that keeps the plot area square leaves an
-    empty strip on the right. A two-column legend could sit there instead of below
-    the plot, which would let the plot area grow.'
-  - 'Suggestion: a short legend heading such as ''Point density (neighbours within
-    0.1 SD)'' would read more like the color bar the spec describes.'
+  - 'SC-02 (both): the spec asks for a color bar naming the density measure; the density
+    is cut into 6 classes shown as square legend boxes, with the measure name folded
+    into the first entry ("Neighbours within 0.1 SD: 0–11") → a key that reads as
+    one ordered scale: more steps (about 8–10) of the marks ramp with the measure
+    as its own heading line, so the ramp reads continuous. Likely cause: DENSITY_CLASSES
+    = 6 and the measure name in the first chart.add title.'
+  - 'VQ-05 (both): a blank band of about 455 px (19 % of the width) on the right holds
+    only the short "1:1 line" label, and the legend''s second column starts far right
+    of its short entries, leaving the bottom-right quarter empty → margin_right about
+    260 px (−195 px) so the plot grows into the canvas. Likely cause: margin_right=455.'
+  - 'Suggestion: legend_at_bottom_columns=3 with the measure name on its own line
+    would balance the key under the plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: the title 'scatter-density · python · pygal · anyplot.ai' is dark and centred. The axis titles 'Measured 28-day strength (MPa)' and 'Predicted 28-day strength (MPa)' and the 10–80 tick labels are dark and readable. The dashed muted grid is subtle but visible. A two-column legend below the plot lists six density classes plus the 1:1 line.
-      Data: about 3,200 small opaque dots along the diagonal. The sparse fringe is Imprint green #009E73, and the steps run through teal and blue to dark plum #351E45 in the dense core. A dark dashed 1:1 line runs from 10 to about 85. Outliers near (64, 82) and (79, 74) are clearly visible.
+      Background: warm off-white #FAF8F1 on a 2400x2400 square canvas.
+      Chrome: title "scatter-density · python · pygal · anyplot.ai" in dark ink, axis titles "Measured 28-day strength (MPa)" / "Predicted 28-day strength (MPa)", ticks 10–80 on both axes, subtle dotted muted grid, dashed dark 1:1 diagonal labelled "1:1 line" at its top right. All text readable.
+      Data: ~3200 small opaque points along the diagonal; sparse fringe in brand green #009E73, core stepping through teal and deep blue to dark violet at the densest centre (~33–43 MPa). Six-class legend at the bottom: "Neighbours within 0.1 SD: 0–11", 12–24, 25–36, 37–48, 49–61, 62–73. Empty band right of the plot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, axis titles, tick labels and legend text are light (#F0EFE8) and readable. There is no dark-on-dark text. The grid is muted grey and visible, and the 1:1 line is light grey and dashed.
-      Data: the dark ramp's stops (a continuous ramp, so this flip is expected): sparse olive #6F7E20, then brand green #009E73, then cyan, then pale lavender #CDD9FF in the dense core. The sparse olive points stay visible on the dark page, and the point positions are identical to the light render.
+      Chrome: title, axis titles and ticks in light ink, readable; grid muted and visible; 1:1 line light grey dashed; no dark-on-dark text.
+      Data: same layout and points; the marks ramp uses the dark stops (olive #6F7E20 fringe → brand green → pale blue #CDD9FF core), so the densest core reads as a bright concentration. Olive fringe clearly visible on the dark page. Legend swatches match.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,71 +63,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, labels and legend 44). All text is readable
-          in both themes.
+        comment: Explicit pygal sizes (66/44); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. The core's dot overlap is resolved by density
-          order and permitted by the spec.
+        comment: No text collisions; core overlap is expected for this type
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Small opaque markers suit 3,200 ramp-colored points. The 1:1 line's
-          legend glyph is a solid square, not a dashed line (defect line).
+        passed: true
+        comment: Small opaque markers suited to 3200 points; sparse end visible on
+          both pages; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The ramp is monotone in lightness and its neighbouring steps are
-          distinguishable in both themes.
+        comment: Sequential lightness ramp, neighbouring steps distinguishable in
+          both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: A square plot area for equal aspect. Nothing clipped or overflowing.
+        comment: Empty ~455 px right band and a half-empty legend row (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (MPa).
+        comment: Descriptive axis titles with MPa units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential marks ramp with the per-theme stops, and correct
-          backgrounds in both themes.
+        comment: Imprint sequential marks ramp with per-theme stops; correct backgrounds
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it.
+        passed: true
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: The grid and spine rules are met, nothing beyond.
+        passed: true
+        comment: 1:1 line labelled directly at its end instead of a legend box; square
+          plot area for equal aspect
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The density hierarchy is what the spec prescribes. No focal choice
-          of its own.
+        comment: Hierarchy comes from the spec's density ordering; nothing chosen
+          beyond the Notes
     spec_compliance:
       score: 14
       max: 15
@@ -143,30 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A scatter plot colored by point density.
+        comment: Scatter colored by point density
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets are met: neighbours-within-radius
-          density on scaled axes, sorted low to high, no point moved, small opaque
-          markers, the Imprint ramp, a key naming the measure, and equal aspect with
-          a labeled 1:1 line.'
+        comment: 'Stepped 6-class legend instead of a color bar, measure folded into
+          the first entry (defect line); all other Notes met: sorting, no dropped
+          points, equal aspect, labelled 1:1 line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks sit at their exact values. The shared axis range covers all
-          data.
+        comment: Marks at exact values, shared axes cover all data with round ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The title format is correct. The legend entries repeat 'neighbours
-          within 0.1 SD' six times (defect line).
+        passed: true
+        comment: Mandated title; legend entries are readable ranges
     data_quality:
       score: 15
       max: 15
@@ -176,19 +165,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: A dense core, a sparse fringe and isolated outliers are all shown.
+        comment: Dense core, sparse fringe, outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Predicted against measured concrete strength: realistic and neutral.'
+        comment: Concrete cylinder strength measured vs predicted
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Strengths of 12–82 MPa are plausible. The spec has no Check values.
+        comment: 12–82 MPa plausible for 28-day concrete; no Check values in spec
     code_quality:
       score: 10
       max: 10
@@ -198,33 +187,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom. ramp_color is the helper the library prompt
-          asks for.
+        comment: Top to bottom; one short ramp helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: cKDTree ball counts. No hand-rolled algorithm that an available call
-          replaces.
+        comment: cKDTree.query_ball_point(return_length=True) for neighbour counts
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png and .html with the pygal 3 API.
+        comment: plot-{THEME}.png and .html
     library_mastery:
       score: 6
       max: 10
@@ -233,34 +220,33 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with stroke=False, the Style object carrying every theme
-          token, and range/xrange for a shared scale.
+        passed: true
+        comment: pygal.XY with stroke=False, Style tokens, series per class
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: A per-series stroke/show_dots/stroke_style dasharray override inside
-          one XY chart. Native hover tooltips in the HTML.
-  verdict: REJECTED
+        comment: Per-series stroke_style dasharray and per-value label with print_labels
+          for the 1:1 line
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-23T10:42:48Z'
+  rendered_at: '2026-12-23T10:48:28Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - custom-colormap
   - custom-legend
+  - annotations
   - html-export
-  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - normalization
+  - neighbor-count
   - binning
+  - normalization
   styling:
-  - minimal-chrome
-  - dark-theme
+  - custom-colormap
+  - grid-styling
