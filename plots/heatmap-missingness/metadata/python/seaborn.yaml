@@ -1,0 +1,253 @@
+library: seaborn
+language: python
+specification_id: heatmap-missingness
+created: '2026-12-23T16:46:44Z'
+updated: '2026-12-23T16:50:07Z'
+generated_by: claude-opus
+workflow_run: 51384998253
+issue: 22904
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'sns.heatmap on a boolean presence frame with a two-step ListedColormap (page
+    colour for missing, #009E73 for present) draws only the two states, never a value'
+  - The block of records 118–143 missing in Findspot, Excavation year, Stratigraphic
+    layer and Weight reads as one aligned horizontal band, distinct from the scattered
+    single-record specks
+  - Page-coloured axvline rules separate neighbouring variables without adding ink,
+    and single missing records stay visible as breaks in both themes
+  - Present-share percentages are computed from the frame and printed above every
+    column; the complete Accession no. column is set in bold INK as a focal point
+  - The optional sparkline uses sns.lineplot(orient='y', estimator=None, sort=False)
+    on the shared record axis, so its dip lines up exactly with the band
+  - Legend 'Cell state' names Present and Missing with outlined swatches that stay
+    visible on both backgrounds
+  - Theme tokens threaded through set_theme rc; both renders fully legible
+  weaknesses:
+  - 'Suggestion: drop the unused INK_MUTED constant to keep the theme block minimal.'
+  - 'Suggestion: a light reference tick at the median filled count in the sparkline
+    could make the dip easier to read off.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and axes.
+      Chrome: title "Museum Object Catalogue · heatmap-missingness · python · seaborn · anyplot.ai" in dark ink, left-aligned; present-share labels (100% bold, 98% … 78%) above each column; 11 rotated variable names along the bottom; y ticks 1, 21 … 181 with label "Catalogue record (table order)"; sparkline x ticks 0/11 and "Filled per record"; legend "Cell state" top right. All text readable.
+      Data: present cells #009E73, missing cells left in the page colour; thin page-coloured gaps between columns; scattered single-record breaks visible in every column except Accession no.; a solid empty band over records ~119–144 in Findspot, Excavation year, Stratigraphic layer and Weight (g). Green sparkline on the right dips to ~7 in the same band.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, share labels, tick labels, axis label, sparkline label and legend in light ink tokens; no dark-on-dark text; frame spine in light soft ink.
+      Data: identical #009E73 present cells; missing cells and column gaps now near-black page colour, so the band and specks read as dark breaks; legend Missing swatch is page-coloured with a light outline and stays visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title ~10 pt scaled to length, ticks 8 pt, y label
+          10 pt); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Rotated variable names, share labels and legend all clear of each
+          other and the data
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Single-record gaps visible as breaks; legend swatches outlined and
+          visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Two states differ by green vs page colour, strong contrast in both
+          themes; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800 canvas well used; matrix, sparkline and legend balanced,
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Readable variable names and 'Catalogue record (table order)'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Present = #009E73, missing = page colour; backgrounds #FAF8F1 /
+          #1A1A17; data colour identical across themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Typographic tier on the share labels (bold INK for the complete column,
+          INK_SOFT for the rest) and a left-aligned title
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Column separators drawn as page-coloured gaps instead of lines; sparkline
+          with only a vertical x grid and no left spine, aligned on the shared record
+          axis
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Bold 100% marks the complete variable as a focal point; the sparkline
+          dip is aligned with the band so the legacy-card block reads at once
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Nullity matrix with one column per variable, one row per record
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: table order,
+          share per variable, single gaps visible, columns separated, legend with
+          both states, presence only; optional sparkline included'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Records in table order top to bottom; every record and variable shown
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend names Present
+          and Missing
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Scattered gaps, one complete variable, one multi-variable block of
+          consecutive records
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented museum object catalogue with a legacy card-index block;
+          neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Shares (72–100%) computed from notna().mean(), not placed; condition
+          grade 0 kept as present per Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Presence and shares computed with pandas calls; no hand-rolled algorithm
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png; current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: sns.heatmap on the presence frame with ListedColormap, sns.set_theme
+          rc tokens, sns.despine
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: sns.lineplot(orient='y', estimator=None, sort=False) for a vertical
+          sparkline sharing the heatmap's record axis
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-23T16:47:26Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - subplots
+  - sparkline
+  - manual-ticks
+  - annotations
+  patterns:
+  - data-generation
+  - matrix-construction
+  dataprep:
+  - missing-data
+  styling:
+  - publication-ready
