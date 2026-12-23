@@ -59,11 +59,13 @@ items <- df |>
   arrange(.data[[ITEM_ORDER]])
 x_range   <- range(c(SCALE_MIN, SCALE_MAX, df[[MEAN_RATING]]), na.rm = TRUE)
 top_row   <- min(items[[ITEM_ORDER]], na.rm = TRUE)
+bottom_row <- max(items[[ITEM_ORDER]], na.rm = TRUE)
 n_groups  <- nlevels(df[[HOBBY]])
 
 p <- ggplot(df, aes(x = .data[[MEAN_RATING]], y = .data[[ITEM_ORDER]],
                     color = .data[[HOBBY]], fill = .data[[HOBBY]], shape = .data[[HOBBY]])) +
-  geom_vline(xintercept = NEUTRAL, color = INK_SOFT, linewidth = 0.4, linetype = "dashed") +
+  annotate("segment", x = NEUTRAL, xend = NEUTRAL, y = top_row - 0.5, yend = bottom_row + 0.5,
+           color = INK_SOFT, linewidth = 0.4, linetype = "dashed") +
   annotate("text", x = NEUTRAL, y = top_row - 0.75, label = "neutral",
            color = INK_SOFT, size = 2.6, fontface = "italic") +
   geom_path(linewidth = 0.9, alpha = 0.9, na.rm = TRUE) +
