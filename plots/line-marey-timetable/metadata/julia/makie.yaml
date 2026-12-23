@@ -1,0 +1,247 @@
+library: makie
+language: julia
+specification_id: line-marey-timetable
+created: '2026-12-23T21:18:37Z'
+updated: '2026-12-23T21:22:19Z'
+generated_by: claude-opus
+workflow_run: 51436904410
+issue: 22908
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 84
+review:
+  strengths:
+  - Stations sit at their real, uneven distances on a reversed distance axis, each
+    tick label pairing the station name with its kilometre value, with light grid
+    lines at every station and every hour drawn behind the trips
+  - 'The data generator enforces the double-track rule: expresses are planned first
+    and stopping trains hold at a station until the faster train has passed, so same-direction
+    crossings happen only at station rows with a visible flat waiting segment (e.g.
+    Arcade Street and Merchants Cross)'
+  - Express and stopping trips are easy to tell apart by slope and by the number of
+    flat stop segments, while the two directions slope opposite ways in Imprint green
+    and purple, named in a frameless Direction legend
+  - Each trip is one lines! call over the DataFrame grouped by trip and sorted by
+    time, so every line only moves forward in time and the code reads any user timetable
+    keyed by the column constants
+  - 'Both themes thread the tokens correctly: warm off-white and near-black backgrounds,
+    INK/INK_SOFT text, identical series colors'
+  weaknesses:
+  - 'Suggestion: the title at titlesize 16 sits below the library prompt''s 20 and
+    fills only about 37 % of the width; 18–20 would give it more presence.'
+  - 'Suggestion: passing label = direction to lines! and building the legend with
+    axislegend(unique = true) would replace the hand-built LineElement list.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across figure and axis.
+      Chrome: left-aligned bold title "Morning Service, Market Line · line-marey-timetable · julia · makie · anyplot.ai"; y-axis "Distance (km)" with 11 station tick labels ("Port Wholesale Market 0.0" at top down to "Outlet Village 51.7", uneven gaps); x-axis "Time of day" with hourly ticks 05:00–11:00; subtle grid at every station and hour behind the lines; top/right spines removed; legend "Direction" top right. All dark text, readable.
+      Data: 40 trips; Outbound in #009E73 sloping down (0 km at top), Inbound in #C475FD sloping up. Steep expresses with few flat stops, shallower stopping trains with short flats at every station and longer waits where an express overtakes.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, station and hour tick labels in light ink, all readable; no dark-on-dark text; grid subtle but visible.
+      Data: identical green/purple series colors to the light render; brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All font sizes set explicitly; every label readable at full size
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; station labels each at their own grid line; line
+          crossings are the expected dense web
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 1.8 px lines keep 40 trips traceable; legend line samples visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple is CVD-safe, plus direction is also carried by slope
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, plot fills the canvas, legend in its own column, nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Distance (km)'', ''Time of day'' with units'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, second #C475FD; theme backgrounds correct'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: left-aligned title with descriptive prefix, station
+          tick labels pairing name and km value'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Frameless legend aligned to the top, x-limits snapped to whole hours
+          of the data
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct Marey time-distance diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Real distances, station names, station+hour grid, flat stops, opposite
+          slopes, legend, overtakes only at stations — all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Time on x, distance on y; marks at their values; axes fitted to data
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend 'Direction'
+          with Outbound/Inbound
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Express and stopping trips, meets, overtakes with waiting segments,
+          both directions
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented morning service on a market line, neutral and plausible
+          station names
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 11 stations over 51.7 km, 40 trips 05:40–10:55, express ~105 km/h,
+          stopping ~62 km/h with 1–2 min dwells; within spec ranges, none past midnight
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; pass_time is a short helper inside the Data block
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Random.seed!(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Scheduling loop is needed for the overtaking rule; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: save plot-$(THEME).png, px_per_unit=2, current API
+    library_mastery:
+      score: 4
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Standard Axis/lines!/Legend with DataFrames groupby; nothing beyond
+          the library prompt's patterns
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: yreversed and tuple ticks are standard; nothing distinctive beyond
+          the mandate
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-23T21:19:47Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - time-series
+  styling:
+  - minimal-chrome
