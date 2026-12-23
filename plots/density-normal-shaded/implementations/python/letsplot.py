@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: pending | Created: 2026-12-23
+Quality: 87/100 | Created: 2026-12-23
 """
 
 import os
