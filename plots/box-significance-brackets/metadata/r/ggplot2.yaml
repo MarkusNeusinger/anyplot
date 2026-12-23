@@ -1,0 +1,255 @@
+library: ggplot2
+language: r
+specification_id: box-significance-brackets
+created: '2026-12-23T09:37:10Z'
+updated: '2026-12-23T09:41:04Z'
+generated_by: claude-opus
+workflow_run: 51298763272
+issue: 22883
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - P-values computed idiomatically in base R with pairwise.t.test(pool.sd = TRUE,
+    p.adjust.method = "BH"), corrected over all 6 tested pairs, the method the spec's
+    check values are built on; the caption names the test, the correction and the
+    star thresholds
+  - 'Bracket heights come from a span-aware stacking pass: each bracket sits one step
+    above every mark and every crossing lower bracket in its span, so the Redis vs
+    CDN bracket stays low while the wide ones stack cleanly above the No cache outlier,
+    with ticks exactly over the group centres'
+  - geom_boxplot computes quartiles, 1.5 IQR whiskers and outliers from the raw rows,
+    styled with ggplot2 4 part arguments (box.linewidth, median.linewidth, staplewidth)
+    and outliers filled in their group's Imprint colour
+  - Significant pairs are set in larger bold stars while the single ns pair is smaller
+    and plain, so the one non-difference (In-process LRU vs Redis) reads as the exception
+  - Value axis fitted to the data (not forced to zero) with the top extended just
+    enough for the brackets; boxes still occupy about 60 % of the panel height
+  - 'Theme tokens threaded through every element: both renders are fully legible,
+    and the brackets and labels flip from INK to light ink on the dark surface'
+  weaknesses:
+  - 'Suggestion: the 0.85 box-fill alpha blends with the page, so the fills read slightly
+    darker on #1A1A17 than on #FAF8F1; opaque fills would keep the Imprint colours
+    visually identical across themes.'
+  - 'Suggestion: the star thresholds could sit on a second caption line so the test
+    description and the legend for the stars read as two separate notes.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and panel.
+      Chrome: bold title "box-significance-brackets · r · ggplot2 · anyplot.ai" top-left (~60 % of width); y-axis "Request latency (ms)" with ticks 50–400, x-axis "Caching strategy" with categories No cache, In-process LRU, Redis cache, CDN edge cache; muted caption at bottom-left naming pairwise t tests with SD pooled over 4 groups, Benjamini-Hochberg correction over all 6 pairs, and thresholds * / ** / *** / ns. Left and bottom axis lines only, subtle horizontal grid. All text dark and readable.
+      Data: four boxes filled #009E73, #C475FD, #4467A3, #BD8233 with grey outlines, thick median lines, stapled whiskers, outlier points at ~286 (No cache), ~209 (LRU), ~61 (Redis). Six brackets with downward end ticks: No cache–LRU *** (~309), LRU–Redis ns (~332), No cache–Redis *** (~355), LRU–CDN *** (~378), No cache–CDN *** (~400), Redis–CDN *** low at ~175. No bracket touches another bracket, a box, whisker or outlier.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, x categories and bracket labels in light ink; tick labels and caption in soft light grey; grid subtle dark grey. No dark-on-dark text anywhere.
+      Data: same four Imprint fills in the same order (slightly deeper because of the 0.85 alpha over the dark page), outlines and medians in light grey, brackets in light ink at identical positions and labels.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks 8/9, caption
+          7, bracket labels 3.2–4.2 mm); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; stacked bracket labels stay clear of the ticks
+          above them
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Boxes, whiskers, staples, outliers and brackets clearly visible in
+          both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups also named on the x-axis; no red-green reliance
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Panel fills the landscape canvas; balanced margins; no canvas-gate
+          file
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Request latency (ms) / Caching strategy
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order starting #009E73; correct page colours
+          in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold larger stars vs small
+          plain ns, muted inline-threshold caption, thick medians against soft outlines'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Vertical grid dropped on the categorical axis, axis ticks removed,
+          staple caps and tuned margins; slightly beyond the baseline
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Emphasis chosen by the implementation: significant pairs bold and
+          larger, the ns pair understated, compact low Redis–CDN bracket keeps the
+          CDN gain prominent'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot with pairwise significance brackets
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 1.5 IQR whiskers and outliers, ticks over group centres, labels centred
+          above lines, separate levels clear of marks, brackets spanning intermediate
+          groups rise above them, caption with test, correction and thresholds, ns
+          label
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Value axis fitted to the data, not forced to zero; all data visible
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend N/A (groups named on the x-axis)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 groups x 20, outliers, a ns pair, brackets spanning intermediate
+          groups
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Request latency by caching strategy, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Latencies 60–290 ms plausible; the PlantGrowth check values do not
+          apply to this configuration, but the code uses the same pooled-SD t test
+          with BH correction over all pairs
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: set.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: ggplot2, dplyr, ragg all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Bracket stacking loop has no available replacement (ggsignif not
+          installed); tests via pairwise.t.test
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: ggsave plot-{THEME}.png via ragg, ggplot2 4 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: geom_boxplot stat from raw rows, .data pronoun with !! := columns,
+          bracket geometry as a tidy segment tibble into geom_segment, expansion()
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: ggplot2 4 per-part box styling (staplewidth, median.linewidth, whisker.linewidth)
+          beyond the prompt's mandate
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-23T09:37:51Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  patterns:
+  - data-generation
+  dataprep:
+  - hypothesis-testing
+  styling:
+  - edge-highlighting
+  - grid-styling
