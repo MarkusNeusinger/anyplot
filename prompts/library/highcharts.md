@@ -174,12 +174,42 @@ ramps, whose tokens hold the theme's stops.
 ```js
 const t = window.ANYPLOT_TOKENS;
 option.colors = t.palette;                 // categorical cycle, first = brand green
-// continuous (colorAxis) — the Imprint ramps as [position, hex] stops, low → high, with
-// the theme's stops already chosen; colorAxis.stops takes them as they are:
-option.colorAxis = { stops: t.seqFields };  // colored cells that fill the plot (heatmap, treemap, map)
-option.colorAxis = { stops: t.seqMarks };   // colored points, lines, outlines and bars on the page
-// diverging (meaningful midpoint, set min: -m, max: m): page midpoint for fields, grey for marks
-option.colorAxis = { min: -m, max: m, stops: t.divFields };
+```
+
+For continuous color, take the Imprint ramps, which the tokens hold as
+`[position, hex]` stops, low → high, with the theme's stops already chosen
+(style guide, "Continuous Data"): `t.seqFields` / `t.divFields` for colored cells
+that fill the plot (heatmap, treemap, map), `t.seqMarks` / `t.divMarks` for
+points, lines, outlines and bars on the page. The diverging midpoint is the page
+for fields and a grey that keeps 3:1 for marks; it sits at 0.5, so scale the
+values with symmetric limits (`-m` to `m`).
+
+**There is no `colorAxis`.** It lives in `modules/coloraxis.js`, which is not
+loaded. The core bundle ignores the option without an error: every point keeps
+the series color, and no color bar appears. So color each point yourself and draw
+the color bar with `chart.renderer`: one `rect` whose `fill` is
+`{ linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 }, stops: t.seqMarks }`. Neither
+counts as a feature the library offered and you left unused.
+`Highcharts.color(a).tweenTo(Highcharts.color(b), f)` blends two colors the same
+way, so a helper built on it is just as good as this one:
+
+```js
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  // a missing value draws nothing, never the low end; "transparent", because a canvas ignores "none" and keeps the last fill
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const known = rows.map((d) => d[VALUE]).filter(Number.isFinite);
+const [lo, hi] = [Math.min(...known), Math.max(...known)];
+// null - lo is a number in JavaScript, so check the value itself before you scale it
+const share = (v) => (Number.isFinite(v) ? (v - lo) / (hi - lo || 1) : NaN);
+series.data = rows.map((d) => ({ x: d[X], y: d[Y], color: rampAt(t.seqMarks, share(d[VALUE])) }));
 ```
 
 Never use Highcharts' default palette or named gradients (viridis / rainbow).
