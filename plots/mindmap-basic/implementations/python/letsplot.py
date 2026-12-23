@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 mindmap-basic: Mind Map with Colored Branches
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-23
@@ -47,11 +47,12 @@ GAP = 26  # horizontal run of each curve, px
 ROW = 31  # vertical distance between neighbouring outer ideas, px
 MARGIN = 12  # canvas margin at the left, right and bottom, px
 BRANCH_GAP = 12  # extra space between two main branches, px
+LIFT = {1: 9, 2: 6, 3: 5}  # label rise above its own line, px: half the line width plus a small gap
 
 
 def text_px(label, depth):
     """Estimated printed width of a label in px (bold labels at depth 0 and 1 run wider)."""
-    return len(str(label)) * 2 * TEXT_SIZE[min(depth, 3)] * (0.66 if depth <= 1 else 0.55)
+    return len(str(label)) * 2 * TEXT_SIZE[min(depth, 3)] * (0.66 if depth <= 1 else 0.62)
 
 
 # Columns: set these to your table's column names
@@ -188,7 +189,7 @@ paths = pd.concat(paths, ignore_index=True)
 ideas = pd.DataFrame(
     {
         "x": [start_x[n] + side_of[n] * 4 for n in branch],
-        "y": [y_pos[n] + 3 for n in branch],
+        "y": [y_pos[n] + LIFT[min(depth[n], 3)] for n in branch],
         "text": [labels[n] for n in branch],
         "depth": [depth[n] for n in branch],
         "side": [side_of[n] for n in branch],
