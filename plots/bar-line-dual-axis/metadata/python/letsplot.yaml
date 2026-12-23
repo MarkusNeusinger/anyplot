@@ -2,7 +2,7 @@ library: letsplot
 language: python
 specification_id: bar-line-dual-axis
 created: '2026-12-23T07:20:14Z'
-updated: '2026-12-23T07:24:13Z'
+updated: '2026-12-23T07:31:13Z'
 generated_by: claude-opus
 workflow_run: 51274047429
 issue: 22886
@@ -12,53 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-line-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Each axis is tied to its mark by color: the left axis title and ticks are in
-    the bar green #009E73, and the right axis title, ticks and axis line are in the
-    line color #C475FD. No legend is needed.'
-  - 'lets-plot has no secondary axis, so the line is rescaled onto the column panel
-    and a ggbunch side panel carries the right scale. The alignment is exact: Jun
-    90.6 % and Feb 94.8 % sit at their right-axis values.'
-  - The line axis range comes from the line's own data with 25 % padding (89.55–95.85),
-    not a range tuned to make the line meet the column tops. The column axis starts
-    at zero, and only the left axis draws gridlines.
-  - Hollow markers filled with the page color stay distinct over both the columns
-    and the background, in both themes.
-  - layer_tooltips gives the columns and the line points their own hover lines in
-    the HTML output.
-  - 'The manufacturing scenario (gearboxes assembled against first-pass yield) is
-    plausible: yield dips in the high-volume months (Jun, Nov), which gives a reason
-    to read the two measures together.'
-  - The composite gets the page color, so no white ggbunch border shows in either
-    theme.
+  - Uses lets-plot's ggdeck to stack two plots with a shared discrete x scale and
+    independent y scales, the native route to a secondary axis in lets-plot
+  - 'Each axis is tied to its mark by color: green title and ticks on the left for
+    the columns, purple title, ticks and axis line on the right for the line'
+  - Gridlines come from the column axis only, and the line axis range follows its
+    own data with a 25 % margin, not tuned to meet the column tops
+  - Hollow markers filled with the page color keep each monthly point distinct where
+    the line crosses the columns, in both themes
+  - layer_tooltips gives month and value on hover in the HTML output
+  - Realistic manufacturing scenario (gearbox output vs. first-pass yield) where yield
+    dips as output peaks, so the two measures read together
   weaknesses:
-  - 'VQ-05 (both): the right axis floats about 220 px (canvas) right of the panel''s
-    right edge. The x-axis line stops at x≈2755 while the purple axis line sits at
-    x≈2980, so the line''s scale looks detached from the panel it measures → the right
-    axis at the panel''s right edge (gap about −200 px). Likely cause: AXIS_SHARE
-    = 0.87 and the empty geom_blank side panel''s own left margin and plot area.'
-  - 'Suggestion: the purple tick labels on the light background have low contrast
-    (about 2.7:1). Keeping the line color on the right axis title and axis line, with
-    INK_SOFT tick text, would read more firmly.'
-  - 'Suggestion: the right axis ticks every 0.5 pp (13 labels) are denser than the
-    left axis''s six; a 1 pp step would balance the two scales.'
+  - 'Suggestion: the right axis shows ticks with mixed decimals (95, 95.5); a one-decimal
+    format (format=".1f") would align them.'
+  - 'Suggestion: the left axis has no axis line while the right one has a purple axis
+    line; matching the two (both or neither) would balance the frame.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, including the ggbunch composite. No white border.
-      Chrome: bold near-black title "Gearbox Output and Yield · bar-line-dual-axis · python · letsplot · anyplot.ai", about 76 % of the width. Left axis title "Gearboxes assembled (units)" in bold green, with green ticks 0–2,500. Right axis title "First-pass yield (%)" in bold purple, with purple ticks 90–95.5 and a purple axis line. X axis "Month (2025)" with Jan–Dec in INK_SOFT and a dark baseline. Subtle horizontal gridlines from the left axis only. All text is readable; the purple ticks are the faintest element but legible.
-      Data: twelve #009E73 columns from zero (1,840–2,640), and a #C475FD line with hollow page-filled markers centered on each column, swinging from 94.8 % (Feb) down to 90.6 % (Jun) and 91.2 % (Nov). The right axis sits detached, about 220 px right of the panel edge.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title top left; x-axis title "Month (2025)" in dark ink with soft month labels; left axis title "Gearboxes assembled (units)" and ticks 0-2,500 in green; right axis title "First-pass yield (%)" and ticks 90-95.5 in purple with a purple axis line; faint horizontal gridlines from the left axis only. All readable.
+      Data: 12 green #009E73 columns from a zero baseline; purple #C475FD line with hollow page-filled markers centred over each column.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 throughout.
-      Chrome: title and x labels in light ink; the green left axis and the purple right axis read well on the dark surface; gridlines are subtle but visible. No dark-on-dark text.
-      Data: the column green and the line purple are identical to the light render; the marker fill flips to the dark page color, as intended.
+      Background: warm near-black #1A1A17.
+      Chrome: title, x-axis title and month labels in light ink; green and purple axis titles and ticks readable on the dark surface; subtle light gridlines. No dark-on-dark text.
+      Data: identical green columns and purple line as the light render; hollow markers take the dark page fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,48 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 12, ticks 10); readable in
-          both themes
+        comment: Explicit sizes (title 13, axis titles 12, ticks 10); all text readable
+          in both themes, colored axis text reads on both surfaces
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; markers over columns are expected
+        comment: No text collisions; the line crossing columns is expected by the
+          spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 periods with prominent hollow markers and 1.3 line; columns well
-          sized
+        comment: 12 periods with prominent hollow markers and a 1.3 line; columns
+          well sized
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple, distinct under CVD; marks differ by form too
+        comment: Green vs purple, plus bar vs line form; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Right axis floats ~220 px right of the panel edge (defect line)
+        comment: 3200x1800, plot fills the canvas, nothing cut off, balanced axis
+          labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both y titles name measure and unit; x 'Month (2025)'
+        comment: Both axis titles name measure and unit; x title 'Month (2025)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73, line Imprint position 2; correct backgrounds in both
-          themes'
+        comment: 'Columns #009E73 (position 1), line #C475FD (position 2); backgrounds
+          #FAF8F1 / #1A1A17; theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -115,22 +104,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Hollow page-filled markers and bold colored axis titles give a clear
-          two-measure hierarchy beyond the baseline
+        comment: Hollow page-filled markers and bold series-colored axis titles give
+          a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Tick marks removed, x grid dropped, baseline only on x; detached
-          right axis holds it back
+        comment: Bar width 0.68 leaves room for markers, x grid removed, axis ticks
+          removed, only the line axis carries an axis line
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Data built so yield dips in peak-volume months (Jun, Nov), giving
-          a reason to read the pair together
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Columns + line on two independent y axes
+        comment: Columns on the left axis, line on an independent right axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Zero-based left axis, right axis with own range, color-tied titles
-          with units, centered markers, one-axis grid, natural order
+        comment: 'Zero-based left axis, own right range, measure+unit titles, color
+          tie, markers centred, one grid, natural order: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rescaled line aligns exactly with right-axis ticks (Feb 94.8, Jun
-          90.6 checked)
+        comment: Columns from zero; line range from its own data with margin; readable
+          round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend N/A, axes tied
-          by color
+        comment: Title format correct with descriptive prefix; no legend needed, axes
+          keyed by color
     data_quality:
       score: 15
       max: 15
@@ -171,20 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 periods, line crosses column tops and varies independently
+        comment: 12 periods, two units, line crosses column tops and varies independently
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Gearbox assembly output vs first-pass yield, neutral and plausible
+        comment: Gearbox assembly output and first-pass yield, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1.8k–2.6k units/month, 90–95 % yield sensible; no Check values in
-          spec
+        comment: 1,840-2,640 units/month and 90.6-94.8 % yield are plausible; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,13 +182,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom, no functions
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,45 +200,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Rescale + side axis panel is the needed route without a native secondary
-          axis
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at scale 4 and .html
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ggdeck composition with shared discrete x and per-layer scale_y_continuous(position='right')
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Grammar-of-graphics layers and themes; default
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: false
-        comment: ggbunch composite for the second axis and per-layer layer_tooltips
-          with custom lines
-  verdict: REJECTED
+        comment: ggdeck (lets-plot-specific layering of plots) and layer_tooltips
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
-  rendered_at: '2026-12-23T07:21:14Z'
+  rendered_at: '2026-12-23T07:28:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - subplots
+  - layer-composition
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
-  dataprep:
-  - normalization
+  patterns: []
+  dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
