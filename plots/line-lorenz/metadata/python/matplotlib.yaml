@@ -1,0 +1,250 @@
+library: matplotlib
+language: python
+specification_id: line-lorenz
+created: '2026-12-23T12:49:09Z'
+updated: '2026-12-23T12:57:55Z'
+generated_by: claude-opus
+workflow_run: 51335690747
+issue: 22910
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - Gap shading is layered widest-first with a page-colored knockout under each tint,
+    so every nested band reads in its own curve's color and all three curves stay
+    distinct where the gaps stack (both renders)
+  - Gini coefficients are computed from the plotted points with np.trapezoid and printed
+    with two decimals in the legend; the order 0.25 < 0.34 < 0.57 matches how far
+    each curve sags
+  - Square 2400x2400 canvas with set_aspect('equal'), MultipleLocator(0.2) and PercentFormatter
+    give 0-100 % axes on a true square plot area
+  - Grid sits above the opaque fills but below the curves via set_axisbelow('line'),
+    keeping the grid readable through the shading
+  - Line of equality is a dashed INK line named in the legend, clearly told apart
+    from the colored curves in both themes
+  - Legend sits in the empty upper-left triangle above the diagonal, clear of all
+    data, with a legend title taken from the column constant
+  weaknesses:
+  - 'Suggestion: the Marenna Coast tint (#4467A3 at alpha 0.22) is quite faint on
+    the dark background; a slightly higher alpha in dark mode would give its band
+    more presence.'
+  - 'Suggestion: a direct Gini label near each curve''s widest sag could complement
+    the legend entries.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and axes; square 2400x2400 canvas.
+      Chrome: title "Tourism Revenue Concentration · line-lorenz · python · matplotlib · anyplot.ai" in dark ink at the top, about 90% of the width but fully inside the canvas; axis titles "Cumulative share of municipalities, lowest revenue first" (x) and "Cumulative share of tourism revenue" (y) in dark ink; percent tick labels 0%-100% every 20% in soft ink; top/right spines removed; subtle grid; legend box (elevated bg, soft-ink frame) upper left titled "Tourist region". All text readable.
+      Data: dashed near-black "Line of equality" corner to corner; three Lorenz curves - Lake Ostrin #009E73 (Gini 0.25), Varsel Alps #C475FD (Gini 0.34), Marenna Coast #4467A3 (Gini 0.57) - each from (0,0) to (1,1), rising, convex, below the diagonal; gaps shaded as nested translucent bands in each curve's color (green band, lilac band, blue-grey band). First series is #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink; tick labels and legend entries in soft light grey; legend frame light grey on #242420 elevated bg; grid subtle light lines. No dark-on-dark text anywhere.
+      Data: same three curve colors as light (#009E73, #C475FD, #4467A3); the equality line flips to light ink dashes; bands read as dark green, dark plum and dark slate tints, each distinguishable; the blue band is the faintest but visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text set explicitly (12/10/8 pt) and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Legend sits in the empty triangle above the diagonal; no text collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 2.5 lw curves, dashed 1.6 lw equality line, translucent bands all
+          visible in both themes; legend glyphs match
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green/lilac/blue are CVD-distinguishable; Gini also in text
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas well used; nothing clipped; title inside canvas
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with percent ticks
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-3 in order, first #009E73; correct backgrounds
+          and theme chrome'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Descriptive title prefix, legend title, Gini folded into legend entries
+          with a middot separator
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored knockout under each band so nested tints keep their
+          own hue; grid layered between fills and curves; legend placed in the data-free
+          triangle
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Three regions chosen to span low/medium/high concentration, listed
+          in ascending Gini so the legend reads as a ranking
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Lorenz curves with equality diagonal
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagonal named, gaps shaded in curve colors and readable where nested,
+          Gini with two decimals in legend, 0-100 % axes on a square area
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Population share on x, income share on y, through computed points
+          from (0,0) to (1,1)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend entries readable
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Three groups of 41 points incl. (0,0) and (1,1), clearly different
+          inequality, nested gaps
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Tourism revenue across municipalities of invented regions: plausible
+          and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Gini computed as 1 - 2*trapezoid(y,x) from the plotted curve; values
+          ordered consistent with sag. Check values apply to formula curves, not to
+          these sampled incomes, so not applicable
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat top-to-bottom script, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: default_rng(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: np.trapezoid, PercentFormatter; no hand-rolled algorithms
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png without bbox_inches tight; current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Axes methods with fill_between, ticker locators/formatters, set_aspect,
+          set_axisbelow('line') for z-layering
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: matplotlib ticker PercentFormatter/MultipleLocator and dash-pattern
+          tuple linestyle
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-23T12:54:59Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - cumulative-sum
+  - normalization
+  styling:
+  - alpha-blending
+  - publication-ready
