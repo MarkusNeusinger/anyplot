@@ -1,0 +1,254 @@
+library: plotly
+language: python
+specification_id: stem-leaf-basic
+created: '2026-12-23T18:07:41Z'
+updated: '2026-12-23T18:11:10Z'
+generated_by: claude-opus
+workflow_run: 51401722526
+issue: 22906
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stem-leaf-basic/python/plotly/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'Back-to-back form built from text-mode go.Scatter traces: every leaf is a real
+    data point carrying its original age in customdata, so the HTML hover shows the
+    exact value behind each digit'
+  - Leaves sorted outward from the stem on both sides (left reads 9 9 9 9 9 6 5 2
+    2 | 5, right 5 | 0 0), in a monospace font at one unit spacing, so row length
+    reads as frequency
+  - Stem range is a full np.arange of stems, so per-side empty rows (stems 2–3 for
+    River cruise, 6–7 for Backpacking trek) stay in place and the gap between the
+    two age distributions is visible
+  - Leaf unit derived from the data span and values rounded to it, so the Check values
+    of the spec would give 4 | 4679, 5 |, 6 | 34688, 7 | 2256, 8 | 148, 9 |, 10 |
+    6
+  - Group names set in bold above each side in their leaf color with n counts, and
+    a reading key that also explains the mirrored left side
+  - Theme tokens threaded through stems, dividers, key and title; identical green/purple
+    leaves in both renders
+  weaknesses:
+  - 'Suggestion: the leaves sit a full unit apart (about three digit widths of gap),
+    which makes the rows read like dot strips; a tighter, text-like pitch of about
+    0.6 unit would keep equal spacing and read more like a classic stem-and-leaf display.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes or grid (none needed for this display).
+      Chrome: title "stem-leaf-basic · python · plotly · anyplot.ai" centered in near-black, ~38 % of the width; group headers "River cruise (n = 26)" in bold green and "Backpacking trek (n = 24)" in bold purple; reading key "Key: 5 | 0 = 50 · left side reads 0 | 5 = 50 · Traveler age (years)" in monospace INK_SOFT at the bottom. All readable.
+      Data: stems 2–7 in one near-black monospace column between two dark-grey vertical dividers; River cruise leaves in #009E73 on the left (rows 4: 9 8, 5: 9 9 9 9 9 6 5 2 2, 6: 9 8 7 7 6 5 4 4 2 1 1 1, 7: 6 5 5), Backpacking trek leaves in #C475FD on the right (2: 7 8 8 9, 3: 0 2 2 3 4 5 5 5 7 8, 4: 0 0 1 2 4 6 7 8, 5: 0 0); stems 2–3 empty on the left, 6–7 empty on the right. Leaves sorted outward smallest first.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and stems in light ink, dividers and key in light grey INK_SOFT; group headers in the same green and purple. No dark-on-dark text anywhere.
+      Data: leaf colors identical to the light render (#009E73 left, #C475FD right); same rows and layout.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 16, digits ~15, headers 14, key 12); all text
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions between leaves, stems, dividers, headers or key
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Digits large and high-contrast on both backgrounds; dividers clearly
+          visible
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple separable under CVD, and side position carries the
+          group anyway
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas 3200x1800; the longest row reaches close to the left margin,
+          balanced whitespace, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by design; the key names the variable with unit 'Traveler
+          age (years)'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, second #C475FD; backgrounds #FAF8F1/#1A1A17;
+          chrome theme-correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy chosen: monospace digits, bold group names
+          tinted to their leaves, stems in INK, key in mono INK_SOFT'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Dividers flank the stem column, headers aligned to the dividers,
+          axes removed entirely for a typeset look
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Colour-coded back-to-back sides with n counts make the younger trek
+          vs older cruise contrast immediate
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct back-to-back stem-and-leaf display; no bars, curves, reference
+          lines or callouts
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Stem column in numeric order, vertical dividers, leaves sorted outward,
+          repeated leaves repeated, empty rows kept, equal spacing, rounding to leaf
+          unit, reading key, group names on each side
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every one of the 50 values appears exactly once as a leaf at its
+          stem row
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in mandated format; groups labelled directly above their sides
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows differing row lengths, repeated leaves, per-side empty stems
+          and the two-group back-to-back form
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Traveler ages on a river cruise vs a backpacking trek: plausible,
+          neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Ages 27–76 plausible; Check values not in the chosen data, but the
+          leaf-unit logic (span 62 -> unit 1) would give 4 | 4679 ... 10 | 6 from
+          the code
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions or classes
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, numpy, pandas, plotly.graph_objects all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: No library call computes stems/leaves; the computation is compact
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html via write_image/write_html, current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Data as go.Scatter text-mode traces with textfont, layout shapes
+          for dividers, annotations for headers, fixedrange axes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: customdata + hovertemplate gives each leaf digit its original value
+          on hover in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-23T18:08:25Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
