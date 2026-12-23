@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 mindmap-basic: Mind Map with Colored Branches
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -30,7 +30,7 @@ CHAR_W = 0.52  # average glyph width as a share of the font size
 BRANCH_GAP = 0.7  # extra empty slots between two main branches on one side
 
 
-def ribbon(x0, y0, x1, y1, w0, w1, n=40):
+def ribbon(x0, y0, x1, y1, w0, w1, n=80):
     """Outline of an S-curve from (x0, y0) to (x1, y1) whose width tapers from w0 to w1."""
     t = np.linspace(0, 1, n)
     xm = (x0 + x1) / 2
@@ -73,7 +73,7 @@ rows = [
     ("bacteria", "cycling", "Bacteria", 2),
     ("conditioner", "water", "Conditioner", 2),
     ("water_change", "water", "Weekly change", 3),
-    ("fish", "aquarium", "Fish", 3),
+    ("fish", "aquarium", "Animals", 3),
     ("community", "fish", "Community", 1),
     ("tetras", "community", "Neon tetras", 1),
     ("corydoras", "community", "Corydoras", 2),
@@ -196,7 +196,7 @@ for i in range(len(branches)):
             mode="lines",
             fill="toself",
             fillcolor=color,
-            line={"width": 0, "color": color},
+            line={"width": 0, "color": color, "simplify": False},
             hoverinfo="skip",
             showlegend=False,
         )
