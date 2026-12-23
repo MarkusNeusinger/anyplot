@@ -642,6 +642,13 @@ class TestCiHoldsNoProductionCredential:
         assert set(trigger) == {"push", "workflow_dispatch"}
         assert trigger["push"]["branches"] == ["main"]
 
+    def test_every_job_with_a_database_secret_names_the_protected_environment(self) -> None:
+        """The database login is stored in this environment alone. A job that doesn't name it gets empty values, and a
+        misspelled name creates a new environment without the secrets and without the `main` rule."""
+        for name, job in load_workflow("sync-postgres.yml")["jobs"].items():
+            if re.search(r"\bsecrets\.(DB_\w+|INSTANCE_CONNECTION_NAME)", json.dumps(job)):
+                assert job["environment"] == {"name": "production-database", "deployment": False}, name
+
     @pytest.mark.parametrize("filename", ["ci-tests.yml", "ci-image.yml"])
     def test_a_push_starts_ci_on_main_only(self, filename: str) -> None:
         """A push run has no pull request author, so the author conditions below cannot hold for another branch."""
