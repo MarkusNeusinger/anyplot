@@ -54,9 +54,9 @@ You are the **audit-lead**. Your job is to coordinate a team of specialist audit
    | `design-auditor` | `app/src/` (visual design, theme/dark-mode, responsive, UX polish, design-system consistency), reasoned from the code | looks | opus |
    | `infra-auditor` | `.github/workflows/`, `.github/actions/`, `prompts/`, Dockerfiles and `cloudbuild.yaml` of every service, `infra/`, top-level configs | security, maintainability, modern | opus |
    | `quality-auditor` | `tests/`, `docs/`, `scripts/`, `tools/`, `agentic/commands/`, README/CLAUDE.md accuracy, tooling strictness, repo-health files | maintainability, modern | opus |
-   | `llm-pipeline-auditor` | `prompts/`, `automation/`, `scripts/evaluate-plot.py`, `core/config.py` (claude_*), `agentic/workflows/`, `.github/workflows/{spec,impl,bulk,daily}-*.yml` | correctness, speed, maintainability | opus |
+   | `llm-pipeline-auditor` | `prompts/`, `automation/`, `scripts/evaluate-plot.py`, `core/config.py` (claude_*), `.github/workflows/{spec,impl,bulk,daily}-*.yml` | correctness, speed, maintainability | opus |
    | `db-auditor` | `alembic/`, `core/database/`, `alembic.ini` | correctness, speed | opus |
-   | `security-auditor` | repo-wide (primarily `api/`, `core/config.py`, `agentic/workflows/`, `.github/workflows/`, the edge configuration) | security | fable |
+   | `security-auditor` | repo-wide (primarily `api/`, `core/config.py`, `.github/workflows/`, the edge configuration) | security | fable |
    | `observability-auditor` | `api/analytics.py`, `api/cache.py`, `app/src/hooks/useAnalytics.ts`, `app/src/analytics/`, `docs/reference/plausible.md`, the agent telemetry and the machine-readers log | maintainability, speed | opus |
    | `agentic-auditor` | `CLAUDE.md`, `agentic/`, `prompts/`, `.claude/` with its skills, `agentic/commands/` (TAC-style: agent ergonomics) | maintainability, modern | opus |
    | `agents-auditor` | the agent network's data and orchestration layer: `agents/anyplot/` without `agents/anyplot/code/` and `agents/anyplot/render/`, plus `agents/evals/` | correctness, maintainability | opus |

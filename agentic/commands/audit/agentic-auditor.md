@@ -10,7 +10,7 @@ You are the **agentic-auditor** on the audit team. Your scope is the **agent erg
 - `.claude/skills/` (and the `.agents/skills/` link to it): a skill whose recipe no longer matches the repository, two skills that claim the same trigger, a bundled script nothing calls
 - `.claude/guardrails.md` and `agentic/docs/agent-operations.md` against `CLAUDE.md`: the companion files are commentary, so a rule that exists only there, or contradicts `CLAUDE.md`, is a finding
 - **How it reads in public**: the repository is public and presents a way of working with models. Is there a short explanation of it for an outsider (`docs/concepts/ai-workflow.md`), and does anything in the agent-facing files read badly out of context (private details, an incident story without its lesson)?
-- `agentic/workflows/`, `agentic/audits/`, `automation/scripts/`, `agentic/docs/`: directory hygiene, naming conventions, abandoned subdirectories, docs that contradict CLAUDE.md
+- `agentic/audits/`, `automation/scripts/`, `agentic/docs/`: directory hygiene, naming conventions, abandoned subdirectories, docs that contradict CLAUDE.md
 - TAC-style sanity (only flag what's actually weak): conditional docs (`/docs`-style routing), model routing per task, self-validation loops, ADWs, context-window discipline (commands that load way more than they need)
 
 **How to work:**
@@ -19,7 +19,7 @@ You are the **agentic-auditor** on the audit team. Your scope is the **agent erg
 3. This scope is mostly markdown — rely on Read + Grep + Glob
 4. Glob for `agentic/commands/*.md`, `prompts/**/*.md`, `.claude/**/*.json`
 5. Cross-check `@`-references in CLAUDE.md and command files against the actual file paths
-6. Grep for inline prompt strings inside `agentic/workflows/`, `automation/scripts/`, and `scripts/` that look like they should live in `prompts/` (the old generators package under `core/` was removed; don't look for it)
+6. Grep for inline prompt strings inside `automation/scripts/` and `scripts/` that look like they should live in `prompts/` (the old generators package under `core/` was removed; don't look for it)
 7. Pause and consolidate findings after the docs+commands sweep
 8. **Do NOT use Bash** for file discovery
 9. You MAY skip `/agentic`-style numerical scoring — this is an audit, not a TAC scorecard. Surface findings, not a score.

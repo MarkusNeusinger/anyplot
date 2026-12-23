@@ -1,9 +1,9 @@
 """Local style-variant experimentation tool.
 
 A/B-test plot style variants (canvas size, fonts, palette, ...) on real
-spec/library combos. Mimics the production renderer
-(``agentic/workflows/modules/regen/render.py``) so visual results are
-trustworthy.
+spec/library combos. Runs each file as the pipeline does
+(``.github/workflows/impl-generate.yml``: ``python -P`` with
+``MPLBACKEND=Agg`` and ``ANYPLOT_THEME``) so visual results are trustworthy.
 
 Outputs land under ``/tmp/anyplot-style-experiments/<timestamp>/`` by default.
 The script sets ``cwd`` to the run directory so anything an implementation
