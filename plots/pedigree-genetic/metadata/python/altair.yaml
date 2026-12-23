@@ -1,0 +1,265 @@
+library: altair
+language: python
+specification_id: pedigree-genetic
+created: '2026-12-23T23:21:10Z'
+updated: '2026-12-23T23:24:35Z'
+generated_by: claude-opus
+workflow_run: 51461311235
+issue: 22898
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/altair/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Standard pedigree notation built from native Altair layers: mark_rule for mating,
+    descent, sibship and child lines (all right angles), mark_point with a shape scale
+    mapping sex to square/circle/diamond at one common size, and mark_text for the
+    per-row Arabic numbers'
+  - Deceased slash and proband arrow are custom Vega SVG path symbols fed through
+    a shape scale range, so they get a real legend entry ('Marking') instead of a
+    hand-drawn key
+  - Roman generation labels come from the y axis itself via labelExpr, in bold at
+    the left of each row
+  - 'Layout is derived from the data: generations follow from descent, sibships are
+    centred under their parents and marry-in partners sit beside their mates, so no
+    lines cross'
+  - The family fits autosomal recessive inheritance cleanly (unaffected parents with
+    affected children in II-2, III-6 and IV-1, an affected sire passing it on with
+    a carrier dam), and the scenario (recessive red coat in a dairy herd) matches
+    the spec's animal-breeding application
+  - 'Theme tokens are threaded through everything: open symbols are filled with PAGE_BG,
+    outlines and markings use INK, connector lines INK_SOFT, legends sit on ELEVATED_BG,
+    and both renders read cleanly'
+  - Tooltips show animal, sire, dam, sex and trait status in the HTML output
+  weaknesses:
+  - 'Suggestion: give the three legend boxes one common width so their right edges
+    line up (''Red coat'' is wider than ''Sex'' and ''Marking'').'
+  - 'Suggestion: the child drop to III-4 starts about 17 px right of the II-3 × II-4
+    descent line, which leaves a small step where they meet the sibship line; centring
+    the sibship so the descent line meets a child drop or a clean point would look
+    tidier.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1; the legend boxes sit on a slightly lighter elevated fill with a soft ink frame.
+      Chrome: bold title "Red Coat Colour in a Dairy Herd · pedigree-genetic · python · altair · anyplot.ai" at the top left, filling about 60 % of the width; bold Roman numerals I–IV at the left of each row; a rotated "Generation" axis title; Arabic numbers 1..n in soft ink under every symbol. Three legends on the right: "Red coat" (Affected filled green / Unaffected open), "Sex" (Male square, Female circle, Unknown diamond), "Marking" (Deceased slash, Proband arrow). All text is dark and readable.
+      Data: 19 animals in 4 generations. Affected animals (II-2, III-3, III-6, IV-1, IV-4) are filled #009E73 and the rest are open, all with dark outlines at one common size. Soft-grey right-angled lines form the mating lines, descent drops, sibship lines and child drops. Diagonal slashes cross I-1, I-2, II-1 and III-4 (a diamond). An arrow from the lower left points at the proband IV-4. No lines cross and no text overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; the legends sit on #242420 with light frames.
+      Chrome: title, Roman numerals, axis title, row numbers and legend text are all light (#F0EFE8 / #B8B7B0) and clearly readable, with no dark-on-dark text.
+      Data: the same #009E73 fills on the same affected animals as the light render. Symbol outlines, slashes and the proband arrow flip to light ink, and the open symbols are filled with the dark page colour. The connector lines are light grey and visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (axis labels 16 bold, numbers 13, legend 11/12); every
+          text element is readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with symbols, lines or other text; the slashes and
+          arrow stay clear of the row numbers
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Large symbols (size 1000) with 2.5 px outlines; legend glyphs are
+          visible and match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Affected status is shown by filled vs open as well as by colour,
+          and sex by shape, so it is CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: autosize fit fills 3200x1800; the pedigree and legends use the canvas
+          well with balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Generation axis titled, legends titled 'Red coat', 'Sex' and 'Marking'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Single trait colour #009E73 (Imprint position 1); correct page backgrounds;
+          chrome flips correctly'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Deliberate type hierarchy beyond the baseline: bold Roman row labels
+          at 16, soft-ink numbers at 13, a bold title scaled to its length, legends
+          on the elevated surface'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Connector lines in INK_SOFT recede behind the INK-outlined symbols,
+          the slash extends past the symbol so it reads clearly, generous family gaps;
+          legend boxes have unequal widths
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Trait display as the spec prescribes; no extra hierarchy chosen beyond
+          the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Standard pedigree chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Roman numerals, row numbers, sex shapes incl. diamond, fill for
+          affected, deceased slashes, proband arrow, right-angled mating/sibship lines,
+          legend for every marking: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Rows by generation, siblings in ID order left to right, males left
+          in couples
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with a descriptive prefix; legends explain shapes,
+          fill and markings with reader-friendly labels
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 19 people in 4 generations; covers all three sexes, deceased, proband,
+          marry-ins and multiple sibships
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Recessive red coat in a dairy herd: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked the inheritance: every affected animal has either unaffected
+          (carrier) parents or an affected parent, consistent with autosomal recessive;
+          no Check values given'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom script; only a short int_to_roman helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hard-coded table
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, altair, numpy, pandas and PIL are all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: The layout logic is needed (Altair has no pedigree layout) and is
+          concise
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png with the fit block and plot-{THEME}.html
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered charts with shared scales, mark_rule with x2/y2 for segments,
+          encodings for shape and fill, configure_* for theming
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Vega SVG path strings as a shape-scale range for the deceased/proband
+          markings, axis labelExpr for Roman numerals, independent shape resolution,
+          tooltips
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-23T23:21:47Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting

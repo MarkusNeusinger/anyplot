@@ -1,0 +1,250 @@
+library: plotnine
+language: python
+specification_id: pedigree-genetic
+created: '2026-12-23T23:22:44Z'
+updated: '2026-12-23T23:25:51Z'
+generated_by: claude-opus
+workflow_run: 51461832180
+issue: 22898
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 84
+review:
+  strengths:
+  - 'Full standard pedigree notation drawn with plotnine geoms: squares, circles and
+    a diamond at one common size as geom_polygon outlines, mating, drop and sibship
+    lines with geom_segment, all in right angles in both renders'
+  - 'Data honours a fully penetrant dominant trait (polled cattle): every affected
+    animal has an affected parent, and the unaffected couples have no affected offspring'
+  - 'Line hierarchy: lines of descent in INK_SOFT under symbol outlines, slashes and
+    the proband arrow in INK, so the symbols lead and the connectors recede in both
+    themes'
+  - Key in the right column drawn with the same geometry as the chart, one row per
+    marking in use (sex, polled, not polled, deceased, proband), aligned to the generation
+    rows
+  - 'Layout derived from the data: generations inferred from descent, each sibship
+    centred under its parents, males left of their mates, siblings in ID order'
+  - 'scale_fill_identity with Imprint #009E73 for affected and the elevated surface
+    for unaffected keeps the fill theme-correct without a spurious legend'
+  weaknesses:
+  - 'Suggestion: the ''Not polled'' key row repeats the open square of the ''Male''
+    row; a circle or a neutral marker there would separate the affected/unaffected
+    entries from the sex entries more clearly.'
+  - 'Suggestion: the proband arrow''s tail ends close to the ''2'' label of IV-2;
+    a slightly steeper angle would give it more air.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no frame or axes (theme_void).
+      Chrome: title "Polled Cattle Breeding Line · pedigree-genetic · python · plotnine · anyplot.ai" centred in dark ink at ~67% width; bold dark Roman numerals I–IV at the left of each row; grey Arabic numbers 1..n under each symbol rising left to right; key labels in dark grey on the right. All text readable.
+      Data: 19 animals in four rows. Squares (males), circles (females) and one diamond (III-7, unknown sex) at one size with dark outlines; affected animals filled #009E73, unaffected filled the off-white elevated surface. Grey mating lines, drops and sibship lines in right angles. Diagonal slashes on I-1, I-2, II-4, III-7 (deceased); a closed arrow points at IV-3 (proband). Key: Male, Female, Unknown sex, Polled, Not polled, Deceased, Proband.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, Roman numerals in light ink; person numbers and key labels in light grey; no dark-on-dark text anywhere.
+      Data: affected fill is the same #009E73 as the light render; unaffected symbols filled with the dark elevated surface #242420 and outlined in light ink; descent lines light grey; slashes and the proband arrow light ink and clearly visible. Same layout and key as the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Numbers 8 pt, key 8.5 pt, Roman numerals 12 pt bold, title 12 pt;
+          all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; slashes and arrows clear of labels and lines
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Symbols large and outlined; slashes and arrow visible in both themes;
+          key glyphs match the marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Filled vs open is a luminance contrast, not a hue-only signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Pedigree and key fill the 3200x1800 canvas with balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A axes; generation and person labels and key text are reader text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Affected #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy: bold ink Roman numerals, soft-ink person
+          numbers, INK outlines over INK_SOFT connectors'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Key rows aligned to the generation rows and drawn with the chart's
+          own geometry; unaffected fill on the elevated surface
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: 'Default: the trait pattern is shown as the spec asks, no further
+          focal choice'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Standard pedigree chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Shapes, fill, deceased slash, proband arrow, mating/sibship lines,
+          Roman numerals, person numbers, male left, birth order, key — all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Rows by generation, siblings in ID order, sibships centred under
+          parents
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title with descriptive prefix in the mandated format; key explains
+          every marking in use
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: All three sexes, affected/unaffected, deceased, proband, four generations,
+          married-in partners
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Polled (hornless) beef cattle line, a real dominant trait, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: '19 individuals in 4 generations (spec 15–25, 3–4); checked dominant
+          consistency for every couple: I-1xI-2, II-1xII-2, II-4xII-5, III-2xIII-3,
+          III-4xIII-5 all have an affected parent behind every affected child'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; to_roman and symbol_outline are short helpers above
+          first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic literal data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout computation proportionate to a chart type with no native geom
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot.save to plot-{THEME}.png at 3200x1800, plotnine 0.15 API
+    library_mastery:
+      score: 4
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Default: grammar layers with separate data frames per geom'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: scale_fill_identity, coord_fixed and arrow() are standard
+          grammar tools'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-23T23:23:12Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - manual-layout
+  - annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - hierarchical-layout
+  styling:
+  - publication-ready
+  - minimal-chrome
