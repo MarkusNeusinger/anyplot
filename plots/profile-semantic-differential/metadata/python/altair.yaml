@@ -1,0 +1,251 @@
+library: altair
+language: python
+specification_id: profile-semantic-differential
+created: '2026-12-23T19:21:19Z'
+updated: '2026-12-23T19:24:34Z'
+generated_by: claude-opus
+workflow_run: 51416752964
+issue: 22890
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/python/altair/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Two independent ordinal y-axes from alt.layer(...).resolve_scale(y="independent")
+    put each row's left pole word on a left axis and its right pole word on a right
+    axis, so the rows read as a list of word pairs with a single shared 1 to 7 scale
+  - The neutral midpoint is labelled inside the tick itself via labelExpr ("4 · neutral")
+    and drawn as a dashed INK_MUTED rule that stays fainter than the profiles
+  - Each grocery chain gets both an Imprint color and a distinct marker shape (circle,
+    square, diamond) with a page-colored outline, so near-coincident markers on the
+    slow checkout and helpful staff rows stay distinguishable at their exact mean
+    ratings
+  - Profiles use interpolate="linear" with an Order encoding on item order, so segments
+    join rows top to bottom without smoothing
+  - 'Theme tokens threaded through axes, legend, title and view: both renders are
+    fully legible with identical data colors'
+  - HTML output carries tooltips with group, both poles and the mean rating
+  weaknesses:
+  - 'Suggestion: set strokeJoin="round" on the profile lines so the sharp miter tips
+    at acute turns (narrow range, helpful staff) no longer poke a few pixels past
+    the diamond markers.'
+  - 'Suggestion: centre the legend under the plot (legend orient bottom with a centred
+    anchor) to balance the empty space at the lower right.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, view fill matches; legend box on the slightly elevated #FFFDF6.
+      Chrome: bold dark title "profile-semantic-differential · python · altair · anyplot.ai" centred at top; ten left pole words (expensive … impersonal) on a left axis titled "Low end (rating 1)" and ten right pole words (affordable … welcoming) on a right axis titled "High end (rating 7)", both in dark ink; x-axis "Mean rating (1 to 7 scale)" with ticks 1–7 and "4 · neutral"; faint vertical and horizontal grid; dashed grey neutral rule at 4. All text readable.
+      Data: three profiles — Brightway Grocers #009E73 circles, Pennywise Market #C475FD squares, Cornerstone Foods #4467A3 diamonds — straight segments row to row, markers with page-colored outline. Bottom legend "Grocery chain" with matching shape/color glyphs.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; legend box on #242420 with a light outline.
+      Chrome: title, pole words and axis titles in light ink; tick labels in soft light grey; grid subtle but visible; neutral rule visible and fainter than the profiles. No dark-on-dark text.
+      Data: identical categorical colors and shapes to the light render (#009E73, #C475FD, #4467A3); markers outlined in the dark page color. Legend glyphs visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (pole words 13, ticks 11, legend 12, title 16); all
+          text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; close markers on slow checkout / helpful staff
+          rows remain distinguishable by shape
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Size-260 markers for 30 sparse points, 3 px lines, legend glyphs
+          match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green/purple/blue plus redundant shape encoding; CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800 canvas filled via autosize fit; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Mean rating (1 to 7 scale), Low end (rating 1), High end (rating
+          7)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order starting #009E73; correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: pole words in full INK at
+          13 pt vs soft 11 pt numeric ticks; neutral named inside the tick label'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Y domain removed, ticks off, grid opacity tuned per axis, page-colored
+          marker outlines separate markers from crossing lines
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Data displayed clearly; no focal point chosen beyond the spec
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Semantic differential profile with three groups
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Rows in item order, left/right words, seven ticks, labelled neutral
+          line fainter than profiles, straight unsmoothed segments, legend, shapes
+          keep near-coincident markers apart — all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Markers at their means on a fixed 1–7 domain; no displacement
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend 'Grocery chain' with readable chain names
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Agreement, divergence and leaning to both sides of neutral all shown
+          across 10 pairs
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented grocery chains rated on store-image pairs; neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: All means within 2.4–6.5 on the 1–7 scale; no Check values in the
+          spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → tokens → data → plot → save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, altair, pandas, PIL all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html with the mandated canvas block
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Declarative layered chart, EncodingSortField for row order, Order/Detail
+          encodings for the profile path
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: resolve_scale(y='independent') to build left/right pole axes, Vega
+          labelExpr for the neutral tick, tooltips in HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-23T19:21:53Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - twin-axes
+  - hover-tooltips
+  - html-export
+  - manual-ticks
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
+  - grid-styling
