@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: line-lorenz
 created: '2026-12-23T13:00:35Z'
-updated: '2026-12-23T13:04:45Z'
-generated_by: claude-opus
-workflow_run: 51337433997
+updated: '2026-12-23T15:11:39Z'
+generated_by: claude-sonnet
+workflow_run: 51363469455
 issue: 22910
 language_version: 3.14.11
 library_version: 3.10.2
@@ -15,41 +15,39 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-lore
 quality_score: 87
 review:
   strengths:
-  - 'Every required element is present and readable in both themes: dashed ''Line
-    of equality'' in INK_SOFT, three Imprint curves (#009E73, #C475FD, #4467A3) from
-    corner to corner, each gap shaded in its curve''s color at alpha 0.13, and the
-    Gini coefficient with two decimals in each legend entry (0.16 < 0.33 < 0.64, matching
-    how far each curve sags)'
-  - Gini is computed from the plotted curve with np.trapezoid (G = 1 − 2 × area),
-    exactly as the spec defines it, and each curve includes (0, 0) and (1, 1) by construction
-  - Square plot area (equal min_border reservations on a 2400×2400 canvas) with both
-    axes fixed at 0–100 % and NumeralTickFormatter('0%') ticks every 20 %
-  - Fills are drawn before all curves, so no translucent band dims a line; the patch
-    and line share a legend_label and merge into one legend entry showing both swatch
-    and line sample
-  - 'Idiomatic bokeh: a ColumnDataSource per group with string column names from the
-    constants, and a HoverTool limited to the curve renderers with percent-formatted
-    tooltips for the HTML view'
-  - 'Plausible, neutral invented scenario (three parcel depots: city, port, rural)
-    with clearly contrasting inequality levels'
+  - 'Every curve''s area is shaded only up to the next curve above it (the diagonal
+    for the least unequal), so each tint is one translucent layer of its own color:
+    green above Kestrel Park, lavender above Ashford Quay, slate above Moorland Ridge,
+    matching their curves in both themes'
+  - Gini is computed from the plotted points with np.trapezoid (G = 1 - 2 x area),
+    exactly as the spec defines it, and printed with two decimals in each legend entry
+    (0.16 < 0.33 < 0.64, matching the sag)
+  - Square 2400x2400 canvas with a square plot area, both axes 0-100 % with 1 % padding
+    and NumeralTickFormatter('0%') ticks every 20 %
+  - Patch and line share a legend_label so bokeh merges them into one legend item
+    showing both swatch and line sample; legend sits in the empty triangle above the
+    diagonal
+  - 'Idiomatic bokeh data flow: a ColumnDataSource per group with constant column
+    names, and a HoverTool scoped to the curve renderers with percent-formatted tooltips
+    for the HTML view'
+  - Plausible, neutral invented scenario (city, port and rural parcel depots) with
+    clearly contrasting inequality levels
   weaknesses:
-  - 'Suggestion: all three translucent fills stack in the band nearest the diagonal,
-    so the green Kestrel Park gap reads slate blue rather than green, most visibly
-    in the dark render; a lower alpha on the outer, most unequal band would keep each
-    band closer to its own curve''s hue.'
-  - 'Suggestion: a direct Gini label near each curve''s steepest stretch would let
-    the reader match number and curve without consulting the legend.'
+  - 'Suggestion: p.varea(x=band_x, y1=band_lower, y2=band_upper) would draw each band
+    directly instead of concatenating a closed polygon for p.patch.'
+  - 'Suggestion: a direct Gini label near each curve would let the reader match number
+    and curve without the legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area; thin INK_SOFT frame around the square plot area.
-      Chrome: bold dark title "Parcel Load Across Delivery Routes · line-lorenz · python · bokeh · anyplot.ai" spanning about 88 % of the width without clipping; dark axis titles "Cumulative share of delivery routes, lightest first" (x) and "Cumulative share of parcels delivered" (y); soft-dark tick labels 0 %–100 % every 20 % on both axes; subtle 15 % grid. All readable.
-      Data: dashed dark-gray line of equality from corner to corner; green #009E73 Kestrel Park (city) curve sagging least, purple #C475FD Ashford Quay (port) below it, blue #4467A3 Moorland Ridge (rural) sagging deepest with a steep rise near 100 %. Each gap to the diagonal is shaded translucently in its curve's color; nested bands stack (darkest slate near the diagonal) and every curve stays clear. Legend in the empty top-left on an elevated card, titled "Depot", lists "Line of equality" and each depot with "Gini 0.16 / 0.33 / 0.64".
+      Chrome: bold dark title "Parcel Load Across Delivery Routes · line-lorenz · python · bokeh · anyplot.ai" at about 88 % of the width, unclipped; dark axis titles "Cumulative share of delivery routes, lightest first" (x) and "Cumulative share of parcels delivered" (y); soft-dark percent ticks 0 %-100 % every 20 %; subtle grid. All readable.
+      Data: dashed dark-gray line of equality corner to corner; green #009E73 Kestrel Park curve sagging least, purple #C475FD Ashford Quay below it, blue #4467A3 Moorland Ridge sagging deepest with a steep rise near 100 %. The band between the diagonal and the green curve is a faint green tint, the band between green and purple a faint lavender, the band between purple and blue a faint slate: each band matches the curve directly below it, no fills stack. Legend card top left, titled "Depot", lists "Line of equality" and each depot with "Gini 0.16 / 0.33 / 0.64" and a fill swatch plus line sample.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; light-gray frame.
-      Chrome: near-white title and axis titles, light-gray tick labels, faint grid; legend card #242420 with light text. No dark-on-dark text anywhere.
-      Data: the same three Imprint colors as the light render (#009E73, #C475FD, #4467A3); the line of equality flips to light gray and stays distinct from the curves; shaded bands read as slate/purple/navy tints on the dark surface and remain visible; legend swatches show line and fill.
+      Chrome: near-white title and axis titles, light-gray ticks, faint grid; legend card #242420 with light text. No dark-on-dark text.
+      Data: the same three Imprint colors as the light render; line of equality flips to light gray and stays distinct. Bands read as dark green, dark purple and dark navy, each in the hue of its own curve; the navy band is the faintest but still visibly tinted. Legend swatches show line and fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,49 +59,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt-scaled, axis titles 40pt, ticks 34pt, legend 32pt; all
-          readable in both themes
+        comment: 'Title (scaled from 50pt), axis titles 40pt, ticks 34pt, legend 32pt,
+          all set explicitly; dark ink on #FAF8F1 and light ink on #1A1A17, readable
+          in both renders'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits in the empty upper-left triangle; no text collides with
+        comment: Legend sits in the empty triangle above the diagonal; no text touches
           data or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6 px curves and 4 px dashed diagonal clearly visible; legend glyphs
-          show line and fill in both themes
+        comment: 6 px curves and a 4 px dashed diagonal stand out from every tint;
+          legend glyphs show the fill swatch and the line sample in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue are CVD-distinguishable; dashed diagonal also
-          differs by style
+        comment: Green, purple and blue separate under CVD; the diagonal also differs
+          by dash pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the 2400×2400 canvas; nothing clipped; balanced
-          axis titles
+        comment: Square 2400x2400 canvas with a square plot area that fills it; title
+          ~88 % of width, nothing clipped, axis titles balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles naming the share and ordering
+        comment: Descriptive axis titles naming the share and the ordering ('lightest
+          first')
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–3 in order, first #009E73; theme backgrounds
-          correct; chrome flips correctly'
+        comment: 'Imprint positions 1-3 in canonical order, first #009E73, identical
+          in both renders; page backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
       score: 11
       max: 20
@@ -113,24 +113,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Descriptive title prefix and Gini merged into each legend label as
-          one compact 'name · Gini x.xx' line; deliberate type hierarchy title > axis
-          > ticks > legend
+        comment: 'Beyond the baseline: descriptive title prefix, Gini folded into
+          each legend label as one compact ''name · Gini x.xx'' line, elevated legend
+          card, a long-dash diagonal in INK_SOFT tuned against the curve weights'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Legend placed in the empty triangle above the diagonal; fills drawn
-          under all curves so no band dims a line; 20 % grid matching the percent
-          ticks
+        comment: 'Beyond the baseline: legend placed in the empty triangle above the
+          diagonal, fills drawn under all curves so no band dims a line, grid density
+          matched to the 20 % ticks'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Three depots chosen to span low, middle and high inequality, listed
-          in ascending Gini order so legend and sag read in the same sequence
+          in ascending Gini so legend order and sag read the same way; no further
+          emphasis
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +141,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Lorenz curves with line of equality
+        comment: Lorenz curves with a line of equality, nothing the spec excludes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Named diagonal, shaded gaps, Gini with two decimals in legend, square
-          0–100 % axes with percent ticks, every A-good-version bullet met
+        comment: 'Named dashed diagonal, every curve through its computed points in
+          straight segments, the area above each curve in a single faint tint of its
+          own color up to the next curve or the diagonal (green/lavender/slate in
+          light, dark green/dark purple/dark navy in dark), Gini with two decimals
+          in the legend, square 0-100 % axes with percent ticks: all Notes and C1-C5
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Population share on x, income (parcel) share on y; curves through
-          computed points; axes 0–1 with 1 % padding
+        comment: Population share on x, parcel share on y; curves through their computed
+          points; axes 0-1 with 1 % padding, ticks every 20 %
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend titled 'Depot'
-          with readable entries
+        comment: Title in the mandated format with a descriptive prefix; legend titled
+          'Depot' with readable 'name · Gini x.xx' entries
     data_quality:
       score: 15
       max: 15
@@ -178,15 +183,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Invented parcel depots (city, port, rural) — plausible and neutral
+        comment: Invented parcel depots (city, port, rural) with route loads; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Shares 0–1, 48–80 rows per group; Gini from trapezoidal rule. The
-          spec's check values apply to formula curves, not samples, so none applies;
-          ordering 0.16 < 0.33 < 0.64 matches the sag
+        comment: Shares 0-1 with (0,0) and (1,1) by construction, 48-80 routes per
+          depot; Gini via np.trapezoid (G = 1 - 2 x area) on the plotted points. Check
+          values apply to formula curves, not samples, so none applies; ordering 0.16
+          < 0.33 < 0.64 matches the sag
     code_quality:
       score: 10
       max: 10
@@ -196,7 +203,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → data → plot → save, top to bottom, no functions
+        comment: Imports -> constants -> data -> plot -> save top to bottom; no functions
+          (a lambda sort key only)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,13 +216,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Gini via np.trapezoid; patch closes along the diagonal by itself
+        comment: Gini via np.trapezoid; bands via np.union1d + np.interp, no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,32 +240,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource per group with string column names, shared legend_label
-          merging patch and line into one legend item, NumeralTickFormatter for percent
-          ticks
+        comment: ColumnDataSource per group with string column names from the constants,
+          patch and line sharing a legend_label so bokeh merges them into one legend
+          item, NumeralTickFormatter for percent ticks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: HoverTool scoped to the curve renderers with {0.0%} formatted tooltips
-          for the HTML view
+        passed: true
+        comment: HoverTool scoped to the curve renderers with {0.0%}-formatted tooltips
+          for the HTML view; nothing further bokeh-specific
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-23T13:01:53Z'
+  rendered_at: '2026-12-23T15:08:06Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - html-export
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   - columndatasource
   dataprep:
   - cumulative-sum
+  - interpolation
   styling:
   - alpha-blending

@@ -77,12 +77,33 @@ groups = df[GALAXY].dropna().unique().tolist()
 gini = {g: 1 - 2 * np.trapezoid(part[FLUX_SHARE], part[PIXEL_SHARE]) for g, part in curves.groupby(GALAXY, sort=False)}
 legend_labels = [f"{g}   G = {gini[g]:.2f}" for g in groups]
 
+# Each curve's tint covers only the band from the curve up to the next curve above it (the diagonal
+# for the topmost), so the translucent fills never overlap and mix into another hue
+wide = curves.pivot(index=PIXEL_SHARE, columns=GALAXY, values=FLUX_SHARE)
+diagonal = pd.Series(wide.index.to_numpy(), index=wide.index)
+band_parts = []
+for g in groups:
+    above = wide.drop(columns=g).where(wide.drop(columns=g).ge(wide[g], axis=0))
+    upper = above.min(axis=1).fillna(diagonal).clip(upper=diagonal)
+    band_parts.append(
+        pd.DataFrame(
+            {GALAXY: g, PIXEL_SHARE: wide.index, "band_low": wide[g].to_numpy(), "band_high": upper.to_numpy()}
+        )
+    )
+bands = pd.concat(band_parts, ignore_index=True)
+
 title = "line-lorenz · python · plotnine · anyplot.ai"
 title_size = round(12 * (67 / len(title) if len(title) > 67 else 1.0))
 
 plot = (
     ggplot(curves, aes(x=PIXEL_SHARE, y=FLUX_SHARE, color=GALAXY, fill=GALAXY))
-    + geom_ribbon(aes(ymin=FLUX_SHARE, ymax=PIXEL_SHARE), alpha=0.16, color="none")
+    + geom_ribbon(
+        aes(x=PIXEL_SHARE, ymin="band_low", ymax="band_high", fill=GALAXY),
+        data=bands,
+        alpha=0.2,
+        color="none",
+        inherit_aes=False,
+    )
     + annotate("segment", x=0, y=0, xend=1, yend=1, color=INK_SOFT, linetype="dashed", size=0.8)
     + annotate(
         "text",
