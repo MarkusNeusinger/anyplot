@@ -1,0 +1,232 @@
+library: plotnine
+language: python
+specification_id: line-marey-timetable
+created: '2026-12-23T20:49:44Z'
+updated: '2026-12-23T20:52:48Z'
+generated_by: claude-opus
+workflow_run: 51434047135
+issue: 22908
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - Stations placed at real, uneven distances with name-and-km labels and grid lines
+    at every station and hour, exactly as the spec asks
+  - 'Data generator enforces the two-track rule: same-direction overtakes happen only
+    at stations, where the local shows a visible flat waiting segment'
+  - Express and local trips are easy to tell apart by slope and number of flat segments;
+    12 stations and 30 trips sit inside the spec's ranges
+  - 'Idiomatic grammar: one geom_line with group=TRIP, scale_x_datetime(date_breaks=''1
+    hour'', date_labels=''%H:%M''), and guide_legend(override_aes=...) for thicker
+    legend keys'
+  - Both themes correct, with identical data colors and fully readable chrome
+  weaknesses:
+  - 'Suggestion: ELEVATED_BG is defined but never used; drop it or use it for the
+    legend background as the library prompt shows.'
+  - 'Suggestion: the gap between the legend row and the panel is wider than the legend
+    itself; tightening it would give the trips a little more height.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title with descriptive prefix, horizontal Direction legend on top, y-axis with 12 station labels (name + km) at uneven real distances, x-axis 06:00-12:00 hourly; all readable
+      Data: 30 thin trip lines, inland #009E73 rising, seaward #C475FD falling; express steeper, locals with flat stops; overtakes only at stations
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark; subtle visible grid
+      Data: identical colors (#009E73, #C475FD) and layout to the light render
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text explicitly sized and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thin lines keep 30 trips traceable; legend keys thickened
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs lilac distinct, CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, panel fills canvas
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive with unit (km)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint #009E73 then #C475FD, correct backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Station labels pair name and km; title font scaled to title length
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: y limits fitted tightly to first/last station; grid density set by
+          station breaks
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed, no hierarchy beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Marey time-distance diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Real distances, station labels, station+hour grid, flat stops, two
+          colored directions with legend, overtakes at stations
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Time on x, distance on y, lines only forward in time
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with prefix; legend names both directions
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Express and local, stops, meets and overtakes all shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented coastal line, plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 12 stations, 30 trips, 105/58 km/h speeds, 05:30-12:05 window, no
+          midnight crossing
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; nesting only in Data block
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png via plot.save
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Single geom_line with group aesthetic over tidy df, data-ordered
+          scale limits
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: scale_x_datetime date_breaks/date_labels and guide_legend override_aes
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-23T20:50:23Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - time-series
+  styling:
+  - grid-styling
