@@ -1,0 +1,260 @@
+library: letsplot
+language: python
+specification_id: line-marey-timetable
+created: '2026-12-23T20:58:15Z'
+updated: '2026-12-23T21:02:08Z'
+generated_by: claude-opus
+workflow_run: 51435794294
+issue: 22908
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/python/letsplot/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Stations sit at their real, uneven distances (0 to 61 km) and are labeled by name
+    through scale_y_continuous breaks/labels, with light grid lines at every station
+    and every hour behind the trips
+  - 'The generated timetable respects the two-track rule: stopping trains wait at
+    Old Mill, Lakeview Spa or Alpine Village while the express passes, so same-direction
+    crossings fall only on station rows with a flat waiting segment'
+  - Express (82 km/h, three stops) and stopping trips (48 km/h, 1-minute stops) read
+    apart at once by slope and by their number of flat steps
+  - Native scale_x_datetime with hourly breaks and %H:%M format instead of hand-made
+    time ticks
+  - layer_tooltips() gives each trip line a hover card with trip id, station, time
+    and direction in the HTML output
+  - Theme tokens threaded through every chrome element; both renders are fully readable
+    and the Imprint colors are identical across themes
+  weaknesses:
+  - 'Suggestion: drop the legend frame and the shaded key backgrounds and place the
+    legend in the empty band left of it, so the top band reads lighter.'
+  - 'Suggestion: a slightly heavier line for the express trips would let the two service
+    patterns separate faster without a new encoding.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across plot and panel.
+      Chrome: title "Lakeshore Scenic Railway · line-marey-timetable · python · letsplot · anyplot.ai" top-left in dark ink, ~64% of the width; framed legend "Direction" (Northbound, Southbound) top-right in its own band below the title; y axis labeled with 11 station names (Port Elmsby to Glacier Summit) at uneven gaps, y title "Station · Distance along the line (km)"; x axis hourly ticks 06:00-14:00, title "Time of day". Subtle grid at every station and hour; one dark baseline axis. All text clearly readable.
+      Data: 22 trip lines; Northbound in #009E73 rising left to right, Southbound in #C475FD falling. Steeper express lines with three flat stops, shallower stopping lines with small steps at every station; stopping trains wait (flat segments) at Old Mill, Lakeview Spa and Alpine Village while the express passes. No line runs backwards in time.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink; tick labels and legend text in light grey; legend box on the elevated dark surface with a light frame; grid subtle but visible; no dark-on-dark text.
+      Data: same #009E73 and #C475FD as the light render, identical lines and stops.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 13, axis titles 12, ticks 10); all text readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; title and legend sit in separate rows; crossings
+          of trip lines are the plot type's nature
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: '22 trips at size 0.9 with alpha 0.9: thin enough to trace each trip,
+          flat stop segments visible; legend line samples match the marks'
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs. lilac differ in hue and lightness, CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Panel fills the 3200x1800 canvas; nothing cut off; title ~64% of
+          width
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Time of day'' and ''Station · Distance along the line (km)'' are
+          descriptive with unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Northbound #009E73, Southbound #C475FD (Imprint order); backgrounds
+          #FAF8F1 / #1A1A17; chrome flips correctly'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: compact title size computed from the title length,
+          a framed elevated-surface legend tucked top-right in its own band, station
+          names as the only y labels'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Ticks removed, y limits fitted to 1% of the line span so terminal
+          stations sit on the panel edges, single baseline axis
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no hierarchy or focal point chosen beyond
+          the spec
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct Marey time-distance diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Stations at real uneven distances with names, hourly labels, grid
+          at every station and hour behind the lines, forward-only connected trips,
+          flat stops, two directions in two colors with legend, express vs stopping
+          distinguishable, same-direction overtakes only at stations with a waiting
+          flat segment
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Time on x, distance on y; all trips within 06:00-14:00; marks at
+          their data values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title 'Lakeshore Scenic Railway · line-marey-timetable · python ·
+          letsplot · anyplot.ai'; legend 'Direction' with Northbound / Southbound
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Express (3 stops) and stopping trips, opposite-direction meets between
+          stations, same-direction overtakes at Old Mill, Lakeview Spa, Alpine Village
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented scenic lake-and-mountain railway with plausible station
+          names, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 11 stations over 61 km, 22 trips (within 8-14 / 20-60); 82 km/h express
+          and 48 km/h stopping speeds are plausible; no trip passes midnight
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, theme tokens, column constants, data, plot, save; no functions
+          or classes
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic schedule
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Every import is used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Timetable generation with overtaking logic is proportionate to the
+          spec's track rule; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at scale=4 and plot-{THEME}.html with current
+          API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grammar-of-graphics geom_path with group=trip and color=direction
+          on the tidy df; native scale_x_datetime with hourly breaks and format; scale_y_continuous
+          breaks/labels for station names
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with trip title, station, time and direction lines
+          in the HTML output
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-23T20:58:59Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - manual-ticks
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - time-series
+  styling:
+  - alpha-blending
+  - grid-styling
