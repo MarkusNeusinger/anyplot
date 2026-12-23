@@ -1,0 +1,257 @@
+library: bokeh
+language: python
+specification_id: density-normal-shaded
+created: '2026-12-23T11:41:57Z'
+updated: '2026-12-23T11:45:49Z'
+generated_by: claude-opus
+workflow_run: 51322584192
+issue: 22900
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/python/bokeh/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Probabilities computed from stats.norm.cdf/sf and printed per tail plus a both-tail
+    total in percent and ppm, all matching the shaded areas
+  - Data grid unions the linspace with LSL/USL so each varea starts exactly at its
+    limit; tails filled from separate ColumnDataSources with nothing in between
+  - Tick set combines the limits with whole-SD steps and drops steps that would crowd
+    a limit label
+  - Theme tokens threaded through every text, label background and rule; both renders
+    read cleanly
+  - Library-native HoverTool (vline mode) on the curve for the interactive HTML
+  weaknesses:
+  - 'Suggestion: the ''LSL 24.970'' / ''USL 25.030'' labels at the top repeat the
+    tick labels below; a shorter ''LSL'' / ''USL'' would lighten the top band.'
+  - 'Suggestion: the ''Below LSL: 0.016%'' label could sit a little lower, nearer
+    the sliver it describes, to match the upper label''s tie to its fill.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold dark title "Shaft Diameter vs. Tolerance · density-normal-shaded · python · bokeh · anyplot.ai" (~73% width); axis titles "Shaft diameter (mm)" / "Probability density (1/mm)" in dark ink; ticks 24.970…25.046 and 0–40 in soft ink; subtle horizontal grid only. All readable.
+      Data: #009E73 bell curve centred at 25.006, density axis from 0; dashed red LSL/USL rules with labels, dotted grey mean rule; upper tail beyond 25.030 filled matte red #AE3030; lower tail sliver below 24.970 essentially invisible (0.016%, permitted). Labels "Below LSL: 0.016%", "Above USL: 0.82%", boxed "Out of tolerance, both tails: 0.84% ≈ 8,357 ppm" and a process caption.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, axis titles and labels in light ink, ticks in light soft ink, label backgrounds on the dark elevated token; no dark-on-dark text.
+      Data: identical green curve and red fill/rules as the light render; brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All sizes set explicitly (title 41pt auto-fit, axis 42pt, ticks 34pt,
+          labels 30-34pt); every text element readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; tick list drops SD steps within 0.5 SD of a limit
+          so 24.970/24.976 stay apart
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 7 px curve and opaque red upper tail clearly visible; the near-invisible
+          lower sliver (0.016%) is permitted by the spec
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Green curve vs red tails is never the sole signal: tails are labelled
+          with their probabilities'
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed (3200x1800); drawing fills the canvas, nothing
+          cut off, balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Shaft diameter (mm)'' and ''Probability density (1/mm)'' with
+          units'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Curve #009E73, out-of-tolerance tails in Imprint matte red #AE3030
+          (bad = red); backgrounds #FAF8F1 / #1A1A17; theme-correct chrome in both'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold per-tail probabilities,
+          boxed total with a reject-red border on an elevated surface, a softer process-parameter
+          caption under it'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Tick set chosen for this chart (limits plus SD steps, crowded steps
+          dropped), x grid removed, label backgrounds on the elevated token
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Frames the plot as a tolerance question: the off-centre mean makes
+          the upper tail dominate, and the total is translated into ppm, a manufacturing
+          unit the Notes do not ask for'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Exact normal density curve with shaded tails
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Tails filled separately from curve to zero starting at the limits
+          (grid includes LSL/USL); probabilities from cdf/sf printed per tail and
+          as both-tail total; cut-offs on the x axis; y starts at 0; all 'A good version
+          shows' bullets met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x spans mean ±4 SD exactly, y from 0 to 1.18 × peak, readable ticks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title 'Shaft Diameter vs. Tolerance · density-normal-shaded · python
+          · bokeh · anyplot.ai'; single series, legend N/A, fills labelled directly
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Both tails shaded and labelled, asymmetric process shows how unequal
+          tails read
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Turned shaft diameter 25.006 ± 0.010 mm against 24.970/25.030 tolerance,
+          a neutral, plausible quality case
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: z = -3.6 → Φ = 0.000159 (0.016%), z = 2.4 → sf = 0.00820
+          (0.82%), total 0.008357 = 8,357 ppm, all computed via stats.norm.cdf/sf;
+          peak density 1/(σ√2π) = 39.9 read on the axis. The spec''s standard-normal
+          check values do not apply to this configuration'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → constants → data → plot → save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic formula, no randomness
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: scipy.stats pdf/cdf/sf used; no hand-rolled algorithms
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html via the mandated Selenium route, Bokeh
+          3 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource per tail with column-name strings, varea glyph for
+          the fills, Span/Label annotation models, FixedTicker with major_label_overrides
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: HoverTool in vline mode on the curve for the HTML view, and bokeh's
+          annotation models (Span, Label with border/background) instead of extra
+          glyphs
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-23T11:42:53Z'
+impl_tags:
+  dependencies:
+  - scipy
+  - selenium
+  techniques:
+  - annotations
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - columndatasource
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - grid-styling
