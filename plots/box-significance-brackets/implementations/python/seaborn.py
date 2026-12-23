@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -91,7 +91,8 @@ gap = 0.045 * span
 tick = 0.025 * span
 placed = []
 for (i, j), p in sorted(zip(pairs, corrected_p, strict=True), key=lambda item: (item[0][1] - item[0][0], item[0][0])):
-    y = max(group_top[i : j + 1]) + gap
+    # The end ticks hang below the bar, so the gap is measured from their tips
+    y = max(group_top[i : j + 1]) + tick + gap
     y = max([y] + [y_below + step for a, b, y_below, _ in placed if a <= j and i <= b])
     placed.append((i, j, y, p))
 bracket_top = max((y for *_, y, _ in placed), default=data_high)
