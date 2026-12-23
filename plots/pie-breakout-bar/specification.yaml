@@ -1,0 +1,31 @@
+# Specification-level metadata for pie-breakout-bar
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: pie-breakout-bar
+title: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
+
+# Specification tracking
+created: 2026-12-23T06:50:00Z
+updated: null
+issue: 22983
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - pie
+    - bar
+  data_type:
+    - categorical
+    - numeric
+    - compositional
+  domain:
+    - general
+    - business
+  features:
+    - composite
+    - stacked
+    - proportional
+    - drilldown
+    - annotated
