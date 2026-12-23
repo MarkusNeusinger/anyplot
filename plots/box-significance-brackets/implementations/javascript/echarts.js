@@ -6,19 +6,20 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-// Two-sided p of Student's t: the density integrated after x = sqrt(df)·tan(θ), Simpson's rule
+// Simpson's rule over cos(θ)^(df−1), the t density after x = sqrt(df)·tan(θ)
+const simpson = (a, b, df, steps = 2000) => {
+  const h = (b - a) / steps;
+  let sum = 0;
+  for (let k = 0; k <= steps; k++) {
+    const w = k === 0 || k === steps ? 1 : k % 2 ? 4 : 2;
+    sum += w * Math.cos(a + k * h) ** (df - 1);
+  }
+  return (sum * h) / 3;
+};
+// Two-sided p of Student's t
 const tTwoSided = (tValue, df) => {
   const theta0 = Math.atan(Math.abs(tValue) / Math.sqrt(df));
-  const simpson = (a, b, steps = 2000) => {
-    const h = (b - a) / steps;
-    let sum = 0;
-    for (let k = 0; k <= steps; k++) {
-      const w = k === 0 || k === steps ? 1 : k % 2 ? 4 : 2;
-      sum += w * Math.cos(a + k * h) ** (df - 1);
-    }
-    return (sum * h) / 3;
-  };
-  return simpson(theta0, Math.PI / 2) / simpson(0, Math.PI / 2);
+  return simpson(theta0, Math.PI / 2, df) / simpson(0, Math.PI / 2, df);
 };
 // Quantile with linear interpolation between order statistics (R type 7)
 const quantile = (sorted, q) => {
