@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: box-significance-brackets
 created: '2026-12-23T09:33:16Z'
-updated: '2026-12-23T09:44:06Z'
-generated_by: claude-opus
-workflow_run: 51298170271
+updated: '2026-12-23T10:14:14Z'
+generated_by: claude-sonnet
+workflow_run: 51305242069
 issue: 22883
 language_version: 3.14.11
 library_version: 4.11.0
@@ -15,40 +15,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-signi
 quality_score: 84
 review:
   strengths:
-  - 'Pairwise p-values are computed in the code exactly as the spec asks: t tests
-    with the standard deviation pooled over all four groups (df = N - k), Holm-corrected
-    over all 6 pairs, and all 6 brackets are drawn'
-  - 'The bracket layout is derived from the data: each bracket clears the highest
-    value of every group it spans, including intermediate groups (Traditional-Peer
-    rises above the Flipped outlier at 85.8), and stacks above every overlapping bracket
-    below it'
-  - Native geom_boxplot computes the quartiles, 1.5 IQR whiskers and outliers; brackets
-    and ticks are geom_segment layers and labels a geom_text layer fed their own data
-    frames, with inherit_aes=False
-  - The caption names the test, the correction and the star thresholds including ns,
-    in the muted ink token, and the value axis runs from the data (about 27-112),
-    not from zero
-  - 'Both themes are fully threaded: page background, ink, soft ink for box outlines
-    and outliers, muted caption and grid flip, while the four Imprint fills (#009E73,
-    #C475FD, #4467A3, #BD8233) stay identical'
+  - 'Pairwise p-values computed in the code as the spec asks: t tests with the standard
+    deviation pooled over all four groups (df = N - k), Holm-corrected over all 6
+    pairs, all 6 brackets drawn'
+  - 'Bracket levels derived from the data: each bracket clears the highest value of
+    every group it spans, including intermediate groups (Traditional-Peer rises above
+    the Flipped outlier at 85.8), and stacks above every overlapping bracket below
+    it, with a level step that leaves every label a visible gap'
+  - Native geom_boxplot computes quartiles, 1.5 IQR whiskers and outliers; brackets
+    and ticks are geom_segment layers and labels a geom_text layer on their own data
+    frames with inherit_aes=False
+  - Caption names the test, the correction and the star thresholds including ns, in
+    the muted ink token; the value axis runs from the data, not from zero
+  - 'Both themes fully threaded: background, ink, soft ink for outlines and outliers,
+    muted caption and grid flip while the four Imprint fills stay identical'
   weaknesses:
-  - 'Suggestion: the ''***'' label of the Traditional lecture-Peer instruction bracket
-    sits only a few pixels below the left end tick of the Flipped classroom-Online
-    self-paced bracket; a slightly larger level step (step = 0.075 * span) would give
-    the stacked labels more air.'
-  - 'Suggestion: the bracket labels sit almost on their lines (y_label = y + 0.012
-    * span); a little more offset would separate the ''ns'' glyphs from the line.'
+  - 'Suggestion: the bracket stack now takes about 40% of the panel height; ordering
+    the levels so the two short adjacent-pair brackets share the lowest level where
+    they do not overlap would give the boxes more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: title "Exam Scores by Teaching Method · box-significance-brackets · python · letsplot · anyplot.ai" in dark ink at the top left (~70% of width); y-axis "Final exam score (points)" with ticks 30-110, x-axis "Teaching method" with four group labels; subtle horizontal grid only; bottom axis line; two-line muted caption at the bottom right naming the pooled-SD t tests, Holm correction over 6 comparisons and the star thresholds with ns. All readable.
-      Data: four boxes with soft-ink outlines and medians filled #009E73 (Traditional lecture), #C475FD (Flipped classroom), #4467A3 (Peer instruction), #BD8233 (Online self-paced); outliers at 85.8 (Flipped) and ~33 (Online). Six dark-ink brackets on six levels (~89 to ~108.6) with downward end ticks over the group centers, labels ns, ns, ***, ***, ns, ns centered above. No bracket touches a box, whisker, outlier or another bracket.
+      Chrome: title 'Exam Scores by Teaching Method · box-significance-brackets · python · letsplot · anyplot.ai' in dark ink top left (~74% of width); y axis 'Final exam score (points)' with ticks 30-120, x axis 'Teaching method' with four group labels; subtle horizontal grid only; bottom axis line; two-line muted caption bottom right naming the pooled-SD t tests, Holm correction over 6 comparisons and the star thresholds with ns. All readable.
+      Data: four boxes with soft-ink outlines and medians, filled #009E73 (Traditional lecture), #C475FD (Flipped classroom), #4467A3 (Peer instruction), #BD8233 (Online self-paced); outliers at 85.8 (Flipped) and ~33 (Online). Six dark-ink brackets on levels from ~89 to ~116.5 with downward end ticks over the group centers, labels ns, ns, ***, ***, ns, ns centered above with a clear gap to their own line and to the ticks of the bracket above. No bracket touches a box, whisker, outlier or another bracket.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and caption in light ink, tick labels light grey, faint grid; no dark-on-dark text anywhere.
-      Data: the same four Imprint fills as the light render; box outlines, whiskers and outliers switch to light soft ink, brackets and labels to near-white ink. Layout identical to the light render.
+      Data: same four Imprint fills as the light render; outlines, whiskers and outliers switch to light soft ink, brackets and labels to near-white ink. Layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,49 +55,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Theme sizes 16/12/10 px (title scaled to 12 for the 88-character
-          title), bracket labels 14 px; all readable in both themes
+        comment: Theme sizes 12/10 px for axis titles and ticks, title scaled to the
+          88-character title, bracket labels at size 7, caption 9; all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, brackets or marks; the *** label is close
-          to a tick of the bracket above but clear (suggestion)
+        comment: No text collides with text, brackets or marks; every star and ns
+          label has a visible gap to its own line and to the end ticks of the bracket
+          above
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, whiskers, two outliers and brackets clearly visible in both
-          themes
+        comment: Boxes, whiskers, both outliers and all six brackets clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Groups are also named on the x axis; Imprint fills CVD-safe; high
-          contrast brackets
+        comment: Groups named on the x axis; Imprint fills CVD-safe; brackets in high-contrast
+          ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: 3200x1800, plot fills the canvas, nothing cut off, balanced axis
-          labels
+          labels; boxes take the lower ~60% of the panel with the bracket stack above
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Final exam score (points)'' with units, ''Teaching method'''
+        comment: '''Final exam score (points)'' with unit, ''Teaching method'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group #009E73, Imprint order, correct backgrounds and chrome
-          in both themes'
+        comment: 'First group #009E73, Imprint order, #FAF8F1 / #1A1A17 backgrounds,
+          chrome flips correctly'
     design_excellence:
       score: 9
       max: 20
@@ -112,21 +109,21 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, muted caption; nothing beyond
+        comment: 'Style-guide baseline: theme tokens, muted caption ink; nothing beyond
           it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the baseline: x grid and axis ticks removed for the categorical
+        comment: 'Beyond the baseline: x grid and axis ticks removed on the categorical
           axis, x limits widened so the outer brackets have margin, whisker caps sized
           to the boxes'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data and test results displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -143,24 +140,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Standard box elements, ticks at group centers, labels centered above,
-          stacked non-touching levels, spanning brackets rising over intermediate
-          groups, caption with test, correction and star thresholds, ns labels — all
-          present
+        comment: 'Standard box elements, ticks at group centers, labels centered above,
+          stacked non-touching levels, spanning brackets above intermediate groups,
+          caption with test, correction, star thresholds and ns: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; value axis from the data, not forced to zero;
-          readable ticks
+        comment: Marks at their values; value axis from the data (about 26-121), not
+          forced to zero; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct with descriptive prefix; legend omitted because
-          the x axis names each group
+          the x axis names every group (N/A)
     data_quality:
       score: 15
       max: 15
@@ -230,32 +226,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Grammar layering: native geom_boxplot stats plus geom_segment/geom_text
-          layers with their own data and inherit_aes=False, scale_x_continuous breaks/labels'
+        comment: 'Grammar layering: native geom_boxplot stats, geom_segment/geom_text
+          layers fed their own data frames with inherit_aes=False, scale_x_continuous
+          breaks/labels on a numeric position'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
-  rendered_at: '2026-12-23T09:40:50Z'
+  rendered_at: '2026-12-23T10:11:11Z'
 impl_tags:
   dependencies:
   - scipy
   - statsmodels
   techniques:
-  - annotations
   - layer-composition
+  - annotations
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - hypothesis-testing
-  - multiple-comparison-correction
+  dataprep: []
   styling:
-  - publication-ready
-  - minimal-chrome
+  - grid-styling

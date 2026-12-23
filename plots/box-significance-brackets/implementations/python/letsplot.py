@@ -90,7 +90,7 @@ adj_p = sm.stats.multipletests(raw_p, method=CORRECTION)[1] if raw_p else []
 # Bracket levels: each bracket clears the data of every group it spans and every bracket below it
 span = plot_df[SCORE].max() - plot_df[SCORE].min()
 gap = 0.06 * span
-step = 0.075 * span
+step = 0.105 * span
 tick = 0.02 * span
 group_top = {g: np.nanmax(v) for g, v in samples.items()}
 placed = []
@@ -107,7 +107,7 @@ for (a, b), p in sorted(zip(pairs, adj_p, strict=True), key=lambda item: positio
 bracket_df = pd.DataFrame(brackets, columns=["x", "xend", "y", "label", "p"])
 bracket_df["x_mid"] = (bracket_df["x"] + bracket_df["xend"]) / 2
 bracket_df["y_tick"] = bracket_df["y"] - tick
-bracket_df["y_label"] = bracket_df["y"] + 0.012 * span
+bracket_df["y_label"] = bracket_df["y"] + 0.018 * span
 tick_df = pd.concat(
     [bracket_df.assign(x_at=bracket_df["x"]), bracket_df.assign(x_at=bracket_df["xend"])], ignore_index=True
 )
