@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -31,7 +31,6 @@ from plotnine import (
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -141,11 +140,10 @@ year = day_start.dt.year.iloc[0]
 title = f"Trondheim {year}, Europe/Oslo · area-daylight-twilight · python · plotnine · anyplot.ai"
 title_size = round(12 * min(1.0, 67 / len(title)))
 
-plot = ggplot(rects, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="band"))
-for band in BAND_NAMES:
-    plot = plot + geom_rect(data=rects[rects["band"] == band], color="none")
+# Rows are in band order, so one layer draws each brighter band over the darker one
 plot = (
-    plot
+    ggplot(rects, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="band"))
+    + geom_rect(color="none")
     + scale_fill_manual(values=band_colors, limits=BAND_NAMES, name="")
     + scale_x_datetime(
         date_breaks="1 month", date_labels="%b", expand=(0, 0), limits=(day_start.min() - half_day, x_end)
@@ -157,7 +155,7 @@ plot = (
         labels=[f"{h:02d}:00" for h in range(0, HOURS_PER_DAY + 1, 2)],
         expand=(0, 0),
     )
-    + guides(fill=guide_legend(nrow=1, reverse=False))
+    + guides(fill=guide_legend(nrow=1))
     + labs(
         title=title,
         subtitle="Building-site light at 63.43° N: clock times shift one hour at the daylight saving changes",
