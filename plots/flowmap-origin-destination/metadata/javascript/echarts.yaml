@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: flowmap-origin-destination
 created: '2026-09-02T00:47:43Z'
-updated: '2026-12-23T02:44:48Z'
+updated: '2026-12-23T02:52:46Z'
 generated_by: claude-sonnet
-workflow_run: 51229962055
+workflow_run: 51231185207
 issue: 3765
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,57 +12,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - ECharts lines series in cartesian2d with per-datum curveness (0.15-0.30, alternating)
-    draws one curved arc per flow whose ends sit exactly on the port coordinates,
-    with an arrow symbol at the destination end
-  - 'Arc width (1.5-7.5 px) scales with flow share, and the visualMap samples the
-    theme''s Imprint sequential marks ramp (t.seqMarks) at 256 even steps with the
-    library prompt''s rampAt helper: green to deep violet on light, olive to pale
-    blue on dark'
-  - Custom series with renderItem polygons draws a quiet continent basemap (grid-token
-    fill at 0.55 opacity, soft-ink coastline) beneath the arcs, so the flow pattern
-    leads in both themes
-  - Port markers sized by derived throughput (sqrt scale) and per-port label sides
-    keep the Shanghai/Busan and Rotterdam/Hamburg neighbours legible and make the
-    hubs the focal points
-  - Fully theme-adaptive chrome (title, subtitle, degree-formatted ticks, grid, land
-    fill, legend text) with native hover tooltips for flow volume and port throughput
-    in the HTML output
+    draws one curved arc per flow whose ends sit on the port coordinates, with an
+    arrow symbol at the destination end
+  - Arc width (1.5-7.5 px) scales with flow share and the continuous visualMap colors
+    the arcs on the theme's Imprint marks ramp (t.seqMarks sampled at 256 even steps),
+    with value-labelled ends (0 and 3,800k TEU)
+  - Arc opacity falls from 1 for the thinnest flows to 0.6 for the largest, as the
+    style guide's opacity rule for ramp-colored translucent lines asks, so the thin
+    Santos, Durban and Sydney arcs keep full contrast in both themes
+  - Custom-series renderItem basemap now includes the Arabian, Indian and Malay peninsulas,
+    Sri Lanka, Britain and Japan, so every port sits on land; land fill stays quieter
+    than the arcs
+  - Port labels carry a page-colored text halo (textBorderColor t.pageBg) and per-port
+    label sides separate the Shanghai/Busan and Rotterdam/Hamburg neighbours
+  - Fully theme-adaptive chrome with native hover tooltips for flow volume and port
+    throughput in the HTML output
   weaknesses:
-  - 'VQ-03 (both): arc opacity rises with flow (0.45 at the low end to 0.70 at the
-    high end), so the thinnest low-volume arcs are also the most transparent and fade
-    against the land fill, most visibly the dark-green Santos, Durban and Sydney arcs
-    in the dark render → opacity 1 at the low end falling to about 0.6 at the high
-    end, as the style guide''s continuous-data rule for ramp-colored translucent lines
-    asks. Likely cause: lineStyle.opacity = 0.45 + share * 0.25.'
-  - 'VQ-02 (both): the ''Jebel Ali'', ''Piraeus'' and ''Shanghai'' port labels sit
-    on top of crossing arcs, so arc strokes run through the letters → labels clear
-    of the arcs or on a page-colored halo (textBorderColor t.pageBg). Likely cause:
-    series label without textBorderColor/textBorderWidth.'
-  - 'SC-03 (both): the color bar shows only ''Low volume'' / ''High volume'', so no
-    flow value can be read off it → end labels with the values (0 and 3,800k TEU)
-    or a ticked key. Likely cause: visualMap.text set to words instead of values.'
-  - 'SC-02 (both): the hand-drawn continent polygons omit India, the Arabian Peninsula,
-    the Malay Peninsula, Japan and the UK, so Mumbai, Colombo, Jebel Ali and Singapore
-    sit in open sea and the basemap gives wrong geographic context for the busiest
-    cluster → coastlines that include the peninsulas and islands those ports sit on.
-    Likely cause: the low-vertex CONTINENTS polygons.'
+  - 'VQ-02 (both): the ''Colombo'' label abuts its marker and the ''Jebel Ali'' and
+    ''Mumbai'' labels still sit among converging arcs, so strokes meet the haloed
+    letters in the Arabian Sea cluster → labels set clear of the arc bundle (e.g.
+    Colombo to ''bottom'', Jebel Ali to ''left''). Likely cause: LABEL_SIDE entries
+    for Colombo, Jebel Ali and Mumbai.'
+  - 'VQ-05 (both): an empty band of about 140 px (at the 2000 px display width) between
+    the subtitle and the top of the map, plus a similar gap above the color bar, leaves
+    the map using roughly 60 % of the canvas height → shrink grid.top from 190 to
+    about 120 and grid.bottom from 150 to about 110. Likely cause: grid top/bottom
+    margins with containLabel: true.'
+  - 'SC-02 (code): the Notes ask hover tooltips to show exact flow values and location
+    names, but the arc tooltip shows only the volume (''3,800k TEU/yr'') without origin
+    and destination → ''Shanghai → Los Angeles: 3,800k TEU/yr''. Likely cause: lineData
+    items carry no origin/destination names and the lines formatter prints only p.data.value.'
   - 'Suggestion: a small width key (two or three reference line widths with their
     TEU values) would tie the widths to numbers as well.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, around #FAF8F1, not pure white.
-      Chrome: title "Global Trade Flows · flowmap-origin-destination · javascript · echarts · anyplot.ai" in dark ink, centred, with a soft-ink subtitle explaining that arc width and color scale with annual container volume (thousand TEU) and marker size with port throughput; degree-formatted longitude (180°W-180°E) and latitude (60°S-80°N) ticks and axis titles in dark gray, subtle gray grid; "Low volume / High volume" color bar at the bottom. All readable.
-      Data: pale-gray continent polygons with thin gray coastlines; 24 curved arcs with destination arrows, width and color scaled by volume on the Imprint marks ramp (brand green for low flows through deep blue to dark violet for Shanghai-Los Angeles); 14 brand-green (#009E73) port circles sized by throughput, with page-colored outline and dark port labels. Some labels (Jebel Ali, Piraeus, Shanghai) are crossed by arcs.
+      Background: warm off-white around #FAF8F1, not pure white.
+      Chrome: title "Global Trade Flows · flowmap-origin-destination · javascript · echarts · anyplot.ai" in dark ink, centred, with a soft-ink subtitle explaining arc width/color by annual container volume (thousand TEU) and marker size by port throughput; degree-formatted longitude (180°W-180°E) and latitude (60°S-80°N) ticks, "Longitude"/"Latitude" axis titles, subtle gray grid; horizontal color bar at the bottom labelled "0" and "3,800k TEU". All readable. Empty band between the subtitle and the map top.
+      Data: pale-gray continent polygons with thin gray coastlines, now including Britain, Japan, Sri Lanka and the Arabian/Indian/Malay peninsulas; 24 curved arcs with destination arrows, width and color scaled by volume on the Imprint marks ramp (brand green for low flows through teal-blue to muted violet for Shanghai-Los Angeles); thin arcs opaque, thick ones translucent. 14 brand-green (#009E73) port circles sized by throughput with page-colored outlines; dark port labels with a page-colored halo. Colombo label abuts its marker; Jebel Ali/Mumbai labels sit among converging arcs but remain readable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, around #1A1A17, not pure black.
-      Chrome: title, subtitle, ticks, axis titles, port labels and legend text all in light ink; grid subtle; continent fill a slightly lighter dark gray with light-gray coastlines. No dark-on-dark text.
-      Data: port circles are the same brand green as in light; the arcs use the dark marks-ramp stops (olive/dark green for low flows to pale blue for the largest corridors), as the continuous ramp should flip per theme. The thinnest low-volume arcs (Santos, Durban, Sydney) are dim dark green at about 0.5 opacity but still visible.
+      Background: warm near-black around #1A1A17, not pure black.
+      Chrome: title, subtitle, tick labels, axis titles, port labels and color-bar text in light ink; grid subtle; continent fill a slightly lighter dark gray with light-gray coastlines. No dark-on-dark text.
+      Data: port circles the same brand green as in light; arcs use the dark marks-ramp stops (green for low flows to pale lavender-blue for the largest corridors), the continuous ramp flipping per theme as intended. Thin low-volume arcs (Santos, Durban, Sydney) are clearly visible at full opacity.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -74,21 +70,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; title scales
-          with its length
+        comment: Explicit sizes (title scaled to length, 15 subtitle, 13-14 ticks/labels);
+          readable in both themes, labels haloed
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: Jebel Ali, Piraeus and Shanghai labels crossed by arcs (defect line)
+        comment: Colombo label abuts its marker; Jebel Ali/Mumbai labels among converging
+          arcs (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Low-volume arcs are the most transparent and fade on the land fill,
-          most in dark (defect line)
+        comment: Arc opacity 1 at the low end falling to 0.6, thin arcs clearly visible
+          in both themes; markers prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -97,11 +94,11 @@ review:
         comment: Sequential ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Equirectangular extent fills the width at its aspect; nothing cut
-          off
+        comment: Empty band between subtitle and map and above the color bar; map
+          uses about 60% of the height (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -117,7 +114,7 @@ review:
         comment: 'Ports #009E73; arcs on t.seqMarks with the theme''s stops; backgrounds
           correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -126,23 +123,23 @@ review:
         max: 8
         passed: true
         comment: Quiet custom basemap under the arcs, subtitle that explains every
-          encoding, typographic hierarchy title/subtitle/labels
+          encoding, title/subtitle/label hierarchy, haloed labels
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Per-port label sides chosen to separate neighbours; land fill tuned
-          below the arcs
+          below the arcs; label halos
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: Throughput-sized hubs plus width-and-color corridors make Shanghai-Los
           Angeles and Shanghai-Rotterdam the focal flows
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -156,16 +153,16 @@ review:
         score: 3
         max: 4
         passed: true
-        comment: Curved arcs, width by flow, translucency, color gradient with key,
-          tooltips present; C5 basemap misses India/Arabia/Malaya so key ports sit
-          in the sea (defect line)
+        comment: C1-C5 met (curved arcs, width by flow, translucency per style guide,
+          keyed color gradient, basemap with the ports on land); arc tooltip lacks
+          location names (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Arcs and markers at their coordinates; color bar carries no values
-          (defect line)
+        comment: Arcs and markers at their coordinates; color bar ends labelled 0
+          and 3,800k TEU
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -194,8 +191,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Route volumes 600-3,800k TEU/yr are plausible; no Check values in
-          the spec
+        comment: Route volumes 600-3,800k TEU/yr plausible; no Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -206,7 +203,6 @@ review:
         max: 3
         passed: true
         comment: Top-to-bottom; renderLand (renderItem) and rampAt are library/prompt-sanctioned
-          helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -232,7 +228,7 @@ review:
         passed: true
         comment: 'Renders into #container, animation:false, current API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -244,29 +240,31 @@ review:
           symbolSize callback
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: lines series curveness with arrow symbols, custom-series renderItem
-          basemap, continuous visualMap
+        passed: false
+        comment: lines series curveness with arrow symbols and custom-series renderItem
+          basemap; arrows mostly hidden under markers
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
-  rendered_at: '2026-12-23T02:40:57Z'
+  rendered_at: '2026-12-23T02:49:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   - colorbar
   - hover-tooltips
-  - html-export
   - layer-composition
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
-  - normalization
   - groupby-aggregation
+  - normalization
   styling:
-  - custom-colormap
   - alpha-blending
-  - grid-styling
+  - custom-colormap
+  - publication-ready
