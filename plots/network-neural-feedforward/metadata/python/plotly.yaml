@@ -1,0 +1,249 @@
+library: plotly
+language: python
+specification_id: network-neural-feedforward
+created: '2026-12-23T21:59:50Z'
+updated: '2026-12-23T22:03:18Z'
+generated_by: claude-opus
+workflow_run: 51447143649
+issue: 22873
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-neural-feedforward/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-neural-feedforward/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-neural-feedforward/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-neural-feedforward/python/plotly/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - All 304 drawn links go into a single go.Scatter line trace with None separators
+    and sit behind the circles; this is the idiomatic plotly way to draw an edge mesh
+  - Layers with 24, 64 and 32 units each show 5 circles above and 5 below a vertical
+    ellipsis, and the labels state the true unit counts, so the real widths stay visible
+  - The layer labels have a clear three-level typography (bold name, regular unit
+    count, italic activation) on one shared baseline under the tallest column
+  - Page-colored circle outlines keep every circle separate from the dense mesh in
+    both themes, and the theme tokens flip all chrome correctly
+  - Per-layer hovertemplate (name and true unit count) and legendgroup make the HTML
+    version useful
+  weaknesses:
+  - 'Suggestion: about 90 px of empty canvas stays below the layer labels; lowering
+    the y-range floor (label_y - 2.6) a little would let the columns grow slightly.'
+  - 'Suggestion: the ⋮ glyph reads as three square dots at 24 px; a slightly smaller
+    or rounder glyph would match the circle markers more closely.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: centered title "Sepsis Risk Classifier · network-neural-feedforward · python · plotly · anyplot.ai" in dark ink at about 57% of the width; a boxed horizontal legend below it (Input layer / Hidden layer / Output layer); five layer labels on one baseline (bold name, unit count, italic activation). All text is dark on light and readable.
+      Data: five evenly spaced, vertically centered columns: Clinical input (green #009E73, 10 circles plus a ⋮ for 24 units), Hidden 1 and Hidden 2 (purple #C475FD, 10 plus a ⋮ each), Hidden 3 (8 purple), Risk output (3 blue #4467A3). Thin translucent grey links join each pair of neighboring layers fully and lie behind the circles, which carry page-colored outlines.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text and layer labels in light ink, legend box on the elevated dark surface with a light border; no dark-on-dark text.
+      Data: the circle colors (green, purple, blue) match the light render exactly; the links switch to light translucent grey, and the circle outlines take the dark page color, so the circles stay separate from the mesh.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 13 scaled for the length, labels 12, legend
+          11); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides; the link mesh is permitted and the circles stay
+          on top
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 21 px circles with page-colored outlines; thin translucent links;
+          legend glyphs visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, purple and blue are CVD-distinguishable, and labels back them
+          up
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The diagram fills the canvas well; a little bottom whitespace, not
+          a defect
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec; layer labels are text for a reader
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-3 by layer type, input = #009E73; correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Three-level label typography (bold name / regular count / italic
+          activation) on one shared baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored circle outlines separate the circles from the mesh;
+          ellipsis in INK_SOFT; labels on a single baseline under the tallest column
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The data is shown with no extra hierarchy beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct feed-forward architecture diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes and ''A good version shows'' bullet is met: adjacent-only
+          links, ellipsis, true counts, activations, even spacing, centered columns,
+          colors by type, links behind'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x is the layer order and y the centered unit index; links run between
+          drawn circles only
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title with a descriptive prefix; the legend maps colors to
+          layer types
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows cut layers with an ellipsis, uncut layers, all three layer
+          types and activations
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A sepsis risk classifier with 24 clinical inputs and 3 risk classes
+          is plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Widths 24/64/32/8/3 are sensible. The check values (20 and 32 links)
+          are for configurations without an ellipsis and do not apply here; the code
+          computes the full 10x10, 10x10, 10x8 and 8x3 links (304) between drawn circles
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom, with no functions or classes
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html with the current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: go.Scatter with None-separated segments draws the whole mesh as one
+          trace; legendgroup deduplicates the legend
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-layer hovertemplate with the true unit count and hoverinfo='skip'
+          on the links make good use of plotly interactivity
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-23T22:00:45Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
+  - layer-composition
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
