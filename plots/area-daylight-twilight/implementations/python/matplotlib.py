@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -22,10 +22,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (categorical; the bands are ordered, so they take the sequential ramp below)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential ramp, fields stops: the bands fill the whole plot
+# Imprint sequential ramp, fields stops: the bands are ordered and fill the whole plot
 SEQ_FIELDS = (
     [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
