@@ -1,0 +1,257 @@
+library: seaborn
+language: python
+specification_id: pedigree-genetic
+created: '2026-12-23T23:10:01Z'
+updated: '2026-12-23T23:13:28Z'
+generated_by: claude-opus
+workflow_run: 51459769183
+issue: 22898
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 84
+review:
+  strengths:
+  - One sns.scatterplot call maps sex to marker shape (style), affected status to
+    fill (hue) and shape to area (size), so the diamond gets a smaller area and the
+    three symbols read at one common size
+  - 'Standard pedigree notation in full: mating lines with the male on the left, a
+    drop from the midpoint to one sibship line, and short drops to each child, all
+    at right angles'
+  - 'The trait follows one autosomal dominant pattern a reader can trace down four
+    rows: every affected person in II–IV has an affected parent, and the affected
+    × unaffected couples have both affected and unaffected children'
+  - 'Clear line hierarchy: connecting lines in INK_SOFT at 1.4 lw sit behind symbol
+    outlines in INK at 1.6 lw, and bold Roman numerals anchor each generation'
+  - 'Both themes are threaded through tokens: deceased slashes, the proband arrow
+    and symbol outlines flip with the ink color and stay readable on #1A1A17'
+  - The legend explains every marking in use (Male, Female, Unknown sex, affected,
+    unaffected, Deceased, Proband) and is built only from markings present in the
+    data
+  weaknesses:
+  - 'Suggestion: the Proband legend glyph is a heavy ''↗'' text marker while the chart
+    draws a thin arrow with a triangular head; a Line2D-free arrow handle drawn like
+    the chart''s arrow would match it exactly.'
+  - 'Suggestion: the legend could drop its frame (the style guide''s decoration checklist)
+    and sit nearer the chart''s top right, where rows I and II leave space.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title "Inherited Night Blindness · pedigree-genetic · python · seaborn · anyplot.ai" top left in dark ink at ~74% of the width; bold Roman numerals I–IV at the left of each row; Arabic numbers in INK_SOFT under each symbol, rising left to right; framed legend at the right on the elevated #FFFDF6 fill. No axes (axis off). All text readable.
+      Data: 24 people in 4 rows. Squares (male), circles (female), one diamond (IV-5, unknown sex) at a common visual size with dark outlines; affected symbols filled #009E73, unaffected open (page color). Mating lines, midpoint drops, sibship lines and child drops in soft grey at right angles. Diagonal slashes through I-1, I-2, II-1 and II-4 (deceased). A dark arrow from the lower left points at IV-6 (proband). Affected pattern is consistent with autosomal dominant inheritance.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, Roman numerals and outlines in light ink #F0EFE8; numbers, lines and legend text in #B8B7B0; legend frame on #242420. No dark-on-dark text anywhere.
+      Data: affected fill is the same #009E73 as in the light render; open symbols take the dark page color with light outlines; deceased slashes and the proband arrow are light ink and clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title at 11 pt (scaled for the 76-char title), numerals 11 pt bold,
+          numbers and legend at 8 pt; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with symbols or lines; numbers sit clear under each
+          symbol
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Symbols large and outlined; slashes and arrow visible; legend glyphs
+          match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single green fill against open symbols; affected status also carried
+          by fill vs no fill, CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Pedigree and legend fill the 3200x1800 canvas with balanced margins;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (axis-free diagram); generation numerals and descriptive
+          title present
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Trait in Imprint #009E73; backgrounds #FAF8F1/#1A1A17; chrome from
+          theme tokens in both renders'
+      score: 30
+    design_excellence:
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: a deliberate ink hierarchy (bold Roman numerals
+          in INK, numbers in INK_SOFT, symbol outlines heavier than connectors)'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: connector lines thinner and softer than outlines,
+          butt caps so right-angle joins stay clean, related people spaced 1.0 and
+          unrelated 1.5 apart'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed in standard notation; the proband arrow is required
+          by the spec, no further focal choice
+      score: 10
+    spec_compliance:
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct pedigree chart in medical-genetics notation
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: Roman numerals, numbering,
+          shapes incl. diamond, fill, mating/sibship lines at right angles, deceased
+          slashes, one proband arrow, legend'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Each person in their generation row, siblings in ID order, male left
+          in every couple
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend explains every
+          marking in use
+      score: 15
+    data_quality:
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 24 people in 4 generations, unknown sex, deceased and proband all
+          shown, married-in partners
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented family with autosomal dominant congenital stationary night
+          blindness; plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked the pattern: every affected person in II–IV has an affected
+          parent; no Check values in the spec'
+      score: 15
+    code_quality:
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout loop is proportionate to the task; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches
+      score: 10
+    library_mastery:
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: sns.set_theme with rc tokens and a tidy-data scatterplot with hue/style/size
+          mappings; connectors via matplotlib as needed
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
+      score: 4
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-23T23:10:28Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - manual-layout
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - hierarchical-data
+  styling:
+  - publication-ready
+  - minimal-chrome
