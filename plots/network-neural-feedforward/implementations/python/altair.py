@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 network-neural-feedforward: Neural Network Architecture Diagram with Fully Connected Layers
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
