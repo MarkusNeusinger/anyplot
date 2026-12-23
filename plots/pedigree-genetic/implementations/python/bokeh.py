@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
-Library: bokeh | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 85/100 | Created: 2026-12-23
 """
 
 import math
