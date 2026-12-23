@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-23
+Quality: 85/100 | Created: 2026-12-23
 """
 
 import os
@@ -29,7 +29,6 @@ from lets_plot import (
     guides,
     labs,
     scale_color_manual,
-    scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -93,12 +92,33 @@ equality_label = pd.DataFrame(
 )
 percent_breaks = list(np.linspace(0, 1, 6))
 
+
+def tint(hex_color, share=0.16):
+    """Opaque mix of a curve color into the page color, so stacked gaps never blend."""
+    mixed = [
+        round(int(hex_color[i : i + 2], 16) * share + int(PAGE_BG[i : i + 2], 16) * (1 - share)) for i in (1, 3, 5)
+    ]
+    return "#" + "".join(f"{value:02X}" for value in mixed)
+
+
+# Widest gap first, each an opaque tint of its own curve: the area directly above every curve
+# (up to the next curve or the diagonal) shows that curve's tint alone
+base = ggplot(curves, aes(x=MACHINE_SHARE, y=ENERGY_SHARE))
+for plant in sorted(groups, key=gini.get, reverse=True):
+    label = legend_labels[plant]
+    base = base + geom_ribbon(
+        aes(ymin=ENERGY_SHARE, ymax=MACHINE_SHARE),
+        data=curves[curves[PLANT] == label],
+        fill=tint(colors[label]),
+        size=0,
+        show_legend=False,
+    )
+
 title = "line-lorenz · python · letsplot · anyplot.ai"
 title_size = max(11, round(16 * 67 / len(title))) if len(title) > 67 else 16
 
 plot = (
-    ggplot(curves, aes(x=MACHINE_SHARE, y=ENERGY_SHARE))
-    + geom_ribbon(aes(ymin=ENERGY_SHARE, ymax=MACHINE_SHARE, fill=PLANT), alpha=0.13, size=0, show_legend=False)
+    base
     + geom_segment(
         aes(x="x", y="y", xend="xend", yend="yend"),
         data=equality,
@@ -119,7 +139,6 @@ plot = (
     + geom_line(aes(color=PLANT), size=1.6)
     + geom_point(aes(color=PLANT), size=1.8, show_legend=False)
     + scale_color_manual(values=colors, name="")
-    + scale_fill_manual(values=colors, name="")
     + scale_x_continuous(breaks=percent_breaks, format=".0%", expand=[0.01, 0])
     + scale_y_continuous(breaks=percent_breaks, format=".0%", expand=[0.01, 0])
     + coord_fixed(ratio=1, xlim=[-0.015, 1.015], ylim=[-0.015, 1.015])
