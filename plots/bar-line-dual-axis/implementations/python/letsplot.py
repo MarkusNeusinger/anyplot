@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-line-dual-axis: Combo Chart with Bars and a Line on Two Y Axes
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-23
+Quality: pending | Created: 2026-12-23
 """
 
 import os
