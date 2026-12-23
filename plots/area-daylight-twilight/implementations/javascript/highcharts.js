@@ -119,7 +119,11 @@ const slots = Math.max(...days.map((d) => d.segments.length));
 // Ordered steps of the Imprint fields ramp: night at the dark end, daylight at the light end
 const lightEndLow = t.theme === "light";
 const bandColors = BANDS.map((_, k) => rampAt(t.seqFields, lightEndLow ? 1 - k / (BANDS.length - 1) : k / (BANDS.length - 1)));
-const hourLabel = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+// clock text for an hour value; the end of the day reads 24:00 rather than wrapping to 00:00
+const hourLabel = (h) => {
+  const ms = Math.round(h * 60) * 6e4;
+  return ms >= DAY_HOURS * 36e5 ? "24:00" : Highcharts.dateFormat("%H:%M", ms);
+};
 
 const title = `${PLACE} · area-daylight-twilight · javascript · highcharts · anyplot.ai`;
 Highcharts.chart("container", {
@@ -130,7 +134,7 @@ Highcharts.chart("container", {
   colors: t.palette,
   time: { timezone: "UTC" },
   title: { text: title,
-           style: { color: t.ink, fontSize: `${Math.max(15, Math.round(22 * Math.min(1, 67 / title.length)))}px`, fontWeight: "600" } },
+           style: { color: t.ink, fontSize: "22px", fontWeight: "600" } },
   subtitle: { text: "Light for location shoots: sun center 0.833°, 6°, 12° and 18° below the horizon",
               style: { color: t.inkSoft, fontSize: "14px" } },
   xAxis: {
@@ -145,7 +149,7 @@ Highcharts.chart("container", {
     min: 0, max: DAY_HOURS, tickInterval: 1, reversedStacks: false,
     title: { text: "Local clock time (h)", style: { color: t.inkSoft, fontSize: "16px" } },
     labels: { formatter: function () { return hourLabel(this.value); },
-              style: { color: t.inkSoft, fontSize: "13px" } },
+              style: { color: t.inkSoft, fontSize: "14px" } },
     gridLineColor: t.grid, gridZIndex: 4,
   },
   legend: { itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "500" },
