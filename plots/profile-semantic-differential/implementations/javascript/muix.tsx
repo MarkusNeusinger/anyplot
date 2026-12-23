@@ -1,8 +1,7 @@
 // anyplot.ai
 // profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-23
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
