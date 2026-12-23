@@ -115,7 +115,6 @@ const kms = stationList.map(([, km]) => km);
 const times = rows.map((d) => toMinutes(d[TIME]));
 const tMin = Math.floor(Math.min(...times) / MINUTES_PER_HOUR) * MINUTES_PER_HOUR;
 const tMax = Math.ceil(Math.max(...times) / MINUTES_PER_HOUR) * MINUTES_PER_HOUR;
-const hours = Array.from({ length: (tMax - tMin) / MINUTES_PER_HOUR + 1 }, (_, k) => tMin + k * MINUTES_PER_HOUR);
 const kmLo = Math.min(...kms);
 const kmHi = Math.max(...kms);
 const kmPad = (kmHi - kmLo) * 0.02;
