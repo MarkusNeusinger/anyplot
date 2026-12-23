@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Created: 2026-12-23
+#' Quality: pending | Created: 2026-12-23
 
 library(ggplot2)
 library(dplyr)
