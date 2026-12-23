@@ -1,0 +1,250 @@
+library: echarts
+language: javascript
+specification_id: bar-line-dual-axis
+created: '2026-12-23T07:33:10Z'
+updated: '2026-12-23T07:36:15Z'
+generated_by: claude-opus
+workflow_run: 51276645532
+issue: 22886
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/javascript/echarts/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'Native ECharts dual-axis idiom: a two-entry yAxis array with the bar series on
+    yAxisIndex 0 and the line on yAxisIndex 1, so each mark reads against its own
+    axis'
+  - 'Each axis is tied to its mark by color: axis line, tick labels and bold axis
+    title in brand green #009E73 on the left and lavender #C475FD on the right, matching
+    the bars and the line'
+  - 'Left axis keeps ECharts'' default zero baseline for the columns while the right
+    axis uses scale: true, so the temperature range (-6 to 15 °C) follows its own
+    data and is not tuned to meet the column tops'
+  - Gridlines come from the left axis only (right splitLine hidden, x splitLine hidden),
+    so no second grid competes
+  - Line markers sit at the category centers of their columns; page-colored marker
+    outlines (borderColor t.pageBg) separate the points from the bars in both themes
+  - Plausible, neutral field-ecology scenario (camera-trap detections vs mean night
+    temperature over 12 months) with periods in natural order
+  - Theme tokens threaded through every chrome element; both renders are fully legible,
+    animation disabled, flat top-to-bottom code with role-named column constants
+  weaknesses:
+  - 'Suggestion: the 12-point detections axis could use a lighter grid (fewer split
+    lines) or tick labels in inkSoft with only the axis title colored, to quiet the
+    left side slightly.'
+  - 'Suggestion: a slightly wider legend-to-plot gap would give the legend more breathing
+    room under the title.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: title "bar-line-dual-axis · javascript · echarts · anyplot.ai" centered at top in dark ink; legend below it (green swatch "Camera-trap detections (count)", lavender line-with-dot "Mean night temperature (°C)"); left axis 0–500 with green tick labels, green axis line and bold green rotated title; right axis -6–15 with lavender ticks, lavender axis line and bold lavender title rotated -90; x axis 2025-01…2025-12 in inkSoft with title "Month". Subtle gray gridlines from the left axis only. All text readable.
+      Data: 12 brand-green #009E73 columns with rounded tops rising from zero; lavender #C475FD line with 12 circle markers (white/page outline) centered over each column, peaking in July (14.3 °C) and dipping below zero in Jan/Feb/Dec.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text and x-axis title in light ink; x tick labels in light inkSoft; axis titles/ticks keep their green and lavender colors and remain readable; gridlines dark gray and subtle. No dark-on-dark text.
+      Data: identical green columns and lavender line as the light render; marker outlines flip to the dark page color.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 22, axis names 16, ticks 14, legend 15); all
+          text readable in both themes, colored axis text legible on both pages
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; line crossing column tops is permitted by the
+          spec
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: '12 periods: wide columns, 13 px markers and a 4 px line, clearly
+          visible; legend glyphs match marks'
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs lavender is CVD-safe and the marks also differ in form (bar
+          vs line)
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed; plot fills the canvas with balanced margins,
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both y titles name measure and unit; x titled Month
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, second #C475FD (Imprint order); correct theme
+          backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: bold weighted axis titles, rounded bar tops and
+          a thicker colored axis line give a clear two-tone hierarchy'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored marker halos separate points from bars; axis ticks removed;
+          grid limited to one axis
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Data displayed clearly; no focal hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Columns on left axis + line on right axis combo chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Zero baseline left, own range right, titles with units, color-tied
+          axes, centered markers, one-axis grid, natural order: all met'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their values; bar axis from zero; line axis -6–15 fitted
+          to its data
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; legend entries readable and match series
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 periods, line crosses column tops and goes below zero, showing
+          the independent scales
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Camera-trap wildlife detections vs night temperature: plausible
+          and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Counts 128–452 and temperatures -3.4 to 14.3 °C are plausible for
+          a temperate site; no Check values in the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat tokens → data → plot; no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic inline data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses harness globals
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Shared axisChrome object, no hand-rolled computation
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation: false, current API'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: yAxis array with yAxisIndex binding, category axis data, nameLocation/nameRotate
+          for axis titles, option-level color
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'ECharts itemStyle borderRadius for rounded column tops and symbol
+          border halos; scale: true for the free secondary axis'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-23T07:33:39Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - twin-axes
+  - html-export
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - publication-ready
