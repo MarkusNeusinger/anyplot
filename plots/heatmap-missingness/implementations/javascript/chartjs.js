@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-missingness: Missing Data Matrix (Nullity Matrix)
-// Library: chartjs | JavaScript
-// Quality: pending | Created: 2026-12-23
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-23
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const PRESENT_COLOR = t.palette[0]; // Imprint brand green: a value exists
