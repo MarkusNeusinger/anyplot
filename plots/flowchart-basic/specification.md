@@ -32,7 +32,7 @@ A flowchart shows a process as shapes joined by arrows: rounded shapes for start
 - Every decision has at least two exits, each from its own corner of the diamond, and each exit's answer stands right beside the corner it leaves, next to its own arrow and not to another line. The exit that continues the main path leaves at the bottom corner. A decision with three answers uses three corners
 - No arrow runs through a shape or a text, and arrows do not cross where the layout can avoid it; where a crossing cannot be avoided, one line shows a small gap or hop at the crossing
 - Two branches that meet either end at different sides of the same step, each with its own arrowhead, or join in one line before the arrowhead, the joining line ending on the other at a right angle (a junction dot or a small arrowhead at the junction is allowed), so that a join cannot be mistaken for a crossing
-- A loop runs on its own vertical track beside the shapes, outside the columns that hold shapes, and enters the earlier step by one of the two ways above, so its arrowhead or its junction shows at which earlier step it enters
+- A loop runs on its own vertical track, between two columns of shapes or outside all of them, and enters the earlier step by one of the two ways above, so its arrowhead or its junction shows at which earlier step it enters
 - There is one start. Every step can be reached from it and leads on to an end, so no loop is without a way out, and only an end has no arrow that leaves
 - Every text lies completely inside its shape, horizontal and on two lines where needed, and a decision is worded as a short question ending in a question mark. Exit answers are short words such as yes and no
 - Color, if used, shows only the step type, one color per type; the shapes already name the types, so no legend is needed, and a legend that only names the step types is allowed. Yes and no are told apart by their words, not by green and red
@@ -45,7 +45,7 @@ A flowchart shows a process as shapes joined by arrows: rounded shapes for start
 
 - A good version shows: stadium shapes for start and end, rectangles for process steps and diamonds for decisions, one size per type, with every text horizontal and fully inside its shape.
 - A good version shows: the main path running straight down on one center line from the start at the top to its end at the bottom, evenly spaced, with the side branches in columns beside it.
-- A good version shows: every arrow in horizontal and vertical pieces from the border of one shape to an arrowhead tip on the border of the next, never through a shape or a text.
+- A good version shows: every arrow in horizontal and vertical pieces from the border of one shape to an arrowhead tip on the border of the next or to a clear join, never through a shape or a text, and each loop on its own track beside the shapes.
 - A good version shows: each decision exit leaving its own corner with its answer right beside that corner, the main-path exit at the bottom, and joins drawn so they cannot be read as crossings.
 - A good version shows: the basic variant's shapes, arrows, exit answers and step-type color only, with no axes, grid, lanes, input or output shapes, highlighted path, step numbers, time and cost values, reference lines or callouts.
 - Expected, not a defect: a loop or side branch taking a long detour around the shapes, empty space beside the main path, side columns that are not filled, and a text-heavy diagram.
