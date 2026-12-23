@@ -208,9 +208,8 @@ Example: `plots/scatter-basic/` contains everything for the basic scatter plot.
 - **`api/`**: FastAPI backend (routers, schemas, dependencies, cache, analytics, MCP server)
 - **`app/`**: React frontend (Vite 8 + TypeScript 6 + MUI 9)
 - **`agents/`**: Agent network on Google ADK 2.15 and Vertex AI ("Use with my data"; Claude Haiku 5.5 by default, Gemini 3.8 Flash behind `AGENT_PROVIDER`); the runtime core (agents, plot pipeline, plugins, render layer, private `/v1` service) runs locally, see `agents/README.md`; design in `docs/concepts/agent-network.md`
-- **`agentic/`**: AI workflow layer (composable phases, prompt templates, runtime state)
-  - **`agentic/workflows/`**: Click CLI scripts (plan, build, test, review + orchestrators)
-  - **`agentic/commands/`**: Markdown prompt templates
+- **`agentic/`**: Commands and docs for the coding agents (slash commands, plans, audit reports, this guide)
+  - **`agentic/commands/`**: Markdown prompt templates, each one a slash command
 - **Agent instruction files**: `CLAUDE.md` holds the rules and `.claude/skills/` the skills; `agentic/docs/agent-operations.md` holds the model routing that `CLAUDE.md` points to. Three symlinks make them visible to other tools without a copy to keep in sync: `.claude/commands/` points to `agentic/commands/`, `AGENTS.md` points to `CLAUDE.md` (read by the Antigravity CLI `agy`, Codex, and the GitHub Copilot coding agent), and `.agents/skills/` points to `.claude/skills/` (the skills directory `agy` reads). `.github/copilot-instructions.md` is the separate, hand-synced guide for Copilot. `tests/unit/test_agent_instructions.py` fails if a link is replaced by a real file or points elsewhere.
 - **`automation/`**: Scripts that the workflows run (regen_gate, pr_guard, sync_to_postgres, and more)
 - **`infra/`**: Infrastructure that would otherwise live only in a dashboard

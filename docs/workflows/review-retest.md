@@ -270,7 +270,6 @@ Run on the 15 `line-tanabe-sugano` pull requests of 2026-10-01, it gives a mean 
 
 - It measures the judge, not the generator.
 - Small samples: report the intervals, grow the set from the core toward the full set, and never use the retest as a hard CI gate.
-- The local `/regen` command writes metadata without the review provenance fields, so its decisions carry no gate record.
 - Whether claude-code-action accepts the read-only job token is confirmed on the first smoke run after the merge; if it doesn't, the fallback is `pull-requests: read`, never a write permission.
 - Set v1's spec text is pinned at `0674ab6b5`, before characteristic bullets carried their kind (`A good version shows:` / `Expected, not a defect:`). Arms on later rules therefore read the pinned sections by meaning, as the review prompt asks for an unlabeled section; measure a spec backfill with `spec_source=rules_ref`. Set v2's specs, pinned at `0ccb3fec1`, carry the kinds.
 - Set v3 is one spec. It measures how the review behaves near the approval line, not across the catalogue; set v1 covers the breadth. Its label patterns carry a leading lookahead that skips `Suggestion:` lines, because a suggestion costs no points: a suggestion neither catches a defect nor raises a false alarm there, while the labels of set v1 count one either way.
