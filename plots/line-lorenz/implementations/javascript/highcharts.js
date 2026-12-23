@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-lorenz: Lorenz Curve with Gini Coefficient
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-23
+// Quality: 86/100 | Created: 2026-12-23
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -48,6 +48,14 @@ const curves = groups.map((group) => {
   return { group, points, gini: 1 - 2 * area };
 });
 
+// opaque tint of a curve color over the page, so overlapping gaps never mix
+const tint = (hex, a) => "#" + [1, 3, 5].map((k) => {
+  const c = parseInt(hex.slice(k, k + 2), 16), b = parseInt(t.pageBg.slice(k, k + 2), 16);
+  return Math.round(b + (c - b) * a).toString(16).padStart(2, "0");
+}).join("");
+// widest gap at the back, so the area above each curve shows that curve's own tint
+const backToFront = [...curves].sort((a, b) => b.gini - a.gini).map((c) => c.group);
+
 const axisStyle = {
   min: 0, max: 1, tickInterval: 0.1, startOnTick: false, endOnTick: false,
   lineColor: t.inkSoft, tickLength: 0, gridLineColor: t.grid, gridLineWidth: 1,
@@ -92,9 +100,9 @@ Highcharts.chart("container", {
         marker: { enabled: true, radius: 3.5, symbol: "circle", lineWidth: 1, lineColor: t.pageBg },
       },
       {
-        type: "area", name: `${group} gap to equality`, stack: group, linkedTo: ":previous", zIndex: 1,
+        type: "area", name: `${group} gap to equality`, stack: group, linkedTo: ":previous", zIndex: 0.1 + backToFront.indexOf(group) * 0.1,
         data: points.map(([x, y]) => [x, x - y]),
-        color: t.palette[i], fillOpacity: 0.11, lineWidth: 0, marker: { enabled: false }, enableMouseTracking: false,
+        color: t.palette[i], fillColor: tint(t.palette[i], 0.2), fillOpacity: 1, lineWidth: 0, marker: { enabled: false }, enableMouseTracking: false,
       },
     ]),
   ],

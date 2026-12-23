@@ -14,6 +14,12 @@ const TITLE = "line-lorenz · javascript · muix · anyplot.ai";
 const EQUALITY = "Line of equality";
 const TITLE_H = 72;
 const GAP_OPACITY = 0.14;
+// Opaque tint of a curve's color over the page, so nested gaps never blend into each other
+const tint = (hex: string) =>
+  "#" + [0, 1, 2].map((k) => {
+    const ch = (c: string) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+    return Math.round(ch(t.pageBg) + (ch(hex) - ch(t.pageBg)) * GAP_OPACITY).toString(16).padStart(2, "0");
+  }).join("");
 const pct = (v: number | null) => (v == null ? "" : `${Math.round(v * 100)}%`);
 
 // Columns: set these to your data's column names
@@ -86,6 +92,7 @@ const series = [...curves].sort((a, b) => b.gini - a.gini).flatMap((c) => {
       stack: c.id,
       color: c.color,
       showMark: ({ index }: { index: number }) => own.has(xs[index]),
+      curve: "linear" as const,
       shape: "circle" as const,
       valueFormatter: pct,
     },
@@ -94,7 +101,8 @@ const series = [...curves].sort((a, b) => b.gini - a.gini).flatMap((c) => {
       data: ys.map((y, k) => (y == null ? null : xs[k] - y)),
       stack: c.id,
       area: true,
-      color: c.color,
+      curve: "linear" as const,
+      color: tint(c.color),
       showMark: false,
       valueFormatter: () => null,
     },
@@ -151,12 +159,12 @@ export default function Chart() {
         ]}
         series={[
           ...series,
-          { id: "equality", data: xs, label: EQUALITY, color: t.ink, showMark: false, valueFormatter: pct },
+          { id: "equality", data: xs, curve: "linear" as const, label: EQUALITY, color: t.ink, showMark: false, valueFormatter: pct },
         ]}
         sx={{
           "& .MuiLineChart-line": { strokeWidth: 3 },
           '& .MuiLineChart-line[data-series$="-gap"]': { display: "none" },
-          "& .MuiLineChart-area": { fillOpacity: GAP_OPACITY, filter: "none" },
+          "& .MuiLineChart-area": { fillOpacity: 1, filter: "none" },
           '& .MuiLineChart-line[data-series="equality"]': { strokeDasharray: "10 7", strokeWidth: 2.5 },
           "& .MuiLineChart-mark": { r: 3.5, strokeWidth: 1.5, fill: t.pageBg },
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
@@ -183,7 +191,7 @@ export default function Chart() {
         {curves.map((c) => (
           <Box key={c.id} sx={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <Box sx={{ width: 30, height: 18, position: "relative" }}>
-              <Box sx={{ position: "absolute", inset: 0, bgcolor: c.color, opacity: GAP_OPACITY, borderRadius: "2px" }} />
+              <Box sx={{ position: "absolute", inset: 0, bgcolor: tint(c.color), borderRadius: "2px" }} />
               <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, bgcolor: c.color }} />
             </Box>
             <Typography sx={{ fontSize: 16, color: t.ink }}>

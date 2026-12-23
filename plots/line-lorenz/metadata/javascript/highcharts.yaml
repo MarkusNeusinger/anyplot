@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: line-lorenz
 created: '2026-12-23T13:11:47Z'
-updated: '2026-12-23T13:15:28Z'
-generated_by: claude-opus
-workflow_run: 51339812745
+updated: '2026-12-23T15:12:10Z'
+generated_by: claude-sonnet
+workflow_run: 51363916107
 issue: 22910
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,44 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-lore
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
   - 'Shades each Lorenz gap with core Highcharts only: a transparent-fill area series
-    for the curve plus a stacked ''gap'' area (x − y) on its own per-group stack,
-    linked to its curve with linkedTo '':previous'', so the shading fills exactly
-    from curve to diagonal without highcharts-more''s arearange'
+    for the curve plus a stacked ''gap'' area (x - y) on its own per-group stack,
+    linked to its curve with linkedTo '':previous'''
+  - Gap fills are opaque tints of each curve color blended into the page token and
+    stacked widest-at-the-back via zIndex, so the band directly above each curve reads
+    as that curve's own tint in both themes
   - Gini coefficient computed from the plotted points with the trapezoidal rule and
     printed with two decimals in the legend (0.57 > 0.36 > 0.20), ordered exactly
     as the curves sag
-  - Square 1562×1562 px plot area with both axes 0–100% in 10% percent ticks, and
-    the legend panel placed in the empty triangle above the line of equality, so it
-    never covers data
-  - Line of equality drawn dashed in the ink token on top of the shading and named
-    in the legend, clearly told apart from the group curves in both themes
-  - Sample data generated deterministically (seeded LCG) from Pareto and log-normal
-    prize distributions, sorted and accumulated into shares with (0, 0) included,
-    in a readable invented scenario (prize money across three fictional pro tours)
-  - Markers outlined in the page color keep 30–50 points per curve legible where curves
-    converge at the corners
+  - Square plot area with both axes 0-100% in 10% percent ticks, and the legend panel
+    placed in the empty triangle above the line of equality
+  - Line of equality dashed in the ink token on top of the shading and named in the
+    legend, told apart from the group curves in both themes
+  - Seeded LCG sample data from Pareto and log-normal prize distributions in a readable
+    invented scenario (prize money across three fictional pro tours)
   weaknesses:
-  - 'Suggestion: the three translucent gaps stack into a fairly heavy slate band next
-    to the diagonal in the light render, and the green gap''s own band reads gray-blue
-    rather than green; a slightly lower fillOpacity on the wider gaps would keep each
-    band closer to its curve''s hue.'
-  - 'Suggestion: the tooltip prints shares as fractions (0.40 → 0.183); formatting
+  - 'Suggestion: the tooltip prints shares as fractions (0.40 -> 0.183); formatting
     them as percent would match the axis ticks in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400×2400 canvas.
-      Chrome: bold title "line-lorenz · javascript · highcharts · anyplot.ai" with a gray subtitle; axis titles "Cumulative share of players, lowest earners first" (x) and "Cumulative share of season prize money" (y); percent tick labels 0%–100% every 10% on both axes; subtle gray grid; legend panel (elevated background, thin border) top-left inside the plot titled "Tour · Gini coefficient" with Line of equality, Nova Esports Circuit · 0.36, Silverline Golf Tour · 0.57, Ridgeway Marathon Series · 0.20. All text dark and readable.
-      Data: dashed near-black diagonal from (0,0) to (1,1); three Lorenz curves with small page-outlined markers — Nova in #009E73 green (first series), Silverline in purple, Ridgeway in blue — each from the bottom-left to the top-right corner, never falling, below the diagonal. Gaps shaded translucently in the curve colors; nested shading darkens toward the diagonal, all three curves stay distinct.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold title "line-lorenz · javascript · highcharts · anyplot.ai" with a gray subtitle; axis titles "Cumulative share of players, lowest earners first" (x) and "Cumulative share of season prize money" (y); percent ticks 0%-100% every 10%; subtle gray grid; legend panel top-left inside the plot titled "Tour · Gini coefficient" (Line of equality, Nova Esports Circuit · 0.36, Silverline Golf Tour · 0.57, Ridgeway Marathon Series · 0.20). All text dark and readable.
+      Data: dashed near-black diagonal; three Lorenz curves with small page-outlined markers - Nova #009E73 green, Silverline purple, Ridgeway blue - from corner to corner below the diagonal. Opaque page-blended tints: pale blue-gray between the diagonal and Ridgeway, pale green between Ridgeway and Nova, pale lilac between Nova and Silverline - each band in the tint of the curve directly below it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles and tick labels in light ink, all readable; grid subtle; legend panel on a slightly lighter elevated surface with light text. No dark-on-dark text.
-      Data: same green, purple and blue curve colors as the light render; the line of equality flips to a light dashed line and stays clearly visible; translucent shading reads as muted blue/purple bands, curves and markers clearly visible.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; grid subtle; legend on a slightly lighter elevated panel. No dark-on-dark text.
+      Data: identical green, purple, blue curve colors; diagonal flips to a light dashed line; bands are dark slate-blue, dark green and dark plum tints, each matching the curve below it; curves and markers clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,66 +55,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24px, axis titles 18px, ticks 15px, legend 16px (CSS) — above
-          the library's reference sizes, readable in both themes
+        comment: Title 24px, axis titles 18px, ticks 15px, legend 16px, all set explicitly;
+          dark ink on light, light ink on dark, every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty area above the diagonal
+        comment: No text collisions; the legend sits in the empty triangle above the
+          line of equality
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px lines with 3.5 px page-outlined markers suit 30–50 points per
-          curve; legend line-marker samples match
+        comment: 3 px lines with 3.5 px page-outlined markers suit 30-50 points per
+          curve; legend line-marker samples match the curves in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue are CVD-distinguishable; diagonal dashed in ink
+        comment: Green, purple and blue are CVD-distinguishable; the diagonal is dashed
+          in the ink token
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the square canvas with balanced margins; nothing
-          cut off
+        comment: Square plot area fills the 2400x2400 canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles for a reader; percent ticks
+        comment: Descriptive axis titles for a reader ('Cumulative share of players,
+          lowest earners first'); percent ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–3 in order, first #009E73; correct #FAF8F1 /
-          #1A1A17 surfaces; chrome theme-correct'
+        comment: 'Imprint positions 1-3 in order, first #009E73; #FAF8F1 / #1A1A17
+          surfaces; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Subtitle tier under the title and a titled legend panel on the elevated
-          surface give a clear typographic hierarchy beyond the baseline
+          surface give a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Legend deliberately placed in the empty triangle above the diagonal;
-          markers outlined in the page color to separate converging curves; 10% grid
-          chosen to match the percent reading
+          markers outlined in the page color separate the curves where they converge
+          at the corners
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,28 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Lorenz curves with line of equality, no unasked layers
+        comment: Lorenz curves with a line of equality, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Named diagonal, shaded gaps in curve colors, Gini with two decimals
-          in legend, square 0–100% axes with percent ticks — all A good version shows
-          bullets met
+        comment: Named diagonal, gaps shaded with opaque page-blended tints (widest
+          gap at the back), so the area directly above each curve reads in that curve's
+          own tint in both themes; Gini with two decimals in the legend; square 0-100%
+          axes - all A good version shows bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their computed shares; both axes fixed 0–1
+        comment: Points at their computed shares in straight segments; both axes fixed
+          0-1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries are readable tour names with
-          Gini values
+        comment: Mandated title format; legend entries are tour names with their Gini
+          values, legend titled 'Tour · Gini coefficient'
     data_quality:
       score: 15
       max: 15
@@ -175,17 +174,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Prize money across three invented pro tours — plausible, neutral,
-          fictional names
+        comment: 'Prize money across three invented pro tours: plausible, neutral,
+          fictional names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Check values apply to formula curves, not to samples (spec); checked
-          that Gini is computed as 1 − 2 × trapezoidal area of the plotted points
-          and that the order 0.57 > 0.36 > 0.20 matches the visible sag; log-normal
-          σ=0.95 sample 0.57 vs population 0.50, plausible for 40 rows
+        comment: Check values apply to formula curves (Pareto a=2, log-normal s=1),
+          and the samples here use a=1.35 and s=0.95/0.5, so none applies; checked
+          that the Gini is 1 - 2 x trapezoidal area of the plotted points and that
+          0.57 > 0.36 > 0.20 matches the visible sag
     code_quality:
       score: 10
       max: 10
@@ -195,7 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot, top to bottom; makeLcg and normal are short
+        comment: Columns -> Data -> Plot, top to bottom; makeLcg and normal are short
           helpers
       - id: CQ-02
         name: Reproducibility
@@ -208,14 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses harness globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact; stacked-area gap is the shortest core-bundle form for curve-to-diagonal
-          shading
+        comment: Compact; the tint helper is the page blend the library prompt endorses
+          (equivalent to Highcharts.color().tweenTo)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,32 +222,33 @@ review:
         passed: true
         comment: Highcharts.chart('container'), animations disabled, current v13 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Per-group stack with stacking 'normal' and linkedTo ':previous' to
-          pair curve and gap series — idiomatic Highcharts composition
+        passed: false
+        comment: Per-group stack with stacking 'normal' and linkedTo ':previous' pairs
+          each curve with its gap series - idiomatic Highcharts composition beyond
+          the prompt's mandates
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: linkedTo series pairing, legendSymbol 'lineMarker', palette.colorScheme
-          and inactive-state opacity override are Highcharts-specific
+        passed: false
+        comment: linkedTo series pairing and legendSymbol 'lineMarker' are Highcharts-specific
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-6f8ee5779c
-  rendered_at: '2026-12-23T13:12:27Z'
+  rendered_at: '2026-12-23T15:08:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -256,5 +256,4 @@ impl_tags:
   - cumulative-sum
   - normalization
   styling:
-  - alpha-blending
-  - publication-ready
+  - edge-highlighting
