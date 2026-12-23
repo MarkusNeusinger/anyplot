@@ -165,4 +165,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "17px")
-  .text(`${layers.length} fully connected layers · ${layers.map((d) => fmt(d[UNITS])).join(" → ")} units`);
+  .text(`${layers.length - 1} fully connected layers · ${layers.map((d) => fmt(d[UNITS])).join(" → ")} units`);
