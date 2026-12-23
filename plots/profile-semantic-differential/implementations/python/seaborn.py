@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -127,9 +127,8 @@ right_ax.set_yticks(rows, labels=poles[RIGHT_POLE])
 # Style
 title = "profile-semantic-differential · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=round(12 * min(1.0, 67 / len(title))), fontweight="medium", color=INK, pad=28)
-ax.set_xlabel("")
+ax.set_xlabel(MEAN_RATING, fontsize=10, labelpad=6)
 ax.set_ylabel("")
-ax.text(0.5, -0.09, MEAN_RATING, transform=ax.transAxes, ha="center", va="top", fontsize=10, color=INK)
 for axis in (ax, right_ax):
     axis.tick_params(axis="y", length=0, labelsize=9, labelcolor=INK, pad=8)
     for side in ("top", "left", "right"):
