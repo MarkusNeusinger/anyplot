@@ -235,7 +235,7 @@ def _row(**overrides: Any) -> AgentFeedback:
 def rows(monkeypatch):
     """Every test's `agent_feedback` table is a `FakeRows`, behind a session that is a mock.
 
-    Module-wide, not per class: in CI the Run Tests job exports the production
+    Module-wide, not per class: a developer's shell or `.env` can set the production
     `DATABASE_URL` for the whole run, so a route that takes `Db` without these overrides
     would open a session there. `get_db` yields a mock, `require_db`'s real body passes
     (`is_db_configured` is patched), the repository is the fake, and `init_db` raises, so
@@ -2576,7 +2576,7 @@ class TestFeedback:
     def test_without_a_configured_database_nothing_is_fetched_or_stored(self, client, upstream, cases, rows) -> None:
         """503 before the bundle fetch: an API without a database never stores a case it cannot index.
 
-        Patched, never left to an unset `DATABASE_URL`, which CI sets for the whole run.
+        Patched, never left to an unset `DATABASE_URL`, which a developer's shell or `.env` can set.
         """
         upstream.handler = _answer_bundle
         with patch("api.dependencies.is_db_configured", return_value=False):

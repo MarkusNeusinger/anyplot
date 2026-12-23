@@ -73,7 +73,7 @@ uv run pytest tests/unit
 # Run only integration tests (uses SQLite in-memory)
 uv run pytest tests/integration
 
-# Run only E2E tests (requires DATABASE_URL)
+# Run only E2E tests (requires TEST_DATABASE_URL or DATABASE_URL)
 uv run pytest tests/e2e
 
 # Linting (required for CI); ruff is in the dev extra
@@ -207,7 +207,7 @@ If the score is still below 50 after 4 repair attempts, the PR is closed (`gh pr
 - **Test Types**:
   - **Unit tests** (`tests/unit/`): Fast, isolated, mocked dependencies
   - **Integration tests** (`tests/integration/`): SQLite in-memory for API tests
-  - **E2E tests** (`tests/e2e/`): Real PostgreSQL with separate `test` database (skipped if DATABASE_URL not set)
+  - **E2E tests** (`tests/e2e/`): Real PostgreSQL with separate `test` database (skipped if neither `TEST_DATABASE_URL` nor `DATABASE_URL` is set; in CI a missing database fails them)
 - **Markers**: Use `@pytest.mark.unit`, `@pytest.mark.integration`, `@pytest.mark.e2e`
 
 ### Plot Implementation Style (KISS)
@@ -310,6 +310,8 @@ uv run alembic upgrade head
 ```
 
 **Migrations**: CI verifies every migration on a throwaway PostgreSQL 18 (`Verify Migrations`, `.github/workflows/ci-migrations.yml`) for every PR touching `alembic/` or `core/database/`. Production gets a new revision only through `sync-postgres.yml` after the merge; never run alembic against the shared database by hand.
+
+**E2E tests in CI**: No job in `ci-tests.yml` has a GCP login or a database secret, whoever opened the PR: the e2e tests run against a throwaway PostgreSQL 18 (`Run E2E Tests`, `.github/workflows/ci-tests.yml`). Flag a PR that gives a job there either.
 
 **Note**: The API works without database in limited mode (filesystem fallback for specs).
 
