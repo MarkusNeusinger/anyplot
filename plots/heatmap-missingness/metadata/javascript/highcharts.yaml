@@ -1,0 +1,251 @@
+library: highcharts
+language: javascript
+specification_id: heatmap-missingness
+created: '2026-12-23T17:05:57Z'
+updated: '2026-12-23T17:14:44Z'
+generated_by: claude-opus
+workflow_run: 51388826012
+issue: 22904
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/javascript/highcharts/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Floating column series with per-variable thresholds on an inverted chart draw
+    the nullity matrix natively with the core bundle (no heatmap module needed): one
+    thin row per record in table order, one column per variable'
+  - linkedTo folds the 20 per-variable series into exactly two legend entries, Present
+    and Missing, with square swatches that match the cells
+  - A second, linked y-axis prints the share of present values under every column
+    (100% for Age, 85.0%/87.5%/83.5% for the three variables hit by the lost session)
+  - The lost test session (records 119-140) reads as one aligned band across Math
+    score, Reading score and Wellbeing survey, clearly distinct from the single-record
+    specks elsewhere
+  - Optional missingno-style sparkline of variables present per record dips exactly
+    at the block, with a 5-10 of 10 range label
+  - Missing cells use a neutral ink tint per theme, so both states contrast clearly
+    in light and dark; isPresent keeps 0 hours as present
+  - Tooltips name record, variable and state in the HTML view
+  weaknesses:
+  - 'Suggestion: the sparkline''s range label ''5–10 of 10'' sits in the row titled
+    ''Share of present values per variable'', where it is not a share; a short own
+    caption (e.g. ''variables present'') would read more clearly.'
+  - 'Suggestion: the light-theme missing tint is pale against the page between columns;
+    a slightly stronger tint would let isolated missing cells stand out more from
+    the column gaps.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title "heatmap-missingness · javascript · highcharts · anyplot.ai" with an inkSoft subtitle; ten rotated variable names above the columns plus "Per record"; record ticks 1-200 on the left with the axis title "Record (table order)"; bold share percentages under every column (100%, 96.0%, 92.0%, 94.5%, 85.0%, 87.5%, 83.5%, 89.0%, 78.0%, 84.5%) and "5–10 of 10" under the sparkline; legend Present/Missing top right. All text readable.
+      Data: present cells in #009E73, missing cells in a pale neutral tint; Age solid, a gray band at records ~119-140 across Math score, Reading score and Wellbeing survey, scattered single-record gaps elsewhere, Follow-up score gaps thickening toward the end; columns separated by page-colored gaps; pale-green sparkline with a dark outline dipping at the block.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, labels, ticks, percentages and legend all in light ink; no dark-on-dark text.
+      Data: identical #009E73 present cells; missing cells a dark neutral tint (#2E2E2A-ish) clearly different from the green and from the page; sparkline dark-green fill with light outline.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes at the library-prompt references (22/16/15/14 px);
+          all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Rotated variable names, legend and percentages are all clear of each
+          other
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Single-record gaps visible as breaks; legend swatches match the cells
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green against neutral tint differs in lightness, CVD-safe
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Matrix fills the square canvas; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Readable variable names, 'Record (table order)', 'Share of present
+          values per variable'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Present = #009E73 (Imprint position 1), missing a neutral ink tint;
+          theme backgrounds correct'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Considered hierarchy: ink-colored bold share row and variable names
+          vs inkSoft axis titles, a context subtitle'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Column gap tuned to 14%, no grid, same-color outlines closing anti-aliasing
+          seams, rotated labels aligned to column centers
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Per-record sparkline puts the lost session in focus; follow-up dropout
+          rising over the table adds a second pattern
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Nullity matrix; the sparkline is the spec's optional feature
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Table order, share per variable, visible single gaps, column separation,
+          two-state legend, presence only - all met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every record at its row, axis covers 1-200
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names Present and Missing
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Scattered gaps, one complete variable, one block across three variables
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented student cohort survey with plausible variables, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 200 records x 10 variables; shares computed from the table (block
+          of 22 records gives the 85-88% columns)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Tokens -> data -> derived values -> one Highcharts.chart call; short
+          helpers only
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for the harness; no unused names
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Series generated by map, no hand-rolled replacement of an available
+          call
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animations off'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Inverted chart with floating column series via threshold, linked
+          secondary axis, tickPositions and formatters
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: linkedTo folding many series into two legend entries, palette.colorScheme,
+          inactive-state override
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-6f8ee5779c
+  rendered_at: '2026-12-23T17:11:51Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - edge-highlighting
