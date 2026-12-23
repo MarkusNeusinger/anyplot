@@ -34,6 +34,15 @@ jobs:
   sync:
     name: Sync to PostgreSQL
     runs-on: ubuntu-latest
+    # The database login (DB_USER, DB_PASS, DB_NAME, INSTANCE_CONNECTION_NAME) is
+    # stored in this environment, whose branch policy lets in runs on `main` only.
+    # As a repository secret it would be readable from any pushed branch, because
+    # a run takes its workflow file from the branch it runs on.
+    # `deployment: false`: a sync runs after every merged plot, and each run would
+    # otherwise add a deployment record to the repository.
+    environment:
+      name: production-database
+      deployment: false
     permissions:
       contents: read
       id-token: write  # Required for Workload Identity Federation
