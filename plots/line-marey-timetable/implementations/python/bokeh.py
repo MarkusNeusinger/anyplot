@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-marey-timetable: Marey Train Schedule (Time-Distance Diagram)
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-23
@@ -50,7 +50,8 @@ stations = [
 ]
 express_stops = {0, 2, 4, 6, 9, 10}
 service_day = pd.Timestamp("2026-03-02")
-headway = 2  # minutes an overtaken train waits after the express has passed
+# Minutes an overtaken train arrives before and leaves after the express: two as drawn, one more for rounding
+headway = 3
 
 
 def run_trip(order, stops, speed_kmh, start, dwell):
@@ -79,13 +80,16 @@ for direction, order, offset, first_id in [
         for s in stoppers:
             for e in expresses:
                 for j in range(len(order) - 1):
-                    if s[j][2] < e[j][1] and e[j + 1][2] < s[j + 1][1]:
-                        delay = e[j][2] + headway - s[j][2]
-                        s[j][2] += delay
-                        for later in s[j + 1 :]:
-                            later[1] += delay
-                            later[2] += delay
-                        changed = True
+                    if s[j][1] <= e[j][1] and e[j + 1][1] < s[j + 1][1]:
+                        # Arriving in time, the stopper waits here until the express is gone; arriving too
+                        # late, the whole trip moves behind the express and the meeting is checked upstream
+                        in_time = s[j][1] <= e[j][1] - headway
+                        delay = e[j][2] + headway - (s[j][2] if in_time else s[j][1])
+                        if delay > 0:
+                            for k, later in enumerate(s[j:]):
+                                later[1] += delay if (k or not in_time) else 0
+                                later[2] += delay
+                            changed = True
     for n, legs in enumerate(stoppers + expresses):
         trip_id = f"T{first_id + 2 * n}"
         for k, arr, dep, stopped in legs:
