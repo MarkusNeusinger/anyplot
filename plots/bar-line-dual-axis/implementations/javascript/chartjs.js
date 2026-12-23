@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-line-dual-axis: Combo Chart with Bars and a Line on Two Y Axes
-// Library: chartjs | JavaScript
-// Quality: pending | Created: 2026-12-23
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
