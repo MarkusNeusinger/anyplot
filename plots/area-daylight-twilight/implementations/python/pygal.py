@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-23
@@ -44,6 +44,8 @@ BAND_NAMES = ["Night", "Astronomical twilight", "Nautical twilight", "Civil twil
 # From 00:00 upward a day can still be sinking towards its darkest point, then rises to daylight
 # and sinks again until 24:00; one slot per stretch keeps every day's bands in the same stack
 LAYER_LEVELS = [4, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 0]
+NIGHT_SLOT = LAYER_LEVELS.index(0)  # the darkest point of the night, where the bands turn to rise
+TOP_LEVEL = len(BAND_NAMES) - 1
 DAY_HOURS = 24  # the y-axis spans one whole clock day
 
 # Columns: set these to your table's column names
@@ -104,6 +106,17 @@ local_minutes = {
     column: np.round(sun_event_utc(depression, morning) + utc_offset_min) % 1440
     for column, (depression, morning) in events.items()
 }
+# A dusk and the next morning's dawn bound one darkness; on the date a band starts or stops, the
+# per-date formula can find only one of the two, so the lone one is dropped
+for dawn, dusk in (
+    (ASTRO_DAWN, ASTRO_DUSK),
+    (NAUTICAL_DAWN, NAUTICAL_DUSK),
+    (CIVIL_DAWN, CIVIL_DUSK),
+    (SUNRISE, SUNSET),
+):
+    lone = np.isnan(local_minutes[dawn][1:]) != np.isnan(local_minutes[dusk][:-1])
+    local_minutes[dawn][1:][lone] = np.nan
+    local_minutes[dusk][:-1][lone] = np.nan
 df = pd.DataFrame(
     {DATE: days}
     | {
@@ -142,21 +155,43 @@ for i in range(n_days):
         for j in (i - 1, i, i + 1)
         if 0 <= j < n_days and np.isfinite(hours[column][j])
     )
-    before = [level for t, level in timeline if t <= 0]
-    current = before[-1] if before else max(timeline[0][1] - 1, 0) if timeline else 0
-    segments = [[0.0, current]]
+    if not timeline:
+        layers[NIGHT_SLOT, i] = DAY_HOURS
+        continue
+    runs = [(-np.inf, max(timeline[0][1] - 1, 0))]  # before the first known event (the first date)
     for t, level in timeline:
-        if 0 < t < DAY_HOURS and level != segments[-1][1]:
-            segments.append([t, level])
-    slot = 0
-    for k, (start, level) in enumerate(segments):
-        end = segments[k + 1][0] if k + 1 < len(segments) else float(DAY_HOURS)
-        slot = LAYER_LEVELS.index(level, slot)
-        layers[slot, i] += end - start
+        if not runs or level != runs[-1][1]:
+            runs.append((t, level))
+    # Each run of one light level becomes a falling or rising piece. A twilight run that turns
+    # back before reaching night or daylight (a summer night without night) is split at its
+    # midpoint, also across 00:00, so the skipped bands shrink to zero at the darkest point
+    # instead of a stack slot jumping to another clock time from one day to the next
+    pieces = []
+    for k, (start, level) in enumerate(runs):
+        end = runs[k + 1][0] if k + 1 < len(runs) else np.inf
+        prev_level = runs[k - 1][1] if k > 0 else None
+        next_level = runs[k + 1][1] if k + 1 < len(runs) else None
+        rising = next_level is not None and next_level > level
+        if prev_level is not None and next_level is not None and 0 < level < TOP_LEVEL:
+            if prev_level > level < next_level:
+                pieces += [(start, (start + end) / 2, level, False), ((start + end) / 2, end, level, True)]
+                continue
+            if prev_level < level > next_level:
+                pieces += [(start, (start + end) / 2, level, True), ((start + end) / 2, end, level, False)]
+                continue
+        pieces.append((start, end, level, rising))
+    pieces = [piece for piece in pieces if piece[1] > 0 and piece[0] < DAY_HOURS]
+    slot, prev_level = None, None
+    for start, end, level, rising in pieces:
+        if slot is None:
+            slot = LAYER_LEVELS.index(level, NIGHT_SLOT if rising else 0)
+        else:
+            slot = LAYER_LEVELS.index(level, slot + (level == prev_level))
+        layers[slot, i] += min(end, DAY_HOURS) - max(start, 0)
+        prev_level = level
 
 # Band colours: steps of one ramp, night at its dark end and daylight at its light end in both themes
-top_level = len(BAND_NAMES) - 1
-step = {level: level / top_level if THEME == "dark" else 1 - level / top_level for level in range(len(BAND_NAMES))}
+step = {level: level / TOP_LEVEL if THEME == "dark" else 1 - level / TOP_LEVEL for level in range(len(BAND_NAMES))}
 layer_colors = [ramp_color(SEQ_FIELDS, step[level]) for level in LAYER_LEVELS]
 
 custom_style = Style(
