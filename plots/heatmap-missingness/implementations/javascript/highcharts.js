@@ -61,22 +61,6 @@ const fmtShare = (s) => (s === 1 ? "100%" : `${(Math.floor(s * 1000) / 10).toFix
 const columnCenters = [...VARIABLES.map((_, j) => j + 0.5), SPARK_LO + SPARK_W / 2];
 const recordStep = Math.max(1, Math.ceil(data.length / 10 / 5) * 5);
 
-const cellSeries = (state) =>
-  VARIABLES.map((v, j) => ({
-    type: "column",
-    id: j === 0 ? state : undefined,
-    linkedTo: j === 0 ? undefined : state,
-    name: state === "present" ? "Present" : "Missing",
-    legendIndex: state === "present" ? 0 : 1,
-    color: state === "present" ? PRESENT_COLOR : MISSING_COLOR,
-    // an outline in the cell's own opaque color closes the anti-aliasing seams between records
-    borderWidth: state === "present" ? 0.6 : 0,
-    borderColor: PRESENT_COLOR,
-    threshold: j + GAP / 2,
-    custom: { variable: v },
-    data: data.map((d, i) => ({ x: i, y: isPresent(d[v]) === (state === "present") ? j + 1 - GAP / 2 : null })),
-  }));
-
 const axisLabel = { style: { color: t.inkSoft, fontSize: "14px" } };
 
 Highcharts.chart("container", {
@@ -180,8 +164,32 @@ Highcharts.chart("container", {
     },
   },
   series: [
-    ...cellSeries("missing"),
-    ...cellSeries("present"),
+    // one floating column series per variable and state; linkedTo folds each state into one legend entry
+    ...VARIABLES.map((v, j) => ({
+      type: "column",
+      id: j === 0 ? "missing" : undefined,
+      linkedTo: j === 0 ? undefined : "missing",
+      name: "Missing",
+      legendIndex: 1,
+      color: MISSING_COLOR,
+      threshold: j + GAP / 2,
+      custom: { variable: v },
+      data: data.map((d, i) => ({ x: i, y: isPresent(d[v]) ? null : j + 1 - GAP / 2 })),
+    })),
+    ...VARIABLES.map((v, j) => ({
+      type: "column",
+      id: j === 0 ? "present" : undefined,
+      linkedTo: j === 0 ? undefined : "present",
+      name: "Present",
+      legendIndex: 0,
+      color: PRESENT_COLOR,
+      // an outline in the cell's own opaque color closes the anti-aliasing seams between records
+      borderWidth: 0.6,
+      borderColor: PRESENT_COLOR,
+      threshold: j + GAP / 2,
+      custom: { variable: v },
+      data: data.map((d, i) => ({ x: i, y: isPresent(d[v]) ? j + 1 - GAP / 2 : null })),
+    })),
     {
       type: "area",
       name: "Variables present per record",
