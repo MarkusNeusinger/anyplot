@@ -1,0 +1,242 @@
+library: pygal
+language: python
+specification_id: bar-line-dual-axis
+created: '2026-12-23T07:14:54Z'
+updated: '2026-12-23T07:23:45Z'
+generated_by: claude-opus
+workflow_run: 51272994235
+issue: 22886
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-line-dual-axis/python/pygal/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'Each axis is tied to its mark by color: the left title is in the columns'' #009E73
+    and the right title is in the line''s #C475FD, in both themes'
+  - The right axis gets its own round range (72-102 min) computed from the line's
+    data, with ticks at the left grid positions, so one set of left-axis gridlines
+    serves both axes and no second grid competes
+  - pygal's secondary=True / secondary_range is used for the right axis, and add_xml_filter
+    adds the right axis title that pygal lacks, a native SVG hook
+  - Line markers sit at the centers of the columns (shared XY x positions), and the
+    periods keep their calendar order
+  - 'Plausible museum scenario: summer visitor peaks with shorter average visits,
+    so the two measures move in opposite directions'
+  - The HTML output keeps pygal's native tooltips with values formatted by value_formatter
+  weaknesses:
+  - 'Suggestion: the legend repeats the two colored axis titles. A single-row legend
+    placed closer to the plot, or dropping the legend, would tighten the bottom whitespace.'
+  - 'Suggestion: the legend swatches are drawn at pygal''s default lighter fill. Matching
+    their opacity to the solid marks would tie them more closely.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title "bar-line-dual-axis · python · pygal · anyplot.ai" in dark ink at top center; left y title "Gallery visitors (thousand)" in green, ticks 0-100; right y title "Average visit length (minutes)" in purple, rotated, ticks 72-102; x title "Month (2025)" with Jan-Dec ticks; subtle dotted left-axis gridlines; legend at bottom with two entries. All readable.
+      Data: 12 green #009E73 columns from a zero baseline (38-98 thousand, peak in Aug); purple #C475FD line with large round markers centered on each column, dipping to ~72.6 min in Aug.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, tick labels, x title and legend text in light ink, all readable; axis titles keep their green and purple colors; subtle dark gridlines; no dark-on-dark text.
+      Data: column green and line purple are identical to the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 66, ticks 44, axis titles 56); readable in
+          both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the line crossing the columns is expected by
+          the spec
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Wide solid columns, 9 px line and large markers suit the 12 periods
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green and purple are distinct under CVD and on both backgrounds
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The drawing fills the canvas, both axis titles fit, nothing is cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both y titles name the measure and unit; the x title is 'Month (2025)'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, second #C475FD (Imprint order); theme-correct
+          backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Axis titles inked in their series colors and the x axis line hidden,
+          a typographic hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Right ticks computed to land on the left gridlines, so one grid serves
+          both scales
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly, with no focal point chosen beyond the spec
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Columns plus a line on two y axes
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Left axis from zero, right axis with its own range, color-tied titles,
+          centered markers, one grid, natural order
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their values; right range from the line's own data, not
+          tuned to meet the columns
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend labels name both measures
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows the inverse movement of the two measures and the crossings
+          of the independent scales
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Gallery visitors and visit length: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Values 38-98 thousand visitors and 72-98 minutes are sensible; the
+          spec has no Check values
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; nice_step is a short helper and add_right_title is
+          a callback passed to add_xml_filter
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Tick computation is needed to align the secondary ticks with the
+          primary grid
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: pygal XY with secondary=True and Style; columns as thick segments
+          because pygal Bar cannot share a secondary line
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: add_xml_filter SVG hook and inline css injection, both pygal-specific
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-23T07:20:59Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - twin-axes
+  - manual-ticks
+  - html-export
+  patterns: []
+  dataprep: []
+  styling:
+  - publication-ready
