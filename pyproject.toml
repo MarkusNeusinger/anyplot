@@ -234,7 +234,7 @@ skip-magic-trailing-comma = true
 [tool.ruff.lint.isort]
 force-single-line = false
 lines-after-imports = 2
-known-first-party = ["api", "core", "automation", "agentic", "agents"]
+known-first-party = ["api", "core", "automation", "agents"]
 split-on-trailing-comma = false
 
 # ===== Mypy Configuration =====
@@ -310,7 +310,7 @@ markers = [
 # ===== Coverage Configuration =====
 
 [tool.coverage.run]
-source = ["core", "api", "automation", "agentic/workflows/modules", "agents"]
+source = ["core", "api", "automation", "agents"]
 omit = ["*/tests/*", "*/migrations/*"]
 # sys.monitoring instead of the C tracer: on Python 3.13 the C tracer made the
 # serial CI-equivalent run about 45 % slower (301 s against 208 s, 2026-10-11).

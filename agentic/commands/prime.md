@@ -28,7 +28,7 @@ gh pr list --limit 5 2>/dev/null || echo "(gh CLI not available)"
 - `core/` — shared business logic (DB, repositories, config)
 - `api/` — FastAPI backend
 - `app/` — React frontend (Vite + TS + MUI)
-- `agentic/` — AI workflow layer (commands in `agentic/commands/`, docs in `agentic/docs/`)
+- `agentic/` — commands and docs for the coding agents (commands in `agentic/commands/`, docs in `agentic/docs/`)
 - `prompts/` — AI prompts for generation/review/tagging
 - `automation/` — CI/CD helper scripts
 - `.github/workflows/` — GitHub Actions pipelines

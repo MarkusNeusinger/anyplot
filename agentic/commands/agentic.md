@@ -215,8 +215,7 @@ You are the **core-auditor** on the agentic-audit team. Analyze leverage points 
 - Is model selection documented or configurable?
 
 **Where to look:**
-- `agentic/workflows/` — do orchestrators specify model sizes?
-- `agentic/workflows/modules/agent.py` — model defaults and selection
+- `agentic/docs/agent-operations.md` — which work goes to which model
 - `agentic/commands/*.md` — do commands specify model requirements?
 - `.github/workflows/*.yml` — what models are used in CI?
 - Any configuration referencing `claude`, `opus`, `sonnet`, `haiku`, or model names
@@ -326,8 +325,7 @@ You are the **environment-auditor** on the agentic-audit team. Analyze leverage 
 - `api/exceptions.py` — custom exceptions, error formatting
 - `api/` — error handling patterns across routers
 - `core/` — utility error handling
-- `agentic/workflows/modules/agent.py` — agent execution logging
-- `agentic/workflows/*.py` — workflow stderr/stdout patterns
+- `automation/scripts/*.py` — stderr/stdout patterns of the scripts that the workflows run
 - `.github/workflows/*.yml` — CI output verbosity
 
 **What to check:**
@@ -355,8 +353,6 @@ You are the **environment-auditor** on the agentic-audit team. Analyze leverage 
 - `api/dependencies.py` — FastAPI dependency injection
 - `app/src/types/` — TypeScript type definitions
 - `app/tsconfig.json` — TypeScript strict mode
-- `agentic/workflows/modules/state.py` — workflow state types
-- `agentic/workflows/modules/agent.py` — agent data types
 - `pyproject.toml` — type checking configuration (mypy)
 
 **What to check:**
@@ -481,8 +477,6 @@ You are the **workflow-auditor** on the agentic-audit team. Analyze leverage poi
 - `agentic/specs/` — spec/plan files
 - `agentic/context/` — context documents
 - `plots/*/specification.md` — plot specifications
-- `agentic/workflows/plan.py` — planning workflow
-- `agentic/workflows/plan_build.py` — plan+build orchestrator
 - `agentic/commands/` — commands that reference specs
 
 **What to check:**
@@ -499,7 +493,7 @@ You are the **workflow-auditor** on the agentic-audit team. Analyze leverage poi
 **Core Question:** Are there meta-prompts solving problem classes (chores, bugs, features)?
 
 **Audit Criteria:**
-- Are there meta-prompts (e.g., `/chore`, `/bug`, `/feature`) that generate plans?
+- Are there meta-prompts (e.g., `/feature`) that generate plans?
 - Do templates encode engineering best practices and guard rails?
 - Are templates designed to produce the Markdown plans from Point 10?
 
@@ -526,14 +520,13 @@ You are the **workflow-auditor** on the agentic-audit team. Analyze leverage poi
 
 **Audit Criteria:**
 - Is there an `ADWs/` or `workflows/` directory?
-- Are there scripts (Python, Bash) that automate SDLC steps (e.g., `plan_build_test.py`)?
+- Are there scripts (Python, Bash) that automate SDLC steps (e.g., `.claude/skills/babysit-pipeline/run_queue.sh`)?
 - Do workflows use the PETER framework: Prompt input, Trigger, Environment, Review?
 - Can workflows run AFK (Away From Keyboard) with minimal human presence?
 
 **Where to look:**
-- `agentic/workflows/` — composable workflow scripts
-- `agentic/workflows/modules/` — shared workflow modules (agent.py, state.py, orchestrator.py)
-- `.github/workflows/` — GitHub Actions (13 workflows)
+- `.claude/skills/` — skills with their bundled scripts
+- `.github/workflows/` — GitHub Actions
 - `.github/workflows/impl-generate.yml`, `impl-review.yml`, `impl-merge.yml` — implementation pipeline
 - `.github/workflows/spec-create.yml` — spec creation
 - `automation/scripts/` — automation CLI tools
@@ -551,11 +544,11 @@ You are the **workflow-auditor** on the agentic-audit team. Analyze leverage poi
 - Do workflows run successfully AFK (without human checking in)?
 
 **How to work:**
-1. Use Glob to explore `tests/`, `agentic/specs/`, `agentic/workflows/`, `agentic/commands/`, `prompts/`
+1. Use Glob to explore `tests/`, `agentic/specs/`, `agentic/commands/`, `.claude/skills/`, `prompts/`
 2. Read workflow scripts and test files (or Grep them for `class |def ` declarations for an overview)
 3. Grep for the definitions of workflow classes, fixtures, orchestrators
 4. Use Read to examine spec files, templates, and workflow configurations
-5. Use Grep for patterns like `prompt_claude_code`, `WorkflowState`, `@pytest.fixture`, `$ARGUMENTS`
+5. Use Grep for patterns like `@pytest.fixture`, `$ARGUMENTS`
 6. Use Glob to find all test files (`**/*test*.py`, `**/*.test.ts`) and template files
 7. **Do NOT use Bash** for `find`, `ls`, `grep`, `cat` — use Glob/Grep/Read tools instead
 8. You MAY use Bash for: `uv run pytest tests/ --co -q 2>&1 | tail -20` or `uv run --extra dev ruff check . 2>&1 | tail -5`

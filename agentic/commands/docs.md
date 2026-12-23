@@ -71,6 +71,6 @@ in the codebase. Review the conditions below and read the relevant documentation
 
 - agentic/
   - Conditions:
-    - When working with agentic commands or workflows
+    - When working with slash commands
     - When creating or modifying prompt templates
     - When working with specs or context documentation

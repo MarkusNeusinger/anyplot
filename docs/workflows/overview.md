@@ -869,8 +869,6 @@ Every gate record carries `defect_lines` (the new review's defect lines) and `fo
 
 To replace an implementation without the gate, dispatch with `regen_gate=false` (`impl-generate.yml` or `bulk-generate.yml`): the PR is labelled `regen:forced` and takes the fresh-generation path, including the repair loop. If the repairs are exhausted, the PR is closed and the live implementation stays on main; nothing is deleted. A run in adopt mode (`source_ref`) is always forced this way; see [Adopt implementations from a branch](#adopt-implementations-from-a-branch).
 
-The local `/regen` command (`agentic/commands/regen.md`) is an owner override without the review gate; it only withholds `ai-approved` when the new score is more than one point below the stored score.
-
 ---
 
 ## Key principles
@@ -1654,41 +1652,3 @@ not in the repository:
 
 A leaked federated token expires after 600 seconds, and an API key is billed
 until you revoke it; the workspace's spend limit bounds either.
-
----
-
-## CLI model tiers
-
-The agentic workflows use abstract model tiers (`small`, `medium`, `large`) instead of CLI-specific model names. This allows the same command to work across different AI tools.
-
-| Tier | Purpose | Claude | Copilot | Gemini |
-|------|---------|--------|---------|--------|
-| small | Fast/cheap tasks | haiku | gpt-4o-mini | gemini-2.0-flash |
-| medium | Balanced tasks | sonnet | gpt-4o | gemini-2.0-flash-thinking |
-| large | Complex tasks | opus | o1 | gemini-2.5-pro |
-
-### Usage
-
-```bash
-# Use large tier (default for plan_build)
-uv run agentic/workflows/plan_build.py "Add feature X" --model large
-
-# Use medium tier with Copilot
-uv run agentic/workflows/prompt.py "Quick fix" --model medium --cli copilot
-```
-
-### Override mappings
-
-Override the default model for any tier via environment variables:
-
-```bash
-# Linux/WSL
-export CLI_MODEL_CLAUDE_LARGE=claude-opus-4-7
-export CLI_MODEL_COPILOT_MEDIUM=gpt-4-turbo
-
-# Windows PowerShell
-$env:CLI_MODEL_CLAUDE_LARGE = "claude-opus-4-7"
-$env:CLI_MODEL_COPILOT_MEDIUM = "gpt-4-turbo"
-```
-
-All environment variable names follow the pattern: `CLI_MODEL_{CLI}_{TIER}`
