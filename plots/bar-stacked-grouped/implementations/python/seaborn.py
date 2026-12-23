@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-stacked-grouped: Grouped Stacked Bar Chart (Clustered Stacked Bars)
-Library: seaborn | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 88/100 | Created: 2026-12-23
 """
 
 import itertools
