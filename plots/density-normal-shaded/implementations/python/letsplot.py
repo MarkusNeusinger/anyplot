@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-23
@@ -85,8 +85,11 @@ step_names = ["μ" if k == 0 else f"{k:+d}σ".replace("-", "−") for k in steps
 tick_labels = [f"{age:.0f}\n{name}" for age, name in zip(breaks, step_names, strict=True)]
 peak = float(np.nanmax(y))
 
-label = f"{probability:.2%} probability\nthe true age lies within\n{lower:.0f}–{upper:.0f} BP (±{RANGE_SIGMAS}σ)"
-note = pd.DataFrame({AGE: [mu], DENSITY: [peak * 0.42]})
+label = (
+    f"{probability:.2%} probability the\nconventional radiocarbon\nage lies within\n"
+    f"{lower:.0f}–{upper:.0f} BP (±{RANGE_SIGMAS}σ)"
+)
+note = pd.DataFrame({AGE: [mu], DENSITY: [peak * 0.3]})
 
 title = "density-normal-shaded · python · letsplot · anyplot.ai"
 subtitle = f"Charcoal from a hearth layer, dated {mu:.0f} ± {sigma:.0f} BP: the {RANGE_SIGMAS}σ range is shaded"
