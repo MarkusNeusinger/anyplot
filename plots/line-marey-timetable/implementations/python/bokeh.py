@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-marey-timetable: Marey Train Schedule (Time-Distance Diagram)
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -164,7 +164,7 @@ p.xaxis.ticker = FixedTicker(ticks=hour_ms)
 p.xgrid.ticker = FixedTicker(ticks=hour_ms)
 p.xaxis.formatter = DatetimeTickFormatter(hours="%H:%M", minutes="%H:%M", days="%H:%M", hourmin="%H:%M")
 
-legend = Legend(items=legend_items, title=DIRECTION, orientation="horizontal", location="top_right")
+legend = Legend(items=legend_items, title=DIRECTION, orientation="horizontal", location="top_left")
 p.add_layout(legend, "above")
 
 # Style
@@ -172,6 +172,7 @@ title_size = round(50 * min(1.0, 67 / len(title)))
 p.title.text_font_size = f"{title_size}pt"
 p.title.text_color = INK
 p.title.text_font_style = "normal"
+p.title.align = "left"
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
@@ -182,7 +183,7 @@ for axis in p.xaxis + p.yaxis:
     axis.axis_label_text_font_style = "normal"
     axis.major_label_text_font_size = "34pt"
     axis.major_label_text_color = INK_SOFT
-    axis.axis_line_color = INK_SOFT
+    axis.axis_line_color = None
     axis.major_tick_line_color = None
     axis.minor_tick_line_color = None
     axis.axis_label_standoff = 30
