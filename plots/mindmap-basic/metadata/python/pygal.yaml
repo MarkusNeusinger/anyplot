@@ -1,0 +1,248 @@
+library: pygal
+language: python
+specification_id: mindmap-basic
+created: '2026-12-23T14:19:56Z'
+updated: '2026-12-23T14:23:27Z'
+generated_by: claude-opus
+workflow_run: 51352746513
+issue: 22880
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/pygal/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Library draws every mark: one pygal XY series per main branch and depth carries
+    the Bezier curves and label underlines, with allow_interruptions=True (None breaks)
+    so one series holds many disjoint edges'
+  - Per-series stroke_style widths (22/12/6/3) with style stroke_width='inherit' give
+    a clear taper by depth, and round linecaps/linejoins make curves join without
+    gaps from the pill outward
+  - Labels come from pygal's own print_values/print_labels on dict values with per-point
+    formatter/label, so text is pygal output and not hand-built SVG
+  - Central topic is a thick round-capped INK pill with page-colored text that inverts
+    correctly between themes and stands out from every branch
+  - 'Six main branches split 3/3, run clockwise, each in its own Imprint color in
+    canonical order starting with #009E73; sibling_order respected within each parent'
+  - Realistic, neutral diabetes self-care scenario with 35 nodes, 6 branches and 3
+    levels, inside the spec's range
+  - Data block driven by column-role constants and a DataFrame, so the layout reads
+    only df
+  weaknesses:
+  - 'Suggestion: a proportional font (pygal''s font_family in Style) instead of the
+    default DejaVu Sans Mono would give the labels a more polished look; CHAR_W would
+    need to follow the chosen face.'
+  - 'Suggestion: the vertical gap between the Support and Prevention branches on the
+    left is larger than the gaps on the right; a slightly smaller BRANCH_GAP would
+    even the two sides.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or gridlines.
+      Chrome: title "mindmap-basic · python · pygal · anyplot.ai" centered at top in dark ink, about 55 % of the width; all labels dark and readable.
+      Data: central near-black pill "Type 2 diabetes" with off-white text; right side Diet (#009E73), Activity (#C475FD), Medication (#4467A3); left side Support (#2ABCCD), Prevention (#AE3030), Monitoring (#BD8233). Each subtree keeps its branch color; curves are smooth S-shapes tapering from thick (main) to thin (depth 3); labels horizontal, sitting on their lines, no label overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and all labels in light ink (#F0EFE8), readable; no dark-on-dark text.
+      Data: branch colors identical to the light render; the central pill flips to light ink with dark text and still stands out.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit 66/50/40 px fonts; all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label crosses another label or another idea's line
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All lines visible, thinnest depth-3 lines at 3 px still clear
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Six distinct Imprint hues plus labels; color is never the sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map fills the 3200x1800 canvas with balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: 'N/A: no axes by spec; title correct'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order, first branch #009E73, theme backgrounds
+          correct'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Inverted pill for the central topic with page-colored text, two-tier
+          label sizes (50/40)
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Round caps and joins, label underlines that extend the curves, branch
+          gaps between subtrees
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Font-size hierarchy for main branches over sub-ideas, chosen beyond
+          the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Mind map with branches to both sides, no unasked encodings
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Even 3/3 split, branch colors per subtree, smooth tapering curves,
+          horizontal labels on their lines, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Tree built from node/parent with sibling_order; layout-positioned
+          type
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title; no legend, as the spec requires
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 branches, 3 levels, unequal subtree sizes
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Type 2 diabetes self-care outline, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 35 nodes within the 20-40 range; no Check values in Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; two short helpers (text_width, curve)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Complexity fits a layout pygal has no type for
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: XY with allow_interruptions, per-series stroke_style, Style tokens
+          including value_colors and stroke_width='inherit'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: print_values/print_labels with per-point formatter and label dicts
+          as the text layer; SVG/HTML export with tooltips
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-23T14:20:34Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - bezier-curves
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - dataset-loading
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - linewidth
+  - dark-theme
