@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bar-stacked-grouped: Grouped Stacked Bar Chart (Clustered Stacked Bars)
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: pending | Created: 2026-12-23
+#' Quality: 87/100 | Created: 2026-12-23
 
 library(ggplot2)
 library(dplyr)
