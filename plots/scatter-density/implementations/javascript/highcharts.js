@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-density: Scatter Plot Colored by Point Density
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-23
+// Quality: 84/100 | Created: 2026-12-23
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 

@@ -2,7 +2,7 @@ library: highcharts
 language: javascript
 specification_id: scatter-density
 created: '2026-12-23T10:59:53Z'
-updated: '2026-12-23T11:04:35Z'
+updated: '2026-12-23T11:09:39Z'
 generated_by: claude-opus
 workflow_run: 51311888453
 issue: 22892
@@ -12,54 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-density/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - Density is a 2-D Gaussian KDE computed from x and y at every point, with a separate
-    Scott-scaled bandwidth per axis so distances are measured on scaled axes, as the
-    Notes ask; no point is dropped, moved or binned (lines 57-69)
-  - Points are sorted from low to high density before they go into the scatter series,
-    so the dense 24 h and 48 h cores sit on top as dark (light theme) or pale (dark
-    theme) concentrations (lines 82-86)
-  - Both axes share one 0-220 h scale on a square plot area with a dashed, labeled
-    '1:1 line (on time)', so late shipments read directly as points above the diagonal
-  - 'The color bar is built from Highcharts primitives: a positioned secondary x/y
-    axis pair (left/width/top/height) carrying an area series with a linearGradient
-    fill of t.seqMarks, titled ''Point density (2-D KDE, shipments per h²)'' with
-    readable ticks'
-  - 'Sparse fringe stays clearly visible in both themes: Imprint green on #FAF8F1,
-    olive on #1A1A17'
-  - Tooltip pointFormatter shows quoted, actual and the density value per point in
-    the HTML output; hover state and inactive dimming are switched off so the per-point
-    colors stay stable
-  - 'Plausible logistics scenario: four service levels (24/48/72/120 h) with a delay
-    tail above the diagonal and a few early hand-overs below it'
+  - The density is a real 2-D Gaussian KDE over all 3,500 points, with a separate
+    bandwidth for each axis (scaled distances). Points are sorted from sparse to dense,
+    so the core is drawn on top and nothing is dropped, moved or binned.
+  - Both axes hold transit time in hours, so they share one scale and a square plot
+    area. The dashed 1:1 line carries a direct label, '1:1 line (on time)', as the
+    Notes ask.
+  - The theme's t.seqMarks stops are used in both renders. The sparse end (green on
+    light, olive on dark) stays clearly visible on each background.
+  - 'The delivery scenario is realistic: four service levels at 24, 48, 72 and 120
+    h, plus a late-delivery fringe and a few early hand-overs. It gives the dense
+    core and the sparse outliers that the spec asks for.'
+  - The tooltip uses pointFormatter to show the quoted time, the actual time and the
+    density of each shipment in the HTML view.
   weaknesses:
-  - 'VQ-05 (both): the square plot area sits off-center, with an empty band of about
-    170 CSS px right of the plot against 130 px on the left that holds the tick labels
-    and axis title → balance the side margins, or give the spare width to a larger
-    square plot area by trimming the 200 px bottom margin. Likely cause: margin.left
-    = 130 with marginRight = W - margin.left - side, so all spare width falls on the
-    right.'
-  - 'Suggestion: the grid at every 20 h on both axes is fairly dense for a plot whose
-    data clusters in the lower-left; a 40 h step would quiet the background.'
-  - 'Suggestion: the color-bar ticks (2-8) end short of both bar ends; labelling the
-    low end would show where the visible sparse end of the ramp sits.'
+  - 'CQ-04 (code): rampAt() (lines 72–79) interpolates the ramp colour for every point
+    by hand, and lines 107–151 and 211–225 build a colour bar from a second x axis,
+    a hidden y axis and an area series with a gradient fill. Highcharts'' colorAxis:
+    { stops: t.seqMarks, min: dLo, max: dHi } does both: it colours each point from
+    colorValue (or colorKey: ''density'') and draws the colour bar as a native legend.
+    Switch to it and remove both blocks (about −35 lines). Likely cause: a hand-built
+    colour-bar layout used instead of colorAxis.'
+  - 'Suggestion: a native colorAxis legend would also give the colour bar the library''s
+    own hover marker, linked to the points.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1.
-      Chrome: bold title "scatter-density · javascript · highcharts · anyplot.ai" with the subtitle "3,500 parcel shipments, quoted against actual transit time"; axis titles "Quoted transit time (h)" and "Actual transit time (h)"; ticks 20-220 every 20 on both axes; subtle grid; a dashed dark line from the bottom-left to the top-right, labeled "1:1 line (on time)" at the top right. A horizontal color bar under the plot runs from green (#009E73) through blue to deep purple, ticks 2/4/6/8, titled "Point density (2-D KDE, shipments per h²)". All text is dark and readable.
-      Data: 3,500 small opaque circles. The densest 24 h core is deep purple/navy, the 48 h core is blue-teal, and the 72 h and 120 h clusters and the outliers are Imprint green. A delay tail rises above the diagonal for each service level, with a few points below it. The sparse points are clearly visible.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: dark title "scatter-density · javascript · highcharts · anyplot.ai" with the subtitle "3,500 parcel shipments, quoted against actual transit time". Axis titles "Quoted transit time (h)" and "Actual transit time (h)". Shared ticks from 20 to 220 every 20, a subtle grid, and a dashed 1:1 line labelled "1:1 line (on time)". All text is readable.
+      Data: about 3,500 small opaque circles in four clusters along the diagonal (24/48/72/120 h), with late-delivery fringes above them. The colour follows the light-theme Imprint seqMarks ramp: brand green #009E73 at the sparse end, through teal and blue, to a navy and purple core at 24 h, which is drawn on top. A horizontal colour bar below the plot is titled "Point density (2-D KDE, shipments per h²)", with ticks at 2, 4, 6 and 8.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17.
-      Chrome: same layout; the title is near-white, ticks, axis titles and the 1:1 label are light grey, the dashed 1:1 line is light grey and the grid is subtle. There is no dark-on-dark text.
-      Data: the continuous ramp uses the dark-theme mark stops: sparse points are olive, mid densities are Imprint green to teal, and the densest 24 h core is pale lavender/white. The color bar shows the same ramp. Positions are identical to the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, light ink-soft ticks, axis titles, subtitle, 1:1 label and colour-bar text, and a subtle grey grid. No dark-on-dark text.
+      Data: the same point positions. The continuous ramp uses the dark-theme seqMarks stops: olive green at the sparse end, through brand green and teal, to a pale lavender-white core. The sparse olive points stay clearly visible against the dark background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,48 +60,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 17px, ticks 15px, color bar 14-15px; all
-          readable in both themes
+        comment: All font sizes set explicitly (22/15/17/15/14 px); every label reads
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 1:1 label sits clear of the dashed line;
-          the overlap in the cores is the permitted solid core
+        comment: No text collisions; data-mark overlap in the cores is expected and
+          colour-coded
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Small opaque markers (radius 2.6) suit 3,500 ramp-colored points;
+        comment: Small opaque markers (radius 2.6) suit 3,500 ramp-coloured points;
           the sparse end is visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential Imprint ramp with a monotonic lightness change; CVD-safe
+        comment: Sequential ramp that changes in lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: The square plot area sits off-center with an empty band on the right
-          (defect line)
+        comment: Square plot centred on the square canvas, with the colour bar below;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (h); the color bar names its measure
-          and unit
+        comment: Descriptive axis titles with units (h)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: t.seqMarks with each theme's stops; backgrounds correct in both themes
+        comment: Imprint seqMarks with the stops of each theme; the backgrounds are
+          correct
     design_excellence:
       score: 11
       max: 20
@@ -118,24 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: A subtitle that states the sample size, a centred horizontal color
-          bar under the plot, and a clear typographic hierarchy (22/17/15 px)
+        comment: Informative subtitle; colour bar centred under a square, centred
+          plot area
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: The color bar is aligned and centred under the square plot with a
-          tick step chosen to fit, and the 1:1 label is tucked clear of the line;
-          the grid density is default-like
+        comment: Equal side margins centre the square plot; the 1:1 label is set off
+          in empty space
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The '(on time)' gloss on the 1:1 line turns the diagonal into a reading
-          guide, and the four service-level clusters with their delay tails above
-          it tell a lateness story
+        comment: The service-level scenario makes four clusters and a late-delivery
+          fringe; '(on time)' names what the diagonal means
     spec_compliance:
       score: 15
       max: 15
@@ -145,29 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Density-colored scatter; every point is kept
+        comment: Density-coloured scatter, one point per observation
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'KDE on scaled axes, sorted low to high, small opaque markers, sequential
-          ramp for marks with a visible sparse end, a named color bar, shared scale
-          with equal aspect, labeled 1:1 line: all met'
+        comment: 'KDE density, sparse-to-dense draw order, small opaque markers, seqMarks
+          ramp, named colour bar, equal aspect, labelled 1:1 line: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their exact values; the axes cover all data; readable color-bar
-          ticks
+        comment: Points at their exact values; shared axes cover all data; the colour
+          bar has round, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; the color bar is the key; the 1:1 line is directly
-          labeled
+        comment: Mandated title; the colour bar names the density measure
     data_quality:
       score: 15
       max: 15
@@ -177,23 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense cores, a sparse fringe and isolated outliers are all present
+        comment: Dense cores, a sparse fringe and isolated outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Quoted versus actual parcel transit times: plausible and neutral'
+        comment: Parcel transit times, quoted against actual, across four service
+          levels
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Service levels of 24-120 h with delays up to ~215 h are sensible;
-          the Notes have no Check values; the density units (shipments per h²) follow
-          from the KDE normalisation in the code
+        comment: Transit times of 12 to 215 h and densities of about 0 to 9.6 shipments
+          per h²; plausible
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -201,70 +190,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; the LCG lives in the Data block; sd and rampAt
-          are short helpers
+        comment: Reads top to bottom; data IIFE and short helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; the Highcharts global is used
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: The KDE is written out because the core bundle has no statistics
-          helpers, which is allowed; the color bar is a compact workaround for the
-          core bundle
+        comment: Hand-built ramp interpolation and colour-bar axes and area series,
+          where colorAxis would do both (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animations off, palette.colorScheme
-          pinned, Highcharts 13 API
+        comment: 'Renders into #container; animation off; current API'
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: The scatter series carries per-point colors and a turboThreshold
-          of 0 for 3,500 points; the color bar uses Highcharts' positioned multi-axis
-          layout (left/width/top/height)
+        comment: 'Default: idiomatic chart config and series; colorAxis not used'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: An area series with a linearGradient fillColor on dedicated axes
-          forms the color bar; the pointFormatter tooltip exposes each point's density
-  verdict: REJECTED
+        passed: false
+        comment: 'Default: the positioned extra axis is a stand-in for the native
+          colorAxis, so no credit'
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
-  rendered_at: '2026-12-23T11:00:47Z'
+  rendered_at: '2026-12-23T11:06:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - kde
   styling:
   - custom-colormap
-  - gradient-fill
