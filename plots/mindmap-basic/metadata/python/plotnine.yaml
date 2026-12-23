@@ -1,0 +1,251 @@
+library: plotnine
+language: python
+specification_id: mindmap-basic
+created: '2026-12-23T14:14:53Z'
+updated: '2026-12-23T14:18:23Z'
+generated_by: claude-opus
+workflow_run: 51352107284
+issue: 22880
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - 'Clean grammar-of-graphics construction: every curve is one geom_path group carrying
+    its branch color and depth width through scale_color_identity/scale_size_identity,
+    so the library draws all marks from the computed layout tables'
+  - 'Depth reads three ways at once: line width steps 2.6 → 1.5 → 0.8, label size
+    10.5 → 8.5 → 8 pt, and bold main-branch labels, while every subtree keeps one
+    Imprint color in canonical order starting with #009E73'
+  - Each idea's line is sized to run under its own label, and text is anchored ha='left'/'right'
+    by side, so labels grow away from the center on both sides with no collisions
+  - Central topic is an inverted INK pill (geom_label with label_r rounded corners)
+    that stands apart from every branch and flips correctly between themes
+  - Six main branches split 3/3 and kept in sibling_order top to bottom, with an empty
+    slot between subtrees so each theme reads as its own cluster
+  - Realistic, neutral farm-shop planning scenario with 31 nodes and up to three levels;
+    deterministic, no seed needed
+  weaknesses:
+  - 'Suggestion: the four geom_text layers that differ only in side and weight could
+    collapse into one if ha and fontweight were mapped as columns, shortening the
+    plot block.'
+  - 'Suggestion: the label-width estimate (CHAR_EM × characters) leaves the line running
+    a few px past some labels (e.g. ''Tomatoes'', ''Local flour mill''); measuring
+    the text would make the line ends tighter.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or gridlines (theme_void).
+      Chrome: title "mindmap-basic · python · plotnine · anyplot.ai" centered at top in dark ink, about half the width; all node labels in dark ink, main-branch labels bold, all readable.
+      Data: central "Farm shop" as a near-black rounded pill with light bold text; right side Produce (#009E73 green), Dairy & eggs (#C475FD purple), Bakery (#4467A3 blue); left side Suppliers (#BD8233 ochre), Marketing (#AE3030 red), Operations (#2ABCCD cyan). Smooth S-curves join without gaps from the center through each level; lines visibly thin from main branch to second and third level. Labels sit on their own lines, right side text grows right, left side grows left; no overlaps. Map fills the 3200x1800 canvas with nothing clipped.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and all node labels in light ink (#F0EFE8), clearly readable; no dark-on-dark text. Center pill flips to a light fill with dark text and still stands out.
+      Data: the six branch colors are identical to the light render; same layout, line widths and label positions.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Labels 8-10.5 pt, center 12 pt bold, title 12 pt; readable in both
+          themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label or another idea's line
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All lines, even the thinnest third-level ones, clearly visible on
+          both backgrounds
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Branches also identified by labels and position; color is not the
+          sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map scaled to fill the landscape canvas, balanced left/right, nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A axes (spec forbids them); title correct
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order, first branch #009E73, correct theme
+          backgrounds and chrome'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Own typographic hierarchy: bold main-branch labels and a three-step
+          label size ladder matching the line-width ladder; inverted rounded pill
+          for the center'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Lines fitted to label width, round line ends and joins, an empty
+          slot between subtrees for breathing room
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Displays the tree as the Notes prescribe; no further focal choice
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Two-sided mind map, basic encodings only
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Even 3/3 split, sibling order kept, one color per subtree, smooth
+          gapless curves thinning per level, horizontal labels reading away from center,
+          no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout-positioned type; tree structure from node/parent is mapped
+          correctly
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title; no legend needed (direct labels)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Unequal branches, two and three levels, all aspects shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Planning a farm shop, concrete and neutral labels
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: '31 nodes, 6 main branches, depth 3: within the spec''s 20-40 / 4-8
+          / 2-3 ranges; no Check values in the spec'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions or classes
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout computation is necessary; plotnine has no tree layout
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 3200x1800
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Grouped geom_path with identity color/size scales, coord_fixed,
+          theme_void: grammar-of-graphics layering'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: geom_label with label_r rounded corners and label_size=0 for the
+          center pill
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-23T14:15:25Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-layout
+  - bezier-curves
+  patterns:
+  - data-generation
+  - tree-traversal
+  dataprep:
+  - hierarchical-layout
+  styling:
+  - publication-ready
+  - minimal-chrome
