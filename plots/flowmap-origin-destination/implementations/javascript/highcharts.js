@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-23
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
@@ -247,21 +247,26 @@ function arcPoints(lon1, lat1, lon2, lat2, steps, curvature) {
   return points;
 }
 
-function lerpColor(hexA, hexB, frac) {
+// Samples the Imprint marks ramp (t.seqMarks: [position, hex] stops) at frac.
+function lerpColor(stops, frac) {
+  const hi = stops.findIndex(([pos]) => pos >= frac);
+  const [p1, hexB] = stops[hi < 0 ? stops.length - 1 : hi];
+  const [p0, hexA] = stops[Math.max(hi, 1) - 1];
+  const f = hi < 0 ? 1 : hi === 0 ? 0 : (frac - p0) / (p1 - p0);
   const a = [1, 3, 5].map((i) => parseInt(hexA.slice(i, i + 2), 16));
   const b = [1, 3, 5].map((i) => parseInt(hexB.slice(i, i + 2), 16));
-  const [r, g, bl] = a.map((c, i) => Math.round(c + (b[i] - c) * frac));
+  const [r, g, bl] = a.map((c, i) => Math.round(c + (b[i] - c) * f));
   return `${r}, ${g}, ${bl}`;
 }
 
-const MIN_WIDTH = 1.5;
+const MIN_WIDTH = 2;
 const MAX_WIDTH = 9;
 
 const flowSeries = FLOWS.map((flow) => {
   const origin = PORTS[flow.origin];
   const dest = PORTS[flow.dest];
   const norm = (flow.teu - teuMin) / (teuMax - teuMin);
-  const rgb = lerpColor(t.seq[0], t.seq[1], norm);
+  const rgb = lerpColor(t.seqMarks, norm);
   const curvature = curvatureFor(flow.origin, flow.dest);
   return {
     type: "line",
@@ -363,7 +368,7 @@ function drawLegend(chart) {
   let cursorY = boxY + 48;
   sampleTeu.forEach((teu) => {
     const norm = (teu - teuMin) / (teuMax - teuMin);
-    const rgb = lerpColor(t.seq[0], t.seq[1], norm);
+    const rgb = lerpColor(t.seqMarks, norm);
     const width = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * norm;
     chart.renderer
       .path([
@@ -394,6 +399,8 @@ function drawLegend(chart) {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  colors: t.palette,
   chart: {
     type: "line",
     backgroundColor: "transparent",
