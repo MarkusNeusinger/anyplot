@@ -1,0 +1,259 @@
+library: plotly
+language: python
+specification_id: bar-stacked-grouped
+created: '2026-12-23T08:09:29Z'
+updated: '2026-12-23T08:13:04Z'
+generated_by: claude-opus
+workflow_run: 51282334043
+issue: 22894
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/plotly/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Numeric slot positions with CLUSTER_GAP and BAR_WIDTH 0.92 give stacks of one
+    cluster that nearly touch and a clearly wider gap between clusters, which plotly's
+    multicategory axis with a single bargap could not do
+  - 'Two-tier x axis: each stack carries its own horizontal group label (Plan, Actual),
+    and a bold year label is centred under every cluster'
+  - 'Stack totals come from a groupby sum of the segments and sit just above each
+    stack in soft ink (checked: 2022 Plan 860+300+150+0+28 = 1,338; 2025 Actual 796+412+163+118+33
+    = 1,522)'
+  - Zero components are filtered out before plotting, so 2022 Short-sea leaves no
+    segment and no label, as the Notes ask
+  - Legend traceorder reversed, so the legend reads top to bottom in the same order
+    as the stacked segments
+  - Segment outlines in the page colour separate neighbouring segments cleanly in
+    both themes, and the emphasised zero line anchors the shared baseline
+  - customdata plus hovertemplate give year, plan or actual, mode and value on hover
+    in the HTML
+  - 'A realistic freight modal-shift scenario: road declines while rail and short-sea
+    grow across the years, with plan and actual close but not identical'
+  weaknesses:
+  - 'Suggestion: the x-axis title ''Plan or actual by Year'' repeats what the two
+    label tiers already show; it could be dropped or shortened to free space under
+    the year tier.'
+  - 'Suggestion: `top` recomputes the same groupby sum as `totals`; `totals[FREIGHT].max()`
+    would reuse it.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the page and plot area.
+      Chrome: centred title "Freight Plan vs Actual by Mode · bar-stacked-grouped · python · plotly · anyplot.ai" in dark ink, at about 60 % of the width; y-axis title "Freight volume (million tonne-km)" with ticks 0 to 1,600; group tick labels Plan and Actual under each stack; bold year labels 2022 to 2025 centred under each cluster; x-axis title "Plan or actual by Year". Subtle horizontal grid, no vertical grid, a darker zero line. Legend "Transport mode" on the right in an elevated box. All text is readable.
+      Data: four clusters of two stacks each, segments Road #009E73 (bottom), Rail #C475FD, Inland waterway #4467A3, Short-sea #BD8233, Air #AE3030 (top), with thin page-colour separators. 2022 has no Short-sea segment, since its value is zero. Totals 1,338 / 1,326, 1,395 / 1,377, 1,442 / 1,445, 1,494 / 1,522 sit above the stacks. The gap between clusters is clearly wider than the gap inside one.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and bold year labels in light ink; tick labels, totals and legend entries in light soft ink; legend box on the elevated dark surface with a light border; grid subtle; zero line light grey. No dark-on-dark text.
+      Data: categorical colours identical to the light render (Road green, Rail purple, Inland waterway blue, Short-sea ochre, Air red); segment separators now dark (page colour). Layout identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All font sizes set explicitly; title, ticks, totals and labels readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; totals clear of the stacks, year tier clear of
+          the group labels and the axis title
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thin Air and Short-sea segments still visible; legend swatches match
+          the bars in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Neighbouring segments differ in hue and lightness; the legend and
+          stacking order back up colour
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the landscape canvas; the legend sits right without crowding;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Y-axis title with unit (million tonne-km); x-axis title is reader
+          text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order, starting at #009E73; correct backgrounds
+          and chrome in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold year tier against soft-ink group labels gives a clear type hierarchy;
+          the title fontsize scales with its length
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colour segment separators, an emphasised zero line, no x grid,
+          and cluster spacing tuned with CLUSTER_GAP and BAR_WIDTH
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The data carries a chosen story, a modal shift from road to rail
+          and short-sea, readable at once from the stacks
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Grouped stacked bars, one stack per group within each category
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Shared zero baseline, the same component order and colours, the
+          same group order, wider cluster gaps, group labels per stack, a centred
+          category tier, computed totals, no zero segment: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Y axis from 0 and untruncated; marks at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the mandated format with a descriptive prefix; the legend
+          names every component
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Varying totals, a zero component (2022 Short-sea), and thin and thick
+          segments
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Freight volume by transport mode, plan against actual: neutral and
+          plausible'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Checked totals against the segment sums (1,338 and 1,522); magnitudes
+          plausible for a regional freight volume
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot and save top to bottom; no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic literal data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, pandas and plotly.graph_objects are all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for a two-tier clustered layout
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at 800x450 scale 4, plus the HTML
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: go.Bar traces with barmode stack, legend traceorder reversed to match
+          the stacking, and paper-anchored annotations for the category tier
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: customdata with hovertemplate for rich hover in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-23T08:10:20Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - manual-ticks
+  - annotations
+  - hover-tooltips
+  - html-export
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - groupby-aggregation
+  styling:
+  - edge-highlighting
+  - publication-ready
