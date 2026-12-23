@@ -20,8 +20,13 @@ const clock = (min) => {
   return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
 };
 
-const timeAtKm = (pts, x) => {
-  // time a train passes km x between its timetable points [km, arrival, departure]
+const timeAtKm = (pts, x, leaving) => {
+  // time a train passes km x between its timetable points [km, arrival, departure];
+  // leaving = true gives the departure time at a station where the train stops
+  if (leaving) {
+    const stop = pts.find((q) => q[0] === x);
+    if (stop) return stop[2];
+  }
   for (let j = 1; j < pts.length; j++) {
     const [a, , da] = pts[j - 1];
     const [b, ab] = pts[j];
@@ -74,7 +79,7 @@ const data = (() => {
         let moved = false;
         for (const other of scheduled.filter((o) => o.dir === trip.dir)) {
           // the other train's times at the two ends of this section, along its straight running lines
-          const enterO = timeAtKm(other.pts, km0);
+          const enterO = timeAtKm(other.pts, km0, true);
           const exitO = timeAtKm(other.pts, km);
           if (enterO == null || exitO == null) continue;
           const behind = dep >= enterO + HEADWAY && dep + run >= exitO + HEADWAY;
@@ -130,9 +135,10 @@ const series = trips.map((id) => {
     name: dir,
     tripId: id,
     data: pts,
-    showSymbol: false,
+    showSymbol: true,
     symbol: "circle",
-    symbolSize: 6,
+    symbolSize: 9,
+    itemStyle: { opacity: 0 },
     color: t.palette[directions.indexOf(dir)],
     lineStyle: { width: 1.8, opacity: 0.9 },
     emphasis: { focus: "series", lineStyle: { width: 3.5 } },
@@ -164,6 +170,7 @@ chart.setOption({
     itemWidth: 34,
     itemHeight: 4,
     icon: "rect",
+    itemStyle: { opacity: 1 },
     textStyle: { color: t.ink, fontSize: 15 },
   },
   tooltip: {
