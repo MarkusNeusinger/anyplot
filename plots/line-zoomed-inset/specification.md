@@ -29,12 +29,12 @@ A main line plot contains a smaller plot that magnifies one marked region of it.
 - Two connector lines run from two corners of the frame to the matching two corners of the inset (for example the frame's upper left to the inset's upper left), picked so that they touch both rectangles, run through neither and do not cross each other; they may cross a data line or a gridline, but no text
 - Frame, connectors and the border of the inset share one neutral tone that no data line has, either the `neutral` or the `muted` anchor; the connectors are thinner than the data lines
 - The inset and its tick labels lie inside the main plot in an empty part and cover no data line, tick label or legend; the inset has an opaque background in the page or the elevated color, so the gridlines of the main plot do not show through it, and its own gridlines are optional
-- If the data leaves no empty part large enough, the range of the main y axis is extended until the inset fits; this extra room belongs to the plot type
-- The inset has its own tick labels with enough decimals to tell neighboring ticks apart; it repeats no axis titles, because the quantities and units are those of the main plot, and it has no title
+- If the data leaves no empty part large enough, the range of the main y axis is extended until the inset fits; this extra room belongs to the plot type, and impossible values in it, such as an accuracy of 1.4, get no tick label
+- The inset has its own tick labels with enough decimals to tell neighboring ticks apart, moved to its right or top side where a connector would otherwise run through them; it repeats no axis titles, because the quantities and units are those of the main plot, and it has no title
 - With one series, no legend is drawn; with several, one legend or one set of direct labels in the main plot serves both plots
 - One window and one inset, both visible in the static image without a hover or a click
 - The two axes may be enlarged by different factors; a printed magnification factor is optional, and where one is printed it names its axis (for example "x ×2.7")
-- Check value: with a main x axis from 0 to 200, a window from 170 to 200 and an inset 40 percent as wide as the main plot area, x is enlarged by 0.4 × 200 / 30 ≈ 2.7
+- Check values: with a main x axis from 0 to 200, a window from 160 to 190 and an inset 40 percent as wide as the main plot area, x is enlarged by 0.4 × 200 / 30 ≈ 2.7
 - Differs from `subplot-mosaic`, which places panels with different content side by side; here the second plot lies inside the first and repeats part of its data. `line-multi` and `line-loss-training` show their lines at one scale only
 - References: https://docs.originlab.com/app/zoomed_inset/ and, for the frame and the two connectors, https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.indicate_inset.html
 
