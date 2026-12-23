@@ -94,14 +94,16 @@ const rawStep = (axisMax - axisMin) / 12;
 const mag = 10 ** Math.floor(Math.log10(rawStep));
 const tickStep = mag * ([1, 2, 5, 10].find((s) => s * mag >= rawStep) ?? 10);
 
-// a square plot area keeps the 1:1 line at 45°; the colour bar sits below it
+// a square plot area keeps the 1:1 line at 45°; the colour bar sits below it,
+// and the side margins stay equal so the plot is centred on the canvas
 const W = window.ANYPLOT_SIZE.width;
 const H = window.ANYPLOT_SIZE.height;
-const margin = { top: 100, left: 130, bottom: 200 };
-const side = H - margin.top - margin.bottom;
+const margin = { top: 96, side: 130, bottom: 168 };
+const side = Math.min(W - 2 * margin.side, H - margin.top - margin.bottom);
+margin.left = (W - side) / 2;
 const barWidth = side * 0.6;
 const barLeft = margin.left + (side - barWidth) / 2;
-const barTop = margin.top + side + 100;
+const barTop = margin.top + side + 78;
 
 const axisStyle = {
   lineColor: t.inkSoft,
