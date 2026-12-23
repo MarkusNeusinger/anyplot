@@ -1,0 +1,251 @@
+library: muix
+language: javascript
+specification_id: mindmap-basic
+created: '2026-12-23T14:41:29Z'
+updated: '2026-12-23T14:44:33Z'
+generated_by: claude-opus
+workflow_run: 51357888826
+issue: 22880
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/javascript/muix/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Composes the map from MUI X''s own building blocks: one community line series
+    per idea with curve "bumpX" for the smooth S-curves, a ScatterPlot for the central
+    topic, both inside a ChartsContainer, so the library draws every branch.'
+  - Labels are a small SVG layer positioned with the useXScale/useYScale hooks, so
+    every label sits exactly on the start of its own line and reads outward on each
+    side (start-anchored right, end-anchored left).
+  - Line width tapers per level (9 → about 5 → about 2.7 px) with round caps, and
+    the typography follows the depth as well (700/600/500 weights, ink for main branches,
+    inkSoft below), giving a clear three-level hierarchy.
+  - 'Main branches are split by leaf count into three per side and run clockwise,
+    keeping sibling_order; each subtree keeps one Imprint color starting with #009E73.'
+  - The central topic is an inverted ink disc with page-colored text, which stands
+    out from every branch and flips correctly between themes.
+  - Data column constants, orphan handling and the generic layout make the snippet
+    adapt to other trees (adaptability smoke tests all pass).
+  weaknesses:
+  - 'Suggestion: the depth-3 leaf ''Mooring line'' continues straight on from ''Wave
+    buoy''; a short bump like the other single-child steps would make the level change
+    easier to see.'
+  - 'Suggestion: the map leaves a band of about 330 px empty on the left side; shifting
+    the drawing a little leftward or reducing GAP on the right would balance the canvas.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or gridlines.
+      Chrome: title "mindmap-basic · javascript · muix · anyplot.ai" top left in dark ink at 22 px; all node labels dark ink (main branches) or soft ink (deeper levels), all readable.
+      Data: central topic "Research Cruise Plan" in a large near-black disc with cream text. Six main branches: right side Weather Watch (#009E73 green), Instruments (purple), Sampling (blue); left side Data (cyan), Logistics (red), Crew & Safety (ochre). Smooth bump curves, lines taper from about 9 px to 5 px to under 3 px at depth 3 (Gale warnings, Swell height, Mooring line, Nutrients, Chlorophyll). Labels horizontal above their own line, growing outward on each side; no overlaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and labels in light ink / soft light ink, all readable; no dark-on-dark text. The central disc flips to a cream fill with dark text.
+      Data: branch colors identical to the light render (green, purple, blue, cyan, red, ochre); same layout and tapering. Brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Fonts set per depth (19/18/15.5/14.5 px CSS), title 22 px; readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label crosses another label or another idea's line
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines visible at every depth, the thinnest still clear in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Six distinct Imprint hues, branch identity also carried by position
+          and connection
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map fills the canvas width; lopsided outline permitted by the spec
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); title correct
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First branch #009E73, Imprint order, correct backgrounds, chrome
+          flips correctly'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Typography by depth (weights 700/600/500, ink vs inkSoft) and an
+          inverted ink disc for the centre, beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Round line caps, labels riding on their own line with consistent
+          padding, extra gap between main branches
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Self-chosen visual hierarchy (weight and ink tone per level) guides
+          the eye from centre to leaves
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct mind map, no unasked encodings
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Even left/right split, sibling_order kept, one color per subtree,
+          smooth curves joined without gaps, thinner per level, outward horizontal
+          labels, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Tree built from node/parent; layout-positioned type; bumpX curves
+          do not overshoot
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct; no legend, as the spec asks
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 31 nodes, 6 main branches, 3 levels with uneven depth
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Research cruise plan: plausible, neutral, concrete labels'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Within the 20–40 node, 4–8 branch, 2–3 level range; no Check values
+          in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; recursive place() is a layout helper, NodeLabels is
+          a MUI X composition component
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: No tree layout in MUI X community; compact layout code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-export component, skipAnimation, current v9 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ChartsContainer composition with LinePlot/ScatterPlot and series-level
+          sx selectors
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: bumpX curve, connectNulls over a shared x domain, useXScale/useYScale
+          hooks for a custom SVG layer
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
+  rendered_at: '2026-12-23T14:41:58Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - recursion
+  dataprep:
+  - hierarchical-layout
+  styling:
+  - publication-ready
+  - minimal-chrome
