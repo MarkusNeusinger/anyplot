@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: scatter-density
 created: '2026-12-23T10:56:00Z'
-updated: '2026-12-23T10:59:24Z'
-generated_by: claude-opus
-workflow_run: 51314165688
+updated: '2026-12-23T12:40:32Z'
+generated_by: claude-sonnet
+workflow_run: 51333432645
 issue: 22892
 language_version: 22.24.0
 library_version: 4.6.1
@@ -15,35 +15,34 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-d
 quality_score: 87
 review:
   strengths:
-  - Density is a true 2-D Gaussian KDE on standard-deviation-scaled axes with Scott's
-    bandwidth, computed from x and y alone; all 3,000 points kept at their exact values
-    and sorted from sparse to dense so the core is drawn on top
+  - Density is a 2-D Gaussian KDE on standard-deviation-scaled axes at a third of
+    Scott's bandwidth, computed from x and y alone, so isolated points beside the
+    core stay near the sparse end of the ramp; all 3,000 points kept at their exact
+    values and sorted sparse to dense
   - 'Shared 0-45 kWh scale on both axes with a square plot area enforced after layout
-    (padding adjusted from chart.chartArea, then chart.update()), plus a dashed 1:1
-    line carried as a mixed `type: "line"` dataset and named in a filtered legend'
+    (padding from chart.chartArea, then chart.update()), plus a dashed 1:1 line as
+    a mixed type: ''line'' dataset named in a filtered legend'
   - Point colors sampled from t.seqMarks through rampAt, and an inline Chart.js plugin
-    draws a matching gradient color bar titled 'Point density (2-D KDE, share of peak)';
-    the sparse end (green on light, olive on dark) stays visible in both themes
-  - Data story shows three distinct error modes of smart-plug estimates (tight core
-    on the 1:1 line, an under-estimating band from unmonitored circuits, a few over-counts),
-    so the density colors read as meaningful structure
-  - Tooltip callback reports meter, estimate and density per point in the HTML view,
-    with the 1:1 line filtered out of hover
+    draws a matching framed gradient color bar titled 'Point density (2-D KDE, share
+    of peak)'; the sparse end stays visible in both themes
+  - Data story with three error modes of smart-plug estimates (tight core on the line,
+    an under-estimating band, a few over-counts) that the density colors separate
+  - Tooltip label callback reports meter, estimate and density per point in the HTML
+    view, with the 1:1 line filtered out of hover
   weaknesses:
-  - 'Suggestion: the color bar ticks (0.00-1.00 share of peak) could be complemented
-    by naming the bandwidth or kernel in the tooltip for readers who want the absolute
-    density'
+  - 'Suggestion: name the kernel bandwidth (a third of Scott''s rule) in the tooltip
+    or the color-bar title for readers who want to reproduce the density'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (sampled 250,248,241), 2400x2400 square canvas
-      Chrome: bold title "scatter-density · javascript · chartjs · anyplot.ai" centered at top; legend top-left "1:1 line (estimate equals meter)" with a dark dashed sample; x-axis "Utility meter reading (kWh per day)", y-axis "Smart-plug estimate (kWh per day)", ticks 0-45 step 5 on both axes in dark-grey ink; subtle grey grid; vertical color bar on the right with ticks 0.00-1.00 and rotated title "Point density (2-D KDE, share of peak)". All text readable.
-      Data: ~3,000 small opaque dots along the diagonal; sparse fringe in brand green #009E73, mid-density in teal/blue, the dense core around 8-12 kWh in dark navy/aubergine drawn on top; a band of under-estimates below the 1:1 line and a few outliers up to ~40 kWh; dashed ink-soft 1:1 line from corner to corner over a square plot area.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas
+      Chrome: semibold title "scatter-density · javascript · chartjs · anyplot.ai" at top; legend top-left "1:1 line (estimate equals meter)" with a dark dash sample; axis titles "Utility meter reading (kWh per day)" and "Smart-plug estimate (kWh per day)", ticks 0-45 step 5 on both axes in ink-soft; subtle grid; framed vertical color bar right with ticks 0.00-1.00 and rotated title "Point density (2-D KDE, share of peak)". All text readable.
+      Data: about 3,000 small opaque dots along the diagonal; most points, including those scattered just beside the core, are green #009E73 to teal (sparse end); only a narrow ridge on the 1:1 line between 5 and 15 kWh climbs to blue and the aubergine peak near 9-10 kWh, drawn on top. Under-estimate band below the line, a few over-counts above, outliers up to about 40 kWh in green. Dashed 1:1 line corner to corner over a square plot area.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 (sampled 26,26,23)
-      Chrome: title, legend, axis titles in light ink; ticks in light grey; grid subtle but visible; color bar frame and labels light. No dark-on-dark text.
-      Data: same points and order; the marks ramp uses the dark-theme stops (olive sparse end -> green #009E73 -> teal -> pale lavender core), so the dense core reads bright; olive outliers remain visible on the near-black page. 1:1 line in light grey dashes.
+      Background: warm near-black #1A1A17
+      Chrome: title, legend, axis titles in light ink; ticks light grey; grid subtle but visible; color bar frame and labels light. No dark-on-dark text.
+      Data: same points and order; the marks ramp uses the dark-theme stops (olive sparse end, green #009E73, teal, pale lavender peak), so the ridge on the 1:1 line reads bright while the points beside it are olive to green; olive outliers remain visible on the near-black page. 1:1 line in light grey dashes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,46 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks 14, legend 15, bar
-          labels 14/16); readable in both themes
+        comment: Explicit sizes (title 22 semibold, axis titles 16, ticks 14, legend
+          15, color-bar labels 14/16) at the library prompt's reference sizes; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the solid core is permitted by the spec
+        comment: No text collisions; the solid core is permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Small opaque ramp-colored markers (radius 2.6) suit 3,000 points;
-          sparse end visible in both themes
+          ramp-colored marks stay opaque by rule; sparse end visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp changes in lightness and hue; no red-green signal
+        comment: Sequential ramp varies in lightness and hue; no red-green signal;
+          good contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the square canvas with the color bar beside
-          it; nothing cut off
+        comment: Square plot area fills the square 2400x2400 canvas with the color
+          bar beside it; nothing cut off; title proportion normal
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (kWh per day)
+        comment: Descriptive axis titles with units (kWh per day); color bar title
+          names the measure
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint seqMarks ramp with the theme's stops; correct page backgrounds
+        comment: 't.seqMarks with the theme''s stops (green to aubergine on light,
+          olive to pale lavender on dark); #FAF8F1 / #1A1A17 pages; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -104,22 +107,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear hierarchy: semibold title, ink axis titles vs ink-soft ticks,
-          framed gradient bar with its own tick column and rotated title'
+        comment: 'Beyond baseline: semibold title, ink axis titles over ink-soft ticks,
+          a framed gradient bar with its own tick column and rotated title matching
+          the axis-title size'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Plot area squared after layout by symmetric padding, legend aligned
-          to the start, nice-step ticks chosen for the shared scale
+        comment: 'Beyond baseline: plot area squared after layout by symmetric padding,
+          nice-step ticks chosen for the shared scale, legend aligned to the start
+          above the plot'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data built around three error modes (core on the line, under-estimate
-          band, over-counts) that the density colors separate
+        comment: Data built around three smart-plug error modes (tight core on the
+          1:1 line, an under-estimating band, a few over-counts) that the density
+          colors separate
     spec_compliance:
       score: 15
       max: 15
@@ -129,27 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter colored by point density
+        comment: Scatter plot colored by point density, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 2-D KDE on scaled axes, sorted low to high, no point moved, small
-          opaque markers, marks ramp with named color bar, equal aspect with labeled
-          1:1 line
+        comment: 2-D KDE on SD-scaled axes at a third of Scott's bandwidth, so isolated
+          points beside the core sit near the sparse end; sorted low to high; no point
+          moved; small opaque markers; marks ramp with named color bar; equal aspect
+          with labeled 1:1 line
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All points at their values; shared axes cover all data
+        comment: Every point at its exact value; shared 0-45 axes cover all data;
+          ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; 1:1 line keyed in legend; color keyed by color bar
+        comment: Mandated title; 1:1 line keyed in the legend; color keyed by the
+          color bar
     data_quality:
       score: 15
       max: 15
@@ -159,20 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense core, sparse fringe and isolated outliers all present
+        comment: Dense core, sparse fringe, separate under-estimate band and isolated
+          outliers all present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Smart-plug estimates vs utility meter readings; neutral and plausible
+        comment: Smart-plug estimates against utility meter readings; neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 3,000 rows (within 2,000-5,000); daily use ~3-40 kWh, core near 9-14
-          kWh, plausible for households
+        comment: 3,000 rows (inside 2,000-5,000); daily use about 3-40 kWh with the
+          core near 8-14 kWh, plausible for households; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -183,7 +194,7 @@ review:
         max: 3
         passed: true
         comment: Top-down; rampAt and sd are short helpers, the color bar is a Chart.js
-          plugin object, LCG in the Data IIFE
+          plugin object, the LCG sits in the Data IIFE
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,19 +206,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart is a global
+        comment: No imports; Chart is a harness global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Written-out KDE is allowed (Chart.js has no statistics helpers)
+        comment: Written-out KDE is the endorsed route (Chart.js has no statistics
+          helpers); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API; harness saves
+          plot-{theme}.png/html'
     library_mastery:
       score: 6
       max: 10
@@ -218,32 +231,27 @@ review:
         max: 5
         passed: true
         comment: Mixed scatter + line datasets, per-point pointBackgroundColor array,
-          dataset order, legend filter
+          dataset order, legend label filter, tooltip filter
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Inline plugin afterDraw hook for the color bar, post-layout chart.chartArea
-          + chart.update() for equal aspect, tooltip label callback reading raw.share
+        comment: Inline plugin afterDraw hook for the color bar and post-layout chart.chartArea
+          + chart.update() for equal aspect
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
-  rendered_at: '2026-12-23T10:56:33Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
+  rendered_at: '2026-12-23T12:37:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-plugin
-  - reference-line
-  - custom-legend
-  - hover-tooltips
+  - mixed-chart
   patterns:
   - data-generation
-  - seeded-rng
   dataprep:
   - kde
-  - sorting
   styling:
   - publication-ready
-  - custom-colormap

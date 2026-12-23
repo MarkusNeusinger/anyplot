@@ -1,7 +1,7 @@
 # anyplot.ai
 # density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 88/100 | Created: 2026-12-23
+# Quality: 89/100 | Created: 2026-12-23
 
 using CairoMakie
 using Colors
@@ -76,7 +76,8 @@ title_size = round(Int, 20 * min(1.0, 67 / length(title)))
 steps = filter(k -> all(abs(k - z) > 0.5 for z in (-Z_CRIT, Z_CRIT)), -SD_SPAN:SD_SPAN)
 tick_z = sort(vcat(Float64.(steps), -Z_CRIT, Z_CRIT))
 sigma_label(z) = z == 0 ? "μ" : (z > 0 ? "+" : "−") * (isinteger(z) ? @sprintf("%d", abs(z)) : @sprintf("%.2f", abs(z))) * "σ"
-tick_labels = [@sprintf("%.1f", mu + z * sigma) * "\n" * sigma_label(z) for z in tick_z]
+temp_label(z) = isinteger(z) ? @sprintf("%.1f", mu + z * sigma) : @sprintf("%.2f", mu + z * sigma)
+tick_labels = [temp_label(z) * "\n" * sigma_label(z) for z in tick_z]
 
 fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 ax = Axis(
@@ -125,11 +126,11 @@ lines!(ax, coalesce.(curve[!, SST], NaN), coalesce.(curve[!, DENSITY], NaN); col
 # Probability labels beside each tail
 label_z = (Z_CRIT + SD_SPAN) / 2
 text!(ax, mu - label_z * sigma, peak * 0.2;
-    text = @sprintf("Unusually cold\nP(below %.1f °C) = %.3f\nthis tail alone", lo, p_tail),
-    align = (:center, :bottom), color = COLD, fontsize = 17, font = :bold, justification = :center)
+    text = @sprintf("Unusually cold\nP(below %.2f °C) = %.3f\nthis tail alone", lo, p_tail),
+    align = (:center, :bottom), color = INK, fontsize = 17, font = :bold, justification = :center)
 text!(ax, mu + label_z * sigma, peak * 0.2;
-    text = @sprintf("Unusually warm\nP(above %.1f °C) = %.3f\nthis tail alone", hi, p_tail),
-    align = (:center, :bottom), color = WARM, fontsize = 17, font = :bold, justification = :center)
+    text = @sprintf("Unusually warm\nP(above %.2f °C) = %.3f\nthis tail alone", hi, p_tail),
+    align = (:center, :bottom), color = INK, fontsize = 17, font = :bold, justification = :center)
 text!(ax, mu, peak * 0.4;
     text = @sprintf("%.3f within ±%.2fσ", 1 - 2 * p_tail, Z_CRIT),
     align = (:center, :center), color = INK_SOFT, fontsize = 15, justification = :center)
