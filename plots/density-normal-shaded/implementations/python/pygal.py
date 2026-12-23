@@ -1,7 +1,7 @@
 """ anyplot.ai
 density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-23
+Quality: 87/100 | Created: 2026-12-23
 """
 
 import os
@@ -55,7 +55,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[0], INK_MUTED, INK],
+    colors=[INK, IMPRINT_PALETTE[0], INK_MUTED, INK_MUTED],
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
