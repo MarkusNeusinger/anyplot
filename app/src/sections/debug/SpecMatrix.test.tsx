@@ -278,4 +278,13 @@ describe('SpecMatrix', () => {
     expect(screen.getByDisplayValue('scatter')).toBeInTheDocument();
     expect(screen.getByRole('combobox')).toHaveValue('matplotlib');
   });
+
+  it('sets a score of the phone layout on a tint of the palette hue', () => {
+    render(<SpecMatrix {...makeMatrixProps()} />);
+
+    // jsdom applies the desktop breakpoint, which hides this list.
+    const links = screen.getAllByRole('link', { hidden: true });
+    const chip = links.find(link => link.textContent === 'sns78')!;
+    expect(getComputedStyle(chip).backgroundColor).toBe('rgba(221, 204, 119, 0.133)');
+  });
 });

@@ -62,6 +62,13 @@ describe('SystemHealthRow', () => {
     expect(screen.getByText('database connected')).toBeInTheDocument();
     expect(screen.getByText('80ms')).toBeInTheDocument();
     expect(screen.getByText('avg 70')).toBeInTheDocument();
+
+    // The bars are fills: the palette's fixed hexes, not the text inks
+    const bars = [...screen.getByLabelText(/2 samples$/).children].slice(-2);
+    expect(bars.map(bar => getComputedStyle(bar).backgroundColor)).toEqual([
+      'rgb(0, 158, 115)',
+      'rgb(221, 204, 119)',
+    ]);
   });
 });
 

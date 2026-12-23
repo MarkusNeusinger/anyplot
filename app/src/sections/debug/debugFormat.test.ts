@@ -6,10 +6,12 @@ import {
   formatDateShort,
   formatNum,
   pingColor,
+  pingFill,
   scoreColor,
+  scoreFill,
 } from 'src/sections/debug/debugFormat';
 import type { SpecStatus } from 'src/sections/debug/SpecMatrix';
-import { statusInk } from 'src/theme';
+import { colors, statusInk } from 'src/theme';
 
 function makeSpec(overrides: Partial<SpecStatus> = {}): SpecStatus {
   return {
@@ -59,6 +61,10 @@ describe('debugFormat', () => {
       expect(scoreColor(74.9)).toBe(statusInk.error);
       expect(scoreColor(50)).toBe(statusInk.error);
     });
+
+    it('keeps the palette hex of the same threshold for the tint', () => {
+      expect([90, 75, 74.9].map(scoreFill)).toEqual([colors.success, colors.warning, colors.error]);
+    });
   });
 
   describe('formatNum', () => {
@@ -88,6 +94,10 @@ describe('debugFormat', () => {
       expect(pingColor(199.9)).toBe(statusInk.warning);
       expect(pingColor(200)).toBe(statusInk.error);
       expect(pingColor(500)).toBe(statusInk.error);
+    });
+
+    it('keeps the palette hex of the same threshold for the bars', () => {
+      expect([74.9, 75, 200].map(pingFill)).toEqual([colors.success, colors.warning, colors.error]);
     });
   });
 });
