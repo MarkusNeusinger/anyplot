@@ -1,0 +1,247 @@
+library: ggplot2
+language: r
+specification_id: line-marey-timetable
+created: '2026-12-23T21:02:28Z'
+updated: '2026-12-23T21:06:06Z'
+generated_by: claude-opus
+workflow_run: 51436361070
+issue: 22908
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-marey-timetable/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - Stations sit at their real, uneven distances on a reversed y axis (Quarry Junction
+    0 km at top, Port Wharf 55 km at bottom), named on the left and given in km on
+    a dup_axis() secondary axis, so both the name and the exact distance can be read
+    at every grid line
+  - 'The generated timetable follows the two-track rule: shuttles wait at a station
+    (the long flats at Blast Furnace southbound and Foundry Lane northbound) while
+    an express passes, and a recomputation of the data finds no same-direction pair
+    changing order between stations'
+  - Express and stopping trips can be told apart by slope and by how many flat segments
+    they have (expresses stop only at Steel Plant and Assembly Hall), and the two
+    directions slope opposite ways in Imprint green and lavender with a top-left legend
+  - Thin 0.75 lines with round joins keep all 24 trips traceable through the dense
+    web, with station and hour grid lines drawn quietly behind them in both themes
+  - 'Idiomatic ggplot2: one geom_path() grouped by trip, .data[[...]] column constants,
+    scale_x_datetime() with label_date() hour breaks, and guide_legend(override.aes)
+    for thicker legend keys'
+  weaknesses:
+  - 'Suggestion: a slightly thicker line or a darker tone for the express trips would
+    let the express/stopping distinction read before the slopes are compared (within
+    the two direction colors).'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the canvas, with the legend on a slightly lighter elevated panel.
+      Chrome: the bold title "Works Railway, Morning Shift · line-marey-timetable · r · ggplot2 · anyplot.ai" covers about 75 % of the width; the left axis title "Station" with 11 station names, the right axis title "Distance along line (km)" with 0.0–55.0, and the bottom axis "Time of day" with hour labels 05:00–10:00 are all dark ink and easy to read. Light grid lines run at every station and every hour, behind the trip lines.
+      Data: 24 trip lines. Southbound trips are #009E73 and run down to the right, northbound trips are lavender #C475FD and run up to the right. Shuttles have a short flat at every station; expresses are steeper and stop only at Steel Plant and Assembly Hall. Shuttles wait longer at Blast Furnace (southbound) and Foundry Lane (northbound) while an express passes. The legend "Direction: Southbound / Northbound" sits top left.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, with the legend on a slightly lighter #242420 panel.
+      Chrome: the title, axis titles and tick labels are light ink and clearly readable; nothing is dark on dark. The grid lines are subtle but visible, and the axis lines are light grey.
+      Data: the same #009E73 green and #C475FD lavender as the light render, with identical geometry; only the chrome changed.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 10 pt scaled to its length, axis titles 10,
+          ticks 8); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Every station name has room at its own grid line; no text collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thin 0.75 lines keep 24 trips traceable; legend keys thickened through
+          override.aes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green and lavender differ in hue and lightness and are CVD-safe;
+          direction is also given by slope
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800; the plot fills the canvas with balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Station, Distance along line (km), Time of day
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, second #C475FD; correct backgrounds in both
+          themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Paired station-name and km axes, title size scaled to its length,
+          legend on an elevated panel
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Grid only at stations and hours with minor grid removed, round line
+          joins, legend aligned to the left edge
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: The data is shown clearly; no hierarchy chosen beyond what the spec
+          asks for
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Marey time-distance diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Real distances, station labels, station and hour grid, forward-only
+          connected trips, opposite slopes with a legend, overtakes only at stations
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their data values; axes fitted to the service window and
+          the line
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title with a descriptive prefix; Direction legend
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Stopping and express trips, waits during overtakes, meets between
+          stations
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented works railway along an industrial corridor; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 11 stations over 55 km, 24 trips 05:00-09:48, line speeds of 60-106
+          km/h; the spec gives no Check values; recomputed the data and found no same-direction
+          crossing between stations
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, save; plan_trip is a data-generation helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for a timetable that obeys the rule
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png through ragg
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: geom_path with group, scale_x_datetime with label_date, override.aes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: scale_y_reverse with sec.axis = dup_axis() pairing station names
+          with km values
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-23T21:02:58Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - dual-axis
+  - custom-legend
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - time-series
+  styling:
+  - publication-ready
