@@ -5,6 +5,6 @@
   through `colorAxis` and, further down, forbade the add-on module that
   contains it. The core bundle ignores the option without an error, so a chart
   that followed the advice would have lost its point colors. No implementation
-  did, but reviews held the hand-made color ramp against the chart. The guide
-  now says that the option does not exist and gives the short helper that
-  colors each point along the Imprint ramp.
+  did, but four reviews took a point from a chart for its hand-made color ramp.
+  The guide now says that the option does not exist and gives the short helper that
+  colors each point along the Imprint ramp. (#23104)
