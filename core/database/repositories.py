@@ -244,10 +244,9 @@ class SpecRepository(BaseRepository[Spec]):
         This is what MCP `search_specs_by_tags` documents; it replaced a
         flatten-and-OR search that matched any value in any category and so
         returned the union instead of the intersection. Eager-loads impls +
-        library (server.py reads `impl.library.id` while filtering, and an
-        async session raises MissingGreenlet on a lazy load) and keeps
-        `Impl.code` deferred — callers only need code *presence*, resolved
-        separately via `ImplRepository.get_ids_with_code()`.
+        library like `get_all` (an async session raises MissingGreenlet on a
+        lazy load) and keeps `Impl.code` deferred — callers only need code
+        *presence*, resolved separately via `ImplRepository.get_ids_with_code()`.
         """
         dialect_name = self.session.get_bind().dialect.name
         predicates = [

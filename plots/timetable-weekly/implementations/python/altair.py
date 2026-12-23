@@ -1,7 +1,7 @@
 """ anyplot.ai
 timetable-weekly: Weekly Timetable with Event Blocks
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-22
+Quality: 89/100 | Created: 2026-12-22
 """
 
 import math
@@ -47,17 +47,17 @@ sessions = [
     ("Monday", "10:00", "11:30", "Boulder intro", "Beginner course"),
     ("Monday", "16:00", "18:00", "Youth squad", "Youth training"),
     ("Monday", "17:00", "19:00", "Belay basics", "Beginner course"),
-    ("Monday", "19:30", "21:30", "Boulder social", "Community evening"),
+    ("Monday", "19:30", "21:30", "Boulder social", "Community"),
     ("Tuesday", "08:00", "11:00", "New lead lines", "Route setting"),
     ("Tuesday", "12:00", "13:30", "Top-rope 101", "Beginner course"),
     ("Tuesday", "15:00", "16:30", "Juniors", "Youth training"),
     ("Tuesday", "16:30", "18:30", "Comp team", "Youth training"),
-    ("Tuesday", "19:00", "21:00", "Crag talk night", "Community evening"),
+    ("Tuesday", "19:00", "21:00", "Crag talk night", "Community"),
     ("Wednesday", "09:00", "11:00", "Belay basics", "Beginner course"),
     ("Wednesday", "09:30", "12:00", "Slab refresh", "Route setting"),
     ("Wednesday", "14:00", "15:30", "Kids' wall", "Youth training"),
     ("Wednesday", "16:30", "18:30", "Comp team", "Youth training"),
-    ("Wednesday", "20:00", "22:00", "Film night", "Community evening"),
+    ("Wednesday", "20:00", "22:00", "Film night", "Community"),
     ("Thursday", "07:00", "10:00", "Reset: Arête", "Route setting"),
     ("Thursday", "10:00", "11:30", "Boulder intro", "Beginner course"),
     ("Thursday", "15:00", "16:30", "Juniors", "Youth training"),
@@ -66,12 +66,12 @@ sessions = [
     ("Friday", "07:30", "09:00", "Setters' test", "Route setting"),
     ("Friday", "12:00", "13:30", "Top-rope 101", "Beginner course"),
     ("Friday", "16:30", "18:30", "Comp team", "Youth training"),
-    ("Friday", "19:00", "22:00", "Friday jam", "Community evening"),
+    ("Friday", "19:00", "22:00", "Friday jam", "Community"),
     ("Saturday", "09:00", "10:30", "Kids' wall", "Youth training"),
     ("Saturday", "10:00", "11:30", "Boulder intro", "Beginner course"),
     ("Saturday", "13:00", "15:00", "Belay basics", "Beginner course"),
-    ("Saturday", "17:00", "20:00", "Boulder league", "Community evening"),
-    ("Sunday", "10:00", "12:00", "Family climb", "Community evening"),
+    ("Saturday", "17:00", "20:00", "Boulder league", "Community"),
+    ("Sunday", "10:00", "12:00", "Family climb", "Community"),
     ("Sunday", "13:00", "16:00", "Lead course", "Beginner course"),
     ("Sunday", "18:00", "20:00", "Hold wash", "Route setting"),
 ]
@@ -205,7 +205,7 @@ title_labels = base.mark_text(
 # The time range starts below the title, one layer per number of title lines
 time_labels = [
     base.transform_filter(f"datum.show_time && datum.n_title_lines == {n}")
-    .mark_text(align="left", baseline="top", dy=4 + n * LINE_HEIGHT, fontSize=8, lineHeight=LINE_HEIGHT)
+    .mark_text(align="left", baseline="top", dy=4 + n * LINE_HEIGHT, fontSize=9, lineHeight=LINE_HEIGHT)
     .encode(text=alt.Text("time_lines"), **text_encoding)
     for n in sorted(blocks["n_title_lines"].unique())
 ]

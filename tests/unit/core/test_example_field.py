@@ -1,4 +1,4 @@
-"""The example letter of a new implementation, from the function to the generator's prompt."""
+"""The example field of a new implementation, from the function to the generator's prompt."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 from core.constants import SUPPORTED_LIBRARIES
-from core.example_letter import LETTERS, example_letter
+from core.example_field import FIELDS, example_field
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -24,36 +24,37 @@ def generate_steps() -> list[dict]:
     return [step for job in workflow["jobs"].values() for step in job.get("steps", [])]
 
 
-class TestTheLetter:
+class TestTheField:
     def test_every_library_of_a_spec_has_its_own(self) -> None:
+        """Fails too when the catalogue gets more libraries than the list has fields."""
         for spec_id in SPEC_IDS:
-            letters = {example_letter(spec_id, library) for library in SUPPORTED_LIBRARIES}
-            assert len(letters) == len(SUPPORTED_LIBRARIES), spec_id
+            fields = {example_field(spec_id, library) for library in SUPPORTED_LIBRARIES}
+            assert len(fields) == len(SUPPORTED_LIBRARIES), spec_id
 
     def test_a_retry_gets_the_same_one(self) -> None:
         """A fixed value, because Python's own hash() would change with every process."""
-        assert example_letter("scatter-basic", "altair") == "G"
+        assert example_field("scatter-basic", "altair") == "construction and housing"
 
-    def test_a_library_does_not_keep_one_letter_across_specs(self) -> None:
-        assert {example_letter(spec_id, "matplotlib") for spec_id in SPEC_IDS} == set(LETTERS)
+    def test_a_library_does_not_keep_one_field_across_specs(self) -> None:
+        assert {example_field(spec_id, "matplotlib") for spec_id in SPEC_IDS} == set(FIELDS)
 
     def test_an_unknown_library_is_an_error(self) -> None:
         with pytest.raises(ValueError):
-            example_letter("scatter-basic", "gnuplot")
+            example_field("scatter-basic", "gnuplot")
 
 
 class TestTheRunGetsIt:
-    def test_the_step_writes_the_letter(self, tmp_path: Path) -> None:
-        step = next(step for step in generate_steps() if step.get("id") == "example_letter")
-        # An existing implementation keeps its subject, so a regeneration must not be handed a letter.
+    def test_the_step_writes_the_field(self, tmp_path: Path) -> None:
+        step = next(step for step in generate_steps() if step.get("id") == "example_field")
+        # An existing implementation keeps its subject, so a regeneration must not be handed a field.
         assert step["if"] == "steps.existing.outputs.is_regeneration == 'false'"
         output = tmp_path / "output"
         env = {**os.environ, "SPEC_ID": "scatter-basic", "LIBRARY": "altair", "GITHUB_OUTPUT": str(output)}
         subprocess.run(["bash", "-e", "-c", step["run"]], cwd=ROOT, env=env, check=True, capture_output=True)
-        assert output.read_text() == f"letter={example_letter('scatter-basic', 'altair')}\n"
+        assert output.read_text() == f"field={example_field('scatter-basic', 'altair')}\n"
 
     def test_both_generator_runs_carry_it(self) -> None:
-        """The first attempt and its retry get the letter and the change request as prompt variables."""
+        """The first attempt and its retry get the field and the change request as prompt variables."""
         prompts = [
             prompt
             for step in generate_steps()
@@ -61,7 +62,7 @@ class TestTheRunGetsIt:
         ]
         assert len(prompts) == 2
         for prompt in prompts:
-            assert "- EXAMPLE_LETTER: ${{ steps.example_letter.outputs.letter || 'none' }}" in prompt
+            assert "- EXAMPLE_FIELD: ${{ steps.example_field.outputs.field || 'none' }}" in prompt
             assert "- CHANGE_REQUEST: ${{ inputs.change_request != ''" in prompt
 
     def test_no_generator_prompt_sends_every_library_to_the_same_example(self) -> None:
@@ -69,6 +70,6 @@ class TestTheRunGetsIt:
         for text in (generator, prompt):
             assert "use the spec's example if provided" not in text
             assert "pick one freely" not in text
-            assert "EXAMPLE_LETTER" in text
-        assert "- Example letter: {EXAMPLE_LETTER}" in prompt
+            assert "EXAMPLE_FIELD" in text
+        assert "- Example field: {EXAMPLE_FIELD}" in prompt
         assert "A regeneration keeps the subject of the previous file" in prompt

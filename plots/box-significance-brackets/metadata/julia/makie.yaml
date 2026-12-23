@@ -1,0 +1,257 @@
+library: makie
+language: julia
+specification_id: box-significance-brackets
+created: '2026-12-23T09:41:48Z'
+updated: '2026-12-23T09:46:59Z'
+generated_by: claude-opus
+workflow_run: 51299353580
+issue: 22883
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - Pooled-SD t tests across all six pairs with Benjamini–Hochberg correction computed
+    in the code; the t tail comes from a short θ-substitution integration of the t
+    density (x = √ν·tan θ), which is the fallback the spec names for a language without
+    a t distribution
+  - 'Bracket layout is computed from the data: shortest spans first, each on the lowest
+    level clear of every box, whisker and outlier in its span and of the brackets
+    below it, so the Control–Strength and Plyometric–Combined brackets rise above
+    the intermediate groups'
+  - Every bracket ends exactly over its two group centers, with short downward ticks
+    and the label centered above. Tiny values read 'P < 0.001', never 0
+  - Significant pairs (adjusted P ≤ 0.05) are set bold in INK and non-significant
+    ones regular in INK_SOFT, which gives the eye a focal point. The caption names
+    the test, df, correction and the bold convention
+  - Native boxplot! with show_outliers, per-box Imprint colors, a tuned whisker cap
+    width and an INK median line; the caption is a layout Label in its own grid row
+    with rowgap!
+  - Theme tokens are threaded through every chrome element; both renders read cleanly
+    and the categorical box colors are identical
+  weaknesses:
+  - 'Suggestion: with six brackets the boxes fill a little under 60 % of the plot
+    height; a slightly smaller level_step (about 0.08 of the data span) would give
+    the boxes more room without letting brackets touch'
+  - 'Suggestion: x tick labels use INK while y tick labels use INK_SOFT; one tone
+    for both would read more consistently'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across figure and axis.
+      Chrome: bold title 'box-significance-brackets · julia · makie · anyplot.ai' centered at about 30 % of the width; y label 'Countermovement jump height (cm)', x label 'Training program', group tick labels Control / Plyometric / Strength / Combined, y ticks 30–60; subtle horizontal grid only, top and right spines removed; muted caption below the axis naming pooled-SD two-sided t tests (df = 68), Benjamini–Hochberg over all 6 comparisons, and 'Bold: adjusted P ≤ 0.05'. All text dark and readable.
+      Data: four boxes in Imprint #009E73 (Control), #C475FD, #4467A3, #BD8233 with dark median lines, gray whiskers, black outlier dots (Control 47.6 and 29.3, Strength 28.4). Six stacked brackets with downward end ticks over the group centers, labels P = 0.184, 0.808, 0.005 (bold), 0.230, 0.007 (bold), P < 0.001 (bold). No bracket touches another bracket or any mark; the Control–Plyometric bracket clears the 47.6 outlier.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis labels and tick labels in light ink; grid faint but visible; caption in muted light gray; no dark-on-dark text.
+      Data: box fill colors identical to the light render; medians, brackets, outliers and significant labels flip to light ink; non-significant labels in soft gray, still readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 20, labels 15, ticks 13–14, bracket labels
+          14, caption 13); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; bracket labels clear of the brackets above
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Boxes, medians, whiskers, outliers and brackets all clearly visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups are separated by position; significance is shown by weight
+          and ink, not hue
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed (3200×1800); plot fills the canvas, and the caption
+          has its own row
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive labels with units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order with the first group #009E73; theme backgrounds
+          correct'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: bold INK for significant
+          results against regular INK_SOFT for non-significant ones, and a muted caption'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: x ticks and x grid removed for the categorical axis, a tuned whisker
+          cap width and the caption aligned to the spine
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Self-chosen focal point: the bold weight pulls the eye to the three
+          significant comparisons, all of them involving Combined'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot with pairwise significance brackets
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Box elements, ticked brackets over the group centers, stacked non-touching
+          levels rising over intermediate groups, a caption with the test and correction,
+          the 'P < 0.001' form; all Notes and good-version bullets met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Value axis not forced to zero, fitted to the data plus bracket room;
+          marks at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format; no legend needed because the groups are labelled
+          on the axis
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Significant and non-significant pairs, outliers on both sides, brackets
+          spanning intermediate groups
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Countermovement jump height under four training programs, 18 athletes
+          each; plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Jump heights of 28–48 cm are plausible. The PlantGrowth check values
+          do not apply to this dataset; the t-tail integral and the BH step-up were
+          checked by reading the code (the derivation is correct), not by recomputation
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; one short math helper (t_two_sided_p) above its use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Random.seed!(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: No t distribution or multiple-testing package is installed for Julia,
+          so the integration and BH are the endorsed route
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: save plot-$(THEME).png, px_per_unit = 2, Makie 0.24 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Native boxplot! with show_outliers and per-observation colors, linesegments!
+          for the brackets, text! with align/offset/font
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: A layout-grid Label row with rowgap! for the caption; per-label font
+          weight switching
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-23T09:42:42Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - manual-ticks
+  - layer-composition
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - edge-highlighting
+  - grid-styling

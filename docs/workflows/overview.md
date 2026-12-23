@@ -45,7 +45,10 @@ example, one that changes a file outside `plots/{spec-id}/specification.md`,
 and `metadata/`. Don't approve pending workflow runs for such a PR, and don't
 merge it by hand. If the merge doesn't land within 15 minutes, the job turns
 auto-merge off again and says so on the issue; once the checks are green,
-re-run the job or remove and re-add `approved`.
+re-run the job or remove and re-add `approved`. GitHub also turns auto-merge off
+by itself when another merge lands at the same moment. The job then turns it on
+again for the verified head, so to stop a merge while the job is waiting, close
+the PR.
 
 #### The "What a good version looks like" section
 
@@ -94,6 +97,17 @@ When you review a spec PR before adding `approved`, check this section too: it
 must describe the plot type rather than generic ideals such as "no overlap",
 contain no numeric thresholds, and not contradict Description, Data, or Notes.
 
+Settle two more things before you approve, because each one costs up to 15
+implementations a correction later:
+
+- A place that two people would draw differently, with both of them following
+  the spec. Add the half sentence that decides it, or say that both are right.
+- A layout that is likely to lose points although it follows the spec, for
+  example long group names under narrow bars.
+
+spec-create rereads its own text for both, but it doesn't see a render, so a
+second look pays off for diagrams made of lines and text.
+
 ### 2. Report pipeline
 
 See [Report Issues](report-issue.md) for details.
@@ -123,8 +137,8 @@ Issue + [generate:{library}] label  OR  workflow_dispatch
        v
 impl-generate.yml
   |-- Creates branch: implementation/{spec-id}/{library}
-  |-- First implementation: picks the library's example letter (core/example_letter.py); the subject of the
-  |     example data starts with it, so the libraries of a plot type show different examples
+  |-- First implementation: picks the library's example field (core/example_field.py), such as transport or
+  |     health; the example data comes from it, so the libraries of a plot type show different examples
   |-- R: prepares the R checks (venv, grammars, launcher) for the session's Step 3c
   |-- Python: copies the agent chat's validator for the session's readiness self-check
   |-- AI generates code (every language: contract self-check of the source, Step 2b;

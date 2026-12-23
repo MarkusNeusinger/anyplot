@@ -1,0 +1,256 @@
+library: plotnine
+language: python
+specification_id: box-significance-brackets
+created: '2026-12-23T09:23:06Z'
+updated: '2026-12-23T09:26:54Z'
+generated_by: claude-opus
+workflow_run: 51296420926
+issue: 22883
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-significance-brackets/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - 'The box plots come from plotnine''s geom_boxplot, which computes the quartiles,
+    1.5 IQR whiskers and outliers itself. The brackets are layered grammar: their
+    own data frame with inherit_aes=False.'
+  - 'The statistics are computed, not placed: pooled-SD t tests via stats.t.sf, then
+    Benjamini-Hochberg across all 6 pairs via stats.false_discovery_control, with
+    only 3 pairs drawn.'
+  - The bracket levels start above the global data maximum, so the spanning bracket
+    clears the intermediate group's 72.4 outlier without squeezing the boxes.
+  - A tiny p-value reads 'P < 0.001', never 0, and the caption names both the test
+    and the correction.
+  - Theme tokens are threaded through every element, so both renders are fully legible,
+    and the Imprint order follows the data order via limits.
+  weaknesses:
+  - 'Suggestion: the y gridline at 80 runs behind the ''P = 0.076'' label inside the
+    bracket zone. Limiting breaks to the data range would keep the bracket area clean.'
+  - 'Suggestion: the three geom_segment calls (line, left tick, right tick) could
+    be one call on a long-format segment frame.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the canvas and panel.
+      Chrome: the title (about 60 % of the width), the y-axis title "Weekly sales per store (thousand USD)", the x-axis title "Promotion type", the tick labels and the two-line caption (t tests with pooled SD, BH across 6 pairs) are all dark text and readable. There is a subtle y grid and an L-shaped axis frame.
+      Data: four box plots in Imprint order (#009E73 No promotion, #C475FD Price discount, #4467A3 Bundle offer, #BD8233 Loyalty points) with INK_SOFT outlines, medians, whiskers and grey outliers (72.4 and 64.7 on Price discount, about 35 on Loyalty points). Three stacked ink brackets from No promotion, labelled P < 0.001, P = 0.076 and P = 0.249, each with downward ticks over the box centers.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title, axis titles, ticks and caption are light text and clearly readable. There is no dark-on-dark text, and the grid is subtle but visible.
+      Data: the box fills use the same Imprint hues as the light render. The outlines, medians, whiskers and outliers are light grey, and the brackets and labels are light INK.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All font sizes are set explicitly (title 12, axis titles 10, ticks
+          8, bracket labels 8.5, caption 7.5 pt). All text is readable in both themes,
+          and the title spans about 60 % of the width.
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Brackets, labels, boxes and outliers do not collide. The spanning
+          bracket clears the 72.4 outlier.
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: The boxes, medians, whiskers and outlier points are clearly visible
+          in both themes. No legend is needed.
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups are separated by the x position and the axis labels. The fills
+          are only a secondary cue, and the contrast is good on both surfaces.
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800 canvas with the plot filling it. The data occupies most
+          of the height, and there is no overflow or clipping.
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: The y-axis title includes its unit (thousand USD), and the x-axis
+          is titled 'Promotion type'.
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'The first group is #009E73, followed by the Imprint order. The backgrounds
+          are #FAF8F1 and #1A1A17, and the chrome is theme-correct in both renders.'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'A three-tier ink hierarchy: full-INK brackets and labels over INK_SOFT
+          outlines and slightly translucent fills, with a softer caption.'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: The x grid is dropped for the categorical axis and only a light y
+          grid is kept. The caption is left-aligned with the axis.
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: A chosen focus of each group against the reference, with brackets
+          ordered by span so the significant result sits lowest, next to its box.
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Box plot with significance brackets.
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Standard box elements, brackets with ticks over the group centers
+          and centered labels, stacked levels clear of all marks, a raised spanning
+          bracket, a caption naming the t test and the BH correction, and the P <
+          0.001 form are all present.
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: The value axis is fitted to the data plus the bracket zone and is
+          not forced to zero. Marks sit at their values.
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: The title follows the mandated format. A legend is N/A because the
+          groups are labelled on the x-axis.
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: There are high and low outliers, significant and non-significant
+          pairs, and a bracket spanning an intermediate group.
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'A retail promotion trial with weekly store sales: plausible and
+          neutral.'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Weekly sales of 35 to 72 thousand USD per store are plausible, with
+          4 groups of 20 rows within the spec range. The check values (PlantGrowth)
+          do not apply to this dataset. I read the method in the code (pooled SD over
+          all groups, df = N - k, BH over all 6 pairs) and it matches the Notes, but
+          I did not compute the values numerically.
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom. The format_p helper is short.
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used.
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Uses scipy stats.t.sf and stats.false_discovery_control instead of
+          hand-rolled statistics.
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 8x4.5 in and 400 dpi.
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered grammar with a layer-specific data frame and inherit_aes=False
+          for the bracket geoms. geom_boxplot computes the box statistics.
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-23T09:23:42Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - annotations
+  - layer-composition
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - publication-ready
+  - alpha-blending
+  - grid-styling

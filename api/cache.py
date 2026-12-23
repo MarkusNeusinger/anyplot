@@ -50,7 +50,7 @@ class _LockPruningTTLCache(TTLCache):
 # Global cache instance. Stores `(value, monotonic_set_at)` tuples — folding
 # the timestamp into the entry keeps cache age + payload on a single lifecycle
 # (was a separate _timestamps dict that grew unbounded under high-cardinality
-# traffic such as /plots/filter or /og/* keys).
+# traffic such as the /og/* keys).
 _cache: _LockPruningTTLCache = _LockPruningTTLCache(maxsize=settings.cache_maxsize, ttl=settings.cache_ttl)
 
 # The prerendered crawler pages (`/seo-proxy/{spec}` and its implementation
@@ -73,6 +73,12 @@ _locks: dict[str, asyncio.Lock] = {}
 # refresh task can be garbage-collected mid-flight — leaving its refresh-lock
 # permanently held and jamming stale-while-revalidate for that key.
 _background_tasks: set[asyncio.Task] = set()
+
+# How often `clear_cache` ran. A load that was already running at a clear may have
+# read the data from before the database sync. Stored after the clear, its result
+# would count as fresh and hide the sync until the next refresh, so a load stores
+# its result only when this number is still the one it started with.
+_clear_count = 0
 
 
 def _get_lock(key: str) -> asyncio.Lock:
@@ -149,10 +155,13 @@ def clear_cache() -> None:
 
     Use this when you want to invalidate all cached data.
     Called automatically after database synchronization.
+    A `get_or_set_cache` load that is still running does not refill it.
 
     Example:
         >>> clear_cache()  # Invalidates all cached responses
     """
+    global _clear_count
+    _clear_count += 1
     _cache.clear()
     _page_cache.clear()
     # Per-entry locks are pruned by _LockPruningTTLCache.__delitem__, but
@@ -174,8 +183,8 @@ def clear_cache_by_pattern(pattern: str) -> int:
     Example:
         >>> clear_cache_by_pattern("spec:")  # Clears all spec-related cache
         15
-        >>> clear_cache_by_pattern("filter:")  # Clears all filter cache
-        42
+        >>> clear_cache_by_pattern("filter:")  # Clears the filter index
+        1
     """
     keys_to_delete = [key for key in _cache.keys() if pattern in key]
     # _LockPruningTTLCache.__delitem__ also prunes _locks[key].
@@ -283,6 +292,7 @@ async def get_or_set_cache(
         cached = get_cache(key)
         if cached is not None:
             return cast(T, cached)
+        clear_count = _clear_count
         try:
             result = await factory()
         except BaseException:
@@ -295,17 +305,19 @@ async def get_or_set_cache(
             if key not in _cache:
                 _locks.pop(key, None)
             raise
-        set_cache(key, result)
+        if clear_count == _clear_count:
+            set_cache(key, result)
         return result
 
 
 def _schedule_refresh(key: str, factory: Callable[[], Awaitable[Any]]) -> None:
-    """Schedule a background cache refresh if one isn't already running."""
+    """Schedule a background cache refresh if one isn't already scheduled or running."""
     refresh_key = f"_refresh:{key}"
-    lock = _get_lock(refresh_key)
-    if lock.locked():
-        return  # refresh already in progress
-    task = asyncio.create_task(_background_refresh(key, refresh_key, factory, lock))
+    # The entry marks the refresh from here on. `lock.locked()` would not: the task takes its lock only when it
+    # first runs, and until then every request that finds the same stale value would schedule a refresh of its own.
+    if refresh_key in _locks:
+        return
+    task = asyncio.create_task(_background_refresh(key, refresh_key, factory, _get_lock(refresh_key)))
     # Keep a strong reference until the task finishes — see _background_tasks.
     _background_tasks.add(task)
     task.add_done_callback(_background_tasks.discard)
@@ -319,16 +331,21 @@ async def _background_refresh(
     Refresh-locks (`_refresh:<key>`) have no corresponding cache entry, so the
     `_LockPruningTTLCache.__delitem__` hook never reaps them — they would
     accumulate one-per-refreshed-key indefinitely. Pop in `finally` to bound
-    `_locks` growth. A duplicate-task race (a second caller taking the same
-    released lock before pop runs) only costs duplicated factory work, not
-    correctness, since `set_cache` is last-write-wins.
+    `_locks` growth and, because the entry marks a refresh as scheduled or
+    running, to let the next one start. `clear_cache` drops the entry early: a
+    second refresh can then overlap the first, which only costs duplicated
+    factory work, because a refresh from before the clear stores nothing. The
+    entry then belongs to the second refresh, so the first one leaves it alone.
     """
     try:
         async with lock:
+            clear_count = _clear_count
             try:
                 result = await factory()
-                set_cache(key, result)
+                if clear_count == _clear_count:
+                    set_cache(key, result)
             except Exception:
                 logger.warning("Background cache refresh failed for key: %s", key, exc_info=True)
     finally:
-        _locks.pop(refresh_key, None)
+        if _locks.get(refresh_key) is lock:
+            del _locks[refresh_key]

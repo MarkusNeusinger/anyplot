@@ -14,8 +14,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from api.cache import clear_cache
+from api.cache import clear_cache, set_cache
 from api.main import app, fastapi_app
+from api.routers.plots import _build_index
 from api.version import APP_VERSION
 from core.constants import LIBRARIES_METADATA
 from core.database import get_db
@@ -502,10 +503,17 @@ class TestPrewarmCache:
         assert main._prewarm_task is None
         close_db.assert_awaited_once()
 
-    async def test_prewarm_filter_all_key_matches_endpoint_cache_key(self) -> None:
-        """The prewarm must write the exact key the /plots/filter endpoint
-        reads for the unfiltered request — a drifted key would silently
-        turn the prewarm into dead work."""
-        from api.routers.plots import _build_cache_key
-
-        assert _build_cache_key([]) == "filter:all"
+    def test_the_filter_endpoint_reads_the_prewarmed_key(self) -> None:
+        """The prewarm must write the exact key /plots/filter reads: a drifted key would turn the prewarm
+        into dead work and send the first filter to the database."""
+        set_cache("filter:all", _build_index([], set()))
+        with (
+            patch("api.dependencies.is_db_configured", return_value=True),
+            patch("api.routers.plots.SpecRepository", side_effect=AssertionError("missed the prewarmed key")),
+        ):
+            fastapi_app.dependency_overrides[get_db] = lambda: None
+            try:
+                response = TestClient(fastapi_app).get("/plots/filter?lib=matplotlib")
+            finally:
+                fastapi_app.dependency_overrides.pop(get_db)
+        assert response.json()["total"] == 0

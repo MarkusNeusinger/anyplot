@@ -1,6 +1,6 @@
 ---
 name: babysit-pipeline
-description: Run and monitor the bulk-generate / impl-* pipeline for one or more specs to full 15-library coverage — dispatch sequentially, poll with the bundled checked-in scripts (never hand-rolled loops), read completion from impl:{lib}:done labels + GCS spot-checks, apply the correct stall thresholds, and report progress proactively. Also covers gap backfill across the whole catalogue (computing the missing set from repo metadata, the per-spec driver, the one-retry rule). Use when asked to babysit, run bulk-generate, regenerate specs, monitor the pipeline, close coverage gaps, or bring specs to full coverage.
+description: Run and monitor the bulk-generate / impl-* pipeline for one or more specs to full 15-library coverage — dispatch sequentially, poll with the bundled checked-in scripts (never hand-rolled loops), read completion from impl:{lib}:done labels + GCS spot-checks, apply the correct stall thresholds, and report progress proactively. Also covers gap backfill across the whole catalogue (computing the missing set from repo metadata, the per-spec driver, the one-retry rule) and the check of a new spec after its first full run (all renders side by side, facts recomputed, one targeted regeneration per confirmed defect). Use when asked to babysit, run bulk-generate, regenerate specs, monitor the pipeline, close coverage gaps, check a new spec's implementations, or bring specs to full coverage.
 ---
 
 # Babysit the generation pipeline
@@ -85,14 +85,18 @@ with evidence — never let the user ask "still running?".
 
 ## 3 · Reading the signals correctly
 
-- **Timing**: ~55–75 min per fresh spec end-to-end, measured on
-  Sonnet with 15 dispatches paced ~120 s apart ≈ 30 min, then the
-  generate→review→repair→merge tail. A fresh spec now runs on Opus
-  with 180 s pacing (≈ 45 min of dispatches), so expect a longer run
-  until new numbers are measured. `impl:done` labels lag and cluster
-  near the end — **0/15 at 21 min is normal, NOT a stall**.
-- **Repairs are routine** (`Repair: <lib> … (attempt 1)`) — most libs
-  need one; the 4-attempt cascade (90/80/70/60/50) is the design.
+- **Timing**: 53 to 59 min per fresh spec from dispatch to 15/15
+  (Opus, 180 s pacing, two specs on 2026-12-22), about 75 min with
+  the check in §6 and one round of regenerations. The first
+  `impl:<lib>:done` label comes after 10 to 20 min, then one about
+  every 3 min, with gaps of up to 12 min. Start the last spec of a
+  night early enough to end before `daily-regen` (02:17 UTC).
+- **Repairs are normal, not the rule** (`Repair: <lib> … (attempt 1)`):
+  2 to 4 of 15 libraries in a plain spec, 7 of 15 in a text-heavy one
+  (2026-12-22), one attempt each. The 4-attempt cascade
+  (90/80/70/60/50) is the design. When most libraries are repaired for
+  the same criterion, the spec is the likely cause: note it for the
+  spec PR (§6).
 - **Regenerations never repair.** A pair that already has an
   implementation on main (every `daily-regen` pick) gets one review;
   the regen gate then either merges (`regen:improved` + `ai-approved`)
@@ -281,6 +285,51 @@ gap; one failure is a flake worth the retry. The same check covers
 `RESULT=TIMEOUT` with `recent generate failures: 0`, which only means
 the failures fell outside the driver's 25-minute window, not that
 nothing failed.
+
+## 6 · Check a new spec before the next one starts
+
+A merge at 84 to 89 points is no proof that a picture is right: each
+review sees one library, and nobody has compared the 15. On 2026-12-22,
+4 of 15 fresh timetables had merged with a cut title, missing times or a
+category that contradicted its event. So the first full run of a new spec
+ends with a check, and the next spec waits for it.
+
+1. **Collect** the merged state (about 10 s; exit 1 names a missing or
+   stale library):
+
+   ```bash
+   DIR=~/anyplot-audit/<round>/checks/<spec>     # outside every checkout
+   git fetch origin main
+   uv run --extra agents python .claude/skills/audit-catalogue/check_spec.py <spec> --out "$DIR"
+   ```
+
+2. **Look** at `sheet-light.png` and `sheet-dark.png` yourself: do the
+   libraries show the same kind of chart, and which one falls out of line?
+3. **Run the check** with the Workflow tool: `scriptPath` is the absolute
+   path of `.claude/skills/audit-catalogue/check_spec.js`, `args` is
+   `{"spec": "<spec>", "dir": "<absolute DIR>"}`. Five agents take about
+   six minutes. Save the result as `$DIR/result.json`. With
+   `complete: false` a reviewer or the skeptic still owes an answer
+   (`unchecked`, `unverified`): resume the run with `resumeFromRunId`
+   before you read anything into an empty `confirmed`.
+4. **Sort the confirmed findings by `rule`:**
+   - A high or medium finding with a rubric item or a spec line: one
+     targeted `impl-generate` run for that library, with all its fixes in
+     one `change_request` sentence (`-f change_request="…"`). It names the
+     result and no code. Dispatches need the owner's word (§0).
+   - `rule: none`: the spec never asked for it, so the regen gate would
+     keep the old version. Put the missing half sentence into a spec PR
+     first, and regenerate after that merge.
+   - Low findings stay as they are.
+5. **Spec notes** that several libraries read differently go into one spec
+   PR per round. It waits for the owner's word like any other PR, and it
+   lands only when no regeneration PR of that spec is open.
+6. After the regenerations merged, collect again and look at the repaired
+   libraries (`"libraries": ["d3"]` in `args` for a second check). A
+   regeneration that closed as `regen:kept` changed nothing: read its gate
+   notice, then decide between a spec line and the owner's `regen_gate=false`.
+7. Run `scripts/site-smoke.mjs` on `/<spec>` and two of its libraries, then
+   report to the owner: scores, what was wrong, what changed.
 
 ## Gotchas
 

@@ -1,7 +1,7 @@
 """ anyplot.ai
 fishbone-basic: Fishbone Diagram for Root Cause Analysis (Ishikawa)
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-22
+Quality: 88/100 | Updated: 2026-12-23
 """
 
 import os
@@ -24,7 +24,8 @@ IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants: text sizes in source pixels and the geometry of the fish
 CAUSE_SIZE = 40  # cause and sub-cause labels (pygal value text)
 NAME_SIZE = 52  # category names and the problem statement (pygal label text)
-CHAR_WIDTH = 0.6  # average glyph width as a share of the font size, slightly generous
+CHAR_WIDTH = 0.55  # average glyph width as a share of the font size, slightly generous
+SUB_INDENT = 55  # how far a sub-cause's text and dot sit right of its cause's text start
 LEAN = 0.32  # horizontal run of a bone per unit of height: bones lean away from the head
 PLOT_W, PLOT_H = 3000, 1580  # drawing area of the 3200 x 1800 canvas, in pixels
 
@@ -88,7 +89,7 @@ height_down = need_down + spare / 2
 # Rib length: the cause text plus the dot offset, and on lower bones the lean of the bone beside the text
 for b in bones:
     for c in b["causes"]:
-        widest = max(text_width(t, CAUSE_SIZE) for t in [c["text"], *c["subs"]])
+        widest = max([text_width(c["text"], CAUSE_SIZE)] + [SUB_INDENT + text_width(s, CAUSE_SIZE) for s in c["subs"]])
         c["length"] = CAUSE_SIZE + widest + (0 if b["upper"] else LEAN * c["depth"]) + 40
 
 # Spine joints: opposite pairs at even spacing, from the left margin to the head
@@ -104,14 +105,23 @@ joint_first = first_reach + 20
 joint_last = head_left - 130
 step = (joint_last - joint_first) / (pairs - 1) if pairs > 1 else 0
 
+# Series order: each bone (cause text in ink), then its sub-cause twigs (sub-cause text in softer ink)
+series_colors, series_inks = [], []
+for i, b in enumerate(bones):
+    series_colors.append(IMPRINT_PALETTE[i])
+    series_inks.append(INK)
+    if any(c["subs"] for c in b["causes"]):
+        series_colors.append(IMPRINT_PALETTE[i])
+        series_inks.append(INK_MUTED)
+
 style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(*IMPRINT_PALETTE[: len(bones)], INK),
-    value_colors=(INK,) * (len(bones) + 1),  # all text in ink, never pygal's black-or-white pick
+    colors=(*series_colors, INK),
+    value_colors=(*series_inks, INK),  # explicit ink per series, never pygal's black-or-white pick
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     title_font_size=66,
     value_font_size=CAUSE_SIZE,
@@ -150,6 +160,7 @@ for i, b in enumerate(bones):
     ideal = SPINE_GAP + sum(c["depth"] + RIB_GAP for c in b["causes"])
     gap = RIB_GAP + (height - (END_GAP_UP if b["upper"] else END_GAP_DOWN) - ideal) / len(b["causes"])
     level = SPINE_GAP
+    twigs = []
     for c in b["causes"]:
         rib_y = level + c["depth"] + gap if b["upper"] else level
         level += c["depth"] + gap
@@ -161,16 +172,25 @@ for i, b in enumerate(bones):
             {"value": (tip, side * rib_y), "node": {"r": 10}, "formatter": lambda v, t=c["text"]: t},
         ]
         for k, sub in enumerate(c["subs"], start=1):
-            points += [
+            # twig drops from the rib to the sub-cause text's mid-line, then steps in to its dot
+            row_y = side * rib_y - 1.3 * CAUSE_SIZE * k - CAUSE_SIZE
+            sub_x = tip + SUB_INDENT
+            twigs += [
                 None,
                 (tip, side * rib_y),
+                (tip, row_y),
+                {"value": (sub_x, row_y), "node": {"r": 7}},
+                # text-only point: pygal prints the text just below and right of its point
+                None,
                 {
-                    "value": (tip, side * rib_y - 1.3 * CAUSE_SIZE * k),
-                    "node": {"r": 7},
+                    "value": (sub_x - 0.25 * CAUSE_SIZE, row_y + CAUSE_SIZE),
+                    "node": {"r": 0},
                     "formatter": lambda v, t=sub: t,
                 },
             ]
     chart.add(b["name"], points, stroke_style={"width": 6, "linecap": "round"})
+    if twigs:
+        chart.add(b["name"], twigs, stroke_style={"width": 4, "linecap": "round"})
 
 # Spine and head: the spine runs into a boxed problem statement
 spine_start = joint_first - 0.55 * step if pairs > 1 else joint_first - 400
