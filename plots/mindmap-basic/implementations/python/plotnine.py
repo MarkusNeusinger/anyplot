@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 mindmap-basic: Mind Map with Colored Branches
-Library: plotnine | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Created: 2026-12-23
 """
 
 import os
