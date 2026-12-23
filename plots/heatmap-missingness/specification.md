@@ -14,7 +14,7 @@ A missing data matrix, also called a nullity matrix, has one column per variable
 
 - `record` (integer) - position of the record in the source table, for example 17
 - `variable_1` to `variable_n` (any type, may be empty) - the raw columns of the table, for example `age` 47, `income` empty, `blood_pressure` 128, `visit_date` 2026-03-02
-- Size: about 200 records and 8 to 12 variables, invented and named as such
+- Size: about 200 records and 8 to 12 variables of an invented table
 - Example: an invented patient table with columns such as `age`, `sex`, `income`, `blood_pressure`, `cholesterol`, `bmi`, `smoker`, `visit_date` and `follow_up_score`
 - Whether a cell is present and the share of present values per variable are calculated from the table and are not columns
 
@@ -23,11 +23,13 @@ A missing data matrix, also called a nullity matrix, has one column per variable
 - Only an empty cell counts as missing; a zero or the value false is present
 - The records keep the order of the table, because a block of gaps along the rows can point to a period or a source with a problem
 - The example data has scattered gaps, one variable without gaps, and one block of consecutive records that is missing in several variables at once
-- The share of present values is printed for every variable, for example as a percentage at the top or bottom of its column
-- A single missing cell stays visible, and neighboring variables are separated from each other, for example by a thin gap or line between columns
+- The share of present values is printed for every variable, for example as a percentage at the top or bottom of its column; only a variable without any gap reads as 100%
+- A single missing cell stays visible, and gaps of one record look equally thick everywhere in the matrix
+- Neighboring variables are separated from each other, for example by a thin gap or line between columns
 - A legend names the two states, present and missing, because some tools draw the missing cells dark instead; the two states differ clearly on a light and on a dark background
 - Differs from `heatmap-basic`, which colors each cell by the size of its value: here color shows only whether a value exists, and no value is shown or filled in
-- Optional: a narrow sparkline beside the matrix that shows how many variables are present in each record, as in the `missingno` package
+- Optional: a narrow sparkline beside the matrix that shows how many variables are present in each record, as in the `missingno` package; where it is drawn, its line, plain or stepped, reaches each record's own count at the height of that record's row
+- Where the matrix cells have hover text, it is a short box that names the variable, present or missing, and the record or run of records under the pointer
 - Reference: https://book.the-turing-way.org/project-design/missing-data/missing-data-visualising-missingness
 
 ## What a good version looks like
