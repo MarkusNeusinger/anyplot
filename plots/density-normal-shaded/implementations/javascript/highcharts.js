@@ -1,8 +1,7 @@
 // anyplot.ai
 // density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-12-23
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
