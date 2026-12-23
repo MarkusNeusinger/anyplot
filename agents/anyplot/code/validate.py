@@ -777,8 +777,8 @@ BANNED_NAMES: frozenset[str] = frozenset(
         "quit",
         # `id` is the object's address: the one argument a crafted `__array_interface__`/`__array_struct__` needs to
         # point numpy at a chosen location (no catalogue file calls it). A supporting layer only — `repr` and the
-        # default `str` of an object also print the address — so the carrier that attaches such a protocol attribute
-        # is closed as well (the runtime class builders in `UNSAFE_HELPERS`).
+        # default `str` of an object also print the address — so the builders that attach such a protocol attribute
+        # are refused as well (`UNSAFE_HELPERS`). Neither list is a proof: the sandbox bounds what code can do.
         "id",
     }
 )
@@ -1241,9 +1241,9 @@ UNSAFE_HELPERS: frozenset[str] = frozenset(
         # members, so a name assembled at runtime never appears as a literal. The enum functional API is the proven
         # route: a dunder dict key is kept as a class attribute (enum takes only non-dunder keys as members) and is
         # inherited by every member, so the member hands numpy a `__array_interface__` (or a sibling protocol) built
-        # at runtime. `type()` (three-argument), `new_class` and `prepare_class` are refused above; these close the
-        # same category — none is needed by any catalogue plot. `SimpleNamespace` is unreachable today (`types` is not
-        # an allowed import) and is listed for depth.
+        # at runtime. `type()` (three-argument), `new_class` and `prepare_class` are refused above; these are the other
+        # known builders, and none is needed by any catalogue plot. `SimpleNamespace` is unreachable today (`types` is
+        # not an allowed import) and is listed for depth.
         "Enum",
         "IntEnum",
         "StrEnum",
