@@ -1,0 +1,252 @@
+library: bokeh
+language: python
+specification_id: mindmap-basic
+created: '2026-12-23T14:08:59Z'
+updated: '2026-12-23T14:21:09Z'
+generated_by: claude-opus
+workflow_run: 51350834238
+issue: 22880
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mindmap-basic/python/bokeh/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Each main branch keeps one Imprint hue for its whole subtree, in canonical order
+    from #009E73, identical in both renders; the six branches split 3/3 left and right
+    and keep their sibling_order clockwise from the top right'
+  - Smooth bezier curves with horizontal ends flow into a straight stem per idea,
+    joined without gaps from the center outward, and line width falls visibly per
+    level (20 px × 0.55 per depth)
+  - Every label sits on its own stem and reads away from the center (left-aligned
+    on the right side, right-aligned on the left), with no label crossing another
+    label or another idea's line
+  - 'Typographic hierarchy beyond the baseline: an ink-filled central ellipse with
+    page-colored text that inverts cleanly in dark mode, bold ink main-branch labels
+    and softer ink leaf labels'
+  - 'Layout computed from the table: one scale fits text, lines and gaps to the canvas,
+    columns per side are as wide as the longest parent label, and the map is centred
+    by its real extent'
+  - 'Idiomatic bokeh: vectorised p.bezier and p.segment glyphs driven by ColumnDataSource
+    columns for color and line_width, plus a HoverTool on the stems showing idea,
+    branch and level in the HTML'
+  weaknesses:
+  - 'Suggestion: tinting the bold main-branch labels a darker shade of their branch
+    hue would tie each theme name to its color even more directly.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no axes, ticks, grid or outline.
+      Chrome: centred bold title "mindmap-basic · python · bokeh · anyplot.ai" in dark ink at about 44 % of the width; central topic "Doctoral thesis" in page-colored bold text on a near-black ellipse; main-branch labels bold dark ink, leaf labels soft grey ink — all clearly readable.
+      Data: six main branches, three right (Research question #009E73, Literature #C475FD, Methods #4467A3) and three left (Data #BD8233, Writing #AE3030, Supervision #2ABCCD), each subtree in its branch color; thick curved main branches thinning to medium second-level and thin third-level stems; 33 ideas on 3 levels, labels on their stems reading away from the center, no overlaps, nothing clipped (the outermost stems end about 35 px from the left and right edges).
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, no axes, ticks or grid.
+      Chrome: title in light ink; central ellipse flips to a light #F0EFE8 fill with dark text; main-branch labels in light ink, leaf labels in light grey — no dark-on-dark text anywhere.
+      Data: the six branch colors are identical to the light render; same layout, line widths and label placement; brand green stays clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (50 pt title, 44/38/34 pt node levels);
+          all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label crosses another label or another idea's line
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines thick enough at every level; thin leaf stems still clearly
+          visible
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Branch identity also carried by connectivity and position; good contrast
+          in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map fills the canvas and is centred by its real extent; nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); title correct; labels are reader
+          text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order from #009E73; correct backgrounds; colors
+          identical across themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Ink-inverted central ellipse, bold ink main labels against soft-ink
+          leaf labels: a typographic hierarchy beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Half-slot gaps between branches, labels seated on their stems with
+          round caps, columns sized per side to the longest parent label
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Bold main-branch names form a second reading level between center
+          and leaves
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Two-sided mind map; only the basic encodings
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: 3/3 split, sibling order,
+          branch colors, curved thinning lines, outward-reading labels, no axes'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Tree from node/parent, parents centred on their children; layout-positioned
+          type
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; no legend needed since every branch is direct-labelled
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 33 nodes, 6 main branches, 2 and 3 levels, unequal branch sizes
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Doctoral thesis plan: plausible, neutral, concrete keywords'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Within spec size range (20-40 nodes, 4-8 branches, 2-3 levels); no
+          Check values in Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat top-to-bottom script, no functions or classes
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hard-coded table
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Every import used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout arithmetic is what the plot type needs; no available call
+          replaces it
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium pattern
+          of the library prompt
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Vectorised bezier and segment glyphs with field-driven line_color/line_width
+          from one ColumnDataSource
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: bokeh's native bezier glyph plus a HoverTool on the stems (idea,
+          branch, level) in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-23T14:18:15Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - bezier-curves
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - columndatasource
+  dataprep: []
+  styling:
+  - publication-ready
