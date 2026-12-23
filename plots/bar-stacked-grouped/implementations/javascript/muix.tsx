@@ -1,8 +1,7 @@
 // anyplot.ai
 // bar-stacked-grouped: Grouped Stacked Bar Chart (Clustered Stacked Bars)
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-23
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Created: 2026-12-23
 import { BarChart } from "@mui/x-charts/BarChart";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
