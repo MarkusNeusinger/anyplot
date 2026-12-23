@@ -1,0 +1,270 @@
+library: seaborn
+language: python
+specification_id: line-lorenz
+created: '2026-12-23T12:53:23Z'
+updated: '2026-12-23T13:02:32Z'
+generated_by: claude-opus
+workflow_run: 51336264611
+issue: 22910
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 85
+review:
+  strengths:
+  - The tidy long table feeds one sns.lineplot call with hue, hue_order, a palette
+    counted from the data and estimator=None, so seaborn draws every curve through
+    its computed points and builds the legend from the hue mapping
+  - The Gini coefficient is computed from each curve with the trapezoidal rule (1
+    − 2 × np.trapezoid) and folded into the hue labels, so each legend entry carries
+    its two-decimal value and the ordering 0.31 < 0.47 < 0.67 matches how far each
+    curve sags
+  - The gap shading is built outward from the diagonal in Gini order, so the translucent
+    fills never stack and every curve stays readable where the gaps overlap, in both
+    themes
+  - A plausible, neutral scenario (concentration of annual rainfall on wet days at
+    three invented stations, maritime to monsoon) with 50–80 wet days per station
+    and a clearly graded inequality
+  - Square 2400×2400 canvas with set_aspect('equal'), both axes 0–100 % with PercentFormatter
+    ticks every 20 %, and theme tokens threaded through every chrome element so both
+    renders read cleanly
+  - The legend lists the stations first and the line of equality last, with an elevated
+    opaque frame placed in the empty upper-left triangle above the diagonal
+  weaknesses:
+  - 'SC-02 (both): only the least unequal curve (Skerrin Head) has its whole gap to
+    the diagonal shaded in its own color; the gaps of Varrow Plateau and Tamsel Bay
+    are shaded only as a band below the next curve, so Tamsel Bay''s gap reads as
+    green + purple + blue instead of a translucent area in its curve''s color → shade
+    each curve''s full gap from the diagonal in its own color at an alpha low enough
+    (about 0.12–0.18) that the nested areas stay distinguishable. Likely cause: the
+    band loop at lines 90–96, fill_between(grid, outer, inner) with inner set to the
+    previous curve instead of the diagonal.'
+  - 'Suggestion: a direct Gini label at the end of each curve would let the reader
+    match number and curve without the legend.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 page and plot area; elevated legend box in #FFFDF6 with a soft dark frame.
+      Chrome: title "line-lorenz · python · seaborn · anyplot.ai" centered, dark ink, ~57 % of width; axis titles "Cumulative share of wet days, driest first" (x) and "Cumulative share of annual rainfall" (y) in dark ink; percent tick labels 0 %–100 % every 20 % in soft ink; subtle grid on both axes; top/right spines removed. All text readable.
+      Data: three Lorenz curves at linewidth 2.6 — Skerrin Head #009E73 (Gini 0.31), Varrow Plateau #C475FD (0.47), Tamsel Bay #4467A3 (0.67) — all from (0,0) to (1,1), non-decreasing, convex and below the dashed soft-ink "Line of equality". Translucent bands in each curve's color between it and its less unequal neighbour (green from the diagonal to Skerrin, purple to Varrow, blue to Tamsel). Legend upper left, titled "Weather station", Gini values with two decimals.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; legend box on the elevated #242420 with a light frame.
+      Chrome: title, axis titles and legend text in light ink, tick labels in light soft ink, subtle light grid; no dark-on-dark text anywhere.
+      Data: identical categorical colors (#009E73, #C475FD, #4467A3) and identical curves; bands read as deep green, plum and slate on the dark surface; the dashed line of equality is light grey and clearly distinct from the group curves.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (12/10/8 pt) at the style-guide references; all text
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Legend sits in the empty triangle above the diagonal; no text collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines at 2.6 width clearly visible; dashed equality line and legend
+          glyphs visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, purple and blue differ in hue and lightness; no red-green-only
+          signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square 2400x2400 canvas, square plot area fills it well; balanced
+          labels, no overflow
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles; percent tick labels carry the unit
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-3 in canonical order, first #009E73; correct
+          backgrounds in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond the baseline: Gini values set into the legend labels with
+          a spaced column, equality line ordered last in the legend, elevated opaque
+          legend in the empty triangle'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Zero-length ticks with padding, grid at 20 % steps matched to the
+          percent ticks, legend placed in the free space above the diagonal
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Bands layered outward in Gini order so the stacking of colors itself
+          ranks the stations from even to concentrated rainfall
+    spec_compliance:
+      score: 14
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Lorenz curves with line of equality, as specified
+      - id: SC-02
+        name: Required Features
+        score: 3
+        max: 4
+        passed: true
+        comment: Diagonal named, Gini in legend, square 0-100 % axes all present;
+          the gap of each curve is not shaded in its own color for the two more unequal
+          curves (defect line)
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Population share on x, rainfall share on y, curves through computed
+          points; interpolation used only for the fills
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend titled 'Weather station' with readable entries
+          and Gini values
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Three groups from mild to strong inequality, all from (0,0) to (1,1),
+          nested gaps
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Concentration of rainfall on wet days at invented stations: plausible,
+          neutral, a real use of Lorenz curves'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: Gini = 1 - 2*trapz(L, p) computed from the curves (lines
+          75-77); 0.31/0.47/0.67 match the sag order; 81/61/51 rows within 20-100;
+          the Check values apply to formula curves, not to these samples'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, theme, data, plot, save top to bottom; no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Gini via np.trapezoid; compact data generation
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png, current API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Tidy df into sns.lineplot with hue/hue_order/palette/estimator=None;
+          the legend comes from the hue mapping relabelled with Gini values; set_theme
+          rc and despine
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; the shading is matplotlib
+          fill_between
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-23T12:59:15Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - layer-composition
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - explicit-figure
+  dataprep:
+  - cumulative-sum
+  - normalization
+  - interpolation
+  styling:
+  - alpha-blending
+  - minimal-chrome
+  - grid-styling
+  - publication-ready
