@@ -1,0 +1,256 @@
+library: d3
+language: javascript
+specification_id: density-normal-shaded
+created: '2026-12-23T12:07:51Z'
+updated: '2026-12-23T12:17:02Z'
+generated_by: claude-opus
+workflow_run: 51327660724
+issue: 22900
+language_version: 22.24.0
+library_version: 7.9.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/d3/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/d3/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/d3/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-normal-shaded/javascript/d3/plot-dark.html
+quality_score: 92
+review:
+  strengths:
+  - 'Tail fill starts exactly at 23 kg: the cut-off row is added to the data and the
+    fill''s first point is interpolated onto the curve there'
+  - Printed probability (8.0%) comes from the normal CDF and states 'upper tail only',
+    with μ and σ in the subline
+  - Two-row x axis shows each standard-deviation step as a weight value over its σ
+    label, with the cut-off tick in bold
+  - 'Clear hierarchy: brand-green probability headline, faint unshaded area and the
+    complementary 92.0% share make the split read at once'
+  - 'Idiomatic d3: d3.area/d3.line with curveMonotoneX, axisBottom tickValues, extra
+    text appended into the axis tick groups, getBBox to keep the callout inside the
+    plot'
+  - Theme tokens threaded through every element; both renders fully legible
+  weaknesses:
+  - 'Suggestion: the x tick values at one decimal (5.7, 8.9, …) could read as rounded
+    σ positions; a note that ticks sit at μ ± kσ is carried by the σ row already,
+    so integer weight ticks plus the σ row would be an alternative.'
+  - 'Suggestion: the ''Free allowance 23 kg'' label and the 23 kg tick repeat the
+    cut-off; one of the two could be trimmed.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: title "Checked Baggage Weight · density-normal-shaded · javascript · d3 · anyplot.ai" in dark ink, centred, ~45% of the width; y axis "Probability density (per kg)" 0.00–0.14; x axis "Checked bag weight (kg)" with ticks 5.7 … 31.3 at μ ± kσ and a second row −4σ … μ … +4σ, plus a bold "23 kg" cut-off tick; subtle horizontal grid. All readable.
+      Data: black bell curve centred on 18.5 kg, unshaded area in faint grey, upper tail beyond 23 kg filled in #009E73; black cut-off line labelled "Free allowance 23 kg"; dashed mean line broken around "92.0% within the allowance"; green callout "P(weight > 23 kg) = 8.0%" with subline "upper tail only, from the normal CDF (μ = 18.5 kg, σ = 3.2 kg)".
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and σ row all in light ink; grid subtle; no dark-on-dark text.
+      Data: curve and cut-off line flip to light ink, unshaded area a faint light tint, tail fill the same #009E73 as the light render; callout green identical; 92.0% label in soft light ink.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All font sizes set in px (15 px ticks, 17 px axis titles, 34 px callout);
+          every text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Cut-off label sits above the curve, the mean line breaks around the
+          92.0% label, callout clear of the curve
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 px curve, opaque green tail and faint unshaded area all clearly
+          visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single green fill against a neutral grey area; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed; the bell fills the plot area with balanced margins,
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Checked bag weight (kg)'' and ''Probability density (per kg)''
+          with units'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Tail in Imprint #009E73, identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
+    design_excellence:
+      score: 15
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'Clear typographic hierarchy decided beyond the baseline: 34 px bold
+          brand-green probability headline over a 16 px soft subline, bold cut-off
+          tick, soft ink for secondary numbers'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Two-row x ticks (value over σ step), mean line broken around its
+          label, unshaded area held at 10% ink so the tail carries the color, callout
+          fitted to the plot via getBBox
+      - id: DE-03
+        name: Data Storytelling
+        score: 5
+        max: 6
+        passed: true
+        comment: 'Framed as a baggage-allowance question: complementary 92.0% ''within
+          the allowance'' share against the 8.0% tail makes the split read at once'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Exact normal density curve with a shaded upper tail
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Fill from curve to zero starting exactly at 23 kg (interpolated row),
+          probability from the CDF printed near the tail with 'upper tail only', σ
+          steps and cut-off on the x axis, density axis from 0, ±4σ span
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x domain from the data extent, y from 0; monotone interpolation on
+          400 points, no overshoot
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title 'Checked Baggage Weight · density-normal-shaded · javascript
+          · d3 · anyplot.ai'; single shaded region directly labelled, legend N/A
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Bell curve, shaded tail, unshaded remainder, cut-off and σ marks
+          all shown; one tail is one of the spec's configurations
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Checked-bag weights against a 23 kg free allowance: plausible and
+          neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'No Check value applies to μ=18.5, σ=3.2, cut 23; checked the code:
+          P = 1 − Φ(1.406) ≈ 0.080 falls out of the A–S erf CDF (which gives Φ(1.96)=0.975,
+          so 0.025 per tail), and the peak 1/(3.2√2π)=0.1247 matches the axis'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; normCdf and integrate are short helpers above first
+          use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Only the d3 global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: d3 has no normal CDF, so the short erf approximation is fine; moments
+          recovered from data keep the plot code data-driven
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract followed; D3 7 API; no animation
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: d3.area/d3.line with curveMonotoneX bound via datum, axisBottom with
+          explicit tickValues, d3.pairs + d3.sum for the trapezoid integral
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Appends σ-step text into the axis's own tick groups via selection
+          filtering, getBBox to fit the callout, d3.format for values and percentages
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  rendered_at: '2026-12-23T12:13:45Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - manual-ticks
+  - html-export
+  patterns:
+  - data-generation
+  dataprep:
+  - interpolation
+  styling:
+  - publication-ready
+  - alpha-blending
