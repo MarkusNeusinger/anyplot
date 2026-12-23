@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 mindmap-basic: Mind Map with Colored Branches
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-23
@@ -46,13 +46,13 @@ rows = [
     ("wildlife", "wetland", "Wildlife", 2),
     ("nesting", "wildlife", "Nesting birds", 1),
     ("herons", "nesting", "Herons", 1),
-    ("warblers", "nesting", "Reed warblers", 2),
+    ("warblers", "nesting", "Marsh wrens", 2),
     ("amphibians", "wildlife", "Amphibians", 2),
     ("dragonflies", "wildlife", "Dragonflies", 3),
     ("otters", "wildlife", "Otters", 4),
     ("water", "wetland", "Water", 3),
     ("water_table", "water", "Raise water table", 1),
-    ("ditches", "water", "Clear ditches", 2),
+    ("ditches", "water", "Block ditches", 2),
     ("quality", "water", "Quality tests", 3),
     ("nitrate", "quality", "Nitrate", 1),
     ("oxygen", "quality", "Oxygen", 2),
