@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Created: 2026-12-23
@@ -105,6 +105,7 @@ chart = pygal.XY(
     y_title=RESPONSE_TIME,
     xrange=(0.5, len(names) + 0.5),
     margin_bottom=50,
+    spacing=28,
     range=(lo - gap, top),
     allow_interruptions=True,
     print_labels=True,
@@ -117,6 +118,8 @@ chart = pygal.XY(
     css=[
         "file://style.css",
         "file://graph.css",
+        # pygal sets the group names so close to the axis line that it runs through their tops: lower them
+        "inline:.axis.x .guides text { transform: translate(0px, 38px); }",
         # pygal prints a label one font size right of and below its point: center it just above the bracket line
         f"inline:.text-overlay text.label {{ text-anchor: middle;"
         f" transform: translate(-{LABEL_SIZE}px, -{round(LABEL_SIZE * 4 / 3 + 8)}px); }}",
