@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-line-dual-axis: Combo Chart with Bars and a Line on Two Y Axes
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Created: 2026-12-23
@@ -94,6 +94,8 @@ custom_style = Style(
     value_font_size=36,
     tooltip_font_size=36,
     stroke_width=2.5,
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
 )
 
 title = "bar-line-dual-axis · python · pygal · anyplot.ai"
@@ -115,7 +117,7 @@ chart = pygal.XY(
     legend_at_bottom=True,
     legend_at_bottom_columns=2,
     legend_box_size=40,
-    margin_right=170,
+    margin_right=200,
     margin_top=40,
     spacing=30,
     truncate_legend=-1,
@@ -137,7 +139,7 @@ chart.add(VISITORS, bar_points, show_dots=False)
 chart.add(VISIT_LENGTH, line_points, secondary=True, dots_size=16)
 
 # The right axis title: pygal titles the primary y axis only, so the secondary one is added to the SVG
-right_title_x = WIDTH - 50
+right_title_x = WIDTH - 80
 right_title_y = 40 + 66 + (HEIGHT - 40 - 66 - 330) / 2
 
 
