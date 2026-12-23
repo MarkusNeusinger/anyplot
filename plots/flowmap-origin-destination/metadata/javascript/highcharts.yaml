@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: flowmap-origin-destination
 created: '2026-09-02T00:48:06Z'
-updated: '2026-12-23T02:41:45Z'
+updated: '2026-12-23T02:48:57Z'
 generated_by: claude-sonnet
-workflow_run: 51229475031
+workflow_run: 51230683659
 issue: 3765
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,45 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - Arcs are sampled from the theme's Imprint marks ramp (t.seqMarks) with width doubling
-    the encoding, and the key's line samples use the same ramp and widths.
+    the encoding, and opacity falls from 1 at the low end to 0.6 at the high end,
+    so thin flows keep their contrast while thick corridors let crossings show through;
+    the key's samples use the same color, width and alpha.
   - Native Highcharts line series per flow (Bezier sampled into points) keep every
-    arc hoverable with a tooltip formatter that reads origin, destination and kTEU
-    from custom series options.
+    arc hoverable, with a tooltip formatter reading origin, destination and kTEU from
+    custom series options.
   - The Highcharts SVG renderer draws a theme-aware land/ocean basemap via axis.toPixels,
     quieter than the arcs, since no map module is loaded.
   - Area-proportional port bubbles plus direct labels on the four busiest hubs give
     the map clear focal points without hovering.
   - Neutral, plausible container-shipping scenario with 22 flows among 11 real ports.
   weaknesses:
-  - 'VQ-03 (both): the ramp-colored arcs use a flat alpha of 0.6, so the plot no longer
-    shows the key''s opaque colors and the thin low-end arcs fade (olive on the navy
-    ocean in dark) → opacity falling from 1 at the low end to 0.6 at the high end,
-    as the style guide''s Opacity rule asks for translucent lines. Likely cause: `color:
-    rgba(${rgb}, 0.6)` at line 275.'
-  - 'CQ-01 (code): line 344 `function drawLegend(chart)` holds the whole 55-line key
-    drawing (box, title, three samples, caption) → write the key drawing out in the
-    load handler, cell by cell. Likely cause: a legend builder helper.'
-  - 'Suggestion: give Hamburg and New York direct labels too; their bubbles sit at
-    the ends of visible corridors but read only on hover.'
+  - 'Suggestion: give Hamburg and New York direct labels too; their bubbles end visible
+    corridors but read only on hover.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 margin; plot area is a light-blue ocean with beige continent silhouettes outlined in muted brown.
       Chrome: title, subtitle, Longitude (°)/Latitude (°) axis titles, tick labels, hub labels (Rotterdam, Shanghai, Jebel Ali, Singapore) and the boxed key are dark and fully readable.
-      Data: port bubbles #009E73 with page-colored outlines; arcs sampled from the light marks ramp (green → deep blue → dark violet), 2-9px wide at alpha 0.6; Shanghai→Singapore and Shanghai→Los Angeles are the dominant violet corridors.
+      Data: port bubbles #009E73 with page-colored outlines; arcs from the light marks ramp (green → deep blue → violet), 2-9px wide; the thin green arcs are now fully saturated while the thick violet Shanghai→Singapore and Shanghai→Los Angeles corridors stay translucent; the key samples match.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 margin; plot area dark-navy ocean with dark-olive land.
       Chrome: all text flips to light ink and stays readable; no dark-on-dark anywhere.
-      Data: bubbles keep the identical #009E73; arcs use the dark marks ramp (olive → green → pale blue), so the largest corridors glow pale blue and the thinnest olive arcs are dim but visible.
+      Data: bubbles keep the identical #009E73; arcs use the dark marks ramp (olive → teal → pale blue); the thin olive and green arcs are opaque and clearly visible on the navy ocean, the pale-blue largest corridors translucent.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,24 +52,24 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 22px, axis titles 16px, ticks 14px,
-          legend 13-15px, hub labels 13px with page-colored outline); everything readable
-          in both themes.
+        comment: Font sizes set explicitly (title 22px, subtitle 14px, axis titles
+          16px, ticks 14px, key 13-15px, hub labels 13px with a page-colored halo);
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text; hub labels sit above their bubbles with
-          a page-colored halo over the arcs.
+          a halo over the arcs; the key box sits in the empty South Pacific.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Arcs scale 2-9px and bubbles 8-26px, all visible, but the ramp-colored
-          arcs carry a flat 0.6 alpha instead of the opacity falling from 1 at the
-          low end (defect line).
+        passed: true
+        comment: Arcs scale 2-9px and bubbles 8-26px; opacity falls from 1 at the
+          smallest flow to 0.6 at the largest, so thin arcs keep their full ramp color
+          and the key's samples match the arcs.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -95,41 +89,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°) / Latitude (°) with units; subtitle names the TEU unit.
+        comment: Longitude (°) / Latitude (°) with units; the key and subtitle name
+          the thousand-TEU unit.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Port bubbles #009E73; arcs sampled from t.seqMarks (the theme''s
-          marks stops of imprint_seq): green → deep blue → violet on light, olive
-          → green → pale blue on dark; backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'Port bubbles #009E73; arcs sampled from t.seqMarks (light: green
+          → deep blue → violet; dark: olive → teal → pale blue); page backgrounds
+          #FAF8F1 / #1A1A17; both renders theme-correct.'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: a theme-aware land/ocean basemap chrome, a boxed
-          key on the elevated surface, a subtitle that states every encoding.'
+        passed: false
+        comment: 'Beyond baseline: a theme-aware land/ocean basemap palette, a boxed
+          key on the elevated surface, a subtitle stating every encoding.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Axis lines removed and grid kept as a faint graticule over the ocean;
-          legend box tucked into the empty South Pacific corner.
+        passed: false
+        comment: Axis lines removed and the grid kept as a faint graticule over the
+          ocean; the key tucked into the empty South Pacific corner.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Chooses its own hierarchy: bubbles sized by port throughput plus
-          direct labels on the four busiest hubs make Shanghai/Singapore/Rotterdam
-          the focal points.'
+        passed: false
+        comment: 'Chooses its own hierarchy: port bubbles sized by total throughput
+          plus direct labels on the four busiest hubs make Shanghai, Singapore and
+          Rotterdam the focal points.'
     spec_compliance:
       score: 15
       max: 15
@@ -139,30 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Origin-destination flow map with curved (quadratic Bezier) arcs over
-          a basemap.
+        comment: 'Origin-destination flow map: curved quadratic-Bezier arcs over a
+          coastline basemap.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Curved arcs, width proportional to flow, translucent arcs, magnitude
-          gradient explained by the key, coastline basemap quieter than the arcs,
-          hover tooltips with names and values.
+        comment: C1 curved arcs ending on the coordinates, C2 width proportional to
+          flow with a width key, C3 translucent arcs, C4 magnitude gradient explained
+          by the key and subtitle, C5 quiet basemap, plus hover tooltips with names
+          and values.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Longitude on x, latitude on y; every arc starts and ends exactly
-          on its port coordinates.
+          on its port coordinates; curvature varies per pair but no endpoint moves.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; the key explains width and color
-          for flow and states the bubble-size encoding.
+        comment: Title matches the mandated format; the key explains arc width and
+          color and states the bubble-size encoding.
     data_quality:
       score: 15
       max: 15
@@ -172,34 +168,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 22 flows among 11 ports show hubs, dominant corridors, thin flows
-          and directional pairs (Busan↔Shanghai, Sydney↔Shanghai).
+        comment: 22 flows among 11 ports show hubs, dominant corridors beside thin
+          flows, and directional pairs (Busan→Shanghai, Sydney→Shanghai).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral container-shipping scenario between real world ports with
-          plausible volumes.
+        comment: Neutral container-shipping scenario between real world ports.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: flows 58-210 kTEU per year per corridor and the hub ranking
-          (Shanghai, Singapore, Rotterdam on top) are plausible; the spec carries
-          no Check values.'
+        comment: 'Checked: flows of 58-210 thousand TEU per corridor per year and
+          the hub ranking (Shanghai, Singapore, Rotterdam on top) are plausible; the
+          spec carries no Check values.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: drawLegend (lines 344-398) is a 55-line helper holding the whole
-          key drawing (defect line); the other helpers are short math helpers.
+        passed: true
+        comment: Top to bottom; smoothPolygon, hashStr, curvatureFor, arcPoints and
+          lerpColor are pure math helpers, drawContinents is a short basemap helper;
+          the key is written out in the load callback the library calls.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,14 +214,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; the basemap and Bezier sampling are needed because no
-          map module is loaded.
+        comment: No fake UI; the basemap polygons and Bezier sampling are needed because
+          no map module is loaded.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; animation disabled on chart and series.'
+        comment: 'Renders into #container via Highcharts.chart; animation disabled
+          on chart and series; colorScheme pinned.'
     library_mastery:
       score: 5
       max: 10
@@ -234,20 +231,21 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Default: native line and scatter series, axis.toPixels for the basemap,
-          a formatter reading custom series options.'
+        passed: false
+        comment: 'Default: native line and scatter series carry the data, axis.toPixels
+          for the basemap, a tooltip formatter reading custom series options.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: 'Raised by one: the Highcharts SVG renderer (chart.renderer.path/rect/text
-          in the load event) draws the basemap and key behind and above native series.'
+          in the load event) draws the basemap beneath and the key above the native
+          series.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
-  rendered_at: '2026-12-23T02:37:37Z'
+  rendered_at: '2026-12-23T02:45:29Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -258,10 +256,12 @@ impl_tags:
   - layer-composition
   - annotations
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
+  - interpolation
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
+  - grid-styling
