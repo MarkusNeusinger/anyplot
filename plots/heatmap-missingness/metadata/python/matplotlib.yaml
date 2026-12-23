@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: heatmap-missingness
 created: '2026-12-23T16:43:24Z'
-updated: '2026-12-23T16:46:51Z'
-generated_by: claude-opus
-workflow_run: 51384345906
+updated: '2026-12-23T17:50:43Z'
+generated_by: claude-sonnet
+workflow_run: 51398059666
 issue: 22904
 language_version: 3.14.11
 library_version: 3.11.2
@@ -12,39 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-missingness/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 90
 review:
   strengths:
   - Native pcolormesh with a two-color ListedColormap draws presence only, one thin
     row per record in table order and one column per variable; no cell carries a value
   - Share of present values above every column, rounded down so a single gap never
     reads as 100%, with the complete column in bold and the lowest share in full ink
-    as the focal pair
   - The 26-record block (records 121–146) reads as one aligned band across Roof condition,
-    Insulation, Heating system and Energy rating, clearly distinct from the scattered
-    specks
-  - Optional per-record sparkline shares the y-axis (sharey) and dips exactly at the
-    block, echoing the matrix
-  - 'Data respects the Notes: zero insulation and Basement=False stay present, one
-    complete variable (Inspection date), records keep table order'
-  - Theme tokens threaded through every text element, legend frame and the missing-state
+    Insulation, Heating system and Energy rating, distinct from the scattered specks
+  - Optional sparkline drawn with stairs over the same cell edges as the matrix, so
+    every record sits at its whole variable count across its own row and the dip lines
+    up with the block
+  - Theme tokens threaded through every text element, legend frame and the missing
     tint; both states contrast clearly on both backgrounds
   weaknesses:
-  - 'Suggestion: label the sparkline axis ticks with the variable count range in words
-    (e.g. ''0'' and ''10 of 10'') so the narrow panel reads without the title.'
-  - 'Suggestion: a slightly stronger missing tint in the light theme would separate
-    single-record gaps from the page-colored column gutters a little more.'
+  - 'Suggestion: label the sparkline''s end ticks as counts (''0'', ''10 of 10'')
+    so the narrow panel reads without its title.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title "Building Survey Gaps · heatmap-missingness · python · matplotlib · anyplot.ai" in dark ink; y-label "Survey record (table order)", ticks 20–200, rotated variable names, share labels (100% bold … 69.5%), italic "Present" and "Variables present"; all readable.
-      Data: 10 columns separated by page-colored gutters, present cells #009E73, missing cells a faint warm gray; a block at records 121–146 across Roof condition, Insulation, Heating system, Energy rating; Last renovation densely speckled; Inspection date solid. Green step sparkline at right dips to ~5–6 at the block. Legend bottom right: Present / Missing (empty cell).
+      Chrome: title 'Building Survey Gaps · heatmap-missingness · python · matplotlib · anyplot.ai' in dark ink; y-label 'Survey record (table order)', ticks 20–200, rotated variable names, share labels (100% bold … 69.5% full ink), italic 'Present' and 'Variables present'; all readable.
+      Data: 10 columns separated by page-colored gutters, present cells #009E73, missing cells a faint warm gray; block at records 121–146 across Roof condition, Insulation, Heating system, Energy rating; Last renovation densely speckled; Inspection date solid. Green stairs sparkline at right with each record at its whole count (dip to 6 at record 73, ~5–6 across the block). Legend bottom right: Present / Missing (empty cell).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, labels, ticks, shares and legend text in light ink tokens; legend frame on elevated dark surface; no dark-on-dark text.
-      Data: present cells the same #009E73 as light; missing cells a dark warm gray tint that stands clearly apart from the green; block band and single gaps visible; sparkline identical.
+      Data: present cells the same #009E73 as light; missing cells a dark warm gray tint clearly apart from the green; block band and single gaps visible; sparkline identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,22 +51,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the style-guide references (title 12 scaled, ylabel
-          10, ticks/legend/shares 8); all readable in both themes
+        comment: Explicit sizes at the style-guide references (title 12 scaled to
+          length, ylabel 10, ticks/shares/legend 8); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Rotated variable names, share labels, sparkline title and legend
-          all clear of each other and of data
+          all clear of each other and of the cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Single-record gaps visible as breaks; legend swatches visible and
-          match the cells in both themes
+          match the cells in both themes; sparkline line visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,22 +79,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); matrix fills the canvas, legend tucked
-          under the sparkline, nothing cut off
+        comment: Canvas gate passed (3200x1800); matrix fills the canvas, legend in
+          the free corner under the sparkline, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Survey record (table order)'', readable variable names with units
-          (m², cm)'
+        comment: '''Survey record (table order)'' and readable variable names with
+          units (m², cm)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Present state is #009E73; missing is a faint ink tint; backgrounds
-          #FAF8F1/#1A1A17; chrome flips correctly'
+        comment: 'Present = #009E73; missing a faint ink tint; backgrounds #FAF8F1/#1A1A17;
+          chrome flips correctly'
     design_excellence:
       score: 13
       max: 20
@@ -111,22 +106,22 @@ review:
         passed: false
         comment: 'Typographic hierarchy beyond baseline: bold 100% for the complete
           column, full ink for the lowest share, italic ''Present'' row label and
-          italic sparkline title'
+          sparkline title'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Page-colored gutters, sparkline aligned via sharey with a minimal
-          0/10 grid, share labels set on a blended transform just above the columns,
-          legend placed in the free corner
+        comment: Page-colored gutters between columns, sparkline aligned to the rows
+          via sharey with a minimal 0/10 grid, share labels on a blended transform
+          just above the columns
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
         comment: Focal pair complete vs lowest column, and the sparkline dip that
-          anchors the block; the eye goes straight to the band at records 121–146
+          anchors the block at records 121–146
     spec_compliance:
       score: 15
       max: 15
@@ -150,15 +145,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Records 1–200 on y in table order, ticks every 20; sparkline 0–10
-          matches the variable count
+        comment: Records 1–200 on y in table order; each sparkline step spans its
+          record's full row at the record's whole count (stairs over the cell edges)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Building Survey Gaps · heatmap-missingness · python · matplotlib
-          · anyplot.ai''; legend names Present and Missing (empty cell)'
+        comment: Title 'Building Survey Gaps · heatmap-missingness · python · matplotlib
+          · anyplot.ai'; legend names Present and Missing (empty cell)
     data_quality:
       score: 15
       max: 15
@@ -168,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scattered gaps, one complete variable, a multi-variable block, a
-          high-missing column (69.5%) and near-complete ones
+        comment: Scattered gaps, one complete variable, a four-variable block, a high-missing
+          column (69.5%) and near-complete ones
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,9 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 200 records x 10 variables within the spec's range; shares computed
-          from the table; zeros and False count as present. No Check values in the
-          Notes
+        comment: 200 records x 10 variables in the spec's range; shares computed from
+          the table with notna(); zeros and False stay present. No Check values in
+          the Notes
     code_quality:
       score: 10
       max: 10
@@ -218,9 +213,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400, current API
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -232,29 +227,28 @@ review:
           gridspec_kw and sharey, Patch handles for a figure legend
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Blended x-axis transform (get_xaxis_transform) for the share labels,
-          rotation_mode='anchor' tick labels, step(where='mid') sparkline
+        comment: Blended x-axis transform (get_xaxis_transform) for share labels,
+          rotation_mode='anchor' tick labels, stairs(orientation='horizontal') over
+          the shared cell edges
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-23T16:43:52Z'
+  rendered_at: '2026-12-23T17:47:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colormap
-  - custom-legend
-  - manual-ticks
-  - annotations
   - subplots
-  - sparkline
+  - custom-legend
+  - annotations
+  - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
-  - missing-data-detection
+  - time-series
   styling:
   - minimal-chrome
-  - publication-ready
+  - grid-styling
