@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NotFoundPage } from 'src/pages/NotFoundPage';
-import { render, screen } from 'src/test-utils';
+import { render, screen, styleAt } from 'src/test-utils';
 
 describe('NotFoundPage', () => {
   afterEach(() => {
@@ -22,6 +22,7 @@ describe('NotFoundPage', () => {
     render(<NotFoundPage />);
     const link = screen.getByRole('link', { name: /go home/i });
     expect(link).toHaveAttribute('href', '/');
+    expect(styleAt(link).color).toBe('var(--ink-success)');
   });
 
   it('sends no event of its own: the layout records the address as a pageview', () => {

@@ -405,12 +405,7 @@ export function SpecPage() {
         <Box sx={{ mb: 2 }}>
           <RetryButton onClick={retryLoad} label="Retry loading the spec" />
         </Box>
-        <Button
-          component={Link}
-          to={paths.home}
-          startIcon={<ArrowBackIcon />}
-          sx={{ color: colors.primary }}
-        >
+        <Button component={Link} to={paths.home} startIcon={<ArrowBackIcon />}>
           Back to Home
         </Button>
       </Box>

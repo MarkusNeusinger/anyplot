@@ -12,7 +12,7 @@ import Box from '@mui/material/Box';
 
 import { agentApi, AgentApiError, type CaseFileName, type Theme } from 'src/lib/agent';
 import { detailLabelSx, detailMutedSx } from 'src/sections/debug/styles';
-import { colors } from 'src/theme';
+import { statusInk } from 'src/theme';
 
 const THEMES: readonly Theme[] = ['light', 'dark'];
 const FILE: Record<Theme, CaseFileName> = { light: 'plot-light.png', dark: 'plot-dark.png' };
@@ -105,7 +105,7 @@ export function CaseImages({ token, caseId, files, specId, libraryId }: CaseImag
                   sx={{ display: 'block', maxWidth: '100%', height: 'auto' }}
                 />
               ) : image?.state === 'failed' ? (
-                <Box role="alert" sx={{ ...detailMutedSx, color: colors.error }}>
+                <Box role="alert" sx={{ ...detailMutedSx, color: statusInk.error }}>
                   image failed ({image.code})
                 </Box>
               ) : (

@@ -2,8 +2,8 @@ import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import { pingColor } from 'src/sections/debug/debugFormat';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { pingColor, pingFill } from 'src/sections/debug/debugFormat';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 
 export interface PingData {
   ms: number;
@@ -89,7 +89,7 @@ export function SystemHealthRow({
                   sx={{
                     flex: 1,
                     height: p.ok ? `${Math.max((p.ms / maxMs) * 100, 8)}%` : '100%',
-                    bgcolor: p.ok ? pingColor(p.ms) : colors.error,
+                    bgcolor: p.ok ? pingFill(p.ms) : colors.error,
                     opacity: 0.7,
                   }}
                 />
@@ -102,7 +102,7 @@ export function SystemHealthRow({
           sx={{
             fontFamily: typography.fontFamily,
             fontSize: fontSize.xs,
-            color: currentOk ? pingColor(currentMs) : colors.error,
+            color: currentOk ? pingColor(currentMs) : statusInk.error,
             fontWeight: 600,
             minWidth: 52,
           }}

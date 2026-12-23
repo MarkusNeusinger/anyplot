@@ -42,7 +42,7 @@ import {
   statusActionSx,
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
-import { colors } from 'src/theme';
+import { colors, statusInk } from 'src/theme';
 
 /** The frame's tab label, the site's `~/anyplot` breadcrumb with the page's path. */
 export const FRAME_TAB = '~/anyplot.ai/agent';
@@ -279,7 +279,7 @@ function StopButton({ stopping, onStop, focusAfter }: StopButtonProps) {
         ...statusActionSx,
         border: `1px solid ${colors.error}`,
         '&:hover:not(:disabled):not([aria-disabled="true"])': {
-          color: colors.error,
+          color: statusInk.error,
           bgcolor: 'var(--bg-elevated)',
         },
       }}

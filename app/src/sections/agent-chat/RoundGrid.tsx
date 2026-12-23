@@ -22,19 +22,19 @@ import Box from '@mui/material/Box';
 
 import type { PipelineStep } from 'src/lib/agent';
 import { type CellState, type GridRow, SHORT_STEP } from 'src/sections/agent-chat/timeline';
-import { colors, fontSize, typography } from 'src/theme';
+import { colors, fontSize, statusInk, typography } from 'src/theme';
 
 const TONE_COLOR = {
-  ok: colors.primary,
-  failed: colors.error,
-  open: colors.warning,
+  ok: statusInk.success,
+  failed: statusInk.error,
+  open: statusInk.warning,
   repair: 'var(--ink-soft)',
 } as const;
 
 function MarkerShape({ state }: { state: CellState }) {
   if (state === 'failed') {
     return (
-      <Box component="span" sx={{ color: colors.error, lineHeight: 1 }}>
+      <Box component="span" sx={{ color: statusInk.error, lineHeight: 1 }}>
         ✗
       </Box>
     );
@@ -194,7 +194,7 @@ export function RoundGrid({
                     cell.state === 'active'
                       ? 'var(--ink)'
                       : cell.state === 'failed'
-                        ? colors.error
+                        ? statusInk.error
                         : 'var(--ink-muted)',
                   opacity: cell.state === 'skipped' || cell.state === 'upcoming' ? 0.6 : 1,
                 }}

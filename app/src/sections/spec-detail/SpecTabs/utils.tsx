@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 
 import type { TrackEvent } from 'src/hooks/useAnalytics';
-import { colors, typography } from 'src/theme';
+import { statusInk, typography } from 'src/theme';
 
 // Cached global tag counts — loaded once, shared across all SpecTabs instances
 let cachedTagCounts: Record<string, Record<string, number>> | null = null;
@@ -45,7 +45,7 @@ export function parseInlineCode(text: string): React.ReactNode[] {
             fontFamily: typography.fontFamily,
             fontSize: '0.8rem',
             bgcolor: 'var(--bg-surface)',
-            color: colors.primary,
+            color: statusInk.success,
             px: 0.5,
             py: 0.25,
             borderRadius: 0.5,

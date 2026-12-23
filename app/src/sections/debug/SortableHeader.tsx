@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 
-import { colors, fontSize, typography } from 'src/theme';
+import { fontSize, statusInk, typography } from 'src/theme';
 
 export type SortDir = 'asc' | 'desc';
 
@@ -30,13 +30,13 @@ export function SortableHeader({
         fontFamily: typography.fontFamily,
         fontSize: fontSize.xs,
         fontWeight: 600,
-        color: active ? colors.primary : 'var(--ink-soft)',
+        color: active ? statusInk.success : 'var(--ink-soft)',
         textAlign: center ? 'center' : 'left',
         display: 'flex',
         alignItems: 'center',
         gap: 0.25,
         justifyContent: center ? 'center' : 'flex-start',
-        '&:hover': { color: colors.primaryDark },
+        '&:hover': { color: statusInk.success },
       }}
     >
       {label}

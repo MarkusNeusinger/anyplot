@@ -9,12 +9,12 @@ import Typography from '@mui/material/Typography';
 import { SectionHeader } from 'src/components/SectionHeader';
 import { LIB_ABBREV, LIB_TO_LANG, LIBRARIES } from 'src/constants';
 import { specPath } from 'src/routes/paths';
-import { countImpls, formatDateShort, scoreColor } from 'src/sections/debug/debugFormat';
+import { countImpls, formatDateShort, scoreColor, scoreTint } from 'src/sections/debug/debugFormat';
 import { timeAgo } from 'src/sections/debug/format';
 import { HeaderCell } from 'src/sections/debug/HeaderCell';
 import { SortableHeader, SortDir } from 'src/sections/debug/SortableHeader';
 import { debugControlSx } from 'src/sections/debug/styles';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 
 export interface SpecStatus {
   id: string;
@@ -224,7 +224,7 @@ export function SpecMatrix({
                   sx={{
                     fontFamily: typography.fontFamily,
                     fontSize: fontSize.xs,
-                    color: colors.primary,
+                    color: statusInk.success,
                     textDecoration: 'none',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -254,7 +254,7 @@ export function SpecMatrix({
                     fontWeight: 600,
                     color:
                       implCount === LIBRARIES.length
-                        ? colors.success
+                        ? statusInk.success
                         : implCount > 0
                           ? semanticColors.mutedText
                           : 'var(--ink-muted)',
@@ -386,7 +386,7 @@ export function SpecMatrix({
                   fontSize: fontSize.xxs,
                   fontWeight: 600,
                   textDecoration: 'none',
-                  bgcolor: missing ? 'var(--bg-elevated)' : `${scoreColor(score)}22`,
+                  bgcolor: missing ? 'var(--bg-elevated)' : scoreTint(score),
                   color: missing ? 'var(--ink-muted)' : scoreColor(score),
                 };
                 if (missing) {
@@ -419,7 +419,7 @@ export function SpecMatrix({
                 color: semanticColors.mutedText,
               }}
             >
-              <Box component="span" sx={{ color: colors.primary }}>
+              <Box component="span" sx={{ color: statusInk.success }}>
                 {spec.id}
               </Box>
               <Box component="span">·</Box>

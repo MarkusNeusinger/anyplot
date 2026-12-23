@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CodeBlock } from 'src/sections/palette/CodeBlock';
-import { act, fireEvent, render, screen } from 'src/test-utils';
+import { act, fireEvent, render, screen, styleAt } from 'src/test-utils';
 
 describe('CodeBlock', () => {
   afterEach(() => {
@@ -25,7 +25,8 @@ describe('CodeBlock', () => {
     });
 
     expect(writeText).toHaveBeenCalledWith("const palette = ['#009E73'];");
-    expect(screen.getByRole('button', { name: 'copied' })).toBeInTheDocument();
+    const copied = screen.getByRole('button', { name: 'copied' });
+    expect(styleAt(copied).color).toBe('var(--ink-success)');
 
     act(() => {
       vi.advanceTimersByTime(1499);

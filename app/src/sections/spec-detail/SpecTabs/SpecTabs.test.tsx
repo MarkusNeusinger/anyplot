@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SpecTabs } from 'src/sections/spec-detail/SpecTabs';
-import { render, screen, userEvent, waitFor } from 'src/test-utils';
+import { render, screen, styleAt, userEvent, waitFor } from 'src/test-utils';
+import { colors } from 'src/theme';
 
 // Mock the lazy-loaded CodeHighlighter
 vi.mock('src/components/CodeHighlighter', () => ({
@@ -80,6 +81,29 @@ describe('SpecTabs', () => {
     await user.click(specTab);
     expect(onTrackEvent).toHaveBeenCalledTimes(2);
     expect(onTrackEvent).toHaveBeenLastCalledWith('ui_feature', { feature: 'tab_toggle' });
+  });
+
+  it('sets the selected tab and its star in the green ink, a highlighted tag in the tint’s', async () => {
+    const user = userEvent.setup();
+    render(
+      <SpecTabs
+        {...baseProps}
+        qualityScore={88}
+        tags={{ plot_type: ['scatter', 'line'] }}
+        highlightedTags={['scatter']}
+      />
+    );
+
+    const quality = screen.getByRole('tab', { name: /quality/i });
+    expect(styleAt(quality).color).toBe('var(--ink-soft)');
+    expect(styleAt(quality.querySelector('svg')!).color).toBe('var(--ink-warning)');
+    await user.click(quality);
+    expect(styleAt(quality).color).toBe('var(--ink-success)');
+    expect(styleAt(quality.querySelector('svg')!).color).toBe('inherit');
+
+    const chip = (tag: string) => styleAt(screen.getByText(tag).parentElement!);
+    expect(chip('scatter').color).toBe(colors.highlight.text);
+    expect(chip('line').color).toBe('var(--ink-soft)');
   });
 
   // -------------------------------------------------------

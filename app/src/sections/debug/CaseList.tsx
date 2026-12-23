@@ -14,7 +14,7 @@ import { acceptMatch } from 'src/sections/debug/acceptMatch';
 import { formatUtc, timeAgo } from 'src/sections/debug/format';
 import { chipSx, debugControlSx, listMutedSx, listTextSx } from 'src/sections/debug/styles';
 import { TagChips } from 'src/sections/debug/TagsEditor';
-import { colors, fontSize, semanticColors } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk } from 'src/theme';
 
 export interface CaseListProps {
   items: AgentCase[];
@@ -193,7 +193,7 @@ export function CaseList({
                 role="alert"
                 sx={{
                   ...listTextSx,
-                  color: colors.error,
+                  color: statusInk.error,
                   gridColumn: '1 / -1',
                   overflowWrap: 'anywhere',
                 }}

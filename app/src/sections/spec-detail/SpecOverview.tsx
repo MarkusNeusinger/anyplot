@@ -22,7 +22,14 @@ import Typography from '@mui/material/Typography';
 import type { TrackEvent } from 'src/hooks/useAnalytics';
 import { useTheme } from 'src/hooks/useLayoutContext';
 import { specPath } from 'src/routes/paths';
-import { colors, fontSize, overlayButtonSx, semanticColors, typography } from 'src/theme';
+import {
+  colors,
+  fontSize,
+  overlayButtonSx,
+  semanticColors,
+  statusInk,
+  typography,
+} from 'src/theme';
 import type { Implementation } from 'src/types';
 import { buildSrcSet, OVERVIEW_SIZES } from 'src/utils/responsiveImage';
 import { selectPreviewUrl } from 'src/utils/themedPreview';
@@ -357,10 +364,10 @@ function ImplementationCard({
                   fontSize: fontSize.md,
                   fontWeight: 600,
                   fontFamily: typography.fontFamily,
-                  color: isTooltipOpen ? colors.primary : semanticColors.labelText,
+                  color: isTooltipOpen ? statusInk.success : semanticColors.labelText,
                   textTransform: 'lowercase',
                   cursor: 'pointer',
-                  '&:hover': { color: colors.primary },
+                  '&:hover': { color: isTooltipOpen ? statusInk.success : colors.primary },
                 }}
               >
                 {impl.library_id}

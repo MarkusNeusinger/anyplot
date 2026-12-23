@@ -112,10 +112,13 @@ export function LibrariesPage() {
                   py: 0.75,
                   borderRadius: '6px',
                   border: `1px solid ${active ? colors.primary : 'var(--rule)'}`,
-                  color: active ? colors.primary : 'var(--ink-muted)',
-                  bgcolor: active ? 'rgba(0, 158, 115, 0.08)' : 'transparent',
+                  color: active ? colors.highlight.text : 'var(--ink-muted)',
+                  bgcolor: active ? colors.highlight.bg : 'transparent',
                   transition: 'all 0.2s',
-                  '&:hover': { borderColor: colors.primary, color: colors.primary },
+                  '&:hover': {
+                    borderColor: colors.primary,
+                    color: active ? colors.highlight.text : colors.primary,
+                  },
                   '&:focus-visible': { outline: `2px solid ${colors.primary}`, outlineOffset: 2 },
                 }}
               >

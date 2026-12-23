@@ -53,7 +53,7 @@ import {
 } from 'src/sections/agent-chat/messages';
 import { ReloadHint } from 'src/sections/agent-chat/ReloadHint';
 import { actionButtonSx, chapterControlSx, smallText } from 'src/sections/agent-chat/styles';
-import { colors, typography } from 'src/theme';
+import { statusInk, typography } from 'src/theme';
 
 /** Whether the memory is full: no room for one more decision. */
 const isFull = (memory: PlotMemory) => memory.entries.length >= memory.max_entries;
@@ -411,7 +411,7 @@ export function Remembered({
           sx={{
             fontFamily: typography.mono,
             fontSize: smallText,
-            color: colors.error,
+            color: statusInk.error,
             overflowWrap: 'anywhere',
             textAlign: 'center',
           }}

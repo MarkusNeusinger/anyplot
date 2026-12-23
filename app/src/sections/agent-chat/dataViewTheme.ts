@@ -1,10 +1,8 @@
 /**
  * The MUI theme of the data panel's full view (`DataView.tsx`), one per site theme.
  *
- * The site's own theme stays in light mode and adapts through CSS variables
- * (`src/theme/palette.ts`), which MUI's palette cannot hold: it computes hover,
- * focus and border shades from raw colours. The Data Grid and the inputs,
- * menus and panels it opens take every colour from the palette, so the view
+ * The view has its own type size and corner radius. The Data Grid and the inputs,
+ * menus and panels it opens take every color from the palette, so the view
  * wraps them in a theme of the site's surfaces and inks in the theme the site
  * shows. The values are `src/styles/tokens.css`'s, pinned equal by a test.
  * Only the view's lazy chunk imports this module.
@@ -13,6 +11,7 @@
 import { createTheme, type Theme } from '@mui/material/styles';
 
 import { components } from 'src/theme/components';
+import { darkPalette } from 'src/theme/palette';
 import { colors, typography } from 'src/theme/tokens';
 
 export type SiteTheme = 'light' | 'dark';
@@ -47,7 +46,7 @@ export function dataViewTheme(mode: SiteTheme): Theme {
     palette: {
       mode,
       primary: { main: colors.primary },
-      error: { main: colors.error },
+      error: { main: mode === 'dark' ? darkPalette.error.main : colors.error },
       text: { primary: tokens['--ink'], secondary: tokens['--ink-soft'] },
       background: { default: tokens['--bg-page'], paper: tokens['--bg-elevated'] },
       divider: tokens['--rule'],

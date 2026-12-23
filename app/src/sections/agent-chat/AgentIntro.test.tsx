@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 
 import { AgentIntro } from 'src/sections/agent-chat/AgentIntro';
+import { styleAt } from 'src/test-utils';
 import { theme } from 'src/theme';
 
 function renderIntro() {
@@ -53,6 +54,13 @@ describe('AgentIntro paragraph', () => {
     );
     expect(github).toHaveAttribute('target', '_blank');
     expect(github).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('sets the subject of the way on in muted ink, not faded', () => {
+    renderIntro();
+    const subject = styleAt(within(screen.getByTestId('agent-intro')).getByText('plots'));
+    expect(subject.color).toBe('var(--ink-muted)');
+    expect(subject.opacity).toBe('');
   });
 });
 

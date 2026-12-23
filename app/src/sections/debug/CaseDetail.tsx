@@ -36,7 +36,7 @@ import {
 } from 'src/sections/debug/styles';
 import { TagsEditor } from 'src/sections/debug/TagsEditor';
 import { UnifiedDiff } from 'src/sections/debug/UnifiedDiff';
-import { colors, semanticColors, typography } from 'src/theme';
+import { colors, semanticColors, statusInk, typography } from 'src/theme';
 
 const CodeHighlighter = lazy(() => import('src/components/CodeHighlighter'));
 
@@ -64,7 +64,7 @@ function CaseLink({ id, onSelect }: { id: string; onSelect: (id: string) => void
       sx={{
         fontFamily: typography.mono,
         fontSize: smallText,
-        color: colors.primary,
+        color: statusInk.success,
         bgcolor: 'transparent',
         border: 'none',
         p: 0,
@@ -163,8 +163,10 @@ function CodeBlock({ detail }: { detail: AgentCaseDetail }) {
   const toggleSx = (active: boolean) => ({
     ...ghostButtonSx,
     py: 0.5,
-    color: active ? colors.primary : 'var(--ink-soft)',
+    color: active ? statusInk.success : 'var(--ink-soft)',
     borderColor: active ? colors.primary : 'var(--rule)',
+    // The view that is shown has nothing to offer on hover, so it keeps its ink.
+    ...(active && { '&:hover:not(:disabled)': {} }),
   });
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
@@ -389,7 +391,7 @@ export function CaseDetail({
           {patchError && (
             <Box
               role="alert"
-              sx={{ ...detailTextSx, color: colors.error, overflowWrap: 'anywhere' }}
+              sx={{ ...detailTextSx, color: statusInk.error, overflowWrap: 'anywhere' }}
             >
               {patchError}
             </Box>

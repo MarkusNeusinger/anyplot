@@ -29,7 +29,7 @@ import {
   labelSx,
   smallText,
 } from 'src/sections/agent-chat/styles';
-import { colors, FAB_GAP, FAB_INSET, FAB_SIZE, proseLinkStyle } from 'src/theme';
+import { colors, FAB_GAP, FAB_INSET, FAB_SIZE, methodLinkStyle, proseLinkStyle } from 'src/theme';
 
 /** `agent_open`'s `source` for a chat opened from one of the examples below. */
 export const AGENT_INTRO_SOURCE = 'agent_intro';
@@ -271,11 +271,11 @@ export function AgentIntro() {
           mt: 3,
           ml: -1.25,
           textDecoration: 'none',
-          '& .action-subject': { opacity: 0.7 },
+          ...methodLinkStyle,
           '&:focus-visible': { outline: `2px solid ${colors.primary}`, outlineOffset: 2 },
         }}
       >
-        <Box component="span" className="action-subject">
+        <Box component="span" className="subj">
           plots
         </Box>
         .browse() →

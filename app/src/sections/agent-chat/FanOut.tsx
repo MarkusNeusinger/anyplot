@@ -56,12 +56,12 @@ import {
   panelSx,
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
-import { colors } from 'src/theme';
+import { colors, statusInk } from 'src/theme';
 
 const TONE_COLOR: Record<Tone, string> = {
-  ok: colors.primary,
-  warning: colors.warning,
-  error: colors.error,
+  ok: statusInk.success,
+  warning: statusInk.warning,
+  error: statusInk.error,
   muted: 'var(--ink-muted)',
 };
 
@@ -214,7 +214,7 @@ function FanOutRun({
       )}
       {image?.state === 'loading' && <Box sx={labelSx}>loading the image…</Box>}
       {image?.state === 'failed' && (
-        <Box sx={{ ...labelSx, color: colors.error }}>image · {image.code}</Box>
+        <Box sx={{ ...labelSx, color: statusInk.error }}>image · {image.code}</Box>
       )}
       {state.run && (
         <Box

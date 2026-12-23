@@ -15,7 +15,7 @@
 import Box from '@mui/material/Box';
 
 import { reloadWithoutWarning } from 'src/hooks/useLeaveWarning';
-import { colors } from 'src/theme';
+import { colors, statusInk } from 'src/theme';
 
 const RELOAD_CODES = new Set(['unreachable', 'session_expired']);
 const RETRY_CODES = new Set(['bot_check_failed', 'bot_check_unavailable']);
@@ -42,7 +42,7 @@ export function ReloadHint({
         sx={{
           all: 'unset',
           cursor: 'pointer',
-          color: colors.primary,
+          color: statusInk.success,
           textDecoration: 'underline',
           textUnderlineOffset: '2px',
           '&:focus-visible': { outline: `2px solid ${colors.primary}`, outlineOffset: 2 },

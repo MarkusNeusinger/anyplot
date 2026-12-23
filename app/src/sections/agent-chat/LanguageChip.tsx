@@ -52,7 +52,7 @@ import {
   smallText,
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
-import { colors, typography } from 'src/theme';
+import { statusInk, typography } from 'src/theme';
 
 /** The server's longest language value; the field stops there. */
 const MAX_LANGUAGE_CHARS = 40;
@@ -200,7 +200,7 @@ export function LanguageChip({ value, disabled, onSet }: LanguageChipProps) {
           sx={{
             fontFamily: typography.mono,
             fontSize: smallText,
-            color: colors.error,
+            color: statusInk.error,
             maxWidth: 360,
             overflowWrap: 'anywhere',
             mt: 0.5,
@@ -293,7 +293,7 @@ export function LanguageChip({ value, disabled, onSet }: LanguageChipProps) {
           </Box>
         </Box>
         {hint && (
-          <Box id={hintId} role="alert" sx={{ ...labelSx, color: colors.error, mt: 0.75 }}>
+          <Box id={hintId} role="alert" sx={{ ...labelSx, color: statusInk.error, mt: 0.75 }}>
             # letters a–z, spaces and hyphens, up to 40
           </Box>
         )}

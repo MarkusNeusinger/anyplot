@@ -33,6 +33,12 @@
   --ink: #1a1a17;
   --ink-soft: #4a4a44;
   --ink-muted: #6b6a63;
+
+  /* Status inks: the palette's status hues shaded per theme so words in them reach 4.5:1 on every
+     surface below. The plain hexes (--imprint-*) are for fills, dots and borders. */
+  --ink-success: #007a59;
+  --ink-warning: #7a5c10;
+  --ink-error: #ae3030;
   --rule: rgba(26, 26, 23, 0.15);
 
   /* Typography stacks — MonoLisa Code everywhere (serif/sans aliased to mono).
@@ -152,6 +158,9 @@ body {
   --ink: #f0efe8;
   --ink-soft: #b8b7b0;
   --ink-muted: #a8a79f;
+  --ink-success: #009e73;
+  --ink-warning: #ddcc77;
+  --ink-error: #e57373;
   --rule: rgba(240, 239, 232, 0.15);
 
   /* Code: warm near-black surface, cream text */

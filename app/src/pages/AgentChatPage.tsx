@@ -263,7 +263,7 @@ import {
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
 import { type Attachment, useChatAttachment } from 'src/sections/agent-chat/useChatAttachment';
-import { colors, fontSize, proseLinkStyle, typography } from 'src/theme';
+import { colors, fontSize, proseLinkStyle, statusInk, typography } from 'src/theme';
 import { readAdminToken, readViewAsVisitor, setViewAsVisitor } from 'src/utils/adminAuth';
 import type { ThemedPreviewSource } from 'src/utils/themedPreview';
 
@@ -1432,7 +1432,7 @@ function AgentChat({
       </Box>
     ) : (
       <Box role="alert" sx={{ borderLeft: `2px solid ${colors.error}`, pl: 1.5 }}>
-        <Box sx={{ ...labelSx, color: colors.error }}>
+        <Box sx={{ ...labelSx, color: statusInk.error }}>
           {state.phase === 'ineligible' ? 'not eligible' : `error · ${state.failure?.code}`}
           {state.failure?.ref ? ` · ref ${state.failure.ref}` : ''}
         </Box>

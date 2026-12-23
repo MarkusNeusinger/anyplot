@@ -6,10 +6,12 @@ import {
   formatDateShort,
   formatNum,
   pingColor,
+  pingFill,
   scoreColor,
+  scoreTint,
 } from 'src/sections/debug/debugFormat';
 import type { SpecStatus } from 'src/sections/debug/SpecMatrix';
-import { colors } from 'src/theme';
+import { colors, statusInk, tint } from 'src/theme';
 
 function makeSpec(overrides: Partial<SpecStatus> = {}): SpecStatus {
   return {
@@ -52,12 +54,17 @@ describe('debugFormat', () => {
   describe('scoreColor', () => {
     it('returns muted ink for null and threshold colors for scores', () => {
       expect(scoreColor(null)).toBe('var(--ink-muted)');
-      expect(scoreColor(90)).toBe(colors.success);
-      expect(scoreColor(96.5)).toBe(colors.success);
-      expect(scoreColor(89.9)).toBe(colors.warning);
-      expect(scoreColor(75)).toBe(colors.warning);
-      expect(scoreColor(74.9)).toBe(colors.error);
-      expect(scoreColor(50)).toBe(colors.error);
+      expect(scoreColor(90)).toBe(statusInk.success);
+      expect(scoreColor(96.5)).toBe(statusInk.success);
+      expect(scoreColor(89.9)).toBe(statusInk.warning);
+      expect(scoreColor(75)).toBe(statusInk.warning);
+      expect(scoreColor(74.9)).toBe(statusInk.error);
+      expect(scoreColor(50)).toBe(statusInk.error);
+    });
+
+    it('keeps the palette hex of the same threshold for the tint', () => {
+      const fills = [colors.success, colors.warning, colors.error];
+      expect([90, 75, 74.9].map(scoreTint)).toEqual(fills.map(tint));
     });
   });
 
@@ -81,13 +88,17 @@ describe('debugFormat', () => {
 
   describe('pingColor', () => {
     it('maps response latency to success, warning, and error thresholds', () => {
-      expect(pingColor(0)).toBe(colors.success);
-      expect(pingColor(42)).toBe(colors.success);
-      expect(pingColor(74.9)).toBe(colors.success);
-      expect(pingColor(75)).toBe(colors.warning);
-      expect(pingColor(199.9)).toBe(colors.warning);
-      expect(pingColor(200)).toBe(colors.error);
-      expect(pingColor(500)).toBe(colors.error);
+      expect(pingColor(0)).toBe(statusInk.success);
+      expect(pingColor(42)).toBe(statusInk.success);
+      expect(pingColor(74.9)).toBe(statusInk.success);
+      expect(pingColor(75)).toBe(statusInk.warning);
+      expect(pingColor(199.9)).toBe(statusInk.warning);
+      expect(pingColor(200)).toBe(statusInk.error);
+      expect(pingColor(500)).toBe(statusInk.error);
+    });
+
+    it('keeps the palette hex of the same threshold for the bars', () => {
+      expect([74.9, 75, 200].map(pingFill)).toEqual([colors.success, colors.warning, colors.error]);
     });
   });
 });

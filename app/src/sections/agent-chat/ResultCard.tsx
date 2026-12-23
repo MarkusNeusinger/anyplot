@@ -117,7 +117,7 @@ import {
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
 import { gridRows, triesText } from 'src/sections/agent-chat/timeline';
-import { colors, fontSize, overlayButtonSx, typography } from 'src/theme';
+import { colors, fontSize, overlayButtonSx, statusInk, typography } from 'src/theme';
 
 const CodeHighlighter = lazy(() => import('src/components/CodeHighlighter'));
 
@@ -1040,7 +1040,7 @@ export function ResultCard({
                   }
                   disabled={version.code.state !== 'ready'}
                   aria-label="Copy code"
-                  sx={copyFailed ? { ...actionButtonSx, color: colors.error } : actionButtonSx}
+                  sx={copyFailed ? { ...actionButtonSx, color: statusInk.error } : actionButtonSx}
                 >
                   {copied ? '.copied' : copyFailed ? COPY_FAILED_TEXT : '.copy()'}
                 </Box>
@@ -1082,13 +1082,13 @@ export function ResultCard({
               </Box>
             </Box>
             {fileError && (
-              <Box role="alert" sx={{ ...labelSx, color: colors.error }}>
+              <Box role="alert" sx={{ ...labelSx, color: statusInk.error }}>
                 {fileError}
               </Box>
             )}
             {/* In view also while the code is folded: it says why `.copy()` waits. */}
             {version.code.state === 'failed' && (
-              <Box role="alert" sx={{ ...labelSx, color: colors.error }}>
+              <Box role="alert" sx={{ ...labelSx, color: statusInk.error }}>
                 could not load {codeName}
               </Box>
             )}

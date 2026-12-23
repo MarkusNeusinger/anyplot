@@ -26,7 +26,7 @@ import type { TrackEvent } from 'src/hooks/useAnalytics';
 import { useTheme } from 'src/hooks/useLayoutContext';
 import { useLocalStorage } from 'src/hooks/useLocalStorage';
 import { useQuickReaction } from 'src/hooks/useQuickReaction';
-import { colors, fontSize, overlayButtonSx, typography } from 'src/theme';
+import { colors, fontSize, overlayButtonSx, statusInk, typography } from 'src/theme';
 import type { Implementation } from 'src/types';
 import { PLOT_VOTES_KEY, type QuickReaction, voteKey, type VoteTarget } from 'src/utils/feedback';
 import { buildDetailSrcSet, DETAIL_SIZES } from 'src/utils/responsiveImage';
@@ -331,7 +331,7 @@ export function SpecDetailView({
     'thumbs_down',
     'Thumbs down',
     '.dislike()',
-    colors.error,
+    statusInk.error,
     ThumbDownOutlinedIcon,
     ThumbDownIcon
   );

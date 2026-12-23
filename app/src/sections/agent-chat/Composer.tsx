@@ -67,7 +67,7 @@ import {
   visuallyHiddenSx,
 } from 'src/sections/agent-chat/styles';
 import type { Attachment } from 'src/sections/agent-chat/useChatAttachment';
-import { colors, fontSize, typography } from 'src/theme';
+import { colors, fontSize, statusInk, typography } from 'src/theme';
 
 /**
  * The plot button's words, the quiet line under them and its accessible name, per kind. The arrow
@@ -507,7 +507,7 @@ export function Composer(props: ComposerProps) {
         </Box>
       )}
       {confirmError && !step2 && (
-        <Box role="alert" sx={{ ...bodyTextSx, color: colors.error, mt: -1 }}>
+        <Box role="alert" sx={{ ...bodyTextSx, color: statusInk.error, mt: -1 }}>
           {describeDataFailure(confirmError.code, confirmError.ref)}
         </Box>
       )}
@@ -515,7 +515,7 @@ export function Composer(props: ComposerProps) {
         <Box
           role="alert"
           data-testid="attachment-notice"
-          sx={{ ...bodyTextSx, color: colors.error, mt: -1, overflowWrap: 'anywhere' }}
+          sx={{ ...bodyTextSx, color: statusInk.error, mt: -1, overflowWrap: 'anywhere' }}
         >
           {attachmentNotice}
         </Box>
@@ -530,7 +530,7 @@ export function Composer(props: ComposerProps) {
       {draft.length > MAX_MESSAGE_CHARS * 0.9 && !typedData && (
         <Box
           data-testid="message-counter"
-          sx={{ ...labelSx, mt: -1, color: tooLong ? colors.error : 'var(--ink-muted)' }}
+          sx={{ ...labelSx, mt: -1, color: tooLong ? statusInk.error : 'var(--ink-muted)' }}
         >
           {draft.length.toLocaleString('en-US')} / {MAX_MESSAGE_CHARS.toLocaleString('en-US')}
         </Box>

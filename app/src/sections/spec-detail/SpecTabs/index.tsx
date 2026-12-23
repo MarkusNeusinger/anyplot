@@ -27,7 +27,7 @@ import {
   SPEC_TAG_PARAM_MAP,
   type TrackEventFn,
 } from 'src/sections/spec-detail/SpecTabs/utils';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 import type { SpecSources } from 'src/types';
 
 interface SpecTabsProps {
@@ -188,13 +188,8 @@ export function SpecTabs({
               minHeight: 48,
               transition: 'background-color 0.15s ease, color 0.15s ease',
               borderRadius: '4px 4px 0 0',
-              '&:hover': {
-                backgroundColor: 'var(--bg-surface)',
-                color: colors.primary,
-              },
-            },
-            '& .Mui-selected': {
-              color: colors.primary,
+              '&:hover': { backgroundColor: 'var(--bg-surface)' },
+              '&:hover:not(.Mui-selected)': { color: colors.primary },
             },
             '& .MuiTabs-indicator': {
               backgroundColor: colors.primary,
@@ -259,7 +254,7 @@ export function SpecTabs({
                 <StarIcon
                   sx={{
                     fontSize: '1.1rem',
-                    color: tabIndex === 3 ? colors.primary : colors.warning,
+                    color: tabIndex === 3 ? 'inherit' : statusInk.warning,
                   }}
                 />
               }

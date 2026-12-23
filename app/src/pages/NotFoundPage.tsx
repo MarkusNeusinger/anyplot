@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
-import { colors, semanticColors, typography } from 'src/theme';
+import { semanticColors, statusInk, typography } from 'src/theme';
 
 /**
  * The page for an address that names nothing. It sends no event of its own: the layout records
@@ -43,7 +43,7 @@ export function NotFoundPage() {
           to={paths.home}
           aria-label="Go home"
           sx={{
-            color: colors.primary,
+            color: statusInk.success,
             fontFamily: typography.mono,
             textDecoration: 'none',
             '&:hover': { textDecoration: 'underline' },

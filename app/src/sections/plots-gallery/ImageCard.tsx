@@ -17,7 +17,14 @@ import { BATCH_SIZE, type ImageSize, LANG_DISPLAY, LIB_ABBREV, libExt } from 'sr
 import { useCodeFetch } from 'src/hooks';
 import { pageKind, type TrackEvent } from 'src/hooks/useAnalytics';
 import { useTheme as useAppTheme } from 'src/hooks/useLayoutContext';
-import { colors, fontSize, overlayButtonSx, semanticColors, typography } from 'src/theme';
+import {
+  colors,
+  fontSize,
+  overlayButtonSx,
+  semanticColors,
+  statusInk,
+  typography,
+} from 'src/theme';
 import type { PlotImage } from 'src/types';
 import { buildSrcSet, getFallbackSrc, getResponsiveSizes } from 'src/utils/responsiveImage';
 import { useThemedPreviewUrl } from 'src/utils/themedPreview';
@@ -303,11 +310,11 @@ export const ImageCard = memo(function ImageCard({
               letterSpacing: labelLetterSpacing,
               fontWeight: 600,
               fontFamily: typography.fontFamily,
-              color: isSpecTooltipOpen ? colors.primary : semanticColors.labelText,
+              color: isSpecTooltipOpen ? statusInk.success : semanticColors.labelText,
               textTransform: 'lowercase',
               cursor: 'pointer',
               '&:hover': {
-                color: colors.primary,
+                color: isSpecTooltipOpen ? statusInk.success : colors.primary,
               },
             }}
           >
@@ -377,10 +384,10 @@ export const ImageCard = memo(function ImageCard({
                   letterSpacing: labelLetterSpacing,
                   fontWeight: 600,
                   fontFamily: typography.fontFamily,
-                  color: isLangTooltipOpen ? colors.primary : semanticColors.labelText,
+                  color: isLangTooltipOpen ? statusInk.success : semanticColors.labelText,
                   cursor: 'pointer',
                   '&:hover': {
-                    color: colors.primary,
+                    color: isLangTooltipOpen ? statusInk.success : colors.primary,
                   },
                 }}
               >
@@ -449,11 +456,11 @@ export const ImageCard = memo(function ImageCard({
                   letterSpacing: labelLetterSpacing,
                   fontWeight: 600,
                   fontFamily: typography.fontFamily,
-                  color: isLibTooltipOpen ? colors.primary : semanticColors.labelText,
+                  color: isLibTooltipOpen ? statusInk.success : semanticColors.labelText,
                   textTransform: 'lowercase',
                   cursor: 'pointer',
                   '&:hover': {
-                    color: colors.primary,
+                    color: isLibTooltipOpen ? statusInk.success : colors.primary,
                   },
                 }}
               >

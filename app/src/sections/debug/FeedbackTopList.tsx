@@ -6,7 +6,7 @@ import Typography from '@mui/material/Typography';
 
 import { timeAgo } from 'src/sections/debug/format';
 import { listMutedSx, listTextSx } from 'src/sections/debug/styles';
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 
 /** One plot's votes from `GET /debug/feedback/votes`: counts only, never a session or a message. */
 export interface FeedbackVoteItem {
@@ -143,7 +143,7 @@ export function FeedbackTopList({
                 sx={{
                   fontFamily: typography.fontFamily,
                   fontSize: fontSize.xs,
-                  color: colors.primary,
+                  color: statusInk.success,
                   textDecoration: 'none',
                   // On a phone the path wraps, so the library at its end stays readable.
                   overflow: 'hidden',
@@ -159,7 +159,7 @@ export function FeedbackTopList({
                 component="span"
                 sx={{
                   ...numberSx,
-                  color: it.thumbs_up ? colors.success : semanticColors.mutedText,
+                  color: it.thumbs_up ? statusInk.success : semanticColors.mutedText,
                 }}
               >
                 {it.thumbs_up}
@@ -168,7 +168,7 @@ export function FeedbackTopList({
                 component="span"
                 sx={{
                   ...numberSx,
-                  color: it.thumbs_down ? colors.error : semanticColors.mutedText,
+                  color: it.thumbs_down ? statusInk.error : semanticColors.mutedText,
                 }}
               >
                 {it.thumbs_down}

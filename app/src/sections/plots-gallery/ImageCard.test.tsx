@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { LIB_ABBREV, LIBRARIES } from 'src/constants';
 import { ImageCard } from 'src/sections/plots-gallery/ImageCard';
-import { render, screen } from 'src/test-utils';
+import { render, screen, styleAt } from 'src/test-utils';
 import type { PlotImage } from 'src/types';
 
 // Mock useCodeFetch to avoid actual API calls; mirrors the real hook contract
@@ -98,6 +98,18 @@ describe('ImageCard', () => {
       />
     );
     expect(screen.getByText('A basic scatter plot example')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['spec', 'scatter-basic'],
+    ['lang', 'Python'],
+    ['lib', 'matplotlib'],
+  ])('sets the name whose tooltip is open in the green ink (%s)', (kind, name) => {
+    const { rerender } = render(<ImageCard {...defaultProps} />);
+    expect(styleAt(screen.getByText(name)).color).toBe('var(--ink-soft)');
+
+    rerender(<ImageCard {...defaultProps} openTooltip={`${kind}-scatter-basic-matplotlib`} />);
+    expect(styleAt(screen.getByText(name)).color).toBe('var(--ink-success)');
   });
 
   describe('language token', () => {

@@ -8,7 +8,7 @@ import type { PlotOfTheDayData, PlotOfTheDayStatus } from 'src/hooks/usePlotOfTh
 import { paths } from 'src/routes/paths';
 import { PlotOfTheDayTerminal } from 'src/sections/landing/PlotOfTheDayTerminal';
 import { TypewriterText } from 'src/sections/landing/TypewriterText';
-import { colors, typography } from 'src/theme';
+import { colors, filledSubjectOpacity, methodLinkStyle, typography } from 'src/theme';
 
 interface HeroSectionProps {
   potd?: PlotOfTheDayData | null;
@@ -396,9 +396,9 @@ function PrimaryCta({
         bgcolor: 'var(--ink)',
         color: 'var(--bg-page)',
         transition: 'all 0.2s',
-        '& .cta-subject': { opacity: 0.55, transition: 'opacity 0.2s' },
+        '& .cta-subject': { opacity: filledSubjectOpacity, transition: 'opacity 0.2s' },
         '&:hover': { bgcolor: colors.primary, color: '#FFF' },
-        '&:hover .cta-subject': { opacity: 0.8 },
+        '&:hover .cta-subject': { opacity: 1 },
         '&:focus-visible': { outline: `2px solid ${colors.primary}`, outlineOffset: 2 },
       }}
     >
@@ -448,9 +448,7 @@ function SecondaryLink({
         alignItems: 'center',
         gap: 0.5,
         transition: 'color 0.2s',
-        '& .link-subject': { opacity: 0.7, transition: 'opacity 0.2s' },
-        '&:hover': { color: colors.primary },
-        '&:hover .link-subject': { opacity: 1 },
+        ...methodLinkStyle,
         '&:focus-visible': {
           outline: `2px solid ${colors.primary}`,
           outlineOffset: 2,
@@ -459,7 +457,7 @@ function SecondaryLink({
       }}
     >
       <Box component="span">
-        <Box component="span" className="link-subject">
+        <Box component="span" className="subj">
           {subject}
         </Box>
         {`.${verb}()`}

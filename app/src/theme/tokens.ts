@@ -21,6 +21,10 @@ export const typography = {
   text: '"MonoLisa Text", "MonoLisa Code", "MonoLisa Fallback", system-ui, sans-serif',
 } as const;
 
+// The fill behind a colored word. It is about as strong as the ink allows: at 10% the green ink misses
+// 4.5:1 in light. It is mixed into the surface, so the page behind it does not change the contrast.
+export const tint = (fill: string): string => `color-mix(in srgb, ${fill} 8%, var(--bg-surface))`;
+
 export const colors = {
   // Brand — imprint palette
   primary: '#009E73', // Brand green — slot 0, always first series
@@ -68,10 +72,10 @@ export const colors = {
   primaryDark: '#007A59', // Darker green — hover accents
   accentBg: '#FAF8F1', // Surface background
 
-  // Highlights
+  // A selected chip or filter
   highlight: {
-    bg: 'rgba(0, 158, 115, 0.12)', // Green-tinted highlight bg
-    text: '#007A59', // Dark green text for highlighted chips
+    bg: tint('#009E73'),
+    text: 'var(--ink-success)',
   },
   tooltipLight: '#2ABCCD', // Cyan on dark tooltip backgrounds
 
@@ -88,6 +92,14 @@ export const semanticColors = {
   labelText: 'var(--ink-soft)', // labels/categories
   subtleText: 'var(--ink-soft)', // secondary/metadata text
   mutedText: 'var(--ink-muted)', // decorative/less critical text
+} as const;
+
+// Status words and glyphs. `colors.success/warning/error` are the palette's fixed hexes, for fills,
+// dots and borders; as text amber reads 1.46:1 on the light page and the red 2.4 to 2.9:1 in dark.
+export const statusInk = {
+  success: 'var(--ink-success)',
+  warning: 'var(--ink-warning)',
+  error: 'var(--ink-error)',
 } as const;
 
 export const fontSize = {
@@ -175,6 +187,18 @@ export const proseLinkStyle = {
     textDecorationColor: colors.primary,
   },
 } as const;
+
+// The two tones of a `subject.verb()` link: `.subj` steps back behind the verb's ink and turns green
+// with it on hover. It steps back by an ink of its own: fading the verb's ink by opacity left it at
+// 2.7 to 3.8:1 in light.
+export const methodLinkStyle = {
+  '& .subj': { color: 'var(--ink-muted)', transition: 'color 0.2s' },
+  '&:hover, &:hover .subj': { color: colors.primary },
+} as const;
+
+// The subject on the filled button, whose text is the page color on ink. `--ink-muted` is too close
+// to ink there (3.2:1 in light, 2.1:1 in dark), so this one does fade the button's own text.
+export const filledSubjectOpacity = 0.65;
 
 // Overlay controls (copy/download/open/report buttons, loading pills) sit on
 // top of preview images or fixed above the page. In dark mode those surfaces

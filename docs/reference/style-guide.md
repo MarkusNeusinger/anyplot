@@ -434,9 +434,23 @@ All three text tokens pass **WCAG 2.1 AA contrast** (≥ 4.5:1 for normal text) 
 
 Computed on 2026-11-04 with the WCAG 2.1 contrast formula, the one the [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/) uses, from the values in `app/src/styles/tokens.css`. Never use imprint palette colours as body-text colors — they are reserved for plot data marks (and a few documented chrome accents like `#009E73` in §4.4).
 
+A tag cloud (the tags on `/stats`, the common weaknesses on `/debug`) shows how often a word occurs by its size, its weight, and the count beside it, never by fading the word: `--ink-soft` at 50% opacity reads 2.4:1 in light and 3.2:1 in dark.
+
+**Status inks.** Words and glyphs that carry a status (a score, an error line, a warning under a field) take one of three inks, the palette's status hues shaded per theme. The last column is the lowest contrast on the three surfaces of §4.2, for light and then for dark:
+
+| Token           | Light     | Dark      | Role                    | Lowest contrast     |
+|-----------------|-----------|-----------|-------------------------|---------------------|
+| `--ink-success` | `#007A59` | `#009E73` | Success, a high score, and the green words of §4.4, item 11 | 4.82 : 1 · 4.55 : 1 |
+| `--ink-warning` | `#7A5C10` | `#DDCC77` | Warning, a middle score | 5.62 : 1 · 9.63 : 1 |
+| `--ink-error`   | `#AE3030` | `#E57373` | Error, a low score      | 5.79 : 1 · 5.22 : 1 |
+
+In code, they are `statusInk.success`, `statusInk.warning`, and `statusInk.error` from `src/theme`. ESLint refuses `colors.success`, `colors.warning`, and `colors.error` as a `color`, and `app/src/theme/palette.test.ts` holds every ink of this section at 4.5:1 or more on every surface.
+
+**Stock MUI controls** take both themes from `app/src/theme/palette.ts`: a light and a dark palette in raw hexes, because MUI computes its hover and disabled shades from them. An icon button, a menu row, or a text field is legible in both themes without an `sx` for its color. A disabled control has its own shades only in the dark palette; the light one keeps MUI's faint default.
+
 ### 4.4 UI Color Application
 
-There is one brand green, `#009E73`, in both themes. `#007A59` (`colors.primaryDark`, and `--code-comment` on the cream page) is a helper shade only: for green text that must reach 4.5:1 on cream, and for hover accents. It is never a second brand colour, and never the light theme's green.
+There is one brand green, `#009E73`, in both themes. `#007A59` (`colors.primaryDark`, and `--code-comment` and `--ink-success` on the cream page) is a helper shade only: for green text that must reach 4.5:1 on cream, and for hover accents. It is never a second brand color, and never the light theme's green.
 
 `#009E73` (brand green) appears in the UI **only** in these contexts:
 
@@ -446,10 +460,11 @@ There is one brand green, `#009E73`, in both themes. `#007A59` (`colors.primaryD
 4. Active navigation item (green dot prefix + underline on hover)
 5. Code-style action button hover (`.copy()` → green on hover) and CTA hover (filled background swap)
 6. Code block syntax highlighting (comments — italic, signals editorial commentary inside code)
-7. Palette strip and any deliberate palette display
-8. Small status indicators (pulsing dot in plot-card header)
+7. Palette strip and any deliberate palette display; the words of the palette page's own controls (`compare ▸`, the picked comparison, the active sort) take `--ink-success` (§4.3)
+8. Small status indicators (pulsing dot in plot-card header), and words that say that something succeeded or that put it right (the `reload` after a chat error), in `--ink-success` (§4.3)
 9. Terminal prompt glyphs: `$` and `>>>` in the plot-of-the-day terminal, and `>>>` in the agent chat window's status line (§7.9). They always stand beside words, which carry the meaning.
 10. The builder's own steps in the pipeline figure of the about page (`I approve`, `I set and change them`), as text in the helper shade `--code-comment` (`#007A59` on cream, `#009E73` on dark), since `#009E73` reads only 3.08:1 as text on cream. They are labels in a figure, not emphasis in running text, and the "I" says whose step it is; the green repeats it.
+11. Words that mark a choice or stand for code, at rest in `--ink-success` (§4.3): the selected tab, filter, or sort, a highlighted tag, the name whose tooltip is open, inline code in a spec, the framework badge of a library card, a stock text or outlined button, and a link that stands alone (`page.home()`, the spec links on the admin pages). A line or border beside them stays `#009E73`. A selected chip or filter stands on `colors.highlight`, a tint of 8% green in the surface color, where the ink reads 4.6:1 in both themes; from 10% it misses 4.5:1 in light. A selected control keeps its ink when it is hovered.
 
 It does **not** appear in:
 
@@ -477,6 +492,8 @@ The imprint palette and its semantic anchors map onto UI status roles:
 - `#DDCC77` (amber anchor) — "new" badges, warning highlights
 - `#4467A3` (blue, slot 2) — informational links in prose, footnotes
 - `#BD8233` (ochre, slot 3) — accent for hover highlights on secondary elements
+
+`#AE3030` and `#DDCC77` are fills: for dots, bars, borders, and backgrounds. As text, amber reads 1.46:1 on the light page and matte red 2.42 to 2.92:1 in dark mode, so the words beside them take `--ink-error` and `--ink-warning` (§4.3).
 
 ### 4.6 Plot-only Colors
 
@@ -834,7 +851,7 @@ Examples: `.copy()`, `.open()`, `.download()`, `.preview()`, `.share()`, `.fork(
 Two forms of the pseudo-function style, used in different contexts:
 
 1. **Implicit subject — `.verb()`** — when a card or surrounding surface visually provides the subject (plot card, detail pane). See the button examples above.
-2. **Explicit subject — `subject.verb()`** — when the action stands alone, detached from a carrier. Format follows `any.plot()`: the subject is the object/namespace (`--ink-muted`), `.verb()` is the method (`--ink`, green on hover).
+2. **Explicit subject — `subject.verb()`** — when the action stands alone, detached from a carrier. Format follows `any.plot()`: the subject is the object/namespace (`--ink-muted`), `.verb()` is the method (`--ink`, or `--ink-soft` where the action stays in the background, as in the masthead and beside the hero's button). A link turns green as a whole on hover. Where the line is in `--ink-muted` already (`github.open()` in the plot of the day, `results.empty()` in the filter menu), both parts share that one tone.
 
 Examples of the explicit form:
 
@@ -844,6 +861,8 @@ Examples of the explicit form:
 - Page-level fallbacks: `page.miss()`, `results.empty()`
 
 Pluralisation: prefer the natural plural for collections (`plots.browse()`, `libs.list()`) and the singular for a specific item (`plot.open()`, `spec.copy()`). Keep everything lowercase — the wordmark-style capitalisation stops at the logo.
+
+**The subject steps back by its ink, never by `opacity`.** Soft ink faded to 55 or 70% reads 2.7 to 3.8:1 in light; `--ink-muted` reads 4.9:1 and more. The sx object is `methodLinkStyle` in `app/src/theme/tokens.ts`. The exception is the filled hero CTA below: no muted ink reads on `--ink`, so its subject is the button's own text at 65% (`filledSubjectOpacity`), 7.2:1 in light and 5.5:1 in dark.
 
 **Accessibility**: the pseudo-function style is a *visual* convention — it belongs on visible labels, tooltip titles, and placeholder text. `aria-label` and any hidden `<label>` fallback for assistive tech must stay in readable human language (`"Copy code"`, `"Browse plots"`, `"Zoom in"`), because screen readers announce punctuation literally (`.copy()` → "dot copy open close paren"). Icon-only controls should always carry a descriptive `aria-label` even when their tooltip uses the method-call style.
 
@@ -861,7 +880,7 @@ Pluralisation: prefer the natural plural for collections (`plots.browse()`, `lib
   padding: 10px 16px;
   transition: background 0.2s, color 0.2s;
 }
-.btn-cta::before { content: "."; opacity: 0.6; }
+.btn-cta::before { content: "."; opacity: 0.65; }
 .btn-cta:hover {
   background: var(--imprint-green);
   color: #FFF;
@@ -1278,7 +1297,7 @@ For CSS:
 ### 10.3 Color
 
 - **Lavender (`#C475FD`), cyan (`#2ABCCD`), rose (`#954477`), or lime (`#99B314`) in UI chrome.** These are plot-only colors. Using them in navigation or buttons breaks the color hierarchy.
-- **Brand green in backgrounds, body text emphasis, or non-logo icons.** Reserve `#009E73` for the seven approved contexts (§4.4).
+- **Brand green in backgrounds, body text emphasis, or non-logo icons.** Reserve the green for the approved contexts (§4.4).
 - **Categorical palettes on continuous data.** Use `imprint_seq` (single-polarity) or `imprint_div` (diverging) instead — see §9.2.
 
 ---
@@ -1288,7 +1307,7 @@ For CSS:
 The design system is implemented across:
 
 - **HTML reference (full mockup)**: `mockups/landing.html` — single-file reference with all sections, SVG plots, and animations
-- **Theme tokens (frontend)**: `app/src/theme/tokens.ts` (design tokens: colors, typography, spacing, headingStyle, subheadingStyle, textStyle, tableStyle, codeBlockStyle) and `app/src/theme/create-theme.ts` (MUI theme composition); both re-exported via `src/theme`
+- **Theme tokens (frontend)**: `app/src/theme/tokens.ts` (design tokens: colors, statusInk, typography, spacing, headingStyle, subheadingStyle, textStyle, tableStyle, codeBlockStyle) and `app/src/theme/create-theme.ts` (MUI theme composition), both re-exported via `src/theme`; `app/src/theme/palette.ts` (MUI's light and dark palette)
 - **Palette (Python library)**: `anyplot.palette` — see §9.5
 
 **Reference CSS skeleton:**
@@ -1327,6 +1346,10 @@ The design system is implemented across:
       --ink:         #1A1A17;
       --ink-soft:    #4A4A44;
       --ink-muted:   #6B6A63;
+      /* Status inks: words and glyphs. The palette hexes are fills. */
+      --ink-success: #007A59;
+      --ink-warning: #7A5C10;
+      --ink-error:   #AE3030;
       --rule:        rgba(26, 26, 23, 0.15);
 
       /* Typography — MonoLisa Code only. serif/sans aliased for compatibility. */
@@ -1347,6 +1370,9 @@ The design system is implemented across:
       --ink:         #F0EFE8;
       --ink-soft:    #B8B7B0;
       --ink-muted:   #A8A79F;
+      --ink-success: #009E73;
+      --ink-warning: #DDCC77;
+      --ink-error:   #E57373;
       --rule:        rgba(240, 239, 232, 0.15);
     }
 

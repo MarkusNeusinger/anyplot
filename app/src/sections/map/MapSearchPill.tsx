@@ -104,7 +104,7 @@ export function MapSearchPill({
                 fontSize: fontSize.xs,
                 color: 'var(--ink-soft)',
                 fontFamily: typography.mono,
-                '& .subj': { opacity: 0.7 },
+                '& .subj': { color: 'var(--ink-muted)' },
               }}
             >
               <span className="subj">results</span>.empty()

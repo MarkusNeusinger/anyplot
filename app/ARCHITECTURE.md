@@ -76,6 +76,13 @@ src/
 - **Theme**: design tokens (colors, font stacks, style constants) come from
   `src/theme` (tokens); MUI theme composition lives in `theme/create-theme.ts`.
   Dark mode works via CSS custom properties (`styles/tokens.css`, `[data-theme]`).
+  MUI switches between its own two palettes (`theme/palette.ts`) by the same
+  attribute, so a stock control is right in both themes without an `sx`.
+  Only MUI's CSS variables switch: the theme object that MUI's `useTheme` returns
+  and an `sx` callback receives keeps the light palette in dark mode. In code, take
+  a color from the tokens or from `theme.vars.palette`, never from `theme.palette`.
+  The inline script in `index.html` sets the attribute before the first paint, and
+  `useThemeMode` from then on; `app.tsx` turns MUI's own mode handling off.
 - **Feature folders**: when a section component outgrows one file (FilterBar,
   SpecTabs), it becomes a folder with `index.tsx` as orchestrator + focused
   sub-components, keeping the import path stable.

@@ -25,7 +25,7 @@ import { AgentApiError } from 'src/lib/agent';
 import { ERROR_TEXT } from 'src/sections/agent-chat/messages';
 import { ReloadHint } from 'src/sections/agent-chat/ReloadHint';
 import { ghostButtonSx, labelSx, smallText } from 'src/sections/agent-chat/styles';
-import { colors, typography } from 'src/theme';
+import { colors, statusInk, typography } from 'src/theme';
 
 /** Failures only a save meets; any other code reads as the page's turn errors do. */
 const SAVE_FAILURE: Record<string, string> = {
@@ -154,7 +154,7 @@ export function SaveButton({ disabled, onSave, onSaved }: SaveButtonProps) {
           sx={{
             fontFamily: typography.mono,
             fontSize: smallText,
-            color: colors.error,
+            color: statusInk.error,
             overflowWrap: 'anywhere',
             mt: 0.5,
           }}

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { render, screen, userEvent } from 'src/test-utils';
+import { render, screen, styleAt, userEvent, within } from 'src/test-utils';
+import { filledSubjectOpacity } from 'src/theme';
 
 const trackEvent = vi.fn();
 
@@ -214,6 +215,18 @@ describe('HeroSection', () => {
     expect(screen.getByText(/^every plot begins as a library-agnostic spec\./)).toHaveTextContent(
       /^every plot begins as a library-agnostic spec\. ai drafts implementations across every supported library, validates them against quality criteria, and keeps them current\. I approve new specs and set the rules\. you discover, copy, and adapt — plug in your data\. that.s it\.$/
     );
+  });
+
+  it('sets the subjects of the text links in muted ink and fades the filled button’s own', () => {
+    render(<HeroSection potd={null} />);
+
+    for (const subject of ['mcp', 'github']) {
+      const style = styleAt(screen.getByText(subject));
+      expect(style.color).toBe('var(--ink-muted)');
+      expect(style.opacity).toBe('');
+    }
+    const onButton = within(screen.getByLabelText('Browse plots')).getByText('plots');
+    expect(styleAt(onButton).opacity).toBe(String(filledSubjectOpacity));
   });
 
   it('tracks the primary browse CTA, mcp link and github link', async () => {

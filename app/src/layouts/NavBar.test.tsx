@@ -144,6 +144,14 @@ describe('NavBar', () => {
     expect(trackEvent).not.toHaveBeenCalled();
   });
 
+  it('sets the search’s subject in muted ink, not faded', () => {
+    render(<NavBar />);
+
+    const subject = styleAt(screen.getByText('plots', { selector: '.subj' }));
+    expect(subject.color).toBe('var(--ink-muted)');
+    expect(subject.opacity).toBe('');
+  });
+
   it('navigates on the search button, without an event', async () => {
     const user = userEvent.setup();
     render(<NavBar />);

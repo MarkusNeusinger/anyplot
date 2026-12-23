@@ -19,7 +19,7 @@ import { useAppData, useHomeState } from 'src/hooks';
 import { specPath } from 'src/routes/paths';
 import { FilterBar } from 'src/sections/plots-gallery/FilterBar';
 import { ImagesGrid } from 'src/sections/plots-gallery/ImagesGrid';
-import { colors, fontSize, typography } from 'src/theme';
+import { colors, fontSize, methodLinkStyle, typography } from 'src/theme';
 import type { PlotImage } from 'src/types';
 import { countDistinctSpecs } from 'src/utils';
 
@@ -272,9 +272,8 @@ export function PlotsPage() {
               transition: 'color 0.2s',
               // Explicit-subject form (style guide §7.4.1): subject in
               // --ink-muted, `.verb()` in --ink, both green on hover.
-              '& .subj': { color: 'var(--ink-muted)', transition: 'color 0.2s' },
+              ...methodLinkStyle,
               '& .hub-arrow': { transition: 'transform 0.2s' },
-              '&:hover, &:hover .subj': { color: colors.primary },
               '&:hover .hub-arrow': { transform: 'translateX(3px)' },
               '&:focus-visible': {
                 outline: `2px solid ${colors.primary}`,

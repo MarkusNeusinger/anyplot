@@ -6,7 +6,7 @@ import {
   FilterMenu,
   type FilterMenuProps,
 } from 'src/sections/plots-gallery/FilterBar/FilterMenu';
-import { render, screen } from 'src/test-utils';
+import { render, screen, styleAt } from 'src/test-utils';
 import type { FilterCounts } from 'src/types';
 import type { SearchResult } from 'src/utils';
 
@@ -120,6 +120,8 @@ describe('FilterMenu', () => {
   it('shows the empty state when a query has no results', () => {
     renderMenu({ hasQuery: true, searchResults: [], dropdownItems: [] });
     expect(screen.getByLabelText('No matches')).toBeInTheDocument();
+    // The whole line in one element: its subject is not faded against the rest.
+    expect(styleAt(screen.getByText('results.empty()')).color).toBe('var(--ink-muted)');
     expect(screen.queryByText('.search_all()')).not.toBeInTheDocument();
   });
 

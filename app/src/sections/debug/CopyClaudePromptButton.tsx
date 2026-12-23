@@ -4,7 +4,7 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
 import { useCopyCode } from 'src/hooks';
-import { colors } from 'src/theme';
+import { colors, statusInk } from 'src/theme';
 import { buildClaudePrompt } from 'src/utils/claudePrompt';
 
 export function CopyClaudePromptButton({
@@ -25,7 +25,7 @@ export function CopyClaudePromptButton({
         size="small"
         sx={{
           alignSelf: 'start',
-          color: copied ? colors.success : 'var(--ink-muted)',
+          color: copied ? statusInk.success : 'var(--ink-muted)',
           border: '1px solid var(--rule)',
           borderRadius: 1,
           '&:hover': { bgcolor: 'var(--bg-surface)', color: colors.primary },

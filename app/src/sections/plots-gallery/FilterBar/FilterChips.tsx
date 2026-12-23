@@ -6,7 +6,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 
-import { colors, fontSize, semanticColors, typography } from 'src/theme';
+import { colors, fontSize, semanticColors, statusInk, typography } from 'src/theme';
 import type { ActiveFilters } from 'src/types';
 import { getAvailableValuesForGroup } from 'src/utils';
 
@@ -147,7 +147,7 @@ export function FilterChips({
                   >
                     <AddIcon
                       fontSize="small"
-                      sx={{ mr: 1, color: colors.success, fontSize: '1rem' }}
+                      sx={{ mr: 1, color: statusInk.success, fontSize: '1rem' }}
                     />
                     <Typography sx={{ fontSize: fontSize.base, flex: 1 }}>{value}</Typography>
                     <Typography sx={{ fontSize: fontSize.sm, color: semanticColors.mutedText }}>
@@ -165,7 +165,7 @@ export function FilterChips({
               onClick={() => onRemoveValue(value)}
               sx={{ fontFamily: typography.fontFamily }}
             >
-              <CloseIcon fontSize="small" sx={{ mr: 1, color: colors.error }} />
+              <CloseIcon fontSize="small" sx={{ mr: 1, color: statusInk.error }} />
               {value}
             </MenuItem>
           )),
@@ -176,7 +176,7 @@ export function FilterChips({
                 <MenuItem
                   key="remove-all"
                   onClick={onRemoveActiveGroup}
-                  sx={{ fontFamily: typography.fontFamily, color: colors.error }}
+                  sx={{ fontFamily: typography.fontFamily, color: statusInk.error }}
                 >
                   <CloseIcon fontSize="small" sx={{ mr: 1 }} />
                   remove all
