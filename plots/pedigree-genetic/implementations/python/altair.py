@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
-Library: altair | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 88/100 | Created: 2026-12-23
 """
 
 import os
