@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-neural-feedforward: Neural Network Architecture Diagram with Fully Connected Layers
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2026-12-23
+// Quality: 88/100 | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -165,4 +165,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "17px")
-  .text(`${layers.length} fully connected layers · ${layers.map((d) => fmt(d[UNITS])).join(" → ")} units`);
+  .text(`${layers.length - 1} fully connected layers · ${layers.map((d) => fmt(d[UNITS])).join(" → ")} units`);
