@@ -8,4 +8,4 @@
   something of its own, such as a post that explains the chart very well beside the paper the numbers
   come from, and never a long list of pages that overlap. A list of the pages read while working on a
   spec stays out of it. Where an original paper exists, as for the Ashby chart, the spec links it.
-- Where: `docs/reference/repository.md`, `prompts/templates/specification.md`
+- Where: #23295, `docs/reference/repository.md`
