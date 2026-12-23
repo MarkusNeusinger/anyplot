@@ -77,17 +77,6 @@ STATIC_SCHEMA = 1
 STANDIN_FILE = "standin.txt"
 REAL_RENDERERS = frozenset({"remote", "local"})
 """Backends whose renders run the code, so a case's `render` expectations are checked."""
-STATUS_ORDER = (
-    "refused",
-    "not_eligible",
-    "bindings_invalid",
-    "loader_failed",
-    "ready",
-    "standin_rejected",
-    "render_failed",
-    "rendered",
-    "error",
-)
 _FENCED = re.compile(r"<(" + "|".join(FENCE_TAGS) + r")>\n.*?\n</\1>", re.DOTALL)
 
 

@@ -2,7 +2,7 @@
 Central constants and configuration for the anyplot project.
 
 This module provides a single source of truth for library definitions,
-labels, and other constants used throughout the application.
+quality thresholds, and other constants used throughout the application.
 """
 
 from __future__ import annotations
@@ -266,41 +266,9 @@ INTERACTIVE_LIBRARIES = frozenset(
 )
 
 # =============================================================================
-# GITHUB LABELS
-# =============================================================================
-
-# Library-specific labels (for issues and PRs)
-LIBRARY_LABELS = frozenset([f"library:{lib}" for lib in SUPPORTED_LIBRARIES])
-
-# Status labels (mutually exclusive)
-STATUS_LABELS = frozenset(
-    [
-        "pending",
-        "generating",
-        "testing",
-        "reviewing",
-        "ai-approved",
-        "ai-rejected",
-        "ai-review-failed",
-        "merged",
-        "not-feasible",
-        "completed",
-    ]
-)
-
-# Quality score labels (mutually exclusive)
-QUALITY_LABELS = frozenset(["quality:excellent", "quality:good", "quality:needs-work", "quality:poor"])
-
-# Attempt labels
-ATTEMPT_LABELS = frozenset(["ai-attempt-1", "ai-attempt-2", "ai-attempt-3", "ai-attempt-4"])
-
-# =============================================================================
 # QUALITY THRESHOLDS
 # =============================================================================
 
-QUALITY_THRESHOLD_EXCELLENT = 90
-QUALITY_THRESHOLD_GOOD = 85
-QUALITY_THRESHOLD_NEEDS_WORK = 75
 QUALITY_THRESHOLD_APPROVAL = 90  # Minimum score for immediate approval (Review 1)
 QUALITY_THRESHOLD_FINAL_APPROVAL = 50  # Minimum score for approval after 4 repair attempts (Review 5)
 
@@ -332,63 +300,6 @@ One limit, so a version a route serves is always one an outcome and a run can na
 # =============================================================================
 # HELPER FUNCTIONS
 # =============================================================================
-
-
-def is_valid_library(library: str) -> bool:
-    """
-    Check if a library name is one of the supported libraries.
-
-    Args:
-        library: Library name to validate
-
-    Returns:
-        True if valid, False otherwise
-
-    Examples:
-        >>> is_valid_library('matplotlib')
-        True
-
-        >>> is_valid_library('pandas')
-        False
-    """
-    return library.lower() in SUPPORTED_LIBRARIES
-
-
-def get_library_label(library: str) -> str:
-    """
-    Get library label for a library name.
-
-    Args:
-        library: Library name
-
-    Returns:
-        Library label (e.g., 'library:matplotlib')
-
-    Examples:
-        >>> get_library_label('matplotlib')
-        'library:matplotlib'
-    """
-    return f"library:{library.lower()}"
-
-
-def is_interactive_library(library: str) -> bool:
-    """
-    Check if a library generates interactive HTML previews.
-
-    Args:
-        library: Library name
-
-    Returns:
-        True if library generates HTML, False if only PNG
-
-    Examples:
-        >>> is_interactive_library('plotly')
-        True
-
-        >>> is_interactive_library('matplotlib')
-        False
-    """
-    return library.lower() in INTERACTIVE_LIBRARIES
 
 
 def library_file_extension(library: str) -> str:

@@ -699,7 +699,6 @@ class LanguageOffer(_Event):
 
 
 AnyEvent = DataInput | ChatTurn | PipelineRun | PlotSwitch | Outcome | LanguageOffer
-EVENTS: tuple[str, ...] = ("data_input", "chat_turn", "pipeline_run", "plot_switch", "outcome", "language_offer")
 
 
 class _Envelope(_Event):

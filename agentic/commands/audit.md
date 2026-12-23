@@ -278,7 +278,6 @@ After all specialists report back and cross-validation has run:
      - `since=<ref>` → `since_<ref>` with `<ref>` sanitized: replace any character not matching `[A-Za-z0-9._-]` with `_` (e.g. `since=feature/foo` → `since_feature_foo`, `since=HEAD~10` → `since_HEAD_10`)
      - Combinations (e.g. `backend since=main`) → join the parts with `_` (`backend_since_main`)
      - Final slug must match `^[A-Za-z0-9._-]+$`; if anything still doesn't match after the rules above, fall back to `all`
-   - Also overwrite `agentic/audits/latest.md` with the same content
    - Create `agentic/audits/` if missing
 13. **Output** the report (see Output Format below) inline AND confirm the persisted path
 14. **Cleanup**: in team mode, send `shutdown_request` to all auditors, then `TeamDelete`. In Workflow mode, no cleanup is needed (the workflow self-terminates).

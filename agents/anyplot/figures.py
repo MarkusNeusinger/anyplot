@@ -315,7 +315,7 @@ def _date_parts(match: re.Match[str]) -> tuple[int, ...]:
     return tuple(int(part) for part in re.split(r"[./-]", match.group(0)))
 
 
-def _valid(year: int, month: int, day: int | None) -> bool:
+def _valid(month: int, day: int | None) -> bool:
     return 1 <= month <= 12 and (day is None or 1 <= day <= 31)
 
 
@@ -335,7 +335,7 @@ def _date_slots(match: re.Match[str]) -> tuple[Slot, ...]:
         candidates = [(parts[0], parts[1], None)]
     else:
         candidates = [(parts[1], parts[0], None)]
-    return tuple(dict.fromkeys(slot for slot in candidates if _valid(*slot)))
+    return tuple(dict.fromkeys(slot for slot in candidates if _valid(*slot[1:])))
 
 
 def _time_parts(match: re.Match[str]) -> tuple[int, ...] | None:

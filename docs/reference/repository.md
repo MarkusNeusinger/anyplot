@@ -80,7 +80,7 @@ anyplot/
 │   ├── __init__.py
 │   ├── adaptability.py                # Adaptability checker (adaptable-code convention)
 │   ├── adaptability_mirror.py         # Builds the checker's single-file mirror
-│   ├── canvas.py                      # Canvas gate + PNG auto-reject checks
+│   ├── canvas.py                      # Canvas gate + blank-image check
 │   ├── config.py                      # Configuration (.env-based)
 │   ├── constants.py                   # Library metadata, constants
 │   ├── defects.py                     # Review feedback grammar (defect lines)
@@ -168,9 +168,8 @@ anyplot/
 │   ├── gcp/budget-guard/              # Cloud Run function: disables Vertex AI at its budget
 │   └── scripts/                       # Workflow-specific utilities
 │       ├── sync_to_postgres.py        # Sync plots/ to database
-│       ├── workflow_utils.py          # Utilities for GitHub Actions
-│       ├── label_manager.py           # Label operations
-│       └── workflow_cli.py            # CLI for workflows
+│       ├── regen_gate.py              # Keeps or replaces a regeneration
+│       └── ...
 │
 ├── tests/                             # Test suite
 │   ├── conftest.py                    # Shared fixtures
@@ -198,14 +197,11 @@ anyplot/
 ├── infra/                             # Infrastructure that lives outside the code
 │   └── cloudflare/                    # Source for the apex Worker + its rollout notes
 │
-├── scripts/                           # One-time and manual scripts
+├── scripts/                           # Scripts run by hand, and two that CI and the deploys run
 │   ├── site-smoke.mjs                 # Does the site render? After every merge, and in CI
+│   ├── cloudbuild-wait-turn.sh        # Makes the deploys of one service wait for each other
 │   ├── evaluate-plot.py               # Manual plot evaluation
-│   ├── regenerate-thumbnails.py       # Image processing
-│   ├── backfill_review_metadata.py    # One-time migration
-│   ├── fix_library_versions.py        # One-time fix
-│   ├── migrate_metadata_format.py     # One-time migration
-│   └── migrate_to_new_structure.py    # One-time migration
+│   └── ...
 │
 ├── docs/                              # Documentation
 │   ├── concepts/
@@ -587,7 +583,7 @@ plt.savefig(f'plot-{THEME}.png', dpi=200)
 - `database/connection.py` - Async database connection
 - `database/models.py` - SQLAlchemy ORM models
 - `database/repositories.py` - Repository pattern for data access
-- `canvas.py` - Canvas gate (3200×1800 or 2400×2400 within ±16 px, the VQ-05 defect line) and the PNG auto-reject checks AR-04 and AR-07; `python -m core.canvas <png>` runs the gate
+- `canvas.py` - Canvas gate (3200×1800 or 2400×2400 within ±16 px, the VQ-05 defect line) and the auto-reject check for a blank image, AR-04; `python -m core.canvas <png>` runs the gate
 - `defects.py` - Review feedback grammar: defect and suggestion lines, the criterion IDs, spec characteristics, and `format_defect`; `automation/scripts/regen_gate.py` keeps a parity-tested copy
 - `spec_roles.py` - Data roles from a spec's `## Data` bullets, the data shape (table, matrix, network, generated, excluded) and the color-driving role; shared by the agent and the adaptability checker
 - `library_names.py` - The names people write for each catalogue library (any case, with or without `.js` or `.jl`, any separator, the short forms such as `ggplot` and `mui x`) and for the tools outside the catalogue; the agent chat's scope guard and its `switch_plot` tool read library names through it
@@ -605,9 +601,6 @@ plt.savefig(f'plot-{THEME}.png', dpi=200)
 
 **Key Components**:
 - `scripts/sync_to_postgres.py` - Database sync (used by sync-postgres.yml)
-- `scripts/workflow_utils.py` - Parsing and utilities for workflows
-- `scripts/label_manager.py` - Label operations and transitions
-- `scripts/workflow_cli.py` - CLI interface for workflow steps
 - `scripts/regen_gate.py` - Regen gate: keeps or replaces a regeneration (used by impl-review.yml)
 - `scripts/adaptability_check.py` - The adaptability checker as one generated standard-library file for the workflow runner (impl-review.yml, "Adaptability check (record-only)")
 - `scripts/adapt_record.py` - Combines the checker mirror's record and the staged smoke run into one adapt record per source (used by impl-review.yml)
@@ -620,15 +613,15 @@ plt.savefig(f'plot-{THEME}.png', dpi=200)
 
 ### `scripts/`
 
-**Purpose**: One-time migrations and manually-run utilities
+**Purpose**: Utilities that you run by hand, and two scripts that CI and the deploys run
 
 **Key Components**:
+- `site-smoke.mjs` - Checks in a browser that the site renders, after every merge and in the CI job that builds the app image
+- `cloudbuild-wait-turn.sh` - Makes a deploy wait for an older build of the same service (used by the four `cloudbuild.yaml` files)
 - `evaluate-plot.py` - Manual plot quality evaluation
-- `regenerate-thumbnails.py` - Image processing utilities
-- `backfill_review_metadata.py` - One-time backfill migration
-- `migrate_*.py` - One-time structure migrations
+- `migrate_render_and_upload.py` - Renders implementations again and uploads them to the bucket (see [Workflow overview](../workflows/overview.md))
 
-**Principle**: Scripts that are not part of automated workflows. Used for maintenance, migrations, and manual operations.
+**Principle**: What the plot pipeline's workflows run belongs in `automation/scripts/`. This folder holds what you run by hand, for maintenance and manual checks, plus the two scripts that CI and the deploys call.
 
 ---
 

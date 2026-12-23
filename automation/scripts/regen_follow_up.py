@@ -108,7 +108,6 @@ else:  # run as a script: the regen_gate.py next to this file (the workflow-ref 
 BOT = "github-actions[bot]"
 WINDOW_DAYS = 7
 KINDS = regen_gate.FOLLOW_UP_KINDS
-BODY_LINE_RE = regen_gate.FOLLOW_UP_LINE_RE
 MARKER_RE = re.compile(r"<!-- regen-follow-up:v1 (\{[^\n]*?\}) -->")
 TOKEN_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$")

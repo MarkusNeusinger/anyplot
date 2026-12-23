@@ -145,12 +145,6 @@ LIBRARY_METHOD_HINTS: dict[str, str] = {
     "lets-plot": "ggplot()",
 }
 
-# Shortcut aliases used by the OG image pipeline.
-ANYPLOT_BG = LIGHT_THEME["bg_page"]
-ANYPLOT_DARK = LIGHT_THEME["ink"]
-COLOR_LABEL_GRAY = LIGHT_THEME["ink_muted"]
-COLOR_PLACEHOLDER_GRAY = LIGHT_THEME["ink_muted"]
-
 # Domain string surfaced in the masthead-style top rule on every variant
 # (the issue explicitly requires `anyplot.ai` to be visible on every OG card).
 DOMAIN = "anyplot.ai"
@@ -162,18 +156,13 @@ TAGLINE_SHORT = "any library."
 # OG image dimensions (recommended for social media)
 OG_WIDTH = 1200
 OG_HEIGHT = 630
-HEADER_HEIGHT = 80
 
 # --- OG single-card layout ---
 OG_OUTER_PADDING = 48  # outer margin around the card content
-OG_MASTHEAD_HEIGHT = 38  # top rule height (`any.plot()  …  ~/anyplot.ai`)
-OG_MASTHEAD_GAP = 22  # space between masthead rule and section title
-OG_SECTION_TITLE_GAP = 16  # space between section title and plot card
 OG_FOOTER_GAP = 18  # space between plot card and footer chip row
 OG_CARD_PADDING = 18
 
 # --- OG collage layout ---
-COLLAGE_TOP_MARGIN = OG_OUTER_PADDING
 COLLAGE_SIDE_MARGIN = OG_OUTER_PADDING
 COLLAGE_CARD_GAP_X = 14
 COLLAGE_CARD_GAP_Y = 30  # extra vertical room so the chip label sits below each card
@@ -192,8 +181,6 @@ COMPARE_WIDTH = 2400
 COMPARE_HEIGHT = 800
 COMPARE_MARGIN = 48
 COMPARE_GAP = 36
-COMPARE_HEADER_HEIGHT = 52
-COMPARE_LABEL_HEIGHT = 44
 
 
 def _text_size(draw: ImageDraw.ImageDraw, text: str, font) -> tuple[int, int]:
@@ -733,11 +720,6 @@ def _draw_anyplot_wordmark(
     return cursor_x - x
 
 
-# Legacy alias — the function was previously named `_draw_anyplot_logo`. Kept so
-# any external consumer (and the existing test suite) keeps working.
-_draw_anyplot_logo = _draw_anyplot_wordmark
-
-
 def _hex_to_rgb(color: str) -> tuple[int, int, int]:
     """Parse `#RRGGBB` into an (r, g, b) tuple."""
     color = color.lstrip("#")
@@ -906,7 +888,6 @@ def _draw_rounded_card(
     padding: int = 12,
     radius: int = 16,
     shadow_offset: int = 4,
-    shadow_blur: int = 8,
     *,
     surface_color: str | tuple[int, int, int] = "#FAF8F1",
     rule_color: str | tuple[int, int, int] = "#E2DFD6",
@@ -922,12 +903,10 @@ def _draw_rounded_card(
         padding: Padding inside the card
         radius: Corner radius
         shadow_offset: Shadow offset in pixels
-        shadow_blur: Shadow blur amount (kept for backwards compat — unused)
         surface_color: Card background fill
         rule_color: 1px border color around the card
         shadow_color: Soft shadow fill
     """
-    del shadow_blur  # kept in signature for backwards compatibility
     card_width = content.width + 2 * padding
     card_height = content.height + 2 * padding
 
@@ -1120,29 +1099,6 @@ def _fit_image(img: Image.Image, max_width: int, max_height: int) -> Image.Image
 # =============================================================================
 
 
-def create_branded_header(width: int = OG_WIDTH, height: int = HEADER_HEIGHT) -> Image.Image:
-    """Create a branded header strip with the any.plot() wordmark.
-
-    Kept for backwards compatibility with anything that consumed the old
-    `_draw_anyplot_logo` strip — internally redrawn in the new style.
-    """
-    header = Image.new("RGB", (width, height), LIGHT_THEME["bg_page"])
-    draw = ImageDraw.Draw(header)
-
-    font_size = max(int(height * 0.45), 18)
-    # Approximate width of "any.plot()" so we can center it. We render at (0, 0)
-    # to a throwaway draw to measure, then re-render at the centered coordinates.
-    measure = Image.new("RGB", (width, height))
-    measure_draw = ImageDraw.Draw(measure)
-    rendered_width = _draw_anyplot_wordmark(measure_draw, 0, 0, font_size=font_size, theme=LIGHT_THEME)
-
-    x = (width - rendered_width) // 2
-    y = (height - font_size) // 2 - max(int(font_size * 0.05), 1)
-    _draw_anyplot_wordmark(draw, x, y, font_size=font_size, theme=LIGHT_THEME)
-
-    return header
-
-
 def has_text_shaping() -> bool:
     """Whether Pillow can shape text (libraqm/HarfBuzz present).
 
@@ -1212,7 +1168,6 @@ def create_home_og_image(
     output_path: str | Path | None = None,
     *,
     theme: str = "light",
-    tagline: str = TAGLINE_FULL,  # legacy kwarg, ignored — hero copy is fixed below
     hero_plot: str | Path | Image.Image | bytes | None = None,  # reserved for the future "with image" variant
 ) -> Image.Image | bytes:
     """Render the home/plots OG card — typographic, centered, hero-style.
@@ -1233,7 +1188,7 @@ def create_home_og_image(
     `hero_plot` is reserved — a future iteration will swap this for the
     two-column hero-with-plot variant. For now it's ignored.
     """
-    del tagline, hero_plot  # held for forward-compat, not used in the simple variant
+    del hero_plot  # held for forward-compat, not used in the simple variant
 
     theme_dict = DARK_THEME if theme == "dark" else LIGHT_THEME
     final = Image.new("RGBA", (OG_WIDTH, OG_HEIGHT), theme_dict["bg_page"])

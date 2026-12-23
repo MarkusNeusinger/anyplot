@@ -705,30 +705,20 @@ class TestBrandingFunctions:
         font = _get_font(24, weight=400)
         assert font is not None
 
-    def test_draw_anyplot_logo(self, tmp_path: Path) -> None:
-        """Should draw logo with correct colors."""
+    def test_draw_anyplot_wordmark(self, tmp_path: Path) -> None:
+        """Should draw the wordmark with correct colors."""
         from PIL import ImageDraw
 
-        from core.images import _draw_anyplot_logo
+        from core.images import _draw_anyplot_wordmark
 
         img = Image.new("RGB", (400, 100), color="#f8f9fa")
         draw = ImageDraw.Draw(img)
-        width = _draw_anyplot_logo(draw, 50, 30, font_size=32)
+        width = _draw_anyplot_wordmark(draw, 50, 30, font_size=32)
 
         assert width > 0
         # Save to verify visually if needed
-        img.save(tmp_path / "logo_test.png")
-        assert (tmp_path / "logo_test.png").exists()
-
-    def test_create_branded_header(self) -> None:
-        """Should create header with correct dimensions."""
-        from core.images import create_branded_header
-
-        header = create_branded_header(width=1200, height=80)
-
-        assert header.width == 1200
-        assert header.height == 80
-        assert header.mode == "RGB"
+        img.save(tmp_path / "wordmark_test.png")
+        assert (tmp_path / "wordmark_test.png").exists()
 
     def test_draw_rounded_card(self, tmp_path: Path) -> None:
         """Should draw rounded card with shadow."""

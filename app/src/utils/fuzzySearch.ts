@@ -19,12 +19,6 @@ export interface SearchableItem {
   title?: string;
 }
 
-export interface FuzzyResult<T extends SearchableItem> {
-  item: T;
-  score: number;
-  matchType: MatchType;
-}
-
 /**
  * Create a fuzzy searcher for filter values.
  *
@@ -53,24 +47,4 @@ export function createFuzzySearcher<T extends SearchableItem>(items: T[]): Fuse<
  */
 export function getMatchType(score: number): MatchType {
   return score < EXACT_THRESHOLD ? 'exact' : 'fuzzy';
-}
-
-/**
- * Perform fuzzy search and return results with match type.
- *
- * @param searcher - Fuse instance
- * @param query - Search query
- * @returns Array of results with score and match type
- */
-export function fuzzySearch<T extends SearchableItem>(
-  searcher: Fuse<T>,
-  query: string
-): FuzzyResult<T>[] {
-  const results = searcher.search(query);
-
-  return results.map(result => ({
-    item: result.item,
-    score: result.score ?? 0,
-    matchType: getMatchType(result.score ?? 0),
-  }));
 }

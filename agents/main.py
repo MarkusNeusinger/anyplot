@@ -382,7 +382,6 @@ NEW_DATA_ACTIONS: frozenset[str] = frozenset({"plot_new_data", "show_all_rows"})
 (`RequestLedger.new_data`, `pipeline.new_data_base`): the data changed, or the view of the plot was cleared."""
 ACTION_LANGUAGE_LINE = "Reply in {name}, the session language."
 """Appended to an action message when the session language is a known one other than English (`english_name`)."""
-ACTION_MESSAGE = ACTION_MESSAGES["create_plot"]
 SWEEP_INTERVAL_S = 300
 ARTIFACT_TYPES: dict[str, str] = {
     "plot-light.png": "image/png",
@@ -1027,7 +1026,7 @@ class MessageBody(_Body):
         return self
 
 
-def _library(library: str, settings: AgentSettings) -> str:
+def _library(library: str) -> str:
     if library not in SUPPORTED_LIBRARIES:
         raise AgentsError(422, "invalid")
     return library
@@ -1118,7 +1117,7 @@ async def eligibility(
     checked as named (`NamedUser`), never bound to a network: the plot page asks on every visit, and nothing here is
     booked."""
     settings = get_settings()
-    _library(library, settings)
+    _library(library)
     cached = runtime.eligibility_cache.get((spec, library))
     if cached is not None:
         return cached.public()
@@ -1144,7 +1143,7 @@ async def create_session(body: CreateSessionBody, user: User, named: NamedUser, 
     # The body names the caller as the BFF sent it; an anonymous caller's session is owned by the salted id.
     if body.user != named or body.snapshot.spec_id != body.spec_id:
         raise AgentsError(422, "invalid")
-    library = _library(body.library, settings)
+    library = _library(body.library)
     result, normalised = _assess(runtime, body.snapshot, library)
     if not result.eligible:
         raise AgentsError(422, "not_eligible")
@@ -1237,14 +1236,13 @@ async def switch_library(
     answers what would carry: `carry` (`switch.SwitchSummary`) with `offer` true when the page should offer the carry
     run (`carry_plot`). Nothing runs here: from the menu the run waits for the user's click.
     """
-    settings = get_settings()
     services = get_services()
     session = await runtime.session(user, sid)
     _active(runtime, sid)
     view = read_session(session.state)
     if view is None or body.snapshot.spec_id != view.spec_id:
         raise AgentsError(422, "invalid")
-    library = _library(body.library, settings)
+    library = _library(body.library)
     result, normalised = _assess(runtime, body.snapshot, library)
     if not result.eligible:
         raise AgentsError(422, "not_eligible")

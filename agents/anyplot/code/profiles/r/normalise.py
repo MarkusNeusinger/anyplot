@@ -234,7 +234,7 @@ def _enclosing_call(visit: Visit) -> Node | None:
 # --- canvas ------------------------------------------------------------------------------
 
 
-def _canvas_inputs(source: Source, save: SaveCall) -> tuple[tuple[float, float], float, str] | str:
+def _canvas_inputs(save: SaveCall) -> tuple[tuple[float, float], float, str] | str:
     """The protected save's size in inches, its dpi and the dpi's source; or a note why the canvas is unknown.
 
     The inches are computed in floating point as ggsave computes them (`width / 2.54` for
@@ -336,7 +336,7 @@ def measure_canvas(code: str) -> Canvas:
     regions = find_regions(source)
     if regions.save is None:
         return Canvas(None, None, None, None, "no protected ggsave, so the canvas is unknown")
-    inputs = _canvas_inputs(source, regions.save)
+    inputs = _canvas_inputs(regions.save)
     if isinstance(inputs, str):
         return Canvas(None, None, None, None, inputs)
     size, dpi, _ = inputs
@@ -355,7 +355,7 @@ def _normalise_canvas(code: str) -> StepResult:
     save = regions.save
     if save is None:
         return code, [], ["canvas: no protected ggsave; the canvas was left alone"]
-    inputs = _canvas_inputs(source, save)
+    inputs = _canvas_inputs(save)
     if isinstance(inputs, str):
         return code, [], [f"canvas: {inputs}; the dpi was left alone"]
     size, dpi, dpi_text = inputs

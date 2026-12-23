@@ -147,8 +147,6 @@ def _visible_text(text: str) -> str:
 
 
 ExpectedText = Annotated[str, Field(min_length=1, max_length=MAX_EXPECTED_TEXT_CHARS), AfterValidator(_visible_text)]
-EXPECTED_TEXTS: TypeAdapter[list[ExpectedText]] = TypeAdapter(list[ExpectedText])
-"""Validates `expected_texts` read back from session state the way `PipelineArgs` validates them from the root."""
 EXPECTED_TEXT: TypeAdapter[ExpectedText] = TypeAdapter(ExpectedText)
 
 MemoryKind = Literal[

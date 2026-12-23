@@ -130,40 +130,6 @@ class SpecMapItem(BaseModel):
     impl_tags: dict[str, list[str]] | None = None
 
 
-class ImageResponse(BaseModel):
-    """Image/plot response for grid display."""
-
-    spec_id: str
-    library: str
-    # Theme-aware URLs (Phase C). Both PNG variants always; HTML only for interactive libs.
-    url_light: str | None = None
-    url_dark: str | None = None
-    html_light: str | None = None
-    html_dark: str | None = None
-    # Legacy single-theme fields. Resolve to the light variant.
-    url: str | None = None
-    html: str | None = None
-    code: str | None = None
-
-
-class FilterCountsResponse(BaseModel):
-    """Counts for filter categories."""
-
-    # Spec-level filters
-    lib: dict[str, int] = {}
-    spec: dict[str, int] = {}
-    plot: dict[str, int] = {}
-    data: dict[str, int] = {}
-    dom: dict[str, int] = {}
-    feat: dict[str, int] = {}
-    # Impl-level filters (issue #2434)
-    dep: dict[str, int] = {}
-    tech: dict[str, int] = {}
-    pat: dict[str, int] = {}
-    prep: dict[str, int] = {}
-    style: dict[str, int] = {}
-
-
 class FilteredPlotsResponse(BaseModel):
     """Response for filtered plots endpoint."""
 
@@ -175,17 +141,6 @@ class FilteredPlotsResponse(BaseModel):
     specTitles: dict[str, str] = {}  # Mapping spec_id -> title for search/tooltips
     offset: int = 0
     limit: int | None = None
-
-
-class LibraryInfo(BaseModel):
-    """Library information."""
-
-    id: str
-    name: str
-    language: str
-    version: str | None = None
-    documentation_url: str | None = None
-    description: str | None = None
 
 
 class StatsResponse(BaseModel):

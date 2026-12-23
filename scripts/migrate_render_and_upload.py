@@ -7,11 +7,13 @@
 #   "rich>=13.0",
 # ]
 # ///
-"""Stage B of the imprint migration: re-render light+dark images locally and
-overwrite the GCS production bucket.
+"""Re-render light+dark images locally and overwrite the GCS production bucket.
+
+Written for the migration to the imprint palette, as the step after the
+recoloring of the implementation files.
 
 Targets are discovered from either git's working tree (``git diff --name-only HEAD``,
-the default — useful right after running Stage A) or from a specific commit
+the default — useful right after editing the files) or from a specific commit
 (``--from-commit <sha>``, used after a squash-merge to re-render the files that
 just landed on ``main``). For every (spec, language, library) target, this script:
 
@@ -326,7 +328,7 @@ def _key(spec: str, language: str, library: str) -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Target discovery — files that were just changed by Stage A
+# Target discovery — implementation files that the working tree or a commit changed
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -460,7 +462,7 @@ def main(library: str, spec: str | None, check_only: bool, dry_run: bool, skip_o
 
     if not targets and not check_only:
         console.print("[yellow]No modified impl files in working tree.[/yellow] "
-                      "Apply Stage A first (or pass --spec for one-off testing).")
+                      "Edit the files first, or pass --from-commit (or --spec for one-off testing).")
         if not spec:
             sys.exit(1)
         # If --spec given, fall through with a synthetic target.

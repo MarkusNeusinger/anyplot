@@ -212,7 +212,7 @@ Example: `plots/scatter-basic/` contains everything for the basic scatter plot.
   - **`agentic/workflows/`**: Click CLI scripts (plan, build, test, review + orchestrators)
   - **`agentic/commands/`**: Markdown prompt templates
 - **Agent instruction files**: `CLAUDE.md` holds the rules and `.claude/skills/` the skills; `agentic/docs/agent-operations.md` holds the model routing that `CLAUDE.md` points to. Three symlinks make them visible to other tools without a copy to keep in sync: `.claude/commands/` points to `agentic/commands/`, `AGENTS.md` points to `CLAUDE.md` (read by the Antigravity CLI `agy`, Codex, and the GitHub Copilot coding agent), and `.agents/skills/` points to `.claude/skills/` (the skills directory `agy` reads). `.github/copilot-instructions.md` is the separate, hand-synced guide for Copilot. `tests/unit/test_agent_instructions.py` fails if a link is replaced by a real file or points elsewhere.
-- **`automation/`**: CI/CD helper scripts (workflow_cli, label_manager, sync_to_postgres)
+- **`automation/`**: Scripts that the workflows run (regen_gate, pr_guard, sync_to_postgres, and more)
 - **`infra/`**: Infrastructure that would otherwise live only in a dashboard
   - **`infra/cloudflare/`**: Source of the apex `anyplot.ai/api/*` Worker, plus the origin gate's rollout and measuring procedure
 - **`tests/`**: Unit, integration, and e2e tests mirroring source structure
@@ -820,16 +820,9 @@ The new architecture separates specification and implementation processes:
 
 ## GitHub Issue Labels
 
-The project uses a structured labeling system. Labels are managed with the
-`label_manager.py` helper:
-
-```bash
-# Sync labels from the canonical definition file to the repo
-uv run python -m automation.scripts.label_manager sync
-
-# List current labels
-uv run python -m automation.scripts.label_manager list
-```
+The project uses a structured labeling system. The workflows in `.github/workflows/`
+set and read the labels themselves; there is no helper script for them. List the
+repository's labels with `gh label list --limit 300`.
 
 ### Specification Labels
 
@@ -963,8 +956,7 @@ Required in `.env` for local development:
 # Database (Cloud SQL via public IP for local dev)
 DATABASE_URL=postgresql+asyncpg://user:password@CLOUD_SQL_IP:5432/anyplot
 
-# Google Cloud Storage
-GCS_BUCKET=anyplot-images
+# Google Cloud
 GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
 
 # Environment
@@ -1011,8 +1003,8 @@ The project runs on **Google Cloud Platform**:
 
 | Service | Component | Purpose |
 |---------|-----------|---------|
-| **Cloud Run** | `anyplot-backend` | FastAPI API (auto-scaling, serverless) |
-| **Cloud Run** | `anyplot-frontend` | React SPA served via nginx |
+| **Cloud Run** | `anyplot-api` | FastAPI API (serverless, one instance: `api/cloudbuild.yaml`) |
+| **Cloud Run** | `anyplot-app` | React SPA served via nginx |
 | **Cloud SQL** | PostgreSQL | Database (connected via Unix socket) |
 | **Cloud Storage** | `anyplot-images` | Preview images (GCS bucket) |
 | **Secret Manager** | `DATABASE_URL` | Secure credential storage |

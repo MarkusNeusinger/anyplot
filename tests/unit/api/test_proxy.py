@@ -12,7 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app
-from api.routers.proxy import ALLOWED_BUCKET, ALLOWED_HOST, SIZE_REPORTER_SCRIPT, build_safe_gcs_url
+from api.routers.proxy import ALLOWED_BUCKET, ALLOWED_HOST, build_safe_gcs_url, get_size_reporter_script
+
+
+SITE_SCRIPT = get_size_reporter_script("https://anyplot.ai")
 
 
 @pytest.fixture
@@ -160,7 +163,7 @@ class TestProxyHtmlEndpoint:
 
         assert response.status_code == 200
         assert "anyplot-size" in response.text
-        assert SIZE_REPORTER_SCRIPT.strip() in response.text
+        assert SITE_SCRIPT.strip() in response.text
         assert response.text.index("<script>") < response.text.index("</body>")
 
     @patch("api.routers.proxy.httpx.AsyncClient")
@@ -273,28 +276,26 @@ class TestProxyHtmlEndpoint:
 
 
 class TestSizeReporterScript:
-    """Tests for the injected SIZE_REPORTER_SCRIPT."""
+    """Tests for the script that get_size_reporter_script() builds."""
 
     def test_script_uses_specific_origin(self):
         """Script should use specific origin, not wildcard."""
-        assert "'*'" not in SIZE_REPORTER_SCRIPT
-        assert '"*"' not in SIZE_REPORTER_SCRIPT
+        assert "'*'" not in SITE_SCRIPT
+        assert '"*"' not in SITE_SCRIPT
         # Use regex to verify postMessage uses specific origin, not substring check
         # This avoids CodeQL's "incomplete URL substring sanitization" false positive
         # Pattern matches: }, "https://anyplot.ai") - json.dumps() produces double quotes
         pattern = r'\},\s*"https://anyplot\.ai"\)'
-        assert re.search(pattern, SIZE_REPORTER_SCRIPT), (
-            'postMessage must use specific origin "https://anyplot.ai", not "*"'
-        )
+        assert re.search(pattern, SITE_SCRIPT), 'postMessage must use specific origin "https://anyplot.ai", not "*"'
 
     def test_script_sends_anyplot_size_message(self):
         """Script should send anyplot-size message type."""
-        assert "anyplot-size" in SIZE_REPORTER_SCRIPT
+        assert "anyplot-size" in SITE_SCRIPT
 
     def test_script_reports_width_and_height(self):
         """Script should report width and height."""
-        assert "width:" in SIZE_REPORTER_SCRIPT
-        assert "height:" in SIZE_REPORTER_SCRIPT
+        assert "width:" in SITE_SCRIPT
+        assert "height:" in SITE_SCRIPT
 
 
 class TestConstants:
