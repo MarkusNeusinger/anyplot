@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: timetable-weekly
 created: '2026-12-22T20:02:01Z'
-updated: '2026-12-22T22:08:00Z'
+updated: '2026-12-23T07:15:21Z'
 generated_by: claude-sonnet
-workflow_run: 51180796467
+workflow_run: 51272936646
 issue: 22876
 language_version: 3.14.11
 library_version: 0.15.9
@@ -16,32 +16,28 @@ quality_score: 86
 review:
   strengths:
   - Lane packing puts overlapping events side by side at reduced width (Monday Boot
-    camp/Aqua aerobics, the three-event Thursday cluster, Saturday's four events)
-    while touching events (Monday Sunrise spin → Morning stretch, Wednesday Spin class
-    → Deep-water run, Thursday Pilates mat → Meditation) keep the full column width
+    camp/Aqua aerobics, the three-event Thursday cluster, Saturday's four morning
+    events) while touching events (Monday Sunrise spin -> Morning stretch, Wednesday
+    Spin class -> Deep-water run, Thursday Pilates mat -> Meditation) keep the full
+    column width
   - facet_grid(cols=Day) gives one column per day in calendar order with bold strip
     headers over one shared scale_y_reverse hour axis and light hour lines
-  - 'Block text ink chosen per fill by WCAG contrast and passed through scale_color_identity,
-    with per-row size through scale_size_identity: dark text on green, violet and
-    ochre, light text on blue, identical in both themes'
-  - Every title shown whole and wrapped at word boundaries; blocks of 1.5 h or more
-    at full width add their time range
+  - Block text ink chosen per fill by WCAG contrast and passed through scale_color_identity,
+    with per-row type size through scale_size_identity; identical in both themes
+  - Every title shown whole and wrapped at word boundaries; blocks with free height
+    add their time range, on two lines in the narrow Saturday 'Family splash'
   - 'Thin page-coloured outlines on geom_rect keep touching blocks visibly separate;
     Imprint palette in canonical order with Fitness #009E73 first'
   weaknesses:
-  - 'DQ-03 (both): ''Family splash'' is filed under Kids on Saturday but under Aquatics
-    on Sunday, so the same session changes colour and category between days → one
-    category for the same event (Kids or Aquatics on both days). Likely cause: the
-    category column of the Saturday and Sunday ''Family splash'' rows.'
-  - 'Suggestion: the Fitness session is spelled ''Boot camp'' on Monday and ''Bootcamp''
-    on Friday; one spelling would read as one programme.'
   - 'Suggestion: wrapped two-line titles at lineheight 1.05 sit tight (Sunday ''Slow
     yoga'', Monday ''Boot camp''); a touch more leading would let them breathe.'
+  - 'Suggestion: the WEEKDAYS calendar list sits under # Constants; it holds for any
+    weekly data, but a note that it only orders the columns would make that clear.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; bottom legend on a slightly elevated #FFFDF6 box.
-      Chrome: title 'Sports Centre Week · timetable-weekly · python · plotnine · anyplot.ai' in dark ink at about 67% of the width; bold day headers Monday–Sunday; hour ticks 06:00–21:00 in soft dark grey; y title 'Time of day'; light hour lines across every column. All readable.
-      Data: 34 blocks in Fitness #009E73 (first), Mind & Body #C475FD, Aquatics #4467A3, Kids #BD8233; overlapping events side by side at half width, touching events at full width. Half-width titles wrap at 7.0 pt, close to the 7.5 pt full-width titles; full-width blocks of 1.5 h or more add their time range.
+      Chrome: title 'Sports Centre Week · timetable-weekly · python · plotnine · anyplot.ai' in dark ink at about 67% of the width; bold day headers Monday-Sunday; hour ticks 06:00-21:00 in soft grey; y title 'Time of day'; light hour lines across every column. All readable.
+      Data: 34 blocks in Fitness #009E73 (first), Mind & Body #C475FD, Aquatics #4467A3, Kids #BD8233; overlapping events side by side at half width, touching events at full width. Both 'Family splash' blocks are ochre (Kids); Friday reads 'Boot camp'; the two-hour Saturday 'Family splash' shows '10:00 –' / '12:00' under its title.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -59,22 +55,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 11, strips 9, ticks 8, block text 7.5 full-width
-          / 7.0 side-by-side); every title readable on its fill in both themes
+        comment: All sizes set (title 12, strips 9 bold, ticks 8, y title 10, block
+          text 7.5 full-width / 7.0 side-by-side); every block title readable on its
+          fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or a block edge; wrapped titles
-          stay inside their blocks
+        comment: No text collides with other text or leaves its block; wrapped titles
+          and time ranges stay inside their blocks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks sized by duration, legend swatches visible on both legend
-          boxes
+        comment: Blocks sized by duration; legend swatches visible on the elevated
+          legend box in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,23 +84,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Seven columns fill the width, legend close below, balanced margins,
-          nothing cut off
+        comment: Seven columns fill the 3200x1800 canvas, legend close below, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time of day'' with HH:MM clock ticks; day names as column headers'
+        comment: '''Time of day'' with HH:MM ticks; day names as column headers'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order with Fitness #009E73 first; #FAF8F1 /
-          #1A1A17 backgrounds and theme-correct chrome in both renders'
+        comment: 'Imprint in canonical order, Fitness #009E73 first; #FAF8F1 / #1A1A17
+          backgrounds, theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -111,21 +108,20 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: per-fill contrast ink for block text, bold day
-          strips as a typographic tier between title and blocks'
+        comment: 'Beyond baseline: a bold day-strip tier between title and blocks,
+          slightly smaller type for side-by-side blocks so titles fit whole'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: page-coloured block outlines separate touching
-          events, a lane gap between side-by-side blocks, vertical grid dropped and
-          tight panel spacing chosen for a timetable'
+        comment: 'Beyond baseline: a lane gap between side-by-side blocks and tight
+          panel spacing chosen for the timetable; outlines are spec-required'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed as the spec asks; no hierarchy chosen beyond it
     spec_compliance:
       score: 15
@@ -142,16 +138,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: calendar-order columns with day headers, shared reversed
-          hour axis with light hour lines, side-by-side overlaps with touching events
-          at full width, titles inside blocks with time ranges where tall enough,
-          category legend'
+        comment: C1-C4 met; the two-hour half-width Saturday 'Family splash' shows
+          its time range on two lines under the title
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block tops and bottoms at start and end times; axis 06:00-21:00 covers
+        comment: Block tops and bottoms at start and end times; 06:00-21:00 axis covers
           every event with hourly ticks
       - id: SC-04
         name: Title & Legend
@@ -159,9 +153,9 @@ review:
         max: 3
         passed: true
         comment: Mandated title with descriptive prefix; 'Category' legend matches
-          the fills
+          fills
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlapping pairs, a three-event cluster, touching events and an
-          uneven week all shown
+        comment: Overlapping pairs, a three-event Thursday cluster, touching events
+          and an uneven week all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,12 +174,12 @@ review:
           names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Times and lengths realistic, 7 days, 34 events, 4 categories, overlaps
-          and touching pairs inside the spec's ranges (no Check values); 'Family splash'
-          is Kids on Saturday but Aquatics on Sunday (defect line)
+        passed: true
+        comment: Times realistic, 7 days, 34 events, 4 categories inside the spec
+          ranges (no Check values); 'Family splash' is Kids on both days and 'Boot
+          camp' spelled once
     code_quality:
       score: 10
       max: 10
@@ -195,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; luminance and to_hours are short helpers above their
-          first use; lane loop and label loop at top level
+        comment: Top to bottom; luminance and to_hours are short helpers above first
+          use; lane and label loops at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -231,29 +225,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Grammar-of-graphics build: geom_rect + geom_text from one data frame,
-          facet_grid for days, scale_y_reverse for the time axis'
+        comment: 'Grammar-of-graphics build: geom_rect + geom_text from one frame,
+          facet_grid(cols=Day) for days, scale_y_reverse for the time axis'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: facet strips as day headers and scale_color_identity / scale_size_identity
-          carrying per-row ink and type size
+        passed: false
+        comment: Facet strips as day headers; scale_color_identity / scale_size_identity
+          carry per-row ink and type size
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-22T22:04:33Z'
+  rendered_at: '2026-12-23T07:12:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
   - annotations
+  - manual-ticks
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
   - publication-ready
-  - edge-highlighting
-  - grid-styling
