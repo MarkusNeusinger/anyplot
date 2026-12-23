@@ -1,0 +1,217 @@
+"""anyplot.ai
+area-daylight-twilight: Daylight and Twilight Chart over the Year
+Library: pygal | Python 3.14
+Quality: pending | Created: 2026-12-23
+"""
+
+import os
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+import pygal
+from pygal.style import Style
+
+
+# Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
+THEME = os.getenv("ANYPLOT_THEME", "light")
+PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
+INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
+INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+
+# Imprint sequential ramp, fields stops: the bands fill the whole plot
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in zip(stops, stops[1:], strict=False) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Constants: light levels from night (0) to daylight (4), and the stacking order of the bands
+BAND_NAMES = ["Night", "Astronomical twilight", "Nautical twilight", "Civil twilight", "Daylight"]
+# From 00:00 upward a day can still be sinking towards its darkest point, then rises to daylight
+# and sinks again until 24:00; one slot per stretch keeps every day's bands in the same stack
+LAYER_LEVELS = [4, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 0]
+DAY_HOURS = 24  # the y-axis spans one whole clock day
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+ASTRO_DAWN = "Astronomical dawn"  # role: astronomical_dawn
+NAUTICAL_DAWN = "Nautical dawn"  # role: nautical_dawn
+CIVIL_DAWN = "Civil dawn"  # role: civil_dawn
+SUNRISE = "Sunrise"  # role: sunrise
+SUNSET = "Sunset"  # role: sunset
+CIVIL_DUSK = "Civil dusk"  # role: civil_dusk
+NAUTICAL_DUSK = "Nautical dusk"  # role: nautical_dusk
+ASTRO_DUSK = "Astronomical dusk"  # role: astronomical_dusk
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sun_times.csv")
+# Bergen (60.39 N, 5.32 E), 2025, Europe/Oslo: sun events from the NOAA solar position formulas
+LAT, LON = 60.39, 5.32
+zone = ZoneInfo("Europe/Oslo")
+days = pd.date_range("2025-01-01", "2025-12-31", freq="D")
+doy = days.day_of_year.to_numpy()
+utc_offset_min = np.array([zone.utcoffset(datetime(d.year, d.month, d.day, 12)).total_seconds() / 60 for d in days])
+
+
+def sun_event_utc(depression, morning):
+    """UTC minutes of the day when the sun's center is `depression` degrees below the horizon."""
+    minutes = np.full(len(doy), 720.0)
+    for _ in range(3):
+        g = 2 * np.pi / 365 * (doy - 1 + (minutes / 60 - 12) / 24)
+        eqtime = 229.18 * (
+            0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g) - 0.014615 * np.cos(2 * g) - 0.040849 * np.sin(2 * g)
+        )
+        decl = (
+            0.006918
+            - 0.399912 * np.cos(g)
+            + 0.070257 * np.sin(g)
+            - 0.006758 * np.cos(2 * g)
+            + 0.000907 * np.sin(2 * g)
+            - 0.002697 * np.cos(3 * g)
+            + 0.00148 * np.sin(3 * g)
+        )
+        phi = np.radians(LAT)
+        cos_h = (np.sin(np.radians(-depression)) - np.sin(phi) * np.sin(decl)) / (np.cos(phi) * np.cos(decl))
+        hour_angle = np.degrees(np.arccos(np.where(np.abs(cos_h) <= 1, cos_h, np.nan)))
+        minutes = 720 - 4 * LON - eqtime + (-4 if morning else 4) * hour_angle
+    return minutes
+
+
+events = {
+    ASTRO_DAWN: (18, True),
+    NAUTICAL_DAWN: (12, True),
+    CIVIL_DAWN: (6, True),
+    SUNRISE: (0.833, True),
+    SUNSET: (0.833, False),
+    CIVIL_DUSK: (6, False),
+    NAUTICAL_DUSK: (12, False),
+    ASTRO_DUSK: (18, False),
+}
+local_minutes = {
+    column: np.round(sun_event_utc(depression, morning) + utc_offset_min) % 1440
+    for column, (depression, morning) in events.items()
+}
+df = pd.DataFrame(
+    {DATE: days}
+    | {
+        column: [None if np.isnan(m) else f"{int(m // 60):02d}:{int(m % 60):02d}" for m in minutes]
+        for column, minutes in local_minutes.items()
+    }
+)
+
+# Plot: reads only df and the constants above
+dates = pd.to_datetime(df[DATE])
+event_levels = {
+    ASTRO_DAWN: 1,
+    NAUTICAL_DAWN: 2,
+    CIVIL_DAWN: 3,
+    SUNRISE: 4,
+    SUNSET: 3,
+    CIVIL_DUSK: 2,
+    NAUTICAL_DUSK: 1,
+    ASTRO_DUSK: 0,
+}
+hours = {}
+for column in event_levels:
+    clock = pd.to_datetime(df[column].astype("string"), format="%H:%M", errors="coerce")
+    hours[column] = (clock.dt.hour + clock.dt.minute / 60).to_numpy(dtype=float)
+    if column in (SUNSET, CIVIL_DUSK, NAUTICAL_DUSK, ASTRO_DUSK):
+        # a dusk before noon falls after midnight and belongs to the next date's lower edge
+        hours[column] = np.where(hours[column] < DAY_HOURS / 2, hours[column] + DAY_HOURS, hours[column])
+
+# Each day's events, its neighbours' shifted by a day, give the light level at every clock time
+n_days = len(df)
+layers = np.zeros((len(LAYER_LEVELS), n_days))
+for i in range(n_days):
+    timeline = sorted(
+        (hours[column][j] + DAY_HOURS * (j - i), level)
+        for column, level in event_levels.items()
+        for j in (i - 1, i, i + 1)
+        if 0 <= j < n_days and np.isfinite(hours[column][j])
+    )
+    before = [level for t, level in timeline if t <= 0]
+    current = before[-1] if before else max(timeline[0][1] - 1, 0) if timeline else 0
+    segments = [[0.0, current]]
+    for t, level in timeline:
+        if 0 < t < DAY_HOURS and level != segments[-1][1]:
+            segments.append([t, level])
+    slot = 0
+    for k, (start, level) in enumerate(segments):
+        end = segments[k + 1][0] if k + 1 < len(segments) else float(DAY_HOURS)
+        slot = LAYER_LEVELS.index(level, slot)
+        layers[slot, i] += end - start
+
+# Band colours: steps of one ramp, night at its dark end and daylight at its light end in both themes
+top_level = len(BAND_NAMES) - 1
+step = {level: level / top_level if THEME == "dark" else 1 - level / top_level for level in range(len(BAND_NAMES))}
+layer_colors = [ramp_color(SEQ_FIELDS, step[level]) for level in LAYER_LEVELS]
+
+custom_style = Style(
+    background=PAGE_BG,
+    plot_background=PAGE_BG,
+    foreground=INK,
+    foreground_strong=INK,
+    foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=layer_colors,
+    opacity="1",
+    opacity_hover="0.85",
+    title_font_size=48,  # 66 scaled by 67 / 93 for the long title
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
+    value_font_size=36,
+    tooltip_font_size=36,
+)
+
+title = "Bergen, Norway 2025 · Europe/Oslo time · area-daylight-twilight · python · pygal · anyplot.ai"
+chart = pygal.StackedLine(
+    width=3200,
+    height=1800,
+    style=custom_style,
+    title=title,
+    x_title=f"{DATE} ({dates.dt.year.iloc[0]})",
+    y_title="Local clock time (CET / CEST)",
+    fill=True,
+    show_dots=False,
+    stroke_style={"width": 1},
+    range=(0, DAY_HOURS),
+    include_x_axis=True,
+    y_labels=[{"value": h, "label": f"{h:02d}:00"} for h in range(0, DAY_HOURS + 1, 2)],
+    show_y_guides=False,
+    show_x_guides=False,
+    show_minor_x_labels=False,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=3,
+    legend_box_size=40,
+    margin_right=60,
+    spacing=30,
+    truncate_legend=-1,
+    truncate_label=-1,
+)
+chart.x_labels = [d.strftime("%b") if d.day == 1 else d.strftime("%b %d") for d in dates]
+chart.x_labels_major = [d.strftime("%b") for d in dates if d.day == 1]
+
+# Only the upper occurrence of each band is named, so the legend reads daylight → night
+first_named = len(LAYER_LEVELS) - len(BAND_NAMES)
+for slot, level in enumerate(LAYER_LEVELS):
+    chart.add(BAND_NAMES[level] if slot >= first_named else None, [round(v, 3) for v in layers[slot]])
+
+# Save
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
