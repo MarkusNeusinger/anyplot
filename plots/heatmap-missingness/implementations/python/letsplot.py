@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-missingness: Missing Data Matrix (Nullity Matrix)
-Library: letsplot | Python 3.14
-Quality: pending | Created: 2026-12-23
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 88/100 | Created: 2026-12-23
 """
 
 import os
