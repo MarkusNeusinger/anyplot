@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-significance-brackets: Box Plot with Significance Brackets for Pairwise Comparisons
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 83/100 | Created: 2026-12-23
@@ -102,7 +102,7 @@ high = max(v.max() for v in values)
 span = high - low
 gap = 0.06 * span
 tick = 0.022 * span
-level_step = 0.105 * span
+level_step = 0.14 * span  # tick + label offset + label height + clearance
 tops = [v.max() for v in values]
 placed = []
 order = sorted(range(len(pairs)), key=lambda k: (pairs[k][1] - pairs[k][0], pairs[k][0]))
@@ -152,5 +152,5 @@ caption = (
 )
 fig.text(0.5, 0.02, caption, ha="center", va="bottom", fontsize=8, color=INK_SOFT, linespacing=1.5)
 
-fig.subplots_adjust(left=0.09, right=0.98, top=0.91, bottom=0.24)
+fig.subplots_adjust(left=0.09, right=0.98, top=0.91, bottom=0.2)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
