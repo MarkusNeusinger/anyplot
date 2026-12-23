@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: profile-semantic-differential
 created: '2026-12-23T19:41:41Z'
-updated: '2026-12-23T19:45:14Z'
-generated_by: claude-opus
-workflow_run: 51421035414
+updated: '2026-12-23T20:20:22Z'
+generated_by: claude-sonnet
+workflow_run: 51428197101
 issue: 22890
 language_version: 22.24.0
 library_version: 4.6.1
@@ -16,41 +16,40 @@ quality_score: 87
 review:
   strengths:
   - 'Native Chart.js line chart turned on its side with indexAxis: ''y'', so each
-    word pair is a category row and the profiles are real datasets joined by straight
+    word pair is a category row and each module is a real dataset joined by straight
     segments (tension: 0)'
   - A second category axis (y2, position 'right') carries the right-pole words, so
-    every row reads low word on the left, high word on the right, both at 17 px ink
-    and legible in both themes
+    every row reads low word on the left and high word on the right, both at 17 px
+    ink and legible in both themes
   - afterBuildTicks pins the x axis to exactly the seven scale points, and a scriptable
-    grid color/lineWidth draws the neutral line at 4 with a two-line 'neutral' tick
-    label, thinner than the 4 px profiles
+    grid color/lineWidth draws the neutral line at 4 in ink at 40 % alpha with a two-line
+    'neutral' tick label, clearly fainter than the 4 px profiles in both themes
+  - 'offset: true on both category axes gives the first row clear space below the
+    legend and lifts the last row off the x-axis tick labels'
   - Per-dataset pointStyle (circle, rectRot, triangle) with page-colored outlines
-    keeps near-coinciding markers distinguishable, e.g. useless/useful (3.8 vs 4.1)
-    and solitary (3.6 vs 4.0), and usePointStyle carries the same shapes into the
-    legend
-  - 'Realistic, neutral scenario: three physics course modules on ten academic word
-    pairs, with clearly different profiles (Quantum Mechanics abstract and counterintuitive,
-    Classical Mechanics orderly and familiar)'
-  - Data block follows the role-constant contract; datasets, rows and palette positions
+    keeps near-coinciding markers distinguishable (useless 3.8 vs 4.1, solitary 3.6
+    vs 4.0), and usePointStyle carries the same shapes into the legend
+  - 'Realistic, neutral scenario: first-year students rating three physics course
+    modules on ten academic word pairs, with clearly different profiles'
+  - Data block follows the role-constant contract; rows, datasets and palette positions
     are all derived from the records
   weaknesses:
-  - 'Suggestion: the triangle markers look visually smaller than the circles and diamonds
+  - 'Suggestion: the triangle markers look a little lighter than the circles and diamonds
     at the same pointRadius; a slightly larger radius for that dataset would balance
     the three marker weights.'
-  - 'Suggestion: the rotated pole axis titles (''Low-end word (rating 1)'', ''High-end
-    word (rating 7)'') at 15 px inkSoft are faint at the canvas edges; placing them
-    as small headers above the word columns would read more naturally.'
+  - 'Suggestion: the rotated pole axis titles at the canvas edges could become small
+    column headers above the left and right word columns.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no white plot area.
-      Chrome: bold title "profile-semantic-differential · javascript · chartjs · anyplot.ai" centred at the top, grey subtitle below it, and a legend with point-style glyphs above the plot. Left-pole words (boring … unfamiliar) are on the left and right-pole words (fascinating … familiar) on the right, both in dark ink. Rotated side titles name the poles, x ticks 1–7 have "neutral" under the 4, and the x title reads "Mean rating (1–7 scale)". All text is readable.
-      Data: three profiles. Classical Mechanics is #009E73 green with circles, Quantum Mechanics is lavender with diamonds, Astrophysics is blue with triangles. Each has a 4 px straight-segment line with page-colored marker outlines. The neutral line at 4 is a thin charcoal vertical line. Subtle horizontal and vertical grid lines.
+      Background: warm off-white #FAF8F1 over the whole 3200x1800 canvas, no white plot area.
+      Chrome: bold title "profile-semantic-differential · javascript · chartjs · anyplot.ai" centred at the top, a soft-grey subtitle, and a point-style legend (Classical Mechanics, Quantum Mechanics, Astrophysics) with clear space before the first row. Left-pole words (boring … unfamiliar) on the left and right-pole words (fascinating … familiar) on the right in dark ink; rotated side titles name the poles; x ticks 1–7 with "neutral" under 4; x title "Mean rating (1–7 scale)". All text readable.
+      Data: Classical Mechanics #009E73 green circles, Quantum Mechanics lavender diamonds, Astrophysics blue triangles; 4 px straight segments, page-colored marker outlines. The neutral line at 4 is a 2 px grey line clearly fainter than the profiles; subtle grid.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend, pole words and x title in light ink; ticks, subtitle and side titles in a soft light grey. No dark-on-dark text. The neutral line flips to a light grey and the grid stays subtle.
-      Data: the green, lavender and blue series are identical to the light render, and the marker outlines take the dark page color. Brand green stays clearly visible.
+      Chrome: title, legend, pole words and x title in light ink; subtitle, ticks and side titles in soft light grey. No dark-on-dark text. The neutral line is a light grey at reduced alpha, fainter than the profiles; grid subtle.
+      Data: green, lavender and blue series identical to the light render; marker outlines take the dark page color; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,14 +68,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; near-coinciding markers stay apart by shape
+        comment: No text collisions; near-coinciding markers stay apart by shape and
+          outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 px markers with page-colored outlines and 4 px lines suit 30 points;
-          legend glyphs match the marks
+        comment: 11 px outlined markers and 4 px lines suit 30 points; legend glyphs
+          match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,14 +89,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The plot fills the landscape canvas; balanced margins, nothing cut
-          off
+        comment: The plot fills the landscape canvas; offset rows keep the first row
+          clear of the legend and the last row clear of the ticks
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Mean rating (1–7 scale)'' and pole titles are reader text'
+        comment: '''Mean rating (1–7 scale)'' and the pole titles are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -113,20 +113,20 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear type hierarchy: pole words in ink at 17 px above soft-ink
-          ticks, plus a subtitle and point-style legend'
+        comment: 'Type hierarchy chosen beyond the baseline: pole words in ink at
+          17 px above soft-ink ticks, a subtitle, a point-style legend'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Neutral line set apart from the grid via a scriptable grid width/color;
-          page-colored marker halos where lines cross
+        comment: Neutral line set apart from the grid by a scriptable width and a
+          reduced-alpha ink; page-colored marker halos where lines cross
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -143,9 +143,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Seven scale ticks, labeled neutral line at 4, pole words on both
-          sides, item order top to bottom, marker per row, legend, distinguishable
-          shapes
+        comment: Seven scale ticks, labeled neutral line at 4 fainter than the profiles,
+          pole words on both sides, item order top to bottom, marker per row, legend,
+          distinguishable shapes
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,7 +157,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names the three modules
+        comment: Mandated title; legend names the three modules with matching shapes
     data_quality:
       score: 15
       max: 15
@@ -180,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Means between 1.7 and 6.5 within the 1–7 scale; no Check values in
-          the spec
+        comment: Means between 1.7 and 6.5 inside the 1–7 scale; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -191,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; only small poleTitle helper
+        comment: Reads top to bottom; only a short poleTitle helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,19 +225,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: indexAxis 'y' line chart with category axes, datasets with per-dataset
-          styling
+        comment: indexAxis 'y' line chart over category axes, one dataset per group
+          with per-dataset styling
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: Secondary category axis y2 for the right poles, scriptable grid options,
-          afterBuildTicks, pointStyle with usePointStyle legend
+          afterBuildTicks, pointStyle with a usePointStyle legend
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
-  rendered_at: '2026-12-23T19:42:18Z'
+  rendered_at: '2026-12-23T20:17:09Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,9 +246,7 @@ impl_tags:
   - html-export
   - hover-tooltips
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - edge-highlighting
-  - grid-styling
+  - publication-ready

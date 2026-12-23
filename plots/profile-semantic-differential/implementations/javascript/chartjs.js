@@ -72,6 +72,9 @@ const datasets = modules.map((module, i) => ({
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
+// Neutral reference line: ink at 40 % alpha, clearly fainter than the 4 px profiles
+const NEUTRAL_LINE = window.ANYPLOT_THEME === "dark" ? "rgba(240,239,232,0.4)" : "rgba(26,26,23,0.4)";
+
 const poleTicks = { color: t.ink, font: { size: 17 }, padding: 12 };
 const poleTitle = (text) => ({ display: true, text, color: t.inkSoft, font: { size: 15 } });
 
@@ -118,7 +121,7 @@ new Chart(canvas, {
           callback: (v) => (v === NEUTRAL ? [String(v), "neutral"] : String(v)),
         },
         grid: {
-          color: (ctx) => (ctx.tick?.value === NEUTRAL ? t.inkSoft : t.grid),
+          color: (ctx) => (ctx.tick?.value === NEUTRAL ? NEUTRAL_LINE : t.grid),
           lineWidth: (ctx) => (ctx.tick?.value === NEUTRAL ? 2 : 1),
         },
         border: { display: false },
@@ -127,6 +130,7 @@ new Chart(canvas, {
       y: {
         type: "category",
         position: "left",
+        offset: true,
         ticks: poleTicks,
         grid: { color: t.grid },
         border: { display: false },
@@ -135,6 +139,7 @@ new Chart(canvas, {
       y2: {
         type: "category",
         position: "right",
+        offset: true,
         labels: items.map((d) => d[RIGHT_POLE]),
         ticks: poleTicks,
         grid: { display: false },
