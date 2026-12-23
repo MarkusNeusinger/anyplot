@@ -77,7 +77,7 @@ for direction, order, offset in [("Southbound", list(range(10)), 0), ("Northboun
                     later[0] += hold
                     later[1] += hold
                 break
-        for times, stops in [(stopper, set(stations)), (express, express_stops)]:
+        for times in (stopper, express):
             trip = f"T{number}"
             number += 1
             for i, s in enumerate(order):
