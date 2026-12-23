@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-missingness: Missing Data Matrix (Nullity Matrix)
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-23
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-23
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
