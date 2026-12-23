@@ -15,7 +15,10 @@ const INK_SOFT  = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const LAND_FILL = RGBAf(INK.r, INK.g, INK.b, THEME == "light" ? 0.06 : 0.10)
 const LAND_LINE = RGBAf(INK.r, INK.g, INK.b, 0.20)
 const BRAND     = colorant"#009E73"  # Imprint palette position 1 — location markers
-const FLOW_CMAP = cgrad([colorant"#009E73", colorant"#4467A3"])  # imprint_seq — flow magnitude
+# Imprint imprint_seq marks ramp (colored lines on the page) — flow magnitude
+const FLOW_CMAP = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
 # --- Data: migration corridors between world cities (thousands / year) -----
 cities = Dict(
@@ -83,7 +86,7 @@ australia = Point2f[
 continents = [north_america, south_america, africa, europe, asia, australia]
 
 # --- Plot -------------------------------------------------------------------
-fig = Figure(resolution = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
+fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
