@@ -1,7 +1,7 @@
 # anyplot.ai
 # density-normal-shaded: Normal Distribution Curve with Shaded Probability Region
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: pending | Created: 2026-12-23
+# Quality: 89/100 | Created: 2026-12-23
 
 using CairoMakie
 using Colors
