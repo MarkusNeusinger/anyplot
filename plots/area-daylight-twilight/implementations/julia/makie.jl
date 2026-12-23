@@ -1,7 +1,7 @@
 # anyplot.ai
 # area-daylight-twilight: Daylight and Twilight Chart over the Year
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2026-12-23
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 88/100 | Created: 2026-12-23
 
 using CairoMakie
 using Colors
