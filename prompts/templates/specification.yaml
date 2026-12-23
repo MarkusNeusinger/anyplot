@@ -10,6 +10,18 @@ updated: null          # ISO 8601 timestamp, set by workflow on any change
 issue: null            # GitHub issue number
 suggested: null        # GitHub username or 'anyplot' for seed plots
 
+# Optional, and most specs have none: a source backs a claim, never a topic.
+# See "The sources block" in docs/reference/repository.md
+# sources:
+#   data: invented       # invented, computed, or real
+#   inspired_by:         # the work that gave the idea or the look
+#     - title: "Title of the project or post"
+#       url: "https://example.org/the-work"
+#   references:          # the original behind a number, formula, or convention the spec states
+#     - title: "Authors, Title, Journal Volume, Page (Year)"
+#       url: "https://doi.org/10.1000/xyz123"
+#       doi: "10.1000/xyz123"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

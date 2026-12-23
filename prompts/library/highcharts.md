@@ -101,7 +101,9 @@ dpr=1 and are wrong here). Good starting values: title `~22px`, axis titles
 ## Reproducibility
 
 Generate data in-memory and deterministically. There is no seeded RNG in the
-browser; use a tiny fixed-seed LCG or hard-code the data. **Never `fetch()` or
+browser; use a tiny fixed-seed LCG such as
+`seed = (seed * 1664525 + 1013904223) >>> 0` (a product above 2^53 is rounded,
+and the sequence then ends in a short loop) or hard-code the data. **Never `fetch()` or
 load from a CDN/network** — the runtime is offline and the HTML must be
 self-contained.
 

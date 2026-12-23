@@ -43,6 +43,7 @@ For each, decide if the spec needs work:
 - Do NOT change `id`, `issue`, `created` fields in `specification.yaml`.
 - Do NOT change semantic content. Data shape, plot type, and core requirements must stay identical. You are polishing wording, structure, and tags only — not redesigning the spec.
 - Do NOT author, rewrite, reorder, reword, or delete the `## What a good version looks like` section — not even a typo. It is the review's yardstick for this plot type and is written by spec-create or by hand, never by polish. Leave it byte-identical when it exists, and never add it when it does not (the review infers the characteristics from Description and Notes instead). Keep it as the last section of the file. Also do not edit Description, Data or Notes in a way that would contradict it.
+- Do NOT add, change, move or delete a `sources` block, a link or a `Reference:` bullet. Which work a spec owes something to is decided when the spec is written or by hand, never by polish; a spec without a `sources` block is not missing a section.
 - After any edit, set `updated:` in `specification.yaml` to the current UTC ISO 8601 timestamp (e.g. `2026-05-05T18:30:00Z`). Use `date -u +"%Y-%m-%dT%H:%M:%SZ"` to generate it.
 
 ## Step 4: Commit and open a PR

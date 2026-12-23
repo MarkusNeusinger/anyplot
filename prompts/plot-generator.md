@@ -78,7 +78,7 @@ What each runtime installs is what you compute with (see "Lean code" below). The
 - Python: `np.random.seed(42)` for reproducibility when using random data
 - R: `set.seed(42)` for reproducibility when using random data
 - Julia: `Random.seed!(42)` for reproducibility when using random data
-- JavaScript: hard-code data arrays or use a small fixed-seed PRNG (e.g. LCG) — `Math.random()` is not reproducible
+- JavaScript: hard-code data arrays or use a small fixed-seed PRNG, because `Math.random()` is not reproducible. Every product in it stays below 2^53, as in `seed = (seed * 1664525 + 1013904223) >>> 0`; a larger multiplier such as `1103515245` needs `Math.imul`. Above 2^53 the product is rounded, and after some thousand draws the sequence runs in a short loop: in a large sample, hundreds of points then lie exactly on top of each other
 - Keep code simple — import only what you need
 - Use realistic data with proper domain context (salaries, test scores, measurements, etc.)
 
@@ -333,6 +333,7 @@ df = pd.DataFrame({
 - **Use sklearn/seaborn datasets** when your example subject is one of them or needs the realistic patterns they have
 - **Always set** `np.random.seed(42)` when using random data
 - **Make data realistic**: Use meaningful variable names, realistic ranges, proper units
+- **Keep random values inside their bounds without piling them up:** where a quantity has a natural limit (a score up to 100, an adult's age), choose a distribution that stays inside it or draw again. Clipping puts every outlier on the limit itself, and the plot then shows a peak the subject does not have. Where the subject does pile up there (days without rain, units still running when a test ends), show that peak
 - **Name each column once:** the column constant's value is the column name, written as the axis title should read, units included (`"Sales (thousand USD)"`); the plot code labels axes and legends from the constants
 - **No external files**: Never load CSV/JSON - generate everything in-memory. A CSV read appears only in the block's opening comment, as the hint for a reader who swaps in their own table
 
@@ -342,7 +343,7 @@ df = pd.DataFrame({
 
 **When in doubt**: Use science, business, nature, or technology contexts, with names a reader of that field would expect. Generic labels ("Group A", "Category 1") avoid every policy problem but score low on DQ-02, so use them only where the spec asks for abstract data.
 
-**Real names:** real technical and domain terms are welcome with invented numbers: programming languages, software, gene symbols, materials. Real brands, sports teams and companies are not, because invented numbers beside them read as claims about them; give such entities realistic invented names.
+**Real names:** real technical and domain terms are welcome with invented numbers: programming languages, software, gene symbols, materials. Real brands, sports teams and companies are not, because invented numbers beside them read as claims about them; give such entities realistic invented names. Where the spec says that the values are real, as for the materials on a material property chart, a named item takes its typical real values, rounded; leave out an item whose values you do not know.
 
 ### Docstring Format (filled by workflow after review)
 

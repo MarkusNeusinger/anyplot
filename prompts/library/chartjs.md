@@ -82,9 +82,11 @@ its own line directly below the header block (see "Header Style"):
 ## Reproducibility
 
 Generate data in-memory and deterministically. There is no seeded RNG in the
-browser; if you need pseudo-randomness, use a tiny fixed-seed LCG or hard-code
-the data array. **Never `fetch()` or load from a CDN/network** — the runtime is
-offline and the HTML must be self-contained.
+browser; if you need pseudo-randomness, use a tiny fixed-seed LCG such as
+`seed = (seed * 1664525 + 1013904223) >>> 0` (a product above 2^53 is rounded,
+and the sequence then ends in a short loop) or hard-code the data array. **Never `fetch()` or
+load from a CDN/network** — the runtime is offline and the HTML must be
+self-contained.
 
 ## Data block
 
