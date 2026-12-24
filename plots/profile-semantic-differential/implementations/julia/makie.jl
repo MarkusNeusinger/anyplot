@@ -1,7 +1,7 @@
 # anyplot.ai
 # profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: pending | Created: 2026-12-23
+# Quality: 85/100 | Updated: 2026-12-24
 
 using CairoMakie
 using Colors
