@@ -98,8 +98,9 @@ if (eq) {
       pointRadius: 0,
     });
     labels.push({
-      x: (2 * s.seg[0].x + eq.x) / 3,
-      y: (s.seg[0].y + 2 * eq.y) / 3,
+      // centred between two price gridlines so none runs through the text
+      x: eq.x / 6.5,
+      y: Math.floor((s.seg[0].y + 2 * eq.y) / 3) + 0.5,
       lines: [name, `${fmt(s.area)} ${moneyUnit}`],
       align: "center",
     });
@@ -145,10 +146,15 @@ if (eq) {
     datasets.push({
       data: [{ x: m.x, y: m.y }],
       showLine: false,
+      order: -1,
       pointRadius: 10,
+      pointHoverRadius: 10,
       pointBackgroundColor: m.hollow ? t.pageBg : t.ink,
+      pointHoverBackgroundColor: m.hollow ? t.pageBg : t.ink,
       pointBorderColor: t.ink,
+      pointHoverBorderColor: t.ink,
       pointBorderWidth: 3,
+      pointHoverBorderWidth: 3,
     });
     labels.push({
       x: m.x,
@@ -175,7 +181,7 @@ const textLayer = {
       let top = scales.y.getPixelForValue(l.y) - (l.lines.length * lineH) / 2;
       if (l.avoid) {
         // beside the marker, clear of the named curve across the label's whole width
-        px += 22;
+        px += 30;
         const last = l.avoid[l.avoid.length - 1].x;
         const ends = [px, px + width]
           .map((p) => scales.y.getPixelForValue(priceAt(l.avoid, Math.min(last, scales.x.getValueForPixel(p)))))
@@ -183,8 +189,25 @@ const textLayer = {
         const markY = scales.y.getPixelForValue(l.y);
         top =
           l.side === "above"
-            ? Math.min(markY - 22, ...ends.map((e) => e - 16)) - l.lines.length * lineH
-            : Math.max(markY + 22, ...ends.map((e) => e + 16));
+            ? Math.min(markY - 30, ...ends.map((e) => e - 16)) - l.lines.length * lineH
+            : Math.max(markY + 30, ...ends.map((e) => e + 16));
+      }
+      if (l.avoid) {
+        // page-coloured backing hides the gridline behind the text; a short leader joins label and marker
+        const box = [px - 6, top - 4, px + width + 6, top + l.lines.length * lineH + 2];
+        const mx = scales.x.getPixelForValue(l.x);
+        const my = scales.y.getPixelForValue(l.y);
+        const tx = Math.min(Math.max(mx, box[0]), box[2]);
+        const ty = Math.min(Math.max(my, box[1]), box[3]);
+        const len = Math.hypot(tx - mx, ty - my);
+        ctx.fillStyle = t.pageBg;
+        ctx.fillRect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+        ctx.strokeStyle = t.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(mx + ((tx - mx) * 13) / len, my + ((ty - my) * 13) / len);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
       }
       ctx.textAlign = l.align;
       ctx.textBaseline = "top";
