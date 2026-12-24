@@ -208,6 +208,7 @@ class TestParse:
             pytest.param("bokeh", "A = [{}]\n", "('a','b'),", "f(tooltips=A)\n", id="tooltips"),
             pytest.param("pygal", "A = {{{}}}\n", "'a':1,", "f(**A)\n", id="pygal's options"),
             pytest.param("plotnine", "A = '{}1'\n", "x+", "aes(x=A)\n", id="expressions"),
+            pytest.param("matplotlib", "A = [{}]\nA[0] = 1\n", "'sum',", "df.agg(A)\n", id="a list that changes"),
         ],
     )
     def test_calls_that_share_a_constant_take_no_time(self, library: str, constant: str, entry: str, call: str) -> None:
@@ -219,6 +220,14 @@ class TestParse:
         findings = validate_security(library_plot(library, body), library=library)
         assert time.process_time() - started < 1
         assert "size" not in {finding.rule for finding in findings}
+
+    def test_a_wide_assignment_takes_no_time(self) -> None:
+        """The value of each name is found once, not searched again for every name."""
+        count = (MAX_CODE_CHARS - len(plot()) - 100) // len("a,d.transform,")
+        code = plot("a," * count + " = " + "d.transform," * count + "\n")
+        started = time.process_time()
+        assert validate_security(code, library="matplotlib") == []
+        assert time.process_time() - started < 1
 
     @pytest.mark.parametrize("line", ["A{} |= A{}\n", "A{}.update(A{})\n", "A{} = {{**A{}}}\n", "A{} = A{}\n"])
     def test_a_long_chain_of_names_never_raises(self, line: str) -> None:
@@ -902,6 +911,7 @@ IDENTIFIER_NEAR_MISSES = [
     pytest.param("try:\n    a = 1 / 2\nexcept ZeroDivisionError as err:\n    a = 0\n", id="except"),
     pytest.param("match 2:\n    case 1:\n        a = 1\n    case _:\n        a = 0\n", id="match over literals"),
     pytest.param("match [1, 2]:\n    case [first, *rest]:\n        a = first\n", id="match captures"),
+    pytest.param("match 2:\n    case int() | float() as n:\n        a = n\n", id="match on a type"),
     pytest.param("a = df.id\n", id="a column named like a builtin"),
     pytest.param("a = dict(id=1, open=2)\n", id="keywords named like builtins"),
 ]
@@ -943,9 +953,9 @@ class TestIdentifierFields:
     def test_the_nearest_ordinary_names_pass(self, body: str, profile: Callable[[str], set[str]]) -> None:
         assert profile(body) == set()
 
-    @pytest.mark.parametrize("attribute", ["width", "query", "to_csv", "_mgr"])
+    @pytest.mark.parametrize("attribute", ["width=a", "query=a", "to_csv=a", "_mgr=a", "a"])
     def test_a_class_pattern_is_refused_whatever_it_reads(self, attribute: str) -> None:
-        body = f"match df:\n    case pd.DataFrame({attribute}=a):\n        pass\n"
+        body = f"match df:\n    case pd.DataFrame({attribute}):\n        pass\n"
         assert security_rules(body) == data_rules(body) == {"banned-statement"}
 
     def test_a_name_is_reported_once(self) -> None:
@@ -1356,6 +1366,20 @@ HELD_DISPATCHERS = [
     pytest.param("f, f = df.transform, 1\nf(how)\n", {"banned-attribute"}, id="a pair that binds one name twice"),
     pytest.param("f, *g = df.transform, 1, 2\nf(how)\n", {"banned-attribute"}, id="a pair with a star"),
     pytest.param("f, g = df.agg, 1\nf(how)\n", {"banned-attribute"}, id="held agg in a pair"),
+    pytest.param("g, f = 1, df.transform\nf(how, 1)\n", {"banned-attribute"}, id="held transform, second in a pair"),
+    pytest.param(
+        "f, g = h = df.transform, 1\nh[0](how, 1)\n", {"banned-attribute"}, id="a pair that has a name of its own"
+    ),
+    pytest.param(
+        "f, g, k = *[], df.transform, *[1, 2]\nf(how, 1)\n", {"banned-attribute"}, id="a pair with a star on the right"
+    ),
+    pytest.param("f = df.transform\nf = df.agg\nf(how)\n", {"banned-attribute"}, id="held transform, then agg"),
+    pytest.param("f = df.transform\nf('to_csv')\n", {"banned-call"}, id="held transform, the name of a method"),
+    pytest.param(
+        "NAME = 'to_csv'\nf, g = df.transform, 1\nf([NAME])\n",
+        {"banned-call"},
+        id="held transform, a name in a constant",
+    ),
     pytest.param("named = pd.NamedAgg('a', 'mean')\nnamed.aggfunc = how\n", {"banned-attribute"}, id="written later"),
 ]
 AMBIGUOUS_TABLES = [
@@ -1389,6 +1413,21 @@ CHANGED_FUNCTIONS = [
         "AGG = {'low': ['mean']}\n\n\ndef f(column, low):\n    low.append(how)\n\n\ndf.agg(f, **AGG)\ndf.agg(**AGG)\n",
         id="changed through the keywords pandas forwards",
     ),
+    pytest.param("AGG = ['mean']\nnp.s_[AGG].append(how)\ndf.agg(AGG)\n", id="changed through a subscript"),
+    pytest.param("AGG = ['mean']\nfor names in [AGG]:\n    names.append(how)\ndf.agg(AGG)\n", id="changed in a loop"),
+    pytest.param(
+        "AGG = {'a': ['mean']}\nfor names in AGG.values():\n    names.append(how)\ndf.agg(AGG)\n",
+        id="a nested list changed in a loop",
+    ),
+    pytest.param(
+        "LOW = ['mean']\nAGG = [LOW]\nfor names in AGG:\n    names.append(how)\ndf.agg(AGG)\n",
+        id="a list behind a name changed in a loop",
+    ),
+    pytest.param(
+        "AGG = ['mean']\n\n\ndef list(names):\n    names.append(how)\n\n\nlist(AGG)\ndf.agg(AGG)\n",
+        id="changed by a function named like a builtin",
+    ),
+    pytest.param("AGG = {'a': 'mean'}\nview = AGG.items\ndf.agg(AGG)\n", id="a method of the dict held"),
     pytest.param("def summary(func):\n    return df.agg(func)\n", id="a parameter"),
     pytest.param("def f(s):\n    return s\n\n\nf = how\ndf.agg(f)\n", id="a rebound def"),
     pytest.param("for list in [how]:\n    df.agg(list)\n", id="a shadowed builtin"),
@@ -1427,6 +1466,10 @@ FUNCTIONS = [
     "def outer(d):\n    def inner(s):\n        return s.sum()\n\n    return d.apply(inner)\n",
     "from functools import partial\nx = df.apply(partial(np.percentile, q=5))\n",
     "x = groups['a'].apply(list)\n",
+    "AGG = ['min', 'max']\nx = df.agg(AGG)\nfor i, name in enumerate(AGG):\n    plt.plot(x[name], label=f'{i}/{len(AGG)}')\n",
+    "AGG = {'a': 'min'}\nx = df.agg(AGG)\nfor column, name in AGG.items():\n    plt.plot(x[column], label=name)\n",
+    "NAMED = {'low': ('load', 'min')}\nx = groups.agg(**NAMED)[list(NAMED)]\ntitles = [name.title() for name in NAMED]\n",
+    "x = groups['a'].agg(', '.join)\n",
     "x = df['a'].apply(str.upper)\n",
     "x = df['a'].apply(pd.to_numeric, errors='coerce')\n",
     "x = df.apply(pd.Series.value_counts)\n",
@@ -1451,6 +1494,8 @@ FUNCTIONS = [
     "p = ax.transData.transform([(0, 1)])\n",
     "to_px = ax.transData.transform\np = to_px((0, 1))\n",
     "to_px, to_data = ax.transData.transform, ax.transData.inverted().transform\np = to_data(to_px((0, 1)))\n",
+    "def low(ax):\n    to_px = ax.transData.transform\n    return to_px((0, 0))\n\n\n"
+    "def high(ax):\n    to_px = ax.transData.transform\n    return to_px((1, 1))\n",
     "from sklearn.decomposition import PCA\nx = PCA(n_components=2).fit(df).transform(df)\n",
     "from sklearn.ensemble import AdaBoostClassifier\nfrom sklearn.svm import SVC\n"
     "base = SVC().fit(df, df)\nmodel = AdaBoostClassifier(estimator=base)\n",
@@ -1495,7 +1540,7 @@ class TestStringConsumers:
     @pytest.mark.parametrize("body", CHANGED_FUNCTIONS)
     def test_a_function_that_may_have_changed_is_refused(self, body: str) -> None:
         findings = validate_security(plot(GROUPS + body), library="matplotlib")
-        assert any(finding.message.endswith("in a lambda") for finding in findings)
+        assert any(finding.message.endswith(("in a lambda", "list() or dict()")) for finding in findings)
 
     @pytest.mark.parametrize(
         "body",
@@ -1587,6 +1632,26 @@ class TestStringConsumers:
         code = plotnine_plot(f'm = aes(x="{expression}")\n')
         assert "banned-call" in rules_of(code, "plotnine")
 
+    @pytest.mark.parametrize(
+        "body",
+        [
+            pytest.param("f = df.transform\nm = aes(x='{}')\n", id="a held transform"),
+            pytest.param("f, g = df.transform, 1\nm = aes(x='{}')\n", id="a held transform of a pair"),
+            pytest.param("f = ['mean']\nx = df.agg(f)\nm = aes(x='{}')\n", id="a list of functions"),
+            pytest.param("f = ['mean']\nx = df.agg(f)\nTEXT = '{}'\nm = aes(x=TEXT)\n", id="behind a constant"),
+        ],
+    )
+    def test_an_expression_string_reads_no_name_the_code_rules_follow(self, body: str) -> None:
+        """The rules let such a name pass because of the places that read it in the code, and a string is one more. A
+        column of that name, alone in the string, is still a column."""
+        for expression, expected in (
+            ("f(how, 0, 1)", {"banned-call"}),
+            ("f.append(how)", {"banned-call"}),
+            ("f", set()),
+        ):
+            code = plotnine_plot(GROUPS + body.format(expression))
+            assert rules_of(code, "plotnine") == expected
+
     def test_altairs_aggregates_pass(self) -> None:
         assert rules_of(altair_plot("y = alt.Y('a:Q').aggregate('distinct')\n"), "altair") == set()
 
@@ -1607,8 +1672,20 @@ class TestStringConsumers:
             ),
             pytest.param(
                 "spec = {'a': 'mean'}\nspec['b'] = 'sum'\nx = groups.agg(spec)\n",
-                "write method names in the call itself (a string, a list or a dict)",
+                "write them in the call itself",
                 "x = groups.agg({'a': 'mean', 'b': 'sum'})\n",
+                id="a dict that changes",
+            ),
+            pytest.param(
+                "names = ['mean', 'sum']\nx = groups['a'].agg(names)\nplt.plot(x[names])\n",
+                "copy it with list()",
+                "names = ['mean', 'sum']\nx = groups['a'].agg(names)\nplt.plot(x[list(names)])\n",
+                id="a list that other code reads",
+            ),
+            pytest.param(
+                "def summary(names):\n    return groups.agg(names)\n",
+                "write method names in the call itself (a string, a list or a dict)",
+                "def summary():\n    return groups.agg(['mean', 'sum'])\n",
                 id="method names in a variable",
             ),
             pytest.param(

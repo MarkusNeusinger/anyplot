@@ -182,8 +182,8 @@ Decisions this module takes where the design leaves room:
   in every field that binds or reads a name (`from PIL.Image import open`, `def input()`); an
   attribute, a keyword (`f(id=1)`) and a pattern's keyword name a member of another object,
   which has its own rules. A class pattern (`case P(width=w)`) reads attributes by name off a
-  receiver no rule can judge, so it is a `banned-statement`; `match` over literals and
-  captures stays.
+  receiver no rule can judge, so it is a `banned-statement`; `match` over literals, captures
+  and types (`case int():`) stays.
 * **Dunders in strings.** Every string or bytes literal containing a dunder identifier is a
   finding too; `__name__ == "__main__"` guards therefore fail, which is intended (no
   catalogue file uses one).
@@ -377,11 +377,14 @@ Decisions this module takes where the design leaves room:
   statsmodels' `interaction_plot`. The walk reads the function out of the call
   (`_function_names`). A string literal must be in `DISPATCH_FUNCTIONS`, the reductions and
   transforms, a list of what is allowed. A lambda, a `def` of the file, a builtin, a method of
-  a builtin type (`str.upper`), a `functools.partial` and a function of `FUNCTION_MODULES`
-  (`np.ptp`, `pd.to_numeric`) pass, and so do lists, dicts and comprehensions of them and a
-  module-level constant nothing changes. Anything else, a parameter, a loop variable, an
-  overwritten `np.mean`, is a `banned-call`; the message says to call such a function in a
-  lambda, and for a variable, which may hold method names too, to write those in the call. In
+  a builtin type or of a text (`str.upper`, `", ".join`), a `functools.partial` and a function
+  of `FUNCTION_MODULES` (`np.ptp`, `pd.to_numeric`) pass, and so do lists, dicts and
+  comprehensions of them and a module-level constant nothing changes. For a list or a dict
+  that means that only such calls read it; a flat one may also be looped over or copied
+  (`for name in NAMES`, `list(NAMES)`), but no expression string of plotnine reads it. Anything
+  else, a parameter, a loop variable, an overwritten `np.mean`, is a `banned-call`; the message
+  says to call such a function in a lambda, and for a variable, which may hold method names too,
+  to write those in the call. In
   a named aggregation (`agg(low=("load", "min"))`) the first of the pair is a column, and in a
   list (`agg([("Lowest", "min")])`) it is the title of one. A method called
   on its class takes the table first, so unless the file's imports name the receiver, the walk
@@ -1881,7 +1884,8 @@ DISPATCH_FUNCTIONS = frozenset(
         # numpy, where pandas looks a name up that the table does not have.
         *("argmax", "argmin", "average", "ceil", "exp", "expm1", "floor", "log", "log10", "log1p", "log2", "nanmax"),
         *("nanmean", "nanmedian", "nanmin", "nanstd", "nansum", "ptp", "sign", "sqrt", "square"),
-        # Vega-Lite's aggregates, which altair's `.aggregate("distinct")` names; neither pandas nor numpy acts on one.
+        # Vega-Lite's aggregates, which altair's `.aggregate("distinct")` names. pandas and numpy have no function of
+        # these names; for `values`, pandas returns the data.
         *("ci0", "ci1", "distinct", "missing", "q1", "q3", "stderr", "stdev", "stdevp", "valid", "values"),
         *("variance", "variancep"),
     }
@@ -1923,6 +1927,8 @@ _TYPE_READERS = frozenset({"isinstance", "issubclass", "print", "repr", "str"})
 """Builtins that read a class and hand none out, so `type(x)` may be their argument."""
 _CONTAINER_NODES = (ast.List, ast.Dict, ast.Set, ast.ListComp, ast.DictComp, ast.SetComp)
 """Expressions whose value can change after the walk read them."""
+_COPYING_BUILTINS = frozenset({"dict", "enumerate", "len", "list", "reversed", "set", "sorted", "tuple", "zip"})
+"""Builtins that take a list or a dict and hand out its elements or a copy, never the object itself."""
 _REBUILD_NODES = (*_CONTAINER_NODES, ast.Tuple)
 """What `type(box)(...)` may be given: numbers and points written in place, never a class or a text."""
 EXPRESSION_CALLS = frozenset({"aes", "after_stat", "after_scale", "stage", "facet_wrap", "facet_grid"})
@@ -2008,7 +2014,7 @@ _BANNED_STATEMENTS: dict[type[ast.AST], str] = {
     ast.YieldFrom: "yield from",
     ast.Global: "global",
     ast.Nonlocal: "nonlocal",
-    ast.MatchClass: "a class pattern, which reads attributes by name,",
+    ast.MatchClass: "a class pattern with arguments, which reads attributes by name,",
 }
 
 TEXT_FIELDS: frozenset[tuple[str, str]] = frozenset(
@@ -2562,17 +2568,20 @@ def _single_name_target(node: ast.AST) -> ast.Name | None:
     return None
 
 
-def _unpacked_name_target(node: ast.AST | None, values: ast.Tuple, element: ast.expr) -> ast.Name | None:
-    """The `b` that `a, b = x, y` binds to its element `y`, else None."""
-    if not isinstance(node, ast.Assign) or node.value is not values or len(node.targets) != 1:
-        return None
-    names = node.targets[0]
-    if not isinstance(names, ast.Tuple | ast.List) or len(names.elts) != len(values.elts):
-        return None
-    if any(isinstance(item, ast.Starred) for item in (*names.elts, *values.elts)):
-        return None
-    name = names.elts[values.elts.index(element)]
-    return name if isinstance(name, ast.Name) else None
+def _assigned_names(statement: ast.Assign | ast.AnnAssign) -> list[tuple[ast.Name, ast.expr]]:
+    """The names a plain assignment binds, each with its own value: `a = x`, or `a, b = x, y`, where the position alone
+    says which value a name gets."""
+    target = _single_name_target(statement)
+    if target is not None:
+        return [(target, statement.value)] if statement.value is not None else []
+    if not isinstance(statement, ast.Assign) or len(statement.targets) != 1:
+        return []
+    names, values = statement.targets[0], statement.value
+    if not isinstance(names, ast.Tuple | ast.List) or not isinstance(values, ast.Tuple):
+        return []
+    if len(names.elts) != len(values.elts) or any(isinstance(x, ast.Starred) for x in (*names.elts, *values.elts)):
+        return []
+    return [(name, value) for name, value in zip(names.elts, values.elts, strict=True) if isinstance(name, ast.Name)]
 
 
 def _is_plain_call(node: ast.AST | None, func: ast.AST | None) -> bool:
@@ -2640,6 +2649,7 @@ class _Scan:
         self.read_expressions: set[tuple[ast.Constant, str]] = set()
         self.dict_parts: dict[str, tuple[list[ast.expr], list[ast.expr]]] = {}
         self.module_values: dict[tuple[str, Callable[[ast.Name], bool] | None], ast.expr | None] = {}
+        self.function_constants: dict[str, ast.expr | None] = {}
         self.findings: list[Finding] = []
         self.os_names: set[str] = set()
         self.library = ""
@@ -3393,11 +3403,14 @@ class _Scan:
                 if keyword.arg in _FUNCTION_KEYWORDS and not model:
                     self._check_function_argument(keyword.value, keyword.arg)
         self._check_unpacked_functions()
+        for variable in set(self.point_transforms.values()):
+            for held in self.loads.get(variable, []):
+                points = cast(ast.Call, self.parents[held]).args[0]
+                self._check_dispatch_names(self._function_names(points) or [], "transform")
         for attribute in self.of(ast.Attribute):
             if attribute.attr in _STRING_DISPATCH_METHODS and not self._is_called(attribute):
-                if attribute.attr == "transform" and self._is_point_transform(attribute):
-                    continue
-                self.add("banned-attribute", f"'.{attribute.attr}' may only be called directly", attribute)
+                if attribute not in self.point_transforms:
+                    self.add("banned-attribute", f"'.{attribute.attr}' may only be called directly", attribute)
             elif attribute.attr in _FUNCTION_MEMBERS and not isinstance(attribute.ctx, ast.Load):
                 self.add("banned-attribute", f"'.{attribute.attr}' is given to the call, never written", attribute)
         for name in self.of(ast.Name):
@@ -3447,18 +3460,25 @@ class _Scan:
             else:
                 self.add("banned-call", f"'{key.value}' is given as a keyword, not through **", key)
 
-    def _is_point_transform(self, attribute: ast.Attribute) -> bool:
-        """`to_px = ax.transData.transform`, alone or in `to_px, to_data = a.transform, b.transform`: a name of its own
-        that is only called, each time with one plain argument, as `_check_dispatch` lets a direct
-        `.transform(points)` pass."""
-        parent = self.parents.get(attribute)
-        if isinstance(parent, ast.Tuple):
-            target = _unpacked_name_target(self.parents.get(parent), parent, attribute)
-        else:
-            target = _single_name_target(parent) if isinstance(parent, ast.Assign | ast.AnnAssign) else None
-        if target is None or len(self._binding_nodes(target.id)) != 1:
-            return False
-        return all(_is_plain_call(self.parents.get(name), name) for name in self.loads.get(target.id, []))
+    @cached_property
+    def point_transforms(self) -> dict[ast.expr, str]:
+        """The `.transform` attributes a name may hold, with that name: `to_px = ax.transData.transform`, alone or in
+        `to_px, to_data = a.transform, b.transform`. The name holds nothing else anywhere in the file and is only
+        called, each time with one plain argument, as `_check_dispatch` lets a direct `.transform(points)` pass."""
+        held: dict[ast.expr, ast.Name] = {}
+        assignments: list[ast.Assign | ast.AnnAssign] = [*self.of(ast.Assign), *self.of(ast.AnnAssign)]
+        for statement in assignments:
+            for target, value in _assigned_names(statement):
+                if isinstance(value, ast.Attribute) and value.attr == "transform":
+                    held[value] = target
+        targets = set(held.values())
+        kept = {
+            name
+            for name in {target.id for target in targets}
+            if targets.issuperset(self._binding_nodes(name))
+            and all(_is_plain_call(self.parents.get(load), load) for load in self.loads.get(name, []))
+        }
+        return {attribute: target.id for attribute, target in held.items() if target.id in kept}
 
     def _is_type_question(self, name: ast.Name) -> bool:
         """`type(a) is type(b)`, `print(type(df))` and `type(box)([[0, 0], [1, 1]])`. `type(x)` as a value could be
@@ -3551,7 +3571,7 @@ class _Scan:
         name = value.id if isinstance(value, ast.Name) else None
         if name in self.judged_aggregations:
             return []
-        read = value if name is None else self._module_value(name, self._is_function_read)
+        read = value if name is None else self._function_constant(name)
         if isinstance(read, ast.DictComp):
             return [read.value]
         if not isinstance(read, ast.Dict) or None in read.keys:
@@ -3569,6 +3589,13 @@ class _Scan:
         names = self._function_names(node)
         if names is not None:
             self._check_dispatch_names(names, method, titled=titled)
+        elif isinstance(node, ast.Name) and self._is_shared_constant(node.id):
+            message = (
+                f"{method} takes its functions from '{node.id}', a list or dict that other code could change → write "
+                "them in the call itself; other code may only loop over a flat list or dict, or copy it with list() or "
+                "dict()"
+            )
+            self.add("banned-call", message, node)
         elif self._is_variable(node):
             message = (
                 f"{method} gets its function or method name from a variable the check cannot follow → write method names "
@@ -3583,6 +3610,11 @@ class _Scan:
             )
             self.add("banned-call", message, node)
         self.judged.add(node)
+
+    def _is_shared_constant(self, variable: str) -> bool:
+        """Whether a name is a module-level list or dict that `_function_constant` refuses for its other reads."""
+        held = isinstance(self._module_value(variable), _CONTAINER_NODES)
+        return held and self._function_constant(variable) is None
 
     def _is_variable(self, node: ast.expr) -> bool:
         """Whether an argument the walk cannot read may hold method names as well as a function, so that the refusal
@@ -3627,7 +3659,8 @@ class _Scan:
         elif isinstance(node, ast.Attribute):
             root = node.value
             of_builtin = isinstance(root, ast.Name) and root.id in _BUILTIN_TYPES and self._is_builtin(root.id)
-            return [] if of_builtin or _is_module_function(self._imported(node)) else None
+            of_text = isinstance(root, ast.Constant) and isinstance(root.value, str)  # `", ".join`
+            return [] if of_builtin or of_text or _is_module_function(self._imported(node)) else None
         elif isinstance(node, ast.Call):
             # A partial is a function whatever it wraps, and the call of `NamedAgg` is checked itself.
             return [] if self._imported(node.func) in ("functools.partial", "pandas.NamedAgg") else None
@@ -3656,10 +3689,40 @@ class _Scan:
             return []  # no binding at all is a builtin
         if any(isinstance(node, ast.alias) for node in nodes):
             return [] if _is_module_function(self._imported(ast.Name(variable))) else None
-        value = self._module_value(variable)
-        if value is not None and any(isinstance(node, _CONTAINER_NODES) for node in ast.walk(value)):
-            value = self._module_value(variable, self._is_function_read)
+        value = self._function_constant(variable)
         return None if value is None else self._function_names(value, depth + 1)
+
+    def _function_constant(self, variable: str) -> ast.expr | None:
+        """The value of a module-level constant that holds functions or method names, when nothing can change it before
+        a call takes them: a list or a dict only where every other read of it is such a call too, or, when no list or
+        dict is nested in it, hands out its elements or a copy."""
+        if variable not in self.function_constants:
+            value = self._module_value(variable)
+            held = [] if value is None else [node for node in ast.walk(value) if isinstance(node, _CONTAINER_NODES)]
+            if held:
+                read = self._is_element_read if held == [value] else self._is_function_read
+                value = self._module_value(variable, read)
+            self.function_constants[variable] = value
+        return self.function_constants[variable]
+
+    def _is_element_read(self, name: ast.Name) -> bool:
+        """`name` is read as a function, or where code gets no more than its elements or a copy of it: a loop runs over
+        it or a builtin of `_COPYING_BUILTINS` takes it, by itself or as `.items()`, `.keys()` or `.values()`. A
+        subscript (`table[NAMES]`) does not count, because `np.s_[NAMES]` hands out the list itself."""
+        if self._is_function_read(name):
+            return True
+        node: ast.AST = name
+        parent = self.parents.get(node)
+        if isinstance(parent, ast.Attribute) and parent.attr in ("items", "keys", "values"):
+            view = self.parents.get(parent)
+            if not isinstance(view, ast.Call) or view.func is not parent or view.args or view.keywords:
+                return False
+            node, parent = view, self.parents.get(view)
+        if isinstance(parent, ast.For | ast.comprehension):
+            return parent.iter is node
+        if not isinstance(parent, ast.Call) or not isinstance(parent.func, ast.Name) or node not in parent.args:
+            return False
+        return parent.func.id in _COPYING_BUILTINS and self._is_builtin(parent.func.id)
 
     def _is_function_read(self, name: ast.Name) -> bool:
         """`name` is what a dispatching call takes as its function, or its named aggregations (`agg(**NAMED)`). Neither
@@ -3734,6 +3797,8 @@ class _Scan:
     def _check_statements(self) -> None:
         for node_type, label in _BANNED_STATEMENTS.items():
             for node in self.by_type[node_type]:
+                if isinstance(node, ast.MatchClass) and not (node.patterns or node.kwd_attrs):
+                    continue  # `case int():` only asks for the type
                 self.add("banned-statement", f"{label} is not allowed", node)
         for comprehension in self.of(ast.comprehension):
             if comprehension.is_async:
@@ -4082,6 +4147,14 @@ class _Scan:
                 found[mapping.rest].append(mapping)
         return dict(found)
 
+    @cached_property
+    def names_read_in_code(self) -> frozenset[str]:
+        """The names a rule let pass because of every place that reads them: a constant list or dict, a `.transform`
+        with a name of its own. The rules know the reads in the code, so an expression string may not read these. Asked
+        for last (`_check_expression_strings`), when every other rule has run."""
+        constants = {name for (name, read), value in self.module_values.items() if read is not None and value}
+        return frozenset({*constants, *self.point_transforms.values()})
+
     def _check_expression(self, text: str, call_name: str, node: ast.Constant) -> None:
         """One expression string: every parsable term walked with this profile's name, attribute, call, save and
         buffer-writer rules. A bare identifier and a text that does not parse are column names plotnine looks up. A
@@ -4122,6 +4195,12 @@ class _Scan:
             inner._check_save_names()  # `aes(x="(lambda g: g(p, 'x.pdf'))(ggsave)")` reaches the plot's namespace
             for finding in inner.findings:
                 self.add(finding.rule, f"in the {call_name} expression: {finding.message}", node)
+            for name in sorted(self.names_read_in_code & inner.loads.keys()):
+                message = (
+                    f"in the {call_name} expression: '{name}' is a constant or a function of the code, which only the "
+                    "code itself may read → give a column another name"
+                )
+                self.add("banned-call", message, node)
             if term == text:
                 break  # the whole string parsed: its terms are already in it
 
