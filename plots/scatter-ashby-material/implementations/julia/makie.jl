@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-ashby-material: Ashby Material Selection Chart
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 83/100 | Updated: 2026-12-24
+# Quality: 82/100 | Updated: 2026-12-24
 
 using CairoMakie
 using Colors
@@ -31,7 +31,9 @@ const MARGIN_Y = 0.2
 
 # Families whose label sits beside the region, clear of the overlapping neighbours
 const LABEL_RIGHT = ["Polymers"]
-const LABEL_LEFT  = ["Composites", "Natural Mat."]
+const LABEL_LEFT  = ["Natural Mat."]
+# Families whose label sits at the top of the region, to the left of its highest point
+const LABEL_TOP_LEFT = ["Composites"]
 
 # Side of a landmark's name relative to its point
 const LANDMARK_ALIGN = Dict(
@@ -206,6 +208,7 @@ for (c, power, label) in (
         fontsize = 13,
         color    = INK_MUTED,
         align    = (:right, :bottom),
+        offset   = (-8, 10),
     )
 end
 
@@ -234,6 +237,7 @@ end
 for (i, e) in enumerate(envelopes)
     right = groups[i] in LABEL_RIGHT
     left = groups[i] in LABEL_LEFT
+    top_left = groups[i] in LABEL_TOP_LEFT
     k = right ? argmax(e.x) : left ? argmin(e.x) : e.top
     dx = right ? 0.03 : left ? -0.03 : 0.0
     dy = left ? 0.1 : right ? 0.0 : 0.03
@@ -242,7 +246,7 @@ for (i, e) in enumerate(envelopes)
         fontsize = 15,
         font     = :bold,
         color    = INK,
-        align    = right ? (:left, :center) : left ? (:right, :center) : (:center, :bottom),
+        align    = right ? (:left, :center) : left ? (:right, :center) : top_left ? (:right, :bottom) : (:center, :bottom),
     )
 end
 
