@@ -5,48 +5,62 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// Constants: the profit function, one quadratic piece a·m² + b·m + c per range of members
-const PIECES = [
-  { from: 0, to: 8, a: -0.5, b: 6, c: -12 }, // one climbing hall
-  { from: 8, to: 10, a: -0.5, b: 6, c: -15 }, // a second hall rented from 800 members on
-];
+// Constants: the function f(x) = tan(x) − 4x, its derivative and the plotted window
+const f = (x) => Math.tan(x) - 4 * x;
+const df = (x) => 1 / Math.cos(x) ** 2 - 4;
+const FORMULA = "f(x) = tan(x) − 4x";
+const DOMAIN = [-2.9, 2.9];
+const Y_LIMIT = 13.5;
+const EDGE = 0.0008; // how close the samples come to a vertical asymptote
+const POLES = Array.from({ length: 9 }, (_, i) => Math.PI / 2 + (i - 4) * Math.PI).filter((p) => p > DOMAIN[0] && p < DOMAIN[1]);
+const BOUNDS = [DOMAIN[0], ...POLES, DOMAIN[1]];
+const PIECES = BOUNDS.slice(0, -1).map((lo, k) => ({
+  from: lo + (k > 0 ? EDGE : 0),
+  to: BOUNDS[k + 1] - (k < POLES.length ? EDGE : 0),
+}));
 
 // Columns: set these to your data's column names
-const SEGMENT = "Segment"; // role: segment
-const MEMBERS = "Members (hundreds)"; // role: x
-const PROFIT = "Profit (k€ per month)"; // role: y
-const POINT = "Point"; // role: point
+const SEGMENT = "segment"; // role: segment
+const X = "x"; // role: x
+const Y = "y"; // role: y
+const POINT = "point"; // role: point
 
 // Data: replace this block with your own records, one object per row
-const ROWS_PER_PIECE = 400;
+const ROWS_PER_PIECE = 1000;
+const round9 = (v) => Math.round(v * 1e9) / 1e9;
+// sign changes of g on a fine grid, refined by bisection
+const zerosOf = (g, a, b) => {
+  const grid = Array.from({ length: 2001 }, (_, i) => a + ((b - a) * i) / 2000);
+  return grid.slice(0, -1).flatMap((lo, i) => {
+    let [l, h] = [lo, grid[i + 1]];
+    if (g(l) >= 0 === g(h) >= 0) return [];
+    Array.from({ length: 60 }).forEach(() => {
+      const m = (l + h) / 2;
+      if (g(l) >= 0 === g(m) >= 0) l = m;
+      else h = m;
+    });
+    return [{ x: round9((l + h) / 2), rising: g(h) >= 0 }];
+  });
+};
 const data = PIECES.flatMap((piece, k) => {
-  const last = k === PIECES.length - 1;
-  const disc = piece.b ** 2 - 4 * piece.a * piece.c;
-  const roots = disc < 0 ? [] : [-1, 1].map((s) => (-piece.b + s * Math.sqrt(disc)) / (2 * piece.a));
-  const candidates = [
-    ...roots.map((m) => [m, "root"]),
-    [-piece.b / (2 * piece.a), piece.a < 0 ? "maximum" : "minimum"],
-    [0, "y-intercept"],
-  ].filter(([m]) => m >= piece.from && (last ? m <= piece.to : m < piece.to));
-  if (k > 0) candidates.push([piece.from, "filled end"]);
-  if (!last) candidates.push([piece.to, "open end"]);
   const keyPoints = new Map();
-  candidates.forEach(([m, name]) => keyPoints.set(m, [...new Set([...(keyPoints.get(m) ?? []), name])]));
+  const add = (x, name) => keyPoints.set(x, [...new Set([...(keyPoints.get(x) ?? []), name])]);
+  zerosOf(f, piece.from, piece.to).forEach((z) => add(z.x, "root"));
+  zerosOf(df, piece.from, piece.to).forEach((z) => add(z.x, z.rising ? "minimum" : "maximum"));
+  if (piece.from <= 0 && piece.to >= 0) add(0, "y-intercept");
   const samples = Array.from({ length: ROWS_PER_PIECE }, (_, i) => piece.from + ((piece.to - piece.from) * i) / (ROWS_PER_PIECE - 1));
   return [
-    ...samples.filter((m) => !keyPoints.has(m)).map((m) => [m, null]),
-    ...[...keyPoints].map(([m, names]) => [m, names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]]),
+    ...samples.filter((x) => !keyPoints.has(x)).map((x) => [x, null]),
+    ...[...keyPoints].map(([x, names]) => [x, names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]]),
   ]
     .sort((p, q) => p[0] - q[0])
-    .map(([m, point]) => ({ [SEGMENT]: k + 1, [MEMBERS]: m, [PROFIT]: piece.a * m * m + piece.b * m + piece.c, [POINT]: point }));
+    .map(([x, point]) => ({ [SEGMENT]: k + 1, [X]: x, [Y]: Math.round(f(x) * 1e6) / 1e6, [POINT]: point }));
 });
 
 // Plot: reads only data and the constants above
-const rows = data.filter((d) => d[SEGMENT] != null && Number.isFinite(d[MEMBERS]) && Number.isFinite(d[PROFIT]));
+const rows = data.filter((d) => d[SEGMENT] != null && Number.isFinite(d[X]) && Number.isFinite(d[Y]));
 const segments = [...new Set(rows.map((d) => d[SEGMENT]))];
 const keyRows = rows.filter((d) => d[POINT] != null && d[POINT] !== "");
-const isOpenEnd = (d) => /open end/.test(d[POINT]);
-const toXY = (d) => ({ x: d[MEMBERS], y: d[PROFIT] });
 
 // Numbers as a textbook prints them: at most two decimals, real minus signs, whole numbers bare
 const fmt = (v) => {
@@ -55,34 +69,28 @@ const fmt = (v) => {
 };
 const niceStep = (span) => {
   const p = 10 ** Math.floor(Math.log10(span));
-  const f = span / p;
-  return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+  const q = span / p;
+  return (q < 1.5 ? 1 : q < 3.5 ? 2 : q < 7.5 ? 5 : 10) * p;
+};
+// A key point's name as printed: "local maximum", "root and y-intercept"
+const nameOf = (d) => {
+  const names = d[POINT].split(/, | and /).map((n) => (/^(maximum|minimum)$/.test(n) ? `local ${n}` : n));
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+};
+const toXY = (d) => ({ x: d[X], y: d[Y] });
+const poleText = (p) => {
+  const n = Math.round((2 * p) / Math.PI);
+  return `x = ${n < 0 ? "−" : ""}${Math.abs(n) === 1 ? "" : Math.abs(n)}π/2`;
 };
 
-const xs = rows.map((d) => d[MEMBERS]);
-const ys = rows.map((d) => d[PROFIT]);
+const xs = rows.map((d) => d[X]);
 const [xLo, xHi] = [Math.min(0, ...xs), Math.max(0, ...xs)];
-const [yLo, yHi] = [Math.min(0, ...ys), Math.max(0, ...ys)];
-const xSpan = xHi - xLo || 1;
-const ySpan = yHi - yLo || 1;
-
-// Formula text, one line per piece of the function
-const term = (coef, power) => {
-  if (coef === 0) return "";
-  const mag = Math.abs(coef) === 1 && power > 0 ? "" : fmt(Math.abs(coef));
-  return `${coef < 0 ? "−" : "+"}${mag}${power === 2 ? "m²" : power === 1 ? "m" : ""}`;
-};
-const formulaLines = PIECES.map((p, k) => {
-  const poly = [term(p.a, 2), term(p.b, 1), term(p.c, 0)].filter(Boolean).join(" ").replace(/^\+/, "").replace(/ ([+−])/g, " $1 ");
-  const range = k === PIECES.length - 1 ? `m ≥ ${fmt(p.from)}` : `${fmt(p.from)} ≤ m < ${fmt(p.to)}`;
-  return `P(m) = ${poly}   for ${range}`;
-});
 
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
-const title = "Bouldering Gym Profit · line-function-cartesian · javascript · chartjs · anyplot.ai";
-const titleSize = Math.round(22 * Math.min(1, 67 / title.length));
+const title = "line-function-cartesian · javascript · chartjs · anyplot.ai";
+const MARKER_R = 9;
 
-// Axis arrows, axis names, point labels and the formula, placed clear of the curve
+// Axis arrows, axis names, asymptote equations, point labels and the formula, placed clear of the curve
 const cartesianLabels = {
   id: "cartesianLabels",
   afterDraw(chart) {
@@ -107,42 +115,83 @@ const cartesianLabels = {
 
     // Axis names beside the arrowheads
     ctx.fillStyle = t.ink;
-    ctx.font = `500 18px ${FONT}`;
+    ctx.font = `italic 500 20px ${FONT}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
-    ctx.fillText(MEMBERS, area.right - 4, oy - 14);
-    const xName = ctx.measureText(MEMBERS).width;
+    ctx.fillText(X, area.right - 4, oy - 14);
+    const xName = ctx.measureText(X).width;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(PROFIT, ox + 16, area.top - 4);
-    const yName = ctx.measureText(PROFIT).width;
+    ctx.fillText(Y, ox + 16, area.top - 4);
+    const yName = ctx.measureText(Y).width;
 
-    // Obstacles: curve samples, markers, axis lines, tick label bands, axis names
-    const curve = rows.map((d) => [x.getPixelForValue(d[MEMBERS]), y.getPixelForValue(d[PROFIT])]);
+    // The curve as a dense pixel path inside the plot area, so a label can keep its distance from the line itself
+    const inArea = ([px, py]) => px > area.left - 20 && px < area.right + 20 && py > area.top - 20 && py < area.bottom + 20;
+    const curve = segments.flatMap((seg) => {
+      const pts = rows.filter((d) => d[SEGMENT] === seg).map((d) => [x.getPixelForValue(d[X]), y.getPixelForValue(d[Y])]);
+      return pts.flatMap((p, i) => {
+        if (i === 0) return inArea(p) ? [p] : [];
+        const q = pts[i - 1];
+        if (!inArea(p) && !inArea(q)) return [];
+        const n = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 4));
+        return Array.from({ length: Math.min(n, 60) }, (_, j) => [q[0] + ((p[0] - q[0]) * (j + 1)) / n, q[1] + ((p[1] - q[1]) * (j + 1)) / n]).filter(inArea);
+      });
+    });
+
+    // Obstacles: asymptote lines, markers, axis lines, tick label bands, axis names
+    const strips = POLES.map((p) => ({ l: x.getPixelForValue(p) - 3, r: x.getPixelForValue(p) + 3, t: area.top, b: area.bottom }));
     const boxes = [
       { l: area.left, r: area.right, t: oy - 2, b: oy + 28 },
       { l: ox - 64, r: ox + 2, t: area.top, b: area.bottom },
       { l: area.right - 4 - xName, r: area.right, t: oy - 36, b: oy - 14 },
-      { l: ox + 16, r: ox + 16 + yName, t: area.top - 4, b: area.top + 18 },
+      { l: ox + 16, r: ox + 16 + yName, t: area.top - 4, b: area.top + 22 },
+      ...strips,
       ...keyRows.map((d) => {
-        const [px, py] = [x.getPixelForValue(d[MEMBERS]), y.getPixelForValue(d[PROFIT])];
+        const [px, py] = [x.getPixelForValue(d[X]), y.getPixelForValue(d[Y])];
         return { l: px - 11, r: px + 11, t: py - 11, b: py + 11 };
       }),
     ];
     const gap = (a, b) => Math.hypot(Math.max(0, b.l - a.r, a.l - b.r), Math.max(0, b.t - a.b, a.t - b.b));
-    const curveGap = (box) => Math.min(...curve.map(([px, py]) => gap(box, { l: px, r: px, t: py, b: py })));
-    const clearance = (box) => {
+    const curveGap = (box) => {
+      let best = Infinity;
+      curve.forEach(([px, py]) => {
+        best = Math.min(best, Math.hypot(Math.max(0, box.l - px, px - box.r), Math.max(0, box.t - py, py - box.b)));
+      });
+      return best;
+    };
+    const clearance = (box, skip) => {
       const inside = box.l >= area.left + 4 && box.r <= area.right - 4 && box.t >= area.top + 4 && box.b <= area.bottom - 4;
-      return inside ? Math.min(curveGap(box), ...boxes.map((o) => gap(box, o))) : -Infinity;
+      return inside ? Math.min(curveGap(box), ...boxes.filter((o) => o !== skip).map((o) => gap(box, o))) : -Infinity;
     };
 
-    // Point labels: names and coordinates, the ends of a jump coordinates only
+    // Asymptote equations: beside their own line, on the side and at the height with the most room
     ctx.font = `16px ${FONT}`;
+    ctx.fillStyle = t.ink;
+    ctx.textBaseline = "middle";
+    POLES.forEach((p, i) => {
+      const text = poleText(p);
+      const w = ctx.measureText(text).width;
+      const h = 18;
+      const lx = x.getPixelForValue(p);
+      let best = null;
+      [-1, 1].forEach((side) => {
+        for (let cy = area.top + 30; cy <= area.bottom - 30; cy += 8) {
+          const cx = lx + side * (10 + w / 2);
+          const box = { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 };
+          const score = Math.min(clearance(box, strips[i]), 40) - Math.abs(cy - oy) / 40;
+          if (!best || score > best.score) best = { box, score, cx, cy };
+        }
+      });
+      if (!best) return;
+      ctx.textAlign = "center";
+      ctx.fillText(text, best.cx, best.cy);
+      boxes.push(best.box);
+    });
+
+    // Point labels: name and coordinates, a leader line that ends at the marker's edge where the label stands further off
     keyRows.forEach((d) => {
-      const names = d[POINT].split(/, | and /).filter((n) => !/end$/.test(n));
-      const coords = `(${fmt(d[MEMBERS])}, ${fmt(d[PROFIT])})`;
-      const text = names.length ? `${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]} ${coords}` : coords;
-      const [px, py] = [x.getPixelForValue(d[MEMBERS]), y.getPixelForValue(d[PROFIT])];
+      const text = `${nameOf(d)} (${fmt(d[X])}, ${fmt(d[Y])})`;
+      const [px, py] = [x.getPixelForValue(d[X]), y.getPixelForValue(d[Y])];
       const w = ctx.measureText(text).width;
       const h = 18;
       let best = null;
@@ -157,12 +206,15 @@ const cartesianLabels = {
         return best !== null;
       });
       if (!best) return;
-      if (best.ri > 1) {
+      const [nx, ny] = [Math.min(Math.max(px, best.box.l), best.box.r), Math.min(Math.max(py, best.box.t), best.box.b)];
+      const dist = Math.hypot(nx - px, ny - py);
+      if (best.ri > 1 && dist > MARKER_R + 4) {
+        const edge = MARKER_R + 1.5;
         ctx.strokeStyle = t.inkSoft;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(Math.min(Math.max(px, best.box.l), best.box.r), Math.min(Math.max(py, best.box.t), best.box.b));
-        ctx.lineTo(px, py);
+        ctx.moveTo(nx, ny);
+        ctx.lineTo(px + ((nx - px) / dist) * edge, py + ((ny - py) / dist) * edge);
         ctx.stroke();
       }
       ctx.fillStyle = t.ink;
@@ -172,15 +224,15 @@ const cartesianLabels = {
       boxes.push(best.box);
     });
 
-    // Formula block: as close to the curve as a clear 30 px margin allows
-    ctx.font = `italic 18px ${FONT}`;
-    const fw = Math.max(...formulaLines.map((s) => ctx.measureText(s).width));
-    const fh = formulaLines.length * 26;
+    // Formula: as close to the curve as a clear 24 px margin allows
+    ctx.font = `italic 20px ${FONT}`;
+    const fw = ctx.measureText(FORMULA).width;
+    const fh = 26;
     let spot = null;
-    for (let cy = area.top + fh / 2; cy <= area.bottom - fh / 2; cy += 12) {
-      for (let cx = area.left + fw / 2; cx <= area.right - fw / 2; cx += 12) {
+    for (let cy = area.top + fh / 2; cy <= area.bottom - fh / 2; cy += 10) {
+      for (let cx = area.left + fw / 2; cx <= area.right - fw / 2; cx += 10) {
         const box = { l: cx - fw / 2, r: cx + fw / 2, t: cy - fh / 2, b: cy + fh / 2 };
-        if (clearance(box) < 30) continue;
+        if (clearance(box) < 24) continue;
         const dist = curveGap(box);
         if (!spot || dist < spot.dist) spot = { box, dist };
       }
@@ -189,7 +241,7 @@ const cartesianLabels = {
       ctx.fillStyle = t.ink;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      formulaLines.forEach((s, i) => ctx.fillText(s, spot.box.l, spot.box.t + 13 + i * 26));
+      ctx.fillText(FORMULA, spot.box.l, (spot.box.t + spot.box.b) / 2);
     }
     ctx.restore();
   },
@@ -198,36 +250,48 @@ const cartesianLabels = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
+// Curves and asymptotes answer to no pointer: only the key markers do
+const passive = { pointRadius: 0, pointHoverRadius: 0, pointHitRadius: 0 };
+
 new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
       ...segments.map((seg) => ({
         label: `${SEGMENT} ${seg}`,
-        data: rows.filter((d) => d[SEGMENT] === seg).sort((p, q) => p[MEMBERS] - q[MEMBERS]).map(toXY),
+        data: rows.filter((d) => d[SEGMENT] === seg).sort((p, q) => p[X] - q[X]).map(toXY),
         showLine: true,
         borderColor: t.palette[0],
         borderWidth: 4.5,
-        pointRadius: 0,
-        pointHoverRadius: 0,
+        borderJoinStyle: "round",
+        tension: 0.001, // a non-zero tension keeps Chart.js from collapsing steep samples into pixel columns
         order: 2,
+        ...passive,
+      })),
+      ...POLES.map((p) => ({
+        label: poleText(p),
+        data: [
+          { x: p, y: -Y_LIMIT },
+          { x: p, y: Y_LIMIT },
+        ],
+        showLine: true,
+        borderColor: t.inkSoft,
+        borderWidth: 2.5,
+        borderDash: [12, 9],
+        order: 3,
+        ...passive,
       })),
       {
         label: "Key points",
-        data: keyRows.filter((d) => !isOpenEnd(d)).map(toXY),
+        data: keyRows.map((d) => ({ ...toXY(d), name: nameOf(d) })),
         backgroundColor: t.palette[0],
         borderColor: t.pageBg,
         borderWidth: 2,
-        pointRadius: 9,
-        order: 0,
-      },
-      {
-        label: "Open ends",
-        data: keyRows.filter(isOpenEnd).map(toXY),
-        backgroundColor: t.pageBg,
-        borderColor: t.palette[0],
-        borderWidth: 3.5,
-        pointRadius: 8.5,
+        pointRadius: MARKER_R,
+        pointHoverRadius: MARKER_R,
+        pointHoverBackgroundColor: t.palette[0],
+        pointHoverBorderColor: t.pageBg,
+        pointHoverBorderWidth: 2,
         order: 0,
       },
     ],
@@ -236,22 +300,29 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "nearest", intersect: true },
     layout: { padding: { top: 12, right: 40, bottom: 24, left: 24 } },
     plugins: {
-      title: { display: true, text: title, color: t.ink, font: { size: titleSize, weight: "600", family: FONT }, padding: { bottom: 28 } },
+      title: { display: true, text: title, color: t.ink, font: { size: 22, weight: "600", family: FONT }, padding: { bottom: 28 } },
       legend: { display: false },
-      tooltip: { callbacks: { label: (c) => `(${fmt(c.parsed.x)}, ${fmt(c.parsed.y)})` } },
+      tooltip: {
+        filter: (item) => item.dataset.label === "Key points",
+        callbacks: {
+          title: () => "",
+          label: (c) => `${c.raw.name} (${fmt(c.parsed.x)}, ${fmt(c.parsed.y)})`,
+        },
+      },
     },
     scales: {
       x: {
         type: "linear",
         position: { y: 0 },
-        min: xLo - 0.07 * xSpan,
-        max: xHi + 0.07 * xSpan,
+        min: xLo,
+        max: xHi,
         grid: { color: t.grid, drawTicks: false },
         border: { color: t.inkSoft, width: 2 },
         ticks: {
-          stepSize: niceStep(xSpan / 10),
+          stepSize: niceStep((xHi - xLo) / 6),
           includeBounds: false,
           padding: 8,
           color: t.inkSoft,
@@ -263,17 +334,17 @@ new Chart(canvas, {
       y: {
         type: "linear",
         position: { x: 0 },
-        min: yLo - 0.1 * ySpan,
-        max: yHi + 0.16 * ySpan,
+        min: -Y_LIMIT,
+        max: Y_LIMIT,
         grid: { color: t.grid, drawTicks: false },
         border: { color: t.inkSoft, width: 2 },
         ticks: {
-          stepSize: niceStep(ySpan / 8),
+          stepSize: niceStep((2 * Y_LIMIT) / 6),
           includeBounds: false,
           color: t.inkSoft,
           font: { size: 15, family: FONT },
           // a y axis placed at x = 0 ignores ticks.padding, so two en spaces keep the labels off the axis markers
-          callback: (v) => (v === 0 ? "" : `${fmt(v)}  `),
+          callback: (v) => (v === 0 ? "" : `${fmt(v)}  `),
         },
       },
     },
