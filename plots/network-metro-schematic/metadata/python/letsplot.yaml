@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: network-metro-schematic
 created: '2026-12-24T03:30:51Z'
-updated: '2026-12-24T03:41:43Z'
-generated_by: claude-opus
-workflow_run: 51499247214
+updated: '2026-12-24T04:24:36Z'
+generated_by: claude-sonnet
+workflow_run: 51507530101
 issue: 22874
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,48 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 88
 review:
   strengths:
-  - Shared track Market Square–Cheese Hall–Honey Lane draws Orchard and Dairy as two
+  - Shared track Market Square-Cheese Hall-Honey Lane draws Orchard and Dairy as two
     parallel strokes offset at right angles, with miter-joined bends and 45-degree
-    jogs where a line changes slot, so every line stays one continuous stroke in its
-    own color
+    jogs, so every line stays one continuous stroke in its own color
   - Interchanges are single page-filled, ink-outlined capsules spanning every stroke
-    that meets there (round for two crossing lines, elongated over the shared track),
-    clearly distinct from the colored line ticks
+    that meets there, clearly distinct from the colored line ticks
   - Every segment is horizontal, vertical or 45 degrees, axes are hidden and coord_fixed(ratio=1)
     keeps the diagonals at 45 degrees
-  - Station names are placed clear of strokes, symbols and each other by a clearance
-    search, and lines are named in a bottom legend titled from the column constant
-  - 'Theme tokens flow through every element: interchange outline flips from near-black
-    to off-white and the gggrid wrap paints the whole canvas in the page color in
-    both themes'
-  - Plausible invented farm-trail network with 4 lines and 27 stations, inside the
-    spec's 3–6 lines and 20–40 stations
+  - Every station name sits beside its own station, clear of strokes, symbols and
+    other names; interchange names may wrap onto two lines to stay next to their symbol
+  - 'Theme tokens flow through every element: interchange outlines flip from near-black
+    to off-white and the gggrid wrap paints the whole canvas in the page color'
+  - Interactive HTML export alongside the PNG
   weaknesses:
-  - 'SC-02 (both): the ''Market Square'' name is placed down-right of its capsule,
-    centered under the Cheese Hall capsule about 150 px further right, while ''Cheese
-    Hall'' sits above that same capsule; a reader can pair ''Market Square'' with
-    the wrong interchange, against the bullet ''every station name placed beside its
-    station'' → keep the name next to its own symbol (left or below-left of the Market
-    Square capsule, which is free). Likely cause: the label search favors the diagonal
-    (1,-1) candidate at Market Square because the left side is close to the Market
-    Garden diagonal, and nothing penalizes a box that sits closer to another station''s
-    symbol than to its own.'
   - 'Suggestion: the legend line samples are much thinner than the 3.6-wide strokes
     on the map; a thicker legend key would echo the map''s line weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, legend box on the slightly elevated #FFFDF6.
-      Chrome: title "Valley Farm Trails · network-metro-schematic · python · letsplot · anyplot.ai" top-left in dark ink, about 70 % of the width; axes hidden; station names in dark ink, all readable; bottom legend "Trail" with Orchard, Dairy, Market Garden and Grain Trail.
-      Data: four thick strokes — Orchard Trail #009E73 (first series), Dairy #C475FD, Market Garden #4467A3, Grain #BD8233 — on horizontal, vertical and 45-degree segments; Orchard and Dairy run side by side between Market Square, Cheese Hall and Honey Lane; five interchanges as page-filled capsules/circles with a near-black outline; other stations as short ticks in their line's color reaching past the stroke. 'Market Square' name sits under the Cheese Hall capsule rather than beside its own.
+      Background: warm off-white #FAF8F1 across the canvas, legend card on #FFFDF6 with a soft frame.
+      Chrome: title 'Valley Farm Trails · network-metro-schematic · python · letsplot · anyplot.ai' top-left in dark ink, about 70 % of the width; axes hidden; station names in dark ink, all readable; bottom legend 'Trail' with Orchard, Dairy, Market Garden and Grain Trail.
+      Data: four thick strokes - Orchard #009E73 (first), Dairy #C475FD, Market Garden #4467A3, Grain #BD8233 - on horizontal, vertical and 45-degree segments; Orchard and Dairy run side by side from Market Square to Honey Lane; five interchanges as page-filled capsules/circles outlined in near-black; other stations as colored ticks past the stroke. 'Market Square' sits on two lines at the lower left of its own capsule, between the brown and blue lines; 'Granary Cross' wraps onto two lines above-left of its circle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, legend box on #242420.
-      Chrome: title, station names and legend title in light ink, legend entries in soft light grey; no dark-on-dark text anywhere.
-      Data: line colors identical to the light render; interchange symbols filled with the dark page color and outlined in off-white, clearly visible; ticks and strokes read well on the dark surface.
+      Background: warm near-black #1A1A17, legend card #242420.
+      Chrome: title, station names and legend title in light ink, legend entries in soft grey; no dark-on-dark text.
+      Data: line colors identical to the light render; interchange symbols filled with the dark page color and outlined in off-white; strokes and ticks read well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, station names geom_text size 5.4 (~11 px), legend 11/12
-          px; all readable in both themes
+        comment: Title ~14 px (scaled for its prefix), station names geom_text size
+          5.4 (~11 px), legend 11/12 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,61 +65,62 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Thick strokes, ticks reach beyond the stroke, legend line samples
-          visible in both themes
+        comment: Thick 3.6 strokes, ticks reach beyond the stroke, interchange outlines
+          bold; legend line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues, no red-green pairing, lines also named in legend
+        comment: Four Imprint hues, no red-green pairing, lines also named in the
+          legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the landscape canvas, legend below, no blank bands, nothing
-          cut off
+        comment: Map fills the landscape canvas, legend below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axis labels (hidden by spec); descriptive title prefix
+        comment: N/A for axis labels (hidden by the spec); descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-4 in canonical order, first #009E73; backgrounds
-          #FAF8F1/#1A1A17'
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Raised: typographic hierarchy with ink title/legend title over soft
-          legend entries on an elevated legend card, and heavy ink outlines on the
-          interchange capsules that match the stroke weight'
+        passed: false
+        comment: 'Raised: ink title and legend title over soft legend entries on an
+          elevated legend card; heavy ink capsule outlines matched to the stroke weight'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Raised: miter joins and 45-degree slot jogs give gap-free bends;
-          extent fitted to the placed label boxes so margins are even'
+          extent fitted to the placed label boxes so margins are even, interchange
+          names wrap onto two lines when that keeps them beside their symbol'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Network displayed; no focal hierarchy beyond what the spec asks
+        passed: false
+        comment: 'Raised slightly: capsules elongated over the shared track make the
+          Market Square-Honey Lane trunk the visual hub'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,20 +131,20 @@ review:
         comment: Schematic metro map with lines and interchanges
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
         comment: Octilinear segments, parallel shared track, capsule interchanges,
-          colored ticks, hidden axes, equal scales, legend all met; 'Market Square'
-          name sits under the Cheese Hall capsule, not beside its own station (defect
-          line)
+          colored ticks, hidden axes, equal scales, legend; every name beside its
+          own station ('Market Square' now at the lower left of its capsule, on two
+          lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Stations at their grid positions (uniform rescale only); shared-track
-          offset is required by the Notes
+          offset required by the Notes
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,21 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Central hub, a shared stretch of track, crossing lines, a bend point
+        comment: Central hub, shared stretch of track, crossing lines, a bend-point
           row without station, diagonal and straight runs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented farm-trail network with concrete, neutral names
+        comment: Invented farm-trail network (an application the spec lists) with
+          concrete, neutral names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: every segment has equal |dx|=|dy| or one zero;
-          4 lines, 27 stations within 3-6 / 20-40; no Check values in Notes'
+        comment: 'Checked in code: every segment has |dx|=|dy| or one zero; 4 lines,
+          27 stations within 3-6 / 20-40; no Check values in Notes'
     code_quality:
       score: 10
       max: 10
@@ -215,9 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Long but each step (offsets, joins, symbols, label clearance) is
-          needed for the spec's requirements; geom_text_repel would not guarantee
-          labels clear of strokes
+        comment: Long, but offsets, joins, symbols and label clearance are each needed
+          by the spec; geom_text_repel would not keep names clear of strokes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,36 +213,36 @@ review:
         passed: true
         comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Grammar layers (geom_path, geom_segment, geom_polygon, geom_text)
-          with scale_color_manual and coord_fixed; gggrid wrap as the library prompt
-          mandates
+          with aes-mapped hjust/vjust, scale_color_manual with limits, coord_fixed
+          with xlim/ylim
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: Nothing beyond what the library prompt mandates; HTML export
+        passed: false
+        comment: Interactive HTML export alongside the PNG via ggsave; gggrid wrap
+          as mandated
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
-  rendered_at: '2026-12-24T03:38:38Z'
+  rendered_at: '2026-12-24T04:21:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready

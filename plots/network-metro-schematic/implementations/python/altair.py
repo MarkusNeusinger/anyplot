@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 91/100 | Created: 2026-12-24
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import os
@@ -196,6 +196,14 @@ for name, info in sorted(station_points.items(), key=lambda item: -len(set(item[
         score = min(min(clearance(s) for s in samples), 3 * text_h)
         if any(box[0] < b[1] and b[0] < box[1] and box[2] < b[3] and b[2] < box[3] for b in boxes):
             score -= 100
+        if interchange:  # the name must read as its own symbol's, never as a neighbouring interchange's
+            for other, other_info in station_points.items():
+                if other != name and len(set(other_info["lines"])) > 1:
+                    oc = np.mean(other_info["points"], axis=0)
+                    nearest = np.array([np.clip(oc[0], box[0], box[1]), np.clip(oc[1], box[2], box[3])])
+                    own = np.array([np.clip(centre[0], box[0], box[1]), np.clip(centre[1], box[2], box[3])])
+                    if np.linalg.norm(nearest - oc) < 0.8 * np.linalg.norm(own - centre):
+                        score -= 100
         if box[0] < x_domain[0] or box[1] > x_domain[1] or box[2] < y_domain[0] or box[3] > y_domain[1]:
             score -= 100
         if score > best_score + 1e-9:
@@ -227,7 +235,7 @@ tracks = (
         y=alt.Y("py", type="quantitative", scale=y_scale, **no_axis),
         order=alt.Order("seq", type="quantitative"),
         color=line_colour.legend(
-            title=LINE, orient="top-right", symbolType="stroke", symbolStrokeWidth=STROKE_PX, symbolSize=500
+            title=LINE, orient="top-right", columns=2, symbolType="stroke", symbolStrokeWidth=STROKE_PX, symbolSize=500
         ),
         detail=alt.Detail("line", type="nominal"),
         tooltip=[alt.Tooltip("line", type="nominal", title=LINE)],

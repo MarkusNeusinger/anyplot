@@ -1,0 +1,255 @@
+library: echarts
+language: javascript
+specification_id: edge-bundling-hierarchical
+created: '2026-12-24T07:04:12Z'
+updated: '2026-12-24T07:35:38Z'
+generated_by: claude-sonnet
+workflow_run: 51536203034
+issue: 22902
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/javascript/echarts/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Faithful bundling: a clamped cubic B-spline through leaf, group, center, group,
+    leaf with BUNDLING = 0.85, intra-group links steered by the group point alone'
+  - One ECharts lines series per source group with polyline coords, so the interactive
+    legend toggles whole bundles and emphasis lifts a hovered link
+  - Leaf names rotated along the radius and flipped on the left half to stay upright,
+    with thick group arcs in the same Imprint colors as the links
+  - Subtitle keys both link encodings in inkSoft, so color and width read without
+    the legend alone
+  - Plausible regional food-supply data whose strong and weak sector pairs give clearly
+    uneven bundles
+  weaknesses:
+  - 'Suggestion: a deeper GROUP_DEPTH (about 0.75) would keep the intra-group links
+    of Grain farms and Dairy as shorter curves closer to their arcs.'
+  - 'Suggestion: the few cyan Bakeries & kitchens links are faint on the light page;
+    a slightly higher light-theme opacity would lift them.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: centered dark title "edge-bundling-hierarchical · javascript · echarts · anyplot.ai" with a softer subtitle "Link color = supplier's sector · wider link = more tonnes delivered per week"; 42 dark-grey leaf names rotated along the radius outside the circle; bottom legend of seven sectors. All readable.
+      Data: seven thick group arcs with leaf dots and gaps between groups; about 180 translucent B-spline links colored by source group (Grain farms #009E73 first, then lavender, blue, ochre, red, cyan, rose) bundling through the center; weight as line width; Grain->Processing green and Processing->Bakeries/Retail red bundles dominate; Feed mill links run only to Livestock and Dairy herds.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, leaf names and legend in light ink, all readable; no dark-on-dark text.
+      Data: identical group colors and geometry to the light render; links slightly more opaque, bundles still distinguishable; brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title, subtitle (16 px), 42 leaf names (14 px) and legend (15 px)
+          explicitly sized; ink/inkSoft tokens readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Radially rotated leaf names never collide with each other, the arcs,
+          the subtitle or the legend
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: About 180 thin translucent curves with weight-scaled widths; leaf
+          dots and 7 px group arcs clearly visible; legend swatches match the arcs
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint palette; groups also separated by position and arc, no red-green
+          sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square 2400x2400 canvas, circle with labels fills the frame, legend
+          at the bottom; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (hidden cartesian frame); group and leaf names are reader
+          text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group Grain farms = #009E73, seven groups in canonical Imprint
+          order via t.palette; backgrounds #FAF8F1 / #1A1A17'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: false
+        comment: 'Beyond baseline: rounded group arcs ringing the leaf dots, labels
+          flipped on the left half to stay upright, link opacity tuned per theme (0.38
+          / 0.5)'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: 'Beyond baseline: deliberate group-gap slots, arcs trimmed inside
+          the leaf span, round line caps, hidden frame with generous whitespace'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Data built with strong and weak sector pairs, so Grain->Processing
+          and Processing->Retail/Bakeries dominate while Retail barely supplies anyone
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Hierarchical edge bundling: B-spline links through leaf, group,
+          center, group, leaf'
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Group gaps, rotated leaf names outside the circle, groups at arcs
+          and in legend, bundling 0.85, source-group colors, translucency, weight
+          as width, intra-group links skip the center, hierarchy not drawn
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every curve starts and ends on its leaf dot; layout-positioned type
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names the seven sectors; subtitle keys both
+          encodings (link color = supplier's sector, wider = more tonnes per week)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Dense and sparse bundles, intra-group links and varied weights all
+          shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented regional food supply chain; every delivery plausible (feed
+          mill supplies only animal farms); neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 42 leaves in 7 groups, about 180 links (spec range); weekly deliveries
+          1-12 t plausible. No Check values in the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants, seeded data IIFE, plot top to bottom; bundle() is a math
+          helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fixed-seed LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; harness globals only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Written-out cubic B-spline is needed: ECharts lines series has no
+          spline through control points'
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Mount-node contract, animation: false, current ECharts 6 API'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: 'One lines series per source group with polyline coords, so the legend
+          toggles whole bundles; scatter series with formatter labels for leaves;
+          color: t.palette'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Lines-series emphasis lifts a hovered link, per-series tooltip formatters
+          (leaf/group, weight), legend inactiveColor from the theme
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-24T07:32:09Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - bezier-curves
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - interpolation
+  styling:
+  - minimal-chrome
+  - alpha-blending

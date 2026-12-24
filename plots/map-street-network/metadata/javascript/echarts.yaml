@@ -1,0 +1,263 @@
+library: echarts
+language: javascript
+specification_id: map-street-network
+created: '2026-12-24T05:23:18Z'
+updated: '2026-12-24T06:08:40Z'
+generated_by: claude-sonnet
+workflow_run: 51522689635
+issue: 22884
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/echarts/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Road classes are ECharts `lines` series with `polyline: true`, round caps and
+    joins and a z order that grows with width, so primary roads sit on top of the
+    residential mesh and every bend is continuous in both renders'
+  - Water and parks are a `custom` series whose `renderItem` draws polygons through
+    `api.coord`, sharing the cartesian frame of the streets and sitting quietly beneath
+    them at z 1
+  - Equal scale via one square grid over the larger extent (3,060 m) and a computed
+    1-2-5 scale bar (500 m, about a sixth of the map)
+  - Legend road keys are `path://` icons whose bar height equals each class's line
+    width, with the icon border switched off so each sample is exactly as thick as
+    its streets
+  - The generated city mixes a rectangular grid quarter, an irregular old center,
+    a ring road with five radials, a skewed newer quarter and exactly three bridges;
+    317 streets, inside the spec's range
+  - 'All chrome threaded through ANYPLOT_TOKENS: streets in t.ink flip from near-black
+    to off-white and the invented-town caption reads in both themes'
+  - Tooltip shows the feature's class and the legend toggles classes in the HTML view
+  weaknesses:
+  - 'Suggestion: the legend and scale-bar text at 15 px could match the 16 px legend
+    reference of the library prompt for a slightly better balance with the 22 px title.'
+  - 'Suggestion: a short residential stub west of the riverside park (near x≈200 m,
+    just north of the riverside road) ends in empty space; trimming lattice fragments
+    shorter than one block would tidy the western edge.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold title "map-street-network · javascript · echarts · anyplot.ai" centered at top, soft grey caption "Street network of Corvenna, an invented river town generated from a fixed seed — not real map data". Axes, ticks and grid hidden. Bottom row: 500 m scale bar with end ticks at left; key at right with four road bars (primary, secondary, tertiary, residential) whose thicknesses match the map lines (residential a hairline like the residential streets) and swatches for water (blue) and park (green). All text dark and readable.
+      Data: all streets in near-black ink. A thick ring road encloses an irregular old center of bent lanes; five radials leave the ring; a skewed block lattice fills the north; a soft blue river runs west-east with riverside roads on both banks; a rectangular grid quarter lies south with one wider secondary street broken by a green square; a green riverside park on the north bank. Three roads bridge the river. Widths step clearly from thin residential to wide primary; crossings joined.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title off-white, caption and key labels light grey, scale bar off-white; no dark-on-dark text.
+      Data: identical geometry; streets flip to off-white ink, water and parks keep the same Imprint hues (#4467A3 / #009E73) at the same opacity, reading as muted dark blue and dark green. Key bars match the line widths as in the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22 px, caption, legend and scale label 15 px, all explicitly
+          set; readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides; scale bar and key share a clear bottom row below
+          the map
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thin residential lines visible, main roads stand out; key bars measure
+          12/8/4/2 px against map lines of about 12/8/5/2-3 px, so every road sample
+          matches its class
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Ink streets contrast strongly with both pages; water blue and park
+          green differ in hue and lightness
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square map fills the square canvas, title above and key below; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (hidden by spec); the caption describes the map as an
+          invented town
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint blue for water and Imprint green for parks at low opacity;
+          streets in t.ink; theme backgrounds correct
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Figure-ground poster look with a named invented town in a quiet caption
+          under the title, a typographic hierarchy of 22 px bold title over 15 px
+          soft-ink caption
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Scale bar and key aligned on one baseline to the map's left and right
+          edges; a page-colored gap between river and riverside roads keeps both readable
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Old center, ring and radials form the focal core, contrasted with
+          the skewed newer quarter and the strict grid south of the river
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Street network map by road class, no tiles, points or names
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Equal aspect, scale bar, invented-city note, mixed patterns, width
+          by class with higher classes on top, shared vertices, three bridges, areas
+          below, hidden axes, key, one street color, round caps/joins; all C bullets
+          met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x/y in meters on one square frame (equal scale), all features inside
+          it
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; key names all four road classes and both area classes
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Grid quarter, irregular old center, ring road, radials, skewed newer
+          quarter, river with three bridges, two parks
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible invented river town, clearly marked as invented
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked in code: extent 0-3000 m each way (span 3,060 m), 317 streets
+          + 3 areas, longest street 37 vertices (ring), 500 m scale bar = about a
+          sixth of the map width as computed; block size 100-135 m plausible'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Data -> Plot top to bottom; short helpers (addFeature, addStreets,
+          nearest) above first use; renderItem inline as ECharts asks
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports beyond the harness globals
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Generation is necessarily procedural; no hand-rolled replacement
+          of an ECharts call
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation off, no explicit size
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: lines series with polyline and lineStyle cap/join per class, custom
+          series with api.coord sharing the cartesian frame, z ordering per class
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: ECharts polyline lines series, custom renderItem polygons, path://
+          legend icons sized to each road width
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-24T06:05:00Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - alpha-blending
+  - publication-ready

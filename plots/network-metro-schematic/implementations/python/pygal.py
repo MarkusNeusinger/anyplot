@@ -32,6 +32,7 @@ STOP_R = 19  # radius of a plain station dot, wider than the stroke
 RING = 7  # outline width of station symbols
 LABEL_SIZE = 40
 LABEL_PAD = 12
+STACKED = {"Visitor Centre"}  # names set on two lines at the upper left of their station
 
 # Columns: set these to your table's column names
 LINE = "Trail"  # role: line
@@ -161,10 +162,11 @@ label_points = []
 label_order = sorted(station_xy.index, key=lambda n: n not in interchanges)
 for name, (sx, sy) in station_xy.loc[label_order].iterrows():
     cx, cy = (sx - x0) * ppu, (y1 - sy) * ppu
-    w, h = 0.62 * LABEL_SIZE * len(name), LABEL_SIZE  # DejaVu Sans averages about 0.6 em per character
+    parts = name.split(" ") if name in STACKED else [name]
+    w, h = 0.62 * LABEL_SIZE * max(len(p) for p in parts), LABEL_SIZE * len(parts)  # DejaVu Sans: about 0.6 em per char
     g = symbol_r[name] + LABEL_PAD
     best = None
-    for rank, (ux, uy) in enumerate(spots):
+    for rank, (ux, uy) in enumerate([(-0.7, -0.7)] if name in STACKED else spots):
         left = cx + ux * g if ux > 0 else (cx + ux * g - w if ux < 0 else cx - w / 2)
         top = cy + uy * g if uy > 0 else (cy + uy * g - h if uy < 0 else cy - h / 2)
         box = (left, top, left + w, top + h)
@@ -192,15 +194,16 @@ for name, (sx, sy) in station_xy.loc[label_order].iterrows():
             break
     box = best[2]
     placed.append(box)
-    baseline = box[1] + 0.8 * LABEL_SIZE
-    # pygal starts a point's label at (x + size, y + 4/3 size), so the point sits up and left of the text
-    label_points.append(
-        {
-            "value": (x0 + (box[0] - LABEL_SIZE) / ppu, y1 - (baseline - 4 / 3 * LABEL_SIZE) / ppu),
-            "label": name,
-            "node": {"r": 0, "style": "stroke:none"},
-        }
-    )
+    for k, part in enumerate(parts):
+        baseline = box[1] + k * LABEL_SIZE + 0.8 * LABEL_SIZE
+        # pygal starts a point's label at (x + size, y + 4/3 size), so the point sits up and left of the text
+        label_points.append(
+            {
+                "value": (x0 + (box[0] - LABEL_SIZE) / ppu, y1 - (baseline - 4 / 3 * LABEL_SIZE) / ppu),
+                "label": part,
+                "node": {"r": 0, "style": "stroke:none"},
+            }
+        )
 
 # Chart
 title = "Marsh Reserve Trail Map · network-metro-schematic · python · pygal · anyplot.ai"

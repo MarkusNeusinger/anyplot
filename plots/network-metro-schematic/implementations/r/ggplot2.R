@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Created: 2026-12-24
+#' Quality: 85/100 | Created: 2026-12-24
 
 library(ggplot2)
 library(dplyr)
@@ -81,7 +81,7 @@ net$line <- factor(net$line, levels = lines)
 span_x  <- diff(range(net$x))
 span_y  <- diff(range(net$y))
 pad     <- 0.05 * max(span_x, span_y, 1e-9)
-xlim    <- range(net$x) + c(-pad, pad)
+xlim    <- range(net$x) + c(-1, 1) * 0.14 * span_x
 ylim    <- range(net$y) + c(-pad, pad)
 unit_mm <- max(diff(xlim) / PANEL_W_MM, diff(ylim) / PANEL_H_MM)
 stroke  <- STROKE_LW * LW_MM * unit_mm   # stroke width in data units
@@ -141,7 +141,8 @@ for (ln in lines) {
       nxv <- -ty; nyv <- tx
     }
     verts[[length(verts) + 1]] <- tibble::tibble(line = ln, station = rows$station[i],
-                                                 vx = vx, vy = vy, tx = tx, ty = ty, nx = nxv, ny = nyv)
+                                                 vx = vx, vy = vy, tx = tx, ty = ty, nx = nxv, ny = nyv,
+                                                 endsgn = if (i == 1) -1 else if (i == nrow(rows)) 1 else 0)
   }
   paths[[ln]] <- tibble::tibble(line = ln, px = px, py = py)
 }
@@ -184,41 +185,53 @@ obstacles <- bind_rows(
 dirs <- tibble::tibble(ux = c(1, -1, 0, 0, 1, -1, 1, -1), uy = c(0, 0, 1, -1, 1, 1, -1, -1)) |>
   mutate(l = sqrt(ux^2 + uy^2), ux = ux / l, uy = uy / l, order = row_number())
 targets <- bind_rows(
-  hubs |> transmute(station, cx, cy, tx = ax, ty = ay, half, base = sym_r, hub = TRUE),
-  plain |> transmute(station, cx = vx, cy = vy, tx, ty, half = 0, base = stroke / 2 + tick, hub = FALSE)
+  hubs |> transmute(station, cx, cy, tx = ax, ty = ay, half, base = sym_r, hub = TRUE, endsgn = 0),
+  plain |> transmute(station, cx = vx, cy = vy, tx, ty, half = 0, base = stroke / 2 + tick, hub = FALSE, endsgn)
 )
 char_w <- 0.56 * LABEL_SIZE * unit_mm
 text_h <- 1.15 * LABEL_SIZE * unit_mm
-placed <- tibble::tibble(station = character(), lx = numeric(), ly = numeric(),
+placed <- tibble::tibble(station = character(), label = character(), lx = numeric(), ly = numeric(),
                          hj = numeric(), vj = numeric(), x0 = numeric(), x1 = numeric(),
                          y0 = numeric(), y1 = numeric(), hub = logical(), side_x = numeric(),
                          side_y = numeric())
+gap_x <- 2 * char_w   # clear space kept between neighbouring names and around symbols
+gap_y <- 0.4 * text_h
 for (i in seq_len(nrow(targets))) {
   tg <- targets[i, ]
-  w <- nchar(tg$station) * char_w * ifelse(tg$hub, 1.08, 1)
   own <- obstacles |> filter(owner != tg$station)
+  variants <- unique(c(tg$station, gsub(" ", "\n", tg$station)))
   best <- NULL
-  for (j in seq_len(nrow(dirs))) {
-    u <- dirs[j, ]
-    r <- abs(u$ux * tg$tx + u$uy * tg$ty) * tg$half + tg$base + 0.35 * text_h
-    lx <- tg$cx + r * u$ux; ly <- tg$cy + r * u$uy
-    hj <- ifelse(u$ux > 1e-9, 0, ifelse(u$ux < -1e-9, 1, 0.5))
-    vj <- ifelse(u$uy > 1e-9, 0, ifelse(u$uy < -1e-9, 1, 0.5))
-    x0 <- lx - hj * w; x1 <- x0 + w; y0 <- ly - vj * text_h; y1 <- y0 + text_h
-    hits <- sum(own$ox >= x0 - own$m & own$ox <= x1 + own$m & own$oy >= y0 - own$m & own$oy <= y1 + own$m)
-    clash <- sum(placed$x0 < x1 & placed$x1 > x0 & placed$y0 < y1 & placed$y1 > y0)
-    outside <- (x0 < xlim[1]) + (x1 > xlim[2]) + (y0 < ylim[1]) + (y1 > ylim[2])
-    along <- if (tg$hub) 0 else abs(u$ux * tg$tx + u$uy * tg$ty)
-    score <- 100 * hits + 300 * clash + 1000 * outside + 3 * along + 0.1 * u$order
-    if (is.null(best) || score < best$score) {
-      best <- list(score = score, lx = lx, ly = ly, hj = hj, vj = vj, x0 = x0, x1 = x1, y0 = y0, y1 = y1,
-                   side_x = u$ux, side_y = u$uy)
+  for (txt in variants) {
+    n_lines <- length(strsplit(txt, "\n")[[1]])
+    w <- max(nchar(strsplit(txt, "\n")[[1]])) * char_w * ifelse(tg$hub, 1.08, 1)
+    h <- n_lines * text_h
+    for (j in seq_len(nrow(dirs))) {
+      u <- dirs[j, ]
+      r <- abs(u$ux * tg$tx + u$uy * tg$ty) * tg$half + tg$base + 0.35 * text_h
+      lx <- tg$cx + r * u$ux; ly <- tg$cy + r * u$uy
+      hj <- ifelse(u$ux > 1e-9, 0, ifelse(u$ux < -1e-9, 1, 0.5))
+      vj <- ifelse(u$uy > 1e-9, 0, ifelse(u$uy < -1e-9, 1, 0.5))
+      x0 <- lx - hj * w; x1 <- x0 + w; y0 <- ly - vj * h; y1 <- y0 + h
+      m_gap <- 0.5 * char_w
+      hits <- sum(own$ox >= x0 - own$m - m_gap & own$ox <= x1 + own$m + m_gap &
+                    own$oy >= y0 - own$m - m_gap & own$oy <= y1 + own$m + m_gap)
+      clash <- sum(placed$x0 - gap_x < x1 & placed$x1 + gap_x > x0 &
+                     placed$y0 - gap_y < y1 & placed$y1 + gap_y > y0)
+      outside <- (x0 < xlim[1]) + (x1 > xlim[2]) + (y0 < ylim[1]) + (y1 > ylim[2])
+      along <- if (tg$hub || tg$endsgn != 0) 0 else abs(u$ux * tg$tx + u$uy * tg$ty)
+      beyond <- if (tg$endsgn != 0) max(0, tg$endsgn * (u$ux * tg$tx + u$uy * tg$ty)) else 0
+      score <- 20 * hits - 8 * beyond + 400 * clash + 1000 * outside + 3 * along + 0.1 * u$order +
+        2 * (n_lines - 1)
+      if (is.null(best) || score < best$score) {
+        best <- list(score = score, txt = txt, lx = lx, ly = ly, hj = hj, vj = vj,
+                     x0 = x0, x1 = x1, y0 = y0, y1 = y1, side_x = u$ux, side_y = u$uy)
+      }
     }
   }
-  placed <- bind_rows(placed, tibble::tibble(station = tg$station, lx = best$lx, ly = best$ly,
-                                             hj = best$hj, vj = best$vj, x0 = best$x0, x1 = best$x1,
-                                             y0 = best$y0, y1 = best$y1, hub = tg$hub,
-                                             side_x = best$side_x, side_y = best$side_y))
+  placed <- bind_rows(placed, tibble::tibble(station = tg$station, label = best$txt, lx = best$lx,
+                                             ly = best$ly, hj = best$hj, vj = best$vj,
+                                             x0 = best$x0, x1 = best$x1, y0 = best$y0, y1 = best$y1,
+                                             hub = tg$hub, side_x = best$side_x, side_y = best$side_y))
 }
 
 # Station ticks in the line's colour, on the side of the name, reaching past the stroke
@@ -241,7 +254,7 @@ p <- ggplot() +
                colour = INK, linewidth = 2 * sym_r / (unit_mm * LW_MM), lineend = "round") +
   geom_segment(data = hubs, aes(x = x1, y = y1, xend = x2 + 1e-9 * ax, yend = y2 + 1e-9 * ay),
                colour = PAGE_BG, linewidth = 2 * sym_r / (unit_mm * LW_MM) - 1.5, lineend = "round") +
-  geom_text(data = placed, aes(x = lx, y = ly, label = station, hjust = hj, vjust = vj,
+  geom_text(data = placed, aes(x = lx, y = ly, label = label, hjust = hj, vjust = vj,
                                fontface = ifelse(hub, "bold", "plain")),
             size = LABEL_SIZE, colour = INK) +
   scale_colour_manual(values = rep_len(IMPRINT_PALETTE, length(lines)), name = NULL, breaks = lines) +

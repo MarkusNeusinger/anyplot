@@ -24,7 +24,7 @@ A triangular heatmap displaying user retention rates across signup cohorts and t
 
 - Period 0 (signup period) should always show 100% retention for every cohort
 - The heatmap should have a triangular shape: the first cohort has the most columns, each subsequent cohort has one fewer
-- Use a sequential colormap from light (low retention) to dark (high retention), such as a green or blue gradient
+- Use a sequential colormap from light (low retention) to dark (high retention)
 - Display the retention percentage as text inside each cell
 - Show cohort size (number of users) next to each cohort label on the y-axis
 - X-axis labels should read "Week 0", "Week 1", etc. (or "Month 0", "Month 1" depending on the period granularity)
@@ -37,4 +37,4 @@ A triangular heatmap displaying user retention rates across signup cohorts and t
 - A good version shows: a sequential colormap running from light for low retention to dark for high, as the Notes ask; a color bar, if drawn, shows the retention scale.
 - A good version shows: the retention percentage as text inside every cell, as the Notes ask, legible against light and dark cells alike in both themes, with the signup period reading 100 percent for every cohort.
 - A good version shows: each cohort's size next to its cohort label on the y axis, as the Notes ask.
-- Expected, not a defect: the empty triangle beyond the staircase edge, a uniform dark signup column, a steep drop right after signup followed by a slow decline, and cohorts that differ in level.
+- Expected, not a defect: the empty triangle beyond the staircase edge, a uniform signup column at the strong end of the scale, a steep drop right after signup followed by a slow decline, and cohorts that differ in level.

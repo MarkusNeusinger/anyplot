@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: network-metro-schematic
 created: '2026-12-24T03:14:41Z'
-updated: '2026-12-24T03:36:43Z'
-generated_by: claude-opus
-workflow_run: 51496952220
+updated: '2026-12-24T04:32:19Z'
+generated_by: claude-sonnet
+workflow_run: 51508119244
 issue: 22874
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,44 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
   - Every line is one continuous mitred stroke (p.line with line_join='miter') built
     only from horizontal, vertical and 45-degree segments; the equal-scale Range1d
     framing keeps the diagonals at 45 degrees with hidden axes.
   - Shared track from Central DC to Regional Depot is offset at right angles into
-    two parallel strokes (Fresh Food green over Home Goods ochre), with the offset
+    two parallel strokes (Fresh Food green beside Home Goods ochre), with the offset
     carried through the bends via the miter-intersection computation.
-  - Interchanges are page-filled capsules outlined in INK that span every stroke meeting
-    there, including the diagonal capsule at Regional Depot where Fresh Food turns
-    off the shared track; non-interchange stations get line-colored ticks that reach
-    clearly beyond the 18 px stroke.
-  - All 33 station names sit beside their stations clear of strokes, ticks and each
-    other, and each line is named in a framed badge in its own color at its first
-    stop, using bokeh's text glyph background_fill/border/padding box properties.
+  - Interchanges are page-filled capsules outlined in INK spanning every stroke meeting
+    there, including the diagonal capsule at Regional Depot; non-interchange stations
+    get line-colored ticks reaching clearly beyond the 18 px stroke.
+  - All 33 station names sit beside their own stations clear of strokes, ticks, neighbouring
+    interchange symbols and each other; each line is named in a framed badge in its
+    own color at its first stop, using bokeh's text-glyph background_fill/border/padding
+    box properties.
   - Vectorized ColumnDataSource glyphs drive ticks, capsules and labels with data-driven
     text_align/text_baseline columns, and a HoverTool on invisible station targets
     gives station and line names in the HTML.
   - 'Theme tokens are threaded through every element: both renders are fully legible,
     with the Imprint line colors identical across themes.'
   weaknesses:
-  - 'Suggestion: the ~200-line greedy label placer (lines 169-317) could be trimmed
+  - 'Suggestion: the ~230-line greedy label placer (lines 169-348) could be trimmed
     to fewer start orders and refine rounds if the result stays collision-free, to
     keep the file easier to adapt.'
   - 'Suggestion: the four p.line calls could be one p.multi_line over a ColumnDataSource
     of per-line xs/ys with a color column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas; axes and grid hidden.
-      Chrome: bold title "Retail Supply Network · network-metro-schematic · python · bokeh · anyplot.ai" centred at the top in near-black INK, about 70% of the width; 33 station names in dark INK at 25 pt, four bold line badges (Fresh Food, Apparel, Electronics, Home Goods) on an elevated off-white fill framed in each line's color. All text readable.
-      Data: four thick strokes - Fresh Food #009E73 (west to east via a 45-degree descent and ascent), Apparel #C475FD (SW-NE diagonal), Electronics #4467A3 (north-south then SE diagonal), Home Goods #BD8233 (bottom, up a vertical, then east). All cross at Central DC; Fresh Food and Home Goods share track to Regional Depot as two parallel strokes. Interchanges (Central DC, Cross-Dock East, Bulk Breaker, Regional Depot) are page-filled capsules outlined in near-black; other stations carry short line-colored ticks. No overlap between names, strokes or ticks.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; axes and grid hidden.
+      Chrome: bold title "Retail Supply Network · network-metro-schematic · python · bokeh · anyplot.ai" centred at the top in near-black INK (~68% of width); 33 station names in dark INK at 25 pt; four bold line badges (Fresh Food, Apparel, Electronics, Home Goods) on an elevated off-white fill framed in each line's color. All text readable.
+      Data: four thick strokes - Fresh Food #009E73 (west to east via a 45-degree descent and ascent), Apparel #C475FD (SW-NE diagonal), Electronics #4467A3 (north-south then SE diagonal), Home Goods #BD8233 (bottom, up a vertical, then east). All cross at Central DC; Fresh Food and Home Goods share track to Regional Depot as two parallel strokes. Interchanges (Central DC, Cross-Dock East, Bulk Breaker, Regional Depot) are page-filled capsules outlined in near-black; other stations carry short line-colored ticks. 'Cross-Dock East' sits above its own capsule and ends before the Bulk Breaker capsule, clear of the purple diagonal. No overlap between names, strokes or ticks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; axes and grid hidden.
       Chrome: title, station names and badge text all in light INK (#F0EFE8); badges use the dark elevated fill #242420 framed in the line colors. No dark-on-dark text anywhere.
-      Data: the four line colors are identical to the light render (#009E73, #C475FD, #4467A3, #BD8233); the interchange capsules flip to dark page fill with a light outline, as the theme tokens intend. Layout and label positions are the same as in the light render.
+      Data: the four line colors are identical to the light render (#009E73, #C475FD, #4467A3, #BD8233); the interchange capsules flip to dark page fill with a light outline. Layout and label positions match the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,21 +61,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title, 25 pt station names, 27 pt bold
-          badges); every name reads clearly at full size in both themes
+        comment: Sizes set explicitly (title, 25 pt station names, 27 pt bold badges);
+          every name reads clearly at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No name touches a stroke, tick, capsule or other name
+        comment: No name touches a stroke, tick, capsule or another name
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '18 px strokes, ticks reaching about 21 px beyond the stroke edge,
-          capsules with a 6 px outline: all clearly visible in both themes'
+        comment: '18 px strokes, ticks reaching well beyond the stroke, capsules with
+          a 6 px outline: all clearly visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,8 +88,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Network and names framed to fill the canvas with even margins; nothing
-          cut off
+        comment: Network and names framed to fill the 3200x1800 canvas with even margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,33 +102,32 @@ review:
         max: 2
         passed: true
         comment: 'First line #009E73, Imprint canonical order, #FAF8F1 / #1A1A17 backgrounds,
-          theme-correct chrome'
+          theme-correct chrome in both renders'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Transit-map typography: bold line badges framed in their own color
-          on an elevated fill, round line caps, capsule interchanges sized to the
-          stroke - decided beyond the style-guide baseline'
+        comment: 'Beyond baseline: bold line badges framed in their own color on an
+          elevated fill, round line caps, capsule interchanges sized to the stroke'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Collision-aware name placement with per-station side choice, track
-          offset carried through bends, generous even whitespace
+        comment: 'Beyond baseline: collision-aware per-station side choice for names,
+          the shared-track offset carried through bends by miter intersection'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Badges at each line's origin set the reading direction from supplier
-          to store; the Central DC hub reads as the focal point
+        comment: Badges at each line's origin set the supplier-to-store reading direction;
+          the Central DC hub is the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -138,7 +137,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Schematic metro map, no arrows or times
+        comment: Schematic metro map, undirected paths, no arrows or times
       - id: SC-02
         name: Required Features
         score: 4
@@ -146,7 +145,8 @@ review:
         passed: true
         comment: 'All Notes and A-good-version bullets met: 0/45/90 segments, continuous
           strokes, offset shared track, spanning page-filled interchanges, line-colored
-          ticks, names clear of lines, lines named, hidden equal-scale axes'
+          ticks, every name beside its own station and clear of lines, lines named,
+          hidden equal-scale axes'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -223,7 +223,7 @@ review:
         max: 1
         passed: true
         comment: plot-{THEME}.html + Selenium screenshot plot-{THEME}.png per library
-          prompt
+          prompt; current API
     library_mastery:
       score: 7
       max: 10
@@ -246,7 +246,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-24T03:33:07Z'
+  rendered_at: '2026-12-24T04:29:00Z'
 impl_tags:
   dependencies:
   - selenium
@@ -254,11 +254,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
   - columndatasource
   dataprep: []
   styling:
+  - minimal-chrome
   - publication-ready

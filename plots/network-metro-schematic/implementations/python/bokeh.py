@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 90/100 | Created: 2026-12-24
+Quality: 89/100 | Created: 2026-12-24
 """
 
 import os
@@ -233,11 +233,18 @@ for line, path in drawn.items():
 compass = [np.array(v) / np.hypot(*v) for v in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]]
 pills = {"x0": [], "y0": [], "x1": [], "y1": []}
 candidates, hover = {}, []
+rim = (PILL_D / 2 + PILL_EDGE) / ppu  # an interchange symbol's reach beyond its stations
+symbols = {}  # interchange name -> (left edge, right edge, y) of its symbol
+for name, on_lines in station_pos.items():
+    if len(on_lines) > 1:
+        xs = [p[0] for here in on_lines.values() for p in here]
+        symbols[name] = (min(xs) - rim, max(xs) + rim, np.mean([p[1] for here in on_lines.values() for p in here]))
 order = sorted(station_pos, key=lambda name: -len(station_pos[name]))
 for name in order:
     on_lines = station_pos[name]
     pos = np.array([p for here in on_lines.values() for p in here])
     centre = pos.mean(axis=0)
+    neighbours = [v for n, v in symbols.items() if n != name]
     if len(on_lines) > 1:
         far = max(((a, b) for a in pos for b in pos), key=lambda ab: np.hypot(*(ab[0] - ab[1])))
         pills["x0"].append(far[0][0])
@@ -272,6 +279,15 @@ for name in order:
         if abs(u[0]) <= SIDEWAYS:
             variants += [(a + [s * (x1 - x0) / 4, 0], align, baseline) for s in (-1, 1)]
             variants += [(a, "left", baseline), (a, "right", baseline)]
+            if (
+                len(on_lines) > 1
+            ):  # an interchange name may end flush before, or start flush after, a neighbour's symbol
+                variants += [
+                    (np.array([sx0 - 6 / ppu, a[1]]), "right", baseline) for sx0, sx1, _ in neighbours if sx0 > a[0]
+                ]
+                variants += [
+                    (np.array([sx1 + 6 / ppu, a[1]]), "left", baseline) for sx0, sx1, _ in neighbours if sx1 < a[0]
+                ]
         if abs(u[1]) <= SIDEWAYS:
             variants += [(a + [0, s * (y1 - y0) / 4], align, baseline) for s in (-1, 1)]
             variants += [(a, align, "bottom"), (a, align, "top")]
@@ -299,7 +315,22 @@ for start in starts:
             others = [candidates[n][choice[n]] for n in choice if n != name]
             boxes = np.array(placed + [c[2] for c in others])
             points = np.vstack([samples] + [c[4] for c in others])
-            scored = [(clash(c[2], c[4], boxes, points), c[0]) for c in candidates[name]]
+            # An interchange's name must not run across a neighbouring interchange symbol, or it reads as that one's
+            spans = [v for n, v in symbols.items() if n != name] if name in symbols else []
+            scored = [
+                (
+                    clash(c[2], c[4], boxes, points)
+                    + 1000
+                    * sum(
+                        c[2][0] < x1
+                        and x0 < c[2][1]
+                        and abs((c[2][2] + c[2][3]) / 2 - y) < 3 * LABEL_PT * PT_TO_PX / ppu
+                        for x0, x1, y in spans
+                    ),
+                    c[0],
+                )
+                for c in candidates[name]
+            ]
             choice[name] = min(range(len(scored)), key=lambda k: scored[k])
             scores[name] = scored[choice[name]][0]
         if choice == before:

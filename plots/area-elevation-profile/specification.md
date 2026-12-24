@@ -28,7 +28,7 @@ A cross-sectional line plot showing ground elevation along a path or transect li
 - Label start and end points with location names and elevations
 - Annotate key landmarks (summits, passes, river crossings) with vertical marker lines and text labels
 - Use a vertical exaggeration factor (e.g., 10x) and note it on the plot to make terrain features visible
-- Optional: apply gradient coloring to the profile line or fill based on slope steepness (green for flat, red for steep)
+- Optional: color the profile line or fill by slope steepness, on a sequential colormap or in a few steepness classes (green for flat, red for steep)
 - The x-axis should show distance units, y-axis should show elevation units with appropriate tick spacing
 
 ## What a good version looks like
