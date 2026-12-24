@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -29,7 +29,43 @@ GROUP_RADIUS = 0.55  # radius of each group's control point (leaves sit on radiu
 LINK_ALPHA = 0.4
 LABEL_SIZE = 9  # leaf-name font size (px)
 AXIS_R = 1.5  # half-width of the square data window
-CANVAS_PX, MARGIN_TOP, MARGIN_BOTTOM = 600, 100, 14
+CANVAS_PX, MARGIN_TOP, MARGIN_BOTTOM = 600, 125, 14
+LABEL_GAP = 0.07  # distance from the circle to the start of every leaf name
+# Helvetica advance widths (1/1000 em) of the sans-serif the renderer falls back to
+GLYPH_WIDTH = {
+    **dict.fromkeys("ijl", 222),
+    **dict.fromkeys("ft I", 278),
+    "r": 333,
+    **dict.fromkeys("sckvxyzJ", 500),
+    **dict.fromkeys("abdeghnopqu", 556),
+    "m": 833,
+    "w": 722,
+    "-": 333,
+    "A": 667,
+    "B": 667,
+    "C": 722,
+    "D": 722,
+    "E": 667,
+    "F": 611,
+    "G": 778,
+    "H": 722,
+    "K": 667,
+    "L": 556,
+    "M": 833,
+    "N": 722,
+    "O": 778,
+    "P": 667,
+    "Q": 778,
+    "R": 722,
+    "S": 667,
+    "T": 611,
+    "U": 722,
+    "V": 667,
+    "W": 944,
+    "X": 667,
+    "Y": 667,
+    "Z": 611,
+}
 
 
 def hex_to_rgba(hex_color, alpha):
@@ -37,7 +73,7 @@ def hex_to_rgba(hex_color, alpha):
     return f"rgba({r},{g},{b},{alpha})"
 
 
-def bspline_path(points, beta, samples=60):
+def bspline_path(points, beta, samples=120):
     """Clamped B-spline through the control points, straightened toward the chord by 1 - beta."""
     points = np.asarray(points, dtype=float)
     t = np.linspace(0, 1, len(points))[:, None]
@@ -157,7 +193,12 @@ for (src, src_g, tgt, tgt_g), w in zip(
             x=path[:, 0],
             y=path[:, 1],
             mode="lines",
-            line={"color": hex_to_rgba(group_color[src_g], LINK_ALPHA), "width": width, "shape": "linear"},
+            line={
+                "color": hex_to_rgba(group_color[src_g], LINK_ALPHA),
+                "width": width,
+                "shape": "linear",
+                "simplify": False,
+            },
             legendgroup=str(src_g),
             showlegend=False,
             hovertemplate=f"{src} → {tgt}<br>{WEIGHT}: {weight_text}<extra>{src_g}</extra>",
@@ -168,13 +209,13 @@ for (src, src_g, tgt, tgt_g), w in zip(
 arc_r = 1.035
 for g in groups:
     ga = angles[leaves["group"].to_numpy() == g]
-    arc = np.linspace(ga.max() + 0.012, ga.min() - 0.012, 40)
+    arc = np.linspace(ga.max() + 0.012, ga.min() - 0.012, 120)
     fig.add_trace(
         go.Scatter(
             x=arc_r * np.cos(arc),
             y=arc_r * np.sin(arc),
             mode="lines",
-            line={"color": group_color[g], "width": 5},
+            line={"color": group_color[g], "width": 5, "simplify": False},
             name=str(g),
             legendgroup=str(g),
             hoverinfo="skip",
@@ -200,7 +241,8 @@ data_per_px = 2 * AXIS_R / (CANVAS_PX - MARGIN_TOP - MARGIN_BOTTOM)
 for (_, leaf), a in leaf_angle.items():
     deg = np.degrees(a)
     right = np.cos(a) >= 0
-    centre_r = 1.07 + 0.5 * len(str(leaf)) * 0.52 * LABEL_SIZE * data_per_px
+    label_len = sum(GLYPH_WIDTH.get(ch, 556) for ch in str(leaf)) / 1000 * LABEL_SIZE * data_per_px
+    centre_r = 1 + LABEL_GAP + label_len / 2
     fig.add_annotation(
         x=centre_r * np.cos(a),
         y=centre_r * np.sin(a),
@@ -231,7 +273,7 @@ fig.update_layout(
         "font": {"size": round(16 * min(1.0, 67 / len(title))), "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.975,
+        "y": 0.962,
         "yanchor": "top",
     },
     xaxis={"visible": False, "range": [-AXIS_R, AXIS_R], "scaleanchor": "y", "scaleratio": 1},
