@@ -184,11 +184,6 @@ const answers = routes
     };
   });
 
-const tint = (hex, alpha) => {
-  const v = parseInt(hex.slice(1), 16);
-  return `rgba(${(v >> 16) & 255}, ${(v >> 8) & 255}, ${v & 255}, ${alpha})`;
-};
-
 const title = "Accessioning a New Find · flowchart-basic · javascript · echarts · anyplot.ai";
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
@@ -221,6 +216,7 @@ chart.setOption({
       const members = stepList.filter((s) => s.type === type);
       const color = t.palette[TYPE_ORDER.indexOf(type)];
       const [w, h] = typeSize[type];
+      const fill = echarts.color.modifyAlpha(color, 0.2);
       return {
         type: "custom",
         name: type,
@@ -235,7 +231,7 @@ chart.setOption({
               : { type: "rect", shape: { x: cx - w / 2, y: cy - h / 2, width: w, height: h, r: SHAPES[type] === "stadium" ? h / 2 : 0 } };
           return {
             ...outline,
-            style: { fill: tint(color, 0.2), stroke: color, lineWidth: 2.5 },
+            style: { fill, stroke: color, lineWidth: 2.5 },
             textContent: {
               style: {
                 text: members[params.dataIndex].lines.join("\n"),
