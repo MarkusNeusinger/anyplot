@@ -179,7 +179,8 @@ const stationList = [...stations.values()].map((s) => {
 
 // Station names: try eight places around each station, keep the first that touches no line and no other name
 const ctx = document.createElement("canvas").getContext("2d");
-const fontFamily = getComputedStyle(document.body).fontFamily;
+// Measure with the mount's font (the one the chart text inherits), not the page body's
+const fontFamily = getComputedStyle(document.getElementById("container") ?? document.body).fontFamily;
 const obstacles = [
   ...routes.flatMap((r) => r.path.slice(1).map((b, j) => ({ a: r.path[j], b, half: u(STROKE / 2 + 3) }))),
   ...stationList.map((s) => ({ a: s.ends[0], b: s.ends[1], half: u(s.isInterchange ? PILL / 2 : TICK), name: s.name })),
@@ -194,7 +195,7 @@ const directions = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], 
   const options = directions.map(([dx, dy], rank) => {
     const x0 = dx > 0 ? s.centre[0] + s.halfX + gapU : dx < 0 ? s.centre[0] - s.halfX - gapU - w : s.centre[0] - w / 2;
     const y0 = dy > 0 ? s.centre[1] + s.halfY + gapU : dy < 0 ? s.centre[1] - s.halfY - gapU - h : s.centre[1] - h / 2;
-    const box = { x0, y0, x1: x0 + w, y1: y0 + h };
+    const box = { x0, y0, x1: x0 + w, y1: y0 + h, side: dx };
     const hits = obstacles.filter(
       (o) =>
         o.name !== s.name &&
@@ -262,12 +263,14 @@ function StationNames() {
   return (
     <g>
       {stationList.map((s) => (
+        // Anchored at the edge nearest the station, so a wider rendering grows away from it
         <text
           key={s.name}
-          x={xScale((s.label.x0 + s.label.x1) / 2)}
+          x={xScale(s.label.side > 0 ? s.label.x0 : s.label.side < 0 ? s.label.x1 : (s.label.x0 + s.label.x1) / 2)}
           y={yScale((s.label.y0 + s.label.y1) / 2)}
-          textAnchor="middle"
+          textAnchor={s.label.side > 0 ? "start" : s.label.side < 0 ? "end" : "middle"}
           dominantBaseline="central"
+          fontFamily={fontFamily}
           fontSize={FONT}
           fontWeight={s.isInterchange ? 600 : 400}
           fill={s.isInterchange ? t.ink : t.inkSoft}
