@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -143,7 +143,7 @@ for i in range(-25, 45):
 for (i, j), p in south.items():
     for di, dj in ((1, 0), (0, 1)):
         if (i + di, j + dj) in south:
-            road = "secondary" if (dj and i == 12) else "tertiary" if (di and j % 4 == 0) else "residential"
+            road = "secondary" if (dj and i == 6) else "tertiary" if (di and j % 4 == 0) else "residential"
             features.append((road, [tuple(p), tuple(south[(i + di, j + dj)])]))
 
 # Radial main roads from the ring road to the edge of the map; the southern ones bridge the river
