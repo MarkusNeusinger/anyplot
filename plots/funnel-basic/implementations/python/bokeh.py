@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: bokeh 3.10.1 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-09
@@ -28,13 +28,20 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 STAGE = "Stage"  # role: stage
-VALUE = "Visitors"  # role: value
+VALUE = "Photons"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("funnel.csv")
 df = pd.DataFrame(
     {
-        STAGE: ["Awareness", "Interest", "Consideration", "Intent", "Purchase"],
-        VALUE: [1000, 600, 400, 200, 100],
+        STAGE: [
+            "Reach Earth",
+            "Reach the telescope",
+            "Leave the mirrors",
+            "Pass the slit",
+            "Leave the grating",
+            "Detected",
+        ],
+        VALUE: [12400, 10700, 8500, 6600, 2600, 2300],
     }
 )
 
@@ -69,7 +76,7 @@ segments["value_text"] = [
 ]
 source = ColumnDataSource(segments)
 
-title = "funnel-basic · python · bokeh · anyplot.ai"
+title = "Starlight Photons · funnel-basic · python · bokeh · anyplot.ai"
 reach = 1.6 * np.nanmax(half_top)  # room beside the widest segment for its name and value
 p = figure(
     width=W,
@@ -113,7 +120,11 @@ p.text(
 p.add_tools(
     HoverTool(
         renderers=[seg_renderer],
-        tooltips=[(STAGE, f"@{{{STAGE}}}"), (VALUE, f"@{{{VALUE}}}{{0,0}}"), ("Share of first stage", "@share{0%}")],
+        tooltips=[
+            (STAGE, f"@{{{STAGE}}}"),
+            (VALUE, f"@{{{VALUE}}}{{0,0}}"),
+            ("Share of photons reaching Earth", "@share{0%}"),
+        ],
     )
 )
 
