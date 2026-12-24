@@ -144,7 +144,9 @@ How a sentence is written:
    `{step: "requests", spec, dir, repo, worktree, libraries}`; `worktree`
    can be the updated main checkout.
 2. Read every request, correct it, and save it as
-   `$DIR/requests/<library>.txt`.
+   `$DIR/requests/<library>.txt`. For a second attempt, quote the gate's
+   record of the refused one in `result.json` first: the generator starts
+   from the live code again and knows nothing about that attempt.
 3. From the repository root, in the background:
    `.claude/skills/optimize-spec/regenerate.sh "$DIR" <spec> <library>...`.
    Start before 01:15 UTC or after `daily-regen` (02:17 UTC, about 45
@@ -179,5 +181,11 @@ How a sentence is written:
   had merged with 78 to 89 points.
 - **One regression keeps the old picture.** Ask for the most serious
   results only; a long request gives the gate more to refuse.
+- **A request for text says what stays and where it goes.** A request for
+  a new legend title cost one picture the words that explained its line
+  widths, and the gate and the review passed it. Of 15 new Ashby charts,
+  five were refused, four of them because a label sat on a line, and one
+  that merged names materials beside other materials' points. All seven
+  treemap requests that were tried out first led to a merge.
 - **Read the site's own rules about a page before you read it.** When a
   site refuses automated reading, use another source.

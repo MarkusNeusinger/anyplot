@@ -149,7 +149,11 @@ You draft the change requests for regenerating the pictures of these libraries: 
 The pipeline gives the generator the new specification, the old code and your request. A gate keeps the old picture when the new one is worse on any criterion, so a request is exact and small:
 - one sentence of at most about 450 characters: the visible result first, then the reason ("because ..."), at most three results, the most serious ones first, and no function names;
 - it ends with "; keep the data and everything else as they are." when the data are fine. Where the data are the defect it says what the data shall be, because a regeneration keeps the subject of the old file, and ends with "; keep everything else as it is.";
+- where it changes a title, legend, caption or label text, it also says which words that text keeps, because the generator writes the whole text anew;
+- where it asks for more text on the picture, it says that the text stands right beside the thing it names and clear of points, outlines and guide lines, and it asks only for text that has such room;
 - it names no person, review, score or check.
+Try each result before you ask for it: draw it from the live code in your scratch folder, or work out the free space, and say under "answers" what you tried. Leave out what doesn't fit.
+Where result.json quotes the gate's record of a refused attempt, the request asks again for what that attempt was to fix, because the generator starts from the live code, and it prevents the regression that got the attempt refused.
 A library whose picture shows nothing that a written rule covers goes under "not_needed" with the reason.`,
   {
     label: `requests:${A.spec}`,
