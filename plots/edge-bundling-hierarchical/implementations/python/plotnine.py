@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-24
@@ -45,9 +45,9 @@ BUNDLING = 0.85  # 0 = straight lines, 1 = full bundling along the hierarchy
 GROUP_RADIUS = 0.45  # radius of the group nodes that steer the curves
 GAP_SLOTS = 1.5  # empty leaf slots left between two groups on the circle
 CURVE_POINTS = 60
-LABEL_SIZE = 7  # leaf-name font size in pt
+LABEL_SIZE = 8  # leaf-name font size in pt
 LABEL_START = 1.07  # radius where the leaf names begin
-LABEL_CHAR = 0.021  # length of one label character as a share of the axis half-width
+LABEL_CHAR = 0.024  # length of one label character as a share of the axis half-width
 
 # Columns: set these to your table's column names
 ACTIVITY = "Activity"  # role: source
@@ -59,12 +59,12 @@ SHARED = "Shared members"  # role: weight
 # Data: replace this block with your own table, for example df = pd.read_csv("activity_links.csv")
 np.random.seed(42)
 catalogue = {
-    "Racket sports": ["tennis", "padel", "squash", "badminton", "table_tennis", "pickleball", "beach_tennis"],
-    "Aquatics": ["lap_swim", "aqua_aerobics", "water_polo", "diving", "kids_swim", "open_water", "aqua_jog"],
-    "Fitness classes": ["spin", "hiit", "pilates", "zumba", "body_pump", "circuit", "boxfit", "step"],
-    "Team sports": ["futsal", "netball", "basketball", "volleyball", "hockey", "rugby_touch"],
-    "Outdoor": ["trail_run", "cycling_club", "climbing", "kayaking", "orienteering", "nordic_walk", "golf"],
-    "Mind & body": ["yoga", "tai_chi", "meditation", "stretch", "barre", "sauna_club"],
+    "Racket sports": ["tennis", "padel", "squash", "badminton", "table tennis", "pickleball", "beach tennis"],
+    "Aquatics": ["lap swim", "aqua aerobics", "water polo", "diving", "kids swim", "open water", "aqua jog"],
+    "Fitness classes": ["spin", "HIIT", "pilates", "zumba", "body pump", "circuit", "boxfit", "step"],
+    "Team sports": ["futsal", "netball", "basketball", "volleyball", "hockey", "touch rugby"],
+    "Outdoor": ["trail run", "cycling club", "climbing", "kayaking", "orienteering", "Nordic walking", "golf"],
+    "Mind & body": ["yoga", "tai chi", "meditation", "stretch", "barre", "sauna club"],
 }
 groups = list(catalogue)
 affinity = np.array(
@@ -197,7 +197,8 @@ plot = (
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_title=element_text(color=INK, size=8),
-        legend_text=element_text(color=INK_SOFT, size=7),
+        legend_text=element_text(color=INK_SOFT, size=8),
+        plot_margin=0.03,
     )
 )
 
