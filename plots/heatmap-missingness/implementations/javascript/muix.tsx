@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-missingness: Missing Data Matrix (Nullity Matrix)
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-23
+// Quality: pending | Created: 2026-12-23
 //# anyplot-orientation: landscape
 import { BarChart } from "@mui/x-charts/BarChart";
 
