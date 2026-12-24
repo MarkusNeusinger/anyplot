@@ -2,7 +2,7 @@ library: ggplot2
 language: r
 specification_id: edge-bundling-hierarchical
 created: '2026-12-24T06:52:59Z'
-updated: '2026-12-24T06:57:04Z'
+updated: '2026-12-24T07:03:18Z'
 generated_by: claude-opus
 workflow_run: 51529586612
 issue: 22902
@@ -15,46 +15,44 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - 'Faithful Holten bundling: each link is a clamped cubic B-spline (splines::bs)
-    through leaf → group → center → group → leaf, straightened with beta = 0.85; intra-group
-    links use the leaf → group → leaf path and stay near their arc'
-  - Links between the same chapters visibly merge into bundles (Circulatory–Endocrine,
-    Mental–Nervous system, Endocrine–Digestive) while rare cross-chapter links stay
-    thin and faint
-  - Group arcs, leaf dots and links share one Imprint color per chapter, in canonical
-    order, and the legend uses override.aes so its swatches match the opaque arcs
-  - Leaf names rotate with the radius and flip on the left half so no label reads
-    upside down; a visible gap separates every chapter
-  - Weight is mapped to linewidth with its own INK_SOFT legend, and alpha 0.38 keeps
-    the dense center readable in both themes
-  - Plausible comorbidity scenario with chapter-level affinities that give the bundles
-    a clear strong/weak structure; 43 leaves, 7 groups and about 130 links sit inside
-    the spec's ranges
+  - 'Holten-style bundling is computed faithfully: control points leaf → group → center
+    → group → leaf, straightened by beta = 0.85 and evaluated as a clamped B-spline
+    with splines::bs(), while within-group links use only their group point and stay
+    short loops near the arc'
+  - 'Layout is derived from the data, not typed: GAP_SLOTS opens a visible gap between
+    the seven chapters, leaf names are rotated along the radius and flipped on the
+    left half, and the coord extent is computed from the longest leaf name so nothing
+    clips'
+  - 'Group arcs, legend keys and link colors share one Imprint mapping from the data
+    order (Circulatory gets #009E73), and guide_legend(override.aes) gives both legends
+    solid, visible keys in both themes'
+  - Plausible comorbidity scenario with a designed affinity matrix, so the bundles
+    tell a real story (Circulatory–Endocrine, Mental–Nervous, Endocrine–Digestive
+    are the heavy bundles)
+  - 'Chrome is fully theme-threaded: INK title, INK_SOFT leaf names and legend text,
+    ELEVATED_BG legend boxes; readable in both renders'
   weaknesses:
-  - 'VQ-02 (both): leaf names start only about 2–3 px outside the thick group arcs,
-    so "PTSD", "Arterial disease", "Coronary disease" and "Low back pain" touch the
-    arc strokes or their round end caps → leave a clear gap of at least 8 px between
-    arc and label (raise LABEL_R from 1.06 to about 1.08, or thin the arcs). Likely
-    cause: LABEL_R = 1.06 against arcs at radius 1.025 drawn with linewidth 2.2.'
-  - 'CQ-04 (code): lines 154–156 build the weight scale with continuous_scale("linewidth",
-    palette = scales::rescale_pal(c(0.25, 1.6)), ...) → scale_linewidth(range = c(0.25,
-    1.6), name = STRENGTH, na.value = 0.25, guide = ...) (ggplot2). Likely cause:
-    low-level scale constructor used where the named scale exists.'
-  - 'Suggestion: placing the chapter names at their arcs as well as in the legend
-    would let a reader identify bundle ends without looking down to the legend.'
-  - 'Suggestion: the color legend''s four columns leave a wide gap after "Circulatory";
-    a narrower legend.key.spacing.x would tighten it.'
+  - 'VQ-05 (both): the circle of leaves spans only about 40 % of the canvas width
+    (about 65 % with its labels), with wide empty margins left and right, while two
+    stacked legend boxes take the bottom quarter of the square canvas → let the diagram
+    fill more of the canvas, e.g. one compact legend block so the circle can grow
+    by about 15–20 %. Likely cause: legend.position = "bottom" with legend.box = "vertical"
+    and a 2-row colour guide plus a separate linewidth guide.'
+  - 'Suggestion: fill the colour legend by row (guide_legend(byrow = TRUE)) so its
+    order follows the clockwise order of the arcs instead of reading column-major.'
+  - 'Suggestion: a slightly smaller legend title would keep the long colour-legend
+    heading from dominating the legend box.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas; the two legend boxes sit on the slightly lighter elevated #FFFDF6 panel.
-      Chrome: title "Comorbidity Between Diagnoses · edge-bundling-hierarchical · r · ggplot2 · anyplot.ai" in dark ink, centered, ~90% of the width without clipping; 43 leaf names in INK_SOFT grey, rotated along the radius and flipped on the left half; legend titles in INK and entries in INK_SOFT. All text readable.
-      Data: seven chapter arcs around one circle with gaps between chapters — Circulatory #009E73 (first, at the top), Respiratory blue, Digestive red, Mental & behavioural purple-plum, Endocrine & metabolic lilac, Nervous system ochre, Musculoskeletal cyan (canonical Imprint order). About 130 translucent B-spline links colored by source chapter bundle through the center; strong bundles Circulatory–Endocrine and Mental–Nervous stand out; intra-chapter links make short loops inside their arc. Linewidth encodes comorbidity strength 1–8 with a separate grey width legend. Leaf names touch the arc strokes at a few places (PTSD, Arterial disease).
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; legends on slightly lighter ELEVATED_BG boxes without frames.
+      Chrome: title "Comorbidity Between Diagnoses · edge-bundling-hierarchical · r · ggplot2 · anyplot.ai" centered in dark ink at about 9 pt, ~90 % of width without clipping; 41 leaf names in dark grey, rotated along the radius outside the circle; legend "Diagnosis chapter · links coloured by the index diagnosis" (7 entries in 2 rows) and "Comorbidity strength" (2/4/6/8 line samples). All readable.
+      Data: seven thick colored group arcs with gaps between them, clockwise from top: Circulatory #009E73, Endocrine & metabolic #C475FD, Respiratory #4467A3, Nervous system #BD8233, Digestive #AE3030, Musculoskeletal #2ABCCD, Mental & behavioural #954477. Translucent (alpha 0.38) B-spline links colored by source chapter bend through the center and merge into bundles; within-chapter links are short loops by their arc; line width scales with strength.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, legend panels on #242420.
-      Chrome: title in light ink #F0EFE8, leaf names and legend entries in light grey #B8B7B0, legend titles in light ink; no dark-on-dark text anywhere. Width-legend samples flip to light grey and stay visible.
-      Data: categorical chapter colors identical to the light render (green, blue, red, plum, lilac, ochre, cyan); links with the same alpha blend into lighter mixes in the center but bundles and their end chapters stay distinguishable. Brand green on the Circulatory arc reads clearly.
+      Background: warm near-black #1A1A17; legend boxes #242420.
+      Chrome: title in light ink, leaf names and legend text in light grey INK_SOFT; no dark-on-dark text anywhere.
+      Data: arc, legend and link colors identical to the light render; linewidth legend samples flip to light grey. Bundles remain distinguishable in the dense center through translucency.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,52 +64,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 9 pt, leaf names 2.5 mm (~7 pt), legend 8/9 pt; all readable
-          in both themes
+        comment: Explicit sizes; title scaled to 9 pt for the long title, leaf names
+          2.5 mm, legend 8/9 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: A few leaf names touch the thick group arcs or their end caps (defect
-          line)
+        comment: No text collisions; link overlap in the center is permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Links translucent and thin for ~130 curves; legend swatches and width
-          samples visible in both themes
+        comment: Thin translucent links suit ~150 links; legend keys solid via override.aes
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Groups separated by position and arcs as well as hue; no red-green
-          sole signal
+        comment: Imprint hues, color is not the only cue (arcs + legend + labels)
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'Square canvas used well: circle with labels fills the upper area,
-          legends below; nothing cut off'
+        comment: Circle uses only part of the canvas; two stacked legend boxes take
+          the bottom quarter (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; legend titles descriptive (Diagnosis chapter, Comorbidity
-          strength)
+        comment: N/A axes; descriptive legend titles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first group #009E73; backgrounds #FAF8F1
-          / #1A1A17; chrome theme-correct'
+        comment: 'First group #009E73, Imprint order, correct backgrounds in both
+          themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -119,22 +115,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thick round-capped group arcs with leaf dots in the group color,
-          elevated legend panels, title size derived from its length
+        comment: Round-capped colored group arcs as the group key on the circle, descriptive
+          title, coherent type hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Arc padding around the outer leaves, label extent sized from the
-          longest name, round line ends; arc/label spacing tight
+        comment: Computed gap slots, arc padding and label radius/extent from the
+          longest name
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Affinity matrix gives a clear hierarchy of strong bundles (Circulatory–Endocrine,
-          Mental–Nervous) against faint rare links
+        passed: false
+        comment: Bundles shown; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -144,29 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical edge bundling with individual thin curves
+        comment: Hierarchical edge bundling
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Group gaps, radial leaf names outside, groups in legend and arcs,
-          B-spline through leaf-group-center-group-leaf, intra-group via group only,
-          beta 0.85, source-group color with alpha, weight as width, hierarchy not
-          drawn
+        comment: Gaps, radial labels, legend-named groups, B-splines through leaf-group-center-group-leaf,
+          beta 0.85, source colors, alpha, weight widths, hierarchy undrawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves start and end exactly on their leaves; no displacement
+        comment: Curves start and end on their leaves; clamped B-spline stays in the
+          control hull
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows the format with a descriptive prefix; color and width
-          legends both keyed
+        comment: Title format with descriptive prefix; both legends readable
     data_quality:
       score: 15
       max: 15
@@ -176,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong and weak bundles, intra-group links, weights all shown
+        comment: Strong and weak group pairs, within-group loops, varied weights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Comorbidity between real diagnoses grouped by chapter; neutral
+        comment: Plausible comorbidity network by ICD-style chapter
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 43 leaves, 7 groups, expected ~130 links from the affinity
-          matrix (inside 80–300), weights 1–8'
+        comment: 41 leaves in 7 groups, link count visually within 80–300, strengths
+          1–8; no Check values in spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save; bundle_curve is a short math
-          helper above its use
+        comment: Top to bottom; short bundle_curve helper above its use; lambdas passed
+          to lapply
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,17 +208,16 @@ review:
         comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: continuous_scale with rescale_pal where scale_linewidth(range = ...)
-          exists (defect line)
+        passed: true
+        comment: B-spline basis from splines::bs rather than hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg at 2400x2400
+        comment: plot-{THEME}.png via ragg, ggplot2 4 API (linewidth, legend.title.position)
     library_mastery:
       score: 6
       max: 10
@@ -235,30 +227,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered geom_path/geom_point/geom_text with group aesthetic, coord_equal(clip
-          = 'off'), theme_void
+        comment: Layered geoms with a shared colour scale across links, arcs and points;
+          scale_linewidth for weight; coord_equal with clip off
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: guide_legend override.aes and order, legend.box vertical, legend.title.position
-          from ggplot2 3.5+
-  verdict: REJECTED
+        passed: false
+        comment: guide_legend(override.aes) proxy keys and ggplot2 4 legend.title.position
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-24T06:53:41Z'
+  rendered_at: '2026-12-24T06:59:58Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - splines
   techniques:
   - bezier-curves
-  - layer-composition
-  - annotations
+  - custom-legend
+  - polar-layout
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
-  - interpolation
+  - hierarchical-layout
   styling:
-  - minimal-chrome
   - alpha-blending
+  - publication-ready
