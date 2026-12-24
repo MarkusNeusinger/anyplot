@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-24
+// Quality: 89/100 | Created: 2026-12-24
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
