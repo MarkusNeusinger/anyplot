@@ -2,44 +2,47 @@ library: pygal
 language: python
 specification_id: funnel-basic
 created: '2025-12-23T13:02:42Z'
-updated: '2026-12-01T12:38:46Z'
+updated: '2026-12-24T15:12:32Z'
 generated_by: claude-sonnet
-workflow_run: 46647152016
+workflow_run: 51610984196
 issue: 789
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 83
 review:
   strengths:
-  - Stages stacked top to bottom on one vertical axis, each bar centred with its width
-    measured at exactly its share of the first stage (1.00/0.60/0.40/0.20/0.10)
+  - Every stage is a bar centred on one vertical axis with its width at exactly its
+    share of the first stage (measured 1.00/0.90/0.45/0.31/0.21)
   - 'Uses pygal''s floating-bar idiom: a transparent offset series in a HorizontalStackedBar,
-    with x_labels putting each stage name beside its bar'
+    with x_labels putting each stage name level with its bar'
   - Style.value_colors gives each stage's value label dark ink on light fills and
     light ink on dark fills, readable in both themes
-  - Every segment shows its count and its percentage of the first stage, centred inside
-    the bar
-  - All theme tokens flow through one Style object; surfaces flip while the five Imprint
-    fills stay identical
+  - Each segment shows its count and its share of those who joined, and the x title
+    says what is counted
+  - Swimming-course data with uneven drops, the largest after 'Swam 25 m', and a last
+    stage still wide enough to read as a segment
   weaknesses:
-  - 'Suggestion: the Purchase label ''100 (10%)'' nearly fills its 159 px bar; a slightly
-    smaller value font or dropping the count for the narrowest stages would leave
-    breathing room.'
+  - 'CQ-04 (code): line 25 names the value column constant VISITORS while it holds
+    ''Children'', and lines 33/38 carry the wrong name on → rename it CHILDREN (or
+    VALUE). Likely cause: the constant kept from the earlier visitor funnel.'
+  - 'Suggestion: margin_top=150 leaves a band about twice the title''s height between
+    the title and the first bar; a slightly smaller top margin would give the bars
+    more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no pure white.
-      Chrome: title 'funnel-basic · python · pygal · anyplot.ai' dark and centred at the top; stage names Awareness, Interest, Consideration, Intent, Purchase right-aligned in dark ink left of the bars; no axes or guides. All readable.
-      Data: five horizontal bars stacked top to bottom and centred on one vertical axis, widths 100/60/40/20/10% of the first: #009E73, #C475FD, #4467A3, #BD8233, #AE3030. Centred value labels '1,000 (100%)' ... '100 (10%)': dark on green, purple, amber; light on blue and red.
+      Chrome: title 'Young Swimmers · funnel-basic · python · pygal · anyplot.ai' in dark ink, centred, ~76 px clear of the top edge (~74% width); stage names Joined the course, Swam 25 m, Bronze badge, Silver badge, Gold badge right-aligned in dark ink left of the bars; x title 'Children (share of those who joined)' at the bottom; no axes or guides. All readable.
+      Data: five horizontal bars stacked top to bottom, centred on one vertical axis, with even gaps: #009E73, #C475FD, #4467A3, #BD8233, #AE3030; widths 100/90/45/31/21% of the first. Centred value labels '1,260 (100%)' … '270 (21%)': dark on green, purple, amber; light on blue and red. Bar edges clean, each bar only its own color. First stage is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no pure black.
-      Chrome: title and stage names in light #F0EFE8, clearly readable; no dark-on-dark chrome.
-      Data: identical bar colors, geometry and value-label inks to the light render; labels readable on every fill.
+      Chrome: title, stage names and x title in light #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: bar colors, geometry and value-label inks identical to the light render; every value label readable on its fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,44 +54,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set (title 66, stage labels 56, values 44 = above the 44 tick
-          reference); value labels take dark ink on green/purple/amber and light ink
-          on blue/red, readable on every fill in both themes
+        comment: Sizes set explicitly (title 66, stage names and x title 56, values
+          44); value ink follows each fill (dark on green/purple/amber, light on blue/red);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: every value label sits centred inside its own bar;
-          stage names clear of the bars'
+        comment: 'No collisions: every value label sits centred inside its bar, stage
+          names and x title clear of the bars'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five solid bars, clearly visible against both pages; widths from
-          1588 px down to 159 px stay legible
+        comment: Five solid bars from 2355 px down to 505 px wide, all clearly visible
+          on both pages; value labels fit their bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors CVD-safe; each stage also carries its name, so color
-          is never the sole signal
+        comment: Imprint hues; every stage also carries its name, so color is never
+          the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Funnel fills the canvas from just below the title to near the bottom;
-          nothing cut off; title ~52% width
+        comment: Funnel fills the canvas between title and x title; title stands ~76
+          px clear of the top edge; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axis titles (funnel without axes); stage names read as reader
-          text; title correct
+        comment: x title 'Children (share of those who joined)' names what is counted
+          and what the percentages mean
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,21 +108,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
-          per-fill label ink is what C3 requires, nothing beyond'
+        comment: 'The style-guide baseline: theme tokens, Imprint palette, explicit
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Axis, x labels and every guide dropped so the bars float on the page
-          with an even gap rhythm and stage names right-aligned against the funnel
+        comment: Axis, x labels and every guide dropped so the bars float with an
+          even 60-px gap rhythm; stage names right-aligned against the funnel; title
+          given its own breathing room
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the narrowing itself
+        comment: Data displayed; the big drop after 'Swam 25 m' is what the spec's
+          Data asks for, no hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -129,28 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single centred funnel, no unasked layers
+        comment: Single centred funnel of plain bars (C5 permits bars), no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 (stacked top to bottom, centred, width proportional), C2 (distinct
-          colors, names beside), C3 (value + percentage on each), C4 (single funnel)
-          all met; Notes all met
+        comment: C1 stacked in order, centred, widths proportional; C2 one color per
+          stage with names level beside; C3 count and % on every segment, what is
+          counted clear from the x title and title prefix; C4 single funnel; all Notes
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Widths measured: 1588/953/636/318/159 px = 1.00/0.60/0.40/0.20/0.10
-          of the first stage; marks at their values'
+        comment: 'Widths measured: 2355/2112/1066/728/505 px = 1.00/0.90/0.45/0.31/0.21
+          of the first stage, counted from zero'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed because every stage is labeled directly
+        comment: '''Young Swimmers · funnel-basic · python · pygal · anyplot.ai'';
+          no legend needed, every stage directly labelled'
     data_quality:
       score: 15
       max: 15
@@ -160,22 +168,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five decreasing stages with drops of different size
+        comment: Five decreasing stages, uneven losses (−130, −560, −180, −120) with
+          one clearly larger drop; last stage still a wide segment
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sales conversion funnel, neutral and plausible
+        comment: 'Children in a swimming course reaching 25 m and bronze/silver/gold
+          badges: real, neutral, comprehensible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked labels 600 (60%), 400 (40%), 200 (20%), 100 (10%): percentages
-          computed as v / base_value in the formatter'
+        comment: 'Checked labels 1,130 (90%), 570 (45%), 390 (31%), 270 (21%): percentages
+          computed as v / base_value in the formatter (line 94)'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -183,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes; lambdas passed to the API
-          only
+        comment: Top to bottom, no functions or classes; lambdas are formatters passed
+          to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,11 +209,11 @@ review:
         comment: os, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; offset-series idiom from the library prompt,
-          no fake UI
+        passed: false
+        comment: Line 25 constant VISITORS holds the 'Children' column, a name that
+          contradicts the data it describes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -211,37 +221,35 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: HorizontalStackedBar with a transparent offset series (the library's
-          floating-bar idiom), per-value dicts with their own formatter, x_labels
-          for stage names
+        comment: HorizontalStackedBar with a transparent offset series, the floating-bar
+          form the library prompt names; per-value dicts with formatters; nothing
+          beyond the prompt
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Style.value_colors gives each series its own value-label ink, a pygal-specific
-          knob; interactive HTML tooltips
+          knob; None values keep the other rows empty; interactive HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T12:35:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-24T15:08:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - minimal-chrome
