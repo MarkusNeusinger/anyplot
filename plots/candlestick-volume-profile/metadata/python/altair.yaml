@@ -2,7 +2,7 @@ library: altair
 language: python
 specification_id: candlestick-volume-profile
 created: '2026-12-24T18:23:10Z'
-updated: '2026-12-24T18:26:33Z'
+updated: '2026-12-24T18:31:59Z'
 generated_by: claude-opus
 workflow_run: 51642511945
 issue: 22979
@@ -12,51 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlesti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Volume-by-price math matches the spec exactly: even spread from low to high split
-    by overlap (verified 250/500/250 for the 100–104 day), flat days to the upper
-    bin via searchsorted side=''right'', POC tie rule by distance to the range middle
-    then lower bin, and value-area growth that reproduces the 10/20/50/100/60/40/20
-    check (bins 3–5, 210 of 300)'
-  - Translucent profile bars behind the candles in three opacity tones (POC 0.9, value
-    area 0.5, outside 0.22) from one Imprint blue, with an opacity legend that names
-    the value area and its 70.0 % share
-  - 'POC stands out twice: an ink outline around its bar and a dashed line at the
-    bin middle across the candles, labelled ''POC 86.92 GBP'' in a right margin the
-    date domain reserves so it stays clear of candles and bars'
-  - Layered Altair composition with resolve_scale(x='independent') puts the volume
-    scale on a top axis sharing the price axis — a clean native way to give both encodings
-    their own x
-  - Rich hover tooltips on candles and bins (bin range, volume, OHLC) add value in
-    the HTML view
-  - 'Data story fits the plot type: a climb, a long sideways stretch that builds the
-    POC, and a sharp re-rating that leaves thin bins at 95–96 GBP'
+  - 'Volume-by-price is computed exactly as the spec defines it: each day''s volume
+    spread evenly over its low-high range and split by bin overlap, flat days assigned
+    with searchsorted(side=''right'') so an edge price goes to the upper bin and the
+    highest high to the top bin, and the bars sum to the total volume (lines 67-75)'
+  - Point-of-control tie rule (nearest to the range middle, then lower) and value-area
+    growth (larger neighbour, then closer to the POC, then the one above; one-sided
+    when an edge is reached) follow the Notes, and the legend states the resulting
+    share, 'Value area · 70.0 % of volume'
+  - Layered Altair composition with resolve_scale(x='independent') puts the profile's
+    volume scale on a top axis and the candles' date scale on the bottom while both
+    share one price scale, so every bar is read straight across to the candles
+  - Opacity channel with its own legend encodes the three profile zones (POC 0.9,
+    value area 0.5, outside 0.22) in one Imprint blue that is neither candle color;
+    the POC bar also carries an ink outline
+  - Dashed POC rule across the candles with a bold 'POC 86.92 GBP' label in a reserved
+    right margin, clear of candles and bars
+  - 'Fully theme-adaptive chrome: elevated legend frames, ink/soft-ink text, page-colored
+    bin separators; both renders read cleanly'
+  - Rich HTML tooltips on candles (OHLC, volume) and on bins (bin range, volume)
   weaknesses:
-  - 'SC-02 (code): the value-area growth breaks a tie between the two neighbouring
-    bins by always taking the one above (`if above >= below`), while the spec''s Notes
-    take the one whose middle is closer to the point of control and only on equal
-    distance the one above → on equal volumes compare the distances of the two candidate
-    bins to the POC middle first. Likely cause: the comparison in the value-area while
-    loop.'
-  - 'Suggestion: the top volume axis runs across the whole plot to ~18M while the
-    bars use the left third; fewer ticks or a value label at the longest bar would
-    tie the scale more closely to the profile.'
-  - 'Suggestion: the value-area bars at 0.5 opacity read nearly as dark as the POC
-    bar at 0.9 in the light render; a slightly wider tone step would sharpen the three-level
-    hierarchy.'
+  - 'Suggestion: the two legend boxes have different widths; matching them (legend
+    symbolLimit/labelLimit or a shared legend width) would tidy the right column.'
+  - 'Suggestion: the volume axis''s first tick reads ''0M''; a format that prints
+    a plain 0 would read more cleanly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, legends on slightly elevated cream boxes with soft ink frames.
-      Chrome: bold dark title "candlestick-volume-profile · python · altair · anyplot.ai" top left; y-axis "Share price (GBP)" 84–104; bottom date axis "Date" 04 Feb–07 Jul; top axis "Volume (shares) traded at each price" 0M–15M; all text dark and readable.
-      Data: 96 candles, up days #009E73, down days matte red #AE3030; a horizontal volume profile of 30 bins in Imprint blue #4467A3 from the left edge behind the candles, value area (≈84.6–95 GBP) at medium opacity, outside bins pale, POC bar outlined in ink with a dashed line at 86.92 across the chart and the bold label "POC 86.92 GBP" at the right margin. Legends: "Volume profile" (Point of control / Value area · 70.0 % of volume / Outside value area) and "Candles" (Up day / Down day).
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold title "candlestick-volume-profile · python · altair · anyplot.ai" top-left (~53 % width); left axis "Share price (GBP)" 84-104, bottom axis "Date" 04 Feb-07 Jul, top axis "Volume (shares) traded at each price" 0M-15M; subtle horizontal grid; two framed legends on the right ("Volume profile": Point of control / Value area · 70.0 % of volume / Outside value area; "Candles": Up day (close ≥ open) / Down day (close < open)). All text dark and readable.
+      Data: 96 candles, up green #009E73 and down matte red #AE3030; 30-bin horizontal volume profile from the left edge in Imprint blue #4467A3 at three opacities, value area ~84.5-94.6 GBP, POC bar at ~86.9 outlined in ink and ~30 % of the width; dashed ink POC line across the candles, labeled "POC 86.92 GBP" in the right margin. Candles sit in front of the translucent bars and keep their colors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, legend boxes on #242420 with light frames.
-      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text; gridlines subtle but visible.
-      Data: candle colors and profile blue identical to the light render; outside-value-area bins dimmer but visible; POC outline and dashed line flip to light ink; label "POC 86.92 GBP" readable.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink; legends on the elevated #242420 frame with light text; no dark-on-dark text.
+      Data: candle green/red and profile blue identical to the light render; the outside-value-area bars at 0.22 opacity are dim but visible and clearly separated from the value area; POC outline and dashed POC line flip to light ink and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,32 +61,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes; all text readable in both themes
+        comment: Title 16, axis titles 12, ticks/legend 10 as the Altair prompt sets;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: POC label sits in the reserved right margin; no text collisions
+        comment: No text collisions; POC label sits in the reserved right margin;
+          candles in front of translucent bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Candles with 5.5 px bodies over translucent bars; legend swatches
-          match tones in both themes
+        comment: Candle bodies and wicks clear; all three profile tones visible in
+          both themes; legend swatches match marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Up/down named by legend; profile blue distinct from both candle colors
+        comment: Finance up/down semantics via Imprint green and matte red, profile
+          in a separate blue with distinct opacity tiers
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, chart fills canvas, nothing cut off
+        comment: Canvas gate passed; fit autosize fills 3200x1800; balanced axes
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,10 +101,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/red for candles, Imprint blue profile, correct theme
-          backgrounds
+        comment: 'Up green #009E73, down #AE3030 (semantic), profile #4467A3; correct
+          theme backgrounds'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,24 +112,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Three-step opacity hierarchy from one hue, elevated legend boxes
-          with rounded corners, top volume axis balancing the bottom date axis
+        comment: Elevated framed legends, bold margin POC label, top-oriented volume
+          axis keep a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Page-colored bar strokes separate bins, x-grid off with price grid
-          only, date domain extended to give the POC label clean margin space
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data built so the sideways stretch forms the POC and the re-rating
-          leaves thin bins, guiding the eye from the dense base to the gap
+        comment: Page-colored bin separators and a right margin reserved for the POC
+          label
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Hierarchy (POC, value area) is what the Notes prescribe; nothing
+          beyond
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,27 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Candlestick with volume profile behind on shared price axis
+        comment: Candlesticks with a volume-by-price histogram on the shared price
+          axis
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: All render features present; value-area tie rule ignores distance
-          to POC (defect line)
+        comment: 'All Notes and ''A good version shows'' bullets met: bins exact,
+          common zero edge, value-area tone and share label, POC outline + line +
+          price/unit label, volume axis'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars cover exact bin ranges from a common zero edge; price axis fits
-          candles, not zero
+        comment: Price axis fits the data without zero; bars span exactly their bins;
+          longest bar ~30 % of width
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; legends name up/down candles and value area with share
+        comment: Mandated title; legends name candle directions and profile zones
     data_quality:
       score: 15
       max: 15
@@ -171,20 +169,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Several peaks, thin bins, sideways and sharp move, empty-ish slots
+        comment: Climb, sideways stretch building the POC, sharp re-rating leaving
+          thin volume, then settling
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented listed auction house in GBP, neutral
+        comment: Invented listed auction house share in GBP, 96 trading days, plausible
+          volumes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 10/20/50/100/60/40/20 gives POC bin 4 and VA bins 3–5 =
-          70 %; 100–104 day gives 250/500/250; longest bar ~28 % of width'
+        comment: 'Checked in code: overlap split reproduces 250/500/250 for low 100
+          high 104 on bins 99-105; value-area loop on 10,20,50,100,60,40,20 gives
+          POC bin 4 and bins 3-5 = 210/300; edge-price rule via searchsorted side=right'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom Imports, Data, Plot, Save
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,15 +213,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized overlap matrix, no fake UI
+        comment: Vectorised overlap matrix; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, mandated canvas block
+        comment: plot-{THEME}.png and .html, mandated fit block
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,35 +229,35 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Declarative layers with x2/y2 ranges, nominal opacity encoding with
-          its own legend, configure_* theming
+        comment: Declarative layers with x/x2, y/y2 encodings and shared scale objects;
+          resolve_scale for independent x
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: resolve_scale(x='independent') for a second top axis in one layered
-          chart; tooltips on bins and candles
-  verdict: REJECTED
+        passed: false
+        comment: Opacity channel with its own legend for the zones and independent-scale
+          layering giving a top volume axis; tooltips in HTML
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-24T18:23:39Z'
+  rendered_at: '2026-12-24T18:28:43Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - annotations
+  - dual-axis
   - custom-legend
   - hover-tooltips
   - html-export
-  - dual-axis
   patterns:
   - data-generation
-  - explicit-figure
+  - matrix-construction
   dataprep:
   - binning
-  - cumulative-sum
+  - aggregation
   styling:
   - alpha-blending
   - edge-highlighting
+  - publication-ready
