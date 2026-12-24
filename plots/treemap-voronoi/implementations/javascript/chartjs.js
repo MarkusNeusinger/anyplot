@@ -11,6 +11,7 @@ const CIRCLE_SIDES = 160; // the bounding circle is drawn as a many-sided polygo
 const TARGET_ERROR = 0.002; // stop once the area errors add up to 0.2 % of the divided area
 const MAX_ITERATIONS = 600;
 const LABEL_MIN_SHARE = 0.018; // cells below this share of the circle stay unlabeled
+const MIN_LABEL_CONTRAST = 4.4; // fills below this contrast with both label inks are shifted in shade
 const DARK_INK = "#1A1A17";
 const LIGHT_INK = "#F0EFE8";
 
@@ -124,6 +125,24 @@ const luminance = (hex) =>
     .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
     .reduce((s, c, k) => s + c * [0.2126, 0.7152, 0.0722][k], 0);
 const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+const bestContrast = (hex) => Math.max(contrast(hex, DARK_INK), contrast(hex, LIGHT_INK));
+
+// a mid-tone fill that neither ink reads well on moves along its hue: the darkest item of a group
+// darker (light ink), the others lighter (dark ink), in small steps until one ink reaches the minimum
+const readable = (hex, f, darker) => {
+  let g = f;
+  while (bestContrast(shade(hex, g)) < MIN_LABEL_CONTRAST && Math.abs(g) < 0.9) g += darker ? -0.02 : 0.02;
+  return shade(hex, g);
+};
+
+// whether point (x, y) lies inside a convex polygon of [x, y] vertices
+const containsPoint = (poly, x, y) => {
+  const side = poly.map((a, k) => {
+    const b = poly[(k + 1) % poly.length];
+    return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+  });
+  return side.every((v) => v >= 0) || side.every((v) => v <= 0);
+};
 
 // Columns: set these to your data's column names
 const SECTOR = "Sector"; // role: group
@@ -180,7 +199,7 @@ const fmtShare = (v) => `${((100 * v) / grandTotal).toFixed(1)}%`;
 
 const itemDatasets = members.flatMap((m, gi) =>
   m.map((d, k) => {
-    const fill = shade(groupColor[gi], m.length === 1 ? 0 : -0.3 + (0.62 * k) / (m.length - 1));
+    const fill = readable(groupColor[gi], m.length === 1 ? 0 : -0.3 + (0.62 * k) / (m.length - 1), k === 0);
     return {
       label: d[SOURCE],
       group: d[SECTOR],
@@ -266,6 +285,13 @@ const title = "GHG Emissions by Sector · treemap-voronoi · javascript · chart
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
+// hovering picks the cell under the pointer, not the nearest data point of some other cell
+Chart.Interaction.modes.cell = (chart, e) => {
+  const [x, y] = [chart.scales.x.getValueForPixel(e.x), chart.scales.y.getValueForPixel(e.y)];
+  const index = chart.data.datasets.findIndex((ds) => ds.polygon && containsPoint(ds.polygon, x, y));
+  return index < 0 ? [] : [{ element: chart.getDatasetMeta(index).data[0], datasetIndex: index, index: 0 }];
+};
+
 const hiddenAxis = { type: "linear", display: false, min: -1.02, max: 1.02 };
 const chart = new Chart(canvas, {
   type: "scatter",
@@ -276,7 +302,7 @@ const chart = new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: { top: 8, right: 24, bottom: 8, left: 24 } },
-    interaction: { mode: "nearest", intersect: false },
+    interaction: { mode: "cell", intersect: false },
     scales: { x: { ...hiddenAxis }, y: { ...hiddenAxis } },
     plugins: {
       title: {
