@@ -101,15 +101,17 @@ chart.setOption({
       categories: types.map((type) => ({ name: typeLabel(type), itemStyle: { color: typeColor(type) } })),
       itemStyle: { borderColor: t.pageBg, borderWidth: 3 },
       lineStyle: { color: t.inkSoft, width: 1.2, opacity: 0.28, curveness: 0 },
-      emphasis: { focus: "adjacency", lineStyle: { width: 2.5, opacity: 0.8 } },
+      emphasis: { focus: "adjacency", blurScope: "series", lineStyle: { width: 2.5, opacity: 0.8 } },
       label: { show: false },
       data: nodes,
       links,
     },
-    {
+    // One ellipsis series per layer type, named like its legend entry, so a legend click hides them with their circles
+    ...types.map((type) => ({
       type: "scatter",
-      name: "ellipsis",
+      name: typeLabel(type),
       z: 3,
+      itemStyle: { color: typeColor(type), opacity: 1 },
       symbolSize: 0,
       silent: true,
       label: {
@@ -119,8 +121,8 @@ chart.setOption({
         fontSize: 44,
         fontWeight: "bold",
       },
-      data: columns.filter((c) => c.truncated).map((c) => [c.col, c.ellipsisY]),
-    },
+      data: columns.filter((c) => c.truncated && c.layer[LAYER_TYPE] === type).map((c) => [c.col, c.ellipsisY]),
+    })),
     {
       type: "scatter",
       name: "layer labels",
