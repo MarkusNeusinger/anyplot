@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: ridgeline-terrain-map
 created: '2026-12-24T00:25:40Z'
-updated: '2026-12-24T00:29:32Z'
-generated_by: claude-opus
-workflow_run: 51471956282
+updated: '2026-12-24T01:26:26Z'
+generated_by: claude-sonnet
+workflow_run: 51481420525
 issue: 22888
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,44 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'The hidden-line effect is built properly: profiles go from north to south, each
-    fill_between in the page color reaches down to its own baseline, and zorder alternates
-    fill and line (2*depth, 2*depth+1). Nearer ridges hide the lines behind them and
-    never cross them, in both renders.'
-  - sns.lineplot with units= set to the coast-run ids and estimator=None breaks each
-    profile at the coast without NaN tricks. No line is drawn over the sea, and the
-    offshore islets come out as short separate segments.
-  - 'The vertical exaggeration (2.1×) comes out of the figure''s own transData: the
-    page length of a height km divided by the page length of an east km. It is computed,
-    not typed in, and it follows one height scale (height_km_per_m) shared by every
-    profile.'
-  - The reservoir is clamped at 420 m inside an elliptical basin, so it shows as a
-    run of flat straight stretches, and the short drops at its southern rim read as
-    the dam.
-  - A thin 0.75 pt line in Imprint green on a chrome-free page, with the two notes
-    placed in the lower corners at the same 3 % margins, gives a calm poster composition
-    that works in both themes.
+  - 'Hidden-line effect built properly: profiles drawn north to south, each fill_between
+    in the page color reaches its own baseline, zorder alternates fill and line, so
+    nearer ridges hide the terrain behind them in both themes.'
+  - sns.lineplot with units= set to coast-run ids and estimator=None breaks each profile
+    at the coast; no line over the sea, offshore islets as separate segments.
+  - The vertical exaggeration is computed from the figure's transData and the single
+    shared height scale, not typed in.
+  - The reservoir clamped at 420 m in an elliptical basin reads as flat straight stretches
+    with a dam step.
+  - Hairline Imprint-green profiles on a chrome-free page with the notes in the lower
+    corners give a calm poster composition in both themes.
   weaknesses:
-  - 'Suggestion: the ''flat inland stretches: a dammed reservoir'' clause stretches
-    the invented-landscape note. A shorter note (''Invented island computed in code'')
-    would keep the on-chart text as spare as the ridge-map style suggests.'
-  - 'Suggestion: a slightly larger PEAK_RISE (about 14–16 spacings) would make the
-    two summits stand out further above the dense band of converging northern-slope
-    lines.'
+  - 'Suggestion: the ''flat inland stretches: a dammed reservoir'' clause lengthens
+    the invented-landscape note; a shorter note would keep the on-chart text as spare
+    as the ridge-map style suggests.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no axes frame.
-      Chrome: title "Ridge Map of an Invented Island · ridgeline-terrain-map · python · seaborn · anyplot.ai" in dark ink, centered at top (about 68 % of width); lower-left note "Invented landscape computed in code · flat inland stretches: a dammed reservoir" and lower-right "Vertical exaggeration 2.1×" in soft dark grey — all readable. No axes, ticks or gridlines.
-      Data: 72 thin west-to-east profile lines, all in #009E73, form an island. Two summits stand in the north-west and north-east, where the northern-slope lines converge. A central reservoir shows as a stack of flat straight stretches with small dam steps at its southern rim. Lines stop at the coast, and short separate segments mark headlands and islets in the south. Nearer ridges hide the lines behind them and never cross them.
+      Background: warm off-white #FAF8F1 across the canvas, no axes frame.
+      Chrome: title "Ridge Map of an Invented Island · ridgeline-terrain-map · python · seaborn · anyplot.ai" in dark ink at top (~68 % width); lower-left note "Invented landscape computed in code · flat inland stretches: a dammed reservoir" and lower-right "Vertical exaggeration 4.8×" in soft grey — all readable. No axes, ticks or gridlines.
+      Data: 72 thin #009E73 west-to-east profiles form an island. Two summits (north-west and north-east) now tower well above their baselines and hide large parts of the northern profiles behind them; the northern lines bunch against the summit silhouettes. The central reservoir is a stack of flat straight stretches with dam steps at its southern rim. Lines stop at the coast; southern headlands and islets are short separate segments. No line crosses a nearer ridge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no axes frame.
-      Chrome: the title is in light ink (#F0EFE8) and both notes in light grey (#B8B7B0), all clearly readable; no dark-on-dark text.
-      Data: identical geometry, with the same #009E73 line color as the light render; the fills switch to the dark page color, so occlusion works the same way. Brand green is clearly visible on the dark surface.
+      Chrome: title in light ink, both notes in light grey, all clearly readable; no dark-on-dark text.
+      Data: identical geometry and the same #009E73 line color as the light render; fills switch to the dark page color, so the occlusion works identically.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,41 +52,41 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (9 pt title scaled for the 87-char title,
-          8 pt notes); INK/INK_SOFT tokens make all text readable in both themes
+        comment: Title 9 pt (scaled for the 87-char title), notes 8 pt; INK/INK_SOFT
+          tokens keep all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with data; ridge overlap is the intended occlusion
+        comment: No text touches the data; ridge overlap is the intended occlusion
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 0.75 pt lines suit 72 dense profiles; each line stays distinct, and
-          the bunching on northern slopes is the permitted hiding
+        comment: 0.75 pt lines suit 72 dense profiles; lines bunching on northern
+          slopes behind the summits is the permitted hiding (C3)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue on a neutral page with high contrast in both themes; color
+        comment: Single hue on a neutral page, high contrast in both themes; color
           carries no information
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; xlim and ylim fitted to the data, the island fills the
-          canvas between title and notes, nothing cut off
+        comment: 3200x1800; limits fitted to the data, the island fills the space
+          between title and notes, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axis labels (the spec forbids axes); descriptive title prefix
+        comment: N/A for axis labels (spec forbids axes); descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -104,7 +95,7 @@ review:
         comment: 'Single line color #009E73 in both themes; backgrounds #FAF8F1 /
           #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,24 +104,22 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: hairline 0.75 pt profiles and a medium-weight title
-          give a poster typography; the two notes are set as a quiet footer pair in
-          INK_SOFT'
+          give poster typography; the two notes are set quietly in INK_SOFT in the
+          lower corners'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: custom subplots_adjust margins, with the footer
-          notes aligned to the same 3 % left and right margins, and ylim padded by
-          exactly one profile spacing'
+        passed: false
+        comment: Notes aligned to the same 3 % side margins as the drawing area, generous
+          whitespace around the island
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'A chosen focal point: a dammed reservoir set between two summits,
-          with its flat stretches explained in the note; PEAK_RISE tuned so the summits
-          lead'
+        passed: false
+        comment: 'Chose a dammed reservoir as a readable feature: flat stacked stretches
+          with a dam step, named in the note'
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A true ridge map built from stacked elevation profiles
+        comment: Correct ridge map of stacked elevation profiles
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: invented-landscape note,
-          baseline at y_km, one height scale, north-to-south drawing with page-color
-          fill, exaggeration stated, coast breaks, a flat lake, no axes, ticks or
-          grid'
+        comment: 'All Notes and good-version bullets met: north-to-south drawing with
+          page-color fill to each baseline, coast breaks, flat lake, invented note,
+          computed exaggeration, no axes; mountains now read as overlapping ridges
+          that hide the profiles behind them'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each baseline sits at its y_km, the shared scale is height_km_per_m,
-          and the axes span the full data range; no displacement
+        comment: Each baseline at its y_km, one shared height scale (height_km_per_m),
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'Ridge Map of an Invented Island · ridgeline-terrain-map
-          · python · seaborn · anyplot.ai'; a legend is N/A for a single line color
+        comment: Title in the required format with descriptive prefix; no legend needed
+          (single series) — N/A
     data_quality:
       score: 15
       max: 15
@@ -173,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows several peaks, valleys, a coastline with headlands and islets,
-          and a lake; 72 profiles x 320 points
+        comment: Peaks, valleys, coast breaks, offshore islets and a lake all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: An invented island with a reservoir, stated as invented; neutral
+        comment: Invented island with a reservoir, stated as invented; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peaks around 2,000 m on a 64 x 36 km island, reservoir at 420 m;
-          checked in the code that the 2.1x exaggeration is computed from transData
-          and height_km_per_m, not placed (the spec has no Check values)
+        comment: Peaks about 1,900-2,000 m on a 64 x 36 km island, reservoir at 420
+          m; checked that the exaggeration (4.8x) is computed from transData and height_km_per_m,
+          not placed (spec has no Check values)
     code_quality:
       score: 10
       max: 10
@@ -198,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, data, plot, style and save read top to bottom with no functions
+        comment: Imports, data, plot, style, save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,21 +198,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every import is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The coast breaks come from a compact run-length id (land != land.shift()).cumsum();
-          no reimplemented algorithm
+        comment: Compact run-length coast id (land != land.shift()).cumsum(); no reimplemented
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches; current seaborn
-          0.13 API
+        comment: Saves plot-{THEME}.png, current seaborn 0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -234,30 +221,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic seaborn: lineplot with units= and estimator=None draws
-          the raw lines; sns.set_theme rc carries the theme tokens'
+        comment: Idiomatic sns.lineplot with units= and estimator=None for raw unaggregated
+          lines; sns.set_theme rc carries theme tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Uses seaborn's units= grouping to split each profile at the coast
-          into separate unaggregated segments, a distinctively seaborn feature
+          into separate segments
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-24T00:26:23Z'
+  rendered_at: '2026-12-24T01:23:18Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - layer-composition
-  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - matrix-construction
   styling:
   - minimal-chrome
