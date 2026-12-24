@@ -1,7 +1,7 @@
 """ anyplot.ai
 facet-grid: Faceted Grid Plot
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 81/100 | Updated: 2026-12-24
+Quality: 82/100 | Updated: 2026-12-24
 """
 
 import os
@@ -76,8 +76,8 @@ custom_style = Style(
     colors=IMPRINT_PALETTE,
     font_family="sans-serif",
     title_font_size=52,
-    label_font_size=40,
-    major_label_font_size=40,
+    label_font_size=44,
+    major_label_font_size=44,
     legend_font_size=28,
     value_font_size=24,
     stroke_width=3,

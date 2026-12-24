@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: facet-grid
 created: '2025-12-30T16:37:40Z'
-updated: '2026-12-24T10:09:52Z'
+updated: '2026-12-24T10:20:51Z'
 generated_by: claude-sonnet
-workflow_run: 51561179660
+workflow_run: 51562862079
 issue: 2696
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,21 +12,18 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/facet-gri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - One shared y range (0 to 1.15 x max) computed from the data across all six panels,
     so heights compare directly and no point is clipped
-  - Column headers via the top row's pygal titles and rotated row headers in the composed
-    SVG label both facet dimensions clearly in both themes
+  - Column headers through the top row's pygal titles and rotated row headers in the
+    composed SVG label both facet dimensions in both themes
   - Theme tokens threaded through the pygal Style (including guide_stroke_color) and
     the composed SVG chrome; faint solid y guides visible on both pages
   - Panels composed as nested vector SVG before rasterizing, so the HTML output keeps
     pygal's live per-point tooltips
   weaknesses:
-  - 'VQ-01 (both): tick labels render at 40 px, below the pygal reference of 44 px,
-    a step small beside the 52 px axis titles → 44 px (+4 px). Likely cause: label_font_size=40
-    and major_label_font_size=40 in the Style.'
   - 'Suggestion: draw ''Height (cm)'' once for the whole figure instead of per row,
     and give the row headers more weight than the axis title so the facet labels lead
     the hierarchy.'
@@ -34,55 +31,56 @@ review:
     scale instead of category labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold dark title 'facet-grid · python · pygal · anyplot.ai' centered; column headers Low Light / Medium Light / High Light over the top row; rotated row headers Sandy Soil / Clay Soil and a rotated 'Height (cm)' per row at the left, outside the cells; 'Days' under each bottom panel; dark tick labels 0-40 and 0-30 on every panel; faint solid beige horizontal guides. All readable.
-      Data: one brand-green #009E73 line with dots per panel, 7 points each, all panels on the same 0-43 y range; Clay/Medium reaches ~37 cm. All six plot areas are equal width and aligned.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: bold dark title 'facet-grid · python · pygal · anyplot.ai' centered; column headers Low Light / Medium Light / High Light over the top row; rotated row headers Sandy Soil / Clay Soil and a rotated 'Height (cm)' per row left of the panels; 'Days' under each bottom panel; dark tick labels 0-40 on y and 0-30 on x in every panel at 44 px; faint solid beige horizontal guides. All readable.
+      Data: one brand-green #009E73 line with dots per panel, 7 points each, all panels on the same 0-43 y range; Clay/Medium reaches ~37 cm, Sandy/Low ~13 cm. Six equal plot areas aligned in rows and columns.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, facet headers, axis titles and tick labels in light ink, all readable; no dark-on-dark text; solid dark-grey guides faint but visible.
-      Data: identical #009E73 lines and dots in the same positions as the light render; only chrome flipped.
+      Chrome: title, facet headers, axis titles and tick labels in light ink, all readable; no dark-on-dark text; dark-grey guides faint but visible.
+      Data: identical #009E73 lines and dots at the same positions as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text set explicitly and readable in both themes; tick labels
-          at 40 px sit just below the pygal reference of 44 px (defect line)
+        passed: true
+        comment: All font sizes set explicitly (title 64, headers 52, row labels 46,
+          axis titles 52, ticks 44 = pygal reference); all text readable in both themes;
+          x and y tick labels balanced
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; facet headers, row labels, axis titles and tick
-          labels stay clear of each other
+        comment: No text collisions; headers, rotated row labels, axis titles and
+          tick labels of neighbouring panels stay apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '7 points per panel with 8 px dots and 4 px lines: prominent for
+        comment: '7 points per panel drawn as 8 px dots on 4 px lines: prominent for
           sparse data in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series on both surfaces, no color-only signal
+        comment: One brand-green series on both surfaces; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800; all six plot areas now equal width and aligned
-          in rows and columns; y title placed once per row outside the cells
+        comment: 3200x1800; six equal plot areas aligned in rows and columns fill
+          the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,7 +92,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Single series #009E73, backgrounds #FAF8F1 / #1A1A17, chrome and
+        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome and
           grid theme-correct in both renders'
     design_excellence:
       score: 8
@@ -112,7 +110,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met (y guides only); nothing beyond
+        comment: Spine and grid rules met (solid faint y guides only); nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,23 +133,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Shared scales (C2), row and column facet headers (C3), same base
-          plot per panel (C1), equal aligned plot areas with faint but visible solid
-          grid in both themes (C4), single color without legend (C5)
+        comment: Same base plot per panel (C1), shared y range (C2), column headers
+          and row headers (C3), equal aligned plot areas with faint grid (C4), one
+          color with no legend (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Days on x, height on y; shared y range 0 to 1.15 x max shows every
-          point including Clay/Medium day 30 (~37 cm); marks at their data values
+        comment: Days on x, height on y; shared 0 to 1.15 x max y range shows every
+          point; marks at their data values; y starts at 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'facet-grid · python · pygal · anyplot.ai'; one series per
-          panel with the facet headers as key, no legend needed (N/A)
+        comment: Title 'facet-grid · python · pygal · anyplot.ai'; single series per
+          panel, the facet headers are the key (legend N/A)
     data_quality:
       score: 15
       max: 15
@@ -161,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both facet dimensions and the shared-scale comparison shown; slopes
-          differ visibly by row and column; 7 fixed sampling steps per line panel
-          fit the spec's 'fewer for a line measured at fixed steps'
+        comment: Both facet dimensions shown; slopes differ visibly by row and column
+          while ranges overlap; 7 fixed steps per line panel as the Data section allows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Plant growth by soil type and light level: plausible, neutral'
+        comment: 'Seedling height by soil type and light level: plausible, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Heights 0 to ~37 cm over 30 days are sensible for seedlings; no Check
-          values in the spec
+        comment: Heights 0 to ~37 cm over 30 days are sensible; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -186,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, loops over panels with the drawing written out, no
+        comment: Linear script; loops over panels with the drawing written out; no
           functions or classes
       - id: CQ-02
         name: Reproducibility
@@ -205,8 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact composition of the pygal SVGs into one SVG; nothing a shorter
-          form replaces
+        comment: Compact composition of the per-facet pygal SVGs into one SVG; nothing
+          a shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,7 +219,7 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Style object, pygal.Line with range and x_labels per panel; composition
+        comment: Style object and pygal.Line with range and x_labels per panel; composition
           needed because pygal has no facets; default
       - id: LM-02
         name: Distinctive Features
@@ -230,18 +227,18 @@ review:
         max: 5
         passed: false
         comment: Nothing beyond what the library prompt mandates; nested live SVG
-          keeps pygal tooltips (default credit)
+          keeps pygal tooltips in the HTML (default)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-24T10:06:07Z'
+  rendered_at: '2026-12-24T10:18:00Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
   - faceting
   - subplots
   - html-export
-  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
