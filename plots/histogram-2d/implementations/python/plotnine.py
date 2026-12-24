@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 79/100 | Updated: 2026-12-24
+Quality: 82/100 | Updated: 2026-12-24
 """
 
 import os
@@ -43,9 +43,11 @@ ASSET_RETURNS = "Asset returns (%)"  # role: x
 INDEX_RETURNS = "Index returns (%)"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
-# Context: financial returns across asset classes, bivariate normal with correlation
+# Context: financial returns across asset classes, a calm regime plus a smaller stress regime
 rng = np.random.default_rng(42)
-xy = rng.multivariate_normal([5.2, 8.1], [[2.5, 1.8], [1.8, 4.2]], 5000)
+calm = rng.multivariate_normal([5.8, 8.6], [[1.6, 1.3], [1.3, 2.6]], 4000)
+stress = rng.multivariate_normal([1.5, 2.5], [[3.2, 3.6], [3.6, 7.5]], 1500)
+xy = np.vstack([calm, stress])
 df = pd.DataFrame({ASSET_RETURNS: xy[:, 0], INDEX_RETURNS: xy[:, 1]})
 
 # Plot: reads only df and the constants above
@@ -59,7 +61,6 @@ plot = (
         figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_border=element_rect(color=INK_SOFT, fill=None, size=0.5),
         panel_grid_major=element_line(color=INK, size=0.2, alpha=0.1),
         panel_grid_minor=element_line(color=INK, size=0.1, alpha=0.05),
         axis_title=element_text(size=10, color=INK),
@@ -67,9 +68,11 @@ plot = (
         axis_line=element_line(color=INK_SOFT, size=0.4),
         plot_title=element_text(size=12, color=INK),
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_title=element_text(size=10, color=INK),
-        legend_margin=8,
+        legend_title=element_text(size=10, color=INK, margin={"t": 6, "r": 6, "b": 6, "l": 6, "units": "pt"}),
+        legend_margin=10,
+        legend_box_margin=10,
         text=element_text(size=7),
     )
 )

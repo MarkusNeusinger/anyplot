@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: histogram-2d
 created: '2025-12-25T20:09:48Z'
-updated: '2026-12-24T12:18:17Z'
+updated: '2026-12-24T12:26:08Z'
 generated_by: claude-sonnet
-workflow_run: 51582381257
+workflow_run: 51583606596
 issue: 2012
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,44 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 82
 review:
   strengths:
   - 'imprint_seq fields ramp with the theme''s own stops through scale_fill_gradientn(values=...):
     pale mint rim, green flank and blue-violet core on light, olive to green to pale
     blue on dark'
-  - Theme tokens threaded through every theme element; all text readable in both renders
-  - Native geom_bin2d does the binning; the 28-bin grid shows the tilted cloud with
-    the dense core reading as a gradient and empty bins left blank
+  - Native geom_bin2d does the binning; the 28-bin grid shows the calm cluster, the
+    wider stress cluster and the ridge between them, with empty bins left blank
+  - Theme tokens threaded through every theme element, including legend_key on the
+    elevated fill; all text readable in both renders
   - Column constants double as axis titles with units, so plotnine labels the axes
     from the data
   weaknesses:
-  - 'VQ-05 (dark): the colorbar title ''Count'' sits flush against the top-left corner
-    of the visible #242420 legend box, no padding above or left of it → at least ~4
-    px of padding between the title and the box edge (+4 px). Likely cause: legend_margin=8
-    does not pad the title inside legend_background; set legend_title with a margin
-    or use legend_box_margin.'
-  - 'DQ-01 (both): the data is a single correlated bivariate normal, a tilted ellipse
-    a correlation coefficient fully describes → a joint distribution with a second
-    cluster, a curved ridge or a spread widening along one axis, as the spec''s Data
-    asks. Likely cause: rng.multivariate_normal with one component.'
+  - 'Suggestion: a square-root fill scale (scale_fill_gradientn(..., trans=''sqrt''))
+    with plain count ticks would spread the stress regime''s 1-30 counts over more
+    of the ramp, most of all in the dark render.'
   - 'Suggestion: marginal 1D histograms on the top and right edges, as the Notes allow,
     would add univariate context.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape canvas.
-      Chrome: title 'histogram-2d · python · plotnine · anyplot.ai' centered in dark ink; axis titles 'Asset returns (%)' and 'Index returns (%)'; ticks 0/3/6/9 and 0/5/10/15 in INK_SOFT; enclosed panel border; very faint grid. Colorbar 'Count' (about 1 to 68, ticks 20/40/60) on a near-invisible elevated box at the right, no frame.
-      Data: 28x28 rectangular bins tile the tilted elliptical cloud of 5000 correlated points; sparse rim pale mint #66E2B2, flank brand green, core deep blue to dark violet #351E45 at the peak near (5.6, 7.7); empty bins blank.
+      Chrome: title 'histogram-2d · python · plotnine · anyplot.ai' centered in dark ink; axis titles 'Asset returns (%)' and 'Index returns (%)'; ticks -5/0/5/10 and -5/0/5/10/15 in INK_SOFT; L-shaped axis lines, very faint grid. Colorbar 'Count' (ticks 50/100/150) on a #FFFDF6 elevated box with padding around the title.
+      Data: 28x28 rectangular bins tile a calm cluster near (5.8, 8.6) and a wider, elongated stress cluster near (1.5, 2.5) joined along a diagonal ridge; rim pale mint #66E2B2, flank brand green, calm core deep blue to dark violet (peak about 150); the stress regime stays in mint to mid green; empty bins blank.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and colorbar labels in light ink, all readable; no dark-on-dark text; legend box #242420 visible, with the 'Count' title flush against its top-left corner.
-      Data: same bins with the dark fields stops (continuous ramp flips as intended): dark olive #404C02 rim, brand green flank, pale blue #CDD9FF core; single-count rim bins still visible against the page.
+      Chrome: title, axis titles, ticks and colorbar labels in light ink, all readable; no dark-on-dark text; legend box #242420 with the 'Count' title padded inside it.
+      Data: same bins with the dark fields stops (the continuous ramp flips as intended): dark olive #404C02 rim, green flank, pale blue #CDD9FF calm core; the stress regime reads olive to dull green; single-count bins visible against the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -81,12 +76,11 @@ review:
           or pale blue); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 3200x1800 canvas well used, but in the dark render the 'Count' title
-          sits flush against the top-left corner of the visible elevated legend box
-          (defect line)
+        passed: true
+        comment: 3200x1800 canvas well used; colorbar box padded, 'Count' title clear
+          of the box edge in both themes
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -118,8 +112,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Panel border and faint grid per the style guide; no refinement beyond
-          it
+        comment: L-shaped axis lines and faint grid per the style guide; no refinement
+          beyond it
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,34 +138,33 @@ review:
         max: 4
         passed: true
         comment: Colorbar 'Count', fields ramp with sparse end nearest the page, empty
-          bins blank, rim/flank/core told apart in both themes; C1-C4 met (C5 marginals
-          optional, not drawn)
+          bins blank; C1-C4 met (C5 marginals optional, not drawn). Linear scale keeps
+          rim, flank and both cores told apart in both themes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y mapped correctly; numeric axes with round ticks at true positions;
-          all data shown
+        comment: x/y mapped correctly; numeric axes with round ticks (-5/0/5/10, -5..15)
+          at true positions; colorbar ticks 50/100/150; all data shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'histogram-2d · python · plotnine · anyplot.ai' correct; colorbar
-          titled 'Count' with round ticks 20/40/60
+          titled 'Count'
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '5000-point correlated bivariate normal: a plain tilted ellipse that
-          a correlation coefficient describes, not the second cluster, ridge or widening
-          spread the spec''s Data asks for (defect line)'
+        passed: true
+        comment: '5500 points in a calm regime plus a wider stress regime: two clusters
+          along a ridge, a joint shape a correlation coefficient would not describe'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +177,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Means 5.2 % / 8.1 % with SD about 1.6 % / 2 % are sensible return
-          values; no Check values in the spec
+        comment: 'Returns between about -6 % and 14 %, calm core near (5.8, 8.6) and
+          stress core near (1.5, 2.5): sensible values; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -219,7 +212,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 with current plotnine API
+        comment: Saves plot-{THEME}.png at 3200x1800 with the current plotnine API
     library_mastery:
       score: 4
       max: 10
@@ -240,7 +233,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-24T12:14:31Z'
+  rendered_at: '2026-12-24T12:22:32Z'
 impl_tags:
   dependencies: []
   techniques:
