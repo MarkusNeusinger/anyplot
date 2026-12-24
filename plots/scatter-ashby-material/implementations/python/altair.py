@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-24
@@ -10,7 +10,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 from PIL import Image
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, Delaunay
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -34,6 +34,8 @@ MATERIAL = "Material"  # role: material
 FAMILY = "Material Family"  # role: family
 DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young’s Modulus (GPa)"  # role: property_y
+LANDMARK = "Landmark"  # role: landmark
+LANDMARK_NAMES = ["Steel", "Aluminum", "CFRP", "Alumina", "Natural Rubber", "Cork", "Oak"]
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
 # Approximate handbook values at room temperature
@@ -97,13 +99,18 @@ materials = [
     ("Polystyrene Foam", "Foams", 30, 0.008),
     ("PVC Foam", "Foams", 100, 0.07),
     ("Aluminum Foam", "Foams", 300, 1.0),
-    ("Cork", "Foams", 180, 0.02),
     ("Ceramic Foam", "Foams", 400, 0.5),
     ("Phenolic Foam", "Foams", 60, 0.02),
     ("Melamine Foam", "Foams", 9, 0.0002),
     ("Polyethylene Foam", "Foams", 30, 0.002),
+    ("Balsa", "Natural Materials", 160, 4),
+    ("Pine", "Natural Materials", 500, 9),
+    ("Oak", "Natural Materials", 700, 12),
+    ("Bamboo", "Natural Materials", 700, 20),
+    ("Cork", "Natural Materials", 180, 0.03),
 ]
 df = pd.DataFrame(materials, columns=[MATERIAL, FAMILY, DENSITY, MODULUS])
+df[LANDMARK] = df[MATERIAL].isin(LANDMARK_NAMES)
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
@@ -139,22 +146,41 @@ for family in measured[FAMILY].unique():
     for i, (xi, yi) in enumerate(padded):  # cardinal-closed interpolation closes the outline itself
         envelope_rows.append({FAMILY: family, DENSITY: 10**xi, MODULUS: 10**yi, "pt_order": i})
 
+    # candidates: each envelope vertex and each edge midpoint, pushed outward from the centre
+    outer = padded + 0.6 * HULL_PAD * direction
+    label_cands = np.vstack([outer, (outer + np.roll(outer, -1, axis=0)) / 2])
     if len(others):
-        clearance = np.min(np.hypot(*(padded[:, None, :] - others[None, :, :]).transpose(2, 0, 1)), axis=1)
-        k = int(np.argmax(clearance))
+        clearance = np.hypot(*(label_cands[:, None, :] - others[None, :, :]).transpose(2, 0, 1)).min(axis=1)
     else:
-        k = int(np.argmax(padded[:, 1]))
-    lx, ly = padded[k] + 0.6 * HULL_PAD * direction[k]
-    label_rows.append({FAMILY: family, "label_x": 10**lx, "label_y": 10**ly})
+        clearance = label_cands[:, 1]
+    label_rows.append((family, label_cands, padded, clearance))
 
 df_envelope = pd.DataFrame(envelope_rows)
-df_labels = pd.DataFrame(label_rows)
 
-# Log axes span the envelopes and labels with a little room on each side
-x_all = pd.concat([df_envelope[DENSITY], df_labels["label_x"]])
-y_all = pd.concat([df_envelope[MODULUS], df_labels["label_y"]])
-x_lo, x_hi = x_all.min() / 1.5, x_all.max() * 1.5
-y_lo, y_hi = y_all.min() / 1.5, y_all.max() * 1.5
+# Log axes span the envelopes with a little room on each side
+x_lo, x_hi = df_envelope[DENSITY].min() / 1.5, df_envelope[DENSITY].max() * 1.5
+y_lo, y_hi = df_envelope[MODULUS].min() / 1.5, df_envelope[MODULUS].max() * 1.5
+
+# Each label takes the candidate vertex that is farthest from other families' points, among those
+# whose text row stays clear of every guide line (screen distance, from the approximate view size)
+sx = VIEW_W / np.log10(x_hi / x_lo)
+sy = VIEW_H / np.log10(y_hi / y_lo)
+guide_offsets = np.log10(GUIDE_INDICES) - 3  # log10(E) = log10(rho) + log10(ratio / 1000)
+label_pick = []
+for family, cands, _, clearance in label_rows:
+    # a label must not sit inside another family's envelope, or it reads as that region's name
+    in_other = np.zeros(len(cands), dtype=bool)
+    for other_family, _, other_hull, _ in label_rows:
+        if other_family != family and len(other_hull) >= 3:
+            in_other |= Delaunay(other_hull).find_simplex(cands) >= 0
+    clearance = np.where(in_other, -2.0, clearance)
+    # vertical screen distance of each candidate from each line (slope 1 in log space), as perpendicular px
+    gap = np.abs((cands[:, 1][:, None] - cands[:, 0][:, None] - guide_offsets[None, :]) * sy)
+    gap = gap * np.cos(np.arctan(sy / sx))
+    score = np.where(gap.min(axis=1) > 24, clearance, -1.0)
+    k = int(np.argmax(score if score.max() >= 0 else clearance))
+    label_pick.append({FAMILY: family, "label_x": 10 ** cands[k, 0], "label_y": 10 ** cands[k, 1]})
+df_labels = pd.DataFrame(label_pick)
 color_scale = alt.Scale(domain=family_order, range=IMPRINT_PALETTE)
 x_scale = alt.Scale(type="log", domain=[x_lo, x_hi])
 y_scale = alt.Scale(type="log", domain=[y_lo, y_hi])
@@ -212,6 +238,21 @@ label_halo = label_base.mark_text(
 )
 labels = label_base.mark_text(fontSize=11, fontWeight="bold", font=FONT, color=INK)
 
+# Well-known materials named at their points: tick-label size, regular weight, below the family names
+landmark_base = (
+    alt.Chart(df[df[LANDMARK]])
+    .transform_calculate(name=f"datum['{material_field}']")
+    .encode(
+        x=alt.X(density_field, type="quantitative", scale=x_scale),
+        y=alt.Y(modulus_field, type="quantitative", scale=y_scale),
+        text=alt.Text("name:N"),
+    )
+)
+landmark_halo = landmark_base.mark_text(
+    fontSize=10, font=FONT, color=PAGE_BG, stroke=PAGE_BG, strokeWidth=3, strokeJoin="round", align="left", dx=7
+)
+landmark_text = landmark_base.mark_text(fontSize=10, font=FONT, color=INK_SOFT, align="left", dx=7)
+
 # Performance index guide lines: E/ρ = constant are straight, parallel lines on log-log axes
 guide_densities = np.logspace(np.log10(x_lo), np.log10(x_hi), 50)
 guide_rows = []
@@ -256,7 +297,7 @@ guide_labels = (
 title_str = "scatter-ashby-material · python · altair · anyplot.ai"
 
 chart = (
-    alt.layer(envelopes, guides, guide_labels, points, label_halo, labels)
+    alt.layer(envelopes, guides, guide_labels, points, landmark_halo, landmark_text, label_halo, labels)
     .properties(
         width=800,
         height=450,
