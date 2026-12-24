@@ -2,43 +2,38 @@ library: matplotlib
 language: python
 specification_id: facet-grid
 created: '2025-12-30T16:30:15Z'
-updated: '2026-11-21T08:20:00Z'
+updated: '2026-12-24T12:17:12Z'
 generated_by: claude-sonnet
-workflow_run: 44883381918
+workflow_run: 51580647958
 issue: 2696
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
   - plt.subplots(sharex=True, sharey=True, squeeze=False) gives all 12 panels one
     shared scale with outer-only tick labels, so positions compare directly
   - fig.supxlabel / fig.supylabel set the shared axis titles once; semibold column
     and row headers name every facet, readable in both themes
-  - The shared y axis is labelled every 20 kWh and the x axis every 20 °C, so values
-    read off easily
+  - Each panel's quadratic fit (np.polyfit, degree 2) follows the curve of its own
+    cloud and ends at that panel's data range
   - Theme tokens reach every chrome element; page-colored marker rings separate overlapping
     points on both surfaces
   weaknesses:
-  - 'VQ-01 (both): tick labels are set at 7 pt, below the style guide''s 8 pt tick
-    reference, and read small next to the 10 pt facet headers and axis titles → 8
-    pt (+1 pt). Likely cause: ax.tick_params(labelsize=7).'
-  - 'DQ-03 (both): energy demand is U-shaped around each panel''s own mean temperature,
-    so the minimum sits at -3 °C in Winter/North and at 30 °C in Summer/South and
-    every cloud reads about 120 kWh whether freezing or hot → one comfort temperature
-    (about 18 °C) for all panels, with demand rising when colder or hotter. Likely
-    cause: (temp - center) in the energy formula on line 41.'
+  - 'Suggestion: a smaller temperature spread (sd 5.5 → about 4.5) would keep South/Spring
+    below about 40 °C, so its single 46 °C point no longer stretches the shared x
+    range and bends that panel''s fit.'
   - 'Suggestion: the shared x-axis title sits about 100 px below the bottom tick labels;
     raising it would tighten the lower margin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the figure and all 12 panels; not pure white.
-      Chrome: title "facet-grid · python · matplotlib · anyplot.ai" centered at the top (about half the width); semibold column headers Spring / Summer / Fall / Winter and row headers North / South / East; shared "Temperature (°C)" and "Energy Consumption (kWh)" axis titles; 7 pt tick labels 0/20/40 and 100-180 in INK_SOFT on the outer panels only. All dark text readable; grids faint but visible.
-      Data: a 3x4 grid of scatter panels, 25 points each; North #009E73, South #C475FD, East #4467A3 with page-colored rings; a grey straight fit line per panel over its data range. Shared scales x about -10 to 43 °C, y about 100 to 188 kWh. Every cloud sits near 120 kWh whatever its temperature; the fits are nearly flat.
+      Chrome: title "facet-grid · python · matplotlib · anyplot.ai" centered at the top (about two thirds of the width); semibold column headers Spring / Summer / Fall / Winter and row headers North / South / East; shared "Temperature (°C)" and "Energy Consumption (kWh)" axis titles; 8 pt tick labels -10 to 40 every 10 °C and 80 to 200 every 20 kWh in INK_SOFT on the outer panels only. All dark text readable; grids faint but visible.
+      Data: a 3x4 grid of scatter panels, 25 points each; North #009E73, South #C475FD, East #4467A3 with page-colored rings; a grey quadratic fit per panel over its data range. Shared scales x about -12 to 48 °C, y about 75 to 218 kWh. Demand bottoms out near 18 °C in every panel and rises when colder (North/Winter up to about 195 kWh) or hotter (South/Spring up to about 212 kWh at 46 °C).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -48,30 +43,30 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Tick labels at 7 pt, below the 8 pt reference, read small beside
-          the 10 pt headers (defect line)
+        passed: true
+        comment: Tick labels at the 8 pt reference, 10 pt headers and axis titles,
+          13 pt title; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; facet headers, sup-labels and ticks all clear
-          in both themes
+        comment: No text collisions; facet headers, sup-labels and ticks clear in
+          both themes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 25 points per panel at s=26 with page-colored rings and alpha 0.75
-          stay visible in the small panels in both themes; fit lines visible
+          stay visible in both themes; grey fit lines visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,7 +80,7 @@ review:
         max: 4
         passed: true
         comment: 3200x1800; twelve equal, aligned panels fill the canvas; nothing
-          cut off; title about half the width
+          cut off; title about two thirds of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -122,7 +117,8 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: Data displayed; near-flat clouds and fits give no focal point
+        comment: Data displayed; no hierarchy or focal point chosen beyond the optional
+          per-panel fits
     spec_compliance:
       score: 15
       max: 15
@@ -140,14 +136,14 @@ review:
         passed: true
         comment: Shared scales (C2), row and column facets (C1), a header per facet
           (C3), equal aligned panels (C4), color explained by the row headers (C5);
-          optional per-panel fit ends at the panel's data range
+          optional per-panel fit ends at its panel's data range
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values; shared axes show all data with ticks
-          every 20 kWh and every 20 °C
+        comment: Marks at their data values; shared axes show all data; fits stay
+          inside each panel's data range
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,7 +152,7 @@ review:
         comment: Title format correct; no legend needed because the row headers name
           the only color mapping
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,11 +171,13 @@ review:
           neutral scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: The demand minimum follows each panel's own mean temperature (line
-          41), so freezing and hot panels all sit near 120 kWh (defect line)
+        passed: true
+        comment: 'Checked: one comfort temperature (COMFORT_TEMP=18, line 42) for
+          every panel; the fits bottom out near 18 °C and demand rises to about 200
+          kWh in North/Winter and South/hot panels; y ticks every 20 kWh from 80 to
+          200'
     code_quality:
       score: 10
       max: 10
@@ -207,7 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; scipy.stats.linregress for the fit
+        comment: Appropriate complexity; np.polyfit / np.polyval for the quadratic
+          fit
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,8 +222,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: plt.subplots(sharex=True, sharey=True, squeeze=False) gives the shared
-          scales and outer-only tick labels natively instead of hiding them by hand
+        comment: plt.subplots(sharex=True, sharey=True, squeeze=False) gives shared
+          scales and outer-only tick labels natively
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -235,28 +234,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-11-21T08:16:08Z'
-  last_kept:
-    pr: 23465
-    code: regression
-    note: '#23465 was kept because the review found it worse than the live version
-      here: The shared y axis lost its labelled ticks: only 100 and 150 remain over
-      about 55-168 kWh, where the predecessor labelled every 20 kWh, so values below
-      100 kWh can no longer be read off (y tick labels. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-24T12:14:09Z'
 impl_tags:
-  dependencies:
-  - scipy
+  dependencies: []
   techniques:
-  - faceting
   - subplots
+  - faceting
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - regression
   styling:
   - alpha-blending
   - edge-highlighting
   - grid-styling
-  - minimal-chrome

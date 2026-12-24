@@ -1,7 +1,7 @@
 """ anyplot.ai
 facet-grid: Faceted Grid Plot
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-24
 """
 
 import os
@@ -9,7 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.stats import linregress
+from matplotlib.ticker import MaxNLocator
 
 
 # Theme tokens
@@ -30,15 +30,16 @@ SEASON = "Season"  # role: col_facet
 
 # Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
 np.random.seed(42)
+COMFORT_TEMP = 18
 base_temps = {"North": 5, "South": 20, "East": 15}
 season_offsets = {"Spring": 5, "Summer": 10, "Fall": 2, "Winter": -8}
 rows = []
 for region, region_temp in base_temps.items():
     for season, offset in season_offsets.items():
         center = region_temp + offset
-        temp = np.random.normal(center, 4, 25)
-        # U-shaped energy demand around the panel's typical temperature
-        energy = 120 + (temp - center) ** 2 * 0.2 + np.random.normal(0, 8, 25)
+        temp = np.random.normal(center, 5.5, 25)
+        # U-shaped energy demand: lowest near one comfort temperature, rising when colder or hotter
+        energy = 100 + (temp - COMFORT_TEMP) ** 2 * 0.12 + np.random.normal(0, 8, 25)
         rows.append(pd.DataFrame({TEMPERATURE: temp, ENERGY: energy, REGION: region, SEASON: season}))
 df = pd.concat(rows, ignore_index=True)
 
@@ -68,22 +69,25 @@ for i, region in enumerate(regions):
             zorder=3,
         )
 
-        # Linear trend per panel
-        if len(subset) > 1:
-            fit = linregress(subset[TEMPERATURE], subset[ENERGY])
-            x_line = np.array([subset[TEMPERATURE].min(), subset[TEMPERATURE].max()])
-            ax.plot(x_line, fit.slope * x_line + fit.intercept, color=INK_MUTED, linewidth=1.3, alpha=0.6, zorder=2)
+        # Quadratic trend per panel, following the shape of its own points
+        valid = subset.dropna(subset=[TEMPERATURE, ENERGY])
+        if len(valid) > 3:
+            coeffs = np.polyfit(valid[TEMPERATURE], valid[ENERGY], 2)
+            x_line = np.linspace(subset[TEMPERATURE].min(), subset[TEMPERATURE].max(), 100)
+            ax.plot(x_line, np.polyval(coeffs, x_line), color=INK_MUTED, linewidth=1.3, alpha=0.6, zorder=2)
 
         ax.yaxis.grid(True, alpha=0.12, linewidth=0.5, color=INK)
         ax.xaxis.grid(True, alpha=0.08, linewidth=0.5, color=INK)
         ax.set_axisbelow(True)
 
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=8, steps=[2, 4, 10]))
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=8, steps=[2, 4, 10]))
         if i == 0:
             ax.set_title(season, fontsize=10, color=INK, fontweight="semibold", pad=4)
         if j == 0:
             ax.set_ylabel(region, fontsize=10, color=INK, fontweight="semibold")
 
-        ax.tick_params(axis="both", labelsize=7, colors=INK_SOFT, labelcolor=INK_SOFT, length=2.5, width=0.5)
+        ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT, length=2.5, width=0.5)
         for spine in ("top", "right"):
             ax.spines[spine].set_visible(False)
         for spine in ("left", "bottom"):

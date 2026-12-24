@@ -2,11 +2,11 @@ library: bokeh
 language: python
 specification_id: histogram-2d
 created: '2025-12-25T20:10:38Z'
-updated: '2026-11-14T02:53:56Z'
+updated: '2026-12-24T12:13:44Z'
 generated_by: claude-sonnet
-workflow_run: 43547981697
+workflow_run: 51581400716
 issue: 2012
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/bokeh/plot-dark.png
@@ -15,33 +15,31 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram
 quality_score: 84
 review:
   strengths:
-  - 'Counts mapped with the Imprint sequential ramp (#009E73 -> #4467A3) through a
-    LinearColorMapper, identical in both renders'
-  - Empty bins drawn transparent via nan_color and the mapper starting at 1, so every
-    occupied bin reads clearly against both page colours
-  - Colour bar fully themed (page background, INK title, INK_SOFT labels and ticks)
-    and titled 'Count per bin'
-  - Exact 3200x1800 canvas with explicit min_border reservations; all text sized and
-    readable in both themes
+  - Counts mapped onto the Imprint sequential ramp with the fields stops of each theme,
+    so the sparse rim sits nearest the page and the densest core furthest from it
+    in both renders
+  - Empty bins drawn transparent via nan_color with the mapper starting at 1, so blank
+    and single-point bins look different
+  - 'image glyph plus LinearColorMapper: one raster carries the whole 25x25 grid,
+    with neighbouring bins meeting without gaps'
+  - Colour bar fully themed and titled 'Count per bin' with round ticks 20-80
   - HoverTool reports each bin's count from the image glyph in the interactive HTML
   weaknesses:
   - 'Suggestion: drop missing values row-wise (df.dropna(subset=[TECH, COMMODITY]))
-    before np.histogram2d, so x and y stay paired when a user''s table has gaps.'
+    before np.histogram2d so x and y stay paired when a user''s table has gaps.'
   - 'Suggestion: keep a small pan/wheel-zoom/reset toolset for the HTML (toolbar_location=None
     already keeps it out of the PNG) so readers can zoom into the dense core.'
-  - 'Suggestion: a log colour scale (LogColorMapper), which the Notes allow, would
-    separate the many 1–5 count fringe bins that now share nearly the same green.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area, no white panels.
-      Chrome: bold title "histogram-2d · python · bokeh · anyplot.ai" top-left in dark ink (~47% of width); italic axis titles "Tech stock return (%)" and "Commodity return (%)"; dark-grey tick labels -3..3 and -2..4; thin grey frame; no grid. Colour bar on the right with ticks 10–50 and the rotated title "Count per bin" beside it. All readable.
-      Data: 35x35 rectangular bins tiling the frame, coloured on the Imprint green (#009E73) -> blue (#4467A3) ramp; low-count fringe bins solid green, the dense core around (0.5, 0.5) blue; a clear positive diagonal tilt. Empty bins blank (page shows through).
+      Chrome: bold title "histogram-2d · python · bokeh · anyplot.ai" top-left in dark ink (~47% of width); italic axis titles "Tech stock return (%)" and "Commodity return (%)"; dark-grey ticks -3..3 and -2..4; thin grey frame; no grid. Colour bar right with ticks 20/40/60/80 and the rotated title "Count per bin". All readable.
+      Data: 25x25 rectangular bins on the Imprint sequential fields ramp: pale mint (#66E2B2) rim, mid-green flanks, teal/navy core and dark violet densest bins around (0.5, 0.7); clear positive diagonal tilt. Empty bins blank (page shows through).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no light panels (colour bar background themed too).
+      Background: warm near-black #1A1A17, colour bar background themed too.
       Chrome: title, axis titles and colour-bar title in light ink; tick labels light grey; frame light grey. No dark-on-dark text.
-      Data: same bins and identical green-to-blue colours as the light render; only chrome flipped. Brand green fringe bins read well against the dark page.
+      Data: same bins on the dark fields stops: dark olive (#404C02) rim, green flanks, pale blue (#CDD9FF) densest core, which now stands out most. Continuous ramp uses the dark stops as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,49 +51,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (50/42/34pt, colour bar 38/30pt); title
-          about 47% of the width; readable in both themes and at thumbnail size
+        comment: All sizes set explicitly (title 50pt, axis titles 42pt, ticks 34pt,
+          colour bar 38/30pt); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the colour-bar title sits clear of the bar and
-          of the heatmap
+        comment: No text collisions; colour-bar title sits clear of bar and heatmap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 35x35 bins tile the frame; even single-count bins read as solid green
-          against both pages
+        comment: Bins tile the frame; single-point bins visible against both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single sequential ramp, no red-green signal; occupied bins contrast
-          strongly with both backgrounds
+        comment: One sequential ramp, no red-green signal; occupied bins contrast
+          with both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 (canvas gate passed); heatmap fills most of the canvas,
-          colour bar adjacent, balanced margins, nothing clipped
+        comment: 3200x1800 (canvas gate passed); heatmap fills the canvas with the
+          colour bar beside it; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Tech stock return (%) / Commodity return (%), descriptive with units
+        comment: '''Tech stock return (%)'' / ''Commodity return (%)'': descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) for counts, identical in both renders;
-          backgrounds #FAF8F1 / #1A1A17; colour-bar chrome theme-correct'
+        comment: 'Imprint sequential ramp with the fields stops per theme (light #66E2B2->#009E73->#024582->#351E45,
+          dark #404C02->#009E73->#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -105,8 +102,8 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline (Imprint ramp, theme tokens, explicit sizes)
-          and nothing decided beyond it
+        comment: Style-guide baseline (theme tokens, explicit sizes); nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -128,29 +125,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D histogram heatmap with rectangular bins (C1)
+        comment: Correct 2D histogram heatmap with rectangular bins on a regular grid
+          (C1)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colour bar labelled 'Count per bin' (Notes, C2); sequential perceptually
-          ordered Imprint ramp (C2); 35 bins show tilt and shape (C3); log scale and
-          marginals optional, not drawn
+        comment: Colour bar present (Notes); empty bins blank (Notes); sparse end
+          nearest the page, densest furthest in both themes; rim, flank and core told
+          apart (C2); 25 bins show the tilted core as a gradient (C4); marginals optional,
+          not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correct, ranges from the bin edges so all bins are shown; marks
-          at their bin positions
+        comment: x/y correct; ranges from the bin edges, round ticks at true positions;
+          colour bar with round count ticks (C3)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'histogram-2d · python · bokeh · anyplot.ai'; colour-bar title
-          reads as text for a reader
+        comment: Title 'histogram-2d · python · bokeh · anyplot.ai'; colour bar titled
+          'Count per bin'
     data_quality:
       score: 15
       max: 15
@@ -160,23 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5,000 correlated points show a dense core, a clear positive tilt
-          and sparse tails
+        comment: 5,000 correlated points show a dense core, positive tilt and sparse
+          tails
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Joint tech-stock vs commodity returns, a neutral finance scenario
-          from the spec's Applications
+          from the Applications
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: axes span about -3.5..4 % around a 0.5 % mean with unit
-          spread and r = 0.6 (line 47); colour-bar max about 50 per bin is consistent
-          with 5,000 points over 35x35 bins'
+        comment: 'Checked: axes about -3.5..4 % around a 0.5 % mean with unit spread
+          and r=0.6 (line 58); colour-bar max about 89 per bin matches 5,000 points
+          at peak density 0.199 over 0.3x0.3 bins (~90)'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; lerp_hex is the palette-token helper the bokeh library
+        comment: Linear script; ramp_color is the short palette helper the bokeh library
           prompt itself shows
       - id: CQ-02
         name: Reproducibility
@@ -223,18 +222,18 @@ review:
         max: 5
         passed: true
         comment: image glyph fed by LinearColorMapper with nan_color for empty bins
-          and low=1, a bokeh idiom beyond the library prompt
+          and low=1, beyond the library prompt
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: HoverTool reading @image counts straight from the raster glyph in
           the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-3b9198ae16
-  rendered_at: '2026-11-14T02:49:00Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-24T12:10:21Z'
 impl_tags:
   dependencies:
   - selenium
@@ -244,6 +243,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - matrix-construction
   dataprep:
   - binning
   styling:
