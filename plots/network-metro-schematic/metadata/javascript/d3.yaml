@@ -2,7 +2,7 @@ library: d3
 language: javascript
 specification_id: network-metro-schematic
 created: '2026-12-24T03:37:28Z'
-updated: '2026-12-24T03:41:10Z'
+updated: '2026-12-24T03:46:52Z'
 generated_by: claude-opus
 workflow_run: 51501066437
 issue: 22874
@@ -12,54 +12,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Shared track is drawn as true parallel strokes: each segment knows its users
-    and every line is offset at right angles by TRACK_GAP, with the offset segments
-    joined at their intersection points, so the Astrophysics/Experimental and Experimental/Computational
-    corridors read as side-by-side colored strokes with no gaps at bends'
-  - Interchanges are single pill symbols (ink outline over a page-colored core, both
-    d3.line paths with round caps) spanning the farthest-apart stop positions of all
-    lines that meet, correctly oriented at the tilted Solid State Physics and Signal
-    Processing hubs
-  - Station names are placed by a candidate-side search against stroke, hub and label
-    boxes, so all 31 names sit beside their stations without crossing a stroke or
-    another name in both renders; ordinary-station ticks point to the name's side
-    in the line color
-  - 'Typographic hierarchy chosen beyond the baseline: interchange names in bold ink,
-    ordinary stops in regular inkSoft, and a one-row legend of stroke samples under
-    the title naming every study track'
-  - Equal x/y scale computed from the data extent (single k for both axes), axes hidden,
-    all segments horizontal, vertical or 45 degrees; theme tokens threaded through
-    every text and symbol so both renders are fully legible
+  - 'Shared track is computed from the data: segments used by several lines are offset
+    at right angles by TRACK_GAP and joined at their offset corners, so Experimental/Computational
+    and Experimental/Astrophysics run as clean parallel strokes without gaps at bends'
+  - 'Interchanges are drawn as one capsule per station spanning the two farthest stop
+    positions, page-colored with a text-colored outline, by reusing d3.line with a
+    thick round-capped stroke: an elegant idiom that adapts to the lines meeting there'
+  - Equal x and y scales from one pixels-per-unit factor k, axes hidden, and every
+    segment horizontal, vertical or 45 degrees, so the diagram reads as a map
+  - All marks come from d3 data joins (selectAll().data().join()) with d3.scaleOrdinal
+    over the Imprint palette, d3.line, d3.extent and d3.sort
+  - 'Typographic hierarchy: interchange names bold in the ink token, ordinary stations
+    regular in inkSoft, legend row with stroke samples names every line; both themes
+    read cleanly'
+  - 'Plausible, neutral scenario that the spec''s Applications name (a study plan
+    as a metro map): 4 tracks, 31 modules, a central Quantum Mechanics hub and two
+    shared stretches'
   weaknesses:
-  - 'LM-01 (code): the grid-to-screen mapping is written out by hand (sx/sy with a
-    manual k, lines 88-93) and every stroke, tick, hub and label is appended one by
-    one in for-loops (lines 199-235) instead of d3.scaleLinear() scales and selectAll().data().join()
-    selections → use two d3.scaleLinear scales sharing one pixels-per-unit factor
-    and data joins over the line, station and hub arrays. Likely cause: imperative
-    append loops.'
-  - 'Suggestion: the ''Radiative Processes'' label sits about 10 px under the bold
-    ''Signal Processing'' hub name; placing it on the other side of its tick would
-    separate the two names more clearly.'
-  - 'Suggestion: ordinary-station ticks (5 px wide, 7 px past the stroke) could reach
-    a little further to match the weight of the 9 px strokes.'
+  - 'VQ-02 (both): station names sit ambiguously between neighbouring stations: ''Solid
+    State Physics'' and ''Quantum Mechanics'' are each about 45 px from their own
+    interchange and stacked between the two symbols, and ''Signal Processing'' and
+    ''Radiative Processes'' are stacked with only about 8 px between them, so the
+    pairs read as one block → each name clearly nearer its own station than any other
+    (put one of each pair on the opposite side). Likely cause: the label search picks
+    the first zero-cost side per station without penalising a box closer to another
+    station than to its own.'
+  - 'Suggestion: lift the tick reach a little (TICK_REACH 7 → 9) so ordinary stations
+    read more strongly against the 9 px strokes.'
+  - 'Suggestion: the Signal Processing capsule is tilted although both lines leave
+    it vertically; spanning only the shared-track positions would keep it upright.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no frame, axes hidden.
-      Chrome: title "Physics Degree Pathways · network-metro-schematic · javascript · d3 · anyplot.ai" in bold dark ink centred at top; one-row legend "Study track:" with thick stroke samples for Theory, Astrophysics, Experimental, Computational. Station names in dark grey, interchange names (Solid State Physics, Quantum Mechanics, Data Analysis, Signal Processing) in bold ink. All text readable.
-      Data: four thick lines — Theory green #009E73 (horizontal), Astrophysics purple (diagonal bottom-left to top-right with a bend), Experimental blue (vertical with a 45-degree tail), Computational ochre (Z shape). Blue+purple and blue+ochre run as parallel offset strokes on shared track; four white pill interchange symbols with dark outlines span the lines at the hub; small ticks in line colour mark ordinary stops. No name crosses a stroke.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "Physics Degree Pathways · network-metro-schematic · javascript · d3 · anyplot.ai" in dark bold ink, centred; one legend row under it ("Study track:" with thick stroke samples for Theory, Astrophysics, Experimental, Computational). No axes. All station names dark, readable; interchange names bold.
+      Data: four thick lines in Imprint order (Theory #009E73 horizontal, Astrophysics purple, Experimental blue, Computational ochre), only horizontal/vertical/45-degree segments with round joins. Shared track Experimental+Computational (Quantum Mechanics – Data Analysis – Signal Processing) and Experimental+Astrophysics (Quantum Mechanics – Solid State Physics) drawn as parallel offset strokes. Four interchanges as white capsules with black outlines; ordinary stations as short ticks in the line color. Names beside stations, clear of strokes; Solid State Physics / Quantum Mechanics and Signal Processing / Radiative Processes labels are stacked closely.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend labels in light ink, station names in light grey, interchange names bold near-white; no dark-on-dark text.
-      Data: the four line colours are identical to the light render; interchange pills flip to a near-black core with a light outline (page colour fill, text colour outline). Green remains clearly visible.
+      Chrome: title, legend and station names in light text; interchange names bold near-white. No dark-on-dark text.
+      Data: line colors identical to the light render; interchange capsules flip to dark fill with light outline (page color and ink tokens). Ticks and strokes clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,47 +66,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title, 16 px legend, 14 px labels); all text readable
-          in both themes
+        comment: Explicit px sizes (title ~18px scaled from 22 for the long title,
+          legend 16px, names 14px); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No name crosses a stroke, symbol or other name in either render
+        comment: No text collisions, but two label pairs are stacked so closely between
+          stations that their association is ambiguous (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 9 px strokes, ticks reaching past the stroke, legend stroke samples
-          visible in both themes
+        comment: 9px strokes, ticks reaching past the stroke, interchange capsules
+          and legend samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues, lines also separated by geometry and
-          labels
+        comment: Imprint hues distinguishable; line identity also carried by the legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the landscape canvas with balanced margins; nothing cut
-          off
+        comment: Map fills the canvas with equal scaling, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes hidden per spec; legend title 'Study track' is reader text
+        comment: Axes hidden per spec; descriptive title prefix and legend title 'Study
+          track'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First line #009E73, Imprint order, correct theme backgrounds'
+        comment: 'First line #009E73, Imprint order, correct backgrounds, interchange
+          fill/outline from page/ink tokens'
     design_excellence:
       score: 12
       max: 20
@@ -117,22 +117,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold ink interchange names vs regular inkSoft stops, legend of stroke
-          samples under the title
+        comment: Bold ink interchange names against regular inkSoft station names;
+          legend row with stroke samples centred under the title
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Collision-aware label sides, ticks on the name side, rounded joins,
-          consistent label gaps
+        comment: Offset corners joined by intersection so parallel strokes bend cleanly;
+          collision-aware label sides; capsule symbols sized to the meeting lines
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Central hub composition with bold interchange names draws the eye
-          to where tracks meet
+        comment: Central Quantum Mechanics hub as focal point with bold interchange
+          labels guiding the eye
     spec_compliance:
       score: 15
       max: 15
@@ -148,21 +148,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 45-degree grid, parallel shared track, page-filled ink-outlined interchanges,
-          line-colored ticks, names beside stations, legend, hidden equal axes
+        comment: 45-degree grid, continuous lines, parallel shared track, interchange
+          symbols in page color with text-color outline, colored ticks, names beside
+          stations, legend, hidden equal axes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal scale from data extent; stations at grid positions (offset
-          only where the spec asks)
+        comment: Stations at their grid positions with equal scales; offsets only
+          for shared track as the spec asks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; legend names every line
+        comment: Title format correct with descriptive prefix; legend names every
+          line
     data_quality:
       score: 15
       max: 15
@@ -172,22 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Central hub, two shared stretches, bend points, horizontal/vertical/diagonal
-          runs
+        comment: 4 lines, 31 stations, central hub where all lines cross, two shared
+          stretches, bend points
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Physics degree study plan in metro style, an application the spec
-          lists
+        comment: Physics study pathways, a study plan as metro map (spec Applications);
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4 lines, 31 stations, within 3-6 / 20-40; no Check values in the
-          spec
+        comment: 31 stations within 20-40; segment steps equal or zero (checked in
+          data); no Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -197,7 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; only short helpers (keyOf, segKey, cross, hitsBox)
+        comment: Top-level flow; only small helpers (keyOf, segKey, cross, hitsBox,
+          tickSide)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,48 +212,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; d3 global from harness
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Offset and label placement have no d3 equivalent
+        comment: Offset and label placement have no d3 call that computes them; complexity
+          fits the task
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; harness saves'
+        comment: 'Renders into #container, harness saves PNG/HTML; d3 v7 API'
     library_mastery:
-      score: 3
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Data joins with join(), scaleOrdinal over the palette, d3.line, d3.extent,
+          d3.sort, getComputedTextLength for measured legend/label layout
+      - id: LM-02
+        name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.line and selections draw, but hand-written scales and append loops
-          instead of d3.scaleLinear and data joins (defect line)
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
-        max: 5
-        passed: false
-        comment: Nothing beyond the mandated d3 usage
-  verdict: REJECTED
+        comment: d3.line reused to draw the interchange capsules as thick round-capped
+          strokes
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-24T03:37:56Z'
+  rendered_at: '2026-12-24T03:43:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
