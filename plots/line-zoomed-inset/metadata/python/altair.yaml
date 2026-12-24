@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: line-zoomed-inset
 created: '2026-12-24T21:05:59Z'
-updated: '2026-12-24T21:15:56Z'
-generated_by: claude-opus
-workflow_run: 51666123662
+updated: '2026-12-24T22:22:38Z'
+generated_by: claude-sonnet
+workflow_run: 51676678664
 issue: 22981
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,42 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoom
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Inset scales map the window onto the inset rectangle with Vega expressions (range
     [{expr: ''width * 0.20''}, …], axis offset {expr: ''-height * 0.05''}), so the
-    inset lives in the same layered view and resolve_scale(x/y=''independent'') keeps
-    its axes separate while color and strokeDash stay shared: one legend serves both
-    plots'
+    inset lives in the same layered view and resolve_scale keeps its axes independent
+    while color and strokeDash stay shared: one legend serves both plots'
   - 'Frame, connectors and inset border share the Imprint muted anchor (#6B6A63 light
-    / #A8A79F dark); connectors at 1.4 px are thinner than the 3 px data lines, the
-    frame is closed on all four sides and stands clear of the axis end thanks to the
-    4 % x margin'
+    / #A8A79F dark); connectors at 1.4 px are thinner than the 3 px lines, and the
+    4 % x margin keeps the frame''s right side clear of the axis end'
   - Connectors run lower-left to lower-left and upper-right to upper-right, touching
-    both rectangles, crossing neither and not each other; they cross only data lines
-    and gridlines, no text
-  - 'The inset (about 3.5x wider and 2.8x taller than the frame) reveals what the
-    main plot hides: One-page checkout ends just above Guest checkout (3.21 vs 3.18
-    %) while Three-step trails at about 3.11 %, read off two-decimal inset ticks'
+    both rectangles, crossing neither and not each other, and cross no text
   - Lines run edge to edge in the inset via np.interp at the window's x edges; the
     inset sits on an opaque elevated card in room made by extending the main y range,
-    covering no data, tick label or legend
-  - An invisible page-colored backing behind the inset's tick labels stops the main
-    gridlines from running through them
-  - Color plus stroke dash per series, identical in both themes, keeps the three lines
-    separable without relying on hue
+    and the data keeps the lower half of the plot
+  - Color plus stroke dash per series, identical in both themes, keeps the lines separable
+    without relying on hue
+  - The data is a real cumulative ratio (cumulative binomial orders over cumulative
+    Poisson visitors with a decaying novelty bump), so early values scatter and settle;
+    the three designs overlap at full scale near day 240 while the inset separates
+    them on two-decimal ticks
   weaknesses:
-  - 'Suggestion: a printed magnification factor naming its axis (for example ''x ×5.4'')
-    next to the inset would quantify the zoom; the spec only allows it.'
-  - 'Suggestion: the inset''s y window starts at 3.06 while the lowest line sits at
-    3.10, leaving the bottom eighth of the inset empty; a window of about 3.08–3.24
-    would spread the lines further.'
+  - 'Suggestion: the page-colored label backing reaches about 30 px past the inset''s
+    right edge, so the main gridlines stop short of the card there; ending it at the
+    inset border would look tidier.'
+  - 'Suggestion: the inset y scale uses clamp=True, which would flatten a line that
+    leaves the window''s y range onto the border instead of clipping it; clip=True
+    on the inset line mark keeps the Notes'' clipping behaviour for other data (not
+    visible with this data).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; inset card slightly lighter elevated tone (#FFFDF6), opaque.
-      Chrome: bold title "Checkout Test · line-zoomed-inset · python · altair · anyplot.ai" top-left (~60 % width); horizontal legend "Checkout design" below it; y-axis "Cumulative conversion rate (%)" 2.9–3.8, x-axis "Days since test launch" 10–240; inset has its own top x ticks 200–240 and left y ticks 3.10–3.25 (two decimals), no titles. All text dark and readable.
-      Data: three lines over 240 days converging from noisy starts: One-page checkout #009E73 solid, Three-step checkout #C475FD dashed, Guest checkout #4467A3 dotted. Grey (#6B6A63) frame around days 200–240 / 3.06–3.26 at the right end, two grey connectors to the inset in the upper-middle empty room. Inset shows green ending just above blue, purple clearly below.
+      Background: warm off-white #FAF8F1; the inset card a slightly lighter elevated tone (#FFFDF6), opaque.
+      Chrome: bold title "Checkout Test · line-zoomed-inset · python · altair · anyplot.ai" top-left (~60 % width); horizontal legend "Checkout design" with line/dash samples; y axis "Cumulative conversion rate (%)" 3.2–4.4 (room above to ~4.5), x axis "Days since test launch" 0–240 with margins before day 1 and after day 240; the inset has its own top x ticks 200–240 and left y ticks 3.19–3.24 (two decimals), no titles. All text dark and readable.
+      Data: three cumulative-rate lines that start scattered (3.5–3.95 % on day 1–5), settle like running averages and overlap near 3.21–3.24 % from day ~110: One-page checkout #009E73 solid, Three-step checkout #C475FD dashed, Guest checkout #4467A3 dotted. A grey (#6B6A63) frame around days 200–240 / 3.19–3.24 at the right end, two grey connectors (lower-left to lower-left, upper-right to upper-right) to the inset in the upper empty room. The inset separates the lines with small daily wiggles: Guest dotted on top (~3.235), Three-step dashed middle (~3.223–3.232), One-page solid bottom (~3.21).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -65,75 +63,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16, labels 10, titles 12, legend
-          10) per the altair prompt; all text readable in both themes
+        comment: Font sizes set explicitly (title 16 scaled to length, tick labels
+          10, axis titles 12, legend 10) as the altair prompt mandates; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; inset and its tick labels clear of data, ticks
-          and legend; connectors cross no text
+        comment: No text collisions; inset and its tick labels clear of data, main
+          tick labels and legend; connectors cross no text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px lines in main, 3.5 px in inset; legend line samples with stroke
-          width 4 match the marks in both themes
+        comment: 3 px lines in the main plot, 3.5 px in the inset; legend line samples
+          (stroke width 4) carry the dash patterns and match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color plus solid/dashed/dotted strokes; no red-green signal
+        comment: Color plus solid / dashed / dotted strokes per series; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); chart fills the canvas, nothing cut
-          off, balanced labels
+        comment: Canvas gate passed (3200x1800); chart fills the canvas, lines start
+          clear of the y axis, frame's right side clear of the axis end, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Days since test launch'', ''Cumulative conversion rate (%)'' with
-          unit'
+        comment: '''Days since test launch'' and ''Cumulative conversion rate (%)''
+          with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order starting #009E73; muted anchor for frame/connectors/border;
-          correct backgrounds in both themes'
+        comment: 'Imprint order starting #009E73; muted anchor (#6B6A63 / #A8A79F)
+          for frame, connectors and inset border; #FAF8F1 / #1A1A17 backgrounds, chrome
+          theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: elevated card tone for the inset, title font scaled
-          to title length, left-oriented legend title making a compact single legend
-          row'
+        passed: false
+        comment: 'Beyond baseline: the inset sits on an elevated card tone, the title
+          font scales to the title length, a left-oriented legend title keeps the
+          legend in one compact row'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Page-colored backing behind the inset's tick labels interrupts the
-          main gridlines so the labels sit on clean ground; inset gridlines dropped,
-          x grid dropped in the main plot; inset ticks moved top/left out of the connectors'
-          paths
+        passed: false
+        comment: A page-colored backing behind the inset's tick labels gives them
+          clean ground over the main gridlines; x grid dropped in the main plot, inset
+          gridlines dropped
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: The inset shows the required detail; no further hierarchy chosen
           beyond the Notes
     spec_compliance:
@@ -145,31 +146,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line plot with zoomed inset, frame and two connectors
+        comment: Line plot with a zoomed inset, a closed frame and two connectors
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'All Notes and ''A good version shows'' bullets met: closed frame
-          with margin at the data end, matching-corner connectors, neutral shared
-          tone, thinner connectors, inset larger on both axes with exact window limits,
-          edge-to-edge lines, opaque inset in extended empty room, own tick labels
-          with two decimals, no inset titles, one legend'
+          with margin at the data end, matching-corner connectors in the muted tone
+          and thinner than the lines, inset larger on both axes with exact window
+          limits, edge-to-edge lines, opaque inset in extended empty room, own two-decimal
+          tick labels, no inset titles, one legend; the final order is readable only
+          in the inset'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; main axes cover all data; inset domain equals
-          the window exactly
+        comment: Marks at their values; main axes cover all data with a margin past
+          the window; inset domain equals the window exactly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend title and entries
-          readable text
+        comment: Title in the mandated format with a descriptive prefix; legend title
+          and entries are reader text; one legend serves both plots
     data_quality:
       score: 15
       max: 15
@@ -179,22 +181,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series, 240 rows each, 40 rows in the window; inset reveals
-          the order of nearly identical lines
+        comment: Three series, 240 rows each, 40 rows in the window; lines that look
+          identical at full scale near day 240 are separated in the inset (Guest on
+          top ~3.235, Three-step ~3.228, One-page ~3.212)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A/B test of checkout designs, cumulative conversion rate; neutral
-          and plausible
+        comment: Neutral checkout A/B test; cumulative orders over cumulative visitors
+          (binomial over Poisson) scatter early and settle like a running average,
+          as a real cumulative rate does
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Conversion ~3.1–3.2 % realistic; the spec's check value (x×2.7) applies
-          to a different configuration and no factor is printed
+        comment: Conversion rates around 3.2 % are plausible; the spec's check value
+          (x ×2.7) belongs to a different configuration (window 160–190 on 0–200)
+          and no factor is printed, so it does not apply
     code_quality:
       score: 10
       max: 10
@@ -204,13 +209,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save top to bottom, no functions
+        comment: Imports → Data → Plot → Save top to bottom; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Seeded random generator
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,14 +227,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.interp for window edges; field-name escaping needed for the dotted
-          column names
+        comment: np.interp for the window-edge crossings; field-name escaping needed
+          for the column names; nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, mandated fit block
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, with the mandated fit
+          block
     library_mastery:
       score: 7
       max: 10
@@ -238,20 +244,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layered declarative chart, x2/y2 rect and rule marks on the shared
-          encodings, resolve_scale for independent inset axes
+        passed: false
+        comment: Layered declarative chart; frame, card and connectors as x2/y2 rect
+          and rule marks on the main encodings; resolve_scale for independent inset
+          axes with shared color and strokeDash
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Vega expression signals in scale ranges and axis offsets ({expr:
-          ''width * …''}) position the inset scales inside one view'
+          ''width * …''}) place the inset scales inside one view'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-24T21:12:40Z'
+  rendered_at: '2026-12-24T22:18:52Z'
 impl_tags:
   dependencies:
   - pillow
@@ -267,4 +274,3 @@ impl_tags:
   - interpolation
   styling:
   - grid-styling
-  - publication-ready
