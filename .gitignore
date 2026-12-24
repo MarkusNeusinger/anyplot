@@ -273,17 +273,20 @@ plots/*/implementations/*/plot-*.png
 plots/*/implementations/*/plot-*.html
 plots/*/implementations/*/plot-*.webp
 
-# design-sync (local sync scaffolding) — generated/staged, never committed
+# The brand font (MonoLisa, © FaceType Foundry) is commercial and never committed. By name, not
+# by folder: a copy that a checkout holds anywhere must not reach a `git add -A`. The foundry
+# delivers each family as a zip.
+*[Mm]ono[Ll]isa*.[Tt][Tt][Ff]
+*[Mm]ono[Ll]isa*.[Oo][Tt][Ff]
+*[Mm]ono[Ll]isa*.[Ww][Oo][Ff][Ff]
+*[Mm]ono[Ll]isa*.[Ww][Oo][Ff][Ff]2
+*[Mm]ono[Ll]isa*.[Zz][Ii][Pp]
+# Folders of the removed design-sync scaffolding. A checkout that ran the sync still holds them, and
+# the bundle was built with the font, which may sit in there under another name.
+.design-sync/
 .ds-sync/
 ds-bundle/
-.design-sync/.cache/
-.design-sync/learnings/
-.design-sync/node_modules
-# proprietary brand font (MonoLisa, © FaceType Foundry) — fetched at sync time, never committed
-# (the @font-face CSS at app/.designsync-fonts/monolisa.css IS committed)
-app/.designsync-fonts/*.ttf
-app/.designsync-fonts/*.otf
-app/.designsync-fonts/*.woff2
+app/.designsync-fonts/
 
 # Agent network regression harness (agents/evals/): run reports, renders and review
 # galleries are local; promoted feedback cases hold users' data and are synced from the
