@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-24
@@ -29,9 +29,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants: layout of the diagram in data units (one lifeline gap = 1, one step = 1)
 BAR_W = 0.11  # width of an activation bar
 ASYNC_BAR = 0.55  # length of the short bar an asynchronous message starts
+SELF_TOP = 0.18  # where the nested bar of a self call starts, above its returning arrow
 SELF_DROP = 0.38  # how far a self call loop runs down before it returns
 SELF_END = 0.78  # where the nested bar of a self call ends, before the next step
-LOOP_W = 0.15  # how far a self call loop runs to the right
+LOOP_W = 0.12  # how far a self call loop runs to the right
 CHAR_W = 0.5  # average glyph width as a share of the font size
 CALL, ASYNC, REPLY = "call", "async", "reply"  # the three UML message kinds
 
@@ -89,7 +90,7 @@ for _, m in msgs.iterrows():
         if key is not None:
             bars[open_bars.pop(key)]["bottom"] = float(y)
     elif m[SENDER] == m[RECEIVER]:
-        bars.append({"who": m[SENDER], "depth": depth, "top": y - SELF_DROP, "bottom": y - SELF_END})
+        bars.append({"who": m[SENDER], "depth": depth, "top": y - SELF_TOP, "bottom": y - SELF_END})
     elif m[KIND] == ASYNC:
         bars.append({"who": m[RECEIVER], "depth": depth, "top": float(y), "bottom": y - ASYNC_BAR})
     else:
@@ -115,11 +116,21 @@ for _, m in msgs.iterrows():
     xs, xr = col[m[SENDER]], col[m[RECEIVER]]
     if m[SENDER] == m[RECEIVER]:
         x0 = ends[0]["right"] if ends[0] is not None else xs
-        nested = bars_df[(bars_df["who"] == m[SENDER]) & (bars_df["top"] == y - SELF_DROP)].iloc[-1]
+        nested = bars_df[(bars_df["who"] == m[SENDER]) & (bars_df["top"] == y - SELF_TOP)].iloc[-1]
         x_out = max(x0, nested["right"]) + LOOP_W
         loops.append(([x0, x_out, x_out], [y, y, y - SELF_DROP]))
         arrows[CALL].append((x_out, y - SELF_DROP, nested["right"], y - SELF_DROP))
-        labels.append((x_out + 0.04, y - SELF_DROP / 2, m[MESSAGE], "left", "middle", 1 - LOOP_W - 2 * BAR_W))
+        # the text runs from the loop to the next participant's bar
+        labels.append(
+            (
+                x_out + 0.04,
+                y - SELF_DROP / 2,
+                m[MESSAGE],
+                "left",
+                "middle",
+                col[m[SENDER]] + 1 - BAR_W / 2 - x_out - 0.04,
+            )
+        )
         continue
     right = xr > xs
     x0 = xs if ends[0] is None else (ends[0]["right"] if right else ends[0]["left"])
@@ -128,10 +139,10 @@ for _, m in msgs.iterrows():
     labels.append(((x0 + x1) / 2, y + 0.1, m[MESSAGE], "center", "bottom", abs(x1 - x0)))
 
 # Text size: the longest message must fit its arrow (or the gap right of its loop)
-x_lo, x_hi = -0.62, len(order) - 0.38
+x_lo, x_hi = -0.5, len(order) - 0.5
 px_per_unit = (3200 - 80) / (x_hi - x_lo)
 fits = [span * px_per_unit / (CHAR_W * max(len(text), 1)) for _, _, text, _, _, span in labels]
-msg_px = max(min(46, 0.92 * min(fits)), 20)
+msg_px = max(min(46, 0.96 * min(fits)), 20)
 name_px = max(min(46, 0.8 * px_per_unit / (CHAR_W * max(len(n) for n in order))), 20)
 
 title = "Release Pipeline Run · sequence-diagram-uml · python · bokeh · anyplot.ai"
@@ -275,7 +286,7 @@ for i, (kind, text) in enumerate([(CALL, "call (sender waits)"), (ASYNC, "asynch
         text_align="left",
         text_baseline="middle",
         text_color=INK_SOFT,
-        text_font_size="30pt",
+        text_font_size="34pt",
     )
 
 # Save: HTML, then a headless Chrome screenshot of it
