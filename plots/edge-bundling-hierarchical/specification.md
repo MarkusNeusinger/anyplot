@@ -27,7 +27,11 @@ A hierarchical edge bundling diagram places the leaves of a hierarchy around a c
 - Leaf names stand outside the circle, rotated to follow the radius; each group is named at its arc or in a legend
 - Each link is a smooth curve (for example a B-spline or chained Bézier) that starts and ends on its two leaves, with control points on the path leaf, group, center, group, leaf; a link inside one group is steered by that group alone and does not pass the center
 - A bundling strength from 0 (straight lines) to 1 (full bundling) controls the curves; use about 0.85
-- Links take the color of their source group, and transparency keeps dense bundles readable
+- Links take the color of their source group, and a few words in the picture say which end that is (a legend title such as `Calling package` is enough); transparency keeps dense bundles readable
+- Where a weight is given, a small key or a few words say what the line width means
+- Prefer a relation with a direction, such as who calls, cites or supplies whom, because the color names the source; where the two ends are equal, a few words say which end gives the color
+- In an invented example the widest links join leaves that plausibly belong together; a single thin link needs no reason of its own
+- Where group arcs are drawn, they lie outside the leaves or level with them, so that every curve is seen to reach its leaf
 - The hierarchy only guides the curves and is not drawn itself
 - Differs from `chord-basic` and `circos-basic`, which draw flows between a few entities as ribbons with proportional width: here every link is its own thin curve, bundled along the hierarchy
 - Reference: https://www.data-to-viz.com/graph/edge_bundling.html
@@ -36,7 +40,7 @@ A hierarchical edge bundling diagram places the leaves of a hierarchy around a c
 
 - A good version shows: the leaves around one circle, each group's leaves side by side with a visible gap before the next group, every leaf name outside the circle and every group named at its arc or in a legend.
 - A good version shows: each link as one smooth curve that starts and ends exactly on its two leaves and bends inward, so links between the same two groups visibly merge into a shared bundle.
-- A good version shows: links colored by their source group with the same group colors used for the arcs or legend, translucent enough that bundles read as denser where more links run.
-- A good version shows: where a weight is given, wider curves for stronger links; links within one group stay as short curves near that group's arc.
-- Expected, not a defect: bundles that overlap near the center, colors that blend where bundles cross, individual links that are hard to follow inside a dense bundle, and the hierarchy itself not being drawn.
+- A good version shows: links colored by their source group, in the same group colors as the arcs or legend and with a few words on which end gives the color, translucent enough that bundles read as denser where more links run.
+- A good version shows: where a weight is given, wider curves for stronger links and a key or a few words on what the width means; links within one group stay as short curves near that group's leaves.
+- Expected, not a defect: bundles that overlap near the center, colors that blend where bundles cross, individual links that are hard to follow inside a dense bundle, an opposite pair of links (A to B and B to A) drawn along one shared curve, and the hierarchy itself not being drawn.
 - A good version shows: where bundles overlap or cross, translucency and thin lines keep the separate bundles and their end groups distinguishable.
