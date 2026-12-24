@@ -1,22 +1,17 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
 """
 
-import importlib
 import os
-import sys
 
+import altair as alt
+import numpy as np
+import pandas as pd
 from PIL import Image
+from scipy.spatial import ConvexHull
 
-
-# Drop script directory from sys.path so the `altair` package resolves, not this file
-sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
-alt = importlib.import_module("altair")
-np = importlib.import_module("numpy")
-pd = importlib.import_module("pandas")
-ConvexHull = importlib.import_module("scipy.spatial").ConvexHull
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
@@ -31,6 +26,7 @@ FONT = "Helvetica Neue, Helvetica, Arial, sans-serif"
 
 # Constants
 GUIDE_INDICES = [0.01, 0.1]  # E/ρ in GPa per kg/m³ × 1000, i.e. GPa/(Mg/m³), drawn as lines of constant stiffness
+VIEW_W, VIEW_H = 720, 340  # approximate plotting area in chart px, used only for the guide label angle
 HULL_PAD = 0.22  # envelope padding around the outermost points, in decades
 
 # Columns: set these to your table's column names
@@ -163,6 +159,10 @@ color_scale = alt.Scale(domain=family_order, range=IMPRINT_PALETTE)
 x_scale = alt.Scale(type="log", domain=[x_lo, x_hi])
 y_scale = alt.Scale(type="log", domain=[y_lo, y_hi])
 
+# Ticks and grid lines only at the powers of ten inside each axis range
+x_decades = [10.0**k for k in range(int(np.ceil(np.log10(x_lo))), int(np.floor(np.log10(x_hi))) + 1)]
+y_decades = [10.0**k for k in range(int(np.ceil(np.log10(y_lo))), int(np.floor(np.log10(y_hi))) + 1)]
+
 highlight = alt.selection_point(fields=[family_field], on="pointerover", empty=False)
 
 # Envelope regions: one low fill opacity so overlapping neighbours stay visible
@@ -186,23 +186,9 @@ points = (
     alt.Chart(df)
     .mark_circle(stroke=PAGE_BG, strokeWidth=0.8)
     .encode(
-        x=alt.X(density_field, type="quantitative", scale=x_scale, title=DENSITY),
-        y=alt.Y(modulus_field, type="quantitative", scale=y_scale, title=MODULUS),
-        color=alt.Color(
-            family_field,
-            type="nominal",
-            scale=color_scale,
-            legend=alt.Legend(
-                title=FAMILY,
-                titleFontSize=10,
-                titleFont=FONT,
-                labelFontSize=10,
-                labelFont=FONT,
-                symbolSize=100,
-                orient="right",
-                symbolOpacity=0.85,
-            ),
-        ),
+        x=alt.X(density_field, type="quantitative", scale=x_scale, title=DENSITY, axis=alt.Axis(values=x_decades)),
+        y=alt.Y(modulus_field, type="quantitative", scale=y_scale, title=MODULUS, axis=alt.Axis(values=y_decades)),
+        color=alt.Color(family_field, type="nominal", scale=color_scale, legend=None),
         size=alt.condition(highlight, alt.value(120), alt.value(70)),
         opacity=alt.condition(highlight, alt.value(1.0), alt.value(0.85)),
         tooltip=[
@@ -231,7 +217,7 @@ guide_densities = np.logspace(np.log10(x_lo), np.log10(x_hi), 50)
 guide_rows = []
 guide_label_rows = []
 for ratio in GUIDE_INDICES:
-    lbl = f"E/ρ = {ratio:g}"
+    lbl = f"E/ρ = {ratio:g} GPa·m³/Mg"
     moduli = ratio * guide_densities / 1000
     inside = (moduli >= y_lo) & (moduli <= y_hi)
     for d, m in zip(guide_densities[inside], moduli[inside], strict=True):
@@ -253,9 +239,12 @@ guides = (
     )
 )
 
+# Text angle that follows a slope-1 log-log line on screen, from the decades per axis and the approximate view size
+GUIDE_ANGLE = 360 - np.degrees(np.arctan((VIEW_H / np.log10(y_hi / y_lo)) / (VIEW_W / np.log10(x_hi / x_lo))))
+
 guide_labels = (
     alt.Chart(df_guide_labels)
-    .mark_text(fontSize=10, fontStyle="italic", font=FONT, angle=328, dy=-10)
+    .mark_text(fontSize=10, fontStyle="italic", font=FONT, angle=GUIDE_ANGLE, dy=-10)
     .encode(
         x=alt.X(density_field, type="quantitative", scale=x_scale),
         y=alt.Y(modulus_field, type="quantitative", scale=y_scale),
