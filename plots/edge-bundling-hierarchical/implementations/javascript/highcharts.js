@@ -19,10 +19,8 @@ const TARGET_GROUP = "Target group"; // role: target_group
 const WEIGHT = "Data feeds"; // role: weight
 
 // Data: replace this block with your own records, one object per row
-// An invented regional power-system model: which modules feed data to which
+// An invented regional power-system model: each link runs from a module to one that needs its output
 const data = (() => {
-  let seed = 7;
-  const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
   const modules = {
     Weather: ["irradiance", "wind_speed", "air_temp", "cloud_cover", "river_inflow", "snowmelt", "heat_wave_index"],
     Generation: ["solar_pv", "wind_onshore", "wind_offshore", "run_of_river", "reservoir_hydro", "gas_peaker", "biomass_chp", "geothermal"],
@@ -32,35 +30,64 @@ const data = (() => {
     Markets: ["day_ahead", "intraday", "balancing", "capacity_auction", "carbon_price", "ppa_contracts"],
     Emissions: ["co2_intensity", "methane_leak", "avoided_co2", "offset_registry", "net_zero_tracker"],
   };
-  // how often each source group feeds each target group (rows: source, columns: target, same order as modules)
-  const affinity = {
-    Weather: [1, 9, 2, 2, 5, 1, 0],
-    Generation: [0, 2, 3, 8, 1, 5, 4],
-    Storage: [0, 1, 2, 6, 1, 4, 0],
-    Grid: [0, 2, 3, 3, 4, 4, 1],
-    Demand: [0, 1, 2, 4, 1, 5, 2],
-    Markets: [0, 3, 2, 1, 2, 2, 2],
-    Emissions: [0, 1, 0, 0, 0, 3, 1],
+  // what each module needs from others: the module that needs the output, and how strongly (1 weak to 5 vital)
+  const feeds = {
+    irradiance: { solar_pv: 5, thermal_tank: 2, cooling_load: 2, curtailment: 2, households: 1, day_ahead: 1 },
+    wind_speed: { wind_onshore: 5, wind_offshore: 5, curtailment: 2, congestion: 2, transmission: 1, day_ahead: 1 },
+    air_temp: { heat_pumps: 4, cooling_load: 4, households: 3, thermal_tank: 2, data_centres: 2, gas_peaker: 1, distribution: 1, day_ahead: 1 },
+    cloud_cover: { solar_pv: 4, intraday: 2, curtailment: 1, frequency_ctrl: 1 },
+    river_inflow: { run_of_river: 5, reservoir_hydro: 4, pumped_hydro: 2 },
+    snowmelt: { reservoir_hydro: 4, run_of_river: 3, pumped_hydro: 1 },
+    heat_wave_index: { cooling_load: 4, data_centres: 2, households: 2, transmission: 1, interconnector: 1, day_ahead: 1 },
+    solar_pv: { distribution: 4, li_ion_battery: 3, intraday: 3, avoided_co2: 3, curtailment: 3, substation: 2 },
+    wind_onshore: { transmission: 4, day_ahead: 3, avoided_co2: 3, green_hydrogen: 2, substation: 2, li_ion_battery: 1 },
+    wind_offshore: { transmission: 5, interconnector: 3, day_ahead: 3, avoided_co2: 3, green_hydrogen: 3, ppa_contracts: 3, congestion: 2 },
+    run_of_river: { transmission: 2, balancing: 2, avoided_co2: 2, frequency_ctrl: 2 },
+    reservoir_hydro: { transmission: 3, frequency_ctrl: 3, balancing: 3, pumped_hydro: 2, capacity_auction: 2, avoided_co2: 2 },
+    gas_peaker: { co2_intensity: 5, methane_leak: 3, balancing: 3, capacity_auction: 3, carbon_price: 3, frequency_ctrl: 2, substation: 1 },
+    biomass_chp: { co2_intensity: 3, thermal_tank: 3, distribution: 2, offset_registry: 2, day_ahead: 1 },
+    geothermal: { transmission: 2, thermal_tank: 2, avoided_co2: 2, ppa_contracts: 2, capacity_auction: 1 },
+    li_ion_battery: { frequency_ctrl: 4, balancing: 4, intraday: 3, distribution: 2, curtailment: 2, substation: 1 },
+    pumped_hydro: { frequency_ctrl: 3, balancing: 3, day_ahead: 2, transmission: 2, capacity_auction: 2 },
+    green_hydrogen: { industry: 4, gas_peaker: 3, avoided_co2: 2, balancing: 1, carbon_price: 1 },
+    thermal_tank: { heat_pumps: 3, households: 3, industry: 2, distribution: 1 },
+    flywheel: { frequency_ctrl: 4, substation: 2, industry: 1 },
+    transmission: { day_ahead: 3, congestion: 3, interconnector: 3, substation: 3, industry: 2, data_centres: 2 },
+    distribution: { households: 5, ev_charging: 4, heat_pumps: 3, street_lights: 3, cooling_load: 2, substation: 2, industry: 2 },
+    interconnector: { day_ahead: 4, intraday: 3, balancing: 2, capacity_auction: 1, carbon_price: 1 },
+    substation: { distribution: 4, data_centres: 3, industry: 3, households: 2, street_lights: 2, ev_charging: 2 },
+    frequency_ctrl: { balancing: 4, li_ion_battery: 3, flywheel: 3, pumped_hydro: 2, gas_peaker: 2 },
+    curtailment: { ppa_contracts: 3, day_ahead: 2, green_hydrogen: 2, li_ion_battery: 2, co2_intensity: 1 },
+    congestion: { curtailment: 4, intraday: 3, balancing: 3, day_ahead: 2, capacity_auction: 1 },
+    households: { day_ahead: 3, distribution: 3, co2_intensity: 2, transmission: 1 },
+    heat_pumps: { distribution: 3, day_ahead: 2, substation: 2, co2_intensity: 1 },
+    ev_charging: { distribution: 3, intraday: 3, li_ion_battery: 2, substation: 2, balancing: 1, co2_intensity: 1 },
+    industry: { day_ahead: 3, ppa_contracts: 3, co2_intensity: 3, transmission: 2, carbon_price: 2, gas_peaker: 1 },
+    data_centres: { ppa_contracts: 4, substation: 3, co2_intensity: 2, offset_registry: 2, day_ahead: 1 },
+    cooling_load: { distribution: 3, day_ahead: 2, balancing: 1, substation: 1 },
+    street_lights: { distribution: 1, co2_intensity: 1 },
+    day_ahead: { gas_peaker: 4, solar_pv: 3, reservoir_hydro: 3, pumped_hydro: 3, wind_onshore: 2, wind_offshore: 2, li_ion_battery: 2, transmission: 2, interconnector: 2, green_hydrogen: 1 },
+    intraday: { li_ion_battery: 3, balancing: 3, solar_pv: 2, gas_peaker: 2, congestion: 2, ev_charging: 1, flywheel: 1 },
+    balancing: { gas_peaker: 3, li_ion_battery: 3, frequency_ctrl: 3, reservoir_hydro: 2, pumped_hydro: 2 },
+    capacity_auction: { gas_peaker: 4, reservoir_hydro: 2, pumped_hydro: 2, li_ion_battery: 2, biomass_chp: 2, geothermal: 1 },
+    carbon_price: { co2_intensity: 4, offset_registry: 3, gas_peaker: 3, biomass_chp: 2, industry: 2, green_hydrogen: 2, day_ahead: 2 },
+    ppa_contracts: { wind_offshore: 3, solar_pv: 3, wind_onshore: 2, geothermal: 2, avoided_co2: 2, data_centres: 1 },
+    co2_intensity: { carbon_price: 4, net_zero_tracker: 4, offset_registry: 2, day_ahead: 1, gas_peaker: 1 },
+    methane_leak: { co2_intensity: 4, net_zero_tracker: 2, carbon_price: 1, offset_registry: 1 },
+    avoided_co2: { net_zero_tracker: 4, offset_registry: 3, carbon_price: 2, co2_intensity: 1 },
+    offset_registry: { net_zero_tracker: 3, carbon_price: 2, co2_intensity: 1 },
+    net_zero_tracker: { carbon_price: 2, ppa_contracts: 1, capacity_auction: 1 },
   };
-  const groups = Object.keys(modules);
-  const pick = (weights) => {
-    let r = rand() * weights.reduce((a, b) => a + b, 0);
-    return weights.findIndex((w) => (r -= w) < 0);
-  };
-  const rows = [];
-  const seen = new Set();
-  const sourceShare = groups.map((g) => modules[g].length * 1.5 + affinity[g].reduce((a, b) => a + b, 0));
-  while (rows.length < 210) {
-    const sg = groups[pick(sourceShare)];
-    const tg = groups[pick(affinity[sg])];
-    const s = modules[sg][Math.floor(rand() * modules[sg].length)];
-    const d = modules[tg][Math.floor(rand() * modules[tg].length)];
-    if (s === d || seen.has(s + d)) continue;
-    seen.add(s + d);
-    const strength = affinity[sg][groups.indexOf(tg)];
-    rows.push({ [SOURCE]: s, [SOURCE_GROUP]: sg, [TARGET]: d, [TARGET_GROUP]: tg, [WEIGHT]: 1 + Math.floor(rand() * (1 + strength / 2)) });
-  }
-  return rows;
+  const groupOf = Object.fromEntries(Object.entries(modules).flatMap(([g, names]) => names.map((m) => [m, g])));
+  return Object.entries(feeds).flatMap(([source, needs]) =>
+    Object.entries(needs).map(([target, weight]) => ({
+      [SOURCE]: source,
+      [SOURCE_GROUP]: groupOf[source],
+      [TARGET]: target,
+      [TARGET_GROUP]: groupOf[target],
+      [WEIGHT]: weight,
+    })),
+  );
 })();
 
 // Plot: reads only data and the constants above
@@ -221,7 +248,7 @@ Highcharts.chart("container", {
     verticalAlign: "top",
     x: 10,
     y: 90,
-    title: { text: `Module group · line width: ${WEIGHT.toLowerCase()}`, style: { color: t.ink, fontSize: "15px", fontWeight: "600" } },
+    title: { text: "Module group · link color = source group", style: { color: t.ink, fontSize: "15px", fontWeight: "600" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "400" },
     itemHoverStyle: { color: t.ink },
     symbolWidth: 28,
