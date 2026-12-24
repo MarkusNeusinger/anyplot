@@ -1,0 +1,263 @@
+library: ggplot2
+language: r
+specification_id: treemap-voronoi
+created: '2026-12-24T08:29:20Z'
+updated: '2026-12-24T08:41:00Z'
+generated_by: claude-opus
+workflow_run: 51544269302
+issue: 22896
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'Implements the power diagram from scratch as the Notes allow: each cell is clipped
+    from its region with one half-plane per other site (clip_half/power_cells), and
+    Lloyd moves plus weight updates run until the summed area error is under 0.5 %,
+    built top-down (groups in the circle, then items in each group region) with a
+    fixed seed'
+  - 'The hierarchy reads at both levels: thick page-colored gaps (linewidth 1.8, round
+    joins) separate the seven groups, thin 0.35 borders separate items, and every
+    group is one Imprint hue with its items in steps from the full hue to a light
+    tint, largest item darkest'
+  - 'Labels are fitted to their cells: fit_label finds the largest text size and position
+    that keeps the box inside the convex cell, names wrap onto two lines when that
+    lets them run larger, and the ink flips between dark and light by the fill''s
+    WCAG luminance (light ink on Object storage, dark ink on the tints), so every
+    label reads in both themes'
+  - scale_fill_identity(guide = "legend", breaks, labels) turns the precomputed fills
+    into a real legend whose entries carry each group's share, with override.aes removing
+    the key outlines
+  - 'Theme tokens are threaded through every chrome element: warm off-white and near-black
+    backgrounds, INK title, INK_SOFT subtitle, legend text and circle outline, ELEVATED_BG
+    legend panel; the cell colors are identical in both renders'
+  weaknesses:
+  - 'Suggestion: the Security group''s middle cell (Secrets & identity) and the DNS
+    cell in Networking are thin wedges; a few more relaxation iterations or a different
+    seed might make those small cells more compact.'
+  - 'Suggestion: the circle outline is broken by the page-colored group gaps where
+    they reach the rim; ending the group borders just inside the circle would keep
+    the outline continuous.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas; the legend sits on a slightly lighter elevated panel.
+      Chrome: bold dark title "treemap-voronoi · r · ggplot2 · anyplot.ai" centered at the top, grey subtitle "Monthly spend (thousand USD) by service area: 871 in total, cell area proportional to spend", a bottom legend titled "Service area" with 7 entries in two rows (Compute 40%, Databases 21%, Storage 13%, Networking 11%, Developer tools 6%, Observability 6%, Security 3%). No axes, ticks or gridlines. All text readable.
+      Data: a circle with a thin grey outline, completely filled by 27 convex polygon cells in 7 group regions separated by thick page-colored gaps. Compute is #009E73 green with its items in shades to a pale mint, then lavender Databases, blue Storage, ochre Networking, red Developer tools, cyan Observability, rose Security. Eight large cells carry bold two/three-line labels with name and share (Kubernetes nodes 16.3%, Virtual machines 10.1%, Managed PostgreSQL 8.3%, GPU instances 7.0%, Data warehouse 6.3%, Object storage 5.4% in light ink, Data egress 5.1%, Block volumes 4.5%); smaller cells stay unlabeled. Cells are compact; the Security middle cell and the Networking DNS cell are small wedges.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; the legend panel is a slightly lighter #242420.
+      Chrome: title in near-white, subtitle and legend text in light grey, legend title near-white, circle outline light grey. No dark-on-dark text anywhere.
+      Data: cell fills and shades identical to the light render; item borders and group gaps now take the dark page color, which reads as dark seams between cells. In-cell labels keep their luminance-chosen ink (dark on the light fills, light on Object storage) and read well.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 12, subtitle 8, legend 10/8, cell labels 2.5-3.2
+          mm bold); all text readable in both themes, cell label ink chosen by fill
+          luminance
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Labels fitted inside their cells; no collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Cells, group gaps and legend swatches clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups separated by hue, thick borders and the legend, not by color
+          alone
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square 2400x2400 canvas, circle fills the plot area, legend balanced
+          beneath
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (no axes by spec); subtitle states measure and unit
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, Imprint hues in canonical order, shades within
+          each hue, correct backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: luminance-driven label ink, bold fitted labels,
+          legend entries carrying group shares on an elevated panel'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: label size and position fitted per cell with two-line
+          wrapping, round-joined page-colored group gaps'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Largest item of each group in the full hue so the eye lands on the
+          big spenders; legend shares give the group-level ranking
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Iterative power-diagram Voronoi treemap in a polygonal circle, built
+          top-down
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Thicker group borders, color family per group, legend naming groups,
+          name and share in large cells, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Cell areas follow values (iteration stops under 0.5 % summed error;
+          areas look consistent with the shares); layout-positioned type
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in mandated format; legend titled 'Service area' with readable
+          entries
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two levels, very different cell sizes, labeled large and unlabeled
+          small cells
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Monthly cloud bill by service area; neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 7 groups, 2-5 items each, 27 items (within 5-8 / 2-6 / 20-40); shares
+          computed from value; no Check values in the spec. Area errors not recomputed
+          (no R runtime in the review), visually consistent
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-down; helpers are pure geometry/layout math, the drawing is one
+          top-level ggplot chain
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: set.seed(LAYOUT_SEED)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: ggplot2, dplyr, ragg all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Power diagram written out as the Notes allow; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png via ragg::agg_png at 6x6 in, 400 dpi
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered geom_polygon with group aesthetics, identity scales, coord_equal,
+          theme_void, guides with override.aes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: scale_fill_identity(guide = 'legend', breaks, labels) builds a legend
+          from precomputed fills
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-24T08:37:57Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - annotations
+  - layer-composition
+  - patches
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - groupby-aggregation
+  dataprep:
+  - normalization
+  styling:
+  - minimal-chrome
+  - edge-highlighting
