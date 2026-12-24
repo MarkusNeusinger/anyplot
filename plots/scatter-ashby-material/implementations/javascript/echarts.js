@@ -47,6 +47,42 @@ function buildPaddedHull(linPts, padLog) {
   });
 }
 
+// Pixel-space label placement: the spot inside the region (when one fits) whose chip stays
+// clearest of every marker and of the labels already placed; ties go to the spot nearest the centroid
+function placeLabel(w, h, home, ptsPx, polyPx, placed, area) {
+  const inside = (x, y) => {
+    let c = false;
+    for (let i = 0, j = polyPx.length - 1; i < polyPx.length; j = i++) {
+      const [xi, yi] = polyPx[i], [xj, yj] = polyPx[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const clearance = (x, y) => {
+    let m = 60;
+    for (const [px, py] of ptsPx) {
+      const dx = Math.max(Math.abs(px - x) - w / 2, 0), dy = Math.max(Math.abs(py - y) - h / 2, 0);
+      m = Math.min(m, Math.hypot(dx, dy) - 9);
+    }
+    return m;
+  };
+  const free = (x, y) =>
+    placed.every((b) => Math.abs(b[0] - x) > (b[2] + w) / 2 + 6 || Math.abs(b[1] - y) > (b[3] + h) / 2 + 6);
+  const xs = polyPx.map((p) => p[0]), ys = polyPx.map((p) => p[1]);
+  let best = null;
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 6) {
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y += 6) {
+      if (x - w / 2 < area.x + 4 || x + w / 2 > area.x + area.width - 4) continue;
+      if (y - h / 2 < area.y + 4 || y + h / 2 > area.y + area.height - 4) continue;
+      const fits = [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, b]) => inside(x + (a * w) / 2, y + (b * h) / 2));
+      if (!free(x, y)) continue;
+      const score = Math.min(clearance(x, y), 12) + (fits ? 100 : 0) - Math.hypot(x - home[0], y - home[1]) / 400;
+      if (!best || score > best.score) best = { score, x, y };
+    }
+  }
+  return best ? [best.x, best.y] : home;
+}
+
 // Columns: set these to your data's column names
 const MATERIAL = "Material"; // role: material
 const FAMILY = "Family"; // role: family
@@ -73,7 +109,7 @@ const data = [
   { [MATERIAL]: "Borosilicate glass", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 70 },
   { [MATERIAL]: "Concrete", [FAMILY]: "Ceramics", [DENSITY]: 2400, [MODULUS]: 30 },
   { [MATERIAL]: "Zirconia", [FAMILY]: "Ceramics", [DENSITY]: 5600, [MODULUS]: 200 },
-  { [MATERIAL]: "Boron carbide", [FAMILY]: "Ceramics", [DENSITY]: 3600, [MODULUS]: 445 },
+  { [MATERIAL]: "Boron carbide", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 445 },
   { [MATERIAL]: "Soda-lime glass", [FAMILY]: "Ceramics", [DENSITY]: 2600, [MODULUS]: 72 },
   { [MATERIAL]: "Aluminium nitride", [FAMILY]: "Ceramics", [DENSITY]: 3500, [MODULUS]: 350 },
   { [MATERIAL]: "HDPE", [FAMILY]: "Polymers", [DENSITY]: 950, [MODULUS]: 1.0 },
@@ -94,7 +130,7 @@ const data = [
   { [MATERIAL]: "CFRP quasi-isotropic", [FAMILY]: "Composites", [DENSITY]: 1600, [MODULUS]: 80 },
   { [MATERIAL]: "GFRP woven", [FAMILY]: "Composites", [DENSITY]: 1800, [MODULUS]: 55 },
   { [MATERIAL]: "CFRP random", [FAMILY]: "Composites", [DENSITY]: 1500, [MODULUS]: 120 },
-  { [MATERIAL]: "Natural rubber", [FAMILY]: "Elastomers", [DENSITY]: 930, [MODULUS]: 0.05 },
+  { [MATERIAL]: "Natural rubber", [FAMILY]: "Elastomers", [DENSITY]: 930, [MODULUS]: 0.002 },
   { [MATERIAL]: "Neoprene", [FAMILY]: "Elastomers", [DENSITY]: 1250, [MODULUS]: 0.01 },
   { [MATERIAL]: "Silicone rubber", [FAMILY]: "Elastomers", [DENSITY]: 1200, [MODULUS]: 0.007 },
   { [MATERIAL]: "Polyurethane elastomer", [FAMILY]: "Elastomers", [DENSITY]: 1050, [MODULUS]: 0.04 },
@@ -106,7 +142,7 @@ const data = [
   { [MATERIAL]: "Cork", [FAMILY]: "Natural", [DENSITY]: 120, [MODULUS]: 0.02 },
   { [MATERIAL]: "Cortical bone", [FAMILY]: "Natural", [DENSITY]: 2000, [MODULUS]: 20 },
   { [MATERIAL]: "Nacre / shell", [FAMILY]: "Natural", [DENSITY]: 2600, [MODULUS]: 60 },
-  { [MATERIAL]: "Balsa", [FAMILY]: "Natural", [DENSITY]: 400, [MODULUS]: 2 },
+  { [MATERIAL]: "Balsa", [FAMILY]: "Natural", [DENSITY]: 150, [MODULUS]: 3 },
   { [MATERIAL]: "Polystyrene foam", [FAMILY]: "Foams", [DENSITY]: 25, [MODULUS]: 0.003 },
   { [MATERIAL]: "Polyurethane foam", [FAMILY]: "Foams", [DENSITY]: 30, [MODULUS]: 0.001 },
   { [MATERIAL]: "Aluminium foam", [FAMILY]: "Foams", [DENSITY]: 300, [MODULUS]: 2.0 },
@@ -128,12 +164,13 @@ const logCentroids = familyPts.map((pts) => {
   return [Math.pow(10, lx), Math.pow(10, ly)];
 });
 
-// Axis limits from the data
-const xs = data.map((d) => d[DENSITY]).filter((v) => v > 0);
-const ys = data.map((d) => d[MODULUS]).filter((v) => v > 0);
+// Axis limits from the padded regions, so every outline sits inside the axes with room to spare
+const hullX = hullData.flat().map((p) => p[0]);
+const hullY = hullData.flat().map((p) => p[1]);
 const round2 = (v) => Number(v.toPrecision(2));
-const xMin = round2(Math.min(...xs) / 2.5), xMax = round2(Math.max(...xs) * 1.3);
-const yMin = Math.min(...ys), yMax = round2(Math.max(...ys) * 2.25);
+const decade = (v, up) => Math.pow(10, (up ? Math.ceil : Math.floor)(Math.log10(v)));
+const xMin = decade(Math.min(...hullX) / 1.2, false), xMax = round2(Math.max(...hullX) * 1.5);
+const yMin = decade(Math.min(...hullY) / 1.5, false), yMax = decade(Math.max(...hullY) * 1.5, true);
 
 // Guide lines: E = (M·ρ)², clipped to the axis box
 const guideLines = GUIDE_INDICES.map((M) => {
@@ -147,6 +184,7 @@ const sciLabel = (M) => {
   return `E^½/ρ = ${+(M / Math.pow(10, e)).toFixed(1)}×10${sup}`;
 };
 
+const placedLabels = [];
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -201,45 +239,65 @@ chart.setOption({
   },
 
   series: [
-    // Hull regions + family labels (custom series, one render per family)
+    // Hull regions: a translucent fill plus a solid outline in the family color, clipped to the axes
     {
       type: "custom",
       silent: true,
+      clip: true,
       legendHoverLink: false,
       renderItem(params, api) {
         const fi = params.dataIndex;
         const col = t.palette[fi % t.palette.length];
-        const pixPoly = hullData[fi].map((p) => api.coord([p[0], p[1]]));
-        const [cx, cy] = api.coord(logCentroids[fi]);
+        const points = hullData[fi].map((p) => api.coord([p[0], p[1]]));
         return {
           type: "group",
           children: [
+            { type: "polygon", transition: [], shape: { points }, style: { fill: col, opacity: 0.24 } },
             {
               type: "polygon",
               transition: [],
-              shape: { points: pixPoly },
-              style: { fill: col, opacity: 0.15, stroke: col, lineWidth: 1.8, strokeOpacity: 0.55 },
-            },
-            {
-              type: "text",
-              style: {
-                text: families[fi],
-                x: cx,
-                y: cy,
-                textAlign: "center",
-                textVerticalAlign: "middle",
-                font: "bold 22px sans-serif",
-                fill: col,
-                backgroundColor: t.pageBg,
-                padding: [2, 8],
-                borderRadius: 4,
-              },
+              shape: { points },
+              style: { fill: "none", stroke: col, lineWidth: 3.5, lineJoin: "round" },
             },
           ],
         };
       },
       data: logCentroids,
       z: 1,
+    },
+
+    // Family labels: placed clear of every marker and above them
+    {
+      type: "custom",
+      silent: true,
+      legendHoverLink: false,
+      renderItem(params, api) {
+        const fi = params.dataIndex;
+        if (fi === 0) placedLabels.length = 0;
+        const col = t.palette[fi % t.palette.length];
+        const w = families[fi].length * 14 + 24, h = 34;
+        const ptsPx = familyPts.flat().map((p) => api.coord(p));
+        const polyPx = hullData[fi].map((p) => api.coord(p));
+        const [lx, ly] = placeLabel(w, h, api.coord(logCentroids[fi]), ptsPx, polyPx, placedLabels, params.coordSys);
+        placedLabels.push([lx, ly, w, h]);
+        return {
+          type: "text",
+          style: {
+            text: families[fi],
+            x: lx,
+            y: ly,
+            textAlign: "center",
+            textVerticalAlign: "middle",
+            font: "bold 22px sans-serif",
+            fill: col,
+            backgroundColor: t.pageBg,
+            padding: [2, 8],
+            borderRadius: 4,
+          },
+        };
+      },
+      data: logCentroids,
+      z: 4,
     },
 
     // Scatter series per family
