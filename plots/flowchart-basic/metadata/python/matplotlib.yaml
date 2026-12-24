@@ -1,0 +1,247 @@
+library: matplotlib
+language: python
+specification_id: flowchart-basic
+created: '2026-12-24T15:44:04Z'
+updated: '2026-12-24T15:53:16Z'
+generated_by: claude-opus
+workflow_run: 51616500316
+issue: 22978
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - 'Shape sizes come from the measured text: get_window_extent on each label gives
+    one size per step type, large enough for the longest text of that type, so every
+    label sits fully inside its stadium, rectangle or diamond'
+  - Orthogonal arrows are FancyArrowPatch objects built from a Path, so every connector
+    shares one line width and one -|> arrowhead, and each tip lands exactly on the
+    next shape's border
+  - 'The layout follows the spec: an 8-step main path on one center line with even
+    center spacing, a rejoining branch (Plan a feeder upgrade into the right side
+    of Install the export meter), and a loop on its own track outside all shapes that
+    enters Check the documents from the left with its own arrowhead'
+  - 'Step-type color in Imprint order (start #009E73, process #C475FD, decision #4467A3,
+    end #BD8233), drawn as a 20% tint fill with a full-strength edge, works in both
+    themes. The 13 drawn arrows come from the rows and match the arrow-count rule'
+  - The Data block is a plain table with column-role constants and an even row/column
+    grid, so the code adapts to other processes
+  weaknesses:
+  - 'VQ-05 (both): the 10 pt title with its descriptive prefix spans about 94 % of
+    the 2400 px square canvas, past the ~90 % limit → under 90 % (about −1 pt, 9 pt).
+    Likely cause: the title-length formula is calibrated for the 3200 px landscape
+    canvas, but this is the square one.'
+  - 'Suggestion: arrows between a rectangle and the diamond below it are mostly arrowhead
+    with a few-pixel stub; spacing the rows by equal gaps instead of equal center
+    distances (the spec allows either) would give these connectors visible shafts.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: title "Rooftop Solar Grid Connection · flowchart-basic · python · matplotlib · anyplot.ai" in dark ink across the top, about 94 % of the width; all labels in dark ink inside their shapes; exit answers yes/no in INK_SOFT beside their corners. Everything readable.
+      Data: start stadium "Application received" in #009E73 (edge + 20 % tint), process rectangles in #C475FD, decision diamonds in #4467A3, end stadiums in #BD8233. Main path of 8 shapes on one center line, evenly spaced. "no" at Documents complete? goes left to Request missing papers, which loops back on an outer left track into the left side of Check the documents. "no" at Capacity available? goes right to Plan a feeder upgrade, which rejoins at the right side of Install the export meter. "no" at Inspection passed? goes right to Record the defects → Connection refused. All arrows orthogonal and grey, with tips on the borders.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and shape labels in light ink, arrows and exit answers in light grey #B8B7B0; no dark-on-dark text.
+      Data: identical edge colors to the light render (#009E73, #C475FD, #4467A3, #BD8233); the 20 % tint fills now read as dark tinted shapes; same layout and arrows.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Labels and answers at 8 pt, title at 10 pt; readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with arrows, shapes or other text
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Shapes, arrows and arrowheads clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Types told apart by shape as well as color; yes/no by words
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 3
+        max: 4
+        passed: true
+        comment: Diagram fills the square canvas well, but the title spans about 94
+          % of the width (defect line)
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none, as the spec requires); title descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-4 by step type, first #009E73; theme backgrounds
+          correct'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Tint fill with full-strength edge per type, and shape sizes measured
+          from the text, give a coherent, calm hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Loop track kept outside all shapes, and joins entered from separate
+          sides
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Main path reads clearly, but no hierarchy beyond what the Notes prescribe
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct basic flowchart, nothing added
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: shapes per type, straight
+          evenly spaced main path, orthogonal arrows on borders, answers at their
+          corners, loop on its own track, separate-side joins'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout follows the row/column fields; every arrow from the rows
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with prefix; no legend needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 steps, 3 decisions, 1 rejoining branch, 1 loop, 2 ends
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible, neutral rooftop-solar grid-connection procedure
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check value: 1 start + 6 process + 3 decisions x2 = 13 arrows; 13
+          drawn, derived from the rows'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-down; one short port() helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; patches and FancyArrowPatch paths
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png without bbox_inches tight
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Patch API (Polygon, Rectangle, FancyBboxPatch) on an inch-scaled
+          axes; text measured via get_window_extent
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: FancyArrowPatch with a multi-segment Path and arrowstyle in inches
+          via mutation_scale; FancyBboxPatch round boxstyle for stadiums
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-24T15:50:24Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - patches
+  - annotations
+  - custom-layout
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - alpha-blending
