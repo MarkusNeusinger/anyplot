@@ -182,17 +182,24 @@ const stationLabels = {
       const w = ctx.measureText(m.name).width;
       const h = LABEL_PX + 2;
       const d = m.r + 4;
-      const spots = [
-        [d, 0], [-d - w, 0], [-w / 2, -d - h / 2], [-w / 2, d + h / 2],
-        [d * 0.8, -d * 0.8 - h / 3], [-d * 0.8 - w, -d * 0.8 - h / 3], [d * 0.8, d * 0.8 + h / 3], [-d * 0.8 - w, d * 0.8 + h / 3],
-      ].map(([dx, dy]) => ({ x0: m.at[0] + dx, x1: m.at[0] + dx + w, y0: m.at[1] + dy - h / 2, y1: m.at[1] + dy + h / 2 }));
+      // Eight directions at growing distances; the label's nearest corner or edge sits on the ring of radius R
+      const dirs = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+      const spots = [0, 10, 24].flatMap((extra) =>
+        dirs.map(([ux, uy]) => {
+          const R = (d + extra) / (ux && uy ? Math.SQRT2 : 1);
+          const [ax, ay] = [m.at[0] + ux * R, m.at[1] + uy * R];
+          const x0 = ux > 0 ? ax : ux < 0 ? ax - w : ax - w / 2;
+          const y0 = uy > 0 ? ay : uy < 0 ? ay - h : ay - h / 2;
+          return { x0, x1: x0 + w, y0, y1: y0 + h };
+        }),
+      );
       const cost = (r, i) => {
         const grown = { x0: r.x0 - pad, x1: r.x1 + pad, y0: r.y0 - pad, y1: r.y1 + pad };
         const outside = r.x0 < area.left || r.x1 > area.right || r.y0 < area.top || r.y1 > area.bottom;
         return (
           100 * strokes.filter((s) => segmentHitsRect(s, grown)).length +
           100 * placed.filter((q) => overlaps(grown, q)).length +
-          100 * markBoxes.filter((q) => overlaps(r, q)).length +
+          100 * markBoxes.filter((q, k) => marks[k] !== m && overlaps(r, q)).length +
           100 * outside +
           i
         );
