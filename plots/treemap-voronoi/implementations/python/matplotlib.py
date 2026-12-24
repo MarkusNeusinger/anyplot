@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -186,18 +186,31 @@ for g, (group, items) in enumerate(budget.groupby(COST_AREA, sort=False)):
         ax.add_patch(Polygon(cell, closed=True, facecolor=fill, edgecolor=PAGE_BG, linewidth=0.9, joinstyle="round"))
         _, centroid = polygon_area_centroid(cell)
         share = f"{item[UNIT_COST] / total:.1%}"
-        wrapped = textwrap.fill(str(item[COMPONENT]), 12)
-        text = ax.text(*centroid, "", ha="center", va="center", color=label_ink(fill), linespacing=1.15)
-        for size, name in ((8, item[COMPONENT]), (8, wrapped), (None, None)):
-            if size is None:
-                text.remove()
-                break
+        cell_path = Path(cell)
+        # anchors: the centroid first, then points inside the cell ordered by their distance from it
+        lo, hi = cell.min(axis=0), cell.max(axis=0)
+        grid = np.stack(np.meshgrid(np.linspace(lo[0], hi[0], 41), np.linspace(lo[1], hi[1], 41)), axis=-1).reshape(
+            -1, 2
+        )
+        grid = grid[cell_path.contains_points(grid)]
+        anchors = np.vstack([centroid, grid[np.argsort(np.linalg.norm(grid - centroid, axis=1))]])
+        names = [textwrap.fill(str(item[COMPONENT]), width, break_long_words=False) for width in (99, 12, 9, 7)]
+        names.append(textwrap.fill(str(item[COMPONENT]), 7))  # last resort: break a long word
+        text = ax.text(*centroid, "", ha="center", va="center", fontsize=8, color=label_ink(fill), linespacing=1.15)
+        placed = False
+        for name in dict.fromkeys(names):
             text.set_text(f"{name}\n{share}")
-            text.set_fontsize(size)
-            corners = ax.transData.inverted().transform(text.get_window_extent(renderer).expanded(1.1, 1.15))
-            box = np.array([corners[0], [corners[1, 0], corners[0, 1]], corners[1], [corners[0, 0], corners[1, 1]]])
-            if Path(cell).contains_points(box).all():
+            for anchor in anchors:
+                text.set_position(anchor)
+                corners = ax.transData.inverted().transform(text.get_window_extent(renderer).expanded(1.1, 1.15))
+                box = np.array([corners[0], [corners[1, 0], corners[0, 1]], corners[1], [corners[0, 0], corners[1, 1]]])
+                placed = cell_path.contains_points(box).all()
+                if placed:
+                    break
+            if placed:
                 break
+        if not placed:
+            text.remove()
     ax.add_patch(Polygon(group_cells[g], closed=True, fill=False, edgecolor=PAGE_BG, linewidth=3.6, joinstyle="round"))
     legend_handles.append(
         Patch(facecolor=base, edgecolor=PAGE_BG, label=f"{group} · {group_totals[group] / total:.0%}")
