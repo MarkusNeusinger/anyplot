@@ -6,4 +6,4 @@
   that move the labels in the PNG and in the HTML, instead of the SVG filter
   that the agent chat refuses and that kept better pictures from being merged.
   It also says that pygal draws lines and fills translucent by default, which
-  made their colors differ from the palette.
+  made their colors differ from the palette. (#23715)
