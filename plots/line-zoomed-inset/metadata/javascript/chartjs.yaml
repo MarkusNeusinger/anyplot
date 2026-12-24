@@ -1,0 +1,263 @@
+library: chartjs
+language: javascript
+specification_id: line-zoomed-inset
+created: '2026-12-24T21:27:16Z'
+updated: '2026-12-24T21:36:52Z'
+generated_by: claude-opus
+workflow_run: 51669187655
+issue: 22981
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/javascript/chartjs/plot-dark.html
+quality_score: 90
+review:
+  strengths:
+  - The inset is a real second Chart.js scatter chart fed the same series (seriesFor(),
+    line 186) with axis limits equal to WINDOW, so every band runs edge to edge and
+    is clipped at the inset border, as the spec asks
+  - Connector end points are read back through main.scales.x/y.getValueForPixel from
+    the inset's laid-out chartArea, so the two thin muted connectors join the frame's
+    left corners to the inset's left corners, touch both rectangles, run through neither
+    and never cross
+  - 'The inset reveals what the main plot cannot: the order of the transit depths
+    by band (B deepest, then V, then I) from limb darkening, read off its own 3-decimal
+    y ticks'
+  - Main y range is extended below the data (fluxLo − 0.32·span) and the inset sits
+    in that empty room on an opaque elevated panel, covering no data line, tick label
+    or legend
+  - Inset tick labels sit on the right and bottom, clear of both connectors; extra
+    top and left axes without ticks close the inset border in the muted anchor
+  - Tick decimals follow the tick step (decimalTicks), so neighbouring ticks are always
+    distinguishable in both plots
+  - Band colours use the semantic exception with a documented cue (blue band blue,
+    visible band brand green, near-infrared red) plus distinct dash patterns, so bands
+    stay apart without colour
+  - Physically computed limb-darkened transit light curve with photometric noise,
+    seeded LCG for reproducibility
+  - Guide datasets are filtered out of the legend and tooltips, so the HTML hover
+    shows only data
+  weaknesses:
+  - 'Suggestion: the connectors end at the edge of the inset''s opaque panel, about
+    10 px short of the inset border''s corners, because the panel carries the tick
+    room; aiming them at the panel''s own corners or extending the border to the panel
+    would make them meet exactly'
+  - 'Suggestion: an optional magnification note naming its axes (for example "x ×7,
+    y ×4") could state the zoom explicitly'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, the inset on a slightly lighter opaque elevated panel.
+      Chrome: bold dark title "Exoplanet Transit · line-zoomed-inset · javascript · chartjs · anyplot.ai" centered at top; legend under it with three line samples (B band solid blue, V band dashed green, I band dotted red); axis titles "Time from mid-transit (h)" and "Relative flux" and tick labels (-20..20, 0.984..1.000) in dark ink, all readable; subtle grey grid.
+      Data: three phase-folded transit light curves, flat at 1.000 with noise, a U-shaped dip of about 1.3 % between about -1.5 h and 1.5 h. A closed muted-grey frame marks x -1.1..1.1, y 0.9865..0.9915 around the bottom of the dip. The inset in the lower right (the main y range is extended below the data to make room) magnifies the window: x ticks -1.0..1.0 at the bottom, y ticks 0.987..0.991 on the right; the three curves run edge to edge and clearly show B deepest, then V, then I. Two thin muted connectors join the frame's upper-left and lower-left corners to the inset's upper-left and lower-left corners without crossing each other or any text. First series colour of the default pool, brand green #009E73, is on V band; blue and red are assigned by the semantic band cue.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, the inset on a slightly lighter opaque elevated panel.
+      Chrome: title, legend text, axis titles and tick labels in light ink, all readable; no dark-on-dark text; subtle grid; frame, connectors and inset border in the lighter muted tone #A8A79F, clearly visible.
+      Data: the three band colours and dash patterns are identical to the light render; brand green stays visible; same layout, inset, frame and connectors.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Fonts set explicitly (title 20, axis titles 16, ticks 14, inset ticks
+          13); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; inset covers no data line, tick label or legend
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 px lines with distinct dashes, readable in main plot and inset;
+          legend line samples match
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Blue/green/red bands also separated by solid/dashed/dotted styles;
+          no colour-only signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas well used; extended y room holds the inset; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Time from mid-transit (h) and Relative flux, descriptive with units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint colours via documented semantic band cue (blue, green, red);
+          muted anchor for frame/connectors/border; theme-correct backgrounds
+    design_excellence:
+      score: 14
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Physical band colour semantics paired with dash patterns, elevated
+          inset panel, clear title/legend/axis hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Inset ticks moved right/bottom away from connectors, border closed
+          with tickless axes, step-aware tick decimals
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Data chosen so the inset reveals a physical result: chromatic limb
+          darkening orders the depths B > V > I'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Line plot with marked window, two connectors and an inset
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Closed frame, connectors to matching corners in one neutral tone
+          and thinner than data, inset larger on both axes with limits equal to the
+          frame, lines clipped edge to edge, opaque inset, own tick labels on right/bottom,
+          no inset titles, one legend
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their values; axes fit data; extended room shows no impossible
+          values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title with descriptive prefix in required format; legend labels readable,
+          guides excluded
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Three series, inset shows their order invisible at full scale
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Multi-band exoplanet transit photometry, neutral and realistic
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Depth about 1.3 % for Rp/Rs = 0.1 with limb darkening, about 3 h
+          duration; Check values example uses a different configuration, not applicable
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers (decimalTicks, seriesFor, guide) above
+          use; seeded generator in the Data block
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; harness globals only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; pixel-to-value mapping through the scale
+          API
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation off, Chart.js 4 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Two Chart instances, scatter with showLine, scale min/max for clipping,
+          legend and tooltip filters, extra positioned axes for the border
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Scale getValueForPixel to anchor connectors on the laid-out inset
+          chartArea; legend generateLabels override
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-24T21:33:07Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - inset-axes
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
