@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-24
@@ -45,7 +45,6 @@ DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young's Modulus (GPa)"  # role: property_y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
-rng = np.random.default_rng(42)
 catalogue = [
     ("Metals", "Steel", 7850, 200),
     ("Metals", "Aluminium", 2700, 69),
@@ -116,15 +115,7 @@ catalogue = [
     ("Natural Materials", "Horn", 1200, 3.5),
     ("Natural Materials", "Ivory", 1850, 15),
 ]
-jitter = rng.normal(1.0, 0.03, (len(catalogue), 2))
-df = pd.DataFrame(
-    {
-        MATERIAL: [row[1] for row in catalogue],
-        FAMILY: [row[0] for row in catalogue],
-        DENSITY: [round(row[2] * jit[0], 1) for row, jit in zip(catalogue, jitter, strict=True)],
-        MODULUS: [round(row[3] * jit[1], 5) for row, jit in zip(catalogue, jitter, strict=True)],
-    }
-)
+df = pd.DataFrame(catalogue, columns=[FAMILY, MATERIAL, DENSITY, MODULUS])
 
 # Plot: reads only df and the constants above
 # Rows without both properties cannot sit on a log-log chart; keep each family's rows together
@@ -233,21 +224,21 @@ y_fit = np.polyfit(log_y, all_px[:, 1], 1)
 # Convex hull regions, inserted behind the dots in the same coordinate frame
 hulls = ""
 hull_planes = {}
+hull_outlines = {}
 x_lo, x_hi = np.polyval(x_fit, np.log10(x_range))
 y_hi, y_lo = np.polyval(y_fit, np.log10(y_range))  # pixel y grows downward
+# A ring of 26 px around every dot: the hull of all rings is the point hull buffered by a fixed margin,
+# so every point sits the same distance inside the outline, and one or two points still make an area
+angles = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+ring = 26 * np.column_stack([np.cos(angles), np.sin(angles)])
 for name, pts in zip(families, family_px, strict=True):
     color = family_colors[name]
-    try:
-        verts = pts[ConvexHull(pts).vertices]
-        dirs = verts - verts.mean(axis=0)
-        norms = np.linalg.norm(dirs, axis=1, keepdims=True)
-        outline = verts + dirs / np.where(norms == 0, 1, norms) * 22  # outward padding
-        outline = np.clip(outline, [x_lo, y_lo], [x_hi, y_hi])  # keep the region inside the plot area
-        hull_planes[name] = ConvexHull(outline).equations
-    except Exception:
-        x0, y0 = pts.min(axis=0) - 18
-        x1, y1 = pts.max(axis=0) + 18
-        outline = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    buffered = (pts[:, None, :] + ring[None, :, :]).reshape(-1, 2)
+    buffered = np.clip(buffered, [x_lo, y_lo], [x_hi, y_hi])  # keep the region inside the plot area
+    hull = ConvexHull(buffered)
+    outline = buffered[hull.vertices]
+    hull_planes[name] = hull.equations
+    hull_outlines[name] = outline
     corners = " ".join(f"{x:.1f},{y:.1f}" for x, y in outline)
     hulls += (
         f'<polygon points="{corners}" fill="{color}" fill-opacity="0.14" stroke="{color}" '
@@ -260,27 +251,30 @@ svg = svg[:first_series] + f'<g class="hull-regions">{hulls}</g>' + svg[first_se
 overlay = ""
 for name, pts in zip(families, family_px, strict=True):
     cx, cy = np.median(pts[:, 0]), np.median(pts[:, 1])
+    outline = hull_outlines[name]
     spots = [
-        ("middle", cx, pts[:, 1].max() + 60),
-        ("end", pts[:, 0].min() - 25, cy),
-        ("middle", cx, pts[:, 1].min() - 45),
+        ("middle", cx, outline[:, 1].max() + 50),
+        ("end", outline[:, 0].min() - 15, cy),
+        ("middle", cx, outline[:, 1].min() - 20),
     ]
-    if name in UPPER_LEFT_LABELS:  # above the hull edge running from its leftmost to its topmost vertex
-        hull_pts = pts[ConvexHull(pts).vertices]
-        left, top = hull_pts[hull_pts[:, 0].argmin()], hull_pts[hull_pts[:, 1].argmin()]
-        spots.insert(0, ("end", (left[0] + top[0]) / 2 - 10, (left[1] + top[1]) / 2 - 70))
+    if name in UPPER_LEFT_LABELS:  # above the outline edge running from its leftmost to its topmost vertex
+        left, top = outline[outline[:, 0].argmin()], outline[outline[:, 1].argmin()]
+        mid_x, mid_y = (left[0] + top[0]) / 2 - 10, (left[1] + top[1]) / 2
+        spots[:0] = [("end", mid_x, mid_y - lift) for lift in (50, 80, 110, 140)]
     if name in RIGHT_LABELS:  # beside the region, away from a neighbour's apex and label
-        spots.insert(0, ("start", pts[:, 0].max() + 30, cy))
+        spots.insert(0, ("start", outline[:, 0].max() + 15, cy))
     spots = [spot for spot in spots if y_lo + 30 < spot[2] < y_hi]
+    # A spot is free when its text box, grown by 10 px, stays outside every region, its own included
+    width = 0.6 * 44 * len(name)
+    text_left = {"start": 0, "middle": -width / 2, "end": -width}
     free = [
-        spot
-        for spot in spots
+        (anchor, lx, ly)
+        for anchor, lx, ly in spots
         if not any(
-            np.all(planes @ [spot[1] + dx, spot[2] - dy, 1] <= 0)
-            for other, planes in hull_planes.items()
-            if other != name
-            for dx in (-70, 0, 70)
-            for dy in (0, 20, 40)
+            np.all(planes @ [x, y, 1] <= 10)
+            for planes in hull_planes.values()
+            for x in lx + text_left[anchor] + np.linspace(0, width, 6)
+            for y in (ly - 34, ly - 14, ly + 6)
         )
     ]
     anchor, lx, y = (free or spots)[0]
