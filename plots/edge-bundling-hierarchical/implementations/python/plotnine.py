@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -6,13 +6,17 @@ Quality: 86/100 | Created: 2026-12-24
 
 import os
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import text_to_path
 from plotnine import (
     aes,
     coord_fixed,
     element_rect,
     element_text,
+    geom_blank,
     geom_path,
     geom_point,
     geom_text,
@@ -22,8 +26,6 @@ from plotnine import (
     labs,
     scale_color_manual,
     scale_size_continuous,
-    scale_x_continuous,
-    scale_y_continuous,
     theme,
     theme_void,
 )
@@ -46,8 +48,8 @@ GROUP_RADIUS = 0.45  # radius of the group nodes that steer the curves
 GAP_SLOTS = 1.5  # empty leaf slots left between two groups on the circle
 CURVE_POINTS = 60
 LABEL_SIZE = 8  # leaf-name font size in pt
-LABEL_START = 1.07  # radius where the leaf names begin
-LABEL_CHAR = 0.024  # length of one label character as a share of the axis half-width
+LABEL_START = 1.045  # radius where every leaf name begins, just outside its dot
+COLOR_KEY = "Link color = group of\nits source activity"  # legend title of the group colors
 
 # Columns: set these to your table's column names
 ACTIVITY = "Activity"  # role: source
@@ -149,40 +151,29 @@ edges = pd.concat(curves, ignore_index=True)
 edges[SHARED] = pd.to_numeric(edges[SHARED], errors="coerce").astype(float)
 edges[ACTIVITY_GROUP] = pd.Categorical(edges[ACTIVITY_GROUP], categories=group_order)
 
-# Leaf labels outside the circle, rotated along the radius and flipped on the left half;
-# each label is centred on the radius at half its length, so rotation keeps it radial
-name_length = leaves["leaf"].str.len()
-lim = LABEL_START / (0.97 - LABEL_CHAR * name_length.max())
-label_radius = LABEL_START + 0.5 * LABEL_CHAR * lim * name_length
-leaves["label_x"] = label_radius * leaves["x"]
-leaves["label_y"] = label_radius * leaves["y"]
+# Leaf names: each name is centred on the radius at half its measured length, so every name
+# starts LABEL_START from the centre (the same small distance outside its dot), whatever its length
+name_pt = np.array(
+    [text_to_path.get_text_width_height_descent(n, FontProperties(size=LABEL_SIZE), False)[0] for n in leaves["leaf"]]
+)
 degrees = np.degrees(leaves["angle"]) % 360
 leaves["text_angle"] = np.where((degrees <= 90) | (degrees >= 270), degrees, degrees - 180)
 leaves[ACTIVITY_GROUP] = leaves["group"]
 
 title = "Leisure Centre Activity Links · edge-bundling-hierarchical · python · plotnine · anyplot.ai"
 title_size = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
+width_breaks = np.unique(np.quantile(df[SHARED], [0.1, 0.5, 0.9, 1.0]) // 5 * 5).astype(int).tolist()
 
-plot = (
+base = (
     ggplot()
     + geom_path(edges, aes(x="x", y="y", group="link", color=ACTIVITY_GROUP, size=SHARED), alpha=0.38, lineend="round")
     + geom_point(leaves, aes(x="x", y="y", color=ACTIVITY_GROUP), size=2.2, show_legend=False)
-    + geom_text(
-        leaves,
-        aes(x="label_x", y="label_y", label="leaf", angle="text_angle"),
-        ha="center",
-        va="center",
-        size=LABEL_SIZE,
-        color=INK_SOFT,
-    )
-    + scale_color_manual(values=IMPRINT_PALETTE, limits=group_order, name=ACTIVITY_GROUP)
-    + scale_size_continuous(range=(0.25, 1.8), name=SHARED)
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=group_order, name=COLOR_KEY)
+    + scale_size_continuous(range=(0.25, 1.8), breaks=width_breaks, name=SHARED)
     + guides(
         color=guide_legend(ncol=3, override_aes={"size": 2.5, "alpha": 1}, order=1),
         size=guide_legend(override_aes={"color": INK_SOFT, "alpha": 1}, order=2),
     )
-    + scale_x_continuous(limits=(-lim, lim), expand=(0, 0))
-    + scale_y_continuous(limits=(-lim, lim), expand=(0, 0))
     + coord_fixed()
     + labs(title=title)
     + theme_void()
@@ -200,6 +191,29 @@ plot = (
         legend_text=element_text(color=INK_SOFT, size=8),
         plot_margin=0.03,
     )
+)
+
+# The panel is square under coord_fixed; its size in points converts name lengths to data units
+fig = (base + geom_blank()).draw()
+fig.get_layout_engine().execute(fig)  # applies plotnine's layout, which sizes the panel
+panel_pt = fig.axes[0].get_window_extent().width * 72 / fig.dpi
+plt.close(fig)
+lim = LABEL_START / (0.97 - 2 * name_pt.max() / panel_pt)
+label_radius = LABEL_START + name_pt * lim / panel_pt
+leaves["label_x"] = label_radius * leaves["x"]
+leaves["label_y"] = label_radius * leaves["y"]
+
+plot = (
+    base
+    + geom_text(
+        leaves,
+        aes(x="label_x", y="label_y", label="leaf", angle="text_angle"),
+        ha="center",
+        va="center",
+        size=LABEL_SIZE,
+        color=INK_SOFT,
+    )
+    + coord_fixed(xlim=(-lim, lim), ylim=(-lim, lim), expand=False)
 )
 
 # Save
