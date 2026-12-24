@@ -9,13 +9,12 @@ import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
-// Constants: the step types in their usual order, each with its own Imprint colour
+// Constants: the step types in their usual order, coloured by Imprint position in that order
 const START = "start";
 const PROCESS = "process";
 const DECISION = "decision";
 const END = "end";
 const STEP_TYPES = [START, PROCESS, DECISION, END];
-const TYPE_COLORS = { [START]: t.palette[0], [PROCESS]: t.palette[2], [DECISION]: t.palette[3], [END]: t.palette[1] };
 
 // Columns: set these to your data's column names
 const STEP_ID = "Step";  // role: step_id
@@ -69,7 +68,7 @@ steps.forEach((s, i) => {
 const byId = Object.fromEntries(steps.map((s) => [s.id, s]));
 const edges = data.filter((d) => d[STEP_ID] != null && d[NEXT_STEP] != null && byId[d[NEXT_STEP]]);
 const types = [...STEP_TYPES, ...new Set(steps.map((s) => s.type).filter((k) => !STEP_TYPES.includes(k)))];
-const colorOf = (type) => TYPE_COLORS[type] ?? t.palette[types.indexOf(type) % t.palette.length];
+const colorOf = (type) => t.palette[types.indexOf(type) % t.palette.length];
 
 // Text: longer labels break into two balanced lines at the space nearest the middle
 steps.forEach((s) => {
@@ -119,34 +118,34 @@ const routes = edges.map((d, k) => {
   const a = byId[d[STEP_ID]];
   const b = byId[d[NEXT_STEP]];
   const used = (usedSides[a.id] = usedSides[a.id] ?? new Set());
-  const take = (side) => (used.add(side), side);
   const toward = b.x > a.x ? "right" : "left";
   const away = { right: "left", left: "right" };
   let pts;
   let exitSide;
   if (b.y > a.y && b.x === a.x) {
-    exitSide = take("bottom");
+    exitSide = "bottom";
     pts = [port(a, "bottom"), port(b, "top")];
   } else if (b.y === a.y && b.x !== a.x) {
-    exitSide = take(toward);
+    exitSide = toward;
     pts = [port(a, toward), port(b, away[toward])];
   } else if (b.y > a.y && a.type === DECISION) {
-    exitSide = take(toward);
+    exitSide = toward;
     const [x0, y0] = port(a, toward);
     pts = [[x0, y0], [b.x, y0], port(b, "top")];
   } else if (b.y > a.y) {
-    exitSide = take("bottom");
+    exitSide = "bottom";
     const [x1, y1] = port(b, away[toward]);
     pts = [port(a, "bottom"), [a.x, y1], [x1, y1]];
   } else {
     const side = used.has("right") ? "left" : "right";
-    exitSide = take(side);
+    exitSide = side;
     const dir = side === "right" ? 1 : -1;
     const trackX = (dir > 0 ? Math.max(a.x, b.x) : Math.min(a.x, b.x)) + (dir * colGap) / 2;
     const [x0, y0] = port(a, side);
     const [x1, y1] = port(b, side);
     pts = [[x0, y0], [trackX, y0], [trackX, y1], [x1, y1]];
   }
+  used.add(exitSide);
   return { id: `${k}`, pts, exitSide, from: a, label: d[EXIT_LABEL] };
 });
 
