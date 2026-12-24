@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: flowchart-basic
 created: '2026-12-24T15:52:00Z'
-updated: '2026-12-24T15:55:49Z'
-generated_by: claude-opus
-workflow_run: 51617508502
+updated: '2026-12-24T17:36:15Z'
+generated_by: claude-sonnet
+workflow_run: 51634884736
 issue: 22978
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,45 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'All four step shapes follow the spec: stadiums for start and end, rectangles
     for process steps and diamonds for decisions, one size per type, every label horizontal
     and fully inside its shape in both renders'
-  - The main path (Final mix delivered → … → Track released) runs straight down one
-    center line with evenly spaced centers; side branches stand in columns to the
-    left and right
-  - The loop from Adjust the limiter runs on its own vertical track outside all shapes
-    and enters Master the track at its right side with its own arrowhead; the Replace
-    the sample branch rejoins Upload to the distributor at its left side, so no join
-    reads as a crossing and no arrows cross
-  - Every decision exit leaves its own corner (yes at the bottom corner, no at a side
-    corner) with the short answer right beside it; arrows are orthogonal, share one
-    width and one arrowhead style, and their tips sit on the shape borders
+  - The main path (Final mix delivered → Samples cleared? → Master the track → Loudness
+    on target? → Upload to the distributor → Release approved? → Track released) runs
+    straight down one center line with evenly spaced centers
+  - 'Master the track is entered at three distinct sides, each with its own arrowhead:
+    from the top by the yes exit, from the left by the Replace the sample rejoin and
+    from the right by the limiter loop on its own outer track, so no join reads as
+    a crossing and no arrows cross'
+  - Every decision exit leaves its own corner (yes at the bottom, no at a side corner)
+    with its short answer right beside it; arrows are orthogonal with one width and
+    one arrowhead style, tips on the borders
   - Shapes are go.Scatter traces with fill='toself' grouped by step type, with hoveron='fills'
-    so hovering a shape names its type, and a text trace gives the full label on hover
-    in the HTML
+    so hovering a shape names its type in the HTML
   - 'Arrow count matches the Check values rule: 1 start + 5 process steps + 3 decisions
     × 2 answers = 12 arrows, all drawn from the edge rows'
   weaknesses:
-  - 'Suggestion: the arrow between Loudness on target? and Samples cleared? is very
-    short; slightly more row pitch between consecutive diamonds would give that yes
-    exit more room.'
   - 'Suggestion: the start and end stadiums differ in width because they are separate
-    step types; one shared stadium size would make the two terminal shapes read as
-    a pair.'
+    step types; one shared stadium size would make the terminal shapes read as a pair.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: title "Track Release Workflow · flowchart-basic · python · plotly · anyplot.ai" in dark ink, centered, ~77 % of width; all shape labels in dark ink, exit answers (yes/no) in a softer grey; all readable.
-      Data: green (#009E73) stadium start "Final mix delivered" at top; purple (#C475FD) rectangles for process steps; blue (#4467A3) diamonds for the three decisions; ochre (#BD8233) stadiums for the two ends. Shapes have tinted fills with a solid outline. Main path of 7 shapes on one vertical center line; "Adjust the limiter" right of Loudness on target? with a loop on an outer right track back into Master the track; "Replace the sample" left of Samples cleared?, rejoining Upload to the distributor from the left; "Archive the master" → "Release cancelled" in a right column. Dark grey orthogonal arrows with filled arrowheads. 12 arrows.
+      Chrome: title "Track Release Workflow · flowchart-basic · python · plotly · anyplot.ai" in dark ink, centered, about 77 % of the width; shape labels in dark ink, yes/no answers in softer grey; all readable.
+      Data: green (#009E73) stadium start "Final mix delivered" at top, then the diamond "Samples cleared?" with "no" to "Replace the sample" on the left, which rejoins "Master the track" at its left side; purple (#C475FD) rectangles for process steps, blue (#4467A3) diamonds for decisions, ochre (#BD8233) stadiums for the two ends. "Adjust the limiter" right of "Loudness on target?" loops on an outer right track into the right side of "Master the track". "Release approved?" no → "Archive the master" → "Release cancelled" in the right column. 7 shapes on one centered main path, 12 dark grey orthogonal arrows, none crossing.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and shape labels in light ink, exit answers in light grey; no dark-on-dark text.
-      Data: identical layout and identical categorical outline colors (green, purple, blue, ochre); fills are darker tints on the dark page; arrows switch to light grey and stay clearly visible.
+      Chrome: title and shape labels in light ink, answers in light grey; no dark-on-dark text.
+      Data: identical layout and identical categorical outline colors; fills are darker tints of the same hues; arrows switch to light grey and stay clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,15 +57,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 11 px labels at scale 4, title sized to its length; all
-          text readable in both themes
+        comment: Explicit 11 px labels at scale 4 and a title sized to its length;
+          every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text touches a line or another text; answers sit beside their
-          corners
+        comment: No text touches a line or another text; each answer sits beside its
+          own corner
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,13 +77,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Shape type is redundant with color; yes/no told apart by words
+        comment: Shape already names the type, color only repeats it; yes/no told
+          apart by words
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400, the diagram fills the square canvas, nothing cut off
+        comment: 2400x2400 canvas, the diagram fills the square, nothing cut off;
+          empty space beside the main path is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,9 +98,9 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-4 by step type, start in #009E73, theme backgrounds
-          correct'
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,20 +108,20 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Tinted fills under solid type-colored outlines; answers in softer
-          ink than step labels, a clear typographic hierarchy
+        comment: 'Tinted fills under solid type-colored outlines, answers in softer
+          ink than the step labels: a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Consistent loop-track gap and answer offsets, arrowheads landing
-          exactly on borders
+          exactly on the borders
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Main path centered as the spec requires; no further hierarchy chosen
     spec_compliance:
       score: 15
@@ -141,21 +138,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: shapes, centered evenly
+        comment: 'Every Notes and good-version bullet met: shapes, centered evenly
           spaced main path, orthogonal arrows, corner exits with answers, loop on
-          own track, joins at distinct sides'
+          its own track, joins at distinct sides'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout follows the row/column fields
+        comment: Layout follows the row/column fields; marks at their places
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; no legend needed
+        comment: Correct title format with descriptive prefix; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -171,14 +168,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Music track release workflow, plausible and neutral
+        comment: 'Music track release workflow; the sample check now precedes mastering
+          so a replaced sample passes mastering and the loudness check: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values: 1 start + 5 process + 3 decisions x2 = 12 arrows,
-          12 drawn in the render and derived from the edge rows'
+        comment: 'Check values: 1 start + 5 process steps + 3 decisions x 2 answers
+          = 12 arrows; 12 drawn in the render, derived from the edge rows'
     code_quality:
       score: 10
       max: 10
@@ -188,13 +187,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two short helpers above first use
+        comment: Top to bottom; two short helpers (two_lines, outline) above first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,47 +206,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a layout from data
+        comment: Appropriate complexity for a layout computed from data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: go.Scatter traces with fill='toself' per type, annotations for arrowheads
+        comment: go.Scatter traces with fill='toself' and None-separated outlines
+          per step type, layout annotations for arrowheads
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: hoveron='fills' type hover on shapes and full-label hovertext in
-          the HTML
+        passed: true
+        comment: hoveron='fills' names the step type on hover and a text trace carries
+          the full label as hovertext in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-24T15:52:44Z'
+  rendered_at: '2026-12-24T17:33:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - custom-shapes
   patterns:
-  - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep:
-  - graph-layout
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
