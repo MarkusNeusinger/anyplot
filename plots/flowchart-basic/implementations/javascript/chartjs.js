@@ -136,6 +136,11 @@ const route = (s, g) => {
   if (g.col !== s.col && s.type === DECISION) {
     return [[s.x + dir * halfW(s), s.y], [g.x, s.y], [g.x, g.y + (g.y > s.y ? -1 : 1) * halfH(g)]];
   }
+  // A loop back up leaves on the far side and rises on its own track outside the source column
+  if (g.col !== s.col && g.row < s.row) {
+    const loopTrack = s.x - dir * colStep / 2;
+    return [[s.x - dir * halfW(s), s.y], [loopTrack, s.y], [loopTrack, g.y], [g.x - dir * halfW(g), g.y]];
+  }
   if (g.col !== s.col) return [[s.x, s.y + Math.sign(g.y - s.y) * halfH(s)], [s.x, g.y], [g.x - dir * halfW(g), g.y]];
   const track = s.x + colStep / 2;
   return [[s.x + halfW(s), s.y], [track, s.y], [track, g.y], [g.x + halfW(g), g.y]];
