@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -95,12 +95,19 @@ va_pct = 100 * bin_volume[lo_i : hi_i + 1].sum() / bin_volume.sum()
 
 va_label = f"Value area · {va_pct:.1f} % of volume"
 zone_labels = ["Point of control", va_label, "Outside value area"]
-zone = np.where(np.arange(N_BINS) == poc, zone_labels[0], zone_labels[2])
+zone = np.where(np.arange(N_BINS) == poc, zone_labels[0], zone_labels[2]).astype(object)
 zone[(np.arange(N_BINS) >= lo_i) & (np.arange(N_BINS) <= hi_i) & (np.arange(N_BINS) != poc)] = zone_labels[1]
 profile = pd.DataFrame({"bin_low": edges[:-1], "bin_high": edges[1:], "volume": bin_volume, "zero": 0.0, "zone": zone})
 
 up_label, down_label = "Up day (close ≥ open)", "Down day (close < open)"
-candles = df.assign(direction=np.where(df[CLOSE] >= df[OPEN], up_label, down_label))
+# Candle bodies span 0.8 of the median step between days, so they stay narrower than a day and wider than a wick
+half_body = pd.Series(df[DATE]).diff().median() * 0.4 if len(df) > 1 else pd.Timedelta(hours=10)
+candles = df.assign(
+    direction=np.where(df[CLOSE] >= df[OPEN], up_label, down_label),
+    body_start=df[DATE] - half_body,
+    body_end=df[DATE] + half_body,
+)
+flat_days = candles[candles[OPEN] == candles[CLOSE]]
 
 # Price axis fits the candles; the date axis leaves a margin on the right for the POC label
 price_pad = (edges[-1] - edges[0]) * 0.04
@@ -113,10 +120,15 @@ date_scale = alt.Scale(
 date_x = alt.X(DATE.translate(ESCAPE), type="temporal", title=DATE, scale=date_scale, axis=alt.Axis(format="%d %b"))
 price_title = f"Share price ({unit})" if unit else "Share price"
 
+# One legend for tone and outline, so each key matches its bar
+profile_legend = alt.Legend(
+    title="Volume profile", symbolType="square", symbolFillColor=PROFILE_COLOR, symbolSize=260, orient="right"
+)
+
 # Volume profile: translucent bars behind the candles, longest bar about 30 % of the plot width
 bars = (
     alt.Chart(profile)
-    .mark_bar(color=PROFILE_COLOR, stroke=PAGE_BG, strokeWidth=0.6)
+    .mark_bar(color=PROFILE_COLOR)
     .encode(
         x=alt.X(
             "zero",
@@ -128,17 +140,16 @@ bars = (
         y=alt.Y("bin_low", type="quantitative", scale=price_scale, title=price_title),
         y2="bin_high",
         opacity=alt.Opacity(
+            "zone", type="nominal", scale=alt.Scale(domain=zone_labels, range=[1.0, 0.45, 0.18]), legend=profile_legend
+        ),
+        stroke=alt.Stroke(
             "zone",
             type="nominal",
-            scale=alt.Scale(domain=zone_labels, range=[0.9, 0.5, 0.22]),
-            legend=alt.Legend(
-                title="Volume profile",
-                symbolType="square",
-                symbolFillColor=PROFILE_COLOR,
-                symbolStrokeWidth=0,
-                symbolSize=260,
-                orient="right",
-            ),
+            scale=alt.Scale(domain=zone_labels, range=[INK, PAGE_BG, PAGE_BG]),
+            legend=profile_legend,
+        ),
+        strokeWidth=alt.StrokeWidth(
+            "zone", type="nominal", scale=alt.Scale(domain=zone_labels, range=[1.6, 0.6, 0.6]), legend=profile_legend
         ),
         tooltip=[
             alt.Tooltip("bin_low", type="quantitative", title=f"Bin from ({unit})", format=".2f"),
@@ -147,18 +158,13 @@ bars = (
         ],
     )
 )
-poc_outline = (
-    alt.Chart(profile.iloc[[poc]])
-    .mark_bar(fillOpacity=0, stroke=INK, strokeWidth=1.4)
-    .encode(x=alt.X("zero", type="quantitative"), x2="volume", y=alt.Y("bin_low", type="quantitative"), y2="bin_high")
-)
-
 # Candles: wick from low to high, body from open to close
+candle_scale = alt.Scale(domain=[up_label, down_label], range=[UP_COLOR, DOWN_COLOR])
 candle_color = alt.Color(
     "direction",
     type="nominal",
     title="Candles",
-    scale=alt.Scale(domain=[up_label, down_label], range=[UP_COLOR, DOWN_COLOR]),
+    scale=candle_scale,
     legend=alt.Legend(orient="right", symbolType="square", symbolSize=260),
 )
 candle_tooltip = [
@@ -168,7 +174,7 @@ candle_tooltip = [
 ]
 wicks = (
     alt.Chart(candles)
-    .mark_rule(strokeWidth=1.3)
+    .mark_rule(strokeWidth=1)
     .encode(
         x=date_x,
         y=alt.Y(LOW.translate(ESCAPE), type="quantitative", scale=price_scale, title=price_title),
@@ -177,14 +183,28 @@ wicks = (
         tooltip=candle_tooltip,
     )
 )
+body_x = alt.X("body_start", type="temporal", title=DATE, scale=date_scale, axis=alt.Axis(format="%d %b"))
 bodies = (
     alt.Chart(candles)
-    .mark_bar(size=5.5, stroke=PAGE_BG, strokeWidth=0.4)
+    .mark_bar()
     .encode(
-        x=date_x,
+        x=body_x,
+        x2="body_end",
         y=alt.Y(OPEN.translate(ESCAPE), type="quantitative", scale=price_scale),
         y2=CLOSE.translate(ESCAPE),
         color=candle_color,
+        tooltip=candle_tooltip,
+    )
+)
+# A body that collapsed to a line (open equals close) is drawn as a short line in its candle's color
+flat_bodies = (
+    alt.Chart(flat_days)
+    .mark_rule(strokeWidth=1.6)
+    .encode(
+        x=body_x,
+        x2="body_end",
+        y=alt.Y(OPEN.translate(ESCAPE), type="quantitative", scale=price_scale),
+        color=alt.Color("direction", type="nominal", scale=candle_scale, legend=None),
         tooltip=candle_tooltip,
     )
 )
@@ -204,7 +224,7 @@ poc_text = (
 
 title = "candlestick-volume-profile · python · altair · anyplot.ai"
 chart = (
-    alt.layer(alt.layer(bars, poc_outline), alt.layer(wicks, bodies, poc_line, poc_text))
+    alt.layer(bars, alt.layer(wicks, bodies, flat_bodies, poc_line, poc_text))
     .resolve_scale(x="independent", color="independent")
     .properties(
         width=800,
