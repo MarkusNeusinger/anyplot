@@ -2,7 +2,7 @@ library: muix
 language: javascript
 specification_id: map-street-network
 created: '2026-12-24T05:25:29Z'
-updated: '2026-12-24T05:29:49Z'
+updated: '2026-12-24T05:35:36Z'
 generated_by: claude-opus
 workflow_run: 51516581472
 issue: 22884
@@ -15,50 +15,43 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-stree
 quality_score: 86
 review:
   strengths:
-  - 'All required street patterns read at a glance: a rectangular grid quarter with
-    a park cut out, rotated grid quarters, an irregular old center of short bent streets
-    inside a slightly wobbling ring road, six radial main roads, an embankment road
-    and a river with two road bridges'
-  - Equal scale in both directions is computed from one px-per-metre factor (pxPerM)
-    applied to both axis domains, so blocks keep their 80-110 m proportions; a 1-2-5
-    scale bar (500 m) is sized with the same factor
-  - Road classes are sorted lowest to highest before drawing, so primaries sit on
-    top; widths 1.1/2.0/3.2/5.2 px stay distinguishable even in the dense old center,
-    with round caps and joins
-  - Streets share the theme ink color and stand clearly apart from the quiet translucent
-    water (Imprint blue) and park (brand green) fills, which a custom layer draws
-    beneath the streets in the chart's own scales
-  - 'Idiomatic MUI X composition: ChartsContainer + LinePlot with one line series
-    per street, an AreaLayer reading useXScale/useYScale, and per-class stroke widths
-    set through an sx selector on data-series'
-  - A custom key band with width-scaled line samples, area swatches and the scale
-    bar replaces the color-only MUI legend, which cannot show line width; the subtitle
-    states the city is invented
-  - 'Both themes are correct: #FAF8F1 / #1A1A17 backgrounds, streets flip from near-black
-    to off-white ink, area colors stay the same hues'
+  - Streets are real MUI X line series drawn by LinePlot inside a ChartsContainer
+    composition, one series per street with its own x axis, so the library itself
+    renders every street from the data.
+  - Road-class widths are set through MUI X's data-series attribute selectors in sx
+    (5.2 / 3.2 / 2.0 / 1.1 px), with round caps and joins, and the series are sorted
+    so primary roads sit on top of residential streets.
+  - Equal aspect is computed once (pxPerM from the tighter of both extents) and applied
+    to both axis domains, so blocks are not stretched; the 500 m scale bar is measured
+    with the same pxPerM and reads correctly against the 3 km city.
+  - Water and parks are drawn in the chart's own coordinate system through useXScale/useYScale
+    in a small AreaLayer component placed below LinePlot, in quiet translucent blue
+    and Imprint green.
+  - The invented city mixes five rotated grid quarters, an irregular jittered old
+    center with bent streets, a ring road, six radial main roads, a river with an
+    embankment road and two bridges, and two parks — every pattern the spec names
+    is visible at a glance.
+  - A single bottom key band names the four road classes by line width, the two area
+    classes by color and holds the scale bar; the caption under the title states that
+    the city is invented.
   weaknesses:
-  - 'DQ-02 (both): at the top right two rotated grid quarters (origins [1250,2420]
-    and [2330,1420]) overlap, so two street grids are laid over each other at different
-    angles around x≈1080-1130 px, y≈190-330 px, which no real district shows → keep
-    the generated quarters apart, e.g. shrink the counts (nu/nv) or move an origin
-    so the lattices do not overlap. Likely cause: the grid-quarter list does not pass
-    its vertices through blocked() against the other quarters.'
-  - 'Suggestion: connect the free ends of the grid quarters and radial roads (the
-    NW radial and the north secondary end in empty space) to nearby streets so the
-    network reads as one city.'
-  - 'Suggestion: drop the stray two-block fragment at the top right of the central-south
-    quarter (around x≈1280-1330 px, y≈1040-1080 px).'
+  - 'Suggestion: the top row of the small northern grid quarter runs out of the quarter
+    as a lone residential stub into open ground (around x 860–1130 px, y ≈ 190 px
+    in the display); trimming lattice rows to their quarter would tidy that edge.'
+  - 'Suggestion: a few tertiary connectors between neighbouring grid quarters and
+    the radials would make the separate quarters read as one connected city rather
+    than islands.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold title "map-street-network · javascript · muix · anyplot.ai" with a grey subtitle "An invented city, generated with a fixed random seed · street width shows road class"; no axes, ticks or grid (as the spec asks); a bottom key band with line samples of increasing width for residential, tertiary, secondary, primary, swatches for water (grey-blue) and park (pale green) and a 500 m scale bar. All text dark and readable.
-      Data: street network in near-black ink: a large rectangular grid quarter at the left with a rectangular park cut out, rotated grid quarters at the top, top right, center bottom and south of the river, an irregular old center of short bent streets inside a thick circular ring road, six radial roads leaving the ring, a wavy river (translucent Imprint blue) with an embankment road along its north bank and two bridges (a vertical secondary at the left, a primary radial in the middle), an elliptical park at the right. Primary roads clearly widest; two rotated grids overlap at the top right.
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold title "map-street-network · javascript · muix · anyplot.ai" centered at the top, with a soft-ink caption "An invented city, generated with a fixed random seed · street width shows road class"; no axes, ticks or grid. Bottom key band: residential/tertiary/secondary/primary line samples of increasing width, water and park swatches, and a "500 m" scale bar. All text dark and clearly readable.
+      Data: near-black streets on the cream page — a large rectangular grid quarter on the west with a rectangular park cut out, four rotated grid quarters around it, an irregular old center of short bent streets inside a thick ring road, six radial main roads leaving the ring, a pale blue river crossing the south with a secondary embankment road on its north bank and two roads bridging it, and an elliptical Imprint-green park in the east crossed by a primary radial. Primary roads are clearly widest and drawn on top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in off-white, subtitle and key labels in light grey; no dark-on-dark text; key line samples and scale bar in off-white.
-      Data: identical geometry; streets flip to off-white ink, water and park keep the same blue and green hues (darker as translucent fills over the dark page) and stay quiet beneath the streets. Brand green park visible.
+      Chrome: title in light ink, caption in soft light ink, key labels and scale bar in light ink; no dark-on-dark text anywhere.
+      Data: identical geometry with streets in light ink; the park keeps the same Imprint green and the water the same blue at the same opacity, which reads as a deep green and a dark navy on the dark page — quiet, streets stay the subject. Road-class widths and stacking are unchanged.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -70,48 +63,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, subtitle and key 15 px CSS, readable in both themes
+        comment: Title 22 px, caption and key 15 px in CSS space, all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; key band separate from the map
+        comment: No text collides with text or data; the key band is separate from
+          the map
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin residential streets visible, primaries stand out; key glyphs
-          match the marks in both themes
+        comment: Four distinct widths read clearly, even in the dense old center;
+          key line samples match the streets in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink streets on the page with high contrast; area classes blue vs
-          green plus labels
+        comment: Single street ink; water blue vs park green differ in hue and lightness,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the square canvas at equal scale; nothing cut off
+        comment: Square canvas; equal-aspect map fills the area between the title
+          and key bands
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden per spec); subtitle and key give the reading
+        comment: No axes by spec; title and caption descriptive, scale bar labelled
+          in meters
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Water Imprint blue, park brand green (semantic), streets theme ink;
-          correct backgrounds in both renders
+        comment: 'Park #009E73, water from Imprint blue; streets in theme ink; both
+          backgrounds theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -119,22 +116,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Figure-ground look with a subtitle tier and a single key band combining
-          width-scaled line samples, swatches and the scale bar
+        comment: Typographic hierarchy of bold title over soft-ink caption, and one
+          unified bottom key band that integrates the scale bar with the class key
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Clearances kept around river and parks (blocked() margins), translucent
-          area fills; overlapping grids at the top right keep it from more
+        comment: Translucent area fills tuned so the streets dominate in both themes,
+          and equal-aspect domains centered on the data with tight margins
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Old center inside the heavy ring road placed as the focal point with
-          radials leading out to contrasting grids
+        passed: false
+        comment: The width hierarchy is the spec's own; no focal choice beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -144,29 +140,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Street network map with line widths by road class and filled areas
+        comment: Street network map with area fills, no tiles, points or names
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Invented-city note, equal aspect, scale bar, mixed patterns, width
-          by class drawn in class order, areas beneath, few bridges, hidden axes,
-          key, one street color, round caps/joins
+        comment: Invented-city caption, mixed patterns, equal aspect, scale bar, width
+          by class with primary on top, two bridges, quiet areas below streets, hidden
+          axes, key, one street color, round caps/joins — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: East/north mapped with one shared metre scale; all features visible
+        comment: Vertices at their generated positions on equal-scale axes; the whole
+          city is visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; key names all road and area classes
+        comment: Title in the mandated format; key names every road and area class
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,22 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid, old center, ring, radials, river with bridges, two parks, dense
-          residential texture
+        comment: Grid quarters, irregular old center, ring road, radials, river with
+          bridges and two parks all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible invented 3 km city, but two grid quarters overlap at the
-          top right (defect line)
+        comment: A plausible invented city, labelled as invented
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 3 km extent, 75-110 m blocks, ~110 m river; checked in data code
-          and scale bar
+        comment: About 3 km by 3 km, blocks of 75–110 m; the 500 m bar spans about
+          a sixth of the 3 km map width, which matches pxPerM
     code_quality:
       score: 10
       max: 10
@@ -199,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data → Plot → Layout → component; AreaLayer is a muix component,
-          helpers sit in the Data block
+        comment: Imports → constants → data generation → grouping → layout → component;
+          AreaLayer is a MUI X composition component
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,14 +214,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a generated city
+        comment: Appropriate complexity for a generated city; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-export component into the harness, skipAnimation, current
-          v9 imports
+        comment: Default-exported component, skipAnimation, sized to ANYPLOT_SIZE;
+          MUI X 9 API
     library_mastery:
       score: 6
       max: 10
@@ -235,25 +231,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Composition API: ChartsContainer + LinePlot, hidden axes, per-series
-          x axes for differing x data'
+        comment: ChartsContainer composition with LinePlot and a custom layer reading
+          useXScale/useYScale — the library's recommended composition pattern
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: useXScale/useYScale hooks for a custom area layer in chart coordinates;
-          data-series sx selectors for per-class widths
-  verdict: REJECTED
+        passed: false
+        comment: Per-class stroke widths through MUI X's data-series attribute selectors
+          in sx
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
-  rendered_at: '2026-12-24T05:26:14Z'
+  rendered_at: '2026-12-24T05:32:22Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
-  - equal-aspect
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
