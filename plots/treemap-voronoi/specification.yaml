@@ -10,6 +10,14 @@ updated: null
 issue: 22896
 suggested: MarkusNeusinger
 
+# Where the idea came from, and the literature the values follow
+sources:
+  data: invented
+  references:
+    - title: "M. Balzer and O. Deussen, Voronoi Treemaps, IEEE Symposium on Information Visualization, p. 49 (2005)"
+      url: "https://doi.org/10.1109/INFVIS.2005.1532128"
+      doi: "10.1109/INFVIS.2005.1532128"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

@@ -1,0 +1,243 @@
+library: pygal
+language: python
+specification_id: flowchart-basic
+created: '2026-12-24T16:04:00Z'
+updated: '2026-12-24T16:07:33Z'
+generated_by: claude-opus
+workflow_run: 51619525285
+issue: 22978
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/pygal/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Main path of eight shapes runs straight down one centre line with even spacing;
+    side branches stand in columns to its right and left
+  - Every arrow is orthogonal, starts on a shape border and ends with its arrowhead
+    tip on the next border; the loop (Widen the search area → Send a rescue team)
+    and the rejoin (Operate at the vet clinic → Rehabilitate in a pen) enter on the
+    right side, apart from the main-path arrowhead on top, so neither reads as a crossing
+  - Each decision's 'yes' leaves the bottom corner and 'no' a side corner, with the
+    italic answer right beside its corner
+  - 13 drawn arrows match the rule for 1 start, 6 process steps, 3 two-answer decisions
+    and 2 ends, all derived from the df rows
+  - 'Everything is pygal''s own drawing: closed polygons in XY series with allow_interruptions
+    (None breaks) for the shapes and arrowheads, and per-value formatter dicts with
+    print_values for the step texts and answers'
+  - 'Theme-correct in both renders: light tinted fills with saturated outlines, light
+    text on dark, identical type colours'
+  weaknesses:
+  - 'Suggestion: the loop''s vertical track rises from the top of ''Widen the search
+    area'' along its own column centre; a track offset between the columns would show
+    more clearly that it runs on its own lane.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: title "flowchart-basic · python · pygal · anyplot.ai" centred at the top in dark ink; all step texts dark ink in two lines inside their shapes; exit answers yes/no in italic soft ink beside the corners — all readable.
+      Data: start stadium "Injured animal reported" in #009E73 outline with a light green tint; process rectangles in #C475FD; decision diamonds in #4467A3; end stadiums in #BD8233. Main path of 8 shapes down the centre; "Widen the search area" and "Operate at the vet clinic" on the right, "Move to a sanctuary" → "Lifelong sanctuary care" on the left. Grey orthogonal arrows with filled triangular heads.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and step texts in light ink, answers in soft light grey italic; no dark-on-dark text.
+      Data: same type colours for outlines (green, purple, blue, amber) with dark tinted fills; arrows and heads light grey; layout identical to the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: 42 px step texts and 38 px answers, readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text touches a line or another text; answers sit beside their
+          own arrows
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Shapes, arrows and arrowheads clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Yes/no told apart by words; colour only encodes step type and shapes
+          repeat it
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas well filled by the diagram; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); mandated title present
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order per type, first type #009E73; theme backgrounds
+          correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Tinted fills under saturated outlines and italic soft-ink answers
+          set apart from the step texts: a deliberate typographic hierarchy'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Answers placed precisely at their corners, shapes sized per type
+          from the longest text, arrowhead tips exactly on borders
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Diagram displayed as the Notes prescribe; no further hierarchy chosen
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Flowchart with stadiums, rectangles and diamonds, no unasked layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Main path straight and even, orthogonal arrows border to border,
+          loop and rejoin on separate sides, exits at own corners with answers, text
+          inside shapes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout follows the df row/column values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title; no legend needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 steps, 3 decisions, a rejoining branch, a loop and two ends
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Wildlife rescue procedure, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check value: 1 start, 6 process, 3 decisions x2, 2 ends -> 13 arrows;
+          13 drawn, derived from the df rows'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; one short anchor() helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Routing logic compact; nothing an available call replaces
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: XY series with allow_interruptions and None breaks to hold many polygons
+          per type in one series
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-value formatter dicts with print_values carry the step texts
+          as pygal value labels
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
+  rendered_at: '2026-12-24T16:04:29Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-shapes
+  - annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - alpha-blending
