@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: treemap-voronoi
 created: '2026-12-24T08:07:58Z'
-updated: '2026-12-24T08:19:15Z'
-generated_by: claude-opus
-workflow_run: 51541295238
+updated: '2026-12-24T09:38:22Z'
+generated_by: claude-sonnet
+workflow_run: 51555464327
 issue: 22896
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-v
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'A true two-level power-diagram layout: group regions first, then items inside
@@ -21,31 +21,25 @@ review:
     hierarchy reads clearly in both themes
   - One Imprint hue per group in canonical order, items in tints/shades with the largest
     darkest; legend names each group with its share
-  - Cell label ink chosen by fill luminance and label size scaled to cell area, readable
+  - Cell label ink chosen by fill luminance and label size scaled to cell area; long
+    names wrap or move off the centroid so every cell of 2% or more is named, readable
     on every fill in both themes
   - Bokeh-native ColumnDataSource patches with a HoverTool showing group, item, budget
     and share, plus hover outline highlighting in the HTML
   weaknesses:
-  - 'SC-02 (both): several mid-size cells stay unlabeled (Outpatient Clinics 3.7%,
-    Anaesthesia 3.5%, Laboratory Medicine 3.0%) while the smaller Energy 2.0% and
-    IT Systems 2.7% carry labels, so large cells miss the name and share the spec
-    asks for → label every cell of about 2.5% or more, wrapping long names or dropping
-    to a smaller size. Likely cause: the chord-width fit test at LABEL_MIN_PT=26 with
-    wrap width 11 rejects long names such as ''Outpatient Clinics'' and ''Laboratory
-    Medicine'' in elongated cells.'
   - 'Suggestion: the gap between the circle and the legend panel could be narrowed
     slightly so the circle sits more centrally.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: bold dark title 'Hospital Operating Budget · treemap-voronoi · python · bokeh · anyplot.ai' centered at top; legend panel on the right on an elevated off-white surface with italic title 'Service area' and seven entries with shares; no axes or grid. All text readable.
-      Data: a circle filled with 29 convex polygon cells in 7 group regions separated by thick off-white gaps; Inpatient Care in #009E73 shades at the center-bottom, then purple, blue, ochre, red, cyan, magenta families. Larger cells carry name and percent in dark or light ink chosen per fill. A few mid-size cells (Outpatient Clinics, Anaesthesia, Laboratory Medicine) are unlabeled.
+      Chrome: bold dark title 'Hospital Operating Budget · treemap-voronoi · python · bokeh · anyplot.ai' centered at top; legend panel at the right on an elevated off-white surface with italic title 'Service area' and seven entries with group shares; no axes or grid. All text readable.
+      Data: a circle filled with 29 convex polygon cells in 7 group regions separated by thick off-white gaps; Inpatient Care in #009E73 shades at center-bottom, then purple, blue, ochre, red, cyan and magenta families. Larger cells carry name and percent in dark or light ink per fill; Outpatient Clinics, Anaesthesia, Laboratory Medicine, Building Maintenance and Day Surgery are now labeled (wrapped, slightly smaller); only the smallest cells stay bare.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in light ink, legend on a dark elevated panel with light title and light-gray labels; no dark-on-dark text.
-      Data: identical layout and identical fill colors to the light render; borders and group gaps are now near-black page color. Cell labels keep the same per-fill inks and read well.
+      Data: identical layout and identical fill colors to the light render; borders and group gaps are near-black page color. Cell labels keep the same per-fill inks and read well on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,36 +51,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, legend 34/36pt, cell labels 26-34pt scaled by cell size;
-          each label takes the light or dark ink by its fill's luminance, readable
-          in both themes
+        comment: Title 50pt, legend 34/36pt, cell labels 22-34pt; every label takes
+          light or dark ink by its fill's luminance and reads easily on its fill in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels are placed only where the chord-width test fits them; no collisions
+        comment: No text collides with other text or with cell borders; labels sit
+          only where a fit test places them
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: All cells visible with page-colored borders; legend swatches match
-          the group base hues
+          the group base hues in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Groups are also separated by thick borders and named in the legend;
+        comment: Groups are separated by thick borders and named in the legend, so
           hue is not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the canvas height with the legend at the right; nothing
-          clipped; canvas gate passed
+        comment: Circle fills the canvas height with the legend panel at the right;
+          nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,7 +95,8 @@ review:
         max: 2
         passed: true
         comment: 'First group #009E73, groups in canonical Imprint order with tints/shades
-          per hue; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
+          of each hue; backgrounds #FAF8F1 / #1A1A17; data colors identical across
+          themes'
     design_excellence:
       score: 12
       max: 20
@@ -110,24 +106,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Cell label size scales with cell area; group shares folded into the
-          legend labels on an elevated panel
+        comment: 'Beyond baseline: cell label size scaled to cell area, group shares
+          folded into the legend labels on an elevated panel'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Group borders drawn as 12 px page-colored gaps with round joins over
-          3 px item borders, so the hierarchy reads as separated regions in both themes
+        comment: 'Beyond baseline: group borders as 12 px page-colored gaps with round
+          joins over 3 px item borders, so regions read as separated islands in both
+          themes'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Largest item in each group gets the darkest shade, giving each region
-          a visual anchor; legend percentages give the group-level answer at a glance
+        comment: 'Own hierarchy: the largest item of each group gets the darkest shade
+          as the region''s anchor; legend percentages give the group-level answer
+          at a glance'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,12 +137,12 @@ review:
           top-down with half-plane cuts
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Several mid-size cells (Outpatient Clinics 3.7%, Anaesthesia 3.5%,
-          Laboratory Medicine 3.0%) stay unlabeled while the smaller Energy 2.0% is
-          labeled (defect line)
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: every cell of
+          2% or more, including Outpatient Clinics, Anaesthesia, Laboratory Medicine,
+          Building Maintenance and Day Surgery, carries name and share'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,17 +173,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Fictional hospital operating budget with real cost-centre names;
-          neutral
+        comment: Fictional hospital operating budget with real cost-centre names in
+          million EUR; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Budget values in million EUR plausible (Internal Medicine largest
-          at 11.1%); code stops each level at 0.5% summed absolute area error, within
-          the spec's 1%. Visual cell sizes agree with the shares; the numeric error
-          was not recomputed here
+        comment: Budget values plausible (Internal Medicine largest at 11.1%); code
+          stops each level at 0.5% summed absolute area error, within the spec's 1%;
+          visual cell sizes agree with the shares, the numeric error was not recomputed
+          here
     code_quality:
       score: 10
       max: 10
@@ -195,14 +193,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Math/layout helpers above first use, then data, plot, save top to
-          bottom
+        comment: Pure math/layout helpers above first use, then data, plot, save top
+          to bottom; no main() or plot-holding function
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: LAYOUT_SEED=42 via default_rng
+        comment: LAYOUT_SEED=42 via np.random.default_rng
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,7 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Half-plane clipping as the spec suggests; no fake UI
+        comment: Half-plane clipping as the spec suggests; no fake UI, no algorithm
+          an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,7 +222,7 @@ review:
         comment: plot-{THEME}.html via save and plot-{THEME}.png via Selenium, per
           the library prompt
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -231,11 +230,11 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: One p.patches over a ColumnDataSource with a per-row fill column;
+        comment: One p.patches over a ColumnDataSource with a per-row fill field;
           explicit Legend/LegendItem bound to the group patches
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: HoverTool with group/item/budget/share tooltips plus hover_line_color/width
@@ -243,22 +242,24 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-24T08:16:14Z'
+  rendered_at: '2026-12-24T09:34:10Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - custom-legend
-  - annotations
   - html-export
+  - annotations
+  - patches
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   - columndatasource
+  - groupby-aggregation
   dataprep:
-  - hierarchical-data
   - normalization
   styling:
-  - custom-colormap
+  - minimal-chrome
   - edge-highlighting
+  - publication-ready

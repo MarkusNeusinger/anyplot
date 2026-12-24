@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-24
+Quality: 89/100 | Created: 2026-12-24
 """
 
 import os
@@ -34,6 +34,7 @@ LAYOUT_SEED = 42  # fixed seed for the initial seed positions, so the layout is 
 CIRCLE_SIDES = 240  # the bounding circle as a many-sided polygon
 AREA_TOLERANCE = 0.005  # summed absolute area error per level, as a share of the divided area
 LABEL_MIN_PT = 26  # smallest cell label; cells that cannot hold it stay unlabeled
+LABEL_FALLBACK_SHARE = 0.02  # cells with at least this share of the total are labeled even when off-center
 W, H = 3200, 1800
 BORDER_LEFT, BORDER_RIGHT, BORDER_TOP, BORDER_BOTTOM = 40, 40, 150, 50
 
@@ -136,6 +137,14 @@ def chord_width(poly, y):
         if (p[1] - y) * (q[1] - y) < 0
     ]
     return max(xs) - min(xs) if len(xs) >= 2 else 0.0
+
+
+def box_fits(poly, cx, cy, half_w, half_h):
+    """True when the box around (cx, cy) lies inside a counter-clockwise convex polygon."""
+    corners = np.array([(cx + sx * half_w, cy + sy * half_h) for sx in (-1, 1) for sy in (-1, 1)])
+    edges = np.roll(poly, -1, axis=0) - poly
+    rel = corners[:, None, :] - poly[None, :, :]
+    return bool((edges[None, :, 0] * rel[:, :, 1] - edges[None, :, 1] * rel[:, :, 0] >= 0).all())
 
 
 # Columns: set these to your table's column names
@@ -267,7 +276,26 @@ for _, cell_row in cells_df.iterrows():
         if min(chord_width(cell_row["cell"], cy - half_h), chord_width(cell_row["cell"], cy + half_h)) > text_w * 1.1:
             break
     else:
-        continue
+        # Fallback for cells that carry a share worth naming: wrap harder and move off the centroid
+        if cell_row["value"] / grand_total < LABEL_FALLBACK_SHARE:
+            continue
+        lo, hi = cell_row["cell"].min(axis=0), cell_row["cell"].max(axis=0)
+        spots = [(x, y) for x in np.linspace(lo[0], hi[0], 81) for y in np.linspace(lo[1], hi[1], 81)]
+        spots.sort(key=lambda s: (s[0] - cx) ** 2 + (s[1] - cy) ** 2)
+        placed = None
+        for size_pt in (LABEL_MIN_PT, LABEL_MIN_PT - 2, LABEL_MIN_PT - 4):
+            for wrapped in (wrap_name(str(cell_row["item"])), str(cell_row["item"]).replace(" ", "\n")):
+                lines = f"{wrapped}\n{cell_row['share']}".split("\n")
+                half_w = 0.5 * 0.55 * size_pt * 1.333 * max(len(s) for s in lines) / px_per_unit
+                half_h = 0.5 * 1.15 * size_pt * 1.333 * len(lines) / px_per_unit
+                placed = next((s for s in spots if box_fits(cell_row["cell"], s[0], s[1], half_w, half_h)), None)
+                if placed is not None:
+                    text, (cx, cy) = "\n".join(lines), placed
+                    break
+            if placed is not None:
+                break
+        if placed is None:
+            continue
     ink = LABEL_LIGHT if luminance(cell_row["fill"]) < 0.2 else LABEL_DARK
     labels.append({"x": cx, "y": cy, "text": text, "size": f"{size_pt}pt", "ink": ink})
 p.text(
