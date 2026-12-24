@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-24
@@ -30,7 +30,7 @@ SYMBOLS = ["circle", "square", "diamond", "triangle-up", "cross", "star", "x", "
 GUIDE_VALUES = [0.1, 1, 10, 100]  # E/rho levels of the guide lines, in GPa·m³/Mg
 HULL_PAD = 0.06  # envelope padding beyond the outermost points, in decades
 MARKER_SIZE = 7
-GUIDE_LABEL_X = [3.9, 3.55, 1.7, 1.85]  # log10 density where each guide label sits
+GUIDE_LABEL_X = [3.9, 3.86, 1.7, 1.85]  # log10 density where each guide label sits
 GUIDE_LABEL_LIFT = 0.17  # decades above the line
 PLOT_PX = (700, 350)  # approximate inner plot size in px, used to match label angles to the guide slope
 # Family label placement: side of its envelope
@@ -44,7 +44,9 @@ LABEL_SIDE = {
     "Natural Materials": "below",
 }
 # Landmark name placement: side of its point
-LANDMARK_SIDE = {"Aluminum": "below", "HDPE": "below", "Steel": "above"}
+LANDMARK_SIDE = {"HDPE": "below", "Steel": "above"}
+# Landmarks inside the crowded Metals/Ceramics/Composites overlap: label offset in px, tied back by a leader
+LANDMARK_LEADER = {"Aluminum": (22, 52), "CFRP": (-48, -34)}
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
@@ -224,6 +226,24 @@ for i, (family, rows) in enumerate(df.groupby(FAMILY, sort=False)):
 
     # Names of the few well-known materials, in tick-size text beside their points
     for _, row in rows[rows[LANDMARK]].iterrows():
+        if row[MATERIAL] in LANDMARK_LEADER:
+            ax, ay = LANDMARK_LEADER[row[MATERIAL]]
+            fig.add_annotation(
+                x=np.log10(row[DENSITY]),
+                y=np.log10(row[MODULUS]),
+                xref="x",
+                yref="y",
+                ax=ax,
+                ay=ay,
+                text=row[MATERIAL],
+                showarrow=True,
+                arrowhead=0,
+                arrowwidth=0.8,
+                arrowcolor=INK_SOFT,
+                standoff=5,
+                font={"size": 10, "color": INK, "family": "Arial, Helvetica, sans-serif"},
+            )
+            continue
         side = LANDMARK_SIDE.get(row[MATERIAL], "right")
         fig.add_annotation(
             x=np.log10(row[DENSITY]),
