@@ -37,13 +37,13 @@ const data = (() => {
     const u2 = rand();
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
-  const correlation = 0.55;
+  // Main segment: purchases rise with age and their spread widens; second segment: young frequent buyers
   while (rows.length < 15000) {
     const z1 = randNormal();
     const z2 = randNormal();
-    const zCorrelated = correlation * z1 + Math.sqrt(1 - correlation * correlation) * z2;
-    const age = 42 + z1 * 13;
-    const frequency = 8 + zCorrelated * 3;
+    const isYoungSegment = rand() < 0.2;
+    const age = isYoungSegment ? 26 + z1 * 4 : 46 + z1 * 12;
+    const frequency = isYoungSegment ? 13 + z2 * 1.8 : 4 + 0.12 * (age - 18) + z2 * (1.2 + 0.05 * (age - 18));
     if (age >= 18 && age <= 75 && frequency >= 0) {
       rows.push({ [AGE]: age, [PURCHASES]: frequency });
     }
@@ -121,7 +121,7 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: "histogram-2d · javascript · echarts · anyplot.ai",
-    subtext: `Older customers purchase more often — sample correlation r = ${sampleCorrelation.toFixed(2)}`,
+    subtext: `A young frequent-buyer group sits apart from the main customers — sample correlation r = ${sampleCorrelation.toFixed(2)}`,
     left: "center",
     top: 20,
     textStyle: { color: t.ink, fontSize: 22 },
@@ -204,7 +204,7 @@ chart.setOption({
         return {
           type: "rect",
           shape: { x: px0, y: py1, width: px1 - px0, height: py0 - py1 },
-          style: { fill: colorAt(api.value(2)), stroke: t.pageBg, lineWidth: 1 },
+          style: { fill: colorAt(api.value(2)), stroke: colorAt(api.value(2)), lineWidth: 1 },
           emphasis: { style: { stroke: t.ink, lineWidth: 2 } },
         };
       },
