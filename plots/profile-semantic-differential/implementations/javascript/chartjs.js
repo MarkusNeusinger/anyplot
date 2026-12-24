@@ -1,7 +1,7 @@
 // anyplot.ai
 // profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-23
+// Quality: 88/100 | Updated: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -101,6 +101,15 @@ new Chart(canvas, {
         color: t.inkSoft,
         font: { size: 15 },
         padding: { bottom: 10 },
+      },
+      tooltip: {
+        callbacks: {
+          title: (ctx) => {
+            const item = items[ctx[0].dataIndex];
+            return `${item[LEFT_POLE]} (1) ↔ ${item[RIGHT_POLE]} (7)`;
+          },
+          label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x}`,
+        },
       },
       legend: {
         position: "top",

@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: line-function-cartesian
 created: '2026-12-24T14:27:46Z'
-updated: '2026-12-24T14:31:21Z'
-generated_by: claude-opus
-workflow_run: 51603502132
+updated: '2026-12-24T17:13:10Z'
+generated_by: claude-sonnet
+workflow_run: 51631151627
 issue: 22977
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,46 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Axes are moved through the origin with negative xAxis/yAxis offsets computed from
-    fixed margins, so both axis lines cross at (0, 0) and span the whole plot area,
-    and the origin's 0 tick is suppressed by the tick formatter
-  - 'Every key point is computed from the formula (quadratic-formula roots, vertex
-    at m/2a, y-intercept, both jump ends) and carries one combined row and label;
-    values check out: roots (1.37, 0) and (15.48, 0), maximum (8, 28), y-intercept
-    (0, −10), jump ends (6, 20) open and (6, 26) filled'
-  - 'Jump follows the textbook convention exactly: hollow ring in brand green with
-    a page-colored center at (6, 20), filled circle at (6, 26), both at the same x;
-    the two segments are separate line series, never joined'
-  - Per-point dataLabels placed by local slope (above the maximum, below-right of
-    the rising root and the y-intercept, up-left of the jump ends) keep every label
-    off the curve, the axes and the tick labels
-  - A plausible applied scenario (store profit with a wholesaler volume bonus) gives
-    real quantities with units on both axes and per-piece formulas with real superscripts
-    and minus signs
-  - Theme tokens threaded through all chrome; palette pinned with palette.colorScheme,
-    so both renders are theme-correct with identical brand-green data
+  - Axes moved through the origin with negative xAxis/yAxis offsets computed from
+    fixed margins; both axis lines span the plot area, end in arrowheads with x and
+    y beside them, and the origin's 0 is suppressed
+  - 'Every key point is computed from the formula (roots ±√2 and 1 + ln(4/3), vertex
+    at 0, y-intercept, both jump ends) and coinciding names share one marker and one
+    label: local maximum and y-intercept (0, 2)'
+  - 'Jump follows the textbook convention: hollow brand-green ring with a page-colored
+    center at (1, 1), filled dot at (1, −1), the two pieces as separate line series
+    never joined'
+  - Dashed horizontal asymptote y = 3 in muted ink across the whole plot, labeled
+    with its equation next to its own line; the 2 and 3 tick labels are left out where
+    the key point and the equation mark them
+  - Per-piece formulas with real HTML superscripts and minus signs beside their pieces,
+    clear of the axes and point labels
+  - Y limits set between ticks, so no grid line runs along the plot edges and no frame
+    forms
   weaknesses:
-  - 'Suggestion: the q-axis name sits about 230 px left of its arrowhead; ending it
-    right next to the arrow tip would tie it to the arrow more tightly'
-  - 'Suggestion: the formula for q ≥ 6 sits inside the arch, somewhat far from the
-    piece it describes; placing it closer to the descending branch would tighten the
-    pairing'
-  - 'Suggestion: a slightly lighter grid (or vertical grid lines only at labeled ticks)
-    would let the curve and axis lines dominate even more'
+  - 'Suggestion: the hover text on the key points could give each point''s name and
+    coordinates as printed, rather than the plain x/y readout.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no frame.
-      Chrome: title "line-function-cartesian · javascript · highcharts · anyplot.ai" bold dark, centered, ~70% of width. Two dark axis lines cross at (0, 0), each running across the whole plot area and ending in a filled arrowhead on its positive side; the names "P (thousand USD/month)" beside the top arrow and "q (thousand units/month)" just above the right arrow. Tick labels −1…18 under the x-axis and −15…30 left of the y-axis, no 0 at the origin. Light grey grid. All text dark and readable.
-      Data: brand green #009E73 piecewise parabola in two separate pieces: q 0–6 rising from (0, −10) to a hollow ring at (6, 20); q 6–16 from a filled dot at (6, 26) over the maximum (8, 28) down past the root (15.48, 0) to (16, −4). Filled markers with labels: "y-intercept (0, −10)", "root (1.37, 0)", "maximum (8, 28)", "root (15.48, 0)", "(6, 26)", "(6, 20)". Italic formulas "P(q) = −0.5q² + 8q − 10, q < 6" and "P(q) = −0.5q² + 8q − 4, q ≥ 6" beside their pieces with real superscripts and minus signs. No legend.
+      Background: warm off-white #FAF8F1, no box drawn; light grey grid at integer positions; the y range runs from −5.5 to 4.5, so no grid line lies on the top or bottom plot edge.
+      Chrome: title "line-function-cartesian · javascript · highcharts · anyplot.ai" bold dark, centered. Two dark axis lines cross at (0, 0), each across the whole plot area, ending in filled arrowheads with "x" beside the right arrow and "y" beside the top arrow. Tick labels −2…5 under the x-axis and −5…−1, 1, 4 left of the y-axis (0, 2 and 3 left out). All text dark and readable.
+      Data: brand green #009E73 curve in two separate pieces: the parabola 2 − x² from the left edge (about y = −5.3) over the maximum (0, 2) to a hollow ring at (1, 1); the exponential piece from a filled dot at (1, −1) rising through the root (1.29, 0) and levelling off under the dashed muted-ink asymptote y = 3 (labeled "y = 3" above its line at the right). Filled markers with labels "root (−1.41, 0)", "local maximum and y-intercept (0, 2)", "root (1.29, 0)", "(1, 1)", "(1, −1)". Italic formulas "f(x) = 2 − x², x < 1" and "f(x) = 3 − 4e^(1 − x), x ≥ 1" with real superscripts beside their pieces. No legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names, formulas and point labels in light ink; tick labels light grey; axis lines and arrowheads light; grid subtle dark grey. No dark-on-dark text anywhere.
-      Data: identical brand green #009E73 curve and markers, same positions; the hollow ring's center flips to the dark page color as intended.
+      Chrome: title, axis names, formulas and point labels in light ink; tick labels light grey; axis lines and arrowheads light; asymptote dashes light grey; grid subtle dark grey, again stopping short of the plot edges. No dark-on-dark text anywhere.
+      Data: identical brand green #009E73 curve and markers at the same positions; the hollow ring's center flips to the dark page color as intended.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,46 +56,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (22/17/16/15 px); all text readable in both themes
+        comment: Explicit sizes (title 22 px, axis names 17 px, point labels 16 px,
+          ticks 15 px, formulas and asymptote equation 19 px), at or above the library
+          prompt's references; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label collides with the curve, axes, ticks or other labels
+        comment: No text collides with the curve, the asymptote, the axes or other
+          labels; page-colored text halos keep labels clean where grid lines pass
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px curve, 8 px key markers with page-colored ring, clear hollow
-          ring at the open end
+        comment: 3.5 px curve, 8 px key markers with page-colored rings, a clear hollow
+          ring at the open end and a filled end dot; dashed asymptote visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue design, strong contrast in both themes
+        comment: Single-hue curve plus muted-ink asymptote; strong contrast in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; room on the right reserved for the q-axis
-          name; nothing cut off
+        comment: Plot area fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis names with units beside the arrowheads
+        comment: Axes named x and y beside the arrowheads, as the spec asks for a
+          pure-number function
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve and markers #009E73; correct page backgrounds; theme-correct
-          chrome'
+        comment: 'Curve and markers #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          and asymptote from theme tokens in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -111,23 +109,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Italic formula typography set apart from the medium-weight point
-          labels; page-colored marker rings lift the markers off the line
+        passed: false
+        comment: Italic formula typography with HTML superscripts set apart from the
+          medium-weight point labels and the muted, larger asymptote equation; page-colored
+          marker rings lift the markers off the line
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Slope-aware label placement per point; origin 0 suppressed; axis
-          extended to give the name its own space
+        passed: false
+        comment: Page-colored text halos on every label, marker rings that separate
+          markers from the axis lines, slope-aware label placement, y limits chosen
+          between ticks so the grid stops short of the plot edges
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Profit scenario makes break-even (roots), best output (maximum) and
-          the bonus jump the focal points
+        passed: false
+        comment: Data shown cleanly; no hierarchy chosen beyond what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -143,21 +142,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Arrowheads with names, separate pieces, filled/hollow jump ends,
-          labeled roots/maximum/y-intercept, per-piece formulas, no legend; no asymptote
-          since the break is a jump
+        comment: Arrowheads with names, separate pieces, filled/hollow jump ends at
+          x = 1, labeled roots, maximum and y-intercept, dashed labeled asymptote
+          y = 3 across the plot, per-piece formulas, no legend, no frame (no grid
+          line on the plot edges)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values; axes include all data and the origin
+        comment: Marks at their computed values; ranges include the origin, both pieces,
+          the turning point and the jump; integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend, as the spec asks
+        comment: Title format correct; no legend, as the spec asks; asymptote and
+          points directly labeled
     data_quality:
       score: 15
       max: 15
@@ -167,22 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two roots, a maximum, a y-intercept and a jump
+        comment: Two roots, a maximum that is also the y-intercept, a jump with open
+          and filled ends and a horizontal asymptote
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Store profit with a wholesaler volume bonus; neutral and plausible
+        comment: A textbook piecewise function of pure numbers, as the spec allows;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: roots (8∓√44)/1 = 1.37, 15.48 (piece 2 root at 15.48 since
-          piece-1 root at 14.63 lies outside q<6); vertex 8 → 28; P(0)=−10; jump ends
-          20 and 26; all computed in code. Spec''s Check values cover other functions
-          and do not apply'
+        comment: 'Checked: roots ±√2 = ±1.41 and 1 + ln(4/3) = 1.29; maximum f(0)
+          = 2; jump ends f1(1) = 1 (open), f2(1) = 3 − 4 = −1 (filled); asymptote
+          y = 3; all computed in code. The spec''s Check values cover other functions
+          and are skipped'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data → Plot, top to bottom; only short helpers
+        comment: Constants → Data → Plot, top to bottom; only formatter callbacks,
+          arrow functions passed to iterators and a short fmt helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,39 +221,40 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, Highcharts 13 palette pinning
+        comment: Mount-node contract, animation off, color scheme pinned with palette.colorScheme
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: One line series per segment, per-point marker and dataLabels options,
-          axis label formatter
+          axis label formatters, dashStyle series for the asymptote, scatter series
+          carrying the labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Negative axis offsets to move the axis lines through the origin;
-          per-point dataLabels alignment; tooltip for HTML inspection
+        comment: Negative axis offsets computed from fixed margins move the axis lines
+          through the origin; useHTML dataLabels give real superscripts
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-24T14:28:18Z'
+  rendered_at: '2026-12-24T17:09:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-markers
-  - manual-ticks
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
-  - publication-ready
+  - edge-highlighting

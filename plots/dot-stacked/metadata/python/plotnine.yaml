@@ -1,0 +1,251 @@
+library: plotnine
+language: python
+specification_id: dot-stacked
+created: '2026-12-24T19:54:41Z'
+updated: '2026-12-24T19:57:45Z'
+generated_by: claude-opus
+workflow_run: 51656097994
+issue: 22980
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - 'Dots are true circles in the image: geom_polygon circles in data units combined
+    with coord_fixed(ratio=1, expand=False), so every dot is round and of one size
+    across both groups'
+  - Stacks touch the baseline and each other with a thin page-colored edge, so every
+    dot is countable without overlap or gap
+  - Each group has its own baseline with its name and n = 40 / n = 34 in the group's
+    Imprint color, on one shared numeric number line; no legend needed
+  - The dot diameter is computed so the tallest stacks of all groups fit the panel
+    height, and coarse integer counts stand exactly above their value
+  - Realistic Poisson Geiger-counter scenario (background vs check source) whose distributions
+    separate clearly on the shared axis
+  - Clean top-to-bottom script with adaptable column constants; mizani breaks_extended
+    gives readable integer ticks
+  weaknesses:
+  - 'Suggestion: plotnine''s geom_dotplot(method=''histodot'', stackratio=1) with
+    facet_grid by group could take over the binning and stacking, if the dot size
+    can still be fitted to the tallest stack.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: title "Geiger Counter Readings · dot-stacked · python · plotnine · anyplot.ai" in dark ink at top-left, subtitle "One dot is one 10-second reading of the Geiger counter" in soft ink; x-axis ticks 0–18 and axis title "Counts per 10 s interval" in dark text; no y-axis; faint vertical gridlines at the ticks. All readable.
+      Data: two dark baselines. Upper group "Background, no source (n = 40)" in brand green #009E73 with stacks 1,5,8,12,9,4,1 over 0–6; lower group "Check source at 30 cm (n = 34)" in purple #C475FD with stacks over 6–18 (tallest 6 at 13, single dots at 6, 15, 17, 18). Dots are round, of one size, touching, with a thin page-colored edge.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis title in light ink, subtitle and ticks in light grey, baselines in light grey; no dark-on-dark text.
+      Data: identical green and purple dots and identical group label colors as the light render; layout unchanged.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title ~11 pt, axis title 10, ticks 8, group labels
+          9 bold, subtitle 9); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; dots touch but never overlap
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 74 dots at a prominent size with page-colored edges; baselines visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green and purple are CVD-distinct and groups are also separated by
+          position
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Panel spans the full width; both groups fit with label bands; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Counts per 10 s interval'' names quantity and unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, second #C475FD; backgrounds and chrome correct
+          per theme'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Group labels set bold in their group''s hue as direct labels under
+          each baseline, subtitle in soft ink below the title: a clear type hierarchy
+          beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Y axis and ticks removed entirely, grid only on x at the ticks, baselines
+          as the only strong rules
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Background vs check source chosen so the shift of the distribution
+          reads at a glance on the shared number line
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Wilkinson stacked dot plot on a numeric number line
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: One dot per observation, round, same size, touching stacks, per-group
+          baselines with name and n, unit text 'One dot is one 10-second reading';
+          values repeat so one stack per value and no bin width text is needed
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stacks stand exactly above their integer values; empty x places preserved;
+          no y axis needed
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; groups labelled directly,
+          so no legend needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Center, spread, single-dot tails and two groups of different shape
+          on one axis
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Geiger counter background vs check source, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Poisson means 3.2 and 11.5 counts per 10 s are plausible; Check values
+          (breakfast data) do not apply to this scenario, n=40 and n=34 verified against
+          the dot counts in the render
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, save top to bottom; no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Binning and stacking use numpy floor and pandas groupby.cumcount;
+          no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in)
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Grammar-of-graphics layers with tidy data frames; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: coord_fixed(ratio=1, expand=False) to keep data-unit circles round,
+          mizani breaks_extended for the ticks
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-24T19:55:07Z'
+impl_tags:
+  dependencies:
+  - mizani
+  techniques:
+  - custom-geometry
+  - direct-labeling
+  - fixed-aspect
+  patterns:
+  - data-generation
+  - column-constants
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome

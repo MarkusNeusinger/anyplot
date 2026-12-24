@@ -1,0 +1,257 @@
+library: pygal
+language: python
+specification_id: line-zoomed-inset
+created: '2026-12-24T21:18:18Z'
+updated: '2026-12-24T21:27:03Z'
+generated_by: claude-opus
+workflow_run: 51667020514
+issue: 22981
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/pygal/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Every inset line is the same pygal XY series data clipped at the window with a
+    Liang-Barsky pass and mapped into the inset box, so each line runs edge to edge
+    and is cut at the border instead of stopping at the last row inside
+  - Frame, both connectors and the inset border are one INK_MUTED series at 3.5 px,
+    thinner than the 6 px data lines and distinct from every Imprint color
+  - The connectors leave the frame's lower corners for the inset's lower corners,
+    and the inset's x tick labels are moved to its top edge so no connector crosses
+    text
+  - 'The cooling-mug data makes the inset meaningful: the curves merge at full scale,
+    and the inset shows Stoneware ending warmest and Glass coolest, the reverse of
+    the start order'
+  - Uses allow_interruptions with (None, None) gaps to draw the frame, connectors
+    and border as one series, and per-series formatters so the HTML tooltips of the
+    magnified copies report the true time and temperature
+  - Main gridlines are switched off, so nothing shows through the unfilled inset,
+    and the inset sits in the empty upper right without covering any line, tick label
+    or legend
+  weaknesses:
+  - 'Suggestion: the bottom legend spreads three entries over the full width with
+    each swatch touching its label; a little swatch-to-text spacing would look more
+    finished.'
+  - 'Suggestion: the plot-area pixel size is hard-coded (PLOT_AREA_PX) to place the
+    inset tick labels; deriving it from the chart margins would keep the labels in
+    place if fonts or the canvas change.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, with no gridlines.
+      Chrome: the title "Cooling Curves of Three Mugs · line-zoomed-inset · python · pygal · anyplot.ai" is dark, centered, and about 83 % of the width. The axis titles are "Time after pouring (min)" and "Water temperature (°C)". The ticks run 0–90 on x and 30–90 on y. The legend sits at the bottom (Glass, Porcelain, Stoneware). All text is dark and readable.
+      Data: three cooling curves, Glass #009E73, Porcelain #C475FD and Stoneware #4467A3. They start at 89, 83 and 76 °C and merge near 62 min. A gray frame marks 64–80 min × 28.2–33 °C. Two gray connectors run from the frame's lower corners to the lower corners of a large inset in the upper right. The inset has a gray border, x ticks 65/70/75 on its top edge and y ticks 29–32 on its left. Inside it, the three noisy lines run edge to edge and separate: Stoneware ends on top and Glass at the bottom.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title, axis titles, ticks, legend and inset tick labels are all light gray or off-white and readable. There is no dark-on-dark text. The frame, connectors and inset border switch to the lighter muted gray.
+      Data: the three line colors match the light render exactly. Brand green is clearly visible, and the layout is identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (44 px labels, 40 px inset ticks, title scaled to
+          length); all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; inset x ticks moved to the top clear of the connectors
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 px lines without dots suit 361 rows per series; legend swatches
+          match
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, purple and blue are distinguishable, with no red-green reliance
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The plot fills the canvas and the inset uses the empty upper right;
+          nothing is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint positions 1-3 in order, theme backgrounds correct, neutral
+          tone for the frame
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Title size scaled to its length, a muted frame and connector tone
+          set back from the data, and a descriptive title prefix
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: The grid is dropped on purpose so the inset reads clean, and the
+          inset is placed carefully; the legend spacing is plain
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: The data is chosen so the inset reveals an order reversal (the hottest
+          start ends coolest), a focal point beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Line plot with a framed window, two connectors and a magnified inset
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Closed frame, matching corners, inset limits equal to the frame,
+          lines clipped edge to edge, a neutral thinner tone, inset ticks without
+          titles, one legend; all C bullets met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Axes fit the data; inset values are an exact linear map of the window
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with prefix; one legend serves both plots
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Three series, 361 rows each, 65 rows each inside the window; the
+          inset shows an order that cannot be read in the main plot
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Newtonian cooling of water in three mug materials; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Starts at 76–89 °C toward a 21 °C room are plausible. The spec's
+          check value (0–200 axis) does not apply to this configuration, and no factor
+          is printed
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear flow; nice_ticks, clip_segment and to_box are short math helpers
+          above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: pygal has no inset or clipping call, so the hand-built parts are
+          necessary
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html via render_to_png/render
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: XY series with allow_interruptions (None gaps) draws frame, connectors
+          and border as one series; per-series stroke_style and dots settings
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Per-series formatter makes HTML tooltips of the magnified copies
+          report the true values; print_values reused for inset tick labels
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
+  rendered_at: '2026-12-24T21:23:53Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - manual-ticks
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - normalization
+  styling:
+  - publication-ready

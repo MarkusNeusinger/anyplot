@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-lorenz: Lorenz Curve with Gini Coefficient
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-23
+// Quality: 87/100 | Updated: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -57,6 +57,11 @@ const curves = groups.map((group, i) => {
 });
 const label = (c) => `${c.group}   Gini ${c.gini.toFixed(2)}`;
 const equality = "Line of equality";
+// opaque faint tint: the curve color mixed into the page, so nested gaps never blend into another hue
+const tint = (hex, share) => {
+  const mix = (c, k) => Math.round(parseInt(c.slice(k, k + 2), 16) * share + parseInt(t.pageBg.slice(k, k + 2), 16) * (1 - share));
+  return `rgb(${mix(hex, 1)}, ${mix(hex, 3)}, ${mix(hex, 5)})`;
+};
 
 const axisStyle = (name) => ({
   type: "value",
@@ -115,7 +120,7 @@ chart.setOption({
       symbol: "none",
       lineStyle: { color: t.inkSoft, width: 2.5, type: [10, 8] },
       itemStyle: { color: t.inkSoft },
-      z: 1,
+      z: 3,
     },
     ...curves.map((c) => ({
       type: "line",
@@ -125,7 +130,7 @@ chart.setOption({
       symbol: "none",
       lineStyle: { color: c.color, width: 4 },
       itemStyle: { color: c.color },
-      z: 3,
+      z: 4,
     })),
     // the gap between curve and diagonal: the curve's points form a polygon whose closing edge is the diagonal;
     // the largest gap is painted first so every smaller, nested gap keeps its own tint on top
@@ -139,7 +144,7 @@ chart.setOption({
         renderItem: (params, api) => ({
           type: "polygon",
           shape: { points: c.points.map((p) => api.coord(p)) },
-          style: { fill: c.color, opacity: 0.18 },
+          style: { fill: tint(c.color, 0.2) },
         }),
         z: 2,
       })),

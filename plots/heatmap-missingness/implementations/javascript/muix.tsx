@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-missingness: Missing Data Matrix (Nullity Matrix)
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-23
+// Quality: 86/100 | Updated: 2026-12-24
 //# anyplot-orientation: landscape
 import { BarChart } from "@mui/x-charts/BarChart";
 
@@ -58,6 +58,10 @@ const data = Array.from({ length: 200 }, (_, i) => {
 
 // Plot: reads only data and the constants above
 const n = data.length;
+const ROW_PX = 3; // whole CSS px per record: MUI X rounds bar edges to whole pixels, so every cell row is equally thick
+const AXIS_TOP = 64;
+const AXIS_BOTTOM = 60;
+const MARGIN = { top: 40, right: 32, bottom: 40, left: 16 };
 const isPresent = (v: unknown) => v != null && v !== "";
 
 // Each column becomes alternating runs (present, missing, present, …) in table order;
@@ -74,13 +78,21 @@ const runs = VARIABLES.map((col) => {
 const runCount = Math.max(2, ...runs.map((r) => r.length));
 const presentShare = VARIABLES.map((col) => data.filter((d) => isPresent(d[col])).length / n);
 
+const runStart = (col: number, k: number) => runs[col].slice(0, k).reduce((a, b) => a + b, 0);
+
 const series = Array.from({ length: runCount }, (_, k) => ({
   id: `run-${k}`,
   stack: "matrix",
   data: runs.map((r) => r[k] ?? 0),
   color: k % 2 === 0 ? PRESENT_COLOR : MISSING_COLOR,
-  label: k === 0 ? "Present" : k === 1 ? "Missing" : undefined,
-  valueFormatter: (v: number | null) => (v ? `${v} consecutive record${v === 1 ? "" : "s"}` : null),
+  // the legend names the two states once; the tooltip names the state of the run under the pointer
+  label: (location: string) => (location === "tooltip" ? (k % 2 === 0 ? "Present" : "Missing") : k === 0 ? "Present" : k === 1 ? "Missing" : undefined),
+  valueFormatter: (v: number | null, ctx: { dataIndex: number }) => {
+    if (!v) return null;
+    const first = data[runStart(ctx.dataIndex, k)][BOOKING];
+    const last = data[runStart(ctx.dataIndex, k) + v - 1][BOOKING];
+    return `${VARIABLES[ctx.dataIndex]}: bookings ${first}${v > 1 ? `–${last}` : ""}`;
+  },
 }));
 
 const recordLabel = (v: number) => {
@@ -91,17 +103,17 @@ const recordLabel = (v: number) => {
 export default function Chart() {
   return (
     <div style={{ width: W, height: H, display: "flex", flexDirection: "column" }}>
-      <div style={{ height: 44, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 600, color: t.ink }}>
+      <div style={{ height: 64, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 600, color: t.ink }}>
         {TITLE}
       </div>
       <BarChart
         width={W}
-        height={H - 44 - 44}
+        height={n * ROW_PX + AXIS_TOP + AXIS_BOTTOM + MARGIN.top + MARGIN.bottom}
         colors={t.palette}
         skipAnimation
         series={series}
         borderRadius={0}
-        margin={{ top: 8, right: 32, bottom: 8, left: 16 }}
+        margin={MARGIN}
         xAxis={[
           {
             id: "variables",
@@ -109,7 +121,7 @@ export default function Chart() {
             data: VARIABLES,
             categoryGapRatio: 0.14,
             label: "Variable",
-            height: 70,
+            height: AXIS_BOTTOM,
             labelStyle: { fontSize: 17, fill: t.ink },
             tickLabelStyle: { fontSize: 15, fill: t.ink },
             disableTicks: true,
@@ -122,7 +134,7 @@ export default function Chart() {
             valueFormatter: (col: string) => `${(presentShare[VARIABLES.indexOf(col)] * 100).toFixed(1)}%`,
             categoryGapRatio: 0.14,
             label: "Share of present values",
-            height: 64,
+            height: AXIS_TOP,
             labelStyle: { fontSize: 17, fill: t.ink },
             tickLabelStyle: { fontSize: 16, fontWeight: 600, fill: t.ink },
             disableTicks: true,
@@ -142,6 +154,7 @@ export default function Chart() {
           },
         ]}
         slotProps={{
+          tooltip: { trigger: "item" },
           legend: {
             direction: "horizontal",
             position: { vertical: "top", horizontal: "center" },
@@ -152,7 +165,7 @@ export default function Chart() {
             },
           },
         }}
-        sx={{ "& .MuiBarChart-element": { shapeRendering: "crispEdges" } }}
+        sx={{ "& .MuiBarChart-element": { shapeRendering: "geometricPrecision" } }}
       />
     </div>
   );

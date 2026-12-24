@@ -1,13 +1,14 @@
 """ anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-23
+Quality: 89/100 | Updated: 2026-12-24
 """
 
 import os
 
 import numpy as np
 import pandas as pd
+import plotly.colors
 import plotly.graph_objects as go
 
 
@@ -20,14 +21,11 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.18)" if THEME == "light" else "rgba(240,239,232,0.18)"
 
-# Imprint palette (categorical; the bands below use the sequential fields ramp instead)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Imprint sequential ramp for fields: the bands fill the whole plot
 SEQ_FIELDS = (
-    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
     if THEME == "light"
-    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
 )
 
 # Constants
@@ -36,18 +34,15 @@ BAND_DEPTHS = ["sun > 18° below", "18° – 12° below", "12° – 6° below", 
 DAY_HOURS = 24
 
 
-def ramp_color(stops, t):
-    """Blend the (position, hex) stops linearly in sRGB at position t."""
-    pos = [p for p, _ in stops]
-    rgb = np.array([[int(h[i : i + 2], 16) for i in (1, 3, 5)] for _, h in stops])
-    r, g, b = (round(float(np.interp(t, pos, rgb[:, k]))) for k in range(3))
-    return f"#{r:02X}{g:02X}{b:02X}"
-
-
 def hhmm(hours):
     """Format clock hours (0–24) as HH:MM."""
     minutes = int(round(hours * 60))
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def span(start, end):
+    """Format two clock hours as HH:MM – HH:MM."""
+    return f"{hhmm(start)} – {hhmm(end)}"
 
 
 # Columns: set these to your table's column names
@@ -105,7 +100,7 @@ pairs = [(ASTRO_DAWN, ASTRO_DUSK), (NAUTICAL_DAWN, NAUTICAL_DUSK), (CIVIL_DAWN, 
 
 # Steps of one ramp: night at the dark end, daylight at the light end, in both themes
 steps = np.linspace(1, 0, len(BAND_NAMES)) if THEME == "light" else np.linspace(0, 1, len(BAND_NAMES))
-band_colors = [ramp_color(SEQ_FIELDS, t) for t in steps]
+band_colors = plotly.colors.sample_colorscale(SEQ_FIELDS, list(steps), colortype="rgb")
 
 # Unroll each border: a dusk before noon fell after midnight, a dawn after noon before it
 unrolled = []
@@ -173,17 +168,38 @@ for level, (lower, upper, whole_day) in enumerate(regions, start=1):
     prev_whole = np.concatenate([[True], whole_day[:-1]])
     after_midnight = np.clip(np.where(prev_whole, upper, prev_upper) - DAY_HOURS, 0, None)
     before_midnight = np.concatenate([np.clip(lower + DAY_HOURS, None, DAY_HOURS)[1:], [DAY_HOURS]])
-    hover_text = [
-        f"{d:%d %b %Y}<br>{name}: "
-        + (
-            "all day"
-            if hi - lo >= DAY_HOURS
-            else f"{hhmm(lo % DAY_HOURS)} – {hhmm(hi % DAY_HOURS)}"
-            if hi > lo
-            else "none"
-        )
-        for d, lo, hi in zip(dates, lower, upper, strict=True)
-    ]
+    if level < len(pairs):
+        # Twilight band: its morning part runs from the outer dawn to the next dawn, its evening
+        # part from the next dusk to the outer dusk, each read straight from the clock times
+        outer_dawn, outer_dusk = (clock[c] for c in pairs[level - 1])
+        inner_dawn, inner_dusk = (clock[c] for c in pairs[level])
+        hover_text = [
+            f"{d:%d %b %Y}<br>{name}: "
+            + (
+                "none"
+                if inner_whole
+                else span(idk, idw)
+                if whole and not np.isnan([idw, idk]).any()
+                else f"morning {span(od, idw)}, evening {span(idk, odk)}"
+                if not whole and not np.isnan([od, idw, idk, odk]).any()
+                else "none"
+            )
+            for d, whole, inner_whole, od, idw, idk, odk in zip(
+                dates, whole_day, regions[level][2], outer_dawn, inner_dawn, inner_dusk, outer_dusk, strict=True
+            )
+        ]
+    else:
+        hover_text = [
+            f"{d:%d %b %Y}<br>{name}: "
+            + (
+                "all day"
+                if hi - lo >= DAY_HOURS
+                else f"{hhmm(lo % DAY_HOURS)} – {hhmm(hi % DAY_HOURS)}"
+                if hi > lo
+                else "none"
+            )
+            for d, lo, hi in zip(dates, lower, upper, strict=True)
+        ]
     shapes = [
         (main_low, main_high, True, hover_text),
         (np.zeros(len(df)), after_midnight, False, None),

@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-23
+Quality: 89/100 | Updated: 2026-12-24
 """
 
 import os
@@ -105,7 +105,7 @@ day_start = pd.to_datetime(df[DATE]).dt.normalize()
 half_day = pd.Timedelta(hours=12)
 x_end = day_start.max() + half_day
 # Each day's column reaches a little into the next one, so no seam shows between the columns
-day_right = (day_start + half_day + pd.Timedelta(hours=3)).clip(upper=x_end)
+day_right = (day_start + half_day + pd.Timedelta(hours=6)).clip(upper=x_end)
 rects = [pd.DataFrame({"xmin": day_start - half_day, "xmax": day_right, "ymin": 0.0, "ymax": HOURS_PER_DAY})]
 rects[0]["band"] = BAND_NAMES[0]
 for k, (dawn, dusk) in enumerate(levels):
@@ -120,7 +120,7 @@ for k, (dawn, dusk) in enumerate(levels):
     segments = pd.DataFrame(
         {
             "xmin": pd.concat([day_start - half_day, day_start + half_day]),
-            "xmax": pd.concat([day_right, (day_start + 3 * half_day + pd.Timedelta(hours=3)).clip(upper=x_end)]),
+            "xmax": pd.concat([day_right, (day_start + 3 * half_day + pd.Timedelta(hours=6)).clip(upper=x_end)]),
             "ymin": pd.concat([start, pd.Series(0.0, index=start.index)]),
             "ymax": pd.concat([end.clip(upper=HOURS_PER_DAY), end - HOURS_PER_DAY]),
         }
@@ -174,6 +174,7 @@ plot = (
         panel_ontop=True,
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
+        axis_text_x=element_text(size=8, color=INK_SOFT, ha="left", margin={"t": 4}),
         axis_line=element_line(color=INK_SOFT),
         plot_title=element_text(size=title_size, color=INK, weight="bold"),
         plot_subtitle=element_text(size=8, color=INK_SOFT),

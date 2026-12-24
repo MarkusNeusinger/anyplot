@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: line-function-cartesian
 created: '2026-12-24T14:39:51Z'
-updated: '2026-12-24T14:43:27Z'
-generated_by: claude-opus
-workflow_run: 51605556291
+updated: '2026-12-24T17:03:10Z'
+generated_by: claude-sonnet
+workflow_run: 51629074978
 issue: 22977
 language_version: 22.24.0
 library_version: 4.6.1
@@ -15,42 +15,36 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-func
 quality_score: 88
 review:
   strengths:
-  - 'Both axes are placed at the data value zero with Chart.js scale positions (`position:
-    { y: 0 }` / `position: { x: 0 }`), so the textbook cross at the origin comes from
-    the library, not from a hand-drawn layer'
-  - 'Every key point is computed from the PIECES constants: roots through the discriminant,
-    the vertex through −b/2a, the y-intercept and both jump ends. The render matches
-    them: root (2.54, 0), maximum (6, 6), root (8.45, 0), y-intercept (0, −12), open
-    end (8, 4) and filled end (8, 1)'
-  - 'The jump follows the textbook convention: a hollow ring with a page-colored center
-    at (8, 4) above a filled circle at (8, 1), at the same x, and the two pieces are
-    separate datasets that are never joined'
-  - 'The scenario comes from the spec''s Applications: a bouldering gym''s profit
-    drops when a second hall is rented. Both axes carry units (''Members (hundreds)'',
-    ''Profit (k€ per month)'') beside their arrowheads'
-  - The formula is printed once per piece, with a real superscript and real minus
-    signs (P(m) = −0.5m² + 6m − 12 for 0 ≤ m < 8)
-  - 'The theme is threaded through the tokens: ink, inkSoft, grid and pageBg flip
-    between renders, and the curve stays #009E73 in both'
-  - The tooltip callback shows formatted coordinates in the HTML output
+  - 'Both axes are placed at the data value zero with Chart.js scale positions (position:
+    {y: 0} / {x: 0}), so the textbook cross at the origin comes from the library'
+  - Roots, turning points and poles are computed from the formula by a sign-change
+    bisection on f and f'; the render shows root (±1.39, 0), local extrema (±1.05,
+    ∓2.46) and (±2.09, ∓10.11), and asymptotes x = ±π/2
+  - Each of the three pieces is its own dataset, sampled to within 0.0008 of the poles,
+    so every piece runs to the plot edge and none is joined across an asymptote
+  - The asymptotes are dashed inkSoft datasets lighter than the curve, each labeled
+    with its equation beside its own line
+  - 'Coincident points share one marker and one label: ''root and y-intercept (0,
+    0)'''
+  - Hover is limited to the key markers, which keep their full size and answer with
+    one entry of name and coordinates
+  - 'Theme threaded through the tokens: ink, inkSoft, grid and pageBg flip, the curve
+    stays #009E73 in both renders'
   weaknesses:
-  - 'Suggestion: the curve ends at m = 10 while the x axis runs on to about 10.7,
-    which leaves a narrow empty band at the right; ending the axis at the domain''s
-    end, or extending the domain, would tighten it.'
-  - 'Suggestion: the formula block sits in the lower-left inside the parabola; placing
-    each piece''s line next to its own piece (the second one near m ≥ 8) would tie
-    the two formulas to their segments.'
+  - 'Suggestion: the formula sits in the lower-left between the left asymptote and
+    the steep piece; placing it beside the middle piece''s gentle slope would tie
+    it more clearly to the curve it describes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas (3200×1800 landscape).
-      Chrome: the bold title "Bouldering Gym Profit · line-function-cartesian · javascript · chartjs · anyplot.ai" is centered at the top. The axes cross at (0, 0) in a dark soft ink with filled arrowheads on their positive ends. "Members (hundreds)" stands above the right x arrowhead and "Profit (k€ per month)" right of the top y arrowhead. Tick labels 1–10 sit under the x axis and −12…8 left of the y axis, with no 0 at the origin and real minus signs. The light grid is visible but subtle. There is no frame and no legend. All text is dark and readable.
-      Data: one green (#009E73) parabola from (0, −12) up through root (2.54, 0) to maximum (6, 6), ending at a hollow ring at (8, 4). The second piece starts at a filled dot at (8, 1), passes root (8.45, 0) and falls to about (10, −5). Filled green markers with page-colored outlines mark every key point, and each has a label beside it, off the curve. The two formula lines are in italics in the lower-left.
+      Background: warm off-white #FAF8F1 across the 3200x1800 landscape canvas.
+      Chrome: bold title 'line-function-cartesian · javascript · chartjs · anyplot.ai' centered at the top. The axes cross at (0, 0) in soft dark ink, each with a filled arrowhead on its positive end; italic 'x' above the right arrow, 'y' beside the top arrow. Tick labels −2, −1, 1, 2 below the x axis and −10, −5, 5, 10 left of the y axis, no 0 at the origin, real minus signs. Subtle grid, no frame, no legend. All text dark and readable.
+      Data: f(x) = tan(x) − 4x in #009E73 as three separate pieces. Two dashed inkSoft verticals at x = ±π/2, labeled 'x = −π/2' left of its line and 'x = π/2' right of its line. Filled green markers with page-colored rims: local minimum (−2.09, 10.11), root (−1.39, 0), local maximum (−1.05, 2.46), root and y-intercept (0, 0), local minimum (1.05, −2.46), root (1.39, 0), local maximum (2.09, −10.11). Short leaders on root (−1.39, 0) and the origin label. The pieces run to the top and bottom edges near the poles. Italic formula 'f(x) = tan(x) − 4x' in the lower-left, clear of labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, axis names, point labels and formula are light ink. The tick labels and axis lines with arrowheads are light grey and clearly readable. The grid is faint but visible. No text is dark on dark.
-      Data: the same #009E73 curve, markers and hollow ring (its center now near-black, the page color) as in the light render. The categorical color is identical in both renders.
+      Chrome: title, axis names, point labels, asymptote equations and formula in light ink; ticks, axis lines, arrowheads and dashed asymptotes in light grey; faint grid. No dark-on-dark text.
+      Data: the same #009E73 curve and markers as the light render, marker rims now the near-black page color; categorical color identical across themes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,48 +56,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Fonts set explicitly (15 px ticks, 16 px labels, 18 px axis names
-          and formula), readable in both themes
+        comment: Explicit sizes (22 px title, 20 px italic axis names and formula,
+          16 px labels, 15 px ticks); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Point labels are placed clear of the curve, markers, ticks and axis
-          names
+        comment: Point labels, asymptote equations and the formula are placed by a
+          clearance search and touch neither the curve, the dashed lines nor the ticks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curve at 4.5 px with 9 px markers; the hollow ring is clearly a ring
-          in both themes
+        comment: 4.5 px curve and 9 px markers with page-colored rims are prominent;
+          dashed asymptotes clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue with strong contrast on both surfaces
+        comment: Single green curve against muted ink asymptotes; strong contrast
+          on both surfaces, no color-only distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot area fills the canvas; nothing is cut off
+        comment: The plot area fills the landscape canvas; nothing cut off, title
+          well proportioned
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis names with units beside the arrowheads
+        comment: Axes named x and y beside the arrowheads, as the spec asks for a
+          function of pure numbers
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'The curve is #009E73 and the backgrounds are #FAF8F1 / #1A1A17'
+        comment: 'Curve and markers #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          flips via tokens'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,22 +109,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'A deliberate hierarchy: 600-weight title, ink labels over inkSoft
-          ticks and axes, an italic formula block'
+        comment: 'A clear hierarchy beyond the baseline: 600-weight title, italic
+          axis names and formula, ink labels over inkSoft ticks and axes'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Labels keep a measured clearance from the curve, the markers carry
-          page-colored rims, and ticks are suppressed on the grid
+        comment: Labels keep measured clearance from every line, leaders appear only
+          where a label moves out and stop at the marker's rim, markers carry page-colored
+          rims, grid ticks suppressed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The scenario turns the jump into a story (renting a second hall)
-          with break-even and best-output points
+        comment: The chosen function shows three pieces whose extrema mirror each
+          other across the poles, so the eye reads the point symmetry around the origin
     spec_compliance:
       score: 15
       max: 15
@@ -142,22 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Arrowheads with names, separate pieces, filled and hollow jump ends,
-          labeled key points and the formula all present; no asymptote is needed because
-          the break is a jump
+        comment: Arrowheads with names, three separate pieces running to the plot
+          edges, two dashed labeled asymptotes, every root, turning point and the
+          shared y-intercept labeled, formula near the curve
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values; the axes show all data
+        comment: Marks at computed values; y range ±13.5 keeps all turning points
+          visible while pieces leave the plot at the poles; tension 0.001 creates
+          no visible overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with a descriptive prefix; no legend needed, as the
-          spec says
+        comment: Mandated title exactly; no legend needed, as the spec says
     data_quality:
       score: 15
       max: 15
@@ -167,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two roots, a maximum, a y-intercept and a jump with both ends
+        comment: Two simple roots, a coincident root and y-intercept, two local maxima,
+          two local minima and two vertical asymptotes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bouldering gym profit against members, from the spec's Applications
+        comment: A pure-number textbook function, named x and y
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the formula: roots 6−√12 ≈ 2.54 and 6+√6 ≈ 8.45,
-          vertex (6, 6), ends (8, 4) and (8, 1), intercept −12. All are computed in
-          code; the spec''s check values are for other configurations'
+        comment: 'Checked against the formula: f''(x)=sec²x−4=0 gives x=±π/3, ±2π/3;
+          f(π/3)=√3−4π/3≈−2.46, f(2π/3)=−√3−8π/3≈−10.11; tan x=4x gives x≈±1.39; poles
+          at ±π/2. All computed in code; the spec''s check values are for other functions'
     code_quality:
       score: 10
       max: 10
@@ -191,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot; the label logic lives in an inline Chart.js
-          plugin, which CQ-01 exempts
+        comment: Constants → Columns → Data → Plot; short helpers above first use;
+          the label logic lives in an inline Chart.js plugin, which CQ-01 exempts
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,7 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No available call replaces the label-placement search
+        comment: Bisection root search and label placement have no available call
+          to replace them in Chart.js
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,7 +220,7 @@ review:
         passed: true
         comment: Mount-node contract kept, animation false, current Chart.js 4 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,29 +228,34 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Scatter datasets with showLine per segment, dataset order, and an
-          inline plugin's afterDraw hook
+        comment: Scatter datasets with showLine per segment, asymptotes as their own
+          dashed datasets, dataset order, hit radius 0 on passive lines, pointHoverRadius
+          kept at pointRadius
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: 'Chart.js data-value axis positioning (position: {y: 0} / {x: 0})
-          and tooltip label callbacks'
+          and a tooltip filter plus label callback that answers with one key-point
+          entry'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-45ebafc838
-  rendered_at: '2026-12-24T14:40:22Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-24T16:59:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-plugin
   - annotations
-  - piecewise-function
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling

@@ -1,0 +1,264 @@
+library: echarts
+language: javascript
+specification_id: candlestick-volume-profile
+created: '2026-12-24T18:51:17Z'
+updated: '2026-12-24T18:54:44Z'
+generated_by: claude-opus
+workflow_run: 51646730823
+issue: 22979
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/echarts/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Volume profile computed exactly as the spec defines it: equal bins from the lowest
+    low to the highest high, each day''s volume spread by overlap, flat days into
+    the bin that holds the price with the upper-bin edge rule, POC tie-break by distance
+    to the range middle, value area grown by the larger neighbour with the nearer-then-upper
+    tie rule; both Check values follow from the code'
+  - Two ECharts grids share one price axis definition (same min/max), so every profile
+    bar reads straight across to the candles while sitting in its own strip, never
+    on top of them
+  - Custom series with renderItem and echarts.graphic.clipRectByRect draws each bin
+    as a rect spanning exactly its price range from a common zero edge; one series
+    per tone keeps every legend glyph identical to its bars in both themes
+  - POC dashed line via markLine runs across the candles and the profile, labelled
+    'POC 47.19 USD' in the right margin clear of all marks; the POC bar has a full-strength
+    fill and an ink outline
+  - Legend names the value area with its computed share ('Value area · 72.0 % of volume');
+    a small volume axis (0–15M) makes the bar lengths readable
+  - Theme tokens threaded through every chrome element; Imprint green/matte red candles
+    with blue profile, identical data colors in both renders
+  weaknesses:
+  - 'Suggestion: the volume axis title says ''(millions)'' while its ticks already
+    read ''5M'', ''10M''; either drop the ''M'' suffix or the ''(millions)'' to avoid
+    stating the unit twice.'
+  - 'Suggestion: the outside-value-area bars at 22 % alpha read faint on the dark
+    page; a slightly higher alpha (about 0.3) would keep them clearly present while
+    still weaker than the value area.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title "candlestick-volume-profile · javascript · echarts · anyplot.ai" centred in dark ink; one-row legend (Up day, Down day, Value area · 72.0 % of volume, Outside value area, Point of control); y-axis "Price (USD)" with ticks 42–52; x-axis "Date" with ticks Mar 4 … Jun 24; right strip x-axis "Volume at price (millions)" with ticks 0, 5M, 10M, 15M. Subtle grey grid. All text dark and readable.
+      Data: 90 candles, up days brand green #009E73, down days matte red #AE3030; a climb, a sideways stretch around 46–48, a sharp jump to ~52 in late May, then a pullback. Right strip: 30 horizontal blue (#4467A3) bars on the same price axis, value-area bars (about 44.3–49.7) in strong blue, outside bars pale blue with outline, POC bar at 47.19 in full blue with a black outline; dashed ink line at 47.19 across candles and profile, labelled "POC 47.19 USD" in the right margin.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis titles and tick labels in light ink; grid subtle dark grey. No dark-on-dark text.
+      Data: candle green/red and profile blue identical to the light render; outside-value-area bars dimmer on the dark page but outlined and visible; POC bar outlined in light ink; POC dashed line and label in light ink.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22, legend 15, axis titles 16, ticks 14 (at 2x DPR) per the
+          library prompt; readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; POC label sits in the right margin clear of bars and
+          candles
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 90 candles at a readable width; bars outlined; legend glyphs match
+          their bars in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Up/down differ in hue and are named in the legend; blue profile distinct
+          from both
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Candles and profile strip fill the landscape canvas; balanced axis
+          labels; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Price (USD)'', ''Date'', ''Volume at price (millions)'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Green up / matte red down (finance semantic), Imprint blue profile;
+          correct backgrounds both themes
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Deliberate two-panel composition sharing one price axis, POC label
+          set in bold in the margin, tonal hierarchy within one hue
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 1 px gaps separate bins, price labels hidden on the profile strip,
+          min/max ticks suppressed, legend glyph size tuned
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Ink outline makes the POC the focal bar; data story (trial readout
+          jump) leaves thin bins above the value area
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Candlesticks plus volume-by-price histogram in a strip sharing the
+          price axis
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: equal bins over low–high,
+          common zero edge, value-area tone, share label, POC bar + labelled line
+          with unit, volume axis'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Price axis fits candles (not zero); bars at exact bin ranges; volume
+          axis from 0
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names up/down, value area with share, outside,
+          POC
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Rising, falling, sideways and sharp-move stretches; thin bins above
+          the value area, POC in the consolidation
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented biotech share around 41–52 USD with a trial-readout jump
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked in code: 10,20,50,100,60,40,20 → POC 4th bin, VA bins 3–5
+          = 210/300 (stops at first >=70 %); day 100–104 over bins 99–101/101–103/103–105
+          gives 250/500/250 by overlap. Render: 72.0 % share, POC 47.19 at bin middle'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers (renderItem, tint, profileSeries, pocLine)
+          above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fixed-seed LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Only the echarts global and tokens
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Binning and VA growth have no ECharts equivalent; compact
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation false, ECharts 6 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Native candlestick series, multiple grids with paired axes, markLine
+          for the POC, encode on custom series
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Custom series renderItem with api.coord and echarts.graphic.clipRectByRect;
+          markLine with end-position label
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-24T18:51:46Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - subplots
+  - annotations
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - binning
+  - time-series
+  styling:
+  - alpha-blending
+  - publication-ready
+  - grid-styling

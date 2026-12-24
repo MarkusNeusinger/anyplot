@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: profile-semantic-differential
 created: '2026-12-23T19:43:21Z'
-updated: '2026-12-23T19:46:55Z'
-generated_by: claude-opus
-workflow_run: 51420423385
+updated: '2026-12-24T22:07:14Z'
+generated_by: claude-sonnet
+workflow_run: 51674329014
 issue: 22890
 language_version: 1.13.5
 library_version: 0.24.16
@@ -12,46 +12,51 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/profile-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - Right-hand poles drawn through a second Axis with yaxisposition = :right, joined
     by linkaxes!, so the left and right words line up exactly with each row on a shared
     1–7 scale
   - 'Each group has its own Imprint color (#009E73, #C475FD, #4467A3) and its own
-    marker shape (circle, square, diamond) with a page-colored halo, so markers that
-    nearly coincide (unreliable/reliable 5.9 vs 6.2, unproven/proven 6.0 vs 6.3) stay
-    distinguishable'
+    marker shape (circle, square, diamond) with a page-colored halo, so near-coincident
+    markers (unreliable/reliable 5.9 vs 6.2, unproven/proven 6.0 vs 6.3) stay distinguishable'
   - Composite legend entries (LineElement + MarkerElement) reproduce both the line
     and the marker of each profile, set horizontally under the plot with the column
     constant as its title
-  - Dashed neutral line at 4 in a faded INK_SOFT with an italic 'neutral' label stays
-    fainter than the profiles in both themes
   - Theme tokens are threaded through every text element; both renders are fully legible
   - Plausible invented perception survey of three energy sources on ten word pairs,
     with a column-constant data block and dropmissing/coalesce handling for a user's
     table
+  - Dashed neutral line at 4 in a faded INK_SOFT ends just below its italic 'neutral'
+    label, which sits above the line's end, and stays fainter than the profiles in
+    both themes
   weaknesses:
+  - 'VQ-02 (both): the faint vertical x grid line at 4 still runs straight through
+    the word ''neutral'' (through the ''t''), so the label is crossed by a line even
+    though the dashes now stop below it → keep the label clear of every line at x
+    = 4. Likely cause: the x grid at tick 4 spans the full axis height up to n_rows
+    + 1.0 behind text!(ax, NEUTRAL, n_rows + 0.5, …); end the axis above the label
+    without the grid reaching it, or draw the label with a PAGE_BG background (e.g.
+    a poly!/textlabel behind it).'
   - 'Suggestion: draw all profile lines before any markers (two loops) so a later
     group''s segment never passes over an earlier group''s marker, as the Natural
     gas segment does over the Nuclear power square on the unproven/proven row.'
-  - 'Suggestion: a slightly lighter y-grid or none at all would let the zigzagging
-    profiles stand out further from the row guides.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across figure and axis.
-      Chrome: bold title "profile-semantic-differential · julia · makie · anyplot.ai" centered on top; ten left-pole words (polluting … short-lived) on the left and their opposites (clean … long-lasting) on the right, dark ink; x axis 1–7 with seven ticks and the label "Mean rating (1–7)"; dashed neutral line at 4 with an italic "neutral" label at the top; subtle grid; horizontal legend "Energy source" under the axis. All readable.
+      Chrome: bold title "profile-semantic-differential · julia · makie · anyplot.ai" centered on top; ten left-pole words (polluting … short-lived) on the left and their opposites (clean … long-lasting) on the right in dark ink; x axis 1–7 with seven ticks and the label "Mean rating (1–7)"; dashed neutral line at 4 that now ends just below an italic "neutral" label above the first row (only the faint x grid line at 4 still passes through the word); subtle grid; horizontal legend "Energy source" under the axis. All readable.
       Data: three profiles — Offshore wind #009E73 circles, Nuclear power #C475FD squares, Natural gas #4467A3 diamonds — markers with a page-colored halo joined row to row by straight segments; profiles cross and zigzag as permitted.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, pole words, tick labels, axis label and legend in light ink; grid subtle; neutral line in faded light gray. No dark-on-dark text.
-      Data: the same three Imprint colors and marker shapes as the light render; marker halos now in the dark page color. The blue Natural gas line is the lowest-contrast series but clearly visible.
+      Chrome: title, pole words, tick labels, axis label, neutral label and legend in light ink; grid subtle; neutral line in faded light gray ending below its label. No dark-on-dark text.
+      Data: the same three Imprint colors and marker shapes as the light render; marker halos in the dark page color. The blue Natural gas line is the lowest-contrast series but clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,14 +64,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, pole words 15, ticks 13, axis label 14 — at or above Makie
-          references; readable in both themes
+        comment: Title 20, pole words 15, ticks 13, axis label 14, neutral label 13
+          — at or above the Makie references; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text collisions; profile crossings are permitted by the spec
+        passed: false
+        comment: The x grid line at 4 still runs through the word 'neutral' (defect
+          line); no other text collisions; profile crossings are permitted
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -98,8 +104,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–3 in order, first #009E73; correct backgrounds;
-          identical data colors across themes'
+        comment: 'Imprint positions 1–3 in order, first #009E73; #FAF8F1 / #1A1A17
+          backgrounds; identical data colors across themes'
     design_excellence:
       score: 10
       max: 20
@@ -108,14 +114,14 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: page-colored marker halos, bold legend title set
           left of a single horizontal row, italic neutral label'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: y-grid fainter than x-grid, all left spines hidden
           so pole words read as a list, tight rowgap to the legend'
       - id: DE-03
@@ -140,9 +146,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Rows in item order top to bottom, left/right pole words, 1–7 ticks,
-          labeled neutral line, markers joined by straight segments, legend, distinct
-          marker shapes — all present
+        comment: Rows in item order, left/right pole words, 1–7 ticks, neutral line
+          ending below its label, straight segments, legend, distinct marker shapes
+          — all present (C1–C4, C6)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -181,7 +187,7 @@ review:
         max: 4
         passed: true
         comment: Means 2.4–6.4 on the 1–7 scale; ten pairs, three groups within the
-          spec range; no Check values in the spec
+          spec range; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -224,9 +230,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic Axis/scatter!/lines!/vlines!/Legend layout; linkaxes! with
-          a yaxisposition = :right overlay for the right poles
+        passed: false
+        comment: Idiomatic Axis/scatter!/lines!/Legend layout; linkaxes! with a yaxisposition
+          = :right overlay for the right poles
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -237,18 +243,21 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-23T19:44:17Z'
+  rendered_at: '2026-12-24T22:03:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
+  - custom-legend
   - manual-ticks
   - annotations
-  - custom-legend
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - wide-to-long
   styling:
   - publication-ready
+  - minimal-chrome
+  - grid-styling

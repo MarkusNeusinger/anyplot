@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: area-daylight-twilight
 created: '2026-12-23T15:32:54Z'
-updated: '2026-12-23T15:37:15Z'
-generated_by: claude-opus
-workflow_run: 51368517872
+updated: '2026-12-24T18:04:18Z'
+generated_by: claude-sonnet
+workflow_run: 51638715314
 issue: 22879
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,48 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-dayl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - Bands are go.Scatter pairs with fill='tonexty' and line shape 'hv', so each day
-    holds its own value and the two daylight saving steps (30 Mar, 26 Oct) stay sharp
-    in every border, as the spec asks
-  - 'The sun times are computed from the solar position (NOAA formulas) for Hamburg
-    53.55 N, 9.99 E and read correctly off the axis: sunrise about 04:50 and sunset
-    about 21:52 on 21 June, sunset about 16:00 on 21 December'
-  - 'High-latitude cases are handled correctly: from mid-May to mid-July night is
-    left out and astronomical twilight runs through midnight, and the nautical dusk
-    after midnight continues as a sliver from 00:00 at the lower edge'
-  - 'Ordered steps of the Imprint fields ramp with the theme''s own stops: night #351E45
-    to daylight #66E2B2 on light, night #404C02 to daylight #CDD9FF on dark, so the
-    nesting reads without the legend in both renders'
-  - Reversed legend order matches the visual stack (Daylight at the top) and each
-    entry names the sun's depression range, with a legend title that ties it to the
-    scenario
-  - Month ticks centred on each month with ticklabelmode='period', minor hourly ticks
-    between the labelled two-hour ticks, and a layout subtitle carrying coordinates
-    and the clock convention
-  - Per-band hover text in the HTML gives the band's start and end time for each date
-    (all day / none where it applies)
+    holds its own value and the daylight saving steps (30 Mar, 26 Oct) stay sharp
+    in every border
+  - Sun times are computed from the solar position (NOAA formulas); the same code
+    run for Zurich reproduces the spec's check values (sunrise 06:26 on 21 Mar, sunset
+    21:26 on 21 Jun 2025), and Hamburg gives 06:19/18:35 on 21 Mar and 04:50/21:53
+    on 21 Jun
+  - 'High-latitude cases are handled: from mid-May to late July night is left out
+    and astronomical twilight runs through midnight, and the nautical dusk after midnight
+    continues as a sliver from 00:00'
+  - Ordered steps of the Imprint fields ramp sampled with plotly.colors.sample_colorscale
+    at each theme's stops, night at the dark end and daylight at the light end in
+    both renders
+  - Hover text names the date, the band and its visible clock times, including astronomical
+    twilight through the summer nights (00:24 - 02:20 on 21 Jun)
+  - Reversed legend order matches the visual stack and each entry names the sun's
+    depression range; month names centred with ticklabelmode='period'; minor hourly
+    ticks; subtitle carries coordinates and clock convention
   weaknesses:
-  - 'Suggestion: ramp_color (lines 39-44) could be replaced by plotly.colors.sample_colorscale(SEQ_FIELDS,
-    steps, colortype=''rgb''), which blends the same stops'
-  - 'Suggestion: the unused IMPRINT_PALETTE line could be dropped, since the bands
-    use the sequential fields ramp only'
-  - 'Suggestion: the title at the scaled 12 px matches the axis titles; a slightly
+  - 'Suggestion: the title at the scaled 12 px equals the axis titles; a slightly
     larger size would restore the title-over-axis hierarchy while staying under 90
     % of the width'
+  - 'Suggestion: the night band and the after-midnight slivers carry no hover text;
+    giving night its span (for example 18:21 - 06:24) would complete the hover read-out'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on paper and plot area.
-      Chrome: title "Hamburg Shipyard 2025, Europe/Berlin · area-daylight-twilight · python · plotly · anyplot.ai" in dark ink at top left, grey subtitle "Light for outdoor hull assembly at 53.55° N, 9.99° E · local clock time, daylight saving included"; y-axis "Local clock time (hh:mm)" 00:00-24:00 with labels every 2 h and minor hourly ticks; x-axis "Date (2025)" with Jan-Dec month labels; boxed legend "Light at the yard" on the right on an elevated background. All text readable.
-      Data: five nested filled bands across the whole 0-24 h range with no gaps: night dark violet #351E45, astronomical twilight deep blue, nautical twilight teal, civil twilight green, daylight pale mint #66E2B2. Daylight saving steps of about one hour in every border on 30 March and 26 October. From mid-May to mid-July night disappears and astronomical twilight spans midnight; a small nautical sliver sits at 00:00 in June. Sunrise about 04:50 and sunset about 21:52 at the June solstice, sunset about 16:00 in December.
+      Chrome: title "Hamburg Shipyard 2025, Europe/Berlin · area-daylight-twilight · python · plotly · anyplot.ai" in dark ink top left, grey subtitle with coordinates and "local clock time, daylight saving included"; y-axis "Local clock time (hh:mm)" 00:00-24:00 labelled every 2 h with minor hourly ticks; x-axis "Date (2025)" with Jan-Dec centred on their months; boxed legend "Light at the yard" on the right, Daylight at the top to Night at the bottom with depression ranges. All text readable.
+      Data: five nested filled bands fill 0-24 h with no gaps: night dark violet #351E45, astronomical twilight deep blue, nautical teal, civil green, daylight mint #66E2B2 (ordered ramp steps, no categorical series). One-hour steps in every border on 30 Mar and 26 Oct. Night vanishes from mid-May to late July and astronomical twilight runs through midnight; a small nautical sliver sits at 00:00 in June. Sunrise about 04:50 and sunset about 21:53 at midsummer, sunset about 16:00 in December.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, tick labels and legend text in light inks; legend box on #242420 with light border. No dark-on-dark text.
-      Data: same band geometry; the bands use the dark-theme fields ramp stops, night dark olive #404C02, astronomical twilight dark green, nautical twilight brand green #009E73, civil twilight light teal, daylight pale blue #CDD9FF, so night stays at the dark end and daylight at the light end as the spec requires. Ordered steps flip per theme by design; no categorical colors are used.
+      Chrome: title, subtitle, axis titles, ticks and legend text in light inks; legend box on #242420 with a light border. No dark-on-dark text.
+      Data: same band geometry; the ordered steps use the dark fields stops: night olive #404C02, astronomical dark green, nautical brand green #009E73, civil light teal, daylight pale blue #CDD9FF, so night stays at the dark end and daylight at the light end. Ordered steps take each theme's stops by design; no categorical colors involved.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,35 +61,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, axis titles 12, ticks and legend 10); readable
-          in both themes
+        comment: Explicit sizes (title 12 after scaling for the long prefix, axis
+          titles 12, ticks, legend and subtitle 10); every text element readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits outside the plot area
+        comment: No text collisions; the legend sits outside the plot area on the
+          right
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five bands and the after-midnight slivers visible; legend swatches
-          match the fills in both themes
+        comment: All five bands, the summer nautical sliver at 00:00 and the band
+          ends are visible; legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring steps differ in hue and lightness in both themes; no
-          red-green signal
+        comment: Neighbouring steps differ clearly in lightness and hue in both themes
+          (violet/navy/teal/green/mint on light, olive/dark green/brand green/light
+          teal/pale blue on dark); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot area and right-side legend use the canvas well, nothing
-          cut off
+        comment: 3200x1800; plot area plus the right-side legend fill the canvas,
+          nothing cut off; title at about 60 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,10 +104,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ordered steps of imprint_seq fields ramp with each theme's stops,
-          night at the dark end and daylight at the light end; correct backgrounds
+        comment: 'Ordered steps of the imprint_seq fields ramp with each theme''s
+          stops, night at the dark end and daylight at the light end in both renders;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -116,22 +116,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with coordinates and clock convention, considered
-          legend title
+        comment: Title/subtitle hierarchy carrying coordinates and the clock convention,
+          a legend title tied to the scenario, legend on the elevated surface
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Minor hourly ticks between labelled 2-h ticks, period-centred month
-          labels, legend order matching the visual stack
+        comment: Minor hourly ticks between labelled 2-hour ticks, month names centred
+          on their months, legend order reversed to match the visual stack
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Framed as light for outdoor work at a yard; legend entries name the
-          sun-depression ranges so the bands read physically
+        comment: Framed as working light at a shipyard; legend entries name each band's
+          sun-depression range so the bands read physically
     spec_compliance:
       score: 15
       max: 15
@@ -141,28 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested filled bands over day-of-year vs clock time
+        comment: Nested filled bands over day of year against clock time
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 0-24 h axis with hour ticks, month ticks, five bands by one ramp,
-          legend, DST steps, after-midnight continuation, night left out at high latitude,
-          place and time zone in title
+        comment: 0-24 h axis with hour ticks, months centred, ramp steps, legend,
+          DST steps on 30 Mar and 26 Oct, after-midnight continuation, night left
+          out in summer, place and time zone in title; hover names the band and its
+          visible span (astronomical twilight 00:24 - 02:20 on 21 Jun)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Y spans exactly 00:00-24:00; x covers the full year; marks at computed
-          values
+        comment: Y spans exactly 00:00-24:00; x covers the full year; marks sit at
+          the computed times, step shape per day
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct format with descriptive prefix; legend names each band
+        comment: Mandated title with descriptive prefix naming place and time zone;
+          legend names every band
     data_quality:
       score: 15
       max: 15
@@ -172,22 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows DST jumps, summer night vanishing and the nautical sliver after
-          midnight
+        comment: Both DST jumps, night vanishing in summer with astronomical twilight
+          through midnight, the nautical sliver after midnight
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hamburg harbour hull-assembly yard, neutral and plausible
+        comment: Hamburg harbour hull-assembly yard; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The spec''s Zurich check values do not apply to the chosen place;
-          checked Hamburg off the axis instead: 21 June sunrise ~04:50, sunset ~21:52,
-          21 December sunset ~16:00, matching the almanac to within a few minutes'
+        comment: 'Zurich check values do not apply to Hamburg; the same formula run
+          for Zurich gives sunrise 06:26 on 21 Mar and sunset 21:26 on 21 Jun 2025
+          (both match); Hamburg HTML data: 06:19/18:35 on 21 Mar, 04:50/21:53 on 21
+          Jun; computed, not placed'
     code_quality:
       score: 10
       max: 10
@@ -197,8 +200,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (ramp_color, hhmm, extend) above
-          first use
+        comment: Top to bottom; only short helpers (hhmm, span, extend) above first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,20 +213,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.graph_objects all used
+        comment: os, numpy, pandas, plotly.colors, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Solar position written out because no available package computes
-          it; ramp_color is a short helper (suggestion only)
+        comment: Ramp steps via plotly.colors.sample_colorscale; no dead constants
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current Plotly API
+        comment: plot-{THEME}.png and plot-{THEME}.html, current Plotly API
     library_mastery:
       score: 7
       max: 10
@@ -233,8 +235,9 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter fill='tonexty' with line shape 'hv', legendgroup, dtick
-          'M1'
+        comment: go.Scatter pairs with fill='tonexty' and line shape 'hv', legendgroup
+          tying slivers to their band, dtick 'M1', sample_colorscale for the ramp
+          steps
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -245,17 +248,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-23T15:33:35Z'
+  rendered_at: '2026-12-24T17:58:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
-  styling: []
+  styling:
+  - publication-ready
+  - dark-theme

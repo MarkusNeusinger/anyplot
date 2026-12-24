@@ -1,0 +1,262 @@
+library: matplotlib
+language: python
+specification_id: candlestick-volume-profile
+created: '2026-12-24T18:10:28Z'
+updated: '2026-12-24T18:14:03Z'
+generated_by: claude-opus
+workflow_run: 51640589489
+issue: 22979
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 89
+review:
+  strengths:
+  - Profile drawn in its own strip with plt.subplots(sharey=True, gridspec_kw width_ratios
+    [2.5, 1]), so every bar reads straight across to the candles on one price axis
+    and no bar covers a candle
+  - 'Volume-by-price computed exactly as the spec defines: vectorised overlap of each
+    day''s low-high span with every bin, flat days to the upper bin via searchsorted(side=''right''),
+    bars summing to the total volume; POC tie rule and value-area growth with nearer-then-above
+    tie-break implemented as written'
+  - POC bar outlined in INK at full opacity, dashed POC line across both panels, and
+    a bold 'POC 19.67 USD/t CO2e' label in the right margin clear of candles and bars,
+    placed with a blended ('axes fraction', 'data') annotate
+  - Value area share stated in the legend ('Value area 71.9% of volume') with matching
+    translucent swatches for inside and outside bars; up/down colors (green/red finance
+    exception) and lavender profile are distinct in both themes
+  - Page-coloured hairline bar edges separate the 30 equal-height bins, EngFormatter
+    gives a compact 0/20k/40k volume axis, and the price axis fits the data with a
+    unit in its title
+  - Data story (climb, sideways stretch, sharp sell-off, recovery) produces a clear
+    low-volume node around 18.0-18.6 where the price passed quickly, showing the plot
+    type's purpose
+  weaknesses:
+  - 'Suggestion: the first month (March 2024) has no date tick because MonthLocator
+    starts at April; a start-of-range tick or a minor weekly locator would anchor
+    the first candles'
+  - 'Suggestion: per-bar alpha could be set in one barh call with an RGBA color array
+    (matplotlib.colors.to_rgba with the alpha per bar) instead of the set_alpha loop'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas, both panels and the legend frame (slightly elevated #FFFDF6).
+      Chrome: title "Forest Carbon Credits · candlestick-volume-profile · python · matplotlib · anyplot.ai" centred, ~80% width, fully visible; y-axis "Price (USD/t CO₂e)" with ticks 16-21, x-axis "Date" with Apr-Jul 2024 month ticks, profile x-axis "Volume (contracts)" 0/20k/40k. All dark text, readable; subtle horizontal grid.
+      Data: 90 daily candles, up days #009E73, down days #AE3030; right strip with 30 lavender (#C475FD) horizontal bars sharing the price axis, value-area bars (about 17.1-20.6) strong, outside bars pale; POC bar outlined in near-black, dashed POC line at 19.67 across candles and strip, bold label "POC 19.67 USD/t CO₂e" in the right margin. Legend lower-left names up/down days, "Value area 71.9% of volume", outside volume, and POC.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, legend frame slightly elevated.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: candle greens/reds and the lavender profile identical to the light render; outside-value-area bars read as dim lavender but stay visible; POC bar outlined in light ink, POC line and margin label light. Brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title scaled from length, labels 10 pt, ticks/legend 8 pt; all readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Legend sits in the empty lower-left; POC label in the margin clear
+          of bars and candles
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 90 candles with visible bodies and wicks; outside bars dim but visible
+          in dark; legend swatches match the marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Up/down differ in lightness as well as hue and are keyed in the legend;
+          profile in a third hue
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, panels fill the canvas, nothing clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Price (USD/t CO₂e), Date, Volume (contracts)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint green for up, red anchor for down (finance semantic exception),
+          lavender profile; correct theme backgrounds
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold margin POC label as a typographic anchor, legend labels carrying
+          the computed share, balanced 2.5:1 panel ratio
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-coloured hairline edges separate bins, tight wspace with hidden
+          left spine on the strip, y-grid shared across panels
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Data chosen so the sell-off leaves a visible low-volume node between
+          the two volume clusters
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Candlesticks with a volume-by-price profile on the shared price axis
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Equal bins low-high, even spreading by overlap, common zero edge,
+          longest bar ~1/4 width, separate strip, legend for up/down, value area stronger
+          and named with share, POC outlined with labelled line and unit
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Bars cover exactly their bins (height=bin_height, centred); price
+          axis fits data, not from zero; volume from 0
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with descriptive prefix; legend entries readable
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Rising, sideways, sharp move and recovery; two volume clusters with
+          a thin node between
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented forest carbon credit contract, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values traced through the code: 10..20 profile gives POC bin
+          4 and value area bins 3-5 with 210/300; day 100-104 vol 1000 gives 250/500/250.
+          90 rows, 30 bins, prices 15-21 USD/t plausible'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat Imports-Data-Plot-Save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Vectorised overlap matrix; value-area loop is the required algorithm
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png, current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: sharey subplots with gridspec_kw width ratios, vlines+bar candles,
+          barh profile, mdates locators/formatters
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: EngFormatter for the volume axis and a blended ('axes fraction',
+          'data') annotate for the margin POC label
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-24T18:10:53Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - subplots
+  - annotations
+  - custom-legend
+  - manual-ticks
+  patterns:
+  - data-generation
+  - explicit-figure
+  - matrix-construction
+  dataprep:
+  - binning
+  - time-series
+  styling:
+  - alpha-blending
+  - edge-highlighting
+  - grid-styling
+  - publication-ready

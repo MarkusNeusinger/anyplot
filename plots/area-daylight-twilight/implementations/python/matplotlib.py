@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-23
+Quality: 87/100 | Updated: 2026-12-24
 """
 
 import os
@@ -125,7 +125,8 @@ for col in [c for pair in levels for c in pair]:
     clock[col] = (t.dt.hour + t.dt.minute / 60 + t.dt.second / 3600).to_numpy(dtype=float)
 dawn = np.column_stack([clock[a] for a, _ in levels])
 dusk = np.column_stack([clock[b] for _, b in levels])
-dusk = np.where(dusk < dawn, dusk + DAY_END, dusk)  # a dusk after midnight belongs to the evening before
+# a dusk after midnight belongs to the evening before; without a dawn, a dusk before noon is after midnight
+dusk = np.where(dusk < np.where(np.isnan(dawn), DAY_END / 2, dawn), dusk + DAY_END, dusk)
 has_times = ~np.isnan(dawn) & ~np.isnan(dusk)
 
 # Band colors: steps of the ramp, night at the dark end and daylight at the light end in both themes
@@ -134,23 +135,19 @@ band_colors = [imprint_seq(s) for s in steps]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
-fig.subplots_adjust(left=0.085, right=0.715, top=0.9, bottom=0.11)
+fig.subplots_adjust(left=0.075, right=0.985, top=0.9, bottom=0.27)
 
-one_day = pd.Timedelta(days=1)
 ax.fill_between(day, DAY_START, DAY_END, color=band_colors[0], linewidth=0)
 for i in range(len(levels)):
     # A missing event with a brighter level still crossing means the sun never sinks this far: the band fills the day
-    all_day = ~has_times[:, i] & has_times[:, i + 1 :].any(axis=1)
-    lower = np.where(all_day, DAY_START, dawn[:, i])
-    upper = np.where(all_day, DAY_END, dusk[:, i])
-    for shift in (-1, 0, 1):  # parts past midnight continue on the neighbouring date
-        ax.fill_between(
-            day + shift * one_day,
-            lower - DAY_END * shift,
-            upper - DAY_END * shift,
-            color=band_colors[i + 1],
-            linewidth=0,
-        )
+    all_day = ~has_times[:, i] & np.isnan(dawn[:, i]) & np.isnan(dusk[:, i]) & has_times[:, i + 1 :].any(axis=1)
+    # On the date a band starts or stops occurring, the missing end is the day's edge: one clean end
+    lower = np.where(np.isnan(dawn[:, i]) & (all_day | ~np.isnan(dusk[:, i])), DAY_START, dawn[:, i])
+    upper = np.where(np.isnan(dusk[:, i]) & (all_day | ~np.isnan(dawn[:, i])), DAY_END, dusk[:, i])
+    ax.fill_between(day, lower, np.minimum(upper, DAY_END), color=band_colors[i + 1], linewidth=0, step="mid")
+    # A dusk after midnight continues from 00:00 of the next date
+    carried = np.r_[0.0, np.nan_to_num(upper[:-1] - DAY_END, nan=0.0)].clip(min=0)
+    ax.fill_between(day, DAY_START, carried, color=band_colors[i + 1], linewidth=0, step="mid")
 
 # Axes
 ax.set_ylim(DAY_START, DAY_END)
@@ -179,8 +176,9 @@ leg = ax.legend(
     handles=[
         Patch(facecolor=c, edgecolor=INK_SOFT, linewidth=0.4, label=b) for b, c in zip(BANDS, band_colors, strict=True)
     ][::-1],
-    loc="upper left",
-    bbox_to_anchor=(1.03, 1.0),
+    loc="upper center",
+    bbox_to_anchor=(0.5, -0.17),
+    ncol=3,
     fontsize=8,
     title="Sun position",
     title_fontsize=9,

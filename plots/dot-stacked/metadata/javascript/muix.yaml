@@ -1,0 +1,262 @@
+library: muix
+language: javascript
+specification_id: dot-stacked
+created: '2026-12-24T20:22:08Z'
+updated: '2026-12-24T20:25:30Z'
+generated_by: claude-opus
+workflow_run: 51660078508
+issue: 22980
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/muix/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - The y axis runs in pixels of the drawing area (min 0, max AREA_H), so the dot
+    diameter in x and y is the same and every ScatterChart marker is round in the
+    image, with one dot size across all three groups
+  - 'Stacks are exact: each bottom dot touches its baseline and each further dot touches
+    the one below, with a 1.2 px page-colored marker stroke that keeps touching dots
+    countable in both themes'
+  - The dot size is capped by the summed tallest stacks, so the 7-dot Market Square
+    stack fits and neighboring stacks stand apart with a small gap instead of overlapping
+  - 'A true number line from 1 to 27 with integer ticks: the empty places at 19, 22-24
+    and 26 and the stock-up outlier at 27 stand at their true distance'
+  - 'Group labels drawn through useYScale and useDrawingArea at each ChartsReferenceLine
+    baseline: a palette-colored bullet, the bold branch name and a soft-ink n count,
+    so no legend is needed'
+  - Coarse-vs-binned logic computes the recording step from the data and falls back
+    to equal right-closed bins with a stated bin width, so the file adapts to finer
+    data
+  weaknesses:
+  - 'Suggestion: the 17 px colored bullets in the group labels are much smaller than
+    the 37 px data dots; a bullet closer to the dot size would tie each label to its
+    row more directly.'
+  - 'Suggestion: the right third of the Northgate and Market Square rows is empty
+    apart from the outlier; a slightly narrower right margin is not possible without
+    hiding the outlier, but the left label column could be tightened from 250 px.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no white panel.
+      Chrome: centered bold title "Items per Checkout Basket · dot-stacked · javascript · muix · anyplot.ai" in dark ink, subtitle "One dot is one basket" in soft ink below; x axis 1-27 with integer tick labels in soft ink and the axis title "Items in basket"; no y axis (allowed); three thin soft-ink baselines. All text readable.
+      Data: three stacked dot rows. Northgate (n = 34) on top in brand green #009E73, tallest stack 6 at 7 items; Riverside (n = 28) in the second Imprint color (violet), centered around 12-18 with singles at 1, 4 and 25; Market Square (n = 40) in the third Imprint color (blue), centered at 3-6, tallest stack 7 at 4 items, and one outlier at 27. Round dots of one size touch the baseline and each other, separated by a thin page-colored edge; neighboring stacks have a small gap. Group labels with a colored bullet, bold name and n count stand left at each baseline.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, group names, n counts, tick labels and axis title flip to light ink and read clearly; baselines in light soft ink; no dark-on-dark text.
+      Data: green, violet and blue identical to the light render; the marker edges take the dark page color, so the stacked dots stay countable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 22 px scaled, subtitle 16, labels 17, ticks
+          15); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; dots touch without overlapping, neighboring stacks
+          stand apart
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: About 37 px dots with a page-colored edge suit 102 observations;
+          every dot countable
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, violet and blue are well separated and groups are also told
+          apart by position and label
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Three bands fill the height; the number line spans the width; nothing
+          clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Items in basket'' names the count and its unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-3 in order, first group #009E73; theme backgrounds
+          correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: bold group name with
+          a soft-ink n count and a palette bullet, a quieter subtitle line carrying
+          the dot note'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: No grid at all and baselines only, chosen for a countable dot plot;
+          labels aligned right on each baseline
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Data built so the three branch centers shift clearly (about 5, 9
+          and 14 items) and invite comparison on the shared line
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Wilkinson stacked dot plot with one baseline per group
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: One-dot note, round same-size touching dots, page-colored edge, number
+          line with empty places and outlier, per-group baselines with name and n;
+          bin width not needed for unbinned whole items
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stacks stand exactly over their integer values; the y range is the
+          pixel height so stack heights are exact dot counts
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format with descriptive prefix; direct group labels replace
+          a legend
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows center, spread, gaps, single-dot stacks and an outlier across
+          three groups
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Items per basket at three fictional grocery branches, neutral and
+          plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 1-27 items per basket is sensible; n = 34, 28, 40 within 20-80; the
+          spec's Math is Fun check values belong to a different dataset and do not
+          apply to this configuration; checked that whole-item values stack per value
+          (span 26 below 60 steps) and n counts equal the dot counts
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, constants, data, plot, export in order; GroupLabels is a
+          MUI X composition component the library asks for
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Compact binning and layout; nothing an available call computes
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-exported component, skipAnimation, sized to ANYPLOT_SIZE,
+          current v9 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ScatterChart series with per-series color and markerSize, margin
+          and axis height props, sx marker styling
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Chart composition: ChartsReferenceLine children and a custom SVG
+          layer drawn with the useYScale and useDrawingArea hooks'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-24T20:22:38Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
