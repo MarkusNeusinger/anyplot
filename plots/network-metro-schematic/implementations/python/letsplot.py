@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-24
@@ -186,8 +186,8 @@ interchanges = {name: stops for name, stops in stations.items() if len({s["line"
 
 # Interchange symbols: one rounded capsule spanning every stroke that meets there
 angles = np.linspace(0, 2 * np.pi, 49)
-symbol_rows = []
-for k, stops in enumerate(interchanges.values()):
+symbol_rows, symbol_outlines = [], {}
+for k, (symbol_name, stops) in enumerate(interchanges.items()):
     pts = np.array([p for s in stops for p in s["points"]])
     gaps = np.linalg.norm(pts[:, None] - pts[None], axis=2)
     i, j = np.unravel_index(np.argmax(gaps), gaps.shape)
@@ -199,10 +199,11 @@ for k, stops in enumerate(interchanges.values()):
         start + SYMBOL_RADIUS * np.c_[np.cos(axis_angle + np.pi / 2 + half), np.sin(axis_angle + np.pi / 2 + half)]
     )
     outline = np.vstack([arc_end, arc_start])
+    symbol_outlines[symbol_name] = outline
     symbol_rows += [{"group": k, "sx": p[0], "sy": p[1]} for p in outline]
 symbol_df = pd.DataFrame(symbol_rows, columns=["group", "sx", "sy"])
 
-# Station names: each goes to the free spot around its station farthest from strokes, symbols and names
+# Station names: each goes to the free spot around its station farthest from strokes, capsules and names
 stroke_cloud = []
 for line in lines:
     pts = stroke_df.loc[stroke_df[LINE] == line, ["px", "py"]].to_numpy(float)
@@ -220,13 +221,17 @@ for name, stops in stations.items():
         span = np.array([p for s in stops for p in s["points"]])
         reach += float(np.max(np.linalg.norm(span - center, axis=1)))
     others = np.array([c for n, c in station_centers.items() if n != name])
+    other_symbols = [o for n, o in symbol_outlines.items() if n != name]
+    other_symbols = np.vstack(other_symbols) if other_symbols else np.empty((0, 2))
     candidates[name] = []
     for (dx, dy), extra in [(d, e) for e in (0.0, 0.45) for d in directions]:
         anchor = center + np.array([dx, dy]) / np.hypot(dx, dy) * (reach + extra)
         x0 = anchor[0] - (width if dx < 0 else 0 if dx > 0 else width / 2)
         y0 = anchor[1] - (LABEL_HEIGHT if dy < 0 else 0 if dy > 0 else LABEL_HEIGHT / 2)
         box = (x0, y0, x0 + width, y0 + LABEL_HEIGHT)
-        fixed = min(rect_distance(stroke_cloud, *box), rect_distance(others, *box) - 0.1)
+        fixed = min(
+            rect_distance(stroke_cloud, *box), rect_distance(others, *box) - 0.1, rect_distance(other_symbols, *box)
+        )
         bonus = (0.05 if dy == 0 else 0) - extra
         candidates[name].append((fixed, bonus, anchor, dx, dy, box))
 
