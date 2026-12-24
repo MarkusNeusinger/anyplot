@@ -1,10 +1,12 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
 """
 
+import itertools
 import os
+import textwrap
 import time
 from itertools import pairwise
 from pathlib import Path
@@ -152,7 +154,8 @@ def box_points(x0, b, r, t):
 
 
 def text_box(text, pt):
-    return len(text) * pt * 1.333 * 0.5, pt * 1.333 * 1.2
+    lines = text.split("\n")
+    return max(map(len, lines)) * pt * 1.333 * 0.56, len(lines) * pt * 1.333 * 1.2
 
 
 def clearance(box, pts):
@@ -258,22 +261,43 @@ p.add_tools(
 )
 
 # Point labels: names and coordinates next to each marker, in the clearest nearby spot
+asym_lines = [("vertical", to_px(a, 0)[0]) for a in vert] + ([("slant", slant)] if slant is not None else [])
+
+
+def side(px, py, line):
+    """Which side of an asymptote a pixel lies on: −1, 0 or 1."""
+    kind, v = line
+    if kind == "vertical":
+        return np.sign(round(px - v, 6))
+    x_data = to_data(px, py)[0]
+    return np.sign(round(py - to_px(x_data, v[0] * x_data + v[1])[1], 6))
+
+
 for (mx, my), (_, row) in zip(key_px, key.iterrows(), strict=True):
     coords = f"({fmt(row[X])}, {fmt(row[Y])})"
     text = coords if row[POINT].endswith("end") else f"{row[POINT]} {coords}"
-    w, h = text_box(text, LABEL_PT)
+    # A long label may wrap (coordinates kept on one line) to stay between the asymptotes around its marker
+    nbsp = text.replace(coords, coords.replace(" ", " "))
+    layouts = dict.fromkeys(
+        "\n".join(textwrap.wrap(nbsp, n, break_on_hyphens=False)).replace(" ", " ") for n in (len(text), 24, 16, 12)
+    )
     pts = np.vstack(list(obstacles.values()))
     best = None
-    for r in (36, 80, 150, 240, 340, 460):
-        for ang in np.radians(np.arange(0, 360, 45)):
-            cx, cy = mx + r * np.cos(ang), my + r * np.sin(ang)
-            left = cx if np.cos(ang) > 0.3 else cx - w if np.cos(ang) < -0.3 else cx - w / 2
-            bottom = cy if np.sin(ang) > 0.3 else cy - h if np.sin(ang) < -0.3 else cy - h / 2
-            box = (left, bottom, left + w, bottom + h)
-            score = min(clearance(box, pts), 26) - r / 1000
-            if best is None or score > best[0]:
-                best = (score, box, r)
-    _, (bl, b, rr, t), radius = best
+    for pt, layout in itertools.product((LABEL_PT, LABEL_PT - 4), layouts):
+        w, h = text_box(layout, pt)
+        for r in (36, 80, 150, 240, 340, 460):
+            for ang in np.radians(np.arange(0, 360, 45)):
+                cx, cy = mx + r * np.cos(ang), my + r * np.sin(ang)
+                left = cx if np.cos(ang) > 0.3 else cx - w if np.cos(ang) < -0.3 else cx - w / 2
+                bottom = cy if np.sin(ang) > 0.3 else cy - h if np.sin(ang) < -0.3 else cy - h / 2
+                box = (left, bottom, left + w, bottom + h)
+                if any(side(box[0] + w / 2, box[1] + h / 2, a) * side(mx, my, a) < 0 for a in asym_lines):
+                    continue  # the leader would cross an asymptote
+                penalty = 2 * layout.count("\n") + 4 * (pt < LABEL_PT)
+                score = min(clearance(box, pts), 26) - r / 1000 - penalty
+                if best is None or score > best[0]:
+                    best = (score, box, r, layout, pt)
+    _, (bl, b, rr, t), radius, text, label_pt = best
     if radius > 36:
         lx, ly = to_data(np.clip(mx, bl, rr), np.clip(my, b, t))
         p.segment(x0=row[X], y0=row[Y], x1=lx, y1=ly, line_color=INK_MUTED, line_width=2.5)
@@ -284,7 +308,7 @@ for (mx, my), (_, row) in zip(key_px, key.iterrows(), strict=True):
             y=ly,
             text=text,
             text_color=INK,
-            text_font_size=f"{LABEL_PT}pt",
+            text_font_size=f"{label_pt}pt",
             text_align="left",
             text_baseline="bottom",
         )
