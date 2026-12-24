@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: treemap-voronoi
 created: '2026-12-24T07:58:53Z'
-updated: '2026-12-24T08:19:49Z'
-generated_by: claude-opus
-workflow_run: 51539878454
+updated: '2026-12-24T09:42:08Z'
+generated_by: claude-sonnet
+workflow_run: 51555970214
 issue: 22896
 language_version: 3.14.11
 library_version: 3.11.2
@@ -17,98 +17,95 @@ review:
   strengths:
   - 'A full iterative power-diagram layout: one half-plane cut per other site (clip_halfplane/power_cells),
     weighted Lloyd steps that move sites to centroids and rescale weights until every
-    cell is within 1 % of its target, applied top-down to the groups and then to the
-    items inside each group, with a fixed seed'
-  - The cells are compact convex polygons that fill a 180-sided circle with no gaps
-    or slivers. Group borders are drawn as thick page-colored seams (3.6 vs 0.9 lw),
-    which separate the six regions clearly in both themes
-  - Each group is one Imprint hue (positions 1-6 in canonical order) shaded from dark
-    to light by item value, so the largest item in each group gets the deepest tone
-  - Label ink is picked per fill by relative luminance (light ink on dark shades,
-    dark ink on mid and light shades), so every label reads in both themes
-  - 'Labels are fitted with matplotlib''s renderer: Text.get_window_extent goes through
-    transData.inverted() and the box is tested with Path.contains_points, falling
-    back to a wrapped name or no label, so no label ever spills out of its cell'
-  - The legend carries each group's share and the total (31,140 EUR per robot) in
-    its title, so it answers the group-level part-to-whole question directly
+    cell is within 1 % of its target, applied top-down to groups then items, with
+    a fixed seed'
+  - Compact convex cells fill a 180-sided circle with no gaps; group borders are thick
+    page-colored seams (3.6 vs 0.9 lw) that separate the six regions clearly in both
+    themes
+  - Each group is one Imprint hue (positions 1-6 in order) shaded by item value, deepest
+    tone on the largest item
+  - Label ink picked per fill by relative luminance, so every in-cell label reads
+    in both themes
+  - 'Renderer-based label fitting: Text.get_window_extent through transData.inverted(),
+    tested with Path.contains_points, now trying several wraps and anchors inside
+    the cell before giving up, so every cell of about 2.5 % or more is labeled and
+    no label spills out'
+  - The legend carries each group's share and the 31,140 EUR total in its title
   weaknesses:
-  - 'SC-02 (both): ''Large cells carry the item name and its share'' is not met consistently:
-    Cross-roller bearings (4.3 %, Structure) and Calibration (3.1 %, Assembly & test)
-    are unlabeled, while the smaller Teach pendant (2.6 %) is labeled → label every
-    cell of at least about 3 % share, by wrapping long names over three lines or dropping
-    to 7 pt before giving up. Likely cause: the label-fit loop only tries 8 pt single-line
-    and 12-char wrapped text before removing the label, and the long names fail the
-    box test.'
-  - 'Suggestion: a short key for the unlabeled small cells (for example a footnote
-    listing the Cabling items) would let readers identify the whole Cabling group,
-    which currently has no item labels at all.'
-  - 'Suggestion: a slightly heavier weight on the percentage line would set the share
-    apart from the item name inside the cells.'
+  - 'VQ-01 (both): the Calibration cell''s label is split mid-word as ''Calibra''
+    / ''tion'' with no hyphen, which reads as two fragments → keep the word whole
+    (try an anchor or a 7.5 pt fallback before breaking a word) or break it with a
+    hyphen. Likely cause: the last-resort textwrap.fill(name, 7) with break_long_words=True
+    on line 198.'
+  - 'Suggestion: a short key for the unlabeled small cells (for example the Cabling
+    items) would let readers identify every item.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas, no axes, ticks or grid.
-      Chrome: title "Robot Arm Unit Cost · treemap-voronoi · python · matplotlib · anyplot.ai" in dark ink at the top, about 90 % of the width with all pixels visible; framed legend at the bottom on the elevated background, titled "Cost area · share of 31,140 EUR per robot", with six entries (Drive train 36 %, Structure 15 %, Controller 19 %, Sensors & tooling 14 %, Cabling 5 %, Assembly & test 12 %) in soft dark ink. All readable.
-      Data: a circle filled with convex polygon cells. Drive train is in #009E73 shades at the upper right (Servo motors 13.5 % is the deepest), Structure purple at the bottom, Controller blue at the upper left, Sensors & tooling ochre at the right, Cabling red at the bottom left, Assembly & test cyan at the left. The thick page-colored seams between groups are clearly wider than the thin item borders. Large cells carry the name and share in light ink on dark shades and dark ink on mid shades; small cells are unlabeled.
+      Background: warm off-white #FAF8F1, square 2400x2400, no axes, ticks or grid.
+      Chrome: title "Robot Arm Unit Cost · treemap-voronoi · python · matplotlib · anyplot.ai" in dark ink, about 90 % of the width, all pixels visible; framed legend at the bottom on the elevated background, titled "Cost area · share of 31,140 EUR per robot", six entries with group shares in soft dark ink. All readable.
+      Data: a circle filled with convex polygon cells. Drive train in #009E73 shades at the upper right (Servo motors 13.5 % deepest), Controller blue upper left, Assembly & test cyan left, Cabling red bottom left, Structure purple bottom, Sensors & tooling ochre right. Thick page-colored seams between groups, thin ones between items. Labels with name and share in 16 cells, now including Cross-roller bearings 4.3 %, Calibration 3.1 % (split as "Calibra / tion"), Safety PLC 2.9 %, Run-in test 2.3 % and Dress pack 2.1 %; Strain-wave gears on one line. Small cells unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink; legend frame on #242420 with light-grey entries and a light title. No dark-on-dark text.
-      Data: the cell fills and shades are identical to the light render, and the seams flip to the dark page color. In-cell labels keep the same per-fill ink choices and all read against their fills. Brand green is clearly visible.
+      Chrome: title in light ink; legend frame on #242420 with light-grey entries and light title. No dark-on-dark text.
+      Data: fills and shades identical to the light render; seams flip to the dark page color. In-cell labels keep the per-fill ink and read against their fills. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title 12 pt, cell labels and legend 8 pt; label ink chosen per fill;
-          readable in both themes
+        passed: false
+        comment: Title 12 pt, labels and legend 8 pt, ink chosen per fill, all readable
+          in both themes; the Calibration label is split mid-word as 'Calibra / tion'
+          with no hyphen (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels are tested to fit inside their cells; no collisions
+        comment: Every label is box-tested inside its own cell; no text collides with
+          text, seams or other cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All cells and the seams are visible; the legend swatches match the
-          group base hues
+        comment: All cells and seams visible in both themes; legend swatches match
+          the group base hues
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Groups differ in hue and are also separated by thick seams and the
-          legend; no red-green-only signal
+        comment: Groups differ in hue and are also separated by thick seams and named
+          in the legend; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The circle uses the square canvas well, with the legend below; nothing
-          is cut off
+        comment: The circle fills the square canvas with the legend below; nothing
+          cut off; title at about 90 % of the width with every pixel visible
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none by spec); descriptive title prefix and legend
-          title with units
+        comment: No axes by spec (N/A); descriptive title prefix and a legend title
+          with the unit (EUR per robot)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-6 in order as group hues, with shades per group
-          as the spec asks; correct backgrounds in both themes
+        comment: 'Imprint positions 1-6 in canonical order as group hues, shades of
+          each hue for its items; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 12
       max: 20
@@ -118,24 +115,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Value-ordered shade ramp within each hue and a legend that carries
-          group shares and the total, a typographic hierarchy beyond the baseline
+        comment: 'Shade ramp ordered by value inside each hue (deepest tone on the
+          largest item) and a legend that carries group shares and the total: a hierarchy
+          beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Page-colored seams with round joins instead of ink outlines; labels
-          placed only where they fit their cells
+        comment: Page-colored seams with round joins instead of ink outlines; label
+          ink chosen per fill by luminance
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Deepest shade on each group's largest item and group shares in the
-          legend give a focal order beyond the Notes
+        comment: Deepest shade on each group's largest item plus group shares in the
+          legend give a reading order beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,16 +141,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A true iterative weighted Voronoi (power diagram) treemap in a circle,
-          built top-down
+        comment: A true iterative weighted Voronoi (power diagram) treemap in a 180-sided
+          circle, built top-down
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Thick group borders, hue families, legend, no axes and convex cells
-          are all met; some larger cells (Cross-roller bearings 4.3 %, Calibration
-          3.1 %) are unlabeled while a 2.6 % cell is labeled (defect line)
+        passed: true
+        comment: Thick group borders, hue families, legend, no axes, convex cells,
+          and every cell of about 2.5 % or more carries name and share (Cross-roller
+          bearings, Calibration, Safety PLC now labeled); smaller cells unlabeled
+          as allowed
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -165,8 +164,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format is correct with a descriptive prefix; legend names every
-          group
+        comment: Title format correct with a descriptive prefix; legend names every
+          group with its share
     data_quality:
       score: 15
       max: 15
@@ -176,24 +175,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 groups, 25 items, 3-5 items per group, wide value spread; shows
-          both hierarchy levels
+        comment: 6 groups, 25 items, 3-5 items per group, a wide value spread; both
+          hierarchy levels visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Unit cost breakdown of an industrial robot arm, specific and neutral
+        comment: 'Unit cost breakdown of an industrial robot arm: specific, plausible,
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Plausible component costs (31,140 EUR total). Checked in code: the
-          loop stops when every cell''s relative error is below 1 %, which bounds
-          the summed absolute error at about 1 % per level. The converged areas were
-          not measured numerically. Shares in the render are consistent with the values
-          (4200/31140 = 13.5 %)'
+        comment: 'Plausible component costs, 31,140 EUR total. Checked: shares in
+          the render match the values (4200/31140 = 13.5 %, 1350/31140 = 4.3 %); in
+          code, the loop stops once every cell''s relative error is below 1 %, which
+          bounds the summed error per level at about 1 %. Converged areas were not
+          measured numerically'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +203,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helpers are pure geometry/layout math (allowed) plus two short colour
-          helpers; the drawing is top-level
+        comment: Pure geometry/layout helpers plus two short color helpers; drawing
+          and save at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -229,7 +229,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 400 dpi without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at 400 dpi; current API
     library_mastery:
       score: 7
       max: 10
@@ -239,31 +239,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Polygon patches, a figure-level legend with Patch handles, and the
-          ax.axis('off') idiom
+        comment: Polygon patches, a figure-level legend built from Patch handles,
+          ax.axis('off'), Path for containment
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Renderer-based label fitting: Text.get_window_extent through transData.inverted()
-          checked with Path.contains_points'
+        comment: 'Label fitting through matplotlib''s renderer and transform stack:
+          Text.get_window_extent mapped through transData.inverted() and tested with
+          Path.contains_points'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-24T08:16:38Z'
+  rendered_at: '2026-12-24T09:38:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - annotations
   - custom-legend
-  - manual-layout
+  - patches
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - hierarchical-data
-  - normalization
+  dataprep: []
   styling:
   - publication-ready
-  - edge-highlighting
