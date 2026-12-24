@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-24
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 89/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const UP_COLOR = t.palette[0]; // Imprint green: up day (finance semantic)
