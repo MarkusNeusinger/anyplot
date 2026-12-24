@@ -1,0 +1,262 @@
+library: seaborn
+language: python
+specification_id: treemap-voronoi
+created: '2026-12-24T08:08:11Z'
+updated: '2026-12-24T08:39:01Z'
+generated_by: claude-opus
+workflow_run: 51540350852
+issue: 22896
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - Genuine iterative power-diagram layout (weights and centroid relaxation, half-plane
+    cuts per site), built top-down with a fixed seed, exactly as the spec's Notes
+    describe
+  - seaborn.objects Plot composes the chart from so.Band (polygon fills), two so.Path
+    layers (thin item and thick group borders) and so.Text with identity color and
+    fontsize scales
+  - Each group gets one Imprint hue with item shades from dark to light, and label
+    ink is chosen per fill so every label reads in both themes
+  - Labels are placed only where their measured text box fits inside the polygon,
+    with wrapping options, so no text spills over a cell border
+  - Legend entries carry each science area's share of the total, giving the top level
+    of the hierarchy at a glance
+  weaknesses:
+  - 'VQ-05 (both): the title spans about 96 % of the canvas width, wider than the
+    plot area and past the ~90 % limit → under 90 % (about −1 pt, or a shorter descriptive
+    prefix). Likely cause: fontsize=max(8, round(12 * 67 / len(title))) rounds up
+    to 10 pt for the 83-character title.'
+  - 'Suggestion: the syllable heuristic breaks ''galax-ies'' at an unusual point;
+    a narrower font size for that one cell or a break list per word would read more
+    naturally.'
+  - 'Suggestion: a thin outline of the bounding circle would make the circular frame
+    read more clearly where group gaps reach the rim.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: title "Telescope Hours by Science Area · treemap-voronoi · python · seaborn · anyplot.ai" in dark ink at the top, spanning about 96 % of the width but not clipped; no axes, ticks or grid; two-row legend below the circle with six group swatches and their shares (Galaxies & Cosmology 30 %, Exoplanets 24 %, Stellar Astrophysics 16 %, Time-Domain 12 %, Interstellar Medium 10 %, Solar System 8 %) in soft dark ink. All readable.
+      Data: a circle filled with 25 convex polygon cells in six contiguous group regions separated by thick page-colored gaps; thin page-colored lines between items. Groups use Imprint green #009E73 (first), purple, blue, ochre, red and cyan, each item a darker or lighter shade of its hue. Large cells carry name and percent (Weak lensing survey 8.7 %, Radial velocity 8.3 %, Galaxy clusters 7.6 %, ...); four small cells (≤1.8 %) stay unlabeled. Label ink switches between dark and light per fill.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend text in light ink, clearly readable; no dark-on-dark text. Borders between cells and groups now in the dark page color.
+      Data: identical cell layout, group hues and item shades as the light render (categorical colors unchanged); in-cell labels keep the same per-fill ink and remain readable; brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title scaled by length, cell labels 8/7.5 pt, legend
+          8 pt); label ink picked per fill by luminance, readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Labels are only placed where their measured box fits inside the cell;
+          no collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All 25 cells and both border levels clearly visible; legend swatches
+          match the group base hues
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Distinct hue families, neighbouring shades separated by borders;
+          no red-green sole signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 3
+        max: 4
+        passed: false
+        comment: Circle fills the square canvas well, but the title spans about 96
+          % of the canvas width (defect line)
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by spec); descriptive title prefix and legend
+          with group names
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-6 in canonical order, first group #009E73; backgrounds
+          #FAF8F1 / #1A1A17; categorical hues identical across themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Shade ramps per hue run dark to light, label ink chosen per fill,
+          legend entries carry each group's share
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Group borders drawn as page-colored gaps; labels fitted inside polygons
+          with measured text boxes and wrapping
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Largest items get the darkest shade in each family, and group shares
+          in the legend give the top-level reading
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Iterative power-diagram Voronoi treemap in a 256-sided circle, built
+          top-down
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Thicker group borders, one color family per group, legend, name and
+          % in large cells, small cells unlabeled, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Cell areas look proportional to values (layout-positioned type; position
+          carries no meaning)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title 'Telescope Hours by Science Area · treemap-voronoi · python
+          · seaborn · anyplot.ai'; legend names every group
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 groups, 25 items, 3-5 items per group, wide value range so both
+          levels read
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Telescope observing-time allocation by science area and program:
+          realistic, neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'About 2,755 hours per semester, programs 35-240 h: plausible; spec
+          has no Check values; the 1 % area-error target was not recomputed (no numeric
+          run), only judged visually'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; helpers are geometry, color and text-layout helpers,
+          no main() or plot-holding function
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: default_rng(SEED) per level
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Half-plane clipping is what the spec asks for; no available call
+          replaces the power-diagram loop
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 2400x2400, no bbox_inches
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Declarative seaborn.objects Plot with layered marks, tidy DataFrames
+          and identity scales via .scale(color=None)
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: so.Band with ymin/ymax over grouped rows fills polygons, so.Path
+          draws two border weights, so.Text with mapped color and fontsize
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-24T08:35:28Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - annotations
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - hierarchical-data
+  - normalization
+  styling:
+  - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
