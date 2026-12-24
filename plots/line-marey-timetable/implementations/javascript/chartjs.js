@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-marey-timetable: Marey Train Schedule (Time-Distance Diagram)
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-23
+// Quality: 86/100 | Updated: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -130,6 +130,15 @@ new Chart(canvas, {
       legend: {
         position: "top",
         align: "end",
+        onClick: (e, item, legend) => {
+          const chart = legend.chart;
+          const show = !chart.isDatasetVisible(item.datasetIndex);
+          const clicked = chart.data.datasets[item.datasetIndex].label;
+          chart.data.datasets.forEach((ds, i) => {
+            if (ds.label === clicked) chart.setDatasetVisibility(i, show);
+          });
+          chart.update();
+        },
         labels: {
           color: t.ink,
           font: { size: 16 },
