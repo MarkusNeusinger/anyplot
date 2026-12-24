@@ -5,10 +5,14 @@ bypass the design doc names, and the catalogue (never raises, runs under a time 
 and prints a per-rule summary under `-s`; the catalogue is not clean by design).
 """
 
+import ast
+import builtins
 import functools
 import gc
 import importlib
 import pkgutil
+import re
+import symtable
 import sys
 import time
 import types
@@ -68,6 +72,8 @@ ADAPTED = """import pandas as pd
 
 df = load_user_data()
 """
+LONG_PATH = "numpy" + ("." + "a" * 400) * 90
+"""A module path as long as the file may be, with fewer parts than `syntax.MAX_NAME_PARTS`."""
 
 
 def plot(body: str = "") -> str:
@@ -162,15 +168,46 @@ class TestParse:
         "body",
         [
             pytest.param("return 1\n", id="module-level return"),
+            pytest.param("if df.empty:\n    return\n", id="return in a branch of the module"),
+            pytest.param("def f():\n    class A:\n        return 1\n", id="return in a class in a function"),
             pytest.param("break\n", id="break outside a loop"),
             pytest.param("continue\n", id="continue outside a loop"),
-            pytest.param("plt.plot(x=1, x=2)\n", id="repeated keyword"),
+            pytest.param("for a in df:\n    pass\nelse:\n    break\n", id="break in the else of a loop"),
+            pytest.param("while df:\n    pass\nelse:\n    break\n", id="break in the else of a while loop"),
+            pytest.param("while True:\n    def f():\n        continue\n", id="continue in a function in a loop"),
+            pytest.param("plt.plot(x=1, **df,\n    x=2)\n", id="repeated keyword"),
             pytest.param("def f(a, a):\n    return a\n", id="repeated parameter"),
+            pytest.param("f = lambda a, /, b, *c, d=0, **b: a\n", id="repeated parameter of a lambda"),
         ],
     )
     def test_compiler_level_syntax_error(self, body: str) -> None:
-        assert [f.rule for f in validate_security(plot(body), library="matplotlib")] == ["syntax"]
+        """The compiler is the reference for the finding here, and never runs in the validator."""
+        with pytest.raises(SyntaxError) as error:
+            compile(plot(body), "<plot>", "exec")
+        expected = [("syntax", f"syntax error: {error.value.msg}", error.value.lineno)]
+        assert [(f.rule, f.message, f.line) for f in validate_security(plot(body), library="matplotlib")] == expected
         assert [f.rule for f in validate_adaptation(ADAPTED + body, original_palette=ORIGINAL)] == ["syntax"]
+
+    def test_statements_in_their_place_are_no_syntax_error(self) -> None:
+        body = (
+            "def f(a, *b, c=0, **d):\n    if a:\n        return f(a=0)\n    return dict(b=f(a=1), a=2, **a, **d)\n"
+            "g = lambda a: lambda a, b=0: a\n"
+            "for a in range(3):\n    while a:\n        with df as b:\n            break\n"
+            "    else:\n        continue\n    try:\n        continue\n    finally:\n        a = 1\n"
+            "while a:\n    if a:\n        continue\n    break\n"
+        )
+        compile(plot(body), "<plot>", "exec")
+        assert validate_security(plot(body), library="matplotlib") == []
+
+    def test_the_first_of_several_syntax_errors_is_reported(self) -> None:
+        findings = validate_security("x = 1\nbreak\ndef f(a, a): pass\nreturn 1\n", library="matplotlib")
+        assert [(f.message, f.line) for f in findings] == [("syntax error: 'break' outside loop", 2)]
+
+    def test_the_message_about_a_long_repeated_name_is_cut(self) -> None:
+        name = "a" * 20_000
+        findings = validate_security(plot(f"dict({name}=1, {name}=2)\n"), library="matplotlib")
+        assert [f.rule for f in findings] == ["syntax"]
+        assert len(findings[0].message) <= 300
 
     def test_deep_attribute_chain_never_raises(self) -> None:
         chain = "a" + ".b" * 90 + ".read_x"
@@ -181,7 +218,8 @@ class TestParse:
     @pytest.mark.parametrize(
         "body",
         [
-            pytest.param("x = a" + ".b" * 20_000 + "\n", id="attributes"),
+            pytest.param("x = a" + ".b" * 20_000 + "\n", id="attributes, which the parser never sees"),
+            pytest.param("x = a" + "()" * 20_000 + "\n", id="calls"),
             pytest.param("x = 1" + " + 1" * 10_000 + "\n", id="a sum"),
             pytest.param("x = " + "-" * 20_000 + "1\n", id="signs, which exhaust the parser"),
             pytest.param("if a:\n    b\n" + "elif a:\n    b\n" * 300, id="branches"),
@@ -193,11 +231,54 @@ class TestParse:
         findings = validate_security(plot(body), library="matplotlib")
         assert time.process_time() - started < 1
         assert [f.rule for f in findings] == ["syntax"]
-        assert "nested" in findings[0].message or "complex" in findings[0].message
+        assert re.search("nested|complex|100 parts", findings[0].message)
+
+    @pytest.mark.parametrize(
+        ("body", "rule", "label"),
+        [
+            pytest.param(f"import {LONG_PATH}\n", "banned-import", "numpy", id="an import"),
+            pytest.param(f"import numpy, {LONG_PATH}\n", "banned-import", "numpy", id="the second name of an import"),
+            pytest.param(f"from {LONG_PATH} import b\n", "banned-import", "numpy", id="a from import"),
+            pytest.param("q = np\n" + "q = q.b\n" * 5_000, "banned-attribute", None, id="a path by assignments"),
+        ],
+    )
+    def test_a_module_path_as_long_as_the_file_is_a_finding_in_no_time(
+        self, body: str, rule: str, label: str | None
+    ) -> None:
+        """The rules look up every prefix of a path. The label goes to the log, so it holds no text of the code."""
+        started = time.process_time()
+        for findings in (
+            validate_security(plot(body), library="matplotlib"),
+            validate_data_code("import numpy as np\n" + body),
+        ):
+            assert [(finding.rule, finding.module) for finding in findings] == [(rule, label)]
+            assert "200 characters" in findings[0].message and findings[0].line is not None
+        assert time.process_time() - started < 3
+
+    def test_a_module_path_under_the_limit_is_read(self) -> None:
+        findings = validate_security(plot("q = np\n" + "q = q.b\n" * 90 + "q.sys\n"), library="matplotlib")
+        assert "banned-attribute" in {finding.rule for finding in findings}
+        assert not [finding for finding in findings if "200 characters" in finding.message]
+
+    @pytest.mark.parametrize("library", CODE_LIBRARIES)
+    def test_the_code_is_parsed_but_never_compiled(self, monkeypatch, library: str) -> None:
+        """Past the parser, Python's compiler bounds neither its time nor its memory by the size of the code, and the
+        check runs inside the service. `ast.parse` calls `compile` for the tree alone; `symtable` runs a later pass."""
+        monkeypatch.setattr(symtable, "symtable", lambda *args: pytest.fail("the validator built the symbol table"))
+        compiled = builtins.compile
+
+        def tree_only(source, filename, mode, flags=0, *args, **kwargs):
+            assert flags & ast.PyCF_ONLY_AST, "the validator compiled the code"
+            return compiled(source, filename, mode, flags, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "compile", tree_only)
+        assert validate_security(library_plot(library), library=library) == []
+        assert validate_adaptation(ADAPTED, original_palette=[]) == []
+        assert validate_data_code("import pandas as pd\ndf = pd.DataFrame()\n") == []
 
     def test_an_expression_string_over_the_limit_takes_no_time(self) -> None:
         """It is a finding for its length, so the rules do not follow what it holds."""
-        code = library_plot("plotnine", "from plotnine import facet_grid\nfacet_grid('" + "a." * 20_000 + "a + b')\n")
+        code = library_plot("plotnine", "from plotnine import facet_grid\nfacet_grid('" + "a + " * 10_000 + "b')\n")
         started = time.process_time()
         assert "string-length" in rules_of(code, "plotnine")
         assert time.process_time() - started < 1
