@@ -400,7 +400,8 @@ export default function Chart() {
             scaleType: "linear",
             min: xMin,
             max: xMax,
-            tickInterval: xTicks,
+            // the grid follows this list; the two range ends are left out so no grid line runs along the plot-area edges
+            tickInterval: xTicks.filter((v) => v > xMin + 1e-9 && v < xMax - 1e-9),
             position: "none",
           },
         ]}
