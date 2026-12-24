@@ -2,7 +2,7 @@ library: muix
 language: javascript
 specification_id: bar-broken-axis
 created: '2026-12-24T23:17:06Z'
-updated: '2026-12-24T23:20:53Z'
+updated: '2026-12-24T23:26:28Z'
 generated_by: claude-opus
 workflow_run: 51684277643
 issue: 22982
@@ -12,49 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broke
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - The skipped range is computed from the widest gap between the sorted values and
-    rounded to whole 50-unit ticks (300 and 3,100). Both parts share one pixel-per-unit
-    scale and one tick step, so a 50-unit step is about 107 px on both sides of the
-    gap
-  - The break is drawn as two stacked BarCharts with a real background gap. A small
-    child component reads the chart's own scales through the useXScale, useYScale
-    and useDrawingArea hooks, so the slashes sit exactly at the cut on the axis and
-    on the Lakeside lido bar
-  - Every bar has a bold value label from barLabel with barLabelPlacement 'outside'.
-    The zero-valued Ice rink keeps its slot and shows 0 on the baseline, and the cut
-    bar's 3,120 label sits above its upper piece
-  - The subtitle names the skipped range ('Axis skips 300 to 3,100') and gives the
-    data context. Gridlines stop at the gap, and the upper panel has no x-axis line
-  - The lower part takes about 75 % of the plot height, so the small values stay easy
-    to compare. The theme tokens hold in both renders, and the categorical green is
-    identical in both
+  - 'Two stacked BarCharts share one px-per-unit and one 50-visitor tick step: the
+    lower part (0–300) and the upper part (3,100–3,200) are measurably equal in scale,
+    and the lower part takes about 75 % of the plot height'
+  - 'The break is a real background gap: the axis line, the gridlines and the cut
+    Lakeside lido bar all stop there, and the same neutral inkSoft slashes cross the
+    axis and both cut ends of the bar'
+  - Every bar is labelled with its value through native barLabel with outside placement,
+    including the 0 on the Ice rink baseline and 3,120 above the upper piece
+  - The skip text 'Axis skips 300 to 3,100' is computed from the widest gap and sits
+    in the subtitle, touching no bar or label
+  - Break marks are drawn as a composed child component with MUI X's useXScale/useYScale/useDrawingArea
+    hooks, so they follow the chart's own scales
+  - 'Plausible, neutral data: a summer Saturday''s visitors at municipal leisure facilities,
+    with the closed ice rink at 0 and the lido as the outlier'
   weaknesses:
-  - 'VQ-02 (both): the axis break slashes run from 11 px left of the axis line to
-    11 px right of it, so their left ends touch the last digit of the tick labels
-    ''3,100'' and ''300'' → keep the slashes clear of the tick labels, at least 4
-    px from the label text (shorten the part left of the axis, about −6 px, or start
-    the slash at the axis line). Likely cause: slash(area.left - 11, area.left + 11)
-    in BreakMarks.'
-  - 'Suggestion: stop the bar''s break slashes at the bar edges, or give them a small
-    even overhang, so they read as part of the cut rather than as lines over the background.'
+  - 'Suggestion: the upper part runs to 3,200 for a peak of 3,120, so most of it is
+    empty; a single tick step above the peak would still give the label room and give
+    the lower bars a little more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full canvas.
-      Chrome: the bold title 'bar-broken-axis · javascript · muix · anyplot.ai' sits top left over a soft-ink subtitle, 'Visitors at municipal leisure facilities on one summer Saturday · Axis skips 300 to 3,100'. The y-axis title 'Visitors on the day' is rotated, and the x-axis title is 'Leisure facility'. Ticks run 0 to 300 in steps of 50 below the gap and 3,100 to 3,200 above it. The gridlines are subtle and stop at the gap. All text is dark and readable. The left ends of the axis slashes touch the last digits of '3,100' and '300'.
-      Data: eight bars in Imprint green #009E73 with bold value labels: 185, 240, 95, 60, 0 (on the baseline for Ice rink), 130, 3,120 and 40. The Lakeside lido bar is cut at the gap and has two gently sloped dark-gray slashes, one at each cut end. The background shows between the two pieces, and the 3,120 label sits above the upper piece.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title "bar-broken-axis · javascript · muix · anyplot.ai" in dark ink at the top left, with a grey subtitle "Visitors at municipal leisure facilities on one summer Saturday · Axis skips 300 to 3,100" below it. The y-axis title "Visitors on the day" is rotated; the x-axis title is "Leisure facility". Tick labels read 0–300 in steps of 50 below the gap and 3,100–3,200 above it, eight horizontal category names under the bars. All text is dark on light and readable. Gridlines are subtle and stop at the gap.
+      Data: eight bars in #009E73 with bold value labels (185, 240, 95, 60, 0, 130, 3,120, 40). Lakeside lido is cut: its lower piece runs to 300, a visible background gap follows, and a short upper piece runs from 3,100 to 3,120. Two parallel gently sloped dark-grey slashes mark both cut ends of the bar, and matching slashes interrupt the y-axis line at the same heights.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: the title, subtitle, axis titles and tick labels are light ink on dark, and all are readable. There is no dark-on-dark text. The gridlines are faint but visible, and the break slashes flip to a light gray.
-      Data: the bars are the same #009E73 green as in the light render, with white bold value labels. The cut and its gap are identical to the light render.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, subtitle, axis titles and tick labels in light ink, all readable. There is no dark-on-dark text. Gridlines are subtle dark grey and stop at the gap.
+      Data: bars in the identical #009E73 green, labels in light ink, break slashes in light grey on both the axis and the cut bar. Layout is identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,50 +55,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title at 22 px, axis titles at 18, ticks at 16 and bar labels at
-          17 (CSS px), within the library prompt's sizes. Everything is readable in
-          both themes.
+        comment: Explicit sizes (title 22 px, ticks 16 px, axis titles 18 px, bar
+          labels 17 px bold); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The axis break slashes touch the last digits of the tick labels '3,100'
-          and '300' (defect line). No other collisions.
+        comment: The 300 and 3,100 tick labels sit clear of each other across the
+          gap; no label touches a bar or a slash
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: The bars are wide and clear, and the break slashes are 3 px and visible
-          in both themes.
+        comment: Wide bars; the 20-unit upper piece and the slashes are clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One hue, and the neutral slashes contrast with both the bar and the
-          page.
+        comment: Single hue with strong contrast; neutral marks are distinct from
+          the bars
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The chart fills the canvas with balanced margins and nothing overflows.
+        comment: Fills the 3200x1800 canvas with balanced margins; nothing is cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Visitors on the day'' and ''Leisure facility'' describe the axes.
-          The unit is the count named in the label.'
+        comment: '''Visitors on the day'' and ''Leisure facility'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'The bars are #009E73 and the backgrounds are #FAF8F1 and #1A1A17.
-          The break marks use the neutral inkSoft token.'
+        comment: 'Bars #009E73, theme backgrounds correct, break marks in neutral
+          inkSoft'
     design_excellence:
       score: 10
       max: 20
@@ -115,24 +107,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'The two-line header gives a clear hierarchy: a bold title over a
-          soft-ink context subtitle. Bold ink value labels stand against soft-ink
-          ticks.'
+        comment: 'A title/subtitle hierarchy carrying the context sentence and the
+          skip text, plus bold value labels: typography decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: The upper panel has no x-axis line, and the gridlines stop cleanly
-          at the gap. Value labels are lifted 8 px off the bar tops for breathing
-          room.
+        comment: Slashes on the bar overshoot its edges slightly for a clean cut;
+          the gap is sized to read as a deliberate break
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: The data is shown as the spec asks, with no hierarchy chosen beyond
-          the Notes.
+        comment: Data displayed as the spec prescribes; no focal hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -142,31 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A vertical broken-axis bar chart with one gap.
+        comment: Vertical broken-axis bar chart with one gap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Present: the parallel slashes on the axis and on the cut bar, the
-          real gap, value labels on every bar with 0 on the baseline, the skip text,
-          a lower part from zero taking about 75 % of the height, and tick labels
-          on both sides of the gap but none inside it.'
+        comment: 'Axis slashes, matching bar slashes, a real gap, no ticks inside
+          it, gridlines stopping at it, value labels on every bar with 0 on the baseline,
+          skip text, horizontal names: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both parts are linear with equal px per unit and a 50-unit step.
-          The lower part starts at zero, and the upper part runs to 3,200 with room
-          for the label.
+        comment: Lower part from zero; both parts use 50-unit ticks and equal px per
+          unit (300 units = 645 px, 100 units = 215 px at display scale)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title is in the mandated format. A single series needs no legend
-          (N/A).
+        comment: Mandated title; single series, so the legend is N/A
     data_quality:
       score: 15
       max: 15
@@ -176,24 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: One outlier, a zero category and a spread of small values show every
-          aspect of the plot type.
+        comment: One outlier, a zero category, and a spread of small values
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Leisure facilities on a summer Saturday, with the lido as the outlier
-          and the ice rink at 0. The scenario is plausible and neutral.
+        comment: 'Municipal leisure facilities on a summer Saturday: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The spec''s Check values assume the limits 60 and 920, which do
-          not apply to this configuration. The equivalent was verified instead: with
-          the limits 300 and 3,100, the code computes the cut bar as 300 + 20 units,
-          and a 50-unit step is about the same length on both sides.'
+        comment: 'The Check values target the 60/920 configuration and do not apply
+          here. Checked the analog: the limits 300/3,100 come out of the gap computation
+          (step 50, 240 -> 300, 3,120 -> 3,100), and the cut bar''s pieces are 300
+          + 20 = 320 units on the shared scale'
     code_quality:
       score: 10
       max: 10
@@ -203,34 +189,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom. BreakMarks is a muix child component, which
-          the library asks for.
+        comment: Data -> limits -> layout -> component; BreakMarks is a muix child
+          component, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: The data is deterministic.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The gap search and the tick rounding are compact, and the shared
-          props object avoids duplication.
+        comment: Compact gap and tick logic, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Renders into the harness mount with skipAnimation and uses the v9
-          API (hideLegend, tickInterval, axis width/height bands).
+        comment: Harness mount contract followed; skipAnimation set; current v9 API
+          (hideLegend, tickInterval, barLabel)
     library_mastery:
       score: 7
       max: 10
@@ -240,29 +225,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Chart composition: a child component inside BarChart reads the scales
-          through useXScale, useYScale and useDrawingArea. Null data entries split
-          the series between the two panels.'
+        comment: Native BarChart with series data, band axis, tickInterval and valueFormatter;
+          axis bands sized per the v9 truncation rule
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: barLabel as a function with barLabelPlacement 'outside', and the
-          MUI X hooks API for scale-accurate custom SVG marks.
-  verdict: REJECTED
+        comment: Custom overlay composed as chart children with the useXScale/useYScale/useDrawingArea
+          hooks; per-item barLabel functions
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-12-24T23:17:39Z'
+  rendered_at: '2026-12-24T23:23:13Z'
 impl_tags:
   dependencies: []
   techniques:
+  - broken-axis
+  - bar-labels
+  - custom-overlay
   - subplots
-  - manual-ticks
-  - patches
-  - hover-tooltips
-  - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
-  - grid-styling
+  - publication-ready
+  - minimal-chrome

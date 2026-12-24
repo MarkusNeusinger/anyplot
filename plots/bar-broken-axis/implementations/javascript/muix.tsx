@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-24
+// Quality: 87/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
