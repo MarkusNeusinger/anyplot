@@ -1,0 +1,249 @@
+library: highcharts
+language: javascript
+specification_id: sequence-diagram-uml
+created: '2026-12-24T10:50:27Z'
+updated: '2026-12-24T10:53:57Z'
+generated_by: claude-opus
+workflow_run: 51568385721
+issue: 22975
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/highcharts/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'The call stack is derived from the data: replies close the call they answer through
+    reply_to, which gives 8 bars (one per non-reply row, Contractor app as the starting
+    participant without a bar), and the Fire marshal bar (steps 8–9) lies within the
+    Structural engineer bar (steps 6–10), which lies within the Permit portal bar
+    (steps 1–13)'
+  - Arrow endpoints are computed against the innermost running bar (edge()), so every
+    arrowhead touches a bar edge or a lifeline and none is hidden under a bar
+  - Self calls draw a rectangular loop from the running bar's right edge to a nested
+    bar offset by half a bar width, with a page-colored edge that keeps both levels
+    visible in both themes
+  - Custom arrowhead markers registered on Highcharts.SVGRenderer.prototype.symbols
+    give filled and open (two-stroke) heads, which a line series and a scatter series
+    then draw as ordinary data
+  - One Imprint color per participant in canonical order, repeated as the name-box
+    border on an elevated fill; lifelines, arrows and texts stay in ink, so line style
+    and arrowhead alone carry the message kind
+  - Message labels sit on a page-colored patch, so a lifeline would be interrupted
+    behind any text that crosses it
+  weaknesses:
+  - 'Suggestion: the labels ''check setbacks'' and ''check fire exits'' start a few
+    pixels from the nested self-call bars just above them; a slightly larger SELF_DROP
+    gap or shorter nested bars would give them more air.'
+  - 'Suggestion: the activation bars are wide line series with linecap ''square'';
+    a column-style rectangle would state the intent more directly if a core series
+    can carry it.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: title "Building Permit Approval · sequence-diagram-uml · javascript · highcharts · anyplot.ai" in dark ink, about 51% of the width; six name boxes (Contractor app, Permit portal, Zoning registry, Neighbor notices, Structural engineer, Fire marshal) in bold dark text on an elevated fill; message texts and the key below the diagram in dark ink. All readable.
+      Data: dashed soft-ink lifelines from each box to below step 13; activation bars purple (Permit portal), blue (Zoning registry, twice), ochre (Neighbor notices, short async bar), red (Structural engineer), cyan (Fire marshal); name-box borders repeat the colors, with Contractor app in brand green #009E73 and no bar. Two self-call loops (validate drawings, compute floor loads) end with filled arrowheads on nested bars offset right with a page-colored edge. Calls are solid with filled heads, the async 'notify neighbors' solid with an open head, replies dashed with open heads. Key: three samples bottom right.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, name-box text, message texts and key text in light ink; name-box fill is the dark elevated tone. No dark-on-dark text.
+      Data: participant colors identical to the light render (green, purple, blue, ochre, red, cyan); arrows and arrowheads flip to light ink; nested-bar edges flip to the dark page color and stay visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 20px, boxes 16px, messages and key 15px; readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text, bars or name boxes
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, arrowheads, loops and key samples clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Kinds told by line style and arrowhead; colors only identify participants
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Six lifelines span the width; key sits below the diagram; nothing
+          clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec forbids them); descriptive title
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint in canonical order from brand green; correct backgrounds;
+          ink chrome flips
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Name boxes on an elevated fill with rounded participant-colored borders
+          and a bold/regular hierarchy between names and messages
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored label patches and nested-bar edges, key aligned under
+          the right half
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly, no hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: UML sequence diagram, no frames or extra layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Boxes, dashed lifelines, three arrow kinds, key, bars, self-call
+          loops with nested offset bars, async short bar, label patches
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Participants ordered by first appearance, steps evenly spaced, arrows
+          end at bar edges
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title with prefix; key names all three kinds
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: All three kinds, two self calls, nested calls three deep, a non-neighbor
+          arrow
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Building permit approval, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values: 8 bars from 8 non-reply rows, counted from data; Fire
+          marshal 8–9 within Structural engineer 6–10 within Permit portal 1–13, computed
+          by the call stack'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for the geometry
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation disabled, Highcharts 13 API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Line and scatter series with null breaks, hidden axes as coordinate
+          frame, dataLabels for texts and boxes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Custom marker symbols registered on Highcharts.SVGRenderer.prototype.symbols
+          for filled and open arrowheads
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-24T10:51:00Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - manual-layout
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready

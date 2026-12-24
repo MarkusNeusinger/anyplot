@@ -1,0 +1,263 @@
+library: bokeh
+language: python
+specification_id: sequence-diagram-uml
+created: '2026-12-24T10:39:59Z'
+updated: '2026-12-24T10:50:47Z'
+generated_by: claude-opus
+workflow_run: 51566392517
+issue: 22975
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/bokeh/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'All UML notation is correct and drawn from the data: calls are solid lines with
+    filled NormalHead arrowheads, the async message is a solid line with an OpenHead,
+    replies are dashed with an OpenHead, all in the theme ink, and a boxed key below
+    the diagram names each one with a sample'
+  - 'Activation bars are computed from the call stack in the data (reply_to, or the
+    most recent open call): 7 bars plus the starter bar, Registry (5-6) inside Build
+    runner (3-7) inside CI server (1-11), a short Chat bot bar for the async message,
+    and nested self-call bars offset half a bar width to the right with a page-colored
+    edge'
+  - Arrows end exactly at the facing edge of the innermost running bar, so every arrowhead
+    is fully visible; long arrows such as 'post build status' pass over the lifelines
+    in between
+  - One Imprint color per participant in canonical order, repeated as the name-box
+    border; lifelines and texts use the theme tokens, and both renders read cleanly
+  - Message font size is derived from the shortest arrow span so the longest text
+    fits its arrow; a LabelSet background_fill in the page color interrupts the lifelines
+    behind message text
+  - 'Idiomatic Bokeh: ColumnDataSource-driven quad/rect/text/segment glyphs, Arrow
+    annotations with NormalHead/OpenHead, and LabelSet with background fill; a plausible
+    CI/CD release-pipeline scenario with all three message kinds and two self calls'
+  weaknesses:
+  - 'Suggestion: the self-call label (''validate config'', ''compile + test'') sits
+    only about one text line above the next message''s label (''run build job'', ''push
+    image''). A little more step spacing would separate the two stacked texts more
+    clearly.'
+  - 'Suggestion: start the nested self-call bar where the returning arrow arrives
+    instead of slightly above it, to match the most common UML drawing.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, with no axes, ticks or grid.
+      Chrome: centered bold title 'Release Pipeline Run · sequence-diagram-uml · python · bokeh · anyplot.ai' in dark ink. Six name boxes (Dev CLI, CI server, Build runner, Registry, Cluster API, Chat bot) have elevated off-white fills and thick borders in the Imprint colors (green, purple, blue, ochre, red, cyan), with bold dark names. Dashed INK_SOFT lifelines run below the last step. A boxed key below the diagram reads call (sender waits) / asynchronous / reply, each with a line and arrowhead sample. All text is crisp and readable.
+      Data: 11 messages at evenly spaced heights. A green Dev CLI bar spans steps 1-11 and a purple CI server bar spans 1-11. There are two self-call loops with nested, right-offset bars on CI server and Build runner. Build runner's bar spans 3-7, Registry 5-6, Cluster API 8-9, and Chat bot has a short async bar. Calls use solid lines with filled heads, the async message uses an open head, and replies are dashed with open heads, all in dark ink. The first series is #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, name labels, message texts and arrows all switch to light ink #F0EFE8. Key text is light-grey INK_SOFT, and the name boxes and key box use the dark elevated fill #242420. Lifelines are light grey and dashed. No dark-on-dark text appears anywhere.
+      Data: the bar and border colors are identical to the light render (green, purple, blue, ochre, red, cyan), and the nested bars have a dark page-colored edge.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text has explicit sizes and is readable in both themes; message
+          texts are sized to fit their arrows
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with bars, boxes or other text; message texts sit
+          above their arrows or beside their loops
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, arrowheads, loops and key samples are clearly visible in both
+          themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Message kind is told by line style and arrowhead alone; color only
+          identifies the participant
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The diagram fills the 3200x1800 canvas with balanced margins; nothing
+          is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec forbids them); the title is descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'One Imprint color per participant in canonical order starting with
+          #009E73, repeated in the box borders; correct page colors in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Elevated name boxes with thick participant-colored borders and bold
+          names, plus a framed key in the elevated surface color: a typographic hierarchy
+          beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Message font size is computed from the shortest arrow span so every
+          text fits, and the key is centered under the diagram
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data is displayed clearly; no focal point is chosen beyond the spec
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct UML sequence diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows:'' bullets are met: boxes,
+          lifelines, three arrow kinds, key, activation bars, nested offset bars,
+          self-call loops, and lifeline interruption behind text'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Participants are ordered by first appearance and steps are evenly
+          spaced in order; arrows end at the bar edges
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title has the correct format with a descriptive prefix; the key names
+          all three kinds
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: All three message kinds, two self calls, nested calls three deep,
+          and an async message with its short bar
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible, neutral CI/CD release pipeline
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values verified: 7 non-reply rows give 7 bars plus the starter
+          bar; 11 arrows for 11 messages; Registry (5-6) lies inside Build runner
+          (3-7), which lies inside CI server (1-11), all computed from the data'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: 'Reads top to bottom: imports, tokens, data, plot, save; no functions'
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: The bar and arrow-end logic is compact and data-driven
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png through the prescribed
+          Selenium path
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource-driven quad/rect/text/segment glyphs and vectorized
+          Arrow annotations per kind
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Bokeh Arrow annotations with NormalHead/OpenHead arrowhead models,
+          and LabelSet background_fill used to interrupt the lifelines
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
+  rendered_at: '2026-12-24T10:47:37Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - annotations
+  - custom-legend
+  - html-export
+  patterns:
+  - data-generation
+  - columndatasource
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready
