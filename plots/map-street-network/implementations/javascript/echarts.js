@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-street-network: City Street Network Map by Road Class
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: pending | Created: 2026-12-24
+// Quality: 89/100 | Created: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
