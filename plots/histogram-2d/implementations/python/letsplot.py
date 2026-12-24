@@ -1,11 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-15
 """
 
+import math
 import os
 import shutil
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -23,11 +25,30 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 
-# Imprint palette: sequential ramp for continuous density uses positions 1 and 3
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for fields (colored cells fill the plot), stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants
-BINS = 25  # bins per axis, fine enough for the tilt and coarse enough for a smooth gradient
+BINS = 22  # bins per axis, fine enough for the tilt and coarse enough for a smooth gradient
+N_CUSTOMERS = 12000
+AGE_RANGE = (18, 75)  # customers outside this age range are not in the data
 
 # Columns: set these to your table's column names
 AGE = "Customer age (years)"  # role: x
@@ -35,16 +56,20 @@ SPENDING = "Annual spending ($k)"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("customers.csv")
 rng = np.random.default_rng(42)
-mean = [42, 55]  # average age 42, average spending $55k
-cov = [[120, 60], [60, 200]]  # positive correlation between age and spending
-sample = rng.multivariate_normal(mean, cov, 2000)
-df = pd.DataFrame({AGE: np.clip(sample[:, 0], 18, 75), SPENDING: np.clip(sample[:, 1], 5, 120)})
+mean = [46, 55]  # average age 46, average spending $55k
+cov = [[90, 60], [60, 200]]  # positive correlation between age and spending
+sample = rng.multivariate_normal(mean, cov, N_CUSTOMERS * 2)
+in_range = (sample[:, 0] >= AGE_RANGE[0]) & (sample[:, 0] <= AGE_RANGE[1]) & (sample[:, 1] > 0)
+sample = sample[in_range][:N_CUSTOMERS]  # leave out-of-range customers out instead of clipping them onto the edge
+df = pd.DataFrame({AGE: sample[:, 0], SPENDING: sample[:, 1]})
 
 # Plot: reads only df and the constants above
 plot = (
     ggplot(df, aes(x=AGE, y=SPENDING))
     + geom_bin2d(bins=[BINS, BINS])
-    + scale_fill_gradient(low=IMPRINT_PALETTE[0], high=IMPRINT_PALETTE[2], name="Customers (count)")
+    + scale_fill_gradientn(
+        colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)], trans="sqrt", name="Customers (count)"
+    )
     + labs(title="histogram-2d · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
