@@ -1,0 +1,251 @@
+library: matplotlib
+language: python
+specification_id: line-zoomed-inset
+created: '2026-12-24T20:51:14Z'
+updated: '2026-12-24T20:54:56Z'
+generated_by: claude-opus
+workflow_run: 51664461767
+issue: 22981
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 89
+review:
+  strengths:
+  - Uses the native ax.inset_axes + ax.indicate_inset_zoom pair, so the frame equals
+    the inset limits exactly and the two connectors are chosen by matplotlib to touch
+    both rectangles without crossing
+  - Inset lies in room reserved below the plateau (main y range extended), on an opaque
+    elevated background, covering no data line, tick label or legend; the reserved
+    range keeps every tick a plausible percentage
+  - 'Inset reveals what the main plot cannot: Airport hub, the slowest to ramp up,
+    ends on top while Riverside drifts lowest, read off 0.3-step ticks with one decimal'
+  - 'Frame, both connectors and the inset border share the muted anchor (#6B6A63 /
+    #A8A79F), no data line uses it, and the connectors (0.9) are thinner than the
+    data lines (2.2)'
+  - Window sits at the end of the data and the main x axis leaves a 3 % margin so
+    the frame's right side stands clear; lines run to the inset's edges with earlier
+    rows clipped at the left border
+  - Solid, dashed and dash-dot line styles give a redundant non-color cue, repeated
+    identically in the inset; one legend serves both plots
+  - Theme tokens threaded through every chrome element; both renders fully legible
+  weaknesses:
+  - 'Suggestion: a printed magnification label naming its axis (for example "x ×6.3")
+    near the inset would quantify the zoom, which the spec allows as optional'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1; the inset uses the slightly lighter elevated tone and is opaque (main gridlines do not show through).
+      Chrome: title "line-zoomed-inset · python · matplotlib · anyplot.ai" in dark ink, about 53 % of the width; axis titles "Days since new routing system went live" and "On-time deliveries, 14-day mean (%)" in dark ink; dark-grey tick labels 0–350 and 65–95; subtle horizontal gridlines; top and right spines removed. Framed legend "Parcel hub" lower left.
+      Data: three lines (North hub #009E73 solid, Riverside hub #C475FD dashed, Airport hub #4467A3 dash-dot) rising from 78–81 % to a plateau near 95 % over 365 days. A grey (#6B6A63) frame marks days 335–365, 94.3–95.8 %; two grey connectors run from its upper-left and lower-right corners to the inset's upper-left and upper-right corners. The inset (lower right, about half the plot area) shows the window with ticks 335–365 and 94.5–95.7: Airport ends on top, North in the middle, Riverside lowest.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; inset on the elevated dark tone #242420, opaque.
+      Chrome: title, axis titles in light ink; tick labels in light grey; gridlines subtle; legend frame and text light; no dark-on-dark text anywhere.
+      Data: the three line colors and styles are identical to the light render; frame, connectors and inset border switch to the dark muted anchor #A8A79F and stay clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 12, labels 10, ticks 8, inset ticks 7); all
+          text readable at full size in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; inset ticks clear of connectors and main ticks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines at 2.2 with distinct styles; legend samples match the lines
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Line styles back up the colors; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed; plot, inset and legend fill the canvas with balanced
+          margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint positions 1-3 in order, muted anchor for frame/connectors/border,
+          correct backgrounds in both themes
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Elevated opaque inset surface, framed elevated legend and lighter
+          inset tick hierarchy decided beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Tick marks removed on both axes, an inset-specific faint grid, a
+          reserved empty band for the inset and a right margin so the frame stands
+          clear
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Scenario chosen so the inset reveals a reversal: the slowest-starting
+          hub ends on top'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Line plot with one zoomed inset, frame and two connectors
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: matching limits, larger
+          inset, edge-to-edge lines, closed frame with margin, one neutral tone, thinner
+          connectors, opaque inset in empty space, own ticks without titles, one legend'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their values; axes show all data; extended y range carries
+          only plausible percentages
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend titled 'Parcel hub' with readable entries
+          serving both plots
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Three series, 366 rows each, 31 rows in the window; the inset shows
+          the order the main plot hides
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Parcel hub on-time rates after a routing change: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: On-time rates 78-96 %; no magnification printed, so the Check values
+          line does not apply to this configuration
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, save top to bottom; only a formatter lambda
+          passed to the API
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Native indicate_inset_zoom instead of hand-drawn frame and connectors
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png; current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Axes.inset_axes with indicate_inset_zoom, groupby loop with shared
+          style dicts, ticker locators/formatters
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: indicate_inset_zoom connector objects restyled, FuncFormatter hiding
+          impossible ticks, FormatStrFormatter/MaxNLocator on the inset
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-24T20:51:48Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - inset-axes
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - explicit-figure
+  dataprep:
+  - rolling-window
+  styling:
+  - grid-styling
