@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: altair 6.3.0 | Python 3.14.9
 Quality: 86/100 | Updated: 2026-11-03
@@ -23,11 +23,14 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 STAGE = "Stage"  # role: stage
-VALUE = "Count"  # role: value
+VALUE = "Trees"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("funnel.csv")
 df = pd.DataFrame(
-    {STAGE: ["Awareness", "Interest", "Consideration", "Intent", "Purchase"], VALUE: [1000, 600, 400, 200, 100]}
+    {
+        STAGE: ["Requested", "Site inspected", "Site suitable", "Planted", "Alive after 3 years"],
+        VALUE: [2150, 1780, 760, 610, 460],
+    }
 )
 
 # Plot: reads only df and the constants above
@@ -36,16 +39,18 @@ stage_field = STAGE.translate(ESCAPE)
 value_field = VALUE.translate(ESCAPE)
 
 funnel = df.copy()
-funnel["percentage"] = (funnel[VALUE] / funnel[VALUE].iloc[0] * 100).round(1)
-funnel["label"] = funnel[VALUE].astype(str) + "  ·  " + funnel["percentage"].astype(str) + "%"
+funnel["percentage"] = (funnel[VALUE] / funnel[VALUE].iloc[0] * 100).round(0)
+funnel["label"] = [
+    "" if pd.isna(v) else f"{v:,.0f}  ·  {p:.0f}%" for v, p in zip(funnel[VALUE], funnel["percentage"], strict=True)
+]
 
 # Centered funnel: bars span [-value/2, +value/2]
 funnel["x_start"] = -funnel[VALUE] / 2
 funnel["x_end"] = funnel[VALUE] / 2
 
-half_span = funnel[VALUE].max() / 2 * 1.24
+half_span = funnel[VALUE].max() / 2 * 1.5
 x_scale = alt.Scale(domain=[-half_span, half_span])
-row_step = 320 / len(funnel)
+row_step = 400 / len(funnel)
 
 # Funnel bars (centered, narrowing)
 bars = (
@@ -65,7 +70,7 @@ bars = (
         tooltip=[
             alt.Tooltip(stage_field, type="nominal", title=STAGE),
             alt.Tooltip(value_field, type="quantitative", title=VALUE, format=","),
-            alt.Tooltip("percentage", type="quantitative", title="% of top", format=".1f"),
+            alt.Tooltip("percentage", type="quantitative", title="% of top", format=".0f"),
         ],
     )
 )
@@ -84,19 +89,20 @@ labels = (
 chart = (
     (bars + labels)
     .properties(
-        width=620,
-        height=320,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
-            "Sales Funnel · funnel-basic · python · altair · anyplot.ai",
+            "Street Trees · funnel-basic · python · altair · anyplot.ai",
             fontSize=16,
             color=INK,
             anchor="middle",
             offset=12,
         ),
     )
-    .configure_view(fill=PAGE_BG, stroke=None, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         labelFontSize=11,
         labelFontWeight="bold",
