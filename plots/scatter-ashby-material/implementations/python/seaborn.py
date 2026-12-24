@@ -55,13 +55,18 @@ GUIDE_RATIOS = [0.001, 0.01, 0.1]
 # Side of its region on which each classic Ashby family is labelled; other families go above
 LABEL_SIDE = {
     "Metals": "right",
-    "Ceramics": "above",
+    "Ceramics": "upper-left",
     "Composites": "left",
     "Polymers": "right",
     "Elastomers": "right",
-    "Foams": "right",
+    "Foams": "lower-right",
     "Natural Materials": "left",
 }
+# Extra vertical shift (points) of a family label, so its box sits between two guide lines
+LABEL_NUDGE = {"Metals": 16, "Polymers": -24, "Natural Materials": 18}
+# Well-known materials named at their points: text offset (points) from the point; a label
+# set off beyond its region's outline is tied to the point by a thin leader
+LANDMARKS = {"Balsa": (5, 0), "HDPE": (30, -12), "EPS foam": (5, 0), "Butyl rubber": (26, -6)}
 # Margin of a family region around its points, as a share of the data's log range on each axis
 REGION_MARGIN = 0.035
 # Room kept between a family outline and the axes edge, as a factor on the log axes
@@ -139,7 +144,7 @@ families = {
             ("Zirconia", 5700, 200),
             ("Soda-lime glass", 2500, 90),
             ("Alumina 96%", 3900, 350),
-            ("Titania", 5000, 170),
+            ("Titania", 4200, 230),
             ("Quartz", 2650, 95),
             ("Silicon nitride", 3200, 300),
             ("Boron carbide", 2500, 450),
@@ -210,7 +215,7 @@ families = {
             ("Spruce", 400, 8),
             ("Balsa", 200, 1.0),
             ("Birch", 600, 10),
-            ("Bamboo", 1200, 18),
+            ("Bamboo", 750, 18),
             ("Cedar", 350, 5),
             ("Hickory", 800, 15),
             ("Leather", 900, 0.3),
@@ -325,20 +330,42 @@ for ratio in GUIDE_RATIOS:
         path_effects=[pe.withStroke(linewidth=1.8, foreground=PAGE_BG)],
         zorder=2.5,
     )
+# The guide lines' unit, given once for all of them
+ax.text(
+    0.99,
+    0.02,
+    "Dashed lines: constant E/ρ, in GPa/(kg/m³)",
+    transform=ax.transAxes,
+    fontsize=7,
+    fontstyle="italic",
+    color=INK_MUTED,
+    ha="right",
+    va="bottom",
+)
 
 # Family labels beside their regions, anchored at the family's outermost point on that side
 # per side: density quantile, modulus quantile, offset in points, text alignment
 side_layout = {
     "above": (0.5, 1.0, 0, 12, "center", "bottom"),
+    "upper-left": (0.0, 1.0, -6, 3, "right", "bottom"),
+    "lower-right": (1.0, 0.0, 8, -4, "left", "top"),
     "below": (0.5, 0.0, 0, -12, "center", "top"),
     "left": (0.0, 0.5, -12, 0, "right", "center"),
     "right": (1.0, 0.5, 12, 0, "left", "center"),
+}
+# Corner sides anchor at a vertex of the outline: the topmost one, or the rightmost of the lower part
+corner_anchors = {
+    "upper-left": lambda o: o[np.argmax(o[:, 1])],
+    "lower-right": lambda o: (lambda low: low[np.argmax(low[:, 0])])(o[o[:, 1] <= np.quantile(o[:, 1], 0.4)]),
 }
 for family in family_order:
     outline = regions[family]
     q_d, q_m, dx, dy, ha, va = side_layout[LABEL_SIDE.get(family, "above")]
     # the outline's extreme on that side: its top or bottom vertex, or its left or right vertex
-    if q_m in (0.0, 1.0):
+    corner_anchor = corner_anchors.get(LABEL_SIDE.get(family))
+    if corner_anchor is not None:
+        anchor_d, anchor_m = corner_anchor(outline)
+    elif q_m in (0.0, 1.0):
         anchor_d, anchor_m = outline[np.argmax(outline[:, 1] if q_m else -outline[:, 1])]
     else:
         anchor_d, anchor_m = outline[np.argmax(outline[:, 0] if q_d else -outline[:, 0])]
@@ -348,7 +375,7 @@ for family in family_order:
     ax.annotate(
         family,
         xy=(anchor_d, anchor_m),
-        xytext=(dx, dy),
+        xytext=(dx, dy + LABEL_NUDGE.get(family, 0)),
         textcoords="offset points",
         fontsize=8,
         fontweight="bold",
@@ -363,6 +390,26 @@ for family in family_order:
             "edgecolor": palette[family],
             "lw": 0.6,
         },
+    )
+
+# Landmark materials: small, subordinate text right beside the point, with a page-coloured halo
+for name, (dx, dy) in LANDMARKS.items():
+    match = df[df[MATERIAL] == name]
+    if match.empty:
+        continue
+    point = match.iloc[0]
+    ax.annotate(
+        name,
+        xy=(point[DENSITY], point[MODULUS]),
+        xytext=(dx, dy),
+        textcoords="offset points",
+        fontsize=7,
+        color=INK_SOFT,
+        ha="left",
+        va="center",
+        arrowprops={"arrowstyle": "-", "color": INK_SOFT, "lw": 0.5, "shrinkA": 1, "shrinkB": 3},
+        path_effects=[pe.withStroke(linewidth=2, foreground=PAGE_BG)],
+        zorder=4,
     )
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
