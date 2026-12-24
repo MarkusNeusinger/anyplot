@@ -1,0 +1,244 @@
+library: chartjs
+language: javascript
+specification_id: dot-stacked
+created: '2026-12-24T20:13:01Z'
+updated: '2026-12-24T20:16:24Z'
+generated_by: claude-opus
+workflow_run: 51658740679
+issue: 22980
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/chartjs/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Every dot is one pupil. Stacks rest on the baseline and each dot touches the one
+    below it through a thin page-colored edge, so all 80 dots can be counted. Dot
+    size comes from chartArea and getPixelForValue, so dots stay round and never wider
+    than one recording step.
+  - 'True numeric number line: empty half-hour places stay empty and the 14.5-hour
+    audition outlier stands at its real distance.'
+  - Group baselines are y-axis ticks placed by afterBuildTicks and labeled by a tick
+    callback with 'name (n = …)', so no legend is needed.
+  - The note 'One dot is one pupil' and the recording step with its unit appear in
+    a native Chart.js subtitle.
+  - Data block cleanly separated from the plot. Coarse versus binned values are detected
+    automatically, and values on a bin border go to the right bin.
+  - Tooltips in the HTML view give the group and the value with its unit.
+  weaknesses:
+  - 'Suggestion: a slightly lighter weight or soft ink on the group labels would let
+    the dots carry more of the visual weight.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: semibold dark title "Weekly Practice by Ensemble · dot-stacked · javascript · chartjs · anyplot.ai"; soft-ink subtitle "One dot is one pupil · one stack per recorded value (steps of 0.5 hours)"; x axis 0–15 with hourly ticks, titled "Instrument practice per week (hours)"; bold group labels at three soft-ink baselines. All readable.
+      Data: three stacked dot groups: Brass band (n = 26) in #009E73, String orchestra (n = 32) in #C475FD, Jazz combo (n = 22) in #4467A3. Round, equal-size dots touching the baseline and each other through thin page-colored edges. Small gaps between stacks, empty places at unused values, and the outlier at 14.5.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, ticks, axis title and group labels in light ink, all readable. Subtle grid and light-grey baselines. No dark-on-dark text.
+      Data: green, lavender and blue are identical to the light render. Dot edges switch to the dark page color.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit font sizes; all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; dots touch without overlapping
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Large round dots with page-colored edges, countable
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green/lavender/blue are CVD-distinct; groups also separated by position
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Groups fill the canvas height; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Instrument practice per week (hours)'' with unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint positions 1–3 in order; correct theme backgrounds
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Type hierarchy: semibold title, soft-ink subtitle note, bold group
+          labels at the baselines'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Baselines heavier than the faint vertical grid, no y grid, page-colored
+          dot edges
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Three deliberately contrasting distribution shapes, one with a long
+          tail and an audition outlier
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Wilkinson stacked dot plot
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: One dot per row, round equal dots, touching stacks, note 'One dot
+          is one pupil', numeric line, baselines with name and n; coarse values so
+          no bin width needed
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stacks exactly above their half-hour values; outlier at its true
+          distance
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format; groups labeled at the baselines, so no legend
+          is needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Center, spread, gaps and an outlier, across three groups
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Weekly instrument practice of school ensembles, recorded in half
+          hours
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 0–14.5 h/week is plausible; dot counts checked against n labels (26,
+          32, 22). The Check values do not apply to this data
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants → Data → Plot; small helpers (niceStep, layoutRows) above
+          first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; globals from the harness
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation false, Chart.js 4 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Scatter datasets per group; chartArea/scale pixel reads then chart.update()
+          for exact dot sizing
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: afterBuildTicks plus a tick callback turn the baselines into labeled
+          y ticks; native subtitle plugin
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-24T20:13:38Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - manual-ticks
+  - html-export
+  - hover-tooltips
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
+  - edge-highlighting
