@@ -12,38 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 77
 review:
   strengths:
-  - Native geom_bin2d computes the 25x25 binning; the bin count shows the positive
-    tilt as a smooth gradient without salt-and-pepper noise
-  - 'Imprint sequential ramp (#009E73 -> #4467A3) for the count, identical in both
-    themes, with low-count bins clearly visible on both pages'
+  - Native geom_bin2d computes the 25x25 binning on a regular gapless grid
+  - Colorbar 'Customers (count)' with round ticks 5, 10, 15, 20, 25
   - Column constants drive the axis titles directly ('Customer age (years)', 'Annual
-    spending ($k)') and the colorbar reads 'Customers (count)'
-  - Theme tokens thread through every chrome element; all text readable in both themes
-    on the canonical 3200x1800 canvas
-  - HTML export keeps lets-plot's native hover tooltips for per-bin counts
+    spending ($k)')
+  - Theme tokens thread through every chrome element; all text readable in both themes;
+    HTML export keeps lets-plot's hover tooltips
   weaknesses:
-  - 'Suggestion: a log-scaled fill (trans="log10"), which the Notes suggest, would
-    spread the many 1-5 count fringe bins across more of the green-to-blue ramp.'
+  - 'VQ-07 (both): the count uses a two-stop #009E73 -> #4467A3 gradient, the same
+    in both themes, not the imprint_seq fields stops → SEQ_FIELDS per theme (light
+    #66E2B2 -> #009E73 -> #024582 -> #351E45, dark #404C02 -> #009E73 -> #CDD9FF)
+    sampled with ramp_color. Likely cause: scale_fill_gradient(low=IMPRINT_PALETTE[0],
+    high=IMPRINT_PALETTE[2]).'
+  - 'VQ-04, SC-02 (both): on the linear scale most occupied bins share nearly one
+    green, so sparse rim, flank and dense core are not told apart (C2) → a sqrt or
+    log colour scale with plain-count ticks. Likely cause: scale_fill_gradient without
+    trans=.'
+  - 'SC-03 (both): ages below 18 and spending outside 5-120 $k are clipped onto the
+    edge, a false pile-up in the 17-19 age column → drop out-of-range customers instead
+    of clipping. Likely cause: np.clip on both columns.'
+  - 'DQ-01 (both): 2,000 customers over 25x25 bins leave the core noisy, neighbouring
+    core bins jumping between about 8 and 25, so it reads as salt-and-pepper rather
+    than a gradient (C4) → about 10,000 or more customers, or fewer bins. Likely cause:
+    multivariate_normal(..., 2000).'
   - 'Suggestion: optional marginal histograms on the top and right edges would add
     univariate context.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 canvas.
-      Chrome: bold title 'histogram-2d · python · letsplot · anyplot.ai' top-left (~54% of width), axis titles 'Customer age (years)' and 'Annual spending ($k)', ticks every 5 years and every 10 $k, subtle grid, colorbar 'Customers (count)' with ticks 5-25 on an elevated panel at the right; all text dark and readable.
-      Data: 25x25 rectangular bins tiling a positively tilted elliptical cloud; fill runs from brand green #009E73 (1 customer) to blue #4467A3 (~27) with the densest bins near age 40-45, spending 50-60 $k; empty fringe bins left blank.
+      Chrome: bold title 'histogram-2d · python · letsplot · anyplot.ai' top-left (~54% of width), axis titles 'Customer age (years)' and 'Annual spending ($k)', ticks every 5 years and every 10 $k, subtle grid, colorbar 'Customers (count)' with ticks 5-25 on an elevated panel; all text readable.
+      Data: 25x25 bins of 2,000 customers on a linear #009E73 -> #4467A3 gradient; most occupied bins in nearly one green, a few teal-blue bins near age 40-50, spending 50-65 $k; the 17-19 age column carries a pile-up of clipped customers; core counts jump between neighbours.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, grid subtle, colorbar panel in dark elevated #242420 with light text; no dark-on-dark text.
-      Data: bin colors identical to the light render; green low-count bins stand out clearly against the dark page.
+      Chrome: title, axis titles and ticks in light ink, colorbar panel #242420 with light text; no dark-on-dark text.
+      Data: the same two-stop gradient as the light render, unchanged for the dark page; green bins stand out against the page but rim, flank and core are hard to tell apart.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -51,8 +62,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt bold, axis titles 12 pt, ticks and legend 10 pt at scale
-          4; all text readable in both themes, INK/INK_SOFT tokens thread through
+        comment: Title 16 pt bold, axis titles 12 pt, ticks 10 pt; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -64,21 +75,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '25x25 bins clearly visible; lowest-count bins in #009E73 stand out
-          from both page colors'
+        comment: '25x25 bins clearly visible; single-count bins in #009E73 stand out
+          on both pages'
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Green-to-blue ramp, no red-green signal; good contrast to both backgrounds
+        passed: false
+        comment: Linear green->blue ramp leaves most occupied bins in nearly one green;
+          neighbouring steps of rim and flank do not read apart (defect line)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canonical canvas; title ~54% width; balanced axis labels;
-          colorbar right with no overflow
+        comment: 3200x1800; drawing fills the panel, colorbar right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -87,11 +98,11 @@ review:
         comment: 'Customer age (years), Annual spending ($k): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) for the continuous count; backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes'
+        passed: false
+        comment: 'Two-stop #009E73->#4467A3 gradient, the same in both themes, instead
+          of the imprint_seq fields stops per theme (defect line)'
     design_excellence:
       score: 8
       max: 20
@@ -101,14 +112,13 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Minimal theme, subtle grid; the spine and grid rules met, nothing
-          beyond
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -116,7 +126,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -127,48 +137,52 @@ review:
         comment: 2D histogram heatmap via geom_bin2d
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Colorbar labeled as count (C2), regular rectangular bins (C1), bin
-          count shows the tilt as a gradient (C3); marginals optional and not drawn
+        passed: false
+        comment: 'C2 missed: rim, flank and core are not told apart on the linear
+          two-stop ramp (defect line); colorbar ticks 5-25 round (C3), regular gapless
+          grid (C1)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Age on x, spending on y; axes cover all bins
+        passed: false
+        comment: Ages below 18 and spending outside 5-120 are clipped onto the edge,
+          a false pile-up in the 17-19 age column (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title histogram-2d · python · letsplot · anyplot.ai; legend 'Customers
+        comment: Title histogram-2d · python · letsplot · anyplot.ai; colorbar 'Customers
           (count)'
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Dense core, sparse fringes and positive tilt of a correlated bivariate
-          normal all visible
+        passed: false
+        comment: '2,000 points over 25x25 bins leave the core noisy: neighbouring
+          core bins jump between about 8 and 25, so it reads as salt-and-pepper rather
+          than a gradient (C4, defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Customer age vs annual spending, a neutral market-research scenario
+          named with units
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Ages 18-75, spending ~15-105 $k, 2000 points, max bin ~27: plausible;
-          no Check values in the spec'
+        comment: Ages 18-75, spending about 15-105 $k, max bin about 27; plausible;
+          no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,7 +210,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Binning left to geom_bin2d; column constants drive axis titles
+        comment: Binning left to geom_bin2d
       - id: CQ-05
         name: Output & API
         score: 1
@@ -211,9 +225,8 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Grammar-of-graphics composition with geom_bin2d and scale_fill_gradient;
-          nothing beyond the library prompt
+        passed: false
+        comment: geom_bin2d and scale_fill_gradient; nothing beyond the library prompt
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -222,8 +235,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-c82e6bcb31
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
   rendered_at: '2026-11-15T02:37:05Z'
+  last_kept:
+    pr: 23509
+    code: regression
+    note: '#23509 was kept because the review found it worse than the live version
+      here: Colorbar ticks lost their round values: 5, 10, 15, 20, 25 became seven
+      perfect squares 4-196 (C3) (colorbar, both renders). Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
