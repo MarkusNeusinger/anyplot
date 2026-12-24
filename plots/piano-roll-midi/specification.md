@@ -16,7 +16,7 @@ A grid-based visualization of musical notes over time, as seen in digital audio 
 - `start` (float) - Note onset time in beats (e.g., 0.0, 1.5, 3.0)
 - `duration` (float) - Note length in beats (e.g., 0.5 for eighth note, 1.0 for quarter note)
 - `pitch` (int) - MIDI note number from 0-127 (e.g., 60 = Middle C / C4)
-- `velocity` (int) - Note intensity from 0-127, mapped to color (low=soft/blue, high=loud/red)
+- `velocity` (int) - Note intensity from 0-127, mapped to color (low = soft, high = loud)
 - Size: 20-200 notes covering 4-16 measures
 - Example: A short musical phrase or chord progression with varying dynamics
 
@@ -25,7 +25,7 @@ A grid-based visualization of musical notes over time, as seen in digital audio 
 - Y-axis should display note names (C4, D4, etc.) alongside or instead of raw MIDI numbers
 - Background rows should alternate shading to distinguish black keys from white keys on a piano
 - Vertical grid lines should mark beat divisions (quarter notes) with stronger lines at measure boundaries
-- Color scale for velocity should use a sequential or diverging colormap (e.g., blue for piano/soft to red for forte/loud)
+- Color scale for velocity should use a sequential colormap from soft (piano) to loud (forte), or a diverging one around a middle velocity
 - The pitch range displayed should auto-fit to the data with a small margin, not show all 128 MIDI notes
 
 ## What a good version looks like

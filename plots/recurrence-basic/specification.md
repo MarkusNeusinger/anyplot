@@ -27,7 +27,7 @@ A recurrence plot is a binary or distance-based matrix visualization that reveal
 - Consider embedding the scalar time series using time-delay embedding (Takens' theorem) with appropriate embedding dimension and delay before computing distances
 - A color-mapped variant showing continuous distances (instead of binary) is acceptable as an enhancement
 - The plot should be square with equal axis scales, and axes labeled as time indices
-- Typical visual encoding: dark points on light background for recurrent pairs, or a blue-to-white color scale for distance-based variant
+- Typical visual encoding: recurrent pairs as marks that contrast clearly with the page, or a sequential color scale for the distance-based variant, with the smallest distances at the end that stands out most from the page
 
 ## What a good version looks like
 

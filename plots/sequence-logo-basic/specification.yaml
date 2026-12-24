@@ -10,6 +10,14 @@ updated: null
 issue: 4421
 suggested: MarkusNeusinger
 
+# The paper that introduced the sequence logo and its scale in bits
+sources:
+  data: invented
+  references:
+    - title: "T. D. Schneider and R. M. Stephens, Sequence logos: a new way to display consensus sequences, Nucleic Acids Research 18, 6097 (1990)"
+      url: "https://doi.org/10.1093/nar/18.20.6097"
+      doi: "10.1093/nar/18.20.6097"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

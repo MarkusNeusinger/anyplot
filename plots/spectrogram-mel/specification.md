@@ -22,7 +22,7 @@ A mel-spectrogram displaying the power spectrum of an audio signal with the freq
 ## Notes
 
 - Convert power spectrogram to decibel scale (log scale) for better visual dynamic range
-- Use a sequential colormap (e.g., magma, inferno, or viridis) for clear intensity representation
+- Use a sequential colormap for clear intensity representation
 - X-axis should show time in seconds, y-axis should show mel-scaled frequency with Hz labels at key mel band edges
 - Include a colorbar labeled in dB
 - Typical parameters: n_fft=2048, hop_length=512, n_mels=128
@@ -34,4 +34,4 @@ A mel-spectrogram displaying the power spectrum of an audio signal with the freq
 - A good version shows: power on a decibel scale in a sequential colormap, with a color bar labeled in dB, as the Notes ask.
 - A good version shows: the mel bands as contiguous rows and the frames as contiguous columns, each cell at its time and band, tiling the image.
 - A good version shows: a dynamic range in which harmonics, formants or note onsets stand out against the quieter background, instead of a nearly uniform field.
-- Expected, not a defect: low frequencies stretched and high frequencies compressed compared with a linear spectrogram, harmonics that crowd together toward the top, fine high-frequency detail blurred by the wider upper bands, and dark regions where the signal has no energy.
+- Expected, not a defect: low frequencies stretched and high frequencies compressed compared with a linear spectrogram, harmonics that crowd together toward the top, fine high-frequency detail blurred by the wider upper bands, and regions at the low end of the scale where the signal has no energy.

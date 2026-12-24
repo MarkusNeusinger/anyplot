@@ -19,7 +19,7 @@ A heatmap specifically designed to display correlation coefficients between vari
 ## Notes
 
 - Compute the pairwise Pearson correlations of the variable columns from the observations, each between -1 and 1; the data holds the observations, never a finished matrix
-- Use a diverging colormap (e.g., blue-white-red or coolwarm) centered at zero
+- Use a diverging colormap centered at zero
 - Annotate cells with correlation values (2 decimal places)
 - Display as symmetric matrix with variable names on both axes
 - Consider masking upper or lower triangle to reduce redundancy

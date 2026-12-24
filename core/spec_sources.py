@@ -1,9 +1,9 @@
-"""The `sources` block of a spec's `specification.yaml`: where its idea came from, and the literature its values follow.
+"""The `sources` block of a spec's `specification.yaml`: where its idea came from, and the works behind what it states.
 
 A spec names two relations, and only these two:
 
-- `inspired_by`: a work that gave the idea for the plot.
-- `references`: literature that the spec's domain values follow.
+- `inspired_by`: a work that gave the plot its idea or its look.
+- `references`: the original work behind a number, a formula, a field's convention, or a named origin the spec states.
 
 Code is never adopted from elsewhere, so there is no relation for it: every implementation in the catalogue is
 written for it and stays under the MIT License. `data` says where the spec's example data comes from: `invented`,
@@ -19,7 +19,7 @@ written for it and stays under the MIT License. `data` says where the spec's exa
           url: "https://doi.org/10.1000/example.1"
           doi: "10.1000/example.1"
 
-Every key is optional, and a missing or empty block means that no source is known. An entry has a `title` and an
+Every key is optional, and a spec without the block names no source, as most do. An entry has a `title` and an
 http or https `url`, and optionally a `doi` and an `isbn`. Nothing else is allowed, in the block or in an entry, and a
 key that is present holds a value: a key without one is left out, never written as `null`.
 
