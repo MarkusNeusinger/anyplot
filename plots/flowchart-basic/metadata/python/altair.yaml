@@ -1,0 +1,259 @@
+library: altair
+language: python
+specification_id: flowchart-basic
+created: '2026-12-24T15:56:33Z'
+updated: '2026-12-24T16:00:04Z'
+generated_by: claude-opus
+workflow_run: 51618515601
+issue: 22978
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/altair/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Stadiums come from a native mark_rect with cornerRadius=999 and diamonds from
+    a detail- and order-encoded mark_line polygon, so every shape is an Altair mark
+    drawn from the step table, one size per type and sized for that type's longest
+    text
+  - The main path (start → Look up the booking → Booking found? → Take the card deposit
+    → Deposit approved? → Room ready? → Guest checked in) runs straight down one center
+    line with even spacing, and the side branches sit in a left and a right column
+  - Every arrow is orthogonal, runs from one shape's border to an arrowhead tip on
+    the next shape's border, and no arrow crosses another; the walk-in branch rejoins
+    Take the card deposit from the left and the Ask for another card loop comes back
+    in from the right, each with its own arrowhead
+  - Each decision exit leaves its own corner with an italic yes/no in INK_SOFT right
+    beside it, and the main-path exit always leaves the bottom corner
+  - Fills at 0.2 opacity with full-strength strokes in the type color keep the text
+    in INK readable in both themes, and the chrome flips correctly
+  - The HTML version has a tooltip showing each step's ID and type, and Image.LANCZOS
+    fit-to-canvas yields exactly 2400×2400
+  weaknesses:
+  - 'Suggestion: the ''Ask for another card'' loop rises from the top of its box inside
+    that column; moving its vertical track to the gap between the main and right columns
+    would show more plainly that the loop runs on its own track'
+  - 'Suggestion: arrowheads drawn with mark_point shape=''triangle'' plus an angle
+    encoding would be more native, while keeping the tip on the border'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 on a 2400×2400 square canvas.
+      Chrome: dark bold title "Hotel Front-Desk Check-in · flowchart-basic · python · altair · anyplot.ai", centered and spanning about 80 % of the width; no axes, ticks or grid. All shape text is dark INK and the yes/no exit words are italic INK_SOFT. Everything is readable.
+      Data: 12 steps. The start stadium (green #009E73 stroke, light green fill) is at the top. The main path runs down one center line through Look up the booking (process, purple #C475FD), Booking found? (diamond, blue #4467A3), Take the card deposit, Deposit approved? and Room ready? to the end stadium Guest checked in (amber #BD8233). The left column holds Create a walk-in booking (the "no" branch of Booking found?, rejoining Take the card deposit from the left) and Store the luggage → Guest returns later (end). The right column holds Ask for another card (the "no" branch of Deposit approved?), which loops back up into the right side of Take the card deposit. Dark grey arrows are orthogonal with filled arrowheads that touch the shape borders. There are 12 arrows, and none of them cross.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title and shape text are light #F0EFE8, and the arrows and exit words are #B8B7B0. There is no dark-on-dark text anywhere.
+      Data: the step-type colors (green start, purple process, blue decision, amber end strokes) are identical to the light render; only the translucent fills darken over the dark page. Layout and arrows are the same as the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (12 px shape text, 11 px italic exit words,
+          title scaled to 14 px for its length); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Every text sits inside its shape or beside its exit; no arrow runs
+          through a text or a shape
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Shapes have 2.5 px strokes, and the arrows and filled heads are clearly
+          visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Shape tells the type apart, and yes/no are words, not red/green
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The three columns fill the square canvas with balanced margins; nothing
+          is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec says none); the title is descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order, one color per step type with the first
+          type (start) #009E73; backgrounds #FAF8F1 / #1A1A17'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Translucent type-colored fills under full-strength strokes, plus
+          italic soft-ink exit words set apart from the medium-weight shape text
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Exit words placed consistently beside their corners, arrowhead tips
+          stop exactly on the borders, and miter joins give crisp orthogonal paths
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; no hierarchy beyond what the spec prescribes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A flowchart with stadiums, rectangles and diamonds; no basic-variant
+          exclusions
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: one size per
+          type, a straight evenly spaced main path, orthogonal border-to-border arrows,
+          exits from their own corners with the main exit at the bottom, a rejoin
+          and a loop each with its own arrowhead, no crossings'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Steps placed by the row/column fields, and every arrow follows next_step
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with a descriptive prefix; no legend needed
+          because shapes name the types
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 steps, 7 on the main path, 3 decisions, a rejoining branch, a
+          loop and two ends
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Hotel front-desk check-in, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check value verified: 1 start + 5 process steps + 3 decisions ×
+          2 answers = 12 arrows, and 12 arrows are drawn, built from the rows in the
+          arrows table'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom; only a short wrap_label helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Geometry is computed once per arrow; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 2400x2400 and plot-{THEME}.html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered chart from tidy DataFrames; a stadium from mark_rect cornerRadius=999,
+          polygons from mark_line with detail+order encodings, and literal colors
+          via Fill/Stroke scale=None
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Native multi-line mark_text (lineBreak) and an HTML tooltip showing
+          step ID and type
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T15:57:01Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - custom-shapes
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - alpha-blending
+  - minimal-chrome
