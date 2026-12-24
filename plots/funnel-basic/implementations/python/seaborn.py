@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 funnel-basic: Basic Funnel Chart
-Library: seaborn 0.13.2 | Python 3.14.9
-Quality: pending | Updated: 2026-11-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-24
 """
 
 import os
