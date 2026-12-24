@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: pending | Created: 2026-12-24
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import os
