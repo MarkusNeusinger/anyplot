@@ -48,9 +48,9 @@ routes <- list(
   ),
   "Trade Wind Line" = list(
     station = c("Sandbar", "Driftwood", "Seagrass Bay", "Harbor Master", "Barometer Square",
-                "Echo Sounder", "Weather Observatory", "", "Cirrus Point", "Horizon Park"),
-    x = c(4, 5, 6, 7, 8, 9, 10, 11, 13, 15),
-    y = c(1, 2, 3, 4, 5, 6, 7, 8, 8, 8)
+                "Weather Observatory", "", "Cirrus Point", "Echo Sounder", "Horizon Park"),
+    x = c(4, 5, 6, 7, 8, 10, 11, 12, 14, 16),
+    y = c(1, 2, 3, 4, 5, 7, 8, 8, 8, 8)
   ),
   "Jet Stream Line" = list(
     station = c("Ice Shelf", "Weather Observatory", "Tide Gauge", "Current Quay", "Marine Institute",
