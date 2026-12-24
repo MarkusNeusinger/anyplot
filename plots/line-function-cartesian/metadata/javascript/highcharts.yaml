@@ -1,0 +1,254 @@
+library: highcharts
+language: javascript
+specification_id: line-function-cartesian
+created: '2026-12-24T14:27:46Z'
+updated: '2026-12-24T14:31:21Z'
+generated_by: claude-opus
+workflow_run: 51603502132
+issue: 22977
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Axes are moved through the origin with negative xAxis/yAxis offsets computed from
+    fixed margins, so both axis lines cross at (0, 0) and span the whole plot area,
+    and the origin's 0 tick is suppressed by the tick formatter
+  - 'Every key point is computed from the formula (quadratic-formula roots, vertex
+    at m/2a, y-intercept, both jump ends) and carries one combined row and label;
+    values check out: roots (1.37, 0) and (15.48, 0), maximum (8, 28), y-intercept
+    (0, −10), jump ends (6, 20) open and (6, 26) filled'
+  - 'Jump follows the textbook convention exactly: hollow ring in brand green with
+    a page-colored center at (6, 20), filled circle at (6, 26), both at the same x;
+    the two segments are separate line series, never joined'
+  - Per-point dataLabels placed by local slope (above the maximum, below-right of
+    the rising root and the y-intercept, up-left of the jump ends) keep every label
+    off the curve, the axes and the tick labels
+  - A plausible applied scenario (store profit with a wholesaler volume bonus) gives
+    real quantities with units on both axes and per-piece formulas with real superscripts
+    and minus signs
+  - Theme tokens threaded through all chrome; palette pinned with palette.colorScheme,
+    so both renders are theme-correct with identical brand-green data
+  weaknesses:
+  - 'Suggestion: the q-axis name sits about 230 px left of its arrowhead; ending it
+    right next to the arrow tip would tie it to the arrow more tightly'
+  - 'Suggestion: the formula for q ≥ 6 sits inside the arch, somewhat far from the
+    piece it describes; placing it closer to the descending branch would tighten the
+    pairing'
+  - 'Suggestion: a slightly lighter grid (or vertical grid lines only at labeled ticks)
+    would let the curve and axis lines dominate even more'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no frame.
+      Chrome: title "line-function-cartesian · javascript · highcharts · anyplot.ai" bold dark, centered, ~70% of width. Two dark axis lines cross at (0, 0), each running across the whole plot area and ending in a filled arrowhead on its positive side; the names "P (thousand USD/month)" beside the top arrow and "q (thousand units/month)" just above the right arrow. Tick labels −1…18 under the x-axis and −15…30 left of the y-axis, no 0 at the origin. Light grey grid. All text dark and readable.
+      Data: brand green #009E73 piecewise parabola in two separate pieces: q 0–6 rising from (0, −10) to a hollow ring at (6, 20); q 6–16 from a filled dot at (6, 26) over the maximum (8, 28) down past the root (15.48, 0) to (16, −4). Filled markers with labels: "y-intercept (0, −10)", "root (1.37, 0)", "maximum (8, 28)", "root (15.48, 0)", "(6, 26)", "(6, 20)". Italic formulas "P(q) = −0.5q² + 8q − 10, q < 6" and "P(q) = −0.5q² + 8q − 4, q ≥ 6" beside their pieces with real superscripts and minus signs. No legend.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis names, formulas and point labels in light ink; tick labels light grey; axis lines and arrowheads light; grid subtle dark grey. No dark-on-dark text anywhere.
+      Data: identical brand green #009E73 curve and markers, same positions; the hollow ring's center flips to the dark page color as intended.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (22/17/16/15 px); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label collides with the curve, axes, ticks or other labels
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 3.5 px curve, 8 px key markers with page-colored ring, clear hollow
+          ring at the open end
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single-hue design, strong contrast in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the canvas; room on the right reserved for the q-axis
+          name; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Axis names with units beside the arrowheads
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Curve and markers #009E73; correct page backgrounds; theme-correct
+          chrome'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Italic formula typography set apart from the medium-weight point
+          labels; page-colored marker rings lift the markers off the line
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Slope-aware label placement per point; origin 0 suppressed; axis
+          extended to give the name its own space
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Profit scenario makes break-even (roots), best output (maximum) and
+          the bonus jump the focal points
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Textbook function graph with axes through the origin
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Arrowheads with names, separate pieces, filled/hollow jump ends,
+          labeled roots/maximum/y-intercept, per-piece formulas, no legend; no asymptote
+          since the break is a jump
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their computed values; axes include all data and the origin
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct; no legend, as the spec asks
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two roots, a maximum, a y-intercept and a jump
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Store profit with a wholesaler volume bonus; neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: roots (8∓√44)/1 = 1.37, 15.48 (piece 2 root at 15.48 since
+          piece-1 root at 14.63 lies outside q<6); vertex 8 → 28; P(0)=−10; jump ends
+          20 and 26; all computed in code. Spec''s Check values cover other functions
+          and do not apply'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants → Data → Plot, top to bottom; only short helpers
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; only the Highcharts global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; key points computed analytically
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation off, Highcharts 13 palette pinning
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: One line series per segment, per-point marker and dataLabels options,
+          axis label formatter
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Negative axis offsets to move the axis lines through the origin;
+          per-point dataLabels alignment; tooltip for HTML inspection
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-24T14:28:18Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-markers
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready
