@@ -1,7 +1,7 @@
 // anyplot.ai
 // treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
-// Library: chartjs | JavaScript
-// Quality: pending | Created: 2026-12-24
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Created: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
