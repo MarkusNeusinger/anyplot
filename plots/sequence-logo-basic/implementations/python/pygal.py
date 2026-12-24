@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-24
@@ -45,8 +45,8 @@ FREQUENCY = "Frequency"  # role: frequency
 frequencies = [
     {"A": 0.28, "C": 0.22, "G": 0.22, "T": 0.28},
     {"A": 0.05, "C": 0.05, "G": 0.05, "T": 0.85},
-    {"A": 0.85, "C": 0.05, "G": 0.05, "T": 0.05},
-    {"A": 0.05, "C": 0.05, "G": 0.05, "T": 0.85},
+    {"A": 0.96, "C": 0.01, "G": 0.02, "T": 0.01},
+    {"A": 0.02, "C": 0.02, "G": 0.01, "T": 0.95},
     {"A": 0.80, "C": 0.05, "G": 0.10, "T": 0.05},
     {"A": 0.78, "C": 0.05, "G": 0.12, "T": 0.05},
     {"A": 0.75, "C": 0.05, "G": 0.15, "T": 0.05},
@@ -161,7 +161,7 @@ chart.y_labels = [round(float(tick), 6) for tick in np.arange(0, y_top + y_step 
 
 # pygal's own rule for the line class beats a per-series stroke width, so each series gets its width by selector
 stroke_css = "".join(
-    f".serie-{i} .line{{stroke-width:{stroke_px:.2f}px !important;stroke-opacity:1 !important;stroke-linecap:butt;stroke-linejoin:miter}}"
+    f".serie-{i} .line{{stroke-width:{stroke_px:.2f}px !important;stroke-opacity:1 !important;stroke-linecap:square;stroke-linejoin:miter}}"
     for i, (_, _, _, stroke_px) in enumerate(segments)
 )
 chart.config.css = ["file://style.css", "file://graph.css", f"inline:{stroke_css}"]
