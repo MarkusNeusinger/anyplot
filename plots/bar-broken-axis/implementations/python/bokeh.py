@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 85/100 | Created: 2026-12-24
+Quality: 86/100 | Created: 2026-12-24
 """
 
 import math
