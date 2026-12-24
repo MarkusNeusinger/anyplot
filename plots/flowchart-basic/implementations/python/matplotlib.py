@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -31,6 +31,7 @@ WRAP = {DECISION: 12}  # characters per line before a label wraps, per step type
 DEFAULT_WRAP = 16
 PAD = 0.07  # inches between a text and its shape border
 DIAMOND_RATIO = 2.0  # width / height of a decision diamond
+TOP_EDGE, BOTTOM_EDGE = 5.7, 0.1  # inches: top and bottom of the diagram on the 6 in canvas
 COL_GAP = 0.55  # inches between neighbouring shape columns
 TRACK_GAP = 0.18  # inches between the outermost shapes and a loop track
 HEAD_LEN, HEAD_W = 0.08, 0.06  # arrowhead size in inches
@@ -67,7 +68,7 @@ df = pd.DataFrame(
         ("S7", "Inspection passed?", "decision", "S11", "no", 6, 0),
         ("S8", "Solar system connected", "end", None, None, 7, 0),
         ("S9", "Request missing papers", "process", "S2", None, 2, -1),
-        ("S10", "Plan a feeder upgrade", "process", "S6", None, 4, 1),
+        ("S10", "Upgrade the feeder", "process", "S6", None, 4, 1),
         ("S11", "Record the defects", "process", "S12", None, 6, 1),
         ("S12", "Connection refused", "end", None, None, 7, 1),
     ],
@@ -115,12 +116,15 @@ for kind in types:
 
 # Even grid: rows share one spacing, the main path is the start's column
 max_w = max(w for w, _ in shape.values())
-max_h = max(h for _, h in shape.values())
-top_y, bottom_y = 5.5 - max_h / 2, 0.1 + max_h / 2
-dy = (top_y - bottom_y) / max(len(row_rank) - 1, 1)
+row_h = {r: max(shape[k][1] for k in steps.loc[steps[ROW] == r, STEP_TYPE]) for r in row_rank}
+gap_y = (TOP_EDGE - BOTTOM_EDGE - sum(row_h.values())) / max(len(row_rank) - 1, 1)  # equal gap between rows
+row_y, edge = {}, TOP_EDGE
+for r in row_rank:
+    row_y[r] = edge - row_h[r] / 2
+    edge -= row_h[r] + gap_y
 dx = max_w + COL_GAP
 x0 = 3 - (len(col_rank) - 1) * dx / 2
-pos = {sid: (x0 + col_rank[s[COLUMN]] * dx, top_y - row_rank[s[ROW]] * dy) for sid, s in steps.iterrows()}
+pos = {sid: (x0 + col_rank[s[COLUMN]] * dx, row_y[s[ROW]]) for sid, s in steps.iterrows()}
 starts = steps.index[steps[STEP_TYPE] == START]
 main_x = pos[starts[0] if len(starts) else steps.index[0]][0]
 left_edge = min(pos[s][0] - shape[steps.at[s, STEP_TYPE]][0] / 2 for s in steps.index)
@@ -197,7 +201,7 @@ for _, arrow in arrows.iterrows():
 
 # Style
 title = "Rooftop Solar Grid Connection · flowchart-basic · python · matplotlib · anyplot.ai"
-title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
+title_fontsize = max(8, round(12 * 58 / len(title))) if len(title) > 58 else 12
 fig.suptitle(title, y=0.975, fontsize=title_fontsize, fontweight="medium", color=INK)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
