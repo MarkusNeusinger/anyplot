@@ -6,7 +6,18 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic retail-visit pings across San Francisco ---------------
+// Constants: the mapped extent and the KDE bandwidth (degrees) of this map
+const LON_MIN = -122.52, LON_MAX = -122.375;
+const LAT_MIN = 37.745, LAT_MAX = 37.81;
+const BANDWIDTH_LON = 0.0025, BANDWIDTH_LAT = 0.0021;
+const NX = 160, NY = 150; // density grid resolution
+
+// Columns: set these to your data's column names
+const LONGITUDE = "Longitude"; // role: longitude
+const LATITUDE = "Latitude"; // role: latitude
+const VISITS = "Visit weight"; // role: value
+
+// Data: synthetic retail-visit pings across San Francisco; replace with your own records
 // Fixed-seed LCG (no seeded Math.random in the browser)
 function makeLcg(seed) {
   let state = seed >>> 0;
@@ -24,112 +35,118 @@ function gaussian(mean, std) {
   return mean + z * std;
 }
 
-// Neighborhood clusters: center coord, point count, spread, visit-weight range.
-// Downtown/Mission lonStd/latStd (~0.22km) are narrow relative to their ~1.9km
-// separation, and the KDE bandwidth below is tightened to match, so the two
-// peaks stay distinct instead of blurring into a shared plateau. Sunset keeps
-// a wider spread (it's a more residential/coastal area) but its weightMean/n
-// are close enough to Downtown/Mission's that its peak still clears the
-// low-density baseline once the density is color-mapped (see the `scaled`
-// power-law compression below) - verified against the rendered PNG, not just
-// asserted here.
+// Neighborhood clusters: center, point count, spread, visit-weight range.
 const neighborhoods = [
   { name: "Downtown", lon: -122.4194, lat: 37.7749, n: 700, lonStd: 0.0025, latStd: 0.0021, weightMean: 62, weightStd: 20 },
   { name: "Mission", lon: -122.4090, lat: 37.7599, n: 600, lonStd: 0.0025, latStd: 0.0021, weightMean: 50, weightStd: 18 },
   { name: "Sunset", lon: -122.4862, lat: 37.7599, n: 540, lonStd: 0.0032, latStd: 0.0028, weightMean: 45, weightStd: 15 },
 ];
 
-const points = [];
+const data = [];
 neighborhoods.forEach((c) => {
   for (let i = 0; i < c.n; i++) {
-    points.push({
-      lon: gaussian(c.lon, c.lonStd),
-      lat: gaussian(c.lat, c.latStd),
-      weight: Math.max(5, gaussian(c.weightMean, c.weightStd)),
+    data.push({
+      [LONGITUDE]: gaussian(c.lon, c.lonStd),
+      [LATITUDE]: gaussian(c.lat, c.latStd),
+      [VISITS]: Math.max(5, gaussian(c.weightMean, c.weightStd)),
     });
   }
 });
 
+// Plot: reads only data and the constants above
 // --- Kernel density estimation onto a lon/lat grid --------------------------
-const lonMin = -122.52, lonMax = -122.375;
-const latMin = 37.735, latMax = 37.805;
-const nx = 42, ny = 38;
-const bandwidthLon = 0.0025, bandwidthLat = 0.0021;
-
-const cellLon = (i) => lonMin + ((lonMax - lonMin) * i) / (nx - 1);
-const cellLat = (j) => latMin + ((latMax - latMin) * j) / (ny - 1);
-const lonIndexF = (lon) => ((lon - lonMin) / (lonMax - lonMin)) * (nx - 1);
-const latIndexF = (lat) => ((lat - latMin) / (latMax - latMin)) * (ny - 1);
+const cellLon = (i) => LON_MIN + ((LON_MAX - LON_MIN) * i) / (NX - 1);
+const cellLat = (j) => LAT_MIN + ((LAT_MAX - LAT_MIN) * j) / (NY - 1);
+const lonIndexF = (lon) => ((lon - LON_MIN) / (LON_MAX - LON_MIN)) * (NX - 1);
+const latIndexF = (lat) => ((lat - LAT_MIN) / (LAT_MAX - LAT_MIN)) * (NY - 1);
 
 const rawGrid = [];
 let maxDensity = 0;
-for (let i = 0; i < nx; i++) {
+for (let i = 0; i < NX; i++) {
   const lon = cellLon(i);
-  for (let j = 0; j < ny; j++) {
+  for (let j = 0; j < NY; j++) {
     const lat = cellLat(j);
     let density = 0;
-    for (const p of points) {
-      const dLon = (lon - p.lon) / bandwidthLon;
-      const dLat = (lat - p.lat) / bandwidthLat;
-      density += p.weight * Math.exp(-0.5 * (dLon * dLon + dLat * dLat));
+    for (const p of data) {
+      const dLon = (lon - p[LONGITUDE]) / BANDWIDTH_LON;
+      const dLat = (lat - p[LATITUDE]) / BANDWIDTH_LAT;
+      density += p[VISITS] * Math.exp(-0.5 * (dLon * dLon + dLat * dLat));
     }
-    // Power-law (exponent 0.35, stronger than sqrt) compression: pulls the
-    // Downtown peak down relatively more than the Sunset peak, so all three
-    // named hotspots land in visibly distinct bands of the color scale
-    // instead of Sunset washing out near the zero-density baseline.
+    // Power-law compression (exponent 0.35) keeps the strongest hotspot from
+    // washing out the weaker ones on the color scale.
     const scaled = Math.pow(density, 0.35);
     rawGrid.push([i, j, scaled]);
     if (scaled > maxDensity) maxDensity = scaled;
   }
 }
 
-// Mask out the near-zero-density baseline (the vast majority of the grid)
-// instead of rendering it opaque, so the coastline basemap beneath actually
-// shows through per the spec's transparency requirement. Per-cell
-// itemStyle.opacity was tried first but produces visible seams between
-// adjacent translucent cells (a canvas anti-aliasing artifact); omitting
-// low-density cells entirely avoids that and reads as an honest density
-// floor besides.
+// Cells below the density floor are left out, so the coastline basemap beneath
+// shows through (per-cell opacity leaves seams between translucent cells).
 const minDensity = 0.1 * maxDensity;
 const grid = rawGrid.filter(([, , scaled]) => scaled >= minDensity);
 
-const lonIndex = (lon) => Math.round(((lon - lonMin) / (lonMax - lonMin)) * (nx - 1));
-const latIndex = (lat) => Math.round(((lat - latMin) / (latMax - latMin)) * (ny - 1));
 const markers = neighborhoods.map((c) => ({
-  value: [lonIndex(c.lon), latIndex(c.lat)],
+  value: [Math.round(lonIndexF(c.lon)), Math.round(latIndexF(c.lat))],
   name: c.name,
 }));
 
-const lonLabels = Array.from({ length: nx }, (_, i) => cellLon(i).toFixed(2));
-const latLabels = Array.from({ length: ny }, (_, j) => cellLat(j).toFixed(2));
+const lonLabels = Array.from({ length: NX }, (_, i) => cellLon(i).toFixed(2));
+const latLabels = Array.from({ length: NY }, (_, j) => cellLat(j).toFixed(3));
 
-// Simplified San Francisco shoreline (Ocean Beach -> Golden Gate -> northern
-// waterfront -> Bay side), hand-picked lon/lat vertices anchoring the density
-// grid to real geography.
+// San Francisco shoreline, hand-picked lon/lat vertices: Ocean Beach, Lands End,
+// the Golden Gate, the Presidio and Marina shore, the Embarcadero and the bay side.
 const coastlinePoints = [
-  [-122.5090, 37.736],
-  [-122.5110, 37.752],
-  [-122.5115, 37.768],
-  [-122.5095, 37.784],
-  [-122.5010, 37.797],
-  [-122.4830, 37.804],
-  [-122.4520, 37.805],
-  [-122.4250, 37.804],
-  [-122.4040, 37.799],
-  [-122.3910, 37.789],
-  [-122.3855, 37.774],
-  [-122.3800, 37.758],
-  [-122.3770, 37.742],
+  [-122.5040, 37.745],
+  [-122.5095, 37.752],
+  [-122.5120, 37.760],
+  [-122.5105, 37.770],
+  [-122.5130, 37.778],
+  [-122.5100, 37.782],
+  [-122.5050, 37.787],
+  [-122.5000, 37.789],
+  [-122.4930, 37.7905],
+  [-122.4860, 37.7925],
+  [-122.4795, 37.8055],
+  [-122.4740, 37.8075],
+  [-122.4680, 37.8065],
+  [-122.4600, 37.8070],
+  [-122.4530, 37.8080],
+  [-122.4470, 37.8068],
+  [-122.4400, 37.8062],
+  [-122.4330, 37.8082],
+  [-122.4260, 37.8085],
+  [-122.4200, 37.8092],
+  [-122.4140, 37.8090],
+  [-122.4090, 37.8070],
+  [-122.4030, 37.8040],
+  [-122.3990, 37.7990],
+  [-122.3935, 37.7940],
+  [-122.3895, 37.7880],
+  [-122.3880, 37.7800],
+  [-122.3875, 37.7750],
+  [-122.3850, 37.7690],
+  [-122.3840, 37.7630],
+  [-122.3790, 37.7570],
+  [-122.3800, 37.7510],
 ].map(([lon, lat]) => [lonIndexF(lon), latIndexF(lat)]);
 
 // --- Title (fontsize scales down for the descriptive prefix) ---------------
 const title = "San Francisco Retail Visits · heatmap-geographic · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(14, Math.round(22 * Math.min(1, 67 / title.length)));
 
-// --- Init ---------------------------------------------------------------
+// visualMap takes evenly spaced colors only: sample the Imprint field ramp
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -139,15 +156,15 @@ chart.setOption({
     top: 16,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
   },
-  grid: { left: 90, right: 40, top: 110, bottom: 190 },
+  grid: { left: 90, right: 40, top: 80, bottom: 190 },
   xAxis: {
     type: "category",
     data: lonLabels,
-    name: "Longitude",
+    name: LONGITUDE + " (°)",
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 12, interval: 6, rotate: 45 },
+    axisLabel: { color: t.inkSoft, fontSize: 12, interval: 19, rotate: 45 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitArea: { show: false },
@@ -155,11 +172,11 @@ chart.setOption({
   yAxis: {
     type: "category",
     data: latLabels,
-    name: "Latitude",
+    name: LATITUDE + " (°)",
     nameLocation: "middle",
     nameGap: 55,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 12, interval: 6 },
+    axisLabel: { color: t.inkSoft, fontSize: 12, interval: 19 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitArea: { show: false },
@@ -176,7 +193,7 @@ chart.setOption({
     itemHeight: 220,
     text: ["High visit density", "Low"],
     textStyle: { color: t.inkSoft, fontSize: 12 },
-    inRange: { color: t.seq },
+    inRange: { color: ramp },
   },
   dataZoom: [
     { type: "inside", xAxisIndex: 0 },
@@ -184,15 +201,14 @@ chart.setOption({
   ],
   series: [
     {
-      // Drawn first (below the heatmap in z-order) as the basemap layer -
-      // visible wherever the masked density grid above leaves a gap.
+      // Basemap layer, below the heatmap: visible wherever the masked grid has a gap.
       name: "Coastline",
       type: "line",
       coordinateSystem: "cartesian2d",
       data: coastlinePoints,
       showSymbol: false,
-      smooth: 0.3,
-      lineStyle: { color: t.inkSoft, width: 2, type: "dashed", opacity: 0.7 },
+      smooth: false,
+      lineStyle: { color: t.inkSoft, width: 2.5, type: "dashed", opacity: 0.8 },
       z: 1,
       silent: true,
       tooltip: { show: false },
@@ -211,12 +227,16 @@ chart.setOption({
       type: "scatter",
       data: markers,
       symbolSize: 7,
-      itemStyle: { color: t.ink, opacity: 0.6 },
+      itemStyle: { color: t.ink },
       label: {
         show: true,
         formatter: "{b}",
         position: "top",
+        distance: 10,
         color: t.ink,
+        backgroundColor: t.pageBg,
+        borderRadius: 4,
+        padding: [3, 6],
         fontSize: 13,
         fontWeight: 500,
       },
