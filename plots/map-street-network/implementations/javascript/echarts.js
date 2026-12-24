@@ -246,6 +246,9 @@ chart.setOption({
     itemWidth: 34,
     itemHeight: 14,
     itemGap: 22,
+    // no outline on the key icons: a stroke would make each bar thicker than its road class
+    itemStyle: { borderWidth: 0 },
+    lineStyle: { width: 0 },
     textStyle: { color: t.inkSoft, fontSize: 15 },
   },
   graphic: [
