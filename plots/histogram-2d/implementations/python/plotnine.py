@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-15
@@ -8,7 +8,17 @@ import os
 
 import numpy as np
 import pandas as pd
-from plotnine import aes, element_line, element_rect, element_text, geom_bin2d, ggplot, labs, scale_fill_gradient, theme
+from plotnine import (
+    aes,
+    element_line,
+    element_rect,
+    element_text,
+    geom_bin2d,
+    ggplot,
+    labs,
+    scale_fill_gradientn,
+    theme,
+)
 
 
 # Theme tokens
@@ -18,8 +28,12 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: sequential ramp for the bin counts (single polarity)
-IMPRINT_SEQ = ("#009E73", "#4467A3")
+# Imprint palette: sequential "fields" ramp for the bin counts (single polarity), stops per theme
+IMPRINT_SEQ = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 BINS = 28  # bins per axis
@@ -39,7 +53,7 @@ title = "histogram-2d · python · plotnine · anyplot.ai"
 plot = (
     ggplot(df, aes(x=ASSET_RETURNS, y=INDEX_RETURNS))
     + geom_bin2d(bins=BINS)
-    + scale_fill_gradient(low=IMPRINT_SEQ[0], high=IMPRINT_SEQ[1], name="Count")
+    + scale_fill_gradientn(colors=[c for _, c in IMPRINT_SEQ], values=[p for p, _ in IMPRINT_SEQ], name="Count")
     + labs(title=title)
     + theme(
         figure_size=(8, 4.5),
@@ -52,9 +66,10 @@ plot = (
         axis_text=element_text(size=8, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT, size=0.4),
         plot_title=element_text(size=12, color=INK),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.5),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=10, color=INK),
+        legend_margin=8,
         text=element_text(size=7),
     )
 )
