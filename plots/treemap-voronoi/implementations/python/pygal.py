@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-24
+Quality: 89/100 | Created: 2026-12-24
 """
 
 import os
@@ -27,8 +27,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 SEED = 7  # fixed seed so the layout is reproducible
 CIRCLE_SIDES = 240  # the bounding circle as a many-sided polygon
-LABEL_FONT = 36  # item name inside a cell
-VALUE_FONT = 34  # share line below the name (also pygal's line step between the two)
+LABEL_FONT = 36  # item name inside a cell, and the share below it at the same size
+LINE_STEP = 46  # pygal's step between the name line and the share line: the gap between the two
 LEGEND_FONT = 44
 LEGEND_COLUMNS = 4  # departments per legend row below the circle
 MARGIN = 30
@@ -160,7 +160,7 @@ custom_style = Style(
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=LEGEND_FONT,
-    value_font_size=VALUE_FONT,
+    value_font_size=LINE_STEP,
     value_label_font_size=LABEL_FONT,
     opacity="1",
     opacity_hover="0.85",
@@ -186,7 +186,15 @@ chart = pygal.XY(
     print_labels=True,
     print_values=True,
     margin=MARGIN,
-    css=["file://style.css", "file://graph.css", f"inline:.text-overlay text {{ text-anchor: middle; }} {border_css}"],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # centred labels, shares at the size of the names, and a legend that is a plain key: a click on a
+        # department would hide only the one cell that carries its entry
+        f"inline:.text-overlay text {{ text-anchor: middle; }} "
+        f".text-overlay text.value {{ font-size: {LABEL_FONT}px !important; }} "
+        f".legends .legend {{ pointer-events: none; }} {border_css}",
+    ],
 )
 
 # Program cells: one filled polygon each; the largest program, in the department's own hue, names it in the legend
@@ -205,6 +213,11 @@ chart.add(None, program_rings, show_dots=False, allow_interruptions=True, stroke
 chart.add(None, department_rings, show_dots=False, allow_interruptions=True, stroke_style={"width": 18})
 chart.add(None, [tuple(p) for p in np.vstack([circle, circle[:1]])], show_dots=False, stroke_style={"width": 3})
 
+# The two label series (dark and light ink) join now with a placeholder point and get their labels below, once the
+# scale is known; the box measured here must be the box that is drawn
+for _ in range(2):
+    chart.add(None, [(0, 0)], stroke=False, dots_size=0)
+
 # pygal reserves a bottom legend row per LEGEND_COLUMNS series, the untitled border and label series included;
 # hand the rows only the departments need back to the plot box
 reserved_rows = len(chart.raw_series) // LEGEND_COLUMNS
@@ -220,14 +233,14 @@ chart.range = (-box_h / (2 * scale), box_h / (2 * scale))
 
 # Labels in the larger cells: name and share, near the centroid where both text rows fit inside the cell
 labels = {DARK_INK: [], LIGHT_INK: []}
-em = VALUE_FONT / scale  # one text line in data units
+em = LINE_STEP / scale  # one text line in data units
 for _, program, share, poly, color in cells:
     name = str(program)
     _, (cx, cy) = area_centroid(poly)
-    half_text = (0.62 * LABEL_FONT * len(name) / 2 + 12) / scale
+    half_text = (0.602 * LABEL_FONT * len(name) / 2 + 10) / scale  # monospace glyph width, plus a little air
     for y in cy + em * np.array([0, 1, -1, 2, -2]):
         spans = []
-        for row in (y + 1.2 * em, y - 1.3 * em):  # top of the name and bottom of the share
+        for row in (y + 0.85 * em, y - 0.95 * em):  # top of the name and bottom of the share
             chord = clip(clip(poly, np.array([0.0, 1.0]), row + 1e-9), np.array([0.0, -1.0]), -row + 1e-9)
             spans.append((chord[:, 0].min(), chord[:, 0].max()) if len(chord) else (0.0, 0.0))
         left, right = max(s[0] for s in spans), min(s[1] for s in spans)
@@ -237,8 +250,8 @@ for _, program, share, poly, color in cells:
             point = (x - em, y + 0.93 * em)  # pygal prints the text one line right of and below its point
             labels[ink].append({"value": point, "label": name, "formatter": lambda _, s=share: f"{s:.1%}"})
             break
-for ink in (DARK_INK, LIGHT_INK):
-    chart.add(None, labels[ink], stroke=False, dots_size=0)
+for k, ink in enumerate((DARK_INK, LIGHT_INK), start=-2):
+    chart.raw_series[k] = (labels[ink], chart.raw_series[k][1])
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
