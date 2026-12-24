@@ -179,7 +179,7 @@ of each confirmed and unverified pair.
    and medium, unverified, and the causes.
 3. The owner picks by id, or by a rule such as "all high and medium". A low
    note is listed with its id and stays pickable. When he is away, create a
-   Todoist task in **Anyplot** with the link.
+   Todoist task in **Anyplot.ai** with the link.
 
 ## 5 · Plan the picked fixes
 
@@ -191,7 +191,7 @@ Write `$ROUND/plan.md`: one line per picked id with its route.
 | `implementation`, R or Julia | A `regen` line: a forced regeneration with a one-sentence change request. Adopt mode cannot render R or Julia |
 | `pipeline`, a stale or missing render | A fresh render of the merged code: a `rerender` line for Python and JavaScript (adopt mode from `main`, as `docs/workflows/overview.md`, "Promotion to production", describes), a `regen` line for R and Julia |
 | `spec` | The text of a spec issue (`reference/spec-issue.md`), which the owner files; then the affected pairs' fixes once it merges |
-| `rubric` | A report line and a comment on Todoist task `6hrcq56Pf3cMJJgf` (the rubric watch); the pair's own defect still takes one of the routes above |
+| `rubric` | A report line and a comment on the owner's rubric watch task in Todoist (search for "rubric"); the pair's own defect still takes one of the routes above |
 
 A change request is one sentence about the defect, for one library: "Draw the
 decision boundary from a 200-step mesh so it does not show as a staircase."

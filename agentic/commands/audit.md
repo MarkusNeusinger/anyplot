@@ -243,7 +243,7 @@ After all specialists report back and cross-validation has run:
 1. **Collect** all findings (post cross-validation)
 2. **Deduplicate** — merge identical issues found by different auditors; keep the highest IMPORTANCE, union the FILES, keep the dimension of the highest-rated copy, and keep the `SEEN_BY` nearest to the site (site-visitor before repo-visitor before code-reader before internal)
 3. **Flag contradictions** — if two auditors disagree on the same file, surface that explicitly in the synthesis notes
-4. **Mark what is already tracked** — match the findings against the open GitHub issues (`gh issue list --state open`, read-only) and, in an interactive session with the Todoist tools, against the owner's Todoist project Anyplot. A tracked finding keeps its row and its rating and gains `(tracked: #NNNN)` or `(tracked: Todoist)` in its hint, so the report shows what is new at a glance. Likewise drop a finding that restates one of the Exclusions.
+4. **Mark what is already tracked** — match the findings against the open GitHub issues (`gh issue list --state open`, read-only) and, in an interactive session with the Todoist tools, against the owner's Todoist project Anyplot.ai. A tracked finding keeps its row and its rating and gains `(tracked: #NNNN)` or `(tracked: Todoist)` in its hint, so the report shows what is new at a glance. Likewise drop a finding that restates one of the Exclusions.
 5. **Confirm each finding's rating:**
    - **Importance** (1-5): see Severity Calibration table above
    - **Dimension** (1 of 6): see Dimension Taxonomy — every finding must carry exactly one
