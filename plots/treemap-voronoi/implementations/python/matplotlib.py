@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: pending | Created: 2026-12-24
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import os
