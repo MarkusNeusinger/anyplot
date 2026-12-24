@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: pending | Created: 2026-12-24
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import math
