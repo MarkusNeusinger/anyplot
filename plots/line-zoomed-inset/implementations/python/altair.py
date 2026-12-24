@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-24
+Quality: 86/100 | Created: 2026-12-24
 """
 
 import os
@@ -26,7 +26,7 @@ DASHES = [[1, 0], [10, 4], [3, 3], [12, 3, 3, 3]]
 
 # Constants: the magnified window (x from, x to, y from, y to) and where the inset sits,
 # as fractions of the main plot area (left, right, top, bottom; 0 is the left or top edge)
-WINDOW_X0, WINDOW_X1, WINDOW_Y0, WINDOW_Y1 = 200, 240, 3.06, 3.26
+WINDOW_X0, WINDOW_X1, WINDOW_Y0, WINDOW_Y1 = 200, 240, 3.19, 3.24
 INSET_LEFT, INSET_RIGHT, INSET_TOP, INSET_BOTTOM = 0.20, 0.74, 0.05, 0.40
 
 # Columns: set these to your table's column names
@@ -35,14 +35,19 @@ CONVERSION = "Cumulative conversion rate (%)"  # role: y
 DESIGN = "Checkout design"  # role: series
 
 # Data: replace this block with your own table, for example df = pd.read_csv("checkout_test.csv")
-np.random.seed(42)
+rng = np.random.default_rng(42)
 days = np.arange(1, 241)
-weekday_traffic = 1 + 0.25 * np.isin(days % 7, [5, 6])
 frames = []
-for design, true_rate in [("One-page checkout", 0.0324), ("Three-step checkout", 0.0310), ("Guest checkout", 0.0317)]:
-    visitors = np.random.poisson(1400 * weekday_traffic)
-    orders = np.random.binomial(visitors, true_rate)
-    frames.append(pd.DataFrame({DAY: days, CONVERSION: 100 * orders.cumsum() / visitors.cumsum(), DESIGN: design}))
+# Each design: final rate (%), early swing size (pp) and its period (days) and phase; the swings fade
+# within the first weeks, so the three rates end 0.018 pp apart
+for design, final, swing, period, phase in [
+    ("One-page checkout", 3.222, 0.55, 38, 0.0),
+    ("Three-step checkout", 3.204, 0.50, 31, 2.1),
+    ("Guest checkout", 3.212, 0.60, 45, 4.0),
+]:
+    fade = np.exp(-days / 32)
+    rate = final + swing * fade * np.cos(2 * np.pi * days / period + phase) + rng.normal(0, 0.08, days.size) * fade**2
+    frames.append(pd.DataFrame({DAY: days, CONVERSION: rate, DESIGN: design}))
 df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
@@ -51,10 +56,11 @@ designs = list(dict.fromkeys(df[DESIGN].dropna()))
 lines = df.dropna(subset=[DAY, CONVERSION]).sort_values([DESIGN, DAY], kind="stable")
 
 # Main domain: a margin past the window keeps every side of the frame clear of the axis line,
+# a margin before the first day keeps the lines off the y axis,
 # and the room above the curves belongs to the inset
 x_lo = min(lines[DAY].min(), WINDOW_X0)
 x_hi = max(lines[DAY].max(), WINDOW_X1)
-x_domain = [x_lo, x_hi + 0.04 * (x_hi - x_lo)]
+x_domain = [x_lo - 0.03 * (x_hi - x_lo), x_hi + 0.04 * (x_hi - x_lo)]
 y_lo = min(lines[CONVERSION].min(), WINDOW_Y0)
 y_hi = max(lines[CONVERSION].max(), WINDOW_Y1)
 y_domain = [y_lo - 0.05 * (y_hi - y_lo), y_hi + 0.75 * (y_hi - y_lo)]
