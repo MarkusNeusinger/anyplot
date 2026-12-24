@@ -202,9 +202,9 @@ chart.setOption({
   ],
 });
 
-// Connectors: from the frame's upper corners to the inset's lower corners
-const [frameLeft, frameTop] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [X_START, Y_END]);
-const [frameRight] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [X_END, Y_END]);
+// Connectors: from the frame's lower corners to the inset's matching lower corners
+const [frameLeft, frameBottom] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [X_START, Y_START]);
+const [frameRight] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [X_END, Y_START]);
 const insetBottom = inset.top + inset.height;
 chart.setOption({
   graphic: [
@@ -214,7 +214,7 @@ chart.setOption({
     type: "line",
     silent: true,
     z: 3,
-    shape: { x1: fx, y1: frameTop, x2: ix, y2: insetBottom },
+    shape: { x1: fx, y1: frameBottom, x2: ix, y2: insetBottom },
     style: { stroke: FRAME_TONE, lineWidth: 1.2 },
   })),
 });
