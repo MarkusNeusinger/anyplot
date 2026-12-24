@@ -1,0 +1,260 @@
+library: altair
+language: python
+specification_id: map-street-network
+created: '2026-12-24T04:56:54Z'
+updated: '2026-12-24T05:06:23Z'
+generated_by: claude-opus
+workflow_run: 51512194034
+issue: 22884
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/altair/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Streets, water and parks are drawn as inline GeoJSON through mark_geoshape with
+    an identity projection and reflectY, so metres map 1:1 in both directions and
+    blocks are not stretched
+  - Road class is encoded by an ordinal strokeWidth scale whose legend uses symbolType='stroke',
+    so the key shows the actual line widths; strokeCap/strokeJoin='round' keep bends
+    and street ends continuous
+  - Wider classes are sorted to draw last, so the six primary radials and the secondary
+    ring sit clearly above the residential texture in both themes
+  - 'All four street patterns named by the spec read at a glance: a rectangular grid
+    east of the river, a tilted grid on the west bank, an irregular old centre inside
+    the ring, and radial main roads, with only two primaries bridging the river'
+  - Quiet translucent water (Imprint blue) and park (Imprint green) fills sit beneath
+    one ink street color that flips with the theme; the legend swatches reuse the
+    fill opacity so they match the map
+  - A computed 1-2-5 scale bar (500 m) and a subtitle stating the town is invented,
+    both in theme ink; independent fill and strokeWidth legends in framed elevated
+    boxes
+  - Tooltips with feature class and id in the HTML output add inspection without affecting
+    the static render
+  weaknesses:
+  - 'Suggestion: the tertiary (1.3) and residential (0.6) widths sit close together
+    in the dense grid; a slightly wider tertiary step would separate the two minor
+    classes more clearly.'
+  - 'Suggestion: the data generation for the three districts (about 90 lines with
+    an inline ring-intersection quadratic) could be split into clearer named steps
+    for readers adapting it.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 over the full 2400x2400 canvas.
+      Chrome: bold dark title "Invented University Town · map-street-network · python · altair · anyplot.ai" top left, INK_SOFT subtitle stating the town is invented, two framed legends on the right ("Areas": water, park; "Road class": primary, secondary, tertiary, residential with stroke-width samples), a 500 m scale bar with end ticks bottom left. No axes, ticks or grid. All text clearly readable.
+      Data: near-black streets on a square map: a tilted grid west of a pale blue-grey S-shaped river, a rectangular grid to the east with three pale green parks cut out of it, an irregular old centre inside a circular secondary ring road, six thick primary radials leaving the centre (two cross the river as bridges). Line width clearly grows with class and primaries sit on top.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend titles in light ink, subtitle and legend labels in light grey, legend boxes on the elevated #242420 fill with a light outline, scale bar and label in light ink. No dark-on-dark text anywhere.
+      Data: identical geometry; streets flip to light ink as the single street color, water is a dark translucent Imprint blue and parks a dark translucent Imprint green (same hues as light, blended on the dark page). Width hierarchy and primaries on top read as clearly as in light.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title, subtitle, legend and scale-bar text explicitly sized and readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text or data; legends sit beside the map
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Four distinct widths visible; legend stroke samples and area swatches
+          match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single ink street color; blue and green areas differ in lightness
+          too; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map fills the square canvas beside the legends; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec (N/A); legend titles 'Areas' and 'Road class' read
+          as text for a reader
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Streets in theme ink; water Imprint blue and parks Imprint green
+          as semantic exception; correct page backgrounds in both renders
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold title, soft subtitle
+          carrying the invented-city note, framed elevated legend boxes with tuned
+          padding and row spacing'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Legend swatches reuse the fill opacity, scale bar with end ticks
+          and round caps, park blocks cleared from the grid
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Composition follows the spec's prescribed patterns; no hierarchy
+          chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Street network map by road class with area fills
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Equal aspect, scale bar, invented note, mixed patterns, width by
+          class with higher classes on top, few bridges, quiet fills below, hidden
+          axes, key, one street color, round caps/joins - all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Vertices drawn at their metre positions with identity projection
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title with descriptive prefix; legends name all road and
+          area classes
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Grid, tilted grid, old centre, ring, radials, river with bridges,
+          three parks
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible invented university town, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'About 3 km square; checked scale bar: 500 m spans about a sixth
+          of the ~3 km map width, consistent with the data extent'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, save top to bottom; only short helpers river_x
+          and in_park
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: default_rng(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: No fake UI; no available call replaced
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html with the mandated canvas fit block
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Inline GeoJSON via alt.Data with mark_geoshape, ordinal strokeWidth
+          scale with domain/range, layered chart with resolve_legend
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Vega-Lite identity projection with reflectY for planar metre data,
+          legend symbolType='stroke' for width keys, tooltips in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T05:02:53Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - custom-legend
+  - html-export
+  - hover-tooltips
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - alpha-blending
