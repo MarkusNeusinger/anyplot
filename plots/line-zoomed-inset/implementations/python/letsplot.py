@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -130,11 +130,12 @@ for name in groups:
     )
 inset_lines = pd.concat(inset_parts, ignore_index=True)
 
-# Frame around the window, inset box, and connectors from the frame's right corners
-# to the inset's left corners (neither crosses a rectangle nor the other)
+# Frame around the window, inset box, and connectors joining matching corners: the
+# frame's upper left to the inset's upper left and lower left to lower left, which
+# touch both rectangles and cross neither them nor each other
 frame = pd.DataFrame({"x": [wx0, wx1, wx1, wx0, wx0], "y": [wy0, wy0, wy1, wy1, wy0]})
 inset_box = pd.DataFrame({"xmin": [ix0], "xmax": [ix1], "ymin": [iy0], "ymax": [iy1]})
-connectors = pd.DataFrame({"x": [wx1, wx1], "y": [wy1, wy0], "xend": [ix0, ix0], "yend": [iy1, iy0]})
+connectors = pd.DataFrame({"x": [wx0, wx0], "y": [wy1, wy0], "xend": [ix0, ix0], "yend": [iy1, iy0]})
 
 # Inset tick labels below and on the right of the inset, clear of both connectors
 x_ticks, x_dec = nice_ticks(wx0, wx1)
