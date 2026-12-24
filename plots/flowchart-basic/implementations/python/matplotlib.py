@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -11,7 +11,8 @@ import textwrap
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.colors import to_rgba
-from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
+from matplotlib.path import Path
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -175,14 +176,19 @@ for _, arrow in arrows.iterrows():
         tx, ty = port(tgt, exit_side)
         points = [(sx, sy), (track, sy), (track, ty), (tx, ty)]
 
-    (xa, ya), (xb, yb) = points[-2], points[-1]
-    seg = math.hypot(xb - xa, yb - ya)
-    ux, uy = (xb - xa) / seg, (yb - ya) / seg
-    bx, by = xb - ux * HEAD_LEN, yb - uy * HEAD_LEN
-    xs, ys = zip(*points[:-1], (bx, by), strict=True)
-    ax.plot(xs, ys, color=INK_SOFT, linewidth=LINE_W, solid_joinstyle="miter", solid_capstyle="butt", zorder=4)
-    head = [(xb, yb), (bx - uy * HEAD_W / 2, by + ux * HEAD_W / 2), (bx + uy * HEAD_W / 2, by - ux * HEAD_W / 2)]
-    ax.add_patch(Polygon(head, closed=True, facecolor=INK_SOFT, edgecolor="none", zorder=4))
+    # mutation_scale=72 makes the arrowstyle's head sizes read in inches
+    ax.add_patch(
+        FancyArrowPatch(
+            path=Path(points),
+            arrowstyle=f"-|>,head_length={HEAD_LEN},head_width={HEAD_W / 2}",
+            mutation_scale=72,
+            color=INK_SOFT,
+            linewidth=LINE_W,
+            joinstyle="miter",
+            capstyle="butt",
+            zorder=4,
+        )
+    )
 
     if pd.notna(arrow[EXIT_LABEL]) and str(arrow[EXIT_LABEL]):
         sx, sy = points[0]
