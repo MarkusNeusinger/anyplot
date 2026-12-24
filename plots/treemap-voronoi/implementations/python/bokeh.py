@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-24
@@ -33,6 +33,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 LAYOUT_SEED = 42  # fixed seed for the initial seed positions, so the layout is reproducible
 CIRCLE_SIDES = 240  # the bounding circle as a many-sided polygon
 AREA_TOLERANCE = 0.005  # summed absolute area error per level, as a share of the divided area
+LABEL_MIN_PT = 26  # smallest cell label; cells that cannot hold it stay unlabeled
 W, H = 3200, 1800
 BORDER_LEFT, BORDER_RIGHT, BORDER_TOP, BORDER_BOTTOM = 40, 40, 150, 50
 
@@ -260,7 +261,7 @@ for _, cell_row in cells_df.iterrows():
     area, (cx, cy) = area_centroid(cell_row["cell"])
     text = f"{wrap_name(str(cell_row['item']))}\n{cell_row['share']}"
     lines = text.split("\n")
-    for size_pt in range(int(np.clip(np.sqrt(area) * px_per_unit / 9.5, 20, 34)), 19, -2):
+    for size_pt in range(int(np.clip(np.sqrt(area) * px_per_unit / 9.5, LABEL_MIN_PT, 34)), LABEL_MIN_PT - 1, -2):
         text_w = 0.6 * size_pt * 1.333 * max(len(s) for s in lines) / px_per_unit
         half_h = 0.62 * size_pt * 1.333 * len(lines) / px_per_unit
         if min(chord_width(cell_row["cell"], cy - half_h), chord_width(cell_row["cell"], cy + half_h)) > text_w * 1.1:
