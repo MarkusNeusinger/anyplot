@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 from matplotlib.font_manager import FontProperties
+from matplotlib.path import Path
 from matplotlib.textpath import TextPath
 from plotnine import (
     aes,
@@ -90,7 +91,16 @@ stack["ymin"] = stack["ymax"] - stack["height"]
 bold = FontProperties(family="DejaVu Sans", weight="bold")
 outlines = {}
 for letter in letters:
-    rings = TextPath((0, 0), letter, size=1, prop=bold).to_polygons()
+    # Sample every Bezier segment of the glyph at 40 points so the curves of C and G stay round
+    rings, ring = [], []
+    for bezier, code in TextPath((0, 0), letter, size=1, prop=bold).iter_bezier():
+        if code == Path.CLOSEPOLY:
+            rings.append(np.array(ring))
+            ring = []
+        else:
+            ring.extend(bezier(t) for t in np.linspace(0, 1, 40))
+    if ring:
+        rings.append(np.array(ring))
     low = np.min([ring.min(axis=0) for ring in rings], axis=0)
     span = np.max([ring.max(axis=0) for ring in rings], axis=0) - low
     area = [0.5 * np.sum(r[:-1, 0] * r[1:, 1] - r[1:, 0] * r[:-1, 1]) for r in rings]
@@ -115,6 +125,11 @@ for gid, seg in enumerate(stack.to_dict("records")):
 shapes = pd.concat(shape_rows, ignore_index=True)
 solid, holes = shapes[~shapes["hole"]], shapes[shapes["hole"]]
 
+# Ticks every 0.5 bits (scaled to the data's magnitude), up to the first tick above the tallest stack
+top = stack["ymax"].max()
+tick_step = 0.5 * 10 ** np.floor(np.log10(top))
+y_breaks = (np.arange(np.ceil(top / tick_step) + 1) * tick_step).tolist()
+
 title = "sequence-logo-basic · python · plotnine · anyplot.ai"
 
 plot = (
@@ -123,7 +138,7 @@ plot = (
     + geom_polygon(holes, aes(x="x", y="y", group="shape"), fill=PAGE_BG, color="none")
     + scale_fill_manual(values=fill_colors, limits=letters)
     + scale_x_continuous(breaks=sorted(df[POSITION].unique().tolist()), minor_breaks=[])
-    + scale_y_continuous(expand=(0, 0, 0.05, 0))
+    + scale_y_continuous(breaks=y_breaks, limits=(0, y_breaks[-1]), expand=(0, 0, 0.02, 0))
     + labs(x=POSITION, y="Information content (bits)", fill=LETTER, title=title)
     + theme_minimal()
     + theme(
