@@ -1,0 +1,254 @@
+library: highcharts
+language: javascript
+specification_id: bar-broken-axis
+created: '2026-12-24T22:54:56Z'
+updated: '2026-12-24T22:58:16Z'
+generated_by: claude-opus
+workflow_run: 51681439624
+issue: 22982
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/highcharts/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'Equal scale on both sides is computed, not hand-placed: the two yAxis panes get
+    top/height shares proportional to their spans (60 and 40 units), so one tick step
+    of 10 has the same pixel length above and below the gap, and the lower part takes
+    about 56 % of the height'
+  - 'The skipped range comes out of the data: the widest gap between sorted values
+    (46 to 1,310) rounded to whole ticks clearly inside it, giving 60 and 1,290, and
+    the subtitle names it (''Axis skips 60 to 1,290 thousand views'')'
+  - 'Highcharts draws the bars: two column series on two stacked yAxis panes, the
+    upper one with threshold at the upper limit, so the cut bar is two real pieces
+    with the background showing between them; gridlines and tick labels stop at the
+    gap'
+  - Break marks are positioned from the chart's own geometry (yAxis.toPixels, point.shapeArgs),
+    so the slashes on the axis and across the cut bar sit at exactly the same heights
+    and in the neutral ink token that flips with the theme
+  - Per-point dataLabels overrides keep the cut bar's label above its upper piece
+    only, with the real value from a custom point field; the tooltip reads the same
+    field in the HTML
+  - Long category name 'Copland Appalachian Spring' wraps onto a second line horizontally,
+    as the Notes ask
+  weaknesses:
+  - 'Suggestion: the cut bar could take an accent color, which the Notes allow, to
+    repeat what the break marks say.'
+  - 'Suggestion: the two slashes on the cut bar overhang its edges by 5 px each; ending
+    them flush with the bar would align them with the bar''s width.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: centered bold title "Concert Video Views · bar-broken-axis · javascript · highcharts · anyplot.ai" in dark ink, italic soft-ink subtitle "Axis skips 60 to 1,290 thousand views"; y-axis title "Video views (thousands)" rotated, x-axis title "Concert video"; tick labels 0–60 (step 10) on the lower pane and 1,290–1,330 (step 10) on the upper pane, none inside the gap; subtle gridlines stopping at the gap; axis line interrupted by two short dark slashes at 60 and 1,290. All text readable.
+      Data: eight brand-green #009E73 columns with bold dark value labels (18, 34, 7, 46, 1,310, 29, 22, 12); the Ravel Boléro bar is cut into two equal-width pieces with the background showing between them and a long gently sloped dark slash across each cut end at the axis break heights; its label 1,310 sits above the upper piece. "Copland Appalachian Spring" wraps onto two lines.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and tick labels in light ink, all clearly readable; gridlines subtle dark grey; axis line and break slashes in light ink. No dark-on-dark text.
+      Data: identical #009E73 columns and layout as the light render; value labels in light ink; the cut bar's slashes flip to light ink like the axis slashes.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (22/16/17/15/16 px CSS); all text readable in both
+          themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; 60 and 1,290 tick labels clear of each other
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Eight wide bars, value labels and slashes clearly visible
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single hue, neutral ink slashes, high contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Chart fills the canvas with balanced margins; title about half the
+          width
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Video views (thousands)'' with units, ''Concert video'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Bars #009E73, theme backgrounds and chrome correct in both renders'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear typographic hierarchy chosen beyond the baseline: bold value
+          labels above soft-ink ticks, italic subtitle carrying the skip text'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Gridlines stop cleanly at the gap, gap sized at 6 % of the plot,
+          generous column padding
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: The spec's marks and labels displayed, no hierarchy chosen beyond
+          the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Vertical broken-axis bar chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Two linear parts with equal step, lower part ~56 %, axis and bar
+          slashes at the same height, real gap, labels on every bar, skip text, wrapped
+          names; zero-value label N/A (no zero in the data)
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Lower part from zero, marks at their values, readable ticks on both
+          parts
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title with descriptive prefix; single series, no legend needed
+          (N/A)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: One extreme outlier among seven small values, a cut bar and uncut
+          bars of varied height
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Concert video views with a viral flash mob outlier: plausible and
+          neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: limits computed from the widest gap 46→1,310 as 60 and
+          1,290; the cut bar''s pieces are 60 + 20 = 80 units, read off both axes'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only short helpers (fmt, round, slash)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the Highcharts global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; break module not loaded so panes are the
+          right route
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation disabled, Highcharts 13 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Stacked yAxis panes via top/height, per-series yAxis and threshold,
+          per-point dataLabels overrides, lang.thousandsSep and numberFormat
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Highcharts multi-pane axis layout with renderer marks anchored through
+          toPixels/shapeArgs
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-24T22:55:23Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - broken-axis
+  - multi-axis
+  - annotations
+  - custom-markers
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
