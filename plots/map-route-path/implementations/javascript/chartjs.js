@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-route-path: Route Path Map
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -69,19 +69,16 @@ const waypoints = points.map((p, i) => ({
 }));
 
 // --- Color helpers -----------------------------------------------------------
-const hexToRgb = (hex) => {
-  const h = hex.replace("#", "");
-  return [parseInt(h.substring(0, 2), 16), parseInt(h.substring(2, 4), 16), parseInt(h.substring(4, 6), 16)];
+// Color at v (0..1) along the Imprint marks ramp ([position, hex] stops), blended linearly in sRGB.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
-const [r0, g0, b0] = hexToRgb(t.seq[0]);
-const [r1, g1, b1] = hexToRgb(t.seq[1]);
-const paceColor = (speedKmh) => {
-  const f = (speedKmh - minSpeed) / (maxSpeed - minSpeed);
-  const r = Math.round(r0 + (r1 - r0) * f);
-  const g = Math.round(g0 + (g1 - g0) * f);
-  const b = Math.round(b0 + (b1 - b0) * f);
-  return `rgb(${r}, ${g}, ${b})`;
-};
+const paceColor = (speedKmh) => rampAt(t.seqMarks, (speedKmh - minSpeed) / (maxSpeed - minSpeed));
 
 const project = (chart, lon, lat) => ({
   x: chart.scales.x.getPixelForValue(lon),
@@ -128,6 +125,12 @@ const terrainPlugin = {
       ctx.fill();
       ctx.stroke();
     });
+    // Caption so the rings read as a terrain basemap rather than decoration.
+    ctx.fillStyle = t.inkSoft;
+    ctx.font = "italic 13px sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("Shaded rings: terrain contours (schematic)", chart.chartArea.right - 14, chart.chartArea.bottom - 12);
     ctx.restore();
   },
 };
@@ -184,7 +187,7 @@ const paceLegendPlugin = {
     const steps = 40;
     for (let i = 0; i < steps; i++) {
       const f = i / (steps - 1);
-      ctx.fillStyle = `rgb(${Math.round(r0 + (r1 - r0) * f)}, ${Math.round(g0 + (g1 - g0) * f)}, ${Math.round(b0 + (b1 - b0) * f)})`;
+      ctx.fillStyle = rampAt(t.seqMarks, f);
       ctx.fillRect(x0 + (barW * i) / steps, y, barW / steps + 1, 8);
     }
     ctx.fillStyle = t.inkSoft;
