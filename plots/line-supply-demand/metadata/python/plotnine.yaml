@@ -1,0 +1,262 @@
+library: plotnine
+language: python
+specification_id: line-supply-demand
+created: '2026-12-24T12:50:31Z'
+updated: '2026-12-24T13:00:25Z'
+generated_by: claude-opus
+workflow_run: 51587775562
+issue: 22976
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'Equilibrium and both surplus areas are computed from the drawn curves: the crossing
+    is interpolated (24.0k tickets at $25.20), the areas use np.trapezoid (346 and
+    230 thousand $ per month, matching 0.5·24·28.8 = 345.6 and 0.5·24·19.2 = 230.4)'
+  - Shifted supply curve keeps the supply color in a dashed linetype, is named at
+    its end and gets its own hollow marker on its crossing with demand (20.0k tickets
+    at $30.00, matching 14 + 0.8Q = 54 − 1.2Q), visibly separated from the filled
+    main equilibrium marker
+  - Direct end labels inherit their color through the same scale_color_manual as the
+    lines, and the x-axis is extended to 1.3× the data so the labels fit without a
+    legend
+  - 'Clear typographic hierarchy: bold equilibrium callout in the open wedge right
+    of the marker, bold colored curve names, regular neutral-ink surplus and guide
+    values'
+  - Surplus fills use geom_ribbon with ymin/ymax columns at alpha 0.28 in the demand
+    and supply colors and meet exactly along the dashed price guide; theme tokens
+    make both renders read cleanly
+  weaknesses:
+  - 'Suggestion: place the producer-surplus name inside its shaded band (as the consumer-surplus
+    name is) instead of below the supply curve with a leader, so both areas are labeled
+    the same way'
+  - 'Suggestion: write the quantity guide value with its full unit ("24.0 thousand
+    tickets per month") to match the axis title rather than the abbreviated "k tickets"'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold title "Excavation Site Tours · line-supply-demand · python · plotnine · anyplot.ai" in near-black, ~80 % of the width; axis titles "Quantity (thousand tickets per month)" and "Price ($ per ticket)"; tick labels 0–50 on both axes in dark soft ink; subtle grid; left and bottom axis lines only. All readable.
+      Data: green #009E73 falling Demand line from $54 to $6, purple #C475FD rising Supply line from $6 to $38, dashed purple "Supply, fewer guides" from $14 to $46; names at the right ends in their colors. Translucent green consumer surplus above the dashed $25.20 price guide and translucent purple producer surplus below it, both from the price axis to 24k. Filled dark equilibrium marker at (24, 25.2) with bold "Equilibrium 24.0k tickets at $25.20" to its right, "$25.20" at the price axis and "24.0k tickets" at the quantity axis. Hollow marker at (20, 30) with "20.0k tickets at $30.00" and a dotted drop guide. "Consumer surplus 346 thousand $ per month" inside the green area; "Producer surplus 230 thousand $ per month" below the supply line with a leader into the purple area.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, axis titles, tick labels and annotations in light ink; guides light grey dashed; grid subtle. No dark-on-dark text.
+      Data: identical green and purple curve colors and fills as the light render; the equilibrium marker flips to a light fill, the shifted marker keeps a page-colored center with a light outline. Surplus texts in light ink read on both the dark green and dark purple fills.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text set explicitly (title 11, axis titles 10, ticks 8, annotations
+          8–8.5 pt) and readable in both themes; title ~80 % width, expected
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text or lines; equilibrium callout sits in
+          the open wedge, shifted-marker label clears the dashed curve
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines at 1.4, markers clearly visible, fills translucent; dashed
+          vs solid separates the shifted curve
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple is CVD-safe; linetype carries the shift
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Panel fills the 3200×1800 canvas; right margin reserved for end labels;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both axis titles name their units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Demand #009E73, supply #C475FD, surplus fills in the matching colors;
+          correct backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Deliberate hierarchy: bold equilibrium callout, bold curve names
+          colored by the same scale, regular neutral surplus/guide values'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: x range extended to 1.3× for end labels, labels placed in open space
+          clear of the curves, filled vs hollow marker distinction
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The bold equilibrium callout is the focal point and the hollow shifted
+          marker reads as the comparison; most of the rest is required by the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Supply and demand diagram with equilibrium and surplus areas
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: axes from zero
+          with units, single crossing, marker and dashed guides to both axes, values
+          with units, both areas named with money values, end labels, shifted curve
+          dashed with its own marker and values, no shading of its own'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Price vertical, quantity horizontal, both from 0; marker exactly
+          at the computed crossing; readable ticks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title with descriptive prefix; curves directly labeled at
+          their ends, legend correctly omitted
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows equilibrium, both surplus areas and an optional shifted curve
+          with its new equilibrium
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Guided excavation site tours with a licensing shift; plausible and
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked own configuration: 54−1.2Q = 6+0.8Q gives Q=24, P=25.2 (rendered
+          24.0k / $25.20); CS 345.6 → 346, PS 230.4 → 230 thousand $ per month; shifted
+          crossing Q=20, P=30 rendered correctly. Spec''s Check values use a different
+          configuration and do not apply. 121 rows per curve within 50–200'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; two short helpers (crossing, clear_spot) above first
+          use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: np.interp and np.trapezoid used for crossing and areas; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 3200×1800 with current plotnine API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Tidy df with color and linetype mapped in aes, scale_*_manual with
+          limits, geom_ribbon for the areas, geom_text reusing the color scale for
+          end labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Grammar-level reuse of the mapped color scale for direct labels and
+          a mapped linetype scale for the shifted curve
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-24T12:57:23Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - direct-labels
+  - reference-lines
+  - area-fill
+  patterns:
+  - data-generation
+  - long-format
+  dataprep:
+  - interpolation
+  - numerical-integration
+  styling:
+  - alpha-blending
+  - publication-ready

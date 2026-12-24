@@ -1,0 +1,253 @@
+library: letsplot
+language: python
+specification_id: line-supply-demand
+created: '2026-12-24T13:00:31Z'
+updated: '2026-12-24T13:04:45Z'
+generated_by: claude-opus
+workflow_run: 51589240550
+issue: 22976
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/letsplot/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Equilibrium computed from the drawn curves by interpolating the sign change of
+    their gap (36.4 thousand m³ per month at 89.3 dollars per m³), and the surpluses
+    by np.trapezoid over the curves clipped at that quantity (1,737 and 1,054 thousand
+    $ per month); recomputed independently and matching
+  - The surplus areas are geom_ribbon layers sharing the equilibrium price as their
+    common edge, so they meet along the dashed guide without a gap and stop at the
+    equilibrium quantity
+  - Curves are named directly at their right ends in their own colors with no legend,
+    and the shifted demand keeps the demand green in a dashed linetype mapped through
+    scale_linetype_manual, with its own ring marker and its price and quantity written
+  - Hollow ring markers filled with the page color keep the equilibrium points distinct
+    from the lines in both themes; chrome tokens flip cleanly between light and dark
+  - Plausible ready-mix concrete market with a housing-boom demand shift, units carried
+    consistently from the axis titles into the surplus unit
+  weaknesses:
+  - 'Suggestion: name the shifted equilibrium briefly (for example ''Boom equilibrium'')
+    so its coordinates read as a second equilibrium and not as an unlabeled annotation.'
+  - 'Suggestion: the x-axis runs to about 85 while the data ends at 60 to make room
+    for the end labels; shortening ''Demand in a housing boom'' would let the headroom
+    shrink.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: title "Ready-Mix Concrete Market · line-supply-demand · python · letsplot · anyplot.ai" top-left at about 70 % of the width; axis titles "Quantity (thousand m³ per month)" and "Price (dollars per m³)" in dark ink; ticks 0-80 and 0-220 in soft ink; subtle grid; all readable.
+      Data: Demand solid green #009E73 falling from 190, Supply solid purple #C475FD rising from 35, "Demand in a housing boom" dashed green from 215. Consumer surplus is a translucent green fill above the dashed price guide at 89.3, producer surplus a translucent purple fill below it, both from the price axis to 36.4 with labels "Consumer surplus 1,737 thousand $ per month" and "Producer surplus 1,054 thousand $ per month" in dark ink. A black ring marks the equilibrium; dashed guides run to both axes; bold label "Equilibrium 36.4 thousand m³ per month at 89.3 dollars per m³" below-right. A green ring marks the boom equilibrium on supply at 42.6 / 100.6 with its coordinates written. Bold end labels Supply, Demand in a housing boom, Demand in their curve colors.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and labels in light ink, ticks in light soft ink, grid subtle; no dark-on-dark text.
+      Data: identical green and purple for curves, fills and end labels as in the light render; fills read as deep translucent green and purple on the dark page; surplus and equilibrium labels in light ink, readable on the fills; the equilibrium ring flips to light ink with a page-colored center; guides in light soft ink.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Theme text at 16/12/10, annotations at geom_text 5-6 (10-12 px);
+          all readable in both themes, labels on fills in ink that reads on them
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text, curves or guides
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines at size 1.6, ring markers clear, fills visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple is CVD-safe; the shifted curve is also separated
+          by dashing
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the canvas; right headroom is used by the end labels;
+          nothing clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both axis titles carry units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Demand #009E73, supply #C475FD, fills in curve colors; correct page
+          backgrounds'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy: bold end labels in series colors, bold equilibrium
+          label, regular-weight surplus and shift labels'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Ring markers filled with the page color, guides in soft ink thinner
+          than the curves, ribbons with no outline
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The original equilibrium is the focal point by weight (bold ink ring
+          and label) against the lighter-weight boom equilibrium
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Supply and demand diagram with surplus areas and an optional shifted
+          curve
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: guides end at axes, values
+          with units, named areas with money values, end labels, shifted curve dashed
+          with own marker and coordinates, no shading of its own'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Quantity on x, price on y, both from zero; marker on the computed
+          crossing
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Descriptive prefix plus mandated title; direct labels replace the
+          legend
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Both surpluses, equilibrium and a demand shift shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Ready-mix concrete market with a housing boom; neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values (linear sugar beet example) do not apply to these curved
+          curves; recomputed independently: crossing 36.43 / 89.34, CS 1737.0, PS
+          1054.4, boom crossing 42.56 / 100.55, all matching the render and computed
+          in code'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear zones; crossing() is a short helper above its first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic formulas
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: np.trapezoid for areas, np.interp for alignment; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grammar layers per data frame, color and linetype mapped by aes and
+          set via scale_*_manual, geom_ribbon for the areas
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-24T13:01:35Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep:
+  - interpolation
+  - long-to-wide
+  styling:
+  - alpha-blending
+  - publication-ready

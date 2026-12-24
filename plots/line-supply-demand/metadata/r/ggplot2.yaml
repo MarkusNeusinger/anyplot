@@ -1,0 +1,244 @@
+library: ggplot2
+language: r
+specification_id: line-supply-demand
+created: '2026-12-24T13:03:00Z'
+updated: '2026-12-24T13:06:04Z'
+generated_by: claude-opus
+workflow_run: 51589713569
+issue: 22976
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - 'Equilibrium computed from the drawn curves by linear interpolation of the demand-supply
+    gap (approx), not typed in: 27.5 thousand passes at 50.3 dollars, matching the
+    analytic crossing of the two quadratics'
+  - Surplus values come from a trapezoidal sum over the drawn rows and match the closed-form
+    integrals (CS about 837, PS about 478 thousand dollars per week), in the unit
+    the two axes give
+  - Both surplus polygons share the equilibrium price as their edge, so they meet
+    along the guide without gap or overlap
+  - Direct end labels from slice_max() on the data plus coord_cartesian(clip = "off")
+    and a widened right margin name the curves without a legend
+  - Column constants with !!NAME := and .data[[NAME]] keep the whole plot driven by
+    df
+  weaknesses:
+  - 'Suggestion: the equilibrium quantity label could sit at the foot of the vertical
+    guide, below the axis, to free the strip along the quantity axis'
+  - 'Suggestion: a slightly heavier weight on the two surplus names would separate
+    them from their values'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, horizontal-only subtle grid, L-shaped INK_SOFT axis frame.
+      Chrome: bold dark title "Weekend Ski Day Passes · line-supply-demand · r · ggplot2 · anyplot.ai", axis titles "Price (dollars per pass)" and "Quantity (thousand passes per week)", both axes from zero; all readable.
+      Data: falling convex demand curve in #009E73 (120 -> 36) and rising supply in #C475FD (18 -> 70) cross once at about (27.5, 50.3) with a near-black dot ringed in page color; dashed guides to both axes; translucent green consumer surplus and lavender producer surplus meeting along the price guide, labelled "837 / 478 thousand dollars per week"; equilibrium price and quantity written with units; bold "Supply"/"Demand" end labels at the right ends.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and annotations in light ink, ticks in #B8B7B0, guides light grey; no dark-on-dark text.
+      Data: demand #009E73 and supply #C475FD identical to the light render; fills read as deep green and plum with light annotation text readable on them; equilibrium dot light with a dark ring.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text set explicitly and readable in both themes, annotations
+          readable on the fills
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; labels clear of curves and guides
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 1.5 mm curves, ringed equilibrium dot, translucent fills all clear
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs lavender is CVD-safe; curves also named directly
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Panel uses the canvas; right margin sized for end labels; nothing
+          clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both axis titles carry units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Demand #009E73, supply #C475FD, surplus fills in matching hues;
+          theme backgrounds correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold end labels in the curves' own hues set above regular-weight
+          INK annotations; title size scaled to its length
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Vertical grid removed so only price levels are gridded; page-colored
+          ring lifts the equilibrium dot off both curves
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Shows what the Notes prescribe; no further hierarchy chosen
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Supply and demand diagram with equilibrium and surplus areas
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Axes from zero with units, computed equilibrium marker, dashed guides
+          ending at both axes, price and quantity with units, CS/PS fills in curve
+          colors meeting along the guide, named areas with money values, curve end
+          labels: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Price on y, quantity on x, both from zero; marker on the drawn crossing
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; direct end labels replace
+          a legend
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Falling and rising curves crossing once, both surplus areas; the
+          optional shifted curve is not required
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Weekend ski day-pass market, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'The spec''s check values belong to the 100-2Q / 10+Q example, which
+          this scenario does not use; checked instead analytically: crossing q=27.47,
+          p=50.27, CS=836.8, PS=477.8, matching the rendered 27.5, 50.3, 837, 478'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; only short math helpers (trapz, crossing, sig3, unit_of)
+          above their use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: ggplot2, dplyr, scales, ragg all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Interpolation via approx(); no needless hand-rolls
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: ggsave to plot-{THEME}.png with ragg; current linewidth API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Layered grammar: geom_line, geom_polygon with its own data, annotate,
+          scale_*_manual, coord_cartesian(clip=''off'') with direct labels from slice_max'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-24T13:03:30Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  patterns:
+  - data-generation
+  dataprep:
+  - interpolation
+  styling:
+  - alpha-blending
