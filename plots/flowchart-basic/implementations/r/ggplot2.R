@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
-#' Library: ggplot2 4.0.3 | R 4.5
-#' Quality: pending | Created: 2026-12-24
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Created: 2026-12-24
 
 library(ggplot2)
 library(dplyr)
