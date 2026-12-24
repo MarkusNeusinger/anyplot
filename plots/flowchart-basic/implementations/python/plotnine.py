@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -12,7 +12,6 @@ import pandas as pd
 from matplotlib.colors import to_rgb
 from plotnine import (
     aes,
-    arrow,
     coord_fixed,
     element_rect,
     element_text,
@@ -52,6 +51,8 @@ LINE_IN = 1.3 * FONT_PT / 72  # text line height in inches
 H_GAP = 0.5  # inches between neighbouring columns of shapes
 V_GAP = 0.32  # inches between neighbouring rows of shapes
 PANEL_IN = (5.7, 5.3)  # room for the diagram on the 6 x 6 inch canvas
+HEAD_LEN = 0.11  # arrowhead length in diagram inches, the same for every direction
+HEAD_HALF = 0.05  # half the arrowhead width in diagram inches
 
 
 def luminance(hex_color):
@@ -95,7 +96,7 @@ df = pd.DataFrame(
         ("S5", "Deploy to staging", "process", "S6", None, 4, 0),
         ("S6", "Smoke test passes?", "decision", "S7", "yes", 5, 0),
         ("S6", "Smoke test passes?", "decision", "S10", "no", 5, 0),
-        ("S7", "Release is live", "end", None, None, 6, 0),
+        ("S7", "Ready for production", "end", None, None, 6, 0),
         ("S8", "Download the packages", "process", "S3", None, 1, -1),
         ("S9", "Fix the failing code", "process", "S3", None, 3, 1),
         ("S10", "Roll back staging", "process", "S11", None, 5, 1),
@@ -189,6 +190,26 @@ for edge, row in enumerate(df.itertuples(index=False)):
             side = np.sign(x1 - x0)
             exits.append((x0 + side * 0.07, y0 + 0.05, str(answer), "left" if side > 0 else "right", "bottom"))
 paths = pd.concat(paths) if paths else pd.DataFrame({"x": [], "y": [], "edge": []})
+
+
+def arrowhead(tip, back):
+    """Solid triangle with its tip at `tip`, pointing away from `back`, and the shaft end at its base."""
+    direction = np.array(tip) - np.array(back)
+    unit = direction / np.hypot(*direction)
+    base = np.array(tip) - HEAD_LEN * unit
+    side = np.array([-unit[1], unit[0]]) * HEAD_HALF
+    return np.array([tip, base + side, base - side]), base
+
+
+# Every arrowhead is the same triangle; the shaft stops at its base so the tip sits on the shape border
+heads, shafts = [], []
+for edge, line in paths.groupby("edge", sort=False):
+    points = line[["x", "y"]].to_numpy()
+    triangle, base = arrowhead(points[-1], points[-2])
+    heads.append(pd.DataFrame(triangle, columns=["x", "y"]).assign(edge=edge))
+    shafts.append(pd.DataFrame(np.vstack([points[:-1], base]), columns=["x", "y"]).assign(edge=edge))
+heads = pd.concat(heads)
+shafts = pd.concat(shafts)
 exits = pd.DataFrame(exits, columns=["x", "y", "answer", "ha", "va"])
 
 # Fit the diagram to the canvas: text grows or shrinks with it, so every text stays inside its shape
@@ -200,14 +221,8 @@ scale = min(PANEL_IN[0] / (x_lim[1] - x_lim[0]), PANEL_IN[1] / (y_lim[1] - y_lim
 plot = (
     ggplot()
     + geom_polygon(shapes, aes("x", "y", group="step", fill="fill"), color=INK_SOFT, size=0.35)
-    + geom_path(
-        paths,
-        aes("x", "y", group="edge"),
-        color=INK_SOFT,
-        size=0.6,
-        lineend="butt",
-        arrow=arrow(angle=22, length=0.075 * scale, type="closed"),
-    )
+    + geom_path(shafts, aes("x", "y", group="edge"), color=INK_SOFT, size=0.6, lineend="butt")
+    + geom_polygon(heads, aes("x", "y", group="edge"), fill=INK_SOFT, color=INK_SOFT, size=0.2)
     + geom_text(steps, aes("x", "y", label="text", color="ink"), size=FONT_PT * scale, lineheight=1.15)
     + geom_text(
         exits,
