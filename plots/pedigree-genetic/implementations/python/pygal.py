@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-23
@@ -200,7 +200,8 @@ for sx, sy, s, is_affected, is_deceased, is_proband in marked + key_items:
     if is_affected:
         fills.append((outline, AFFECTED_FILL))
     if is_deceased:
-        lines += [(sx - HALF * 1.6, sy - HALF * 1.6), (sx + HALF * 1.6, sy + HALF * 1.6), None]
+        # Slash in the outline ink, short enough to end clear of the family lines beside the symbol
+        outlines += [(sx - HALF * 1.2, sy - HALF * 1.2), (sx + HALF * 1.2, sy + HALF * 1.2), None]
     if is_proband:
         tip = (sx + HALF * 1.25, sy - HALF * 1.25)
         lines += [(tip[0] + 0.45, tip[1] - 0.45), (tip[0] + 0.15, tip[1] - 0.15), None]
