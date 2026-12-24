@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-24
+Quality: 86/100 | Created: 2026-12-24
 """
 
 import math
