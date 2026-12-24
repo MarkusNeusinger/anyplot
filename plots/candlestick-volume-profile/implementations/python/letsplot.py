@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
-Library: letsplot | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 89/100 | Created: 2026-12-24
 """
 
 import os
