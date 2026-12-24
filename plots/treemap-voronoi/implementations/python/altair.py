@@ -125,7 +125,7 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-rng = np.random.default_rng(42)
+rng = np.random.default_rng(106)
 angles = np.linspace(0, 2 * np.pi, CIRCLE_SIDES, endpoint=False)
 circle = np.column_stack([np.cos(angles), np.sin(angles)])
 
@@ -197,14 +197,21 @@ group_fill = (
 item_cells = (
     alt.Chart(alt.Data(values=features))
     .mark_geoshape(stroke=PAGE_BG, strokeWidth=1.2)
+    .encode(fill=alt.Fill("properties.fill:N", scale=None))
+    .project(**projection)
+)
+
+# Invisible top layer: it carries the tooltip, so the borders and labels below cannot block the pointer
+hover_cells = (
+    alt.Chart(alt.Data(values=features))
+    .mark_geoshape(fill=INK, fillOpacity=0, strokeWidth=0)
     .encode(
-        fill=alt.Fill("properties.fill:N", scale=None),
         tooltip=[
             alt.Tooltip("properties.group:N", title=ENTERPRISE),
             alt.Tooltip("properties.item:N", title=PRODUCT),
             alt.Tooltip("properties.sales:Q", title=SALES),
             alt.Tooltip("properties.share:N", title="Share of total"),
-        ],
+        ]
     )
     .project(**projection)
 )
@@ -229,7 +236,7 @@ cell_labels = (
 
 title = "Mixed Farm Sales · treemap-voronoi · python · altair · anyplot.ai"
 chart = (
-    alt.layer(group_fill, item_cells, group_borders, cell_labels)
+    alt.layer(group_fill, item_cells, group_borders, cell_labels, hover_cells)
     .properties(
         width=600,
         height=600,

@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: treemap-voronoi
 created: '2026-12-24T08:12:56Z'
-updated: '2026-12-24T08:18:10Z'
-generated_by: claude-opus
-workflow_run: 51541779517
+updated: '2026-12-24T09:38:28Z'
+generated_by: claude-sonnet
+workflow_run: 51555292972
 issue: 22896
 language_version: 3.14.11
 library_version: 6.3.0
@@ -18,15 +18,16 @@ review:
   - Cells are true power-diagram cells built by half-plane clipping with iterative
     Lloyd moves and weight adaptation, top-down by group then item, filling the circle
     without gaps
+  - Every cell is a compact polygon, with no splinters, at both levels
   - Each group is one Imprint hue with its items in ordered shades (largest darkest),
     and label ink is chosen per fill by luminance so every label reads in both themes
   - Group gaps (5.5 px) are visibly thicker than item borders (1.2 px), drawn in the
     page color so both renders stay clean
-  - Polygons are rendered natively via mark_geoshape with an identity projection,
-    layered with text marks in the same projection, plus HTML tooltips with group,
-    item, sales and share
+  - Polygons rendered natively via mark_geoshape with an identity projection; the
+    tooltip rides on a transparent top geoshape layer so group, item, sales and share
+    appear on hover in the HTML
   weaknesses:
-  - 'Suggestion: center the legend under the circle (legend orient bottom aligns left
+  - 'Suggestion: center the legend under the circle (orient bottom aligns it left
     and leaves the lower right empty).'
   - 'Suggestion: lowering LABEL_SHARE slightly would label mid-sized cells such as
     Rapeseed or Pears, which have room for a name.'
@@ -34,13 +35,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
       Chrome: bold near-black title 'Mixed Farm Sales · treemap-voronoi · python · altair · anyplot.ai' centered at the top (~80% width); no axes or grid; legend 'Farm enterprise' bottom-left on an elevated off-white panel with a soft-ink frame, six square swatches in three columns. All readable.
-      Data: a circle filled by 27 convex polygon cells in six group regions: Vegetables (#009E73 shades, bottom), Fruit (lavender #C475FD shades, right), Dairy (blue #4467A3 shades, top), Arable crops (ochre shades, left), Livestock (red shades, upper left), Farm shop (cyan shades, center). Group gaps are thick page-colored bands, item borders thin page-colored lines. Large cells carry bold name + share (Raw milk 13.7%, Potatoes 9.9%, Apples 8.2%, Wheat 7.2%, ...), light ink on dark fills, dark ink on mid-tone fills (Onions, Strawberries, Barley). Small cells unlabeled.
+      Data: a circle filled by 27 convex polygon cells in six group regions: Vegetables (#009E73 shades, top center), Fruit (lavender #C475FD shades, left), Dairy (blue #4467A3 shades, bottom), Arable crops (ochre shades, right), Livestock (red shades, lower left), Farm shop (cyan shades, upper right). Group gaps are thick page-colored bands, item borders thin page-colored lines. Every cell is compact; no strips. Large cells carry bold name + share (Raw milk 13.7%, Potatoes 9.9%, Apples 8.2%, Wheat 7.2%, Beef 6.4%, Cheese 6.1%, ...), light ink on dark fills, dark ink on mid-tone fills (Onions, Strawberries, Barley). Small cells unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in light ink; legend panel #242420 with light text and a light frame. No dark-on-dark text.
-      Data: identical layout and identical cell fills as the light render; borders and group gaps now in the dark page color. Cell labels keep the same per-fill ink and remain readable.
+      Data: identical layout and identical cell fills as the light render; borders and group gaps in the dark page color. Cell labels keep the same per-fill ink and remain readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,9 +53,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, cell labels (bold 11 px at scale 4) and legend readable in
-          both themes; cell ink switches by fill luminance, dark ink on mid-tone fills
-          (Onions, Strawberries, Barley), light ink on dark fills
+        comment: Title, bold two-line cell labels and legend readable in both themes;
+          label ink chosen per fill by luminance (dark ink on Onions, Strawberries,
+          Barley; light ink on dark fills)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,28 +68,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 27 cells visible; item borders and thicker group gaps visible
+        comment: All 27 cells visible; thin item borders and thick group gaps visible
           in both themes; legend swatches match the group hues
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct hues, shades within a group tell items apart; groups
-          also separated by thick borders, color is not the only signal
+        comment: Six distinct hues; shades tell items apart within a group, and thick
+          group gaps separate groups, so color is not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400, circle fills most of the canvas, nothing cut off
+        comment: 2400x2400; circle fills most of the canvas, legend below, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by spec; descriptive title prefix and readable legend title
-          'Farm enterprise'
+        comment: No axes by spec; descriptive title prefix and reader-facing legend
+          title 'Farm enterprise'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -106,23 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Shade families per group with a luminance-chosen label ink and a
-          two-line bold name/share label, beyond the baseline
+        comment: 'Beyond the baseline: luminance-chosen label ink per fill and a bold
+          two-line name/share label hierarchy; elevated legend panel'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Borders drawn in the page color so cells read as separated tiles,
-          with a 5.5 px gap between groups against 1.2 px between items; elevated
-          legend panel
+        comment: Borders drawn in the page color so cells read as separated tiles;
+          5.5 px group gaps against 1.2 px item lines give a clean two-level rhythm
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Within each group the largest item gets the darkest shade, so the
-          leading product of each enterprise stands out (Raw milk, Potatoes, Apples)
+        comment: The largest item of each group gets the darkest shade, so each enterprise's
+          leading product stands out (Raw milk, Potatoes, Apples)
     spec_compliance:
       score: 15
       max: 15
@@ -141,13 +142,13 @@ review:
         passed: true
         comment: Iterative site/weight adaptation, half-plane clipping, thick group
           borders, color family per group, legend, name and share on large cells,
-          no axes; all characteristic bullets met
+          no axes; every cell compact (C6 met), all characteristic bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; cell areas follow values (Raw milk 13.7%
+        comment: Layout-positioned type; cell areas follow the values (Raw milk 13.7%
           visibly largest, ranking matches)
       - id: SC-04
         name: Title & Legend
@@ -165,23 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 groups, 2-6 items each (27 items), very different cell sizes, both
+        comment: 6 groups with 4-6 items (27 items), very different cell sizes, both
           hierarchy levels visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Annual sales of a mixed farm by enterprise and product, neutral and
-          plausible
+        comment: 'Annual sales of a mixed farm by enterprise and product: neutral
+          and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales in thousand EUR (9-196), total about 1.4 M EUR plausible for
-          a mixed farm; shares computed from value (Raw milk 196/1435 = 13.7% checked).
-          The 1% area-error tolerance was not checked numerically, only by eye
+        comment: Sales in thousand EUR (9-196), total 1,435 plausible; shares computed
+          from value, checked Raw milk 196/1435 = 13.7% and Potatoes 142/1435 = 9.9%.
+          The 1% area-error tolerance was judged by eye only, not computed
     code_quality:
       score: 10
       max: 10
@@ -192,13 +193,13 @@ review:
         max: 3
         passed: true
         comment: Math/layout helpers (clip, area_centroid, power_cells, voronoi_treemap,
-          shade, luminance) above first use; chart built top level
+          shade, luminance) above first use; chart built at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.default_rng(42)
+        comment: np.random.default_rng(106)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -216,8 +217,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, canvas block per library prompt, Altair
-          6 API
+        comment: plot-{THEME}.png and .html, canvas block per the library prompt,
+          Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -236,12 +237,12 @@ review:
         max: 5
         passed: true
         comment: Vega-Lite identity-projection geoshape for arbitrary polygons, labels
-          placed by longitude/latitude in the same projection, tooltips with group/item/sales/share
-          in the HTML
+          placed by longitude/latitude in the same projection, and a transparent top
+          geoshape layer carrying the tooltip so borders and labels cannot block it
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-24T08:15:14Z'
+  rendered_at: '2026-12-24T09:34:37Z'
 impl_tags:
   dependencies:
   - pillow
@@ -253,9 +254,10 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - groupby-aggregation
   dataprep:
+  - groupby-aggregation
   - normalization
   styling:
-  - minimal-chrome
+  - custom-colormap
   - edge-highlighting
+  - minimal-chrome
