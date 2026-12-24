@@ -58,7 +58,7 @@ const rows = data.filter(
   (d) => d[LINE] != null && d[STOP_ORDER] != null && d[GRID_X] != null && d[GRID_Y] != null,
 );
 const lineNames = [...new Set(rows.map((d) => d[LINE]))];
-const color = new Map(lineNames.map((name, i) => [name, t.palette[i]]));
+const color = d3.scaleOrdinal(lineNames, t.palette);
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height)
   .style("font-family", '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif');
@@ -71,33 +71,33 @@ svg.append("text").attr("x", width / 2).attr("y", 42).attr("text-anchor", "middl
 
 // Legend: every line named with a stroke sample, one row under the title
 const legend = svg.append("g");
-let legendX = 0;
-legend.append("text").attr("x", 0).attr("y", 5).attr("fill", t.inkSoft).style("font-size", "16px")
+const legendTitle = legend.append("text").attr("y", 5).attr("fill", t.inkSoft).style("font-size", "16px")
   .text(`${LINE}:`);
-legendX += legend.select("text").node().getComputedTextLength() + 20;
-lineNames.forEach((name) => {
-  legend.append("line").attr("x1", legendX).attr("x2", legendX + 40).attr("y1", 0).attr("y2", 0)
-    .attr("stroke", color.get(name)).attr("stroke-width", STROKE).attr("stroke-linecap", "round");
-  const label = legend.append("text").attr("x", legendX + 52).attr("y", 5).attr("fill", t.ink)
-    .style("font-size", "16px").text(name);
-  legendX += 52 + label.node().getComputedTextLength() + 36;
+const items = legend.selectAll("g").data(lineNames).join("g");
+items.append("line").attr("x2", 40).attr("stroke", color).attr("stroke-width", STROKE)
+  .attr("stroke-linecap", "round");
+items.append("text").attr("x", 52).attr("y", 5).attr("fill", t.ink).style("font-size", "16px").text((d) => d);
+let legendX = legendTitle.node().getComputedTextLength() + 20;
+items.attr("transform", function () {
+  const x = legendX;
+  legendX += 52 + d3.select(this).select("text").node().getComputedTextLength() + 36;
+  return `translate(${x},0)`;
 });
 legend.attr("transform", `translate(${(width - legendX + 36) / 2},82)`);
 
-// Equal x and y scales, centred in the map area
+// Equal x and y scales: one pixels-per-unit factor, the map centred in its area
 const area = { left: 70, right: width - 70, top: 130, bottom: height - 55 };
 const [x0, x1] = d3.extent(rows, (d) => d[GRID_X]);
 const [y0, y1] = d3.extent(rows, (d) => d[GRID_Y]);
 const k = Math.min((area.right - area.left) / (x1 - x0 || 1), (area.bottom - area.top) / (y1 - y0 || 1));
-const sx = (v) => (area.left + area.right) / 2 + (v - (x0 + x1) / 2) * k;
-const sy = (v) => (area.top + area.bottom) / 2 - (v - (y0 + y1) / 2) * k;
+const cx = (area.left + area.right) / 2;
+const cy = (area.top + area.bottom) / 2;
+const sx = d3.scaleLinear([x0, x1], [cx - ((x1 - x0) / 2) * k, cx + ((x1 - x0) / 2) * k]);
+const sy = d3.scaleLinear([y0, y1], [cy + ((y1 - y0) / 2) * k, cy - ((y1 - y0) / 2) * k]);
 
 // Each line's stops in order, consecutive duplicates removed
-const paths = new Map(lineNames.map((name) => {
-  const stops = rows.filter((d) => d[LINE] === name).sort((a, b) => a[STOP_ORDER] - b[STOP_ORDER])
-    .filter((d, i, arr) => i === 0 || d[GRID_X] !== arr[i - 1][GRID_X] || d[GRID_Y] !== arr[i - 1][GRID_Y]);
-  return [name, stops];
-}));
+const paths = new Map(lineNames.map((name) => [name, d3.sort(rows.filter((d) => d[LINE] === name), (d) => d[STOP_ORDER])
+  .filter((d, i, arr) => i === 0 || d[GRID_X] !== arr[i - 1][GRID_X] || d[GRID_Y] !== arr[i - 1][GRID_Y])]));
 
 // Shared track: every segment knows which lines run along it
 const keyOf = (d) => `${d[GRID_X]},${d[GRID_Y]}`;
@@ -244,35 +244,31 @@ measure.remove();
 // Line strokes
 const map = svg.append("g");
 const stroke = d3.line();
-for (const [name, { points }] of drawn) {
-  map.append("path").attr("d", stroke(points)).attr("fill", "none").attr("stroke", color.get(name))
-    .attr("stroke-width", STROKE).attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
-}
+const stationList = [...stations.values()];
+const hubs = stationList.filter((st) => st.hub);
+map.append("g").selectAll("path").data(drawn).join("path")
+  .attr("d", ([, { points }]) => stroke(points)).attr("fill", "none").attr("stroke", ([name]) => color(name))
+  .attr("stroke-width", STROKE).attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
 
 // Ordinary stations: a tick in the line's colour, on the side of the name, reaching past the stroke
-for (const st of stations.values()) {
-  if (st.hub) continue;
-  const side = st.normal[0] * st.label.side[0] + st.normal[1] * st.label.side[1] >= 0 ? 1 : -1;
-  const reach = STROKE / 2 + TICK_REACH;
-  const p = st.pos[0];
-  map.append("line").attr("x1", p[0]).attr("y1", p[1])
-    .attr("x2", p[0] + st.normal[0] * side * reach).attr("y2", p[1] + st.normal[1] * side * reach)
-    .attr("stroke", color.get([...st.lines][0])).attr("stroke-width", 5).attr("stroke-linecap", "butt");
-}
+const reach = STROKE / 2 + TICK_REACH;
+const tickSide = (st) => (st.normal[0] * st.label.side[0] + st.normal[1] * st.label.side[1] >= 0 ? reach : -reach);
+map.append("g").selectAll("line").data(stationList.filter((st) => !st.hub)).join("line")
+  .attr("x1", (st) => st.pos[0][0]).attr("y1", (st) => st.pos[0][1])
+  .attr("x2", (st) => st.pos[0][0] + st.normal[0] * tickSide(st))
+  .attr("y2", (st) => st.pos[0][1] + st.normal[1] * tickSide(st))
+  .attr("stroke", (st) => color([...st.lines][0])).attr("stroke-width", 5).attr("stroke-linecap", "butt");
 
 // Interchanges: one page-coloured symbol outlined in the text colour, spanning every line that meets there
-for (const st of stations.values()) {
-  if (!st.hub) continue;
-  const d = stroke(st.span);
-  map.append("path").attr("d", d).attr("stroke", t.ink).attr("stroke-linecap", "round")
-    .attr("stroke-width", 2 * (HUB_RADIUS + HUB_OUTLINE));
-  map.append("path").attr("d", d).attr("stroke", t.pageBg).attr("stroke-linecap", "round")
-    .attr("stroke-width", 2 * HUB_RADIUS);
-}
+const hubLayer = map.append("g").selectAll("g").data(hubs).join("g")
+  .attr("stroke-linecap", "round");
+hubLayer.append("path").attr("d", (st) => stroke(st.span)).attr("stroke", t.ink)
+  .attr("stroke-width", 2 * (HUB_RADIUS + HUB_OUTLINE));
+hubLayer.append("path").attr("d", (st) => stroke(st.span)).attr("stroke", t.pageBg)
+  .attr("stroke-width", 2 * HUB_RADIUS);
 
 // Station names
-for (const st of stations.values()) {
-  map.append("text").attr("x", st.label.bx).attr("y", st.label.by + LABEL_SIZE * 0.8)
-    .attr("fill", st.hub ? t.ink : t.inkSoft).style("font-size", `${LABEL_SIZE}px`)
-    .style("font-weight", st.hub ? "700" : "400").text(st.name);
-}
+map.append("g").selectAll("text").data(stationList).join("text")
+  .attr("x", (st) => st.label.bx).attr("y", (st) => st.label.by + LABEL_SIZE * 0.8)
+  .attr("fill", (st) => (st.hub ? t.ink : t.inkSoft)).style("font-size", `${LABEL_SIZE}px`)
+  .style("font-weight", (st) => (st.hub ? "700" : "400")).text((st) => st.name);
