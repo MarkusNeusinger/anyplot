@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stem-leaf-basic: Stem-and-Leaf Plot for Small Numeric Samples
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-23
@@ -114,13 +114,21 @@ for side, sign, edge in ((sides[0], -1, rule_left), (sides[1], 1, rule_right)):
 ax.text(0, header_y, "Stem", ha="center", va="bottom", fontsize=label_size * 0.85, color=INK_MUTED)
 
 # Reading key built from the first value of the data
-first = int(scaled[0])
-key_value = first * leaf_unit
-key_text = f"{key_value:g}" if leaf_unit >= 1 else f"{key_value:.{int(-np.log10(leaf_unit))}f}"
+readings = []
+for side, sign in ((sides[0], -1), (sides[1], 1)):
+    if side is None:
+        continue
+    in_side = scaled[(side_of == side).to_numpy()]
+    differing = [v for v in in_side if v // 10 != v % 10]
+    pick = int((differing or list(in_side))[0])
+    pick_value = pick * leaf_unit
+    pick_text = f"{pick_value:g}" if leaf_unit >= 1 else f"{pick_value:.{int(-np.log10(leaf_unit))}f}"
+    digits = f"{pick % 10} | {pick // 10}" if sign < 0 else f"{pick // 10} | {pick % 10}"
+    readings.append(f"{digits} = {pick_text}" + (f" ({side})" if side else ""))
 ax.text(
     0,
     line_bottom - pitch_y * 0.5,
-    f"Key: {first // 10} | {first % 10} = {key_text} {HOURS.lower()}",
+    f"Key: {',  '.join(readings)}  —  {HOURS.lower()}",
     ha="center",
     va="top",
     family="monospace",
