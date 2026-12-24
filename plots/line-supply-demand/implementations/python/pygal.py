@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -28,7 +28,7 @@ def nice_step(span, ticks):
     """A 1-2-5 tick step that gives about `ticks` ticks over `span`."""
     raw = span / ticks
     magnitude = 10 ** math.floor(math.log10(raw))
-    return next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= raw)
+    return next(m * magnitude for m in (1, 2, 2.5, 5, 10) if m * magnitude >= raw)
 
 
 # Columns: set these to your table's column names
@@ -89,9 +89,9 @@ for curve, color in ((demand, IMPRINT_PALETTE[0]), (supply, IMPRINT_PALETTE[1]))
         line = lines[curve]
         series.append((curve, list(zip(line.index, line, strict=True)), {"stroke_style": {"width": 9}}, color))
 if demand is not None:
-    annotations.append({"value": (0.4 * dq, lines[demand].iloc[0] + 3.4 * dp), "label": demand})
+    annotations.append({"value": (0.4 * dq, lines[demand].iloc[0] + 7 * dp), "label": demand})
 if supply is not None:
-    annotations.append({"value": (q_max - 9 * dq, lines[supply].iloc[-1] - 1.5 * dp), "label": supply})
+    annotations.append({"value": (q_max - 5.5 * dq, lines[supply].iloc[-1] + 3.3 * dp), "label": supply})
 
 equilibrium = crossing(demand, supply)
 if equilibrium is not None:
@@ -112,13 +112,15 @@ if equilibrium is not None:
     guides = {"stroke_style": {"width": 4, "dasharray": "18, 14"}}
     series.append(("Equilibrium guides", [(0.0, eq_p), (eq_q, eq_p), (eq_q, 0.0)], guides, INK))
     markers.append({"value": (eq_q, eq_p), "label": ""})
-    cs_y = eq_p + (lines[demand].iloc[0] - eq_p) * 0.5
+    # Text sits about 1.4 dp below its anchor and the price grid has a line every 25, so each
+    # block is placed between grid lines
     annotations += [
-        {"value": (eq_q / 12, cs_y), "label": "Consumer surplus"},
-        {"value": (eq_q / 12, cs_y - 3.4 * dp), "label": f"${consumer_surplus:,.0f}k per month"},
-        {"value": (eq_q / 10, eq_p - 2.6 * dp), "label": "Producer surplus"},
-        {"value": (eq_q / 10, eq_p - 5.8 * dp), "label": f"${producer_surplus:,.0f}k per month"},
-        {"value": (0.4 * dq, eq_p), "label": f"Price {eq_p:.1f} {unit_p}"},
+        {"value": (eq_q - 3.6 * dq, eq_p + 6.9 * dp), "label": "Equilibrium"},
+        {"value": (eq_q / 12, eq_p + 15.6 * dp), "label": "Consumer surplus"},
+        {"value": (eq_q / 12, eq_p + 13.5 * dp), "label": f"${consumer_surplus:,.0f}k per month"},
+        {"value": (eq_q / 10, eq_p - 1.6 * dp), "label": "Producer surplus"},
+        {"value": (eq_q / 10, eq_p - 3.7 * dp), "label": f"${producer_surplus:,.0f}k per month"},
+        {"value": (0.36 * eq_q, eq_p + 3.6 * dp), "label": f"Price {eq_p:.1f} {unit_p}"},
         {"value": (eq_q + 0.2 * dq, 5 * dp), "label": f"Quantity {eq_q:.1f} {unit_q}"},
     ]
 
@@ -131,9 +133,16 @@ for curve in shifted:
     shift = crossing(curve, supply) if falls[curve] else crossing(demand, curve)
     if shift is not None:
         sq, sp = shift
-        markers.append({"value": (sq, sp), "label": ""})
-        annotations.append({"value": (sq + 0.6 * dq, sp + 15.4 * dp), "label": f"{sq:.1f} {unit_q}"})
-        annotations.append({"value": (sq + 0.6 * dq, sp + 12 * dp), "label": f"at {sp:.1f} {unit_p}"})
+        # Hollow dot (ink ring, page-colored core) on a short leader to its label
+        series.append(("Leader", [(sq, sp + 1.2 * dp), (sq, sp + 8.8 * dp)], {"stroke_style": {"width": 3}}, INK))
+        ring = [{"value": (sq, sp), "label": ""}]
+        series.append(("New equilibrium ring", ring, {"stroke": False, "show_dots": True, "dots_size": 20}, INK))
+        series.append(("New equilibrium core", ring, {"stroke": False, "show_dots": True, "dots_size": 11}, PAGE_BG))
+        annotations += [
+            {"value": (sq + 0.4 * dq, sp + 16.1 * dp), "label": "New equilibrium"},
+            {"value": (sq + 0.4 * dq, sp + 13.9 * dp), "label": f"{sq:.1f} {unit_q}"},
+            {"value": (sq + 0.4 * dq, sp + 11.6 * dp), "label": f"at {sp:.1f} {unit_p}"},
+        ]
 
 series.append(("Equilibrium", markers, {"stroke": False, "show_dots": True, "dots_size": 20}, INK))
 series.append(("Labels", annotations, {"stroke": False, "show_dots": True, "dots_size": 0}, INK))
@@ -167,7 +176,7 @@ chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
-    title="line-supply-demand · python · pygal · anyplot.ai",
+    title="Sea Salt Market · line-supply-demand · python · pygal · anyplot.ai",
     x_title=QUANTITY,
     y_title=PRICE,
     show_legend=False,
@@ -183,7 +192,7 @@ chart = pygal.XY(
     spacing=30,
 )
 chart.x_labels = list(np.arange(0, q_max * 1.0001, nice_step(q_max, 8)))
-chart.y_labels = list(np.arange(0, p_top, nice_step(p_top, 14)))
+chart.y_labels = list(np.arange(0, p_top, nice_step(p_top, 6)))
 for title, points, options, _ in series:
     chart.add(
         title,
