@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-terrain-map: Ridge Map of Terrain from Stacked Elevation Profiles
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -23,7 +23,7 @@ BRAND = "#009E73"  # Imprint palette position 1 — the single line color of eve
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 
 # Constants
-PEAK_RISE = 12.0  # the highest point rises this many profile spacings above its own baseline
+PEAK_RISE = 30.0  # the highest point rises this many profile spacings above its own baseline
 
 # Columns: set these to your table's column names
 EAST = "Distance east (km)"  # role: x_km
