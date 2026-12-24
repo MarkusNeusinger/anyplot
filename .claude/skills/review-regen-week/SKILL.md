@@ -201,7 +201,7 @@ English, Google style:
 
 Then:
 
-- Create one Todoist task per owner decision in the **Anyplot**
+- Create one Todoist task per owner decision in the **Anyplot.ai**
   project (CLAUDE.md rule): the concrete action plus the PR, run or
   report link. Routine items stay in the report.
 - Offer, in one line, a private Artifact page with the before/after
