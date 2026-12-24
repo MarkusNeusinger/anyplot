@@ -40,7 +40,7 @@ A street network map draws every street of a district as a line, with the line w
 ## What a good version looks like
 
 - A good version shows: the streets of the invented city as lines at equal scale in both directions, with a scale bar and a note on the map that the city is invented.
-- A good version shows: distinct street patterns side by side, such as a rectangular grid, an irregular old center with small blocks that looks no emptier than the quarters around it, a ring road and radial main roads, all joined into one network.
+- A good version shows: distinct street patterns side by side, such as a rectangular grid, an irregular old center with small blocks that does not look clearly emptier than the quarters around it, a ring road and radial main roads, all joined into one network.
 - A good version shows: line width that grows with road class, with primary roads wider than residential streets and drawn on top of them.
 - A good version shows: water and parks as quiet filled shapes beneath the streets, with only a few roads, mostly main roads, crossing the water as bridges, and a small key naming the road and area classes.
 - Expected, not a defect: no axes, ticks, tiles, buildings or street names, loose street pieces cut off by the edge of the map, and dense areas where many thin residential streets merge into a dense texture.

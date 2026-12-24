@@ -35,6 +35,6 @@ A schematic metro map draws each transit line as one colored path through its na
 - A good version shows: every line as one continuous thick stroke in its own color, built only from horizontal, vertical and 45-degree segments, with bend points turning without visible gaps.
 - A good version shows: every interchange as one symbol filled with the page color and outlined in the text color, spanning all the lines that meet there, and every other station as a mark in its line's color that stands out from the stroke.
 - A good version shows: where lines share track, parallel strokes offset side by side at right angles to the track, each line staying visible in its own color.
-- A good version shows: every station name beside its own station and never over or under a neighboring interchange, so that it is clear which station it names, clear of the line strokes and far enough from the next name that the two never read as one, and every line named at an end or in a legend.
+- A good version shows: every station name beside its own station and clearly nearer to it than to any other, so that it is clear which station it names, clear of the line strokes and far enough from the next name that the two never read as one, and every line named at an end or in a legend.
 - A good version shows: hidden axes with equal x and y scales, so the diagram reads as a map and not as a chart.
 - Expected, not a defect: positions and distances that do not match real geography, long straight runs, and stretches where several parallel strokes crowd one corridor.

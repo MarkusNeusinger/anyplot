@@ -30,7 +30,7 @@ A hierarchical edge bundling diagram places the leaves of a hierarchy around a c
 - Links take the color of their source group, and a few words in the picture say which end that is (a legend title such as `Calling package` is enough); transparency keeps dense bundles readable
 - Where a weight is given, a small key or a few words say what the line width means
 - Prefer a relation with a direction, such as who calls, cites or supplies whom, because the color names the source; where the two ends are equal, a few words say which end gives the color
-- In an invented example the links are plausible for the leaves they join, above all the widest ones
+- In an invented example the widest links join leaves that plausibly belong together; a single thin link needs no reason of its own
 - Where group arcs are drawn, they lie outside the leaves or level with them, so that every curve is seen to reach its leaf
 - The hierarchy only guides the curves and is not drawn itself
 - Differs from `chord-basic` and `circos-basic`, which draw flows between a few entities as ribbons with proportional width: here every link is its own thin curve, bundled along the hierarchy
