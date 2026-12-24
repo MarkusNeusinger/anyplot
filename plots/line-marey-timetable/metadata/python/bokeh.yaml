@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: line-marey-timetable
 created: '2026-12-23T20:46:00Z'
-updated: '2026-12-23T21:45:24Z'
+updated: '2026-12-24T22:29:29Z'
 generated_by: claude-sonnet
-workflow_run: 51443703678
+workflow_run: 51677140979
 issue: 22908
 language_version: 3.14.11
 library_version: 3.10.2
@@ -17,27 +17,31 @@ review:
   strengths:
   - All trips drawn as native bokeh multi_line glyphs, one ColumnDataSource per direction,
     with trip and direction columns feeding a HoverTool (line_policy='nearest') that
-    identifies each trip in the HTML output
+    names each trip in the HTML output
   - Station axis uses FixedTicker at the real distances with major_label_overrides
-    for station names, plus a right-hand LinearAxis giving the same rows in km, so
-    the uneven gaps are both visible and quantified
-  - 'Overtakes respect the two-track rule with a readable wait: the southbound stoppers
-    wait 7 min at Campus North and the northbound ones 10 min at Ridgeway and 8 min
-    at Campus North, the express passing mid-wait, and no same-direction lines cross
-    between stations'
-  - Express (92 km/h, six stops) and stopping (52 km/h, all stops) trips are clearly
-    distinguishable by slope and number of flat segments
+    for the names, plus a right-hand LinearAxis in km, so the uneven gaps are both
+    visible and quantified
+  - 'Overtakes respect the two-track rule: southbound stoppers wait at Campus North
+    and northbound stoppers at Fiber Works, arriving 3.7-5.7 min before and leaving
+    2.3 min after the express, and run at their normal speed on every segment'
+  - Same-direction trains stay at least 7 min apart at both terminals, so no two lines
+    reach a station in one point
+  - Express and stopping trips are clearly distinguishable by slope and number of
+    flat segments
   - 'Theme chrome fully token-driven: #FAF8F1 / #1A1A17 backgrounds, INK/INK_SOFT
     text, subtle grid at every station and hour at the underlay level behind the trip
     lines'
   weaknesses:
   - 'Suggestion: format the right-hand km ticks with one decimal throughout (0.0,
     19.0, 38.0) so they align with 3.2, 7.5 and the other station distances.'
+  - 'Suggestion: add the station and time of a stop to the hover text (the spec prefers
+    it), for example by giving the multi_line source per-trip station lists or a scatter
+    of stop points with its own HoverTool.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: left-aligned title "Campus Line Weekday Morning · line-marey-timetable · python · bokeh · anyplot.ai" in dark ink; framed horizontal legend "Direction" above the plot (Southbound, Northbound); left axis with 11 station names from Central Terminal (top) to Port Ashby (bottom) at uneven spacing, axis title "Station"; right axis with km values 0-43.6 titled "Distance along line (km)"; x-axis hour ticks 06:00-10:00 titled "Time of day". All text dark and readable.
-      Data: green #009E73 southbound lines descending left to right, purple #C475FD northbound lines ascending; steep express lines with few flat steps, shallower stopping lines with a short flat step at every station; southbound stoppers show a long flat wait at Campus North with the express passing through mid-wait, northbound stoppers a long wait at Ridgeway and at Campus North; opposite-direction lines cross between stations; subtle grid at every station and hour behind the lines.
+      Chrome: left-aligned title "Campus Line Weekday Morning · line-marey-timetable · python · bokeh · anyplot.ai" in dark ink; framed horizontal legend "Direction" (Southbound, Northbound) above the plot on the elevated surface; left axis with 11 station names, Central Terminal on top to Port Ashby at the bottom, at uneven real distances, titled "Station"; right axis in km (0 to 43.6) titled "Distance along line (km)"; x-axis hours 06:00-10:00 titled "Time of day". All text dark and readable.
+      Data: green #009E73 southbound lines descending left to right, purple #C475FD northbound lines ascending; steep express lines with six flat steps, shallower stopping lines with a short flat step at every station; southbound stoppers show a ~8 min flat wait at Campus North and northbound stoppers a ~6 min wait at Fiber Works, the express passing mid-wait; stopper slopes constant between stations; lines arrive at the terminals well apart; opposite-direction lines cross between stations; subtle grid at every station and hour behind the lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,34 +59,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title ~41pt scaled to its length, 42pt axis titles,
+        comment: Explicit sizes (title 41pt scaled to its length, 42pt axis titles,
           34pt tick and legend labels); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the crossing web of trip lines is what C6 permits
+        comment: No text collisions; the crossing web of trip lines is what the spec's
+          Expected-not-a-defect bullet permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at width 4, alpha 0.9 keep every one of the 26 trips traceable;
-          flat stop segments visible; legend line samples match the marks
+        comment: Lines at width 4, alpha 0.9 keep all 26 trips traceable; flat stop
+          segments visible; legend line samples match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe and the directions are also separated
+        comment: Green vs purple is CVD-safe, and the directions are also told apart
           by slope sign
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot fills it with balanced margins, nothing clipped
+        comment: 3200x1800, plot fills the canvas with balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,15 +111,15 @@ review:
         max: 8
         passed: true
         comment: Left-aligned title with the framed legend tucked above the plot,
-          and a dual station-name / km axis giving a clear typographic hierarchy beyond
+          and a dual station-name / km axis giving a typographic hierarchy beyond
           the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axis lines and tick marks removed entirely, round line caps, generous
-          label standoff; grid restricted to station rows and hours
+        comment: Round line caps and a generous label standoff beyond the spine and
+          grid rules
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,10 +141,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Real distances with names, hour labels, station/hour grid behind
-          lines, flat stops, opposite slopes in two colors with legend, express vs
-          stopping trips, overtakes only at stations with a flat waiting segment (C1-C5
-          all met)
+        comment: C1-C5 met; overtaken stoppers wait at Campus North (southbound) and
+          Fiber Works (northbound) and run at normal speed between all stations; same-direction
+          trains at least 7 min apart at the last station
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -176,10 +180,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '43.6 km line, 52/92 km/h, 1-minute dwells, 30-minute headways; 26
-          trips over 11 stations, 06:00-10:20, all within the spec''s ranges. Checked
-          numerically: every overtaken stopper arrives 4-7 min before and leaves 3
-          min after the express, no same-direction crossing between stations'
+        comment: 'Checked numerically from the data block: 26 trips, 11 stations at
+          uneven 3.1-6.6 km gaps; stoppers 46-62 km/h and expresses 83-112 km/h per
+          segment (whole-minute rounding of 52/92 km/h); overtaken trains arrive 3.7-5.7
+          min before and leave 2.3 min after the express; no same-direction crossing
+          between stations; last-station arrivals 7+ min apart'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow Imports -> Data -> Plot -> Save; run_trip is a short
-          data helper above its first use
+        comment: Imports -> Data -> Plot -> Save; run_trip is a short data helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -237,15 +242,16 @@ review:
           right in km, HoverTool with line_policy='nearest' on multi_line
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-23T21:41:58Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-24T22:24:38Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - hover-tooltips
   - twin-axes
   - manual-ticks
+  - hover-tooltips
+  - custom-legend
   - html-export
   patterns:
   - data-generation
