@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dot-stacked: Stacked Dot Plot (Wilkinson Dot Plot) for Small Samples
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -25,6 +25,7 @@ IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 DOT_NOTE = "One dot is one rim sherd"
 REPEAT_SHARE = 0.6  # at most this many distinct values per row: values repeat, one stack per recorded value
 TARGET_BINS = 20  # binned data: aim for about this many bins over the range
+DOT_EDGE = 5  # px, page-colored edge that keeps touching dots countable
 GROUP_GAP = 1.8  # free rows (in dot diameters) above each group's tallest stack
 TARGET_TICKS = 8  # aim for about this many labeled ticks on the number line
 
@@ -108,6 +109,13 @@ layout = {
     "x_labels": x_ticks,
     "x_value_formatter": lambda v: f"{v:g}",
     "allow_interruptions": True,
+    "css": [
+        "file://style.css",
+        "file://graph.css",
+        # no vertical axis line at the left; a page-colored edge around each dot, kept inside its diameter
+        f"inline:.axis.x > .line {{ stroke: none !important; }} "
+        f".dot {{ stroke: {PAGE_BG} !important; stroke-width: {DOT_EDGE}px !important; stroke-opacity: 1 !important; }}",
+    ],
     "margin": 40,
     "spacing": 24,
 }
@@ -132,7 +140,7 @@ for group in reversed(groups):
 chart = pygal.XY(
     **layout,
     range=(0, rows_available),
-    dots_size=diameter / 2,
+    dots_size=diameter / 2 - DOT_EDGE / 2,
     y_labels=[{"value": baselines[g] + 0.5, "label": label} for g, label in zip(groups, group_labels, strict=True)],
 )
 baseline_points = []
