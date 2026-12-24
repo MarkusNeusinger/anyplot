@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-24
+Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
@@ -224,10 +224,10 @@ ax.set_aspect("equal")
 ax.set_xlim(x_min - 0.01 * span, x_max + 0.01 * span)
 ax.set_ylim(y_min - 0.055 * span, y_max + 0.01 * span)
 ax.set_axis_off()
-fig.suptitle("map-street-network · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.965)
+fig.suptitle("map-street-network · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.99)
 fig.text(
     0.5,
-    0.925,
+    0.918,
     f"Street network of an invented river city, generated with a fixed seed · "
     f"{(x_max - x_min) / 1000:.0f} km × {(y_max - y_min) / 1000:.0f} km",
     ha="center",
