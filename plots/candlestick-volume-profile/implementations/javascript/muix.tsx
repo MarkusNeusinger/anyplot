@@ -1,8 +1,7 @@
 // anyplot.ai
 // candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 89/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 import { BarPlot } from "@mui/x-charts/BarChart";
 import { ChartsClipPath } from "@mui/x-charts/ChartsClipPath";
