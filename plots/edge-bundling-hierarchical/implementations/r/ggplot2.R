@@ -23,7 +23,7 @@ BUNDLING   <- 0.85  # 0 = straight lines, 1 = curves follow the hierarchy fully
 GROUP_R    <- 0.45  # radius of the group control points (leaves sit on radius 1)
 GAP_SLOTS  <- 1.6   # empty leaf slots between two neighbouring groups
 CURVE_PTS  <- 60    # points evaluated along each B-spline
-LABEL_R    <- 1.06  # radius where the leaf names start
+LABEL_R    <- 1.085 # radius where the leaf names start
 CHAR_W     <- 0.037 # width of one leaf-name character in units of the circle radius
 
 # Clamped B-spline through the straightened control points (Holten's beta)
@@ -120,7 +120,8 @@ links <- bind_rows(lapply(seq_len(nrow(df)), function(i) {
   ctrl_y <- if (same) c(src$y[i], src_g$gy[i], tgt$y[i]) else c(src$y[i], src_g$gy[i], 0, tgt_g$gy[i], tgt$y[i])
   curve <- bundle_curve(ctrl_x, ctrl_y, BUNDLING, CURVE_PTS)
   tibble::tibble(link = i, group = src$group[i], weight = df[[STRENGTH]][i], x = curve$x, y = curve$y)
-}))
+})) |>
+  mutate(weight = coalesce(weight, min(weight, na.rm = TRUE)))  # a link without a weight is drawn at the thinnest width
 
 arc_pad <- 0.35 * 2 * pi / total_slots
 arcs <- bind_rows(lapply(seq_len(nrow(groups)), function(i) {
@@ -151,9 +152,8 @@ p <- ggplot() +
             colour = INK_SOFT, size = 2.5, vjust = 0.5) +
   scale_colour_manual(values = group_colors, name = "Diagnosis chapter · links coloured by the index diagnosis",
                       guide = guide_legend(order = 1, nrow = 2, override.aes = list(linewidth = 2.2, alpha = 1))) +
-  continuous_scale("linewidth", palette = scales::rescale_pal(c(0.25, 1.6)), name = STRENGTH,
-                   na.value = 0.25,  # a link without a weight is drawn at the thinnest width
-                   guide = guide_legend(order = 2, override.aes = list(colour = INK_SOFT, alpha = 1))) +
+  scale_linewidth(range = c(0.25, 1.6), name = STRENGTH,
+                  guide = guide_legend(order = 2, override.aes = list(colour = INK_SOFT, alpha = 1))) +
   coord_equal(xlim = c(-extent, extent), ylim = c(-extent, extent), expand = FALSE, clip = "off") +
   labs(title = title) +
   theme_void(base_size = 8) +
