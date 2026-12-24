@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-ashby-material: Ashby Material Selection Chart
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 82/100 | Updated: 2026-12-24
+// Quality: pending | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS; // Imprint palette + theme chrome tokens
 
