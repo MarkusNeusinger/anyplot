@@ -1,0 +1,266 @@
+library: altair
+language: python
+specification_id: edge-bundling-hierarchical
+created: '2026-12-24T06:37:06Z'
+updated: '2026-12-24T06:49:30Z'
+generated_by: claude-opus
+workflow_run: 51527249868
+issue: 22902
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/altair/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Bundled curves come from a real B-spline (scipy BSpline) through leaf, group,
+    center, group, leaf, blended with the straight line by BUNDLING=0.85; within-group
+    links use the group point only and stay as short loops near their arc, as the
+    spec asks
+  - 'Altair draws every link itself: one mark_line over a tidy curve table with detail=link
+    and order=step, and the same color scale drives the links, the group arcs and
+    the leaf dots, so arcs and legend match the link colors exactly'
+  - Leaf names are rotated along the radius and flip on the left half so none reads
+    upside down; each group has a colored arc and a gap before the next group, which
+    makes the six subfields easy to tell apart in both themes
+  - 'The theme tokens reach every chrome element: the title, leaf labels and legends
+    read cleanly on #FAF8F1 and on #1A1A17, and the leaf dots take a page-colored
+    outline'
+  - Tooltips on links (citing topic, cited topic, shared citations) and on leaves
+    add inspection in the HTML output
+  weaknesses:
+  - 'SC-03 (both): the line-width legend labels its middle key ''4'', but the key
+    is drawn at the value 3.5 (linspace of 1 to 6, rounded to one decimal), so a reader
+    reads a width that no link has → keys at weights that exist in the data, for example
+    1, 3, 6 (the middle key −0.5 to an integer), or a legend format that prints 3.5.
+    Likely cause: weight_keys built from np.linspace(weights.min(), weights.max(),
+    3) together with Vega''s default integer label format.'
+  - 'Suggestion: the group legend could sit in the empty band between the bottom leaf
+    labels and the legend row, or the circle could grow into that band, so the diagram
+    takes more of the square canvas.'
+  - 'Suggestion: group names at their arcs as well as in the legend would spare the
+    reader the legend lookup.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; the legend boxes are elevated #FFFDF6 with soft ink frames.
+      Chrome: centered title "Citations between Astronomy Topics · edge-bundling-hierarchical · python · altair · anyplot.ai" in dark ink at about 75 % of the width; 45 leaf names in soft dark ink, rotated along the radius, flipped on the left half; two legends at the bottom ("Citing subfield" in two columns, "Shared citations" with width keys 1 / 4 / 6). No axes, as the plot type needs. All text readable.
+      Data: six groups on one circle with visible gaps, each with a thick colored arc and leaf dots: Stellar Physics #009E73 (top, first series), High-Energy Astro #C475FD, Cosmology #4467A3, Galaxies #BD8233, Instrumentation #AE3030, Planetary Science #2ABCCD, in Imprint order. About 190 translucent (0.38) B-spline curves colored by source group bend through the group points and the center; clear bundles form (Planetary-Stellar, Cosmology-Galaxies, High-Energy-Stellar), within-group links are short loops near their arc, and line width follows the weight.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; legend boxes on #242420 with light frames.
+      Chrome: title in light ink, leaf labels in light grey #B8B7B0, legend titles and labels light; no dark-on-dark text anywhere. All text readable.
+      Data: identical group colors and geometry to the light render (only the chrome flips); the translucent bundles still separate, with colors blending where bundles cross near the center as the spec permits; the green arc reads well.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (leaf labels and legends 10 px, title scaled
+          by the 67/len formula); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; rotated leaf labels clear their neighbours and
+          the arcs; link overlap near the center is permitted by the spec
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thin translucent curves suit ~190 links; leaf dots outlined in the
+          page color; legend glyphs visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint palette, groups also separated by position and gaps
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas used by the circle, labels and legends; nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes needed; legend titles are readable column names (Citing subfield,
+          Shared citations)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, Imprint order, correct backgrounds in both
+          themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: rotated radial labels that flip on the left half,
+          colored group arcs with round caps matching the link colors, elevated rounded
+          legend boxes'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Leaf dots outlined in the page color, round stroke caps, a sized
+          gap between groups, legend with a compact three-key width row
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: An affinity matrix makes strong and weak subfield pairs, so heavy
+          bundles (Cosmology-Galaxies, Planetary-Stellar) stand out against thin ones
+    spec_compliance:
+      score: 14
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Hierarchical edge bundling diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Grouped leaves with gaps, radial outside labels, group legend and
+          arcs, B-spline curves via leaf/group/center/group/leaf at bundling 0.85,
+          within-group links steered by the group only, source-group colors with transparency,
+          weight as width, hierarchy not drawn
+      - id: SC-03
+        name: Data Mapping
+        score: 2
+        max: 3
+        passed: false
+        comment: Curves start and end on their leaves; the width legend labels a 3.5
+          key as '4' (defect line)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title with descriptive prefix in the mandated format; color and width
+          keys present
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Cross-group bundles of varied strength, within-group links, weights
+          1-6
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Citations between real astronomy research topics grouped by subfield;
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 45 leaves in 6 groups, 190 links, inside the spec's 30-80 / 5-8 /
+          80-300 ranges; bundling 0.85 checked in code
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom script, no functions or classes
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: scipy BSpline evaluates the curves; no hand-rolled algorithm
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html with the canvas block
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Tidy long table with detail and order encodings for one mark_line
+          per link; one shared color encoding across layers
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Vega-Lite strokeWidth legend with chosen values and tooltips on links
+          and leaves
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T06:46:23Z'
+impl_tags:
+  dependencies:
+  - scipy
+  - pillow
+  techniques:
+  - layer-composition
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - interpolation
+  styling:
+  - alpha-blending
+  - minimal-chrome
