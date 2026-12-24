@@ -59,7 +59,7 @@ df = DataFrame(
     STEP_ID    => ["S1", "S2", "S3", "S3", "S4", "S5", "S5", "S6", "S7", "S7", "S8", "S9", "S10", "S11", "S12"],
     LABEL      => ["Blood sample arrives", "Scan the tube barcode", "Barcode readable?", "Barcode readable?",
                    "Check the sample quality", "Sample usable?", "Sample usable?", "Run the analyzer",
-                   "Result plausible?", "Result plausible?", "Result released", "Enter the patient ID by hand",
+                   "Control values in range?", "Control values in range?", "Result released", "Enter the patient ID by hand",
                    "Request a new sample", "Sample rejected", "Recalibrate the analyzer"],
     STEP_TYPE  => ["start", "process", "decision", "decision", "process", "decision", "decision", "process",
                    "decision", "decision", "end", "process", "process", "end", "process"],
