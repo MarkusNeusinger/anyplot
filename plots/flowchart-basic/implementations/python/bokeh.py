@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
-Library: bokeh | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import os
