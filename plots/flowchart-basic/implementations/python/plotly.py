@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -76,18 +76,18 @@ COLUMN = "Column"  # role: column
 # Data: replace this block with your own table, for example df = pd.read_csv("process.csv")
 df = pd.DataFrame(
     [
-        ("S1", "Final mix delivered", "start", "S2", None, 0, 0),
-        ("S2", "Master the track", "process", "S3", None, 1, 0),
-        ("S3", "Loudness on target?", "decision", "S4", "yes", 2, 0),
-        ("S3", "Loudness on target?", "decision", "S8", "no", 2, 0),
-        ("S4", "Samples cleared?", "decision", "S5", "yes", 3, 0),
-        ("S4", "Samples cleared?", "decision", "S9", "no", 3, 0),
+        ("S1", "Final mix delivered", "start", "S4", None, 0, 0),
+        ("S4", "Samples cleared?", "decision", "S2", "yes", 1, 0),
+        ("S4", "Samples cleared?", "decision", "S9", "no", 1, 0),
+        ("S2", "Master the track", "process", "S3", None, 2, 0),
+        ("S3", "Loudness on target?", "decision", "S5", "yes", 3, 0),
+        ("S3", "Loudness on target?", "decision", "S8", "no", 3, 0),
         ("S5", "Upload to the distributor", "process", "S6", None, 4, 0),
         ("S6", "Release approved?", "decision", "S7", "yes", 5, 0),
         ("S6", "Release approved?", "decision", "S10", "no", 5, 0),
         ("S7", "Track released", "end", None, None, 6, 0),
-        ("S8", "Adjust the limiter", "process", "S2", None, 2, 1),
-        ("S9", "Replace the sample", "process", "S5", None, 3, -1),
+        ("S8", "Adjust the limiter", "process", "S2", None, 3, 1),
+        ("S9", "Replace the sample", "process", "S2", None, 1, -1),
         ("S10", "Archive the master", "process", "S11", None, 5, 1),
         ("S11", "Release cancelled", "end", None, None, 6, 1),
     ],
