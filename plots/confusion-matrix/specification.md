@@ -24,7 +24,7 @@ A specialized heatmap visualization for evaluating classification model performa
 - Label axes clearly: "True Label" (y-axis) and "Predicted Label" (x-axis)
 - Annotate cells with counts or percentages for precise interpretation
 - Support normalization options: none (raw counts), by row (recall), by column (precision), or by total
-- Use sequential colormap (e.g., Blues) for count data
+- Use a sequential colormap for the counts or proportions
 - Include colorbar showing the value scale
 - Consider highlighting diagonal (correct predictions) for visual clarity
 

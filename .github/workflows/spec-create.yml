@@ -217,7 +217,8 @@ jobs:
                  - Use WebFetch to read the linked page
                  - Understand what the referenced tool/library does
                  - Extract relevant features and patterns for the specification
-               - Document insights from images/links in the spec's Description or Notes section
+               - Document insights from images/links in the spec's Description or Notes section,
+                 in words and without the link; step 7 says when a link becomes a source
 
             7. **Create specification files:**
                - Read template: `prompts/templates/specification.md`
@@ -265,6 +266,14 @@ jobs:
                  - `issue`: $ISSUE_NUMBER
                  - `suggested`: $ISSUE_USER
                  - `tags`: Follow spec-tags-generator guide (4 dimensions: plot_type, data_type, domain, features)
+                 - `sources`: only when the spec owes a work something, which most specs do not:
+                   the work its idea or look comes from (`inspired_by`), or the original behind a
+                   number, a formula, a field's convention, or a named origin the spec states
+                   (`references`). A source backs a claim, never a topic: a common chart type that
+                   many pages describe equally well gets none. Take the original (paper, standard,
+                   book, dataset), usually one, and open it before you name it; a page that only
+                   confirms what you wrote is no source. Form and rules: "The sources block" in
+                   `docs/reference/repository.md`
                - Create empty folder: `plots/{specification-id}/implementations/python/`
                - Create empty folder: `plots/{specification-id}/metadata/python/`
                - Touch nothing outside `plots/{specification-id}/`: the merge job refuses a PR
@@ -458,7 +467,8 @@ jobs:
                  - Use WebFetch to read the linked page
                  - Understand what the referenced tool/library does
                  - Extract relevant features and patterns for the specification
-               - Document insights from images/links in the spec's Description or Notes section
+               - Document insights from images/links in the spec's Description or Notes section,
+                 in words and without the link; step 7 says when a link becomes a source
 
             7. **Create specification files:**
                - Read template: `prompts/templates/specification.md`
@@ -508,6 +518,14 @@ jobs:
                  - `issue`: $ISSUE_NUMBER
                  - `suggested`: $ISSUE_USER
                  - `tags`: Follow spec-tags-generator guide (4 dimensions: plot_type, data_type, domain, features)
+                 - `sources`: only when the spec owes a work something, which most specs do not:
+                   the work its idea or look comes from (`inspired_by`), or the original behind a
+                   number, a formula, a field's convention, or a named origin the spec states
+                   (`references`). A source backs a claim, never a topic: a common chart type that
+                   many pages describe equally well gets none. Take the original (paper, standard,
+                   book, dataset), usually one, and open it before you name it; a page that only
+                   confirms what you wrote is no source. Form and rules: "The sources block" in
+                   `docs/reference/repository.md`
                - Create empty folder: `plots/{specification-id}/implementations/python/`
                - Create empty folder: `plots/{specification-id}/metadata/python/`
                - Touch nothing outside `plots/{specification-id}/`: the merge job refuses a PR
