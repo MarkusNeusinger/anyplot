@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -164,7 +164,12 @@ def count_hits(bb, points, pad):
 # A tick label the curve, the asymptote or a marker covers moves to the other side of its axis, or aside
 moves = {
     0: [((0, 5), "center", "bottom"), ((8, -4), "left", "top"), ((-8, -4), "right", "top")],
-    1: [((5, 0), "left", "center"), ((-4, -8), "right", "top"), ((-4, 8), "right", "bottom")],
+    1: [
+        ((5, 0), "left", "center"),
+        ((-4, -8), "right", "top"),
+        ((-4, 8), "right", "bottom"),
+        ((10, 0), "left", "center"),
+    ],
 }
 tick_boxes = [x_name.get_window_extent(), y_name.get_window_extent()]
 
