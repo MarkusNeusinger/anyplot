@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -79,12 +79,15 @@ mids = (edges[:-1] + edges[1:]) / 2
 range_mid = (edges[0] + edges[-1]) / 2
 poc = min(np.flatnonzero(bin_volume == bin_volume.max()), key=lambda i: (abs(mids[i] - range_mid), i))
 
-# Value area: grow from the POC by the larger neighbour until it holds VALUE_AREA_SHARE of the volume
+# Value area: grow from the POC by the larger neighbour until it holds VALUE_AREA_SHARE of the volume;
+# on equal volume the neighbour whose middle is closer to the POC wins, and on equal distance the one above
 lo_i = hi_i = poc
 while bin_volume[lo_i : hi_i + 1].sum() < VALUE_AREA_SHARE * bin_volume.sum():
     below = bin_volume[lo_i - 1] if lo_i > 0 else -1.0
     above = bin_volume[hi_i + 1] if hi_i < N_BINS - 1 else -1.0
-    if above >= below:
+    below_gap = mids[poc] - mids[lo_i - 1] if lo_i > 0 else np.inf
+    above_gap = mids[hi_i + 1] - mids[poc] if hi_i < N_BINS - 1 else np.inf
+    if above > below or (above == below and above_gap <= below_gap):
         hi_i += 1
     else:
         lo_i -= 1
