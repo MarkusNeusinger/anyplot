@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-terrain-map: Ridge Map of Terrain from Stacked Elevation Profiles
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -85,10 +85,12 @@ land["segment"] = (new_profile | gap).cumsum()  # increasing north to south: sou
 land["baseline"] = land[NORTH]
 land["ridge"] = land[NORTH] + land[ELEVATION] * height_scale
 
-x_min, x_max = profiles[EAST].min(), profiles[EAST].max()
-y_min = profiles[NORTH].min()
-y_max = max(profiles[NORTH].max(), land["ridge"].max()) if len(land) else profiles[NORTH].max()
-note_y = y_min - spacing * 2.5
+# The view frames the land itself, so open sea around the coast takes no canvas
+frame = land if len(land) else profiles
+x_min, x_max = frame[EAST].min(), frame[EAST].max()
+y_min = frame[NORTH].min()
+y_max = max(frame[NORTH].max(), land["ridge"].max()) if len(land) else frame[NORTH].max()
+note_y = y_min - spacing * 1.5
 
 title = "Isla Brumosa Field Station · ridgeline-terrain-map · python · plotnine · anyplot.ai"
 title_size = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
@@ -118,7 +120,7 @@ plot = (
     )
     + scale_x_continuous(expand=(0.01, 0))
     + scale_y_continuous(expand=(0.02, 0))
-    + coord_fixed(ratio=1, xlim=(x_min, x_max), ylim=(note_y - spacing * 3, y_max))
+    + coord_fixed(ratio=1, xlim=(x_min, x_max), ylim=(note_y - spacing * 2, y_max))
     + labs(title=title)
     + theme_void()
     + theme(
