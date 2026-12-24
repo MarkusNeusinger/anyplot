@@ -12,43 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Every key point is computed from the formula and checked against the render:
-    root (7.61, 0), maximum (35, 30), the jump ends (50, 21) filled and (50, 4) hollow,
-    maximum (70, 16), root (93.09, 0) and the y-intercept (0, −19) all match the piecewise
-    profit function'
-  - 'The textbook axes are done exactly: both axis lines cross at the origin, run
-    across the whole plot area, end in SVG marker arrowheads and carry their names
-    with units beside the arrows; one 0 at the origin'
+  - 'Every key point is computed from the formula: root (7.61, 0), maximum (35, 30),
+    the jump ends (50, 21) filled and (50, 4) hollow, maximum (70, 16), root (93.09,
+    0) and the y-intercept (0, −19)'
+  - 'Textbook axes: both axis lines cross at the origin, span the plot area, end in
+    SVG marker arrowheads and carry their names with units beside the arrows; one
+    0 at the origin'
   - Each piece is its own path from a d3.line data join over d3.groups by segment,
     so the curve is never joined across the jump at q = 50
-  - The tick-label pass measures each label with getBBox and moves or drops any the
-    curve or a point label would cross, so no tick label is crossed
-  - Point labels have a page-colored halo (paint-order stroke) and are placed from
-    the curve's shape (above maxima, away from their own piece at the jump), so they
-    stay clear of the curve in both themes
+  - The getBBox tick-label pass moves or drops any tick label the curve or a point
+    label would cross
   - The piecewise formula has real superscripts, real minus signs and domain conditions
-    with ≤ and <, and sits in the free top-right corner
-  - A realistic profit function with a capacity jump turns the plot type into a break-even
-    and best-output story
+    with ≤ and <
   weaknesses:
+  - 'DQ-01 (both): the chosen profit function has a jump but no asymptote, while the
+    Notes require at least one asymptote shown as a dashed line away from the axes
+    → choose a function with a vertical, horizontal or oblique asymptote in the plotted
+    range (for example a cost-per-unit or a rational model) and draw it dashed with
+    its equation. Likely cause: PIECES defines two quadratics, which have no asymptote.'
   - 'Suggestion: the formula block in the top-right corner sits rather far from the
-    second piece; it could sit closer to the curve while still staying clear of the
-    labels'
-  - 'Suggestion: the empty band below −20 on the y axis could be trimmed a little
-    so the curve fills more of the height'
+    second piece; it could sit closer to the curve while staying clear of the labels'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no frame.
-      Chrome: title "line-function-cartesian · javascript · d3 · anyplot.ai" at the top in dark ink; the x and y axis lines cross at the origin, run across the plot area and end in arrowheads; "Profit P (thousand USD/month)" stands beside the y arrow and "Output q (thousand parts/month)" in two lines under the x arrow; tick labels 10–110 and −20…40 in soft ink beside the axes, a single 0 at the origin; light grid. All text readable.
-      Data: two parabolic pieces in #009E73 split at q = 50; filled markers with labels: y-intercept (0, −19), root (7.61, 0), maximum (35, 30), filled end (50, 21), hollow ring (50, 4), maximum (70, 16), root (93.09, 0). Piecewise formula P(q) = … with real superscripts in the top-right corner.
+      Chrome: title "line-function-cartesian · javascript · d3 · anyplot.ai" in dark ink; x and y axis lines cross at the origin, span the plot area and end in arrowheads; "Profit P (thousand USD/month)" beside the y arrow and "Output q (thousand parts/month)" in two lines under the x arrow; tick labels 10–110 and −20…40 in soft ink, one 0 at the origin; light grid. All text readable.
+      Data: two parabolic pieces in #009E73 split at q = 50; filled markers with labels: y-intercept (0, −19), root (7.61, 0), maximum (35, 30), filled end (50, 21), hollow ring (50, 4), maximum (70, 16), root (93.09, 0). Piecewise formula P(q) with real superscripts in the top-right corner. No asymptote anywhere.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names, tick labels, point labels and formula all in light ink; axis lines and arrowheads light; grid subtle. No dark-on-dark text.
+      Chrome: title, axis names, tick labels, point labels and formula in light ink; axes and arrowheads light; grid subtle. No dark-on-dark text.
       Data: curve and markers in the same #009E73 as the light render; the hollow ring has a dark page-colored center.
       Legibility verdict: PASS
   criteria_checklist:
@@ -61,15 +57,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (24/19/17/16/15) within the d3 prompt's range;
-          all text readable in both themes
+        comment: Explicit px sizes (24/19/17/16/15) in the d3 prompt's band; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Point labels, tick labels, axis names and formula are all clear of
-          each other and of the curve
+        comment: Point labels, tick labels, axis names and formula are clear of each
+          other and of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,7 +78,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single color; filled and hollow states differ by shape, not by hue
+        comment: Single hue; filled and hollow states differ by shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -110,25 +106,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Typographic hierarchy goes beyond the baseline: an italic P(q) lead-in
-          for the formula, medium-weight axis names and page-colored halos on the
-          point labels'
+        passed: false
+        comment: 'Beyond baseline: italic P(q) lead-in, medium-weight axis names,
+          page-colored halos on the point labels'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Measured tick-label collision handling with getBBox, labels placed
-          from the curve's shape, a two-line x name fitted into the space after the
-          arrow
+        passed: false
+        comment: getBBox tick-label collision pass, labels placed from the curve's
+          shape, two-line x name fitted past the arrow
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: The capacity-jump profit scenario makes the drop at q = 50 and the
-          lower second maximum the focal story
+          lower second maximum a focal story
     spec_compliance:
       score: 15
       max: 15
@@ -144,9 +138,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Arrowheads, axis names, one 0, separate pieces, filled and hollow
-          ends at the same x, every root, maximum and y-intercept labeled, formula
-          with real superscripts; no asymptote because the break is a jump (allowed)
+        comment: Arrowheads, axis names with units, one 0, separate pieces, filled
+          and hollow ends at the same x, every root, maximum and y-intercept labeled,
+          piecewise formula with real superscripts
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -160,31 +154,32 @@ review:
         passed: true
         comment: Mandated title; no legend needed (N/A)
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Roots, turning points, y-intercept and a jump with filled and open
-          ends
+          ends, but the chosen function has no asymptote, which the Notes require
+          unconditionally (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Profit of a machining line with a second machine above capacity,
-          from the spec's Applications
+          plausible amounts
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Recomputed: P1(35)=30, P1 root 7.61, P1(50)=21, P2(50)=4, P2(70)=16,
-          P2 root 93.09, P(0)=−19, all matching the labels; key points computed from
-          the formula in code. The x²/(x−1) check values do not apply to this function'
+        comment: 'Checked: P1 root 7.61, P1(35) = 30, P1(50) = 21, P2(50) = 4, P2(70)
+          = 16, P2 root 93.09, P(0) = −19; computed in code. The x²/(x − 1) check
+          values do not apply'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (profitAt, fmtNum, minus)
+        comment: Top to bottom; only short helpers (profitAt, fmtNum, minus, highIn)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,20 +222,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Data joins, d3.line, d3.groups, d3.extent and linear scales are used
+        passed: false
+        comment: Data joins, d3.line, d3.groups, d3.extent and linear scales used
           idiomatically
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: SVG marker arrowheads in userSpaceOnUse and getBBox-driven label
           collision are SVG/d3-native
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
   rendered_at: '2026-12-24T14:47:21Z'
+  last_kept:
+    pr: 23612
+    code: no_defect_improvement
+    note: '#23612 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
