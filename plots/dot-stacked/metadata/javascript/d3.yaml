@@ -1,0 +1,265 @@
+library: d3
+language: javascript
+specification_id: dot-stacked
+created: '2026-12-24T20:15:01Z'
+updated: '2026-12-24T20:18:44Z'
+generated_by: claude-opus
+workflow_run: 51659181984
+issue: 22980
+language_version: 22.24.0
+library_version: 7.9.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/d3/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/d3/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/d3/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/javascript/d3/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - d3.bin with explicit thresholds computes the stacks, and one shared x scale plus
+    one dot size serve both groups, so the bins and dot diameter are identical across
+    baselines as the spec requires
+  - Dots are stacked exactly one diameter apart from a cy of base − r, so the lowest
+    dot touches its baseline and each dot touches the one below, with a thin page-colored
+    edge that keeps every dot countable in both themes
+  - The dot size is the smaller of the bin width and the height available to the tallest
+    stacks, so the two groups (tallest stacks 7 and 10) fill the plot height without
+    overlap; the gap this leaves between stacks is what the spec permits
+  - 'A true number line from 0 to 22: the empty places at 11–12 and 14–21 and the
+    outliers at 13, 15 and 22 stand at their true distance'
+  - Each group is labeled directly at its baseline with a bold name in its Imprint
+    color and an 'n = 42' / 'n = 36' line in the soft ink, so no legend is needed
+  - The subtitle 'One dot is one nightly build · each stack stands on its exact value'
+    carries the required note in the words of the example and explains why no bin
+    width is given
+  - Chrome uses the theme tokens throughout (ink, inkSoft, pageBg), the title font
+    scales with the title's length, and both renders read cleanly
+  weaknesses:
+  - 'Suggestion: the x-axis domain line 14 px below the lower baseline doubles that
+    baseline; drawing the axis on the lower baseline itself, or without its domain
+    line, would remove the second rule.'
+  - 'Suggestion: faint tick marks on the upper baseline would make the values of the
+    main stacks easier to read without tracing them down past the second group.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no white rectangle painted over it.
+      Chrome: bold dark title "Failed Tests per Nightly Build · dot-stacked · javascript · d3 · anyplot.ai" centered at the top, filling about 42 % of the width; soft-ink subtitle "One dot is one nightly build · each stack stands on its exact value" below it; a shared number line at the bottom with ticks 0 to 22 in steps of 1 and the axis title "Failed tests per build". There is no y-axis and no grid. Each group has a thin soft-ink baseline. All text is dark on light and readable.
+      Data: two groups on their own baselines. Upper "main" (n = 42) in brand green #009E73, with stacks of 4, 6, 7, 6, 5, 4, 3, 2, 1, 1, 1 over the values 0–10, then single dots at 13 and 22. Lower "release/4.x" (n = 36) in the second Imprint color (purple), with stacks of 10, 9, 7, 5, 2, 1 over 0–5, then single dots at 7 and 15. All dots are round and the same size across both groups. Every dot touches the one below it, the lowest dot touches its baseline, and a thin page-colored edge separates them. The dots are narrower than one value step, so neighboring stacks stand apart. The group names are bold in their group color, with "n = …" below them in soft ink, at the left end of each baseline.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis title in light ink, subtitle, ticks and the n labels in a light soft ink, baselines and the axis line in light grey. No text is dark on dark; everything reads clearly.
+      Data: identical to the light render. Green #009E73 and purple are unchanged, and only the dot edges flip to the dark page color. The stack positions and dot size are the same.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: 'All font sizes are set explicitly: title 20 px (scaled to its length),
+          subtitle 17, ticks 15, axis title 17, group labels 18/16, all at or above
+          the d3 reference; readable in both themes'
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text or data; the dots touch without overlapping
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 78 dots at about 36 CSS px, opaque, with a thin page-colored edge,
+          clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green against purple is CVD-safe, and the groups are also separated
+          by their own baselines and labels
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The stacks fill the plot height and the number line spans the width;
+          nothing is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: The axis title 'Failed tests per build' names the counted unit
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'The first group is #009E73 and the second is the next Imprint position;
+          backgrounds are #FAF8F1 and #1A1A17; the categorical colors are identical
+          across themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond the baseline: group names bold in their group color with
+          soft-ink n lines below, and a typographic hierarchy from title to subtitle
+          to the labels'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Beyond the baseline: no y-axis or grid at all, just thin baselines,
+          a page-colored edge on the dots, and generous space between the groups'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The chosen data contrasts a noisy main branch (long tail out to 22)
+          with a tight release branch whose mode is at 0, so the comparison reads
+          at a glance
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A Wilkinson stacked dot plot with one stack per value on a number
+          line
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All required features are present: the ''One dot is one…'' note,
+          round equal dots, touching stacks, one baseline per group with name and
+          n, a shared number line with a unit, Imprint colors in order, and no legend;
+          no bin-width note is needed because the values are not binned'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Each stack stands exactly over its value; empty places and outliers
+          keep their true distance; no displacement
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: The title is the descriptive prefix plus 'dot-stacked · javascript
+          · d3 · anyplot.ai'; the groups are labeled directly, so no legend is required
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows two groups with different shapes, gaps, outliers, single-dot
+          stacks and tall stacks
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Failed tests per nightly build on two branches: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Counts of 0 to 22 failed tests are sensible; the spec's 'Check values'
+          refer to the Math is Fun breakfast data, which this configuration does not
+          use, so they do not apply. Verified n = 42 and n = 36 against the data arrays
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom (constants, data, bins, scales, draw); the per-group
+          drawing is a forEach callback over groups, which is allowed
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Data is hard-coded
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: 'N/A: d3 is a global, and there are no imports'
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Binning is done with d3.bin and baselines with d3.cumsum; nothing
+          is hand-rolled that a call would replace
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Follows the mount-node contract: svg sized from ANYPLOT_SIZE inside
+          #container; D3 7 API; no animations'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Idiomatic D3: d3.bin with a domain and explicit thresholds, a linear
+          scale, axisBottom, and a selectAll/data/join for the circles'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Uses d3.pairs to find the recording step, d3.tickStep to pick a bin
+          width, and d3.cumsum to place the baselines
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-24T20:15:35Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep:
+  - binning
+  - cumulative-sum
+  styling:
+  - minimal-chrome
+  - edge-highlighting
