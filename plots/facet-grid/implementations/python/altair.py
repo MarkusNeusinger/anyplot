@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 facet-grid: Faceted Grid Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -35,13 +35,17 @@ rows = []
 for soil in ["Sandy", "Clay", "Loam"]:
     for season in ["Spring", "Summer", "Fall"]:
         for crop in ["Wheat", "Corn", "Soybean"]:
-            base_yield = {"Sandy": 3.5, "Clay": 4.0, "Loam": 5.0}[soil]
-            season_mult = {"Spring": 0.9, "Summer": 1.1, "Fall": 1.0}[season]
-            crop_base = {"Wheat": 3.8, "Corn": 4.5, "Soybean": 3.2}[crop]
-            yield_val = np.random.normal(base_yield * season_mult + crop_base, 0.8, 20)
-            water = np.random.normal(50 + crop_base * 5, 8, 20)
+            soil_mult = {"Sandy": 0.88, "Clay": 0.97, "Loam": 1.06}[soil]
+            season_mult = {"Spring": 0.92, "Summer": 1.06, "Fall": 1.0}[season]
+            crop_yield = {"Wheat": 6.0, "Corn": 10.0, "Soybean": 3.0}[crop]  # t/ha at typical water use
+            crop_water = {"Wheat": 550, "Corn": 650, "Soybean": 520}[crop]  # mm per growing season
+            water = np.random.normal(crop_water, 50, 20)
+            # yield rises with water around the crop's typical level, shifted by soil and season
+            yield_val = crop_yield * soil_mult * season_mult * (1 + 0.002 * (water - crop_water)) + np.random.normal(
+                0, crop_yield * 0.04, 20
+            )
             for y, w in zip(yield_val, water, strict=True):
-                rows.append({WATER: max(20, w), YIELD: max(0.5, y), SOIL: soil, SEASON: season, CROP: crop})
+                rows.append({WATER: max(450, w), YIELD: max(0.5, y), SOIL: soil, SEASON: season, CROP: crop})
 df = pd.DataFrame(rows)
 
 # Plot: reads only df and the constants above
@@ -53,8 +57,8 @@ chart = (
     alt.Chart(df)
     .mark_circle(size=28, opacity=0.7)
     .encode(
-        x=alt.X(WATER.translate(ESCAPE), type="quantitative", title=WATER, scale=alt.Scale(zero=False)),
-        y=alt.Y(YIELD.translate(ESCAPE), type="quantitative", title=YIELD, scale=alt.Scale(zero=False)),
+        x=alt.X(WATER.translate(ESCAPE), type="quantitative", title=WATER, scale=alt.Scale(zero=False, padding=8)),
+        y=alt.Y(YIELD.translate(ESCAPE), type="quantitative", title=YIELD, scale=alt.Scale(zero=False, padding=8)),
         color=alt.Color(
             CROP.translate(ESCAPE), type="nominal", title=CROP, sort=None, scale=alt.Scale(range=IMPRINT_PALETTE)
         ),
@@ -78,8 +82,8 @@ chart = (
         ),
     )
     .configure_axis(
-        labelFontSize=9,
-        titleFontSize=11,
+        labelFontSize=10,
+        titleFontSize=12,
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
         gridColor=INK,
