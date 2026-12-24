@@ -150,11 +150,12 @@ The pipeline gives the generator the new specification, the old code and your re
 - one sentence of at most about 450 characters: the visible result first, then the reason ("because ..."), at most three results, the most serious ones first, and no function names;
 - it ends with "; keep the data and everything else as they are." when the data are fine. Where the data are the defect it says what the data shall be, because a regeneration keeps the subject of the old file, and ends with "; keep everything else as it is.";
 - where it changes a title, legend, caption or label text, it also says which words that text keeps, because the generator writes the whole text anew;
-- where it asks for more text on the picture, it says that the text stands right beside the thing it names and clear of points, outlines and guide lines, and it asks only for text that has such room;
+- where it asks for more text on the picture, it says that the text stands inside or right beside the thing it names, whichever the specification asks for, and clear of points, outlines and guide lines;
+- where it moves points, regions or axes, it says in a few words that every label already on the picture stays clear of points, outlines and guide lines; such a condition isn't one of the three results;
 - it names no person, review, score or check.
-Try each result before you ask for it: draw it from the live code in your scratch folder, or work out the free space, and say under "answers" what you tried. Leave out what doesn't fit.
-Where result.json quotes the gate's record of a refused attempt, the request asks again for what that attempt was to fix, because the generator starts from the live code, and it prevents the regression that got the attempt refused.
-A library whose picture shows nothing that a written rule covers goes under "not_needed" with the reason.`,
+Try each result before you ask for it: draw it from the live code in your scratch folder, or work out the free space, and say under "answers" what you tried. Leave out a result that has no room or fails the trial.
+Where result.json quotes the gate's record of a refused attempt, the request asks again for what that attempt was to fix, because the generator starts from the live code, and it states what went wrong there as a visible condition ("every family name stays clear of the outlines"), without mentioning the attempt.
+A library whose picture shows nothing that a written rule covers, or for which no result passed the trial, goes under "not_needed" with the reason.`,
   {
     label: `requests:${A.spec}`,
     phase: 'Draft',
@@ -162,7 +163,7 @@ A library whose picture shows nothing that a written rule covers goes under "not
       requests: list({
         library: { type: 'string' },
         request: text('the one sentence'),
-        answers: text('which findings it answers'),
+        answers: text('which findings it answers, and how each result was tried'),
         changes_data: { type: 'boolean' },
       }),
       not_needed: list({ library: { type: 'string' }, why: { type: 'string' } }),
