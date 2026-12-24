@@ -1,0 +1,246 @@
+library: ggplot2
+language: r
+specification_id: ridgeline-terrain-map
+created: '2026-12-24T00:49:30Z'
+updated: '2026-12-24T00:53:10Z'
+generated_by: claude-opus
+workflow_run: 51475811621
+issue: 22888
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'Occlusion done the ggplot2 way: geom_ribbon(fill = PAGE_BG, outline.type = "upper")
+    with profiles ordered north to south as factor levels, so each nearer ridge hides
+    the lines behind it and no line crosses another in either render'
+  - One shared height scale and coord_fixed(ratio = 1) in km on both axes, with the
+    4.5× exaggeration computed from the data and stated in the caption, so the stated
+    factor is exactly the drawn one
+  - 'Coast breaks come straight from NA elevations: lines end at the shore and nothing
+    is drawn over the sea; the reservoir shows as a stack of flat straight stretches
+    in the centre-south'
+  - Only the three permitted texts (title, invented-landscape subtitle, exaggeration
+    caption), theme_void with no axes, ticks or grid, and correct theme tokens in
+    both renders
+  - Data within the spec ranges (72 profiles × 320 points), seeded and computed from
+    Gaussian peaks, a negative peak, sine noise and an elliptical shore falloff
+  weaknesses:
+  - 'Suggestion: at the southern edge of the reservoir one profile shows a small notch
+    where the clamped lake meets the unclamped slope; widening the basin ellipse slightly
+    would make the lake''s southern shore read more cleanly.'
+  - 'Suggestion: the bands between the subtitle and the ridges and between the ridges
+    and the caption are fairly wide; a slightly larger RIDGE_RISE or tighter subtitle/caption
+    margins would let the landscape fill more of the canvas.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold near-black title "Tea Highlands · ridgeline-terrain-map · r · ggplot2 · anyplot.ai" centred at about 73 % of the width; soft-grey subtitle "Invented landscape: the tea-growing hills of a fictional island, with an irrigation reservoir"; soft-grey caption "Vertical exaggeration 4.5×: 1 km of height is drawn 4.5 times as long as 1 km west to east". No axes, ticks or grid. All text readable.
+      Data: 72 west-to-east profiles in a single #009E73 line colour forming an elliptical island; two main peaks and ridges in the north, lines compress where taller ridges hide the slopes behind them; profiles stop at the coast with no line over the sea; a stack of flat straight stretches in the south-centre marks the reservoir. No line crosses another.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink #F0EFE8, subtitle and caption in light grey #B8B7B0; no dark-on-dark text. No axes, ticks or grid.
+      Data: identical geometry and the same #009E73 line colour as the light render; ribbons filled with the dark page colour so the occlusion holds.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 12 pt bold, subtitle 9 pt, caption 8 pt with INK / INK_SOFT
+          tokens; readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; profiles occlude correctly instead of crossing
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 0.4 linewidth suits 72 profiles; every line visible on both backgrounds
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single green line colour, strong contrast on both surfaces
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, landscape clipped to the land extent, centred, nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec; title, subtitle and caption descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint position 1 #009E73 as the only line colour; correct page
+          backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Poster-like centred title/subtitle/caption hierarchy with the soft
+          ink for the notes, title size scaled to its length
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: x range trimmed to the land extent with expand = FALSE, clip off
+          for the ridge tops, balanced margins
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Named landscape and reservoir give the lake's flat stretches a reading;
+          peaks placed to form a clear northern ridge line
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Ridge map from stacked elevation profiles
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Page-colour fill with north-to-south draw order, coast breaks, flat
+          lake, invented note, exaggeration note, no axes: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Baseline at y_km, one shared height scale, coord_fixed in km; no
+          displacement
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; legend N/A (single
+          line colour)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Peaks, valleys, hidden slopes, coast breaks and a lake all shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented tea-growing island, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 72 profiles × 320 points within 40–100 / 150–400; elevations up to
+          about 2 km; exaggeration 4.5 computed from the data and matching the drawing
+          (coord_fixed ratio 1). No Check values in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear Imports → Data → Plot → Save; lambdas only inside the Data
+          block
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: set.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: ggplot2, dplyr, ragg all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Occlusion via a single geom_ribbon, no hand-built polygons
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: ggsave plot-{THEME}.png with ragg, current linewidth API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grouped geom_ribbon driven by factor level order, .data[[...]] pronouns,
+          coord_fixed for true km scale
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: geom_ribbon outline.type = "upper" draws only the ridge line while
+          the fill occludes; coord clip = "off"
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-24T00:50:12Z'
+impl_tags:
+  dependencies: []
+  techniques: []
+  patterns:
+  - data-generation
+  - matrix-construction
+  dataprep: []
+  styling:
+  - minimal-chrome
