@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -27,7 +27,7 @@ DASHES = [[1, 0], [10, 4], [3, 3], [12, 3, 3, 3]]
 # Constants: the magnified window (x from, x to, y from, y to) and where the inset sits,
 # as fractions of the main plot area (left, right, top, bottom; 0 is the left or top edge)
 WINDOW_X0, WINDOW_X1, WINDOW_Y0, WINDOW_Y1 = 200, 240, 3.06, 3.26
-INSET_LEFT, INSET_RIGHT, INSET_TOP, INSET_BOTTOM = 0.36, 0.90, 0.05, 0.40
+INSET_LEFT, INSET_RIGHT, INSET_TOP, INSET_BOTTOM = 0.20, 0.74, 0.05, 0.40
 
 # Columns: set these to your table's column names
 DAY = "Days since test launch"  # role: x
@@ -110,7 +110,8 @@ main_lines = (
     .encode(x=x_enc, y=y_enc, color=color, strokeDash=dash, detail=alt.Detail(DESIGN.translate(ESCAPE), type="nominal"))
 )
 
-# Frame, connectors (frame top corners to inset bottom corners) and the inset's opaque card,
+# Frame, connectors (lower left to lower left, upper right to upper right, so with the inset
+# left of the frame they run through neither rectangle) and the inset's opaque card,
 # on the main plot's own fields so they share its scales and axes
 label_pad_x = 0.055 * (x_domain[1] - x_domain[0])
 label_pad_y = 0.075 * (y_domain[1] - y_domain[0])
@@ -127,9 +128,9 @@ boxes = pd.DataFrame(
 connectors = pd.DataFrame(
     {
         DAY: [WINDOW_X0, WINDOW_X1],
-        CONVERSION: [WINDOW_Y1, WINDOW_Y1],
+        CONVERSION: [WINDOW_Y0, WINDOW_Y1],
         "x_end": [inset_x0, inset_x1],
-        "y_end": [inset_y0, inset_y0],
+        "y_end": [inset_y0, inset_y1],
     }
 )
 frame_and_card = (
@@ -147,7 +148,8 @@ frame_and_card = (
 connector_lines = (
     alt.Chart(connectors).mark_rule(color=INK_MUTED, strokeWidth=1.4).encode(x=x_enc, x2="x_end", y=y_enc, y2="y_end")
 )
-main_layer = alt.layer(main_lines, connector_lines, frame_and_card)
+# Connectors above the card, so its label backing cannot hide their ends at the inset corners
+main_layer = alt.layer(main_lines, frame_and_card, connector_lines)
 
 # Inset: the same rows on scales whose domain is the window and whose range is the inset rectangle
 inset_lines = (
