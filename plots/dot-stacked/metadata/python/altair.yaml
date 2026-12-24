@@ -1,0 +1,247 @@
+library: altair
+language: python
+specification_id: dot-stacked
+created: '2026-12-24T19:52:13Z'
+updated: '2026-12-24T19:55:37Z'
+generated_by: claude-opus
+workflow_run: 51655662465
+issue: 22980
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/altair/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Dot diameter is derived in Vega from the view size (alt.param expr min(step*width/range,
+    height/levels)), so dots stay round in pixels, touch the baseline and each other,
+    and fit any data
+  - Per-group baselines labelled in the group's Imprint color with name and n, replacing
+    a legend as the spec asks
+  - 'Clean number line: axis domain and ticks removed, 1 kW ticks, empty places and
+    the 14.5 kW outlier at true distance'
+  - Subtitle states 'One dot is one rooftop solar system' and the 0.5 kW recording
+    step, derived from the data
+  - Tooltips with readable titles in the HTML output
+  weaknesses:
+  - 'Suggestion: a light emphasis on the 14.5 kW outlier (for example its value next
+    to the dot) would give the chart a focal point'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: title "dot-stacked · python · altair · anyplot.ai" in dark ink top-left, grey subtitle "One dot is one rooftop solar system · Values recorded in steps of 0.5 kW, one stack per value"; x axis ticks 2-15 and title "Installed capacity (kW)"; no y axis, no grid. All readable.
+      Data: two dot stacks on separate grey baselines. Top: "Millbrook, older homes (n = 38)" in green #009E73, stacks 2.5-6.5 kW peaking at 6 dots, single dots at 8.5 and 14.5 kW (outlier). Bottom: "Larch Fields, new builds (n = 29)" in purple #C475FD, 5-10 kW, peaks of 7 at 7.5 and 8.5. Dots round, equal size, touching baseline and each other with a thin page-colored edge.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis title in light ink, subtitle and ticks in light grey, baselines light grey. No dark-on-dark text.
+      Data: identical green and purple dots and labels as the light render; only chrome flips.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 16, axis title 12, ticks 10, group labels 12
+          bold); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; dots touch without overlapping
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Dots large and opaque with a thin page-colored edge; every dot countable
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple distinct under CVD; groups also separated by position
+          and direct labels
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, drawing fills the canvas; empty right region is data (outlier
+          at 14.5 kW)
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Installed capacity (kW)'' with unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, second #C475FD; backgrounds #FAF8F1 / #1A1A17;
+          chrome flips correctly'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Group labels inked in their group hue and bold, set right-aligned
+          at the baseline; clear title/subtitle hierarchy with INK_SOFT subtitle
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Axis domain and ticks removed so the per-group baselines are the
+          only rules; no grid; generous inter-group spacing (GROUP_GAP) chosen for
+          this chart
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Wilkinson stacked dot plot, one stack per 0.5 kW value
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: One-dot text, round equal-size dots touching baseline and each other,
+          numeric number line with unit, per-group baselines with name and n, Imprint
+          colors in order, no legend, recording step stated
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stacks stand exactly over their values; empty places (e.g. 7-8.5,
+          10-14 for Millbrook) and the 14.5 kW outlier at true distance
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; direct group labels replace the legend
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two groups with different centers, gaps, single-dot stacks and a
+          far outlier
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Rooftop PV capacities in two fictional districts, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 2.5-10 kW residential sizes plus a 14.5 kW system are plausible;
+          the spec's Check values apply to the breakfast data, not this configuration
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: default_rng(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Stack levels via groupby().cumcount(); no hand-written algorithm
+          a call replaces
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png + .html, Altair 6 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered alt.layer of rule/circle/text marks with shared scales and
+          a y-scale domain from a Vega expression
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: alt.param with a Vega expr that derives the dot pixel size from the
+          view width/height, fed into mark size and strokeWidth via alt.expr; tooltips
+          in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T19:52:48Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - columnar-constants
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
+  - direct-labeling
