@@ -1,7 +1,7 @@
 // anyplot.ai
 // sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-24
+// Quality: 86/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
@@ -37,7 +37,7 @@ const data = [
   { [STEP]: 8, [SENDER]: "Camera", [RECEIVER]: "Camera", [MESSAGE]: "read out CCD", [KIND]: "call", [REPLY_TO]: null },
   { [STEP]: 9, [SENDER]: "Camera", [RECEIVER]: "Scheduler", [MESSAGE]: "frames ready", [KIND]: "reply", [REPLY_TO]: 7 },
   { [STEP]: 10, [SENDER]: "Scheduler", [RECEIVER]: "Data archive", [MESSAGE]: "store frames", [KIND]: "async", [REPLY_TO]: null },
-  { [STEP]: 11, [SENDER]: "Scheduler", [RECEIVER]: "Alert broker", [MESSAGE]: "follow-up scheduled", [KIND]: "reply", [REPLY_TO]: 1 },
+  { [STEP]: 11, [SENDER]: "Scheduler", [RECEIVER]: "Alert broker", [MESSAGE]: "follow-up complete", [KIND]: "reply", [REPLY_TO]: 1 },
 ];
 
 // Plot: reads only data and the constants above
