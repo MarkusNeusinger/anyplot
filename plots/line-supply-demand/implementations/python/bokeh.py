@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -152,18 +152,27 @@ if equilibrium is not None:
     p.varea(x=q_area, y1=guide, y2=dem_area, fill_color=role_color[demand], fill_alpha=SURPLUS_ALPHA, level="underlay")
     p.varea(x=q_area, y1=sup_area, y2=guide, fill_color=role_color[supply], fill_alpha=SURPLUS_ALPHA, level="underlay")
 
-    # Area names and sizes (trapezoidal rule over the drawn curves), at each triangle's centroid
-    for name, value, y_mid in (
-        ("Consumer surplus", np.trapezoid(dem_area - p_eq, q_area), (dem_area[0] + 2 * p_eq) / 3),
-        ("Producer surplus", np.trapezoid(p_eq - sup_area, q_area), (sup_area[0] + 2 * p_eq) / 3),
+    # Area names and sizes (trapezoidal rule over the drawn curves); consumer surplus at its
+    # triangle's centroid, producer surplus below the supply curve with a leader into its area,
+    # so no shifted supply curve runs through the label
+    consumer = np.trapezoid(dem_area - p_eq, q_area)
+    producer = np.trapezoid(p_eq - sup_area, q_area)
+    q_mid = q_eq / 2
+    anchor_y = (np.interp(q_mid, q_area, sup_area) + p_eq) / 2
+    below_y = 0.75 * np.interp(q_mid / 2, q_area, sup_area)
+    p.line(x=[q_mid, q_mid], y=[below_y, anchor_y], line_color=INK_SOFT, line_width=3)
+    p.scatter(x=[q_mid], y=[anchor_y], size=12, fill_color=INK_SOFT, line_color=None)
+    for name, value, x, y, baseline in (
+        ("Consumer surplus", consumer, q_eq / 3, (dem_area[0] + 2 * p_eq) / 3, "middle"),
+        ("Producer surplus", producer, q_mid, below_y, "top"),
     ):
         p.add_layout(
             Label(
-                x=q_eq / 3,
-                y=y_mid,
+                x=x,
+                y=y,
                 text=f"{name}\n{value:,.3g} {SURPLUS_UNIT}",
                 text_align="center",
-                text_baseline="middle",
+                text_baseline=baseline,
                 text_font_size="28pt",
                 text_font_style="bold",
                 text_color=INK,
