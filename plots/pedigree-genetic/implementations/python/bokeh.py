@@ -1,7 +1,7 @@
 """ anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 84/100 | Created: 2026-12-23
+Quality: 87/100 | Updated: 2026-12-24
 """
 
 import math
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Legend, LegendItem, Range1d
+from bokeh.models import Arrow, ColumnDataSource, HoverTool, NormalHead, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -164,7 +164,7 @@ p = figure(
 p.segment(x0=seg_x0, y0=seg_y0, x1=seg_x1, y1=seg_y1, line_color=INK, line_width=4)
 
 # Symbols: shape by sex, filled when affected and open when not
-legend_items = []
+legend_rows = []
 symbol_renderers = []
 people["symbol_px"] = SYMBOL_PX * people[SEX].isin(SEX_MARKER).map({True: 1.0, False: DIAMOND_SCALE})
 for sex_value in [*SEX_MARKER, None]:
@@ -185,14 +185,21 @@ for sex_value in [*SEX_MARKER, None]:
         )
         symbol_renderers.append(renderer)
         name = "Unknown sex" if sex_value is None else SEX_NAME[sex_value]
-        legend_items.append(
-            LegendItem(label=f"{name}, {'affected' if affected else 'unaffected'}", renderers=[renderer])
+        legend_rows.append(
+            {
+                "label": f"{name}, {'affected' if affected else 'unaffected'}",
+                "marker": "diamond" if sex_value is None else SEX_MARKER[sex_value],
+                "scale": DIAMOND_SCALE if sex_value is None else 1.0,
+                "fill": IMPRINT_PALETTE[0] if affected else PAGE_BG,
+            }
         )
+
+n_symbols = len(legend_rows)  # the legend lists these first, then the deceased line, then the proband arrow
 
 # Deceased: a diagonal line across the symbol
 dead = people[people[DECEASED]]
 if not dead.empty:
-    slash = p.scatter(
+    p.scatter(
         x="x",
         y="y",
         source=ColumnDataSource(dead),
@@ -202,24 +209,25 @@ if not dead.empty:
         line_color=INK,
         line_width=6,
     )
-    legend_items.append(LegendItem(label="Deceased (diagonal line)", renderers=[slash]))
+    legend_rows.append({"label": "Deceased (diagonal line)"})
 
 # Proband: one arrow from the lower left pointing at the symbol
 proband = people[people[PROBAND]].head(1)
 if not proband.empty:
     reach = SYMBOL_PX * 0.62
-    tip_x = proband["x"] - reach / px_x * math.sqrt(0.5)
-    tip_y = proband["y"] - reach / px_y * math.sqrt(0.5)
+    tip_x = proband["x"].iloc[0] - reach / px_x * math.sqrt(0.5)
+    tip_y = proband["y"].iloc[0] - reach / px_y * math.sqrt(0.5)
     tail = 110
-    shaft = p.segment(x0=tip_x - tail / px_x, y0=tip_y - tail / px_y, x1=tip_x, y1=tip_y, line_color=INK, line_width=6)
-    head = p.scatter(
-        x=tip_x - 18 / px_x,
-        y=tip_y - 18 / px_y,
-        marker="triangle",
-        angle=-math.pi / 4,
-        size=44,
-        fill_color=INK,
-        line_color=INK,
+    p.add_layout(
+        Arrow(
+            end=NormalHead(size=44, fill_color=INK, line_color=INK),
+            x_start=tip_x - tail / px_x,
+            y_start=tip_y - tail / px_y,
+            x_end=tip_x,
+            y_end=tip_y,
+            line_color=INK,
+            line_width=6,
+        )
     )
     p.text(
         x=tip_x - tail / px_x,
@@ -232,7 +240,7 @@ if not proband.empty:
         text_baseline="middle",
         x_offset=-12,
     )
-    legend_items.append(LegendItem(label=f"Proband ({proband[PERSON].iloc[0]})", renderers=[shaft, head]))
+    legend_rows.append({"label": f"Proband ({proband[PERSON].iloc[0]})"})
 
 # Person numbers under each symbol, generation numerals at the left of each row
 p.text(
@@ -275,21 +283,78 @@ p.add_tools(
     )
 )
 
+# Legend: drawn from the chart's own glyphs, because bokeh's legend draws every marker upright and every line flat,
+# which would show the slanted deceased line and the slanted proband arrow wrongly
+pad, sample_w, gap, pitch, title_h, char_px, edge = 26, 90, 20, 104, 64, 26, 30
+box_w = 2 * pad + sample_w + gap + max(len(row["label"]) for row in legend_rows) * char_px
+box_h = 2 * pad + title_h + len(legend_rows) * pitch
+box_left = x_hi - (edge + box_w) / px_x
+box_top = y_hi - edge / px_y
+p.rect(
+    x=box_left + box_w / 2 / px_x,
+    y=box_top - box_h / 2 / px_y,
+    width=box_w / px_x,
+    height=box_h / px_y,
+    fill_color=ELEVATED_BG,
+    line_color=INK_SOFT,
+    line_width=2,
+)
+p.text(
+    x=box_left,
+    y=box_top - (pad + title_h / 2) / px_y,
+    text=["Pedigree symbols"],
+    text_font_size="34pt",
+    text_font_style="italic",
+    text_color=INK,
+    text_align="left",
+    text_baseline="middle",
+    x_offset=pad,
+)
+for i, row in enumerate(legend_rows):
+    cx = box_left + (pad + sample_w / 2) / px_x
+    cy = box_top - (pad + title_h + (i + 0.5) * pitch) / px_y
+    if i < n_symbols:
+        p.scatter(
+            x=[cx],
+            y=[cy],
+            marker=row["marker"],
+            size=SYMBOL_PX * 0.6 * row["scale"],
+            fill_color=row["fill"],
+            line_color=INK,
+            line_width=5,
+        )
+    elif i == n_symbols and not dead.empty:
+        p.scatter(
+            x=[cx], y=[cy], marker="square", size=SYMBOL_PX * 0.6, fill_color=PAGE_BG, line_color=INK, line_width=5
+        )
+        p.scatter(
+            x=[cx], y=[cy], marker="dash", angle=math.pi / 4, size=SYMBOL_PX * 0.6 * 1.55, line_color=INK, line_width=6
+        )
+    else:
+        half = 34
+        p.add_layout(
+            Arrow(
+                end=NormalHead(size=36, fill_color=INK, line_color=INK),
+                x_start=cx - half / px_x,
+                y_start=cy - half / px_y,
+                x_end=cx + half / px_x,
+                y_end=cy + half / px_y,
+                line_color=INK,
+                line_width=6,
+            )
+        )
+    p.text(
+        x=[box_left],
+        y=[cy],
+        text=[row["label"]],
+        text_font_size="34pt",
+        text_color=INK_SOFT,
+        text_align="left",
+        text_baseline="middle",
+        x_offset=pad + sample_w + gap,
+    )
+
 # Style
-legend = Legend(items=legend_items, location="top_right", title="Pedigree symbols")
-p.add_layout(legend)
-p.legend.label_text_font_size = "34pt"
-p.legend.title_text_font_size = "34pt"
-p.legend.glyph_height = 90
-p.legend.glyph_width = 90
-p.legend.label_standoff = 20
-p.legend.spacing = 14
-p.legend.padding = 26
-p.legend.margin = 30
-p.legend.background_fill_color = ELEVATED_BG
-p.legend.border_line_color = INK_SOFT
-p.legend.label_text_color = INK_SOFT
-p.legend.title_text_color = INK
 
 p.title.text_font_size = f"{round(50 * min(1.0, 67 / len(title)))}pt"
 p.title.text_color = INK
