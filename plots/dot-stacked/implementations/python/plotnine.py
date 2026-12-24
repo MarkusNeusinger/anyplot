@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dot-stacked: Stacked Dot Plot (Wilkinson Dot Plot) for Small Samples
-Library: plotnine | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-24
 """
 
 import os
