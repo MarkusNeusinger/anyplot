@@ -1,0 +1,265 @@
+library: highcharts
+language: javascript
+specification_id: candlestick-volume-profile
+created: '2026-12-24T18:34:16Z'
+updated: '2026-12-24T18:37:56Z'
+generated_by: claude-opus
+workflow_run: 51643928089
+issue: 22979
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/highcharts/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Volume profile math follows the spec exactly: each day''s volume spread evenly
+    over low–high and split by bin overlap, zero-range days with the upper-bin edge
+    rule and the top-bin clamp, POC tie rule (nearest the range middle, then lower)
+    and value-area growth by the larger neighbour with the above-on-equal-distance
+    tie; verified in Node: 95 days, 30 bins of 27.93, POC bin 10 (2,133.30), value
+    area bins 8–25 = 75.6 % (first range reaching 70 %, permitted)'
+  - 'Highcharts multi-axis layout: two xAxes positioned with left/width share one
+    price yAxis, so the profile sits in its own strip beside the candles with each
+    bar covering exactly its bin (area series from threshold = lower edge to upper
+    edge)'
+  - 'Candles built from core series the library prompt sanctions: stacked columns
+    on a transparent base with reversedStacks: false plus null-separated line wicks,
+    minPointLength keeping doji bodies visible'
+  - POC label rendered as the single tick of a linked opposite yAxis, so 'POC 2,133.30
+    USD/FEU' sits in the right margin clear of candles and bars, with a dashed plotLine
+    across the candles
+  - Value-area tone hierarchy (outside 0.32 / VA 0.68 / POC opaque) with theme-specific
+    opacities so the blue reads on both pages; legend names the value area with its
+    share, linkedTo groups 27 bin series into three legend entries
+  - Plausible container-freight-future scenario with a rally, sideways range, sharp
+    drop and base, giving a two-peak profile; tooltips show OHLC and bin ranges in
+    the HTML
+  weaknesses:
+  - 'Suggestion: thin dashed plotLines at the value-area edges (allowed by the spec)
+    would make the 75.6 % range readable straight across the candles.'
+  - 'Suggestion: the volume axis labels start at ''0k''; a formatter returning ''0''
+    for zero would read cleaner.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: bold dark title "candlestick-volume-profile · javascript · highcharts · anyplot.ai", grey subtitle with scenario and bin size (30 bins of 27.93 USD/FEU), horizontal legend top-left (Up day, Down day, Volume outside value area, Value area · 75.6 % of volume, Point of control); left price axis "Price (USD/FEU)" 1,900–2,700 with subtle grid, date axis Feb 10–Jun 2 titled "Date", volume axis 0k–90k titled "Volume (contracts) by price". All text dark and readable.
+      Data: 95 daily candles, green #009E73 up and matte red down, rally from ~1,860 to ~2,660, sideways range, sharp drop in late April, base near 2,100. Right strip: 30 blue horizontal bars, pale outside the value area, medium in the value area (≈2,040–2,570), opaque dark blue POC bar at 2,133; black dashed POC line across the candles labelled "POC 2,133.30 USD/FEU" in the right margin. Two-peak profile (≈2,130 and ≈2,550).
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and POC label light, ticks/axis titles/legend in light grey; grid subtle; no dark-on-dark text.
+      Data: candle green and red identical to light; profile in the same blue, outside-VA bars dimmer but visible against the page, VA bars medium, POC bar the brightest blue; POC dashed line now light. Legend glyphs visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22px, axis titles 16px, ticks/legend 14px per library guide;
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; POC label in the right margin clear of bars and
+          candles
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 95 candles readable with doji bodies kept by minPointLength; all
+          three bar tones and legend glyphs visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint green/red finance pair plus blue profile; good contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Candle pane and profile strip fill the canvas; longest bar ~27 %
+          of the plot width
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Price (USD/FEU), Date, Volume (contracts) by price
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Up = #009E73, down = Imprint red, profile = Imprint blue; correct
+          backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Context subtitle stating scenario and bin size, bold margin POC label
+          as a typographic anchor
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Profile in its own aligned strip, page-colored hairlines between
+          bins, theme-tuned opacities so the blue keeps its steps on the dark page
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Data built in phases (rally, range, drop, base) so the two-peak profile
+          and POC at the post-drop base tell where trading concentrated
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Candlesticks with a volume-by-price histogram on the shared price
+          axis
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: equal bins, one color, VA
+          tone, VA share in legend, POC bar stands out, POC line with price and unit,
+          volume axis'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Each bar spans exactly its bin; price axis fits candles without zero;
+          bars start at a common zero edge
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names up/down, VA with share, outside, POC
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Rising, falling, sideways and sharp move; two-peak profile with value
+          area and POC
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Container freight future, Asia–North Europe lane in USD/FEU; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked in code: overlap split reproduces the 250/500/250 check,
+          zero-range edge goes to the upper bin, VA tie rule picks above; Node run
+          gives POC 2,133.30 and VA 75.6 % (first range over 70 %)'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports-free top-to-bottom script; seeded generator in the Data block;
+          small wicks helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fixed-seed LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; only the Highcharts global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Binning and value-area loop short and necessary (core bundle has
+          no histogram helper)
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Highcharts.chart('container'), animation off, Highcharts 13 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Stacked columns on transparent base with reversedStacks:false and
+          null-separated line wicks, linkedTo legend grouping, area threshold per
+          bin
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Multiple xAxes positioned with left/width sharing one yAxis; linked
+          opposite yAxis with a single tickPosition as the POC margin label
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-24T18:34:42Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - multi-axis
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - binning
+  - aggregation
+  styling:
+  - alpha-blending
+  - minimal-chrome
