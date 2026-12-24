@@ -1,0 +1,254 @@
+library: letsplot
+language: python
+specification_id: dot-stacked
+created: '2026-12-24T20:04:06Z'
+updated: '2026-12-24T20:08:15Z'
+generated_by: claude-opus
+workflow_run: 51657387352
+issue: 22980
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stacked/python/letsplot/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Native geom_dotplot(method=''histodot'') with binwidth, stackratio=1.0 and center/boundary
+    binning: every dot touches the one below and the baseline, and a thin page-colored
+    stroke keeps touching dots countable in both themes'
+  - 'The data counts are right: Furnace A shows 2+5+12+7+2+3 = 31 dots and Furnace
+    B 1+1+4+3+5+5+6+1 = 26, which match the n in the labels'
+  - Coarse whole-HRC values stand exactly above their tick, one stack per value. The
+    empty places at 50 to 52 and the soft-spot outlier at 49 HRC sit at their true
+    distance on a shared numeric number line with its unit
+  - facet_grid gives each furnace its own baseline on the shared axis with the same
+    bins and dot size. Bold group-colored labels 'Furnace A (n = 31)' and 'Furnace
+    B (n = 26)' at the baselines replace a legend
+  - Dot size comes from the tallest stack and the band height, so the 12-dot stack
+    fits with headroom; the gaps between stacks are the permitted narrower-than-bin
+    case
+  - 'Readable chrome in both themes: the muted subtitle ''One dot is one gear blank'',
+    vertical-only grid at one line per value, no y-axis, no ticks, no strips'
+  - layer_tooltips on the dot layer shows the furnace and the 'dots in stack' count
+    in the HTML view
+  weaknesses:
+  - 'Suggestion: derive the y-limit headroom (-0.12) from the label text size instead
+    of a typed constant, so that the group labels keep their room on other canvases'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: the title "Gear Blank Hardness by Furnace · dot-stacked · python · letsplot · anyplot.ai" is in dark ink and fills about 67% of the width; the subtitle "One dot is one gear blank" is in muted grey; the x-axis title "Surface hardness (HRC)" and the ticks 47 to 63 are dark grey; the vertical grid lines are faint. There is no y-axis. All text is readable.
+      Data: two bands on one shared number line. Furnace A has brand green #009E73 dots stacked 2/5/12/7/2/3 over 56 to 61 HRC. Furnace B has Imprint purple #C475FD dots: 1 at 49 (outlier), 1 at 53, then 4/3/5/5/6 over 54 to 58, and 1 at 60. The dots are round, all one size, touching each other and the dark-grey baseline, with thin off-white edges. The bold group-colored labels "Furnace A (n = 31)" and "Furnace B (n = 26)" sit just under each baseline.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title and the axis title are near-white; the subtitle and the ticks are light grey; the baselines and the axis line are light grey; the grid is faint. There is no dark-on-dark text.
+      Data: the green #009E73 and purple #C475FD are identical to the light render; the dot edges flip to the dark page color. The stacks, positions and labels are the same as in the light render, and the brand green stays clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title scaled to its length, axis 12/10, labels 12
+          px bold); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; dots touch without overlap and neighboring stacks
+          stand apart
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Prominent dots for 57 observations; page-color edges keep each dot
+          countable
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple, also separated by band and direct labels
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The bands fill the canvas; the tallest stack fits with headroom;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Surface hardness (HRC)'' names the quantity and its unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint #009E73 then #C475FD, the same in both themes; correct backgrounds'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Group labels bold in their own series color and a muted-ink subtitle
+          give a clear three-level typographic hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Grid reduced to one vertical line per recorded value, so it aligns
+          with the stacks; the baseline is heavier than the grid; ticks, strips and
+          y-axis removed
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Data chosen to contrast a tight Furnace A with a lower, wider Furnace
+          B and one interrupted-quench outlier
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Wilkinson stacked dot plot
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'One-dot note, round equal dots, touching stacks, exact stacks for
+          coarse values, numeric axis with unit, per-group baselines labelled with
+          n, Imprint order: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stacks above their exact values; dot counts match the rows (31/26)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with a descriptive prefix; direct labels replace
+          a legend
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Center, spread, gaps, an outlier, single-dot stacks and a two-group
+          comparison
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Gear-blank surface hardness by furnace in quality control; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 49 to 61 HRC is plausible for case-hardened gears. The Math is Fun
+          check values do not apply because this is a different dataset; the dot counts
+          were verified against n
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear Imports, Data, Plot, Save; no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Every import used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Binning left to geom_dotplot; manual computation only for dot size,
+          which the library does not compute
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at scale 4 plus .html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'geom_dotplot histodot with binwidth/stackratio/center-boundary and
+          facet_grid(y=) bands: the grammar''s native route'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: layer_tooltips reads the stat's ..count.. variable for a per-stack
+          count in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-24T20:04:48Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - faceting
+  - hover-tooltips
+  - html-export
+  - annotations
+  patterns:
+  - data-generation
+  dataprep:
+  - binning
+  styling:
+  - minimal-chrome
+  - edge-highlighting
