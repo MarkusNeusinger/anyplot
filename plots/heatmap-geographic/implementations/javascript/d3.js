@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-geographic: Geographic Heatmap for Spatial Density
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2026-12-24
+// Quality: 89/100 | Updated: 2026-12-24
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -20,8 +20,9 @@ function gaussianJitter(sigma) {
 }
 
 // --- Basemap: stylized coastal-district outline (illustrative, not a survey) -
-const centerLon = -74.01; // Downtown Manhattan / Financial District
-const centerLat = 40.71;
+// Fictional "Harbor Point" district: the coastline and the coordinates are invented
+const centerLon = -71.4;
+const centerLat = 41.2;
 const halfLonDeg = 0.095;
 const halfLatDeg = 0.1;
 const coastPoints = 56;
@@ -65,12 +66,11 @@ const margin = { top: 110, right: 200, bottom: 110, left: 110 };
 const mapAreaW = width - margin.left - margin.right;
 const mapAreaH = height - margin.top - margin.bottom;
 
-const lonValues = coastline.map((d) => d[0]).concat(pickups.map((d) => d.lon));
-const latValues = coastline.map((d) => d[1]).concat(pickups.map((d) => d.lat));
-const [lonMin0, lonMax0] = d3.extent(lonValues);
-const [latMin0, latMax0] = d3.extent(latValues);
-const lonPad = (lonMax0 - lonMin0) * 0.06;
-const latPad = (latMax0 - latMin0) * 0.06;
+// Fit the extent to the coastline: pickups outside it are clipped away anyway
+const [lonMin0, lonMax0] = d3.extent(coastline, (d) => d[0]);
+const [latMin0, latMax0] = d3.extent(coastline, (d) => d[1]);
+const lonPad = (lonMax0 - lonMin0) * 0.04;
+const latPad = (latMax0 - latMin0) * 0.04;
 const lonExtent = [lonMin0 - lonPad, lonMax0 + lonPad];
 const latExtent = [latMin0 - latPad, latMax0 + latPad];
 
@@ -194,20 +194,19 @@ annotation
 const lonFormat = (d) => `${Math.abs(d).toFixed(2)}°${d < 0 ? "W" : "E"}`;
 const latFormat = (d) => `${Math.abs(d).toFixed(2)}°${d < 0 ? "S" : "N"}`;
 
-const xAxis = svg
-  .append("g")
-  .attr("transform", `translate(0,${offsetY + mapH})`)
-  .call(d3.axisBottom(xScale).ticks(5).tickFormat(lonFormat).tickSize(-mapH));
-const yAxis = svg
-  .append("g")
-  .attr("transform", `translate(${offsetX},0)`)
-  .call(d3.axisLeft(yScale).ticks(5).tickFormat(latFormat).tickSize(-mapW));
+const xAxis = svg.append("g").attr("transform", `translate(0,${offsetY + mapH})`);
+const yAxis = svg.append("g").attr("transform", `translate(${offsetX},0)`);
 
-for (const axis of [xAxis, yAxis]) {
-  axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
-  axis.selectAll("line").attr("stroke", t.grid);
-  axis.select(".domain").remove();
+function drawAxes(zx, zy) {
+  xAxis.call(d3.axisBottom(zx).ticks(5).tickFormat(lonFormat).tickSize(-mapH));
+  yAxis.call(d3.axisLeft(zy).ticks(5).tickFormat(latFormat).tickSize(-mapW));
+  for (const axis of [xAxis, yAxis]) {
+    axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
+    axis.selectAll("line").attr("stroke", t.grid);
+    axis.select(".domain").remove();
+  }
 }
+drawAxes(xScale, yScale);
 
 svg
   .append("text")
@@ -240,15 +239,7 @@ const zoom = d3
   ])
   .on("zoom", (event) => {
     mapLayer.attr("transform", event.transform);
-    const zx = event.transform.rescaleX(xScale);
-    const zy = event.transform.rescaleY(yScale);
-    xAxis.call(d3.axisBottom(zx).ticks(5).tickFormat(lonFormat).tickSize(-mapH));
-    yAxis.call(d3.axisLeft(zy).ticks(5).tickFormat(latFormat).tickSize(-mapW));
-    for (const axis of [xAxis, yAxis]) {
-      axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
-      axis.selectAll("line").attr("stroke", t.grid);
-      axis.select(".domain").remove();
-    }
+    drawAxes(event.transform.rescaleX(xScale), event.transform.rescaleY(yScale));
   });
 
 svg.call(zoom);
@@ -309,7 +300,7 @@ svg
   .text("High");
 
 // --- Title ---------------------------------------------------------------
-const titleText = "Downtown Ride-Share Pickup Density · heatmap-geographic · javascript · d3 · anyplot.ai";
+const titleText = "Harbor Point Ride-Share Pickup Density · heatmap-geographic · javascript · d3 · anyplot.ai";
 const defaultTitleSize = 24;
 const titleSize =
   titleText.length > 67 ? Math.max(16, Math.round((defaultTitleSize * 67) / titleText.length)) : defaultTitleSize;

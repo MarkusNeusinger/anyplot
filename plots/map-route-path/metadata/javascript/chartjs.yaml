@@ -2,140 +2,143 @@ library: chartjs
 language: javascript
 specification_id: map-route-path
 created: '2026-09-02T02:44:49Z'
-updated: '2026-09-02T02:51:12Z'
+updated: '2026-12-24T02:45:34Z'
 generated_by: claude-sonnet
-workflow_run: 33583923339
+workflow_run: 51493272971
 issue: 3768
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - 'Correct semantic palette use: the start marker literally uses palette[0] (#009E73,
-    brand green) and the finish marker uses palette[4] (#AE3030, matte red), exactly
-    matching the spec''s suggested "green circle for start, red square for end" convention.'
-  - Continuous pace-along-route encoding via Chart.js's per-segment segment.borderColor
-    callback interpolating the correct imprint_seq two-stop gradient (t.seq), paired
-    with a hand-drawn gradient legend that translates color back to km/h — well beyond
-    a flat single-color line.
-  - 'Realistic, deterministic data pipeline: fixed-seed LCG, a Naismith''s-rule-style
-    pace model that slows on climbs and speeds up on descents, 3-point moving-average
-    smoothing of noisy raw GPS coordinates (matching the spec''s "apply line smoothing"
-    note), and evenly spaced direction-of-travel arrow markers.'
-  - 'Both renders are clean and fully theme-adaptive: correct #FAF8F1/#1A1A17 backgrounds,
-    no clipped or dark-on-dark/light-on-light text, subtle grid, and no collisions
-    between the pace legend, direction arrows, terrain basemap, and route markers.'
+  - Pace along the route via Chart.js's scriptable segment.borderColor, sampled from
+    the theme's imprint_seq marks stops (t.seqMarks) with rampAt, and a key that names
+    the variable in km/h
+  - Start green circle (#009E73) and Finish red square (#AE3030) differ in both shape
+    and color
+  - Seeded, smoothed GPS track with a Naismith-style pace model that slows on climbs;
+    evenly spaced direction arrows that leave the line visible
+  - 'Fully theme-adaptive chrome: correct backgrounds, ink tokens and grid in both
+    renders, nothing clipped'
   weaknesses:
-  - No zoom/pan interactivity on the interactive Chart.js render — the spec explicitly
-    asks interactive libraries to "enable zoom and pan to explore route details."
-    This is achievable with plain wheel/drag listeners that update scales.x/y min/max
-    and call chart.update(), with no external plugin needed, so it's a feasible gap
-    rather than a library limitation.
-  - The terrain-contour basemap substitute (nested gray ellipses around the elevation
-    peak) has no caption, legend entry, or scale, so a viewer unfamiliar with topographic-map
-    conventions may read it as arbitrary decorative shapes rather than an elevation
-    basemap — a short caption like "Elevation contours (relative)" would make the
-    visual metaphor legible on its own.
-  - 'Structure leans past minimal KISS: four helper functions (rand, hexToRgb, paceColor,
-    project) plus three separate plugin objects (terrainPlugin, directionArrowsPlugin,
-    paceLegendPlugin) — justified by the feature set, but more abstraction than the
-    simplest possible top-to-bottom script.'
+  - 'VQ-05 (both): the terrain-contour rings are drawn past the plot area, out to
+    the top and right canvas edges and behind the title and legend → keep the basemap
+    inside the chart area. Likely cause: terrainPlugin draws without clipping to chart.chartArea
+    (ctx.rect + ctx.clip).'
+  - 'VQ-03 (both): the Start and Finish legend glyphs are plain filled boxes while
+    the markers are a circle and a square, so the legend does not show the shape that
+    tells them apart → glyphs in the markers'' point styles. Likely cause: legend.labels
+    without usePointStyle: true.'
+  - 'SC-02 (both): the basemap is a schematic set of rings rather than a geographic
+    basemap of streets, terrain or satellite imagery (C5) → a terrain basemap drawn
+    from the trail''s elevation data (e.g. contour polylines of an elevation grid).
+    Likely cause: hand-placed ellipses in terrainPlugin.'
+  - 'SC-02 (code): the Notes ask interactive libraries to enable zoom and pan, and
+    the HTML has neither → wheel/drag handlers that update scales.x/y min/max and
+    call chart.update(). Likely cause: no interaction code beyond the tooltip.'
+  - 'Suggestion: the Finish tooltip reads waypoints[ctx.dataIndex] (index 0), so it
+    shows the start''s pace; use the last waypoint for the Finish dataset.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white, not dark.
-      Chrome: Title "Sierra Ridge Trail Pace · map-route-path · javascript · chartjs · anyplot.ai" in dark ink, clearly legible; "Start"/"Finish" legend swatches below the title; "Longitude"/"Latitude" axis titles and degree-formatted tick labels in dark/soft-dark ink, all crisp; subtle light-gray gridlines; nested gray terrain-contour ellipses around the trail's high point provide muted basemap context without competing with the route.
-      Data: Route line uses a teal-to-blue gradient (imprint_seq, #009E73 -> #4467A3) keyed to hiking pace, with darker gray direction arrows along the path; start marker is a green circle (palette[0], #009E73) and finish marker is a red square (palette[4], #AE3030), both with a light halo border for contrast; a hand-drawn "Pace (km/h)" gradient legend sits in the bottom-left, isolated from the route and terrain rings.
-      Legibility verdict: PASS — all text is clearly readable against the light background; no light-on-light text found.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Sierra Ridge Trail Pace · map-route-path · javascript · chartjs · anyplot.ai' in dark ink; Start/Finish legend under it; Longitude/Latitude axis titles with degree ticks in soft dark ink; subtle grid; translucent grey terrain rings around the summit at the upper right that spill past the plot frame to the top and right canvas edges; italic caption 'Shaded rings: terrain contours (schematic)' bottom right; 'Pace (km/h)' key 2.3-4.1 bottom left. All readable.
+      Data: 4 px route colored by pace along the light marks ramp: green #009E73 at slow switchbacks and the final climb, navy to dark purple on fast stretches; dark grey direction arrows; Start green circle, Finish red square at the summit.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black, not light.
-      Chrome: Same title, legend, and axis chrome now rendered in light ink/white against the dark surface, fully legible; gridlines are a faint light gray, still visible but unobtrusive; the terrain-contour ellipses flip to a lighter translucent gray so they remain visible on the dark surface.
-      Data: Route gradient, direction arrows, and start/finish marker colors are pixel-identical to the light render (#009E73 -> #4467A3 path, #009E73 start, #AE3030 finish) — confirms only chrome flipped, not data colors. The pace gradient legend text/labels are rendered in light ink and remain legible.
-      Legibility verdict: PASS — no dark-on-dark failures; every title, axis label, tick label, and legend item is clearly visible against the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: same title, legend, axis titles and ticks in light ink, all readable; faint light grid; terrain rings flip to translucent light grey; caption and pace key in light soft ink. No dark-on-dark text.
+      Data: Start #009E73 and Finish #AE3030 identical to the light render; the continuous pace ramp uses the dark marks stops (olive at the slowest switchback, green, then pale blue to lavender on fast stretches); light grey arrows.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout (title scales to length, axis titles
-          16px, ticks 14px); all text reads clearly in both themes, no dark-on-dark/light-on-light.
+        comment: Explicit sizes (title ~19 px scaled to length, axis titles 16, ticks
+          14, legend 16, tertiary captions 13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Pace legend, direction arrows, terrain rings, and route markers are
-          all spatially isolated; no text/data collisions.
+        comment: No text collides with text or data; pace key, arrows, markers and
+          route are separate
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 96-point path with a 4px line and 10-11px start/finish markers is
-          well-scaled for a moderate-density route.
+        passed: false
+        comment: 4 px route and 10-11 px end markers suit 96 waypoints, but the Start/Finish
+          legend glyphs are plain boxes that do not match the circle and square markers
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential gradient avoids red-green confusability;
-          good contrast on both backgrounds.
+        comment: Sequential ramp without red-green as sole signal; start/finish also
+          differ by shape
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: No overflow or clipping (verified via pixel crop of the terrain-ring
-          edge); title comfortably sized; canvas gate passed.
+        passed: false
+        comment: Route uses the frame well, but the terrain rings spill outside the
+          plot area to the top and right canvas edges and behind the title/legend
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Longitude"/"Latitude" with degree-formatted ticks.'
+        comment: Longitude / Latitude with degree-formatted ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Start=palette[0] #009E73, Finish=palette[4] #AE3030, continuous
-          pace uses imprint_seq (t.seq) correctly; backgrounds correct in both themes.'
+        comment: 'Start palette[0] #009E73, Finish #AE3030, pace gradient sampled
+          from the theme''s imprint_seq marks stops (t.seqMarks) via rampAt; #FAF8F1
+          / #1A1A17 backgrounds'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Polished multi-layer composition, but the terrain-contour basemap
-          metaphor is uncaptioned and could read as decorative rather than intentional.
+        passed: false
+        comment: 'Layered hierarchy chosen beyond the baseline: muted translucent
+          terrain bands under a saturated route, soft-ink arrows, compact key tucked
+          in the empty corner'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, restrained chrome.
+        passed: false
+        comment: Pace key placed in an empty corner clear of the route; 22 % padding
+          fits the view to the trail
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Pace gradient plus directional arrows give a clear focal narrative
-          of speed changing with terrain; slightly undercut by the unlabeled contour
-          rings.
+        passed: false
+        comment: Terrain bands centred on the summit tie the slow (climb) sections
+          of the pace gradient to the final ascent, a focal point the implementation
+          chose
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -143,28 +146,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implemented as a connected, sequence-ordered route path.
+        comment: Connected route path in sequence order
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: Distinct start/end markers, color gradient by speed, direction arrows,
-          smoothing, and a basemap substitute are all present; zoom/pan (feasible
-          without a plugin) is missing.
+        passed: false
+        comment: Start/end markers, speed gradient with key, arrows and smoothing
+          present; the basemap is a schematic ring stand-in rather than a geographic
+          basemap (C5), and the HTML has no zoom/pan although the Notes ask for it
+          (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=longitude, Y=latitude, full extent shown with padding.
+        comment: x = longitude, y = latitude, full extent with padding; tension 0.2
+          shows no visible overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec; legend labels (Start/Finish) match the
-          data.
+        comment: Title prefix + spec-id · javascript · chartjs · anyplot.ai; Start/Finish
+          legend and a named pace key
     data_quality:
       score: 15
       max: 15
@@ -174,86 +179,90 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: lat/lon, sequence order, speed-based color/time proxy, 96 waypoints
-          within the 50-1000 range.
+        comment: 96 waypoints, switchbacks, speed variation along the route, distinct
+          ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible Sierra-Nevada-style hiking trail, neutral subject matter.
+        comment: Plausible Sierra Nevada ridge hike, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic elevation gain (~1050m) and Naismith-consistent pace values
-          (2.3-4.1 km/h).
+        comment: 'Checked: pace 2.3-4.1 km/h (key and code) plausible for a climbing
+          hike; ~1 km elevation gain; coordinates near 37.85N 119.55W'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Four helper functions plus three plugin objects — justified by the
-          feature set but more structure than a minimal script.
+        comment: Top-to-bottom; plugin objects are library callbacks, rand/project/rampAt
+          short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42).
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; none needed.
+        comment: No imports needed
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity matches the feature set.
+        comment: No fake UI; complexity matches features; rampAt is the library prompt's
+          helper
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct #container mount, animation:false, current Chart.js segment
-          API.'
+        comment: '#container mount, animation:false, current segment API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: scatter+showLine path idiom with segment.borderColor per-segment
-          styling is textbook modern Chart.js.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Custom plugin API usage (beforeDatasetsDraw/afterDatasetsDraw) for
-          terrain, arrows, and legend showcases Chart.js's extension model.
+        passed: false
+        comment: scatter + showLine for an x/y path with datasets holding the data,
+          and a legend filter hiding the track entry
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Scriptable per-segment styling (segment.borderColor) colors the route
+          by pace; plugin-drawn extras earn nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
+  rendered_at: '2026-12-24T02:41:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - colorbar
+  - custom-legend
+  - gradient-line
   patterns:
   - data-generation
   dataprep:
-  - rolling-window
+  - smoothing
   styling:
-  - custom-colormap
   - alpha-blending
-  - gradient-fill
+  - custom-colormap
