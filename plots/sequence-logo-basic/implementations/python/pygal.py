@@ -1,7 +1,7 @@
 """ anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-04
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 81/100 | Updated: 2026-12-24
 """
 
 import os
@@ -31,7 +31,9 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 # Standard DNA colors (semantic exception): A green, C blue, G ochre, T red
 DNA_COLORS = {"A": "#009E73", "C": "#4467A3", "G": "#BD8233", "T": "#AE3030"}
-MIN_LETTER_BITS = 0.17  # a stack segment shorter than this is too small to carry its letter
+LETTER_FILL = 0.84  # share of a position's unit column that a letter fills
+# Approximate size of the plot area in canvas pixels; it sets the stroke widths that build the letters
+PLOT_W_PX, PLOT_H_PX = 2860, 1320
 
 # Columns: set these to your table's column names
 POSITION = "Position"  # role: position
@@ -71,27 +73,46 @@ letter_colors = {
 entropy = -(table * np.log2(table.where(table > 0, 1.0))).sum(axis=1)
 info_content = (np.log2(len(letters)) - entropy).clip(lower=0.0)
 
-# Stack order per position: least frequent letter at the bottom, most frequent on top.
-# pygal stacks series in a fixed order, so each series is one frequency rank
-# and every bar carries the color and letter of the letter at that rank.
-rank_series = [[] for _ in letters]
-for pos, row in table.iterrows():
-    ranked = sorted(letters, key=lambda letter: (row[letter], letter))
-    for rank, letter in enumerate(ranked):
-        rank_series[rank].append(
-            {
-                "value": round(row[letter] * info_content[pos], 4),
-                "color": letter_colors[letter],
-                "label": f"Pos {pos}: {letter} = {row[letter]:.0%}, IC={info_content[pos]:.2f} bits",
-                "formatter": (lambda x, text=letter: text if x > MIN_LETTER_BITS else ""),
-            }
-        )
+# Letter skeletons in a unit box: polylines that pygal draws as thick strokes
+arc = np.radians(np.linspace(40, 320, 40))
+c_curve = list(zip(0.5 + 0.5 * np.cos(arc), 0.5 + 0.5 * np.sin(arc), strict=True))
+g_arc = np.radians(np.linspace(40, 360, 44))
+g_curve = list(zip(0.5 + 0.5 * np.cos(g_arc), 0.5 + 0.5 * np.sin(g_arc), strict=True)) + [(0.55, 0.5)]
+u_arc = np.radians(np.linspace(180, 360, 24))
+skeletons = {
+    "A": [(0, 0), (0.33, 1), (0.67, 1), (1, 0), (0.83, 0.35), (0.17, 0.35)],
+    "C": c_curve,
+    "G": g_curve,
+    "T": [(0, 1), (1, 1), (0.5, 1), (0.5, 0)],
+    "U": [(0, 1)] + list(zip(0.5 + 0.5 * np.cos(u_arc), 0.5 + 0.5 * np.sin(u_arc), strict=True)) + [(1, 1)],
+}
+box = [(0, 0), (0, 1), (1, 1), (1, 0), (0, 0)]  # letters without a skeleton of their own
 
-# Y-axis upper bound with headroom above the tallest stack
-y_max = round(info_content.max() + 0.1, 1)
+# One series per stack segment: the letter's skeleton stretched to the segment, stroked as thick as its size allows
+x_px = PLOT_W_PX / (len(table.index) + 0.2)
+peak = max(float(info_content.max()), 1e-9)
+decade = 10 ** np.floor(np.log10(peak / 3))
+y_step = next(m * decade for m in (1, 2, 5, 10) if m * decade >= peak / 3)  # round step, at most ~4 ticks
+y_top = y_step * np.ceil(peak / y_step)
+y_px = PLOT_H_PX / y_top
+segments = []
+for x, (pos, row) in enumerate(table.iterrows(), start=1):
+    base = 0.0
+    for letter in sorted(letters, key=lambda name: (row[name], name)):
+        bits = row[letter] * info_content[pos]
+        if bits > 0:
+            width_px = LETTER_FILL * x_px
+            stroke_px = max(3.0, min(0.2 * bits * y_px, 0.19 * width_px))
+            pad_x, pad_y = stroke_px / 2 / x_px, stroke_px / 2 / y_px
+            span_x, span_y = LETTER_FILL - 2 * pad_x, bits - 2 * pad_y
+            points = [
+                (round(x - span_x / 2 + gx * span_x, 4), round(base + pad_y + gy * span_y, 4))
+                for gx, gy in skeletons.get(letter.upper(), box)
+            ]
+            segments.append((f"Pos {pos}: {letter}", points, letter, stroke_px))
+        base += bits
 
-# The first series (frequency ranks) take their color per bar; the legend keys follow
-series_colors = tuple(letter_colors[letter] for letter in letters) * 2
+# Colors follow the segments, one per series; strokes are fully opaque
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -100,26 +121,22 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=series_colors,
-    value_colors=("#FAF8F1",) * len(series_colors),
-    opacity=0.92,
-    opacity_hover=1.0,
+    colors=tuple(letter_colors[letter] for _, _, letter, _ in segments),
+    opacity="1",
+    opacity_hover="1",
     title_font_size=66,
     label_font_size=48,
     major_label_font_size=48,
     legend_font_size=48,
-    value_font_size=48,
     title_font_family="sans-serif",
     label_font_family="sans-serif",
     major_label_font_family="sans-serif",
-    legend_font_family="sans-serif",
-    value_font_family="monospace",
     tooltip_font_size=36,
     tooltip_font_family="monospace",
 )
 
 title = "sequence-logo-basic · python · pygal · anyplot.ai"
-chart = pygal.StackedBar(
+chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
@@ -128,37 +145,29 @@ chart = pygal.StackedBar(
     y_title="Information content (bits)",
     show_x_guides=False,
     show_y_guides=True,
-    show_minor_y_labels=False,
+    show_legend=False,
+    show_dots=False,
     margin=80,
     margin_bottom=120,
     margin_top=100,
-    spacing=6,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=len(letters),
-    legend_box_size=40,
-    print_values=True,
-    print_zeroes=False,
-    print_values_position="center",
-    rounded_bars=4,
-    y_labels_major_count=5,
-    truncate_legend=-1,
-    tooltip_border_radius=10,
-    tooltip_fancy_mode=True,
-    min_scale=0,
-    range=(0, y_max),
+    range=(0, y_top),
+    xrange=(0.5 - 0.1, len(table.index) + 0.5 + 0.1),
     x_label_rotation=0,
     js=[],
 )
 
-chart.x_labels = [str(pos) for pos in table.index]
+chart.x_labels = list(range(1, len(table.index) + 1))
+chart.y_labels = [round(float(tick), 6) for tick in np.arange(0, y_top + y_step / 2, y_step)]
 
-# Rank series carry the data; their titles are None so they stay out of the legend
-for values in rank_series:
-    chart.add(None, values)
+# pygal's own rule for the line class beats a per-series stroke width, so each series gets its width by selector
+stroke_css = "".join(
+    f".serie-{i} .line{{stroke-width:{stroke_px:.2f}px !important;stroke-opacity:1 !important;stroke-linecap:butt;stroke-linejoin:miter}}"
+    for i, (_, _, _, stroke_px) in enumerate(segments)
+)
+chart.config.css = ["file://style.css", "file://graph.css", f"inline:{stroke_css}"]
 
-# Legend keys: one empty series per letter, colored like its bars
-for letter in letters:
-    chart.add(letter, [])
+for name, points, _, _ in segments:
+    chart.add(name, points)
 
 # Save PNG and HTML
 chart.render_to_png(f"plot-{THEME}.png")
