@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-24
 """
 
 import os
@@ -17,7 +17,7 @@ sys.path = [p for p in sys.path if p and os.path.abspath(p) != _here]
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem, Range1d, Title
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Title
 from bokeh.plotting import figure
 from scipy.spatial import ConvexHull
 from selenium import webdriver
@@ -48,6 +48,16 @@ EMPHASIS = {
 }
 LABEL_LEFT = {"Natural Materials"}  # families labelled at the left end of their envelope
 EMPHASIS_FALLBACK = {"fill_alpha": 0.12, "line_width": 1.5, "marker_size": 13}
+# Well-known materials named at their points: name -> (x_offset, y_offset, text_align) in pixels from the point
+POINT_LABELS = {
+    "Tungsten": (-22, 0, "right"),
+    "CFRP unidirectional": (-22, 0, "right"),
+    "Nylon 66": (110, -34, "left"),
+    "Natural rubber": (-22, 0, "right"),
+    "Flexible PU foam": (22, 0, "left"),
+    "Oak": (22, 0, "left"),
+    "Balsa": (0, 34, "center"),
+}
 
 MATERIAL = "Material"  # role: material
 FAMILY = "Family"  # role: family
@@ -55,45 +65,134 @@ DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young's Modulus (GPa)"  # role: property_y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
-np.random.seed(42)
+# Typical rounded handbook values per material: (name, density in kg/m³, Young's modulus in GPa)
 families = {
-    "Metals": {
-        "density": [2700, 4500, 7800, 7900, 8900, 8500, 7300, 19300, 1740, 7200]
-        + [2800, 7600, 8000, 8700, 7100, 4600, 8200, 7400, 7850, 8100],
-        "modulus": [69, 116, 210, 193, 117, 100, 45, 400, 44, 170, 73, 200, 195, 130, 90, 110, 205, 160, 215, 180],
-    },
-    "Polymers": {
-        "density": [950, 1050, 1200, 1400, 1140, 900, 1300, 1070, 1240, 1350, 1420, 960, 1100, 1180, 1500],
-        "modulus": [0.9, 2.5, 3.0, 2.8, 3.5, 1.3, 4.0, 2.0, 2.9, 3.8, 7.0, 0.4, 1.8, 2.2, 4.5],
-    },
-    "Ceramics": {
-        "density": [3900, 3200, 2200, 3100, 5600, 3500, 2650, 3980, 6000, 2500, 3850, 3300, 5700, 2350, 3150],
-        "modulus": [380, 310, 70, 200, 210, 270, 73, 400, 230, 95, 370, 290, 200, 62, 220],
-    },
-    "Composites": {
-        "density": [1600, 1550, 2000, 1800, 1500, 1700, 1900, 1450, 1650, 2100, 1750, 1580, 1850, 1950, 2050],
-        "modulus": [140, 70, 45, 90, 180, 100, 55, 200, 120, 40, 80, 150, 65, 50, 35],
-    },
-    "Elastomers": {
-        "density": [1100, 920, 1250, 1500, 1150, 1050, 980, 1300, 1380, 1200],
-        "modulus": [0.005, 0.002, 0.01, 0.05, 0.008, 0.003, 0.001, 0.02, 0.04, 0.015],
-    },
-    "Foams": {
-        "density": [30, 60, 120, 200, 50, 80, 150, 35, 100, 250, 45, 70, 180, 25, 110],
-        "modulus": [0.001, 0.01, 0.1, 0.3, 0.005, 0.02, 0.2, 0.002, 0.05, 0.5, 0.003, 0.015, 0.25, 0.0008, 0.08],
-    },
-    "Natural Materials": {
-        "density": [600, 700, 500, 1500, 900, 450, 800, 650, 1100, 400, 750, 550, 1300, 850, 1000],
-        "modulus": [12, 14, 8, 30, 10, 6, 11, 9, 25, 5, 16, 7, 20, 13, 18],
-    },
+    "Metals": [
+        ("Aluminium 6061", 2700, 69),
+        ("Titanium Ti-6Al-4V", 4430, 114),
+        ("Mild steel", 7850, 210),
+        ("Stainless steel 304", 8000, 193),
+        ("Copper", 8960, 120),
+        ("Brass", 8500, 100),
+        ("Cast iron", 7200, 110),
+        ("Tungsten", 19300, 411),
+        ("Magnesium AZ31", 1770, 45),
+        ("Nickel", 8900, 200),
+        ("Zinc", 7140, 105),
+        ("Tin", 7300, 50),
+        ("Inconel 718", 8190, 205),
+        ("Gold", 19300, 79),
+        ("Silver", 10500, 83),
+        ("Molybdenum", 10200, 329),
+        ("Bronze", 8800, 110),
+        ("Chromium", 7190, 279),
+        ("Zirconium", 6520, 88),
+        ("Cobalt", 8900, 209),
+    ],
+    "Polymers": [
+        ("LDPE", 920, 0.3),
+        ("HDPE", 950, 0.9),
+        ("Polypropylene", 905, 1.5),
+        ("Polystyrene", 1050, 3.2),
+        ("PVC (rigid)", 1400, 3.0),
+        ("PMMA", 1180, 3.0),
+        ("Polycarbonate", 1200, 2.4),
+        ("Nylon 66", 1140, 3.0),
+        ("PET", 1380, 2.8),
+        ("ABS", 1050, 2.3),
+        ("PEEK", 1300, 3.8),
+        ("Acetal (POM)", 1410, 3.0),
+        ("PLA", 1250, 3.5),
+        ("Polyimide", 1420, 3.1),
+        ("Epoxy", 1200, 3.0),
+    ],
+    "Ceramics": [
+        ("Alumina", 3900, 380),
+        ("Silicon carbide", 3200, 410),
+        ("Silicon nitride", 3200, 300),
+        ("Zirconia", 6000, 205),
+        ("Soda-lime glass", 2500, 70),
+        ("Borosilicate glass", 2230, 63),
+        ("Fused silica", 2200, 72),
+        ("Boron carbide", 2520, 450),
+        ("Magnesia", 3580, 300),
+        ("Porcelain", 2400, 70),
+        ("Concrete", 2400, 45),
+        ("Beryllia", 3010, 345),
+        ("Aluminium nitride", 3260, 330),
+        ("Mullite", 2800, 150),
+        ("Titanium carbide", 4900, 450),
+    ],
+    "Composites": [
+        ("CFRP unidirectional", 1600, 135),
+        ("CFRP quasi-isotropic", 1550, 55),
+        ("CFRP woven", 1500, 70),
+        ("GFRP unidirectional", 2000, 45),
+        ("GFRP woven", 1900, 30),
+        ("S-glass/epoxy", 2000, 55),
+        ("Aramid/epoxy", 1380, 76),
+        ("Aramid fabric/epoxy", 1330, 30),
+        ("Boron/epoxy", 2000, 210),
+        ("Al-SiC MMC", 2800, 100),
+        ("Carbon/PEEK", 1560, 130),
+        ("GLARE", 2450, 58),
+        ("Carbon/carbon", 1800, 100),
+        ("Flax/epoxy", 1300, 28),
+        ("Glass/polyester", 1800, 16),
+    ],
+    "Elastomers": [
+        ("Natural rubber", 920, 0.002),
+        ("Butyl rubber", 920, 0.001),
+        ("EPDM", 860, 0.005),
+        ("Nitrile rubber", 1000, 0.004),
+        ("Neoprene", 1230, 0.002),
+        ("Silicone rubber", 1150, 0.001),
+        ("Fluoroelastomer", 1800, 0.010),
+        ("Polyurethane elastomer", 1200, 0.025),
+        ("EVA", 940, 0.010),
+    ],
+    "Foams": [
+        ("Flexible PU foam", 45, 0.001),
+        ("EPS foam", 25, 0.004),
+        ("XPS foam", 35, 0.020),
+        ("Rigid PU foam", 50, 0.050),
+        ("PVC foam", 100, 0.100),
+        ("PET foam", 110, 0.060),
+        ("PMI foam", 75, 0.095),
+        ("PE foam", 33, 0.003),
+        ("PP foam", 45, 0.010),
+        ("Phenolic foam", 40, 0.030),
+        ("Aluminium foam", 250, 0.500),
+        ("Silicone foam", 200, 0.002),
+        ("Glass foam", 130, 0.150),
+        ("Polyimide foam", 30, 0.015),
+        ("Cellular neoprene", 150, 0.001),
+    ],
+    "Natural Materials": [
+        ("Balsa", 160, 3.5),
+        ("Spruce", 450, 10),
+        ("Pine", 520, 9),
+        ("Mahogany", 550, 10),
+        ("Plywood", 600, 9),
+        ("Birch", 650, 14),
+        ("Oak", 700, 12),
+        ("Beech", 720, 14),
+        ("Bamboo", 700, 18),
+        ("Teak", 650, 12),
+        ("Hickory", 800, 15),
+        ("Lignum vitae", 1250, 13),
+        ("Cortical bone", 1900, 18),
+        ("Silk", 1300, 10),
+        ("Cardboard", 800, 3),
+    ],
 }
-rows = []
-for family_name, props in families.items():
-    for i, (d, m) in enumerate(zip(props["density"], props["modulus"], strict=True), start=1):
-        jitter_d = d * (1 + np.random.uniform(-0.08, 0.08))
-        jitter_m = m * (1 + np.random.uniform(-0.12, 0.12))
-        rows.append({MATERIAL: f"{family_name} {i}", FAMILY: family_name, DENSITY: jitter_d, MODULUS: jitter_m})
-df = pd.DataFrame(rows)
+df = pd.DataFrame(
+    [
+        {MATERIAL: name, FAMILY: family_name, DENSITY: density, MODULUS: modulus}
+        for family_name, materials in families.items()
+        for name, density, modulus in materials
+    ]
+)
 
 # Plot
 family_names = list(df[FAMILY].unique())
@@ -144,7 +243,7 @@ p.add_tools(
 )
 
 # Performance index guide lines — E/ρ = constant (slope 1 on log-log), labeled near the right edge
-for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 6, x_hi / 100], strict=True):
+for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 400, x_hi / 100], strict=True):
     p.line(
         [x_lo, x_hi],
         [c_val * x_lo, c_val * x_hi],
@@ -157,14 +256,14 @@ for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 6, x_hi / 100], strict=Tr
         Label(
             x=label_x,
             y=c_val * label_x,
-            text=f"E/ρ = {c_val:g}",
-            text_font_size="22pt",
+            text=f"E/ρ = {c_val:g} GPa·m³/kg",
+            text_font_size="28pt",
             text_font_style="italic",
             text_color=INK_MUTED,
-            x_offset=8,
-            y_offset=-10,
-            background_fill_color=ELEVATED_BG,
-            background_fill_alpha=0.80,
+            text_align="right",
+            text_baseline="bottom",
+            x_offset=0,
+            y_offset=14,
         )
     )
 
@@ -210,21 +309,20 @@ for family_name in family_names:
                 x=10 ** expanded[top, 0],
                 y=10 ** expanded[top, 1],
                 text=family_name,
-                text_font_size="26pt",
+                text_font_size="30pt",
                 text_font_style="bold",
                 text_color=color,
                 text_align="right" if label_left else "center",
                 text_baseline="middle" if label_left else "bottom",
                 x_offset=-10 if label_left else 0,
-                y_offset=0 if label_left else -6,
+                y_offset=0 if label_left else 18,
             )
         )
 
-# Scatter points per family
-legend_items = []
+# Scatter points per family — the family names on the envelopes are the color key, so there is no legend
 for family_name in family_names:
     source = ColumnDataSource(df[df[FAMILY] == family_name])
-    renderer = p.scatter(
+    p.scatter(
         x=DENSITY,
         y=MODULUS,
         source=source,
@@ -234,29 +332,23 @@ for family_name in family_names:
         line_color=PAGE_BG,
         line_width=1.5,
     )
-    legend_items.append(LegendItem(label=family_name, renderers=[renderer]))
 
-# Inside legend — bottom_right is empty in this Ashby chart layout
-legend = Legend(
-    items=legend_items,
-    location="bottom_right",
-    title=FAMILY,
-    title_text_font_size="34pt",
-    title_text_color=INK,
-    label_text_font_size="34pt",
-    label_text_color=INK_SOFT,
-    glyph_height=40,
-    glyph_width=40,
-    label_standoff=16,
-    spacing=8,
-    padding=20,
-    margin=20,
-    background_fill_alpha=0.92,
-    background_fill_color=ELEVATED_BG,
-    border_line_color=INK_SOFT,
-    border_line_alpha=0.4,
-)
-p.add_layout(legend)
+# A handful of well-known materials named at their points, subordinate to the family names
+for _, row in df[df[MATERIAL].isin(POINT_LABELS)].iterrows():
+    dx, dy, align = POINT_LABELS[row[MATERIAL]]
+    p.add_layout(
+        Label(
+            x=row[DENSITY],
+            y=row[MODULUS],
+            text=row[MATERIAL],
+            text_font_size="24pt",
+            text_color=INK_SOFT,
+            text_align=align,
+            text_baseline="middle",
+            x_offset=dx,
+            y_offset=dy,
+        )
+    )
 
 # Typography
 p.title.text_font_size = "50pt"

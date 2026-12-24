@@ -2,29 +2,29 @@ library: muix
 language: javascript
 specification_id: scatter-ashby-material
 created: '2026-08-24T08:44:06Z'
-updated: '2026-12-12T21:41:31Z'
+updated: '2026-12-24T09:09:10Z'
 generated_by: claude-sonnet
-workflow_run: 49029215292
+workflow_run: 51551184906
 issue: 4677
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/muix/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - Both axes are true MUI X log scales (scaleType 'log') with decade ticks from tickInterval;
-    each axis carries its property and units, and every one of the 82 materials sits
-    at its handbook density and modulus
+    each axis carries its property and units
   - Every family is a convex hull computed in log-log space, pushed 15 px past its
-    points, with a 10 % fill and a 75 % stroke in its Imprint color; where Metals,
-    Ceramics and Composites overlap, all outlines and points stay visible in both
-    themes
-  - Family labels pair a color swatch with ink text on a page-colored halo, readable
-    in both themes and placed beside their own envelope, clear of markers, other labels
-    and other regions
+    points, with a 10 % fill and a 75 % stroke in its Imprint color; overlapping regions
+    keep all outlines and points visible in both themes
+  - Woods, plywood, bamboo, veneer, balsa and cork form their own Natural Materials
+    family, so every family sits at the place and tilt its members give it
+  - Each family label pairs a color swatch with ink text on a page-colored halo and
+    sits beside its own envelope, off the guide lines and clear of markers and other
+    regions
   - The constant E/rho guides (10^-1, 10^-3, 10^-5 GPa/(kg/m³)) are straight, parallel,
     dashed, softer than the regions and labeled along their own slope with a superscript
     exponent
@@ -32,23 +32,24 @@ review:
     inside ChartsSurface, ScatterPlot for the marks, and an item-triggered ChartsTooltip
     that names each material in the HTML'
   weaknesses:
-  - 'Suggestion: plywood, woods, bamboo and laminated veneer sit under Composites,
-    and balsa and cork under Foams; a separate Natural Materials family would match
-    the classic Ashby grouping and keep the across-grain wood point from stretching
-    the Composites hull down to 0.6 GPa.'
-  - 'Suggestion: the Foams label sits about 1.5 decades above its envelope''s upper
-    edge; a spot closer to the region would tie it more tightly to it.'
+  - 'SC-02 (both): no well-known material is named at its point (C4 and the Notes)
+    → name a handful such as mild steel, aluminum alloys, CFRP, cork and natural rubber
+    at their points in text about the tick-label size, subordinate to the family names,
+    where there is room. Likely cause: no landmark flag in the data and no material-label
+    layer beside FamilyLabels.'
+  - 'Suggestion: the Composites label sits about 100 px left of its envelope''s upper-left
+    edge; a spot inside the free area just above the hull would tie it more tightly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas; no pure white.
-      Chrome: bold title 'scatter-ashby-material · javascript · muix · anyplot.ai' centered with a soft subtitle '82 materials in 6 families · dashed lines hold the ratio ...'. Log x axis 'Density (kg/m³)' with decade ticks 10 to 10,000; log y axis "Young's modulus (GPa)" with ticks 0.0001 to 1,000. Ticks, titles and the subtle grid are dark on light and readable.
-      Data: 82 circular markers in six translucent convex-hull envelopes: Metals #009E73 (first series), Polymers lavender, Ceramics blue, Composites ochre, Elastomers red, Foams cyan. Each family has a bold label with a color swatch beside its region. Three dashed gray guides labeled 10^-1, 10^-3, 10^-5 GPa/(kg/m³) run parallel. Metals, Ceramics and Composites overlap with every outline and point visible.
+      Chrome: bold title 'scatter-ashby-material · javascript · muix · anyplot.ai' centered with a soft subtitle '82 materials in 7 families · dashed lines hold the ratio ...'. Log x axis 'Density (kg/m³)' with decade ticks 10 to 10,000; log y axis "Young's modulus (GPa)" with ticks 0.0001 to 1,000. Ticks, titles and the subtle grid are dark on light and readable.
+      Data: 82 circular markers in seven translucent convex-hull envelopes: Metals #009E73 (first series), Polymers lavender, Ceramics blue, Composites ochre, Elastomers red, Foams cyan, Natural Materials rose. Each family has a bold label with a color swatch beside its region (Composites to the upper left, Metals below its lower corner, Foams below its lowest point). Three dashed gray guides labeled 10^-1, 10^-3, 10^-5 GPa/(kg/m³) run parallel. Metals/Ceramics/Composites and Foams/Natural Materials overlap with every outline and point visible. No individual material is named.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; no pure black.
-      Chrome: title, subtitle, ticks, axis titles and family labels are light on dark and fully readable; no dark-on-dark text. Grid subtle but visible; guide lines and labels soft gray and readable.
-      Data: family colors, markers, hulls and layout identical to the light render; only chrome flips. Brand-green Metals reads clearly; fills stay faint and outlines distinct.
+      Chrome: title, subtitle, ticks, axis titles and family labels are light on dark and fully readable; no dark-on-dark text. Grid subtle but visible; guide lines and their labels soft gray and readable.
+      Data: family colors, markers, hulls and label positions identical to the light render; only chrome flips. Fills stay faint and outlines distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,9 +68,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Family labels clear of markers, other labels and foreign regions;
-          guide labels sit in free space; region overlap among Metals, Ceramics and
-          Composites is permitted (C5) and stays legible
+        comment: Family labels and rotated guide labels sit clear of markers and of
+          each other; region overlap among Metals, Ceramics and Composites and between
+          Foams and Natural Materials is permitted (C6) and stays legible
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,15 +83,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Six distinct Imprint hues, each backed by a direct text label; color
+        comment: Distinct Imprint hues, each backed by a direct text label; color
           is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas with balanced axis bands,
-          nothing cut off; empty corners are permitted by the spec
+        comment: Canvas gate passed; the frame holds every region with balanced axis
+          bands, nothing cut off; empty corners are permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +103,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Metals is #009E73, families follow Imprint order 1–6, backgrounds
-          #FAF8F1 / #1A1A17, data colors identical across themes'
+        comment: 'Metals is #009E73, families follow Imprint positions 1–7 from t.palette,
+          backgrounds #FAF8F1 / #1A1A17, data colors identical across themes'
     design_excellence:
       score: 12
       max: 20
@@ -112,27 +113,27 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond the baseline: three-level type hierarchy (bold title, soft
-          subtitle, semibold swatch labels, soft rotated guide labels) and halo strokes
-          that keep labels clean over the grid'
+        passed: false
+        comment: 'Beyond the baseline: a three-level type hierarchy (bold title, soft
+          subtitle, semibold labels with a color swatch, soft rotated guide labels)
+          and halo strokes that keep labels clean over the grid'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond the baseline: guide labels rotated to their line and slid
-          to the spot furthest from the envelopes; hull margin keeps outlines off
+          to the spot furthest from the envelopes; a hull margin keeps outlines off
           the markers'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: The subtitle states the dataset size and tells the reader how to
           read the dashed guides; no further focal hierarchy
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,16 +141,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Log-log Ashby scatter with convex-hull family envelopes; guide lines
-          are an optional feature the Notes allow
+        comment: Log-log Ashby scatter with convex-hull family envelopes; the guide
+          lines are an optional feature the Notes allow
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 log axes with units, C2 colored hulls enclosing their points,
-          C3 one label per family, C4 guides straight, parallel, labeled and lighter
-          than the regions
+        passed: false
+        comment: 'C1, C2, C3 and C5 met; C4 missed: no well-known material is named
+          at its point (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,8 +162,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; family identity via direct labels with color
-          swatches, so no separate legend is needed
+        comment: Mandated title format; families keyed by direct labels with color
+          swatches, so no legend repeats them
     data_quality:
       score: 15
       max: 15
@@ -173,24 +173,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six families spanning ~3.3 decades of density and ~6.5 of modulus,
-          with overlapping and isolated regions of very different extent
+        comment: Families spanning about 3.3 decades of density and 6.5 of modulus,
+          overlapping and isolated regions of very different extent
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic density vs. Young's modulus chart with real engineering materials
-          and handbook values; neutral
+        comment: Classic density vs. Young's modulus chart with real engineering materials;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked in data and render: mild steel 7850 kg/m³ / 210 GPa, aluminum
-          2700 / 70, CFRP 1550 / 110, alumina 3950 / 370, natural rubber 0.002 GPa;
-          guide values fall out of the data''s ratio range (lines 158–166). The spec
-          carries no Check values'
+          2700 / 70, cork 160 / 0.02, alumina 3950 / 370, natural rubber 0.002 GPa;
+          woods, bamboo and cork form their own Natural Materials family as the spec''s
+          Data asks. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +201,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; layer components read the chart hooks (asked for by
-          the library); insidePolygon and distanceToPolygon are pure geometry helpers,
-          not deducted
+          the library); insidePolygon and distanceToPolygon are pure geometry helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,8 +219,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hull and label placement are long but only @mui/x-charts and @mui/material
-          are available, so no call computes them
+        comment: Hull and label placement are long, but @mui/x-charts has no call
+          that computes them
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,7 +236,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: v9 composition (ChartsDataProvider, ChartsSurface, ScatterPlot, ChartsXAxis/YAxis,
           ChartsGrid) with scaleType log and tickInterval, chrome styled through sx
           class selectors
@@ -245,25 +244,33 @@ review:
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Custom SVG layers through useXScale / useYScale / useDrawingArea
           inside the surface, plus an item-triggered ChartsTooltip whose valueFormatter
           names each material
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T21:38:41Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-24T09:05:04Z'
+  last_kept:
+    pr: 23437
+    code: criterion_below
+    note: '#23437 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-02 5 < 6: Landmark names ''Tungsten'', ''CFRP'' and ''Aluminum
+      Alloys'' are crossed by family outlines (defect line); everything else clear,
+      region overlap permitted (C6). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - layer-composition
-  - patches
-  - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - convex-hull
   styling:
   - alpha-blending
-  - grid-styling
+  - edge-highlighting

@@ -12,48 +12,56 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 69
 review:
   strengths:
-  - Family labels on elevated cards with a soft border, readable in both themes
-  - Legend placed outside the data area, so no family region or point is hidden by
-    it
   - Seven Imprint colors in canonical order with a redundant marker shape per family;
     chrome flips correctly between themes
-  - Five parallel E/ρ guide lines, dotted and lighter than the family regions, with
-    an italic index label
-  - Hull envelopes padded outward by 0.06 decade in log space, so every family, including
-    the tight Metals, Ceramics, Composites and Polymers clusters, shows a visible
-    colored region
-  - fill='toself' translucent envelopes and a hovertemplate with the computed E/ρ
-    per material
+  - Translucent fill='toself' padded hull envelopes and a hovertemplate with the computed
+    E/ρ per material
+  - Dotted guide lines lighter than the family regions
   weaknesses:
+  - 'DQ-03 (both): the points are random draws per family, not real materials — Metals
+    spans only 5000–11000 kg/m³, so aluminum (2700 kg/m³, 70 GPa), magnesium, titanium
+    and cork (180, 0.03) cannot be found → each point a real material at typical handbook
+    values. Likely cause: np.random.multivariate_normal per family in the Data block.'
+  - 'DQ-02 (both): materials are labelled ''Metals 1'', ''Foams 7'' and so on → real
+    material names. Likely cause: MATERIAL built as f''{family} {i + 1}''.'
   - 'VQ-02 (both): the ''Composites'' label card sits on the lower-left of the Metals
-    cluster and hides several Metals points and their envelope edge (around 5000–6000
-    kg/m³, 60–100 GPa) → a label position clear of every point and envelope, for example
-    left of the Composites envelope. Likely cause: LABEL_BESIDE puts Composites at
-    x = its max density, yshift 0, which lands inside the Metals cloud.'
-  - 'VQ-05 (both): the top margin t=100 leaves an empty band of about 12 % of the
-    canvas height between the one-line title and the plot area; the library rule lets
-    t grow only for a two-line title → about t=60 (−40 px). Likely cause: margin={''t'':
-    100}.'
-  - 'Suggestion: rotate the ''E/ρ = const'' label to the on-screen slope of the guide
-    lines (about −14°, not −38°) so it reads along them.'
+    cluster and hides several Metals points and their envelope edge → a position clear
+    of every point and envelope. Likely cause: LABEL_BESIDE puts Composites at its
+    max density with yshift 0.'
+  - 'VQ-05 (both): the top margin leaves a wide empty band between the title and the
+    plot area, and the bottom margin another → about t=50–60 and b=55. Likely cause:
+    margin={''t'': 100, ''b'': 80}.'
+  - 'VQ-03, SC-02 (both): markers at size 12 bury the compact Metals, Ceramics, Composites
+    and Polymers envelopes, so the regions do not carry the picture → about size 7.
+    Likely cause: marker size=12.'
+  - 'SC-02 (both): a ''Material Family'' legend repeats the names the region labels
+    already give (C3) → no legend. Likely cause: showlegend left on for the marker
+    traces.'
+  - 'SC-02 (both): no well-known material is named at its point (C4) → a handful of
+    landmark names in tick-size text. Likely cause: no landmark annotations.'
+  - 'SC-02 (both): five guide lines share one ''E/ρ = const'' label and no line carries
+    its value (C5) → a value label beside each line. Likely cause: one annotation
+    for all GUIDE_VALUES.'
+  - 'Suggestion: rotate the guide label to the on-screen slope of the lines (about
+    −14°, not −38°).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'scatter-ashby-material · python · plotly · anyplot.ai' in dark ink; axis titles 'Density (kg/m³)' and "Young's Modulus (GPa)"; log ticks 100/1000/10k and 0.001–1000; major and minor log grid, subtle; legend 'Material Family' on an elevated card right of the plot. A wide empty band sits between the title and the plot area. All text readable.
-      Data: seven families in Imprint order (Metals #009E73 circles, Ceramics #C475FD squares, Polymers #4467A3 diamonds, Composites #BD8233 triangles, Elastomers #AE3030 crosses, Foams #2ABCCD stars, Natural Materials #954477 x). Every family has a padded translucent hull with a colored outline; the tight Metals, Ceramics, Composites and Polymers clusters show a visible rim beyond their markers. Bold label cards beside or above each region; the Composites card covers the lower-left Metals points. Five dotted E/ρ guide lines with an italic 'E/ρ = const' label.
+      Chrome: centered title set well below the top edge with a wide empty band before the plot area; axis titles 'Density (kg/m³)' and "Young's Modulus (GPa)"; decade ticks; subtle log grid; a 'Material Family' legend card right of the plot. All text readable.
+      Data: about 160 random points in seven Imprint families at marker size 12 that bury the compact Metals, Ceramics, Composites and Polymers envelopes; Foams and Elastomers hulls visible. Bold family label cards; the Composites card covers the lower-left Metals points. Five dotted guide lines with one rotated 'E/ρ = const' label card. No individual materials named.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and ticks in light ink; label cards and legend on #242420 with light borders; grid subtle. No dark-on-dark text.
-      Data: the same seven colors and shapes as the light render; marker outlines flip to the page color; envelopes and brand green clearly visible.
+      Chrome: title, axis titles, ticks, label cards and legend in light ink on #242420 cards; grid subtle. No dark-on-dark text.
+      Data: same seven colors and shapes as the light render; marker edges flip to the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 23
       max: 30
       items:
       - id: VQ-01
@@ -61,76 +69,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, axis titles 12 px, ticks 10 px, bold family labels 12
-          px at scale 4; all readable in both themes
+        comment: Title 16, axis titles 12, ticks and landmark names 10, family labels
+          12 bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: The Composites label card covers the lower-left Metals points and
-          envelope edge (defect line); all other labels sit clear of data
+          envelope edge (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Size-12 markers with page-colored outline and 0.85 opacity suit ~160
-          points; legend glyphs visible in both themes
+        passed: false
+        comment: Size-12 markers bury the compact Metals, Ceramics, Composites and
+          Polymers envelopes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Seven families each carry a redundant marker shape; no red-green-only
-          signal
+        comment: Redundant marker shape per family; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: Canvas 3200x1800, nothing clipped; the top margin t=100 leaves a
-          wide empty band under a one-line title (defect line)
+        comment: Wide empty bands above the plot area (t=100) and below the x title
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Density (kg/m³) and Young''s Modulus (GPa): descriptive with units'
+        comment: Density (kg/m³) and Young's Modulus (GPa)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Metals = #009E73 first, seven Imprint positions in canonical order;
-          #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
+        comment: 'Seven Imprint positions in canonical order, Metals = #009E73; #FAF8F1
+          / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: 'Above default: bold label cards on the elevated surface with a soft
-          border, italic guide-line label, hull fills tinted from the series color'
+        comment: Style-guide baseline with neutral label cards
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Above default: legend moved outside the data area, a minor log grid
-          chosen for the log-log axes'
+        comment: Baseline log grid; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: families and guide lines displayed, no focal point chosen
-          beyond the Notes'
+        comment: Data displayed; the optional guide lines are from the Notes, no own
+          focal point beyond them
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -138,30 +143,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct log-log Ashby scatter with convex-hull envelopes
+        comment: Log-log Ashby scatter with closed family envelopes
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: Log axes with units, a padded hull envelope visible around every
-          family, a label per family, distinct colors, labelled E/ρ guide lines
+        passed: false
+        comment: A legend repeats the family names (C3), no well-known material named
+          (C4), the five guide lines share one unvalued label (C5) (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = density, Y = modulus, points at their values; log axes fitted
-          a little outside the data
+        comment: Axes correct, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend 'Material Family' lists all
-          seven families
+        comment: Title in mandated format; legend labels readable
     data_quality:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: DQ-01
@@ -169,22 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six decades on y, seven families of very different extent and orientation,
-          envelopes and guide lines
+        comment: Seven families with different extent and tilt
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Plausible, neutral materials-science scenario with real family names
+        passed: false
+        comment: Materials named 'Metals 1', 'Foams 7' … generic (defect line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: 'No Check values in the spec. Checked: metals 50–220 GPa at 5000–11000
-          kg/m³, ceramics 180–500 GPa, elastomers 0.001–0.1 GPa, foams 20–300 kg/m³;
-          domain-plausible'
+        passed: false
+        comment: 'Random draws, not real materials: aluminum, magnesium, titanium
+          and cork missing; steel/aluminum/cork check values cannot be located (defect
+          line)'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +196,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions or classes
+        comment: Flat script Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,15 +214,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; scipy ConvexHull for the envelopes; no fake
-          UI
+        comment: Appropriate complexity; scipy ConvexHull for envelopes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current plotly
-          API
+        comment: Saves plot-{THEME}.png and .html, current API
     library_mastery:
       score: 6
       max: 10
@@ -230,18 +230,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: go.Figure + add_trace per group, fill='toself' envelopes, legendgroup,
+        comment: Per-family go.Scatter traces, fill='toself' envelopes, legendgroup,
           log axes with minor grid
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovertemplate with a computed E/ρ per material through customdata
+        comment: hovertemplate with customdata carrying the computed E/ρ per material
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
   rendered_at: '2026-11-30T21:08:59Z'
+  last_kept:
+    pr: 23489
+    code: regression
+    note: '#23489 was kept because the review found it worse than the live version
+      here: The ''Composites'' family label now sits on top of the Natural Materials
+      region and reads as its label, where the predecessor tied each family label
+      to its own region (Composites label card around 700–1. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - scipy

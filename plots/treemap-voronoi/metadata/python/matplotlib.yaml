@@ -1,0 +1,272 @@
+library: matplotlib
+language: python
+specification_id: treemap-voronoi
+created: '2026-12-24T07:58:53Z'
+updated: '2026-12-24T09:42:08Z'
+generated_by: claude-sonnet
+workflow_run: 51555970214
+issue: 22896
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'A full iterative power-diagram layout: one half-plane cut per other site (clip_halfplane/power_cells),
+    weighted Lloyd steps that move sites to centroids and rescale weights until every
+    cell is within 1 % of its target, applied top-down to groups then items, with
+    a fixed seed'
+  - Compact convex cells fill a 180-sided circle with no gaps; group borders are thick
+    page-colored seams (3.6 vs 0.9 lw) that separate the six regions clearly in both
+    themes
+  - Each group is one Imprint hue (positions 1-6 in order) shaded by item value, deepest
+    tone on the largest item
+  - Label ink picked per fill by relative luminance, so every in-cell label reads
+    in both themes
+  - 'Renderer-based label fitting: Text.get_window_extent through transData.inverted(),
+    tested with Path.contains_points, now trying several wraps and anchors inside
+    the cell before giving up, so every cell of about 2.5 % or more is labeled and
+    no label spills out'
+  - The legend carries each group's share and the 31,140 EUR total in its title
+  weaknesses:
+  - 'VQ-01 (both): the Calibration cell''s label is split mid-word as ''Calibra''
+    / ''tion'' with no hyphen, which reads as two fragments → keep the word whole
+    (try an anchor or a 7.5 pt fallback before breaking a word) or break it with a
+    hyphen. Likely cause: the last-resort textwrap.fill(name, 7) with break_long_words=True
+    on line 198.'
+  - 'Suggestion: a short key for the unlabeled small cells (for example the Cabling
+    items) would let readers identify every item.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, square 2400x2400, no axes, ticks or grid.
+      Chrome: title "Robot Arm Unit Cost · treemap-voronoi · python · matplotlib · anyplot.ai" in dark ink, about 90 % of the width, all pixels visible; framed legend at the bottom on the elevated background, titled "Cost area · share of 31,140 EUR per robot", six entries with group shares in soft dark ink. All readable.
+      Data: a circle filled with convex polygon cells. Drive train in #009E73 shades at the upper right (Servo motors 13.5 % deepest), Controller blue upper left, Assembly & test cyan left, Cabling red bottom left, Structure purple bottom, Sensors & tooling ochre right. Thick page-colored seams between groups, thin ones between items. Labels with name and share in 16 cells, now including Cross-roller bearings 4.3 %, Calibration 3.1 % (split as "Calibra / tion"), Safety PLC 2.9 %, Run-in test 2.3 % and Dress pack 2.1 %; Strain-wave gears on one line. Small cells unlabeled.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink; legend frame on #242420 with light-grey entries and light title. No dark-on-dark text.
+      Data: fills and shades identical to the light render; seams flip to the dark page color. In-cell labels keep the per-fill ink and read against their fills. Brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 7
+        max: 8
+        passed: false
+        comment: Title 12 pt, labels and legend 8 pt, ink chosen per fill, all readable
+          in both themes; the Calibration label is split mid-word as 'Calibra / tion'
+          with no hyphen (defect line)
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Every label is box-tested inside its own cell; no text collides with
+          text, seams or other cells
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All cells and seams visible in both themes; legend swatches match
+          the group base hues
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Groups differ in hue and are also separated by thick seams and named
+          in the legend; no red-green-only signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The circle fills the square canvas with the legend below; nothing
+          cut off; title at about 90 % of the width with every pixel visible
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec (N/A); descriptive title prefix and a legend title
+          with the unit (EUR per robot)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-6 in canonical order as group hues, shades of
+          each hue for its items; #FAF8F1 / #1A1A17 backgrounds'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Shade ramp ordered by value inside each hue (deepest tone on the
+          largest item) and a legend that carries group shares and the total: a hierarchy
+          beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored seams with round joins instead of ink outlines; label
+          ink chosen per fill by luminance
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Deepest shade on each group's largest item plus group shares in the
+          legend give a reading order beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A true iterative weighted Voronoi (power diagram) treemap in a 180-sided
+          circle, built top-down
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Thick group borders, hue families, legend, no axes, convex cells,
+          and every cell of about 2.5 % or more carries name and share (Cross-roller
+          bearings, Calibration, Safety PLC now labeled); smaller cells unlabeled
+          as allowed
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Cell area is driven by value through the area-error loop; position
+          is layout (exempt)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with a descriptive prefix; legend names every
+          group with its share
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 groups, 25 items, 3-5 items per group, a wide value spread; both
+          hierarchy levels visible
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Unit cost breakdown of an industrial robot arm: specific, plausible,
+          neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Plausible component costs, 31,140 EUR total. Checked: shares in
+          the render match the values (4200/31140 = 13.5 %, 1350/31140 = 4.3 %); in
+          code, the loop stops once every cell''s relative error is below 1 %, which
+          bounds the summed error per level at about 1 %. Converged areas were not
+          measured numerically'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Pure geometry/layout helpers plus two short color helpers; drawing
+          and save at top level
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: default_rng(7)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Vectorized half-plane clipping; the spec asks for the algorithm to
+          be written out
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 400 dpi; current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Polygon patches, a figure-level legend built from Patch handles,
+          ax.axis('off'), Path for containment
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Label fitting through matplotlib''s renderer and transform stack:
+          Text.get_window_extent mapped through transData.inverted() and tested with
+          Path.contains_points'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-24T09:38:48Z'
+  last_kept:
+    pr: 23455
+    code: adapt_regression
+    note: '#23455 was kept because its source fails the adaptability check (static
+      pass, smoke fail) that the live version passes (static pass, smoke pass). Keep
+      the code adaptable as the live version is.'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - patches
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready

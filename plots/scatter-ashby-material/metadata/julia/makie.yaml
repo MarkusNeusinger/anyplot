@@ -2,50 +2,61 @@ library: makie
 language: julia
 specification_id: scatter-ashby-material
 created: '2026-06-03T17:15:28Z'
-updated: '2026-12-09T10:59:15Z'
+updated: '2026-12-24T11:48:17Z'
 generated_by: claude-sonnet
-workflow_run: 48284923853
+workflow_run: 51576321878
 issue: 4677
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 82
 review:
   strengths:
-  - Every family drawn as a covariance ellipse in log10 space that encloses its points,
-    translucent fill with a strong stroke, points layered above every region so overlaps
-    stay readable in both themes
-  - Both axes on log10 scales via Axis xscale/yscale, labeled with property names
-    and units
-  - Bold direct family labels placed per family (above, below for Metals, right for
-    Polymers) so each reads clear of neighbouring strokes
-  - E/ρ and E^½/ρ guide lines as straight dashed lines of slope 1 and 2 in muted ink,
-    labeled inside the axes
-  - 'Theme tokens threaded through all chrome; Imprint palette in canonical order
-    with Metals in #009E73; column constants and a replaceable Data block'
+  - 72 real named materials at typical handbook values (steel 7850 kg/m³ / 210 GPa,
+    aluminum 2700 / 70, cork 180 / 0.03, tungsten 19300 / 410), so every family sits
+    where an engineer expects it
+  - Family regions are convex hulls in log10 space rounded by a small margin, filled
+    at 16 % alpha with an 85 % stroke and drawn under all points, so overlapping regions
+    and points stay readable in both themes
+  - Every decade labelled on both log axes through Makie LogTicks over the computed
+    range
+  - Five landmark names in regular 13 pt text clearly subordinate to the bold 15 pt
+    family labels, which serve as the color key
+  - 'Theme tokens threaded through all chrome; Imprint positions 1-7 in canonical
+    order with Metals in #009E73'
   weaknesses:
-  - 'Suggestion: typeset the second index with Makie rich text or a LaTeXString (E^{1/2}/ρ)
+  - 'VQ-02 (both): the ''PTFE'' landmark name touches the Polymers outline at its
+    ''E'', the region''s upper-right edge passing through the last letter → clear
+    of the outline by a few pixels (spec Notes: names stay clear of outlines), e.g.
+    a (:right, :bottom) align or a smaller x offset so the text sits inside the region.
+    Likely cause: LANDMARK_ALIGN ''PTFE'' => (:center, :bottom) at the hull''s right
+    corner.'
+  - 'CQ-01 (code): line 53 defines `chain(pts)` as a function nested inside `convex_hull`
+    (line 51), a step that takes an extra jump to follow → make the lower/upper chain
+    loop top-level inside convex_hull, or a second top-level helper. Likely cause:
+    the monotone-chain written as a closure.'
+  - 'Suggestion: render the index labels with Makie rich text or LaTeXStrings (E^{1/2}/ρ)
     instead of the literal caret in ''E^½/ρ = c''.'
-  - 'Suggestion: the covariance and its factor (lines 33-38, 77-80) could use Statistics.cov
-    and LinearAlgebra.cholesky.'
+  - 'Suggestion: spell the family out as ''Natural materials'' instead of the abbreviation
+    ''Natural Mat.''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'Stiffness vs Weight · scatter-ashby-material · julia · makie · anyplot.ai' centred at top; x-axis 'Density (kg/m³)' with decade ticks 10^2-10^4, y-axis 'Young's modulus (GPa)' with ticks 10^-2, 10^0, 10^2; dark ink, all readable. Top/right spines removed, faint grid.
-      Data: seven translucent covariance-ellipse envelopes with strong strokes in Imprint order (Metals #009E73 tilted ellipse at upper right overlapping Ceramics blue, Composites ochre left of them, Polymers lavender at the centre, Elastomers red below, Foams cyan tilted at lower left, Natural Mat. rose at upper left), each enclosing its colored points (page-colored outline) drawn above all regions. Bold dark family labels above each envelope, Metals below its region, Polymers to the right of its region; none touches a neighbouring stroke. Two dashed grey guide lines (slope 1 and 2) labeled 'E/ρ = c' and 'E^½/ρ = c' at the right inside the axes.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'Stiffness vs Weight · scatter-ashby-material · julia · makie · anyplot.ai' at about 37 % of the width; x-axis 'Density (kg/m³)' with 10², 10³, 10⁴; y-axis 'Young's modulus (GPa)' at every decade 10⁻³ to 10³; dark ink, soft grey ticks, subtle grid; all readable.
+      Data: seven translucent rounded convex-hull regions in Imprint order: Metals #009E73 broad band upper right, Ceramics blue up to diamond, Composites ochre, Polymers lavender, Elastomers red below 0.03 GPa, Foams cyan lower left, Natural Mat. rose spanning cork to bone; 72 points with page-colored outlines; bold family labels, Composites now at the top-left of its own region; landmarks Steel, Tungsten, Lead, Balsa, PTFE (PTFE touches the Polymers outline); two muted dashed index lines with labels 'E^½/ρ = c' and 'E/ρ = c' placed clear above their line ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and ticks in light ink, readable; no dark-on-dark text. Spines and grid subtle but visible.
-      Data: categorical point and envelope colors identical to the light render; fills darker-tinted by the translucent alpha, strokes clear; family labels in light ink readable on every fill; guide lines in light muted dashes with readable labels.
+      Background: warm near-black #1A1A17.
+      Chrome: light ink title, axis titles and tick labels, readable; no dark-on-dark text.
+      Data: categorical colors identical to the light render; fills darker by alpha with clear strokes; family and landmark labels light; guide lines in light muted dashes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -53,36 +64,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (ticks 13, axis titles 16, bold family labels
-          15, guide labels 13, title fitted to its length); readable in both themes
+        comment: All sizes set explicitly (title 18, axis titles 16, ticks 13, family
+          names 15 bold, landmarks 13); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No label collides with another label, a stroke or a point; Polymers
-          sits right of its region and Metals below its region, clear of the neighbours
+        passed: false
+        comment: The PTFE landmark name touches the Polymers outline (defect line);
+          guide labels now clear of their lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 125 points at markersize 11 with a page-colored outline stay distinct
-          inside the 0.16-alpha regions in both themes
+        comment: 72 points at markersize 11 with page-colored outline, visible over
+          every fill in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues on translucent fills; every family also carries a direct
-          label, so color is not the sole signal
+        comment: Seven Imprint hues plus direct family labels as the key; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the axes fill the canvas, limits padded around the envelopes;
-          empty areas are permitted by the spec
+        comment: 3200x1800; every region inside the frame with room for the guide
+          labels; empty areas permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,33 +106,32 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-7 in canonical order, Metals #009E73; #FAF8F1
-          / #1A1A17 backgrounds and theme chrome correct in both renders'
+          / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Bold family labels form a clear typographic tier above the muted
-          guide labels and soft tick labels; faint fills paired with strong strokes
+        passed: false
+        comment: 'Three-tier type hierarchy: bold ink family names, regular landmark
+          names, muted grey guide labels'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Per-family label placement chosen for this chart (Metals below, Polymers
-          right, the rest above), regions layered under points, guide labels moved
-          inside the axes
+        passed: false
+        comment: Hulls rounded by a log-space margin of 24-gon points, per-family
+          label sides chosen, regions layered under all points
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed as the Notes ask; guide lines are the optional Notes
-          feature; no focal hierarchy chosen beyond them
+        comment: Data displayed; landmarks and index lines are what the spec asks
+          for, no hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -131,29 +141,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Log-log Ashby chart with covariance-ellipse family envelopes
+        comment: Log-log Ashby chart with closed family envelopes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 log axes with units, C2 colored envelopes enclosing their points,
-          C3 a label per family, C4 straight labeled guide lines (slope 1 and 2) lighter
-          than the regions
+        comment: 'C1-C5 met: Composites label now at the top-left of its own region'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Density on x, modulus on y; every point at its values; axes fitted
-          to the envelopes; decade ticks readable
+        comment: Every decade labelled on both axes via LogTicks; points at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Stiffness vs Weight · scatter-ashby-material · julia · makie
-          · anyplot.ai'; direct family labels replace a legend
+        comment: Correct title with descriptive prefix; direct family labels replace
+          a legend
     data_quality:
       score: 15
       max: 15
@@ -163,60 +171,57 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 families, 125 points, overlapping and isolated families across
-          five decades of modulus, two index lines
+        comment: 7 families, overlapping and isolated regions over six decades of
+          modulus, landmarks, two index lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic density vs Young's modulus chart with real material families;
-          neutral
+        comment: Classic density vs modulus chart with 72 real materials; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked family ranges off the axes: metals ~2900-7300 kg/m³ / 45-250
-          GPa, composites ~1100-2600 kg/m³ / 20-240 GPa, ceramics up to ~650 GPa,
-          foams 20-150 kg/m³ / 0.002-0.3 GPa, elastomers ~1000-1500 kg/m³ / 0.002-0.04
-          GPa: all plausible'
+        comment: 'Checked in the data and the render: steel 7850/210, aluminum 2700/70,
+          cork 180/0.03 at the spec''s values'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Top-level cells; short cholesky2 and color_of helpers above first
-          use; the map do-block is a lambda passed to an iterator
+        passed: false
+        comment: convex_hull (line 51) defines a nested chain() function (line 53)
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42)
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, DataFrames, Random all used
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Covariance-ellipse envelope proportionate; no fake UI, no dead code
+        comment: Proportionate; convex hull has no available call in the runtime;
+          no fake UI or dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-$(THEME).png at size (1600, 900), px_per_unit = 2; current Makie
-          0.24 API
+        comment: plot-$(THEME).png; current Makie 0.24 API
     library_mastery:
       score: 4
       max: 10
@@ -225,9 +230,8 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Default: Axis xscale/yscale log10, poly!, scatter!, lines!, text!
-          as the library prompt shows'
+        passed: false
+        comment: 'Default: Axis log scales, poly!, scatter!, text! with align/offset'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -236,21 +240,19 @@ review:
         comment: 'Default: nothing beyond the library prompt'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T10:55:55Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-24T11:44:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   - patches
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep:
-  - matrix-construction
+  dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
-  - minimal-chrome
+  - publication-ready

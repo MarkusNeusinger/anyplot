@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-ashby-material: Ashby Material Selection Chart
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-24
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -57,8 +57,7 @@ const data = Object.entries({
   ],
   Composites: [
     ["CFRP", 1550, 110], ["GFRP", 1900, 25], ["Kevlar Composite", 1380, 76], ["Boron Composite", 2000, 200], ["Carbon-Epoxy", 1600, 140],
-    ["Glass-Epoxy", 2000, 40], ["Al-SiC MMC", 2900, 120], ["Cermet", 6200, 380], ["Plywood", 600, 9], ["Wood (Along Grain)", 600, 12],
-    ["Wood (Across Grain)", 600, 0.8], ["Bamboo", 700, 17], ["Laminated Veneer", 550, 13],
+    ["Glass-Epoxy", 2000, 40], ["Al-SiC MMC", 2900, 120], ["Cermet", 6200, 380],
   ],
   Elastomers: [
     ["Natural Rubber", 920, 0.002], ["Silicone Rubber", 1200, 0.005], ["Neoprene", 1240, 0.01], ["Butyl Rubber", 920, 0.0015],
@@ -66,9 +65,13 @@ const data = Object.entries({
     ["Isoprene Rubber", 910, 0.002], ["SBR", 940, 0.004], ["Fluoroelastomer", 1850, 0.006], ["Polychloroprene", 1250, 0.008],
   ],
   Foams: [
-    ["Rigid Polyurethane Foam", 50, 0.01], ["Polystyrene Foam", 25, 0.004], ["Polyethylene Foam", 35, 0.002], ["Cork", 160, 0.02],
-    ["Balsa Wood", 150, 3.0], ["Aluminum Foam", 270, 0.8], ["Flexible PU Foam", 30, 0.0005], ["Syntactic Foam", 550, 2.5],
+    ["Rigid Polyurethane Foam", 50, 0.01], ["Polystyrene Foam", 25, 0.004], ["Polyethylene Foam", 35, 0.002],
+    ["Aluminum Foam", 270, 0.8], ["Flexible PU Foam", 30, 0.0005], ["Syntactic Foam", 550, 2.5],
     ["Melamine Foam", 10, 0.0002], ["Foamed Glass", 130, 1.0], ["Cellular Ceramic Foam", 400, 1.5], ["Phenolic Foam", 60, 0.005],
+  ],
+  "Natural Materials": [
+    ["Plywood", 600, 9], ["Wood (Along Grain)", 600, 12], ["Wood (Across Grain)", 600, 0.8], ["Bamboo", 700, 17],
+    ["Laminated Veneer", 550, 13], ["Balsa Wood", 150, 3.0], ["Cork", 160, 0.02],
   ],
 } as Record<string, [string, number, number][]>).flatMap(([family, rows]) =>
   rows.map(([material, rho, e]) => ({ [MATERIAL]: material, [FAMILY]: family, [DENSITY]: rho, [MODULUS]: e })),
@@ -252,6 +255,13 @@ function FamilyLabels() {
   const area = useDrawingArea();
   const hulls = useEnvelopes();
   const markers = known.map((d) => [xScale(d[DENSITY]), yScale(d[MODULUS])]);
+  // Each guide line as a dense run of points in px
+  const guidePoints = guides.flatMap((g) =>
+    Array.from({ length: 121 }, (_, i) => {
+      const s = i / 120;
+      return [xScale(g.x0 * (g.x1 / g.x0) ** s), yScale(g.y0 * (g.y1 / g.y0) ** s)];
+    }),
+  );
   // Each label tries above, below, right of and left of its envelope, stepping further out, and takes
   // the first spot inside the plot that touches no marker, no other label and no other envelope, and
   // that lies nearer its own envelope than any other
@@ -262,12 +272,19 @@ function FamilyLabels() {
     const ys = hulls[f].map((p) => p[1]);
     const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
     const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const candidates = Array.from({ length: LABEL_STEPS }, (_, s) => LABEL_GAP + s * LABEL_STEP).flatMap((gap) => [
-      { x: midX, y: Math.min(...ys) - gap - LABEL_HEIGHT / 2 },
-      { x: midX, y: Math.max(...ys) + gap + LABEL_HEIGHT / 2 },
-      { x: Math.max(...xs) + gap + w / 2, y: midY },
-      { x: Math.min(...xs) - gap - w / 2, y: midY },
-    ]);
+    const spanX = Math.max(...xs) - Math.min(...xs);
+    const spanY = Math.max(...ys) - Math.min(...ys);
+    const candidates = Array.from({ length: LABEL_STEPS }, (_, s) => LABEL_GAP + s * LABEL_STEP)
+      .flatMap((gap) =>
+        [0, -0.3, 0.3].flatMap((shift) => [
+          { x: midX + shift * spanX, y: Math.min(...ys) - gap - LABEL_HEIGHT / 2 },
+          { x: midX + shift * spanX, y: Math.max(...ys) + gap + LABEL_HEIGHT / 2 },
+          { x: Math.max(...xs) + gap + w / 2, y: midY + shift * spanY },
+          { x: Math.min(...xs) - gap - w / 2, y: midY + shift * spanY },
+        ]),
+      )
+      // the spot nearest the family's own envelope comes first
+      .sort((a, b) => distanceToPolygon(hulls[f], a.x, a.y) - distanceToPolygon(hulls[f], b.x, b.y));
     const free = candidates.find(({ x, y }) => {
       const x0 = x - w / 2;
       const x1 = x + w / 2;
@@ -276,6 +293,8 @@ function FamilyLabels() {
       if (x0 < area.left || x1 > area.left + area.width || y0 < area.top || y1 > area.top + area.height) return false;
       if (markers.some(([mx, my]) => mx > x0 - MARKER_RADIUS && mx < x1 + MARKER_RADIUS && my > y0 - MARKER_RADIUS && my < y1 + MARKER_RADIUS)) return false;
       if (placed.some((p) => x0 < p.x + p.w / 2 && p.x - p.w / 2 < x1 && Math.abs(p.y - y) < LABEL_HEIGHT)) return false;
+      // A label never sits on a guide line
+      if (guidePoints.some(([gx, gy]) => gx > x0 - 4 && gx < x1 + 4 && gy > y0 - 4 && gy < y1 + 4)) return false;
       const samples = [x0, x, x1].flatMap((sx) => [y0, y, y1].map((sy) => [sx, sy]));
       // A sample inside another family's envelope rules the spot out
       if (hulls.some((hull, g) => g !== f && samples.some(([sx, sy]) => insidePolygon(hull, sx, sy)))) return false;

@@ -1,0 +1,262 @@
+library: chartjs
+language: javascript
+specification_id: sequence-diagram-uml
+created: '2026-12-24T11:03:02Z'
+updated: '2026-12-24T11:06:53Z'
+generated_by: claude-opus
+workflow_run: 51570333753
+issue: 22975
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/chartjs/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'Every rule of the notation is computed from the data: a call-stack walk opens
+    a bar on each call, closes it on the matching reply (reply_to first, most recent
+    open call as fallback), gives async messages and self calls short bars, and offsets
+    nested bars by half a bar width with a page-colored edge. The render shows 8 bars
+    (7 non-reply rows plus the starter) and 7 arrows plus 3 self-call loops, as the
+    data requires'
+  - Arrows start and end exactly at bar edges (innermost running bar, facing edge),
+    so every arrowhead is fully visible; long arrows (6, 8, 9) pass over intermediate
+    lifelines unbroken, and their texts sit on page-colored patches that interrupt
+    the lifeline behind them
+  - Line style and arrowhead alone carry the message kind (solid + filled, solid +
+    open two-stroke, dashed + open) in one theme ink, explained by a compact key aligned
+    with the name-box row outside the lifelines
+  - 'Chart.js draws every mark: lifelines, boxes, bars, arrows and arrowheads are
+    scatter datasets with showLine and fill: ''shape'' polygons, z-ordered through
+    dataset.order; only the text goes through an afterDatasetsDraw plugin'
+  - Plausible, neutral scenario (camera trap → field gateway → species classifier
+    → sighting database → ranger app) with concrete messages such as 'Eurasian lynx,
+    94 %' and 'individual LX-07'; theme tokens give fully readable chrome in both
+    renders
+  weaknesses:
+  - 'Suggestion: the starter''s full-height green bar is the heaviest mark in the
+    diagram although the Camera trap only waits; the spec permits leaving the starter
+    without a bar, which would let the Field gateway''s bar carry the visual weight.'
+  - 'Suggestion: arrowheads (16 × 14 CSS px) could be slightly larger to match the
+    2.5 px line weight at full size.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no white plot area.
+      Chrome: centered bold title "sequence-diagram-uml · javascript · chartjs · anyplot.ai" in dark ink; five name boxes (Camera trap, Field gateway, Species classifier, Sighting database, Ranger app) with bold dark labels on an elevated fill; "Message kinds" key at top right with three samples (call solid + filled head, asynchronous solid + open head, reply dashed + open head). No axes, ticks or grid. All text readable.
+      Data: name-box borders and activation bars in Imprint order (#009E73 green for Camera trap, then lavender, blue, ochre, matte red); dashed soft-ink lifelines; 7 horizontal arrows and 3 self-call loops at evenly spaced steps 1–10, each with "n: text" above it or beside its loop; nested self-call bars offset right with a light page-colored edge; lifelines interrupted behind texts 6 and 8.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, box labels, message texts and key labels in light ink, key labels in soft light ink; boxes on the dark elevated fill. No dark-on-dark text anywhere.
+      Data: bar and box-border colors identical to the light render; arrows, arrowheads and loops flip to light ink; nested bars keep a dark page-colored edge so both levels stay visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22px, names 16px bold, messages 15px, key 15px; readable in
+          both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; message texts sit on page-colored patches above
+          their arrows, none on a bar or box
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, arrows, arrowheads, loops and nested bars clearly visible in
+          both themes; key samples match the marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Message kind carried by line style and arrowhead only; colors only
+          identify participants, also named in boxes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram spans the canvas width with the key in the right corner;
+          nothing cut off; canvas gate passed
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); participant names are readable
+          text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'One Imprint color per participant in canonical order starting with
+          #009E73, repeated as box border; ink for arrows/text; correct page backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Name boxes on the elevated surface with participant-colored borders,
+          bold names over regular message text, key title aligned with the name-box
+          row
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Key and name boxes share one baseline; loops, labels and bars spaced
+          consistently; thin arrows balanced with slim bars
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Shows the run as specified; no focal point chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: UML sequence diagram with lifelines, messages and activation bars
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: ordered boxes
+          and lifelines, three arrow styles with key, bars call→reply, async short
+          bar, self-call loops with nested offset bars, arrows at bar edges, texts
+          above arrows with lifeline patches'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Steps evenly spaced in order; participants ordered by first appearance;
+          no axes per spec
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; key names the three kinds in reader text
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: All three kinds, three self calls with nested bars, an async message,
+          nested calls, long arrows across lifelines
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Wildlife camera-trap pipeline, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values: (1) 7 non-reply rows give 7 bars plus the starter''s
+          bar = 8 in the render, computed in the call-stack walk; 7 arrows + 3 loops
+          for 10 rows. (2) Species classifier bar (3–5) and Sighting database bar
+          (6–8) lie within the Field gateway bar (1–10); self-call bars within their
+          hosts'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short geometry helpers and the text plugin only
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; Chart global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Compact call-stack walk; no dead code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation false, Chart.js 4 API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Scatter datasets with showLine carry every mark; plugin hook for
+          text
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'fill: ''shape'' closed polygons for boxes, bars and filled arrowheads,
+          and dataset.order for z-stacking'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-45ebafc838
+  rendered_at: '2026-12-24T11:03:38Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - annotations
+  - patches
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome

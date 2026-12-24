@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-30
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 80/100 | Updated: 2026-12-24
 """
 
 import math
@@ -34,6 +34,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 GUIDE_INDICES = (0.01, 0.0001)  # constant-E/rho guide lines (GPa per kg/m³)
+RIGHT_LABELS = ("Polymers",)  # families whose name sits to the right of their region
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
@@ -64,7 +65,7 @@ catalogue = [
     ("Ceramics", "Silicon nitride", 3180, 310),
     ("Ceramics", "Boron carbide", 2520, 460),
     ("Ceramics", "Glass", 2500, 70),
-    ("Ceramics", "Concrete", 2400, 65),
+    ("Ceramics", "Concrete", 2400, 30),
     ("Ceramics", "Mullite", 3580, 300),
     ("Ceramics", "Tungsten carbide", 15600, 680),
     ("Ceramics", "Titanium carbide", 4930, 450),
@@ -100,10 +101,10 @@ catalogue = [
     ("Foams", "Flexible PU foam", 25, 0.012),
     ("Foams", "Rigid PU foam", 80, 0.07),
     ("Foams", "PVC foam", 300, 1.0),
-    ("Foams", "Cork", 35, 0.035),
+    ("Foams", "Cork", 180, 0.03),
     ("Foams", "Aluminium foam", 500, 3.5),
     ("Foams", "PE foam", 120, 0.03),
-    ("Foams", "Syntactic foam", 160, 3.5),
+    ("Foams", "Syntactic foam", 600, 2.5),
     ("Natural Materials", "Oak", 700, 12),
     ("Natural Materials", "Pine", 500, 9),
     ("Natural Materials", "Bamboo", 700, 18),
@@ -135,14 +136,16 @@ family_sizes = df.groupby(FAMILY, sort=False).size().tolist()
 dec_lo = math.floor(math.log10(df[DENSITY].min()))
 dec_hi = math.ceil(math.log10(df[DENSITY].max()))
 x_ticks = [m * 10**k for k in range(dec_lo, dec_hi + 1) for m in range(1, 10)]
-x_ticks = [t for t in x_ticks if df[DENSITY].min() * 0.9 <= t <= df[DENSITY].max() * 1.1]
+x_range = (df[DENSITY].min() / 1.5, df[DENSITY].max() * 1.5)  # room between the frame and the outermost points
+x_ticks = [t for t in x_ticks if x_range[0] <= t <= x_range[1]]
 x_major = [m * 10**k for k in range(dec_lo, dec_hi + 1) for m in (1, 3) if m * 10**k in x_ticks]
 
 # Same ticks on the modulus axis, so minor y tick labels no longer print on top of each other
 ylo = math.floor(math.log10(df[MODULUS].min()))
 yhi = math.ceil(math.log10(df[MODULUS].max()))
 y_ticks = [m * 10.0**k for k in range(ylo, yhi + 1) for m in range(1, 10)]
-y_ticks = [round(t, 6) for t in y_ticks if df[MODULUS].min() * 0.9 <= t <= df[MODULUS].max() * 1.1]
+y_range = (df[MODULUS].min() / 1.8, df[MODULUS].max() * 1.8)
+y_ticks = [round(t, 6) for t in y_ticks if y_range[0] <= t <= y_range[1]]
 y_major = [round(m * 10.0**k, 6) for k in range(ylo, yhi + 1) for m in (1, 3) if round(m * 10.0**k, 6) in y_ticks]
 
 custom_style = Style(
@@ -181,8 +184,10 @@ chart = pygal.XY(
     show_x_guides=True,
     show_y_guides=True,
     logarithmic=True,
+    xrange=x_range,
+    range=y_range,
     x_value_formatter=lambda x: f"{x:,.0f}",
-    value_formatter=lambda x: f"{x:.3g}",
+    value_formatter=lambda x: f"{x:,.6g}",
     margin_top=40,
     margin_bottom=80,
     margin_left=40,
@@ -229,8 +234,8 @@ y_fit = np.polyfit(log_y, all_px[:, 1], 1)
 # Convex hull regions, inserted behind the dots in the same coordinate frame
 hulls = ""
 hull_planes = {}
-x_lo, y_lo = all_px.min(axis=0)
-x_hi, y_hi = all_px.max(axis=0)
+x_lo, x_hi = np.polyval(x_fit, np.log10(x_range))
+y_hi, y_lo = np.polyval(y_fit, np.log10(y_range))  # pixel y grows downward
 for name, pts in zip(families, family_px, strict=True):
     color = family_colors[name]
     try:
@@ -261,6 +266,8 @@ for name, pts in zip(families, family_px, strict=True):
         ("end", pts[:, 0].min() - 25, cy),
         ("middle", cx, pts[:, 1].min() - 45),
     ]
+    if name in RIGHT_LABELS:  # beside the region, away from a neighbour's apex and label
+        spots.insert(0, ("start", pts[:, 0].max() + 30, cy))
     spots = [spot for spot in spots if y_lo + 30 < spot[2] < y_hi]
     free = [
         spot

@@ -2,51 +2,53 @@ library: highcharts
 language: javascript
 specification_id: scatter-ashby-material
 created: '2026-08-24T08:40:32Z'
-updated: '2026-12-15T02:15:00Z'
+updated: '2026-12-24T09:17:47Z'
 generated_by: claude-sonnet
-workflow_run: 49444240823
+workflow_run: 51552651716
 issue: 4677
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
+  - Every point is a real material at typical handbook values (copper 9 USD/kg and
+    400 W/m·K, steel 0.8 and 50, EPS foam 2.5 and 0.036), so families sit where an
+    engineer expects them
   - Family envelopes computed as padded convex hulls in pixel space via axis.toPixels,
     so they follow the log-log point cloud
-  - One scatter series per family with Highcharts' marker-symbol cycling gives a CVD-safe
-    redundant shape channel beside the Imprint colors
-  - Color-matched bold direct labels with page-colored halos replace a legend and
-    stay readable in both themes
+  - Family names placed by a clearance search beside their own region, color-matched
+    and haloed, replacing a legend in both themes
+  - Five landmark materials named at their points in 13px ink text, subordinate to
+    the bold family names and clear of outlines
+  - Guide-line label rotated onto its own dashed line at the clearest stretch, with
+    index and unit in the label
   - Per-series tooltip pointFormat shows the material name and both property values
     in the HTML view
-  - Data colors identical between light and dark; only chrome flips
   weaknesses:
-  - 'VQ-02 (both): the rotated guide label ''k / cost = 2 W·kg / (m·K·$)'' sits about
-    60 px above its line and crosses the Metals hull stroke inside the Metals/Ceramics
-    overlap → place it on or just beside its own line, clear of hull edges (about
-    −50 px offset). Likely cause: the (gx1 + gx2) / 2 - 60, (gy1 + gy2) / 2 - 60 label
-    position.'
-  - 'Suggestion: the 95-character title at 16px fills under half the width; a two-line
-    title or a slightly larger size would give it more presence.'
+  - 'Suggestion: the Composites label sits below its hull''s lower corner with the
+    Polymers and Elastomers tails passing between; a spot nearer the blue envelope
+    would tie it more clearly.'
+  - 'Suggestion: Steel and PTFE are flagged as landmarks but find no free side and
+    stay unnamed; a wider set of candidate positions could place them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: title 'Thermal Conductivity vs. Cost · scatter-ashby-material · javascript · highcharts · anyplot.ai' in dark ink (~45% width), axis titles 'Cost (USD / kg)' and 'Thermal Conductivity (W / m·K)', log ticks 0.6-200 (x) and 0.01-1k (y) in soft ink, subtle grid. All readable, nothing clipped.
-      Data: six translucent padded convex-hull regions - Metals #009E73 (circles), Ceramics purple (diamonds), Composites blue (squares), Polymers ochre (triangles), Elastomers red (down-triangles), Foams cyan (circles) - each with a bold color-matched haloed label above it; a soft grey dashed guide line (k/cost = 2) lighter than the regions, with a rotated italic label floating ~60px above it across the Metals hull edge.
+      Chrome: title 'Thermal Conductivity vs. Cost · scatter-ashby-material · javascript · highcharts · anyplot.ai' in dark ink (~43% width); axis titles 'Cost (USD / kg)' and 'Thermal Conductivity (W / m·K)'; log ticks 0.06-100 (x) and 0.01-1k (y) with 2/4 intermediates; subtle grid. All readable, nothing clipped.
+      Data: 59 materials in six translucent padded convex-hull regions - Metals #009E73 circles, Ceramics purple diamonds (long band from concrete to aluminum nitride), Composites blue squares (tall region 0.3-180 W/m·K), Polymers ochre triangles and Elastomers red down-triangles as overlapping thin bands near 0.1-0.45, Foams cyan at 0.02-0.07. Bold color-matched family labels sit beside their regions. Grey dashed guide line k / cost = 2 with rotated italic label at lower left. Landmarks named in 13px dark ink: Copper, Titanium Alloy, Borosilicate Glass, Concrete, EPS Foam.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
       Chrome: title, axis titles and ticks in light ink; grid subtle; no dark-on-dark text.
-      Data: family colors identical to the light render; the guide line and its label flip to light soft tones, still lighter than the regions; Composites and Elastomers labels dimmer but legible thanks to the halo.
+      Data: family colors identical to the light render; fills read as darker tints with same-hue strokes; guide line, its label and the landmark names flip to light tones and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,38 +56,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title 16px scaled to its 95-char length,
-          axis titles 16px, ticks 14px, family and guide labels 15px) and readable
-          in both themes; page-colored halos keep family labels legible over fills
+        comment: All text explicitly sized (title 15px scaled to its 95-char length,
+          axis titles 16px, ticks 14px, family labels 15px bold, landmark names 13px);
+          readable in both themes, labels haloed in the page color
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The rotated guide label crosses the Metals hull stroke inside the
-          Metals/Ceramics overlap, 60px off its own line (defect line); overlapping
-          hulls are permitted by the spec
+        passed: true
+        comment: Family labels, guide label and landmark names sit clear of points,
+          outlines and each other; region overlap is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 108 points at radius 5 with a page-colored outline suit the density;
-          hull fills and strokes visible in both themes
+        comment: 59 points at radius 5 with a page-colored outline, small as the Notes
+          ask; hull fills (14%) and strokes (55%) visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct marker shape per family adds a redundant CVD-safe channel
-          beside the Imprint colors
+        comment: Per-family marker shape (Highcharts symbol cycling) adds a CVD-safe
+          redundant channel
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas, balanced axis titles,
-          nothing cut off
+        comment: Canvas gate passed; plot fills the canvas, every region inside the
+          frame, balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,8 +99,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Metals is #009E73, families in Imprint order, backgrounds #FAF8F1
-          / #1A1A17, data colors identical across themes'
+        comment: 'Metals #009E73, families in Imprint order, backgrounds #FAF8F1 /
+          #1A1A17, data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -108,25 +109,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Color-matched bold direct labels with page-colored halos replace
-          the legend; tinted fills with stronger same-hue strokes give a clear region
-          hierarchy
+        passed: true
+        comment: Color-matched bold family labels with page halos replace the legend;
+          tinted fills with stronger same-hue strokes; guide label italic in soft
+          ink as a subordinate layer
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Hulls padded in pixel space so envelopes clear their points; guide
-          label rotated to the line's on-screen slope; but the guide label floats
-          off its line across a hull edge
+        passed: true
+        comment: 'Obstacle-aware label placement: each family name in the nearest
+          free spot beside its region, guide label rotated onto its own line at the
+          clearest stretch'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed clearly; the guide line is the Notes' optional feature,
-          no further hierarchy chosen
+        comment: Data displayed clearly; guide line and landmarks are what the Notes
+          offer, no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -142,22 +143,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Log axes with units, hull regions, family labels, distinct colors
-          and a labeled straight guide line drawn in soft ink at 55% opacity, lighter
-          than the family regions (C4)
+        comment: Log axes with units, closed hull regions, a label per family, distinct
+          colors, labeled straight guide line (C5); five well-known materials named
+          at their points (Copper, Titanium Alloy, Borosilicate Glass, Concrete, EPS
+          Foam) in 13px text, subordinate to the family names (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values on both log axes; axes span all data
+        comment: Points at their values on both log axes, every power of ten labeled
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title with descriptive prefix; direct family labels key
-          every color; guide line labeled with its index
+          every color, no repeated legend
     data_quality:
       score: 15
       max: 15
@@ -167,23 +169,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six families of very different extent, overlapping and separated
-          regions, and a performance-index line
+        comment: 59 materials in six families of very different extent, separated
+          and overlapping regions, a performance-index line
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Heat-exchanger conductivity vs. cost, one of the spec's listed applications;
-          neutral
+        comment: Heat-exchanger conductivity vs. cost, a listed application; real
+          material names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked per-family ranges in code and on the axes: metals 15-400
-          W/m·K, ceramics 1-150, foams 0.02-0.09, polymers 0.15-0.5; costs 1-150 USD/kg
-          plausible. No Check values in the spec'
+        comment: 'Checked in code and on the axes: copper 9 USD/kg, 400 W/m·K; steel
+          0.8, 50; aluminum alloy 3, 167; PTFE 12, 0.25; EPS foam 2.5, 0.036. No Check
+          values apply to this configuration'
     code_quality:
       score: 10
       max: 10
@@ -193,14 +195,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; seeded generator and the hull/pad math helpers sit
-          above first use and cost nothing
+        comment: Top to bottom; convexHull, padHull, segDist, hullDist, clearance,
+          measure are math/layout helpers above first use; drawing at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42)
+        comment: Hard-coded handbook records; deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,8 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hull computation is needed (core bundle has no polygon/hull series);
-          no fake UI
+        comment: 'Hull and label search are needed: the core bundle has no hull series
+          or label-collision call; no fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,35 +230,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'One scatter series per family with Highcharts'' automatic marker-symbol
-          cycling, logarithmic axes, a guide line series with enableMouseTracking:
-          false'
+        passed: true
+        comment: 'One scatter series per family, logarithmic axes, a line series for
+          the guide with enableMouseTracking: false, axis.toPixels to build hulls
+          in the axes'' pixel space'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-series tooltip pointFormat reading a custom point field ({point.material})
-          written for the values shown; the renderer hulls are a small extra and earn
-          nothing
+        passed: true
+        comment: Per-series tooltip pointFormat reading a custom point field ({point.material});
+          renderer hulls and labels earn nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:11:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-24T09:14:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - patches
-  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - convex-hull
   styling:
   - alpha-blending
-  - grid-styling
   - publication-ready

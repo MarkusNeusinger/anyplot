@@ -2,62 +2,59 @@ library: pygal
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T14:58:15Z'
-updated: '2026-11-30T21:20:35Z'
+updated: '2026-12-24T09:11:40Z'
 generated_by: claude-sonnet
-workflow_run: 46514376742
+workflow_run: 51551701028
 issue: 4677
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 80
 review:
   strengths:
-  - pygal.XY with logarithmic=True spans six decades of modulus and three of density,
-    with x_labels/y_labels plus their *_major lists and show_minor_*_labels=False
-    giving clean 1/3-per-decade ticks on both axes
-  - Convex-hull envelopes padded outward, clipped to the plot area and drawn behind
-    the dots at 0.14 fill opacity keep every point and every overlapping neighbor
+  - pygal.XY with logarithmic=True and x_labels/y_labels plus *_major lists give clean
+    1/3-per-decade log ticks
+  - Padded convex-hull envelopes at 0.14 fill opacity keep every point and overlapping
     region visible in both themes
-  - Family labels at 44 px in their family color with a page-colored halo, placed
-    by testing candidate spots against other hulls, so each reads as its own region's
-    label
-  - E/ρ guide lines are mapped through a fit on the rendered circles and land on the
-    correct values, dashed, muted and lighter than the regions
-  - Per-point value dicts carry material name, density and modulus into pygal's native
-    HTML tooltips
-  - 'Imprint palette in canonical order with Metals on #009E73, theme tokens threaded
-    through Style in both renders'
+  - Family labels in family colours with page-coloured halos, placed by testing spots
+    against other hulls
+  - E/ρ guide lines mapped through a fit on the rendered circles land on correct values,
+    dashed and lighter than the regions
+  - Per-point value dicts feed pygal's native HTML tooltips
   weaknesses:
-  - 'VQ-02 (both): the Polymers label sits about 30 px below its hull, wedged against
-    the Natural Materials hull apex and about 35 px above the Natural Materials label,
-    so the two labels read as a stacked pair → give the Polymers label a spot on or
-    beside its own hull at least one label height clear of the other family''s apex
-    and label. Likely cause: the ''below the hull'' spot is tested only against other
-    hulls'' interiors, not against their edges or the other labels.'
-  - 'SC-03 (both): the axes end exactly at the data extremes, so Foams'' lightest
-    point sits on the y axis, Butyl rubber on the x axis and Tungsten in the plot''s
-    top-right corner, and their hulls are cut flat at the frame → pad the axis ranges
-    by about 10 % of a decade on each side. Likely cause: pygal''s XY range taken
-    from the data, with no xrange/range set.'
-  - 'Suggestion: the in-chart labels use Helvetica while pygal''s chrome uses its
-    monospace default; one font family for both would look more unified.'
-  - 'Suggestion: the HTML output is saved before the hulls, labels and guide lines
-    are added, so the interactive view shows bare points; the overlay could be embedded
-    in the HTML too.'
+  - 'VQ-02 (both): the ''E/ρ = 0.01'' guide label at the line''s right end is crossed
+    by the Metals hull''s lower-right outline through ''0.01'' → place the label where
+    no hull outline crosses it. Likely cause: the label anchored at the line end (x2
+    − 12, y2 − 14) inside the Metals region.'
+  - 'SC-02 (both): no well-known material is named at its point, though the Notes
+    ask for a handful → print about five landmark names (e.g. Cork, Balsa, CFRP, Steel,
+    Tungsten) at their points in tick-sized text. Likely cause: the overlay draws
+    family labels and guide lines only.'
+  - 'SC-02 (both): Cork is in the Foams family (cyan point near 180 kg/m³, 0.03 GPa),
+    but the spec''s Data puts cork among Natural Materials → move it to Natural Materials.
+    Likely cause: the catalogue row (''Foams'', ''Cork'', …).'
+  - 'SC-02 (both): the guide labels read ''E/ρ = 0.01'' and ''E/ρ = 0.0001'' with
+    no unit though a value is given → add GPa·m³/kg to each label or once for both.
+    Likely cause: the guide-label f-string.'
+  - 'SC-04 (both): a bottom legend repeats the seven family names the direct coloured
+    labels already carry → drop the legend. Likely cause: show_legend=True, legend_at_bottom=True.'
+  - 'Suggestion: the Ceramics label sits under its hull''s lower tip just beneath
+    the Metals outline; a spot at the hull''s upper left would tie it more plainly
+    to its region.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: monospace title 'scatter-ashby-material · python · pygal · anyplot.ai' at top; axis titles 'Density (kg/m³)' and 'Young's Modulus (GPa)'; log ticks 30–10,000 on x and 0.001, 0.003 … 300 on y (1 and 3 per decade, no collisions) in dark ink; dashed muted grid; bottom legend with seven families in 4 columns.
-      Data: 68 dots in seven Imprint colors — Metals #009E73 (upper right), Ceramics lavender, Polymers blue, Composites ochre, Elastomers red (isolated at bottom), Foams cyan (lower left), Natural Materials plum — each inside a translucent padded convex hull kept inside the plot area; bold family labels in family colors with halo (Ceramics and Composites left of their hulls, Elastomers left, others below); two dashed E/ρ = 0.01 and 0.0001 guide lines with italic labels at their right ends. The Polymers label is crowded against the Natural Materials hull apex and label. Extreme points touch the axis frame.
+      Chrome: monospace title 'scatter-ashby-material · python · pygal · anyplot.ai'; axis titles 'Density (kg/m³)' and 'Young's Modulus (GPa)'; log ticks (1 and 3 per decade) in dark ink; dashed muted grid; bottom legend of seven families in four columns.
+      Data: 68 dots in seven Imprint colors, Metals #009E73 first, each family in a translucent padded convex hull; Cork drawn cyan inside Foams; bold family labels with halos; no material names at points; dashed E/ρ guide lines labelled 'E/ρ = 0.01' and 'E/ρ = 0.0001' at their right ends, the first crossed by the Metals hull outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and legend text in light ink #F0EFE8, all readable — no dark-on-dark; grid subtle but visible.
-      Data: dot, hull and label colors identical to the light render; hull fills read darker through the same 0.14 opacity, points still visible; brand green Metals reads well; guide lines and labels in light muted tone.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark; grid subtle but visible.
+      Data: dot, hull and label colors identical to the light render; guide lines and labels in light muted tone.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,23 +66,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 66, ticks/legend 44, family labels 44 bold with halo, guide
-          labels 36: all readable in both themes; y ticks now 1/3 per decade without
-          collisions'
+        comment: 'Title 66 px, ticks 44 px, family labels 44 px bold with page-colored
+          halo, landmark and guide labels 36 px: all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: No text collisions except the Polymers label wedged against the Natural
-          Materials hull apex and just above the Natural Materials label (defect line)
+        comment: The 'E/ρ = 0.01' guide label is crossed by the Metals hull's lower-right
+          outline through '0.01' (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 68 points at dots_size=10 are prominent; 0.14 hull fills keep overlapping
-          regions and their points visible; legend swatches match in both themes
+        comment: 68 points at dots_size=10 prominent; 0.14 hull fills keep overlapping
+          regions and their points visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -98,21 +94,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; legend at bottom in 4 columns; nothing
-          cut off
+        comment: Plot plus a bottom legend fill the 3200x1800 canvas; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Density (kg/m³) and Young's Modulus (GPa), both with units
+        comment: 'Density (kg/m³) and Young''s Modulus (GPa): property names with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Metals = #009E73, seven families in canonical Imprint order, #FAF8F1
-          / #1A1A17 backgrounds, identical data colors across themes'
+          / #1A1A17 backgrounds, data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -121,17 +118,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: family labels in their family color with a page-colored
-          halo, translucent hulls with tinted outlines, muted italic guide labels
-          give a data > regions > guides hierarchy'
+        passed: false
+        comment: 'Beyond baseline: family labels in their family color with page-colored
+          halos, translucent hulls with tinted outlines, muted italic guide labels
+          form a data > regions > guides hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Hulls padded outward so points sit inside rather than on the envelope;
-          guide labels right-aligned at the line ends with halos
+        passed: false
+        comment: Hulls padded outward and clipped to the plot area; label spots tested
+          against other families' hulls
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,7 +137,7 @@ review:
         comment: Data shown with the optional guide lines the Notes allow; no focal
           point chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -151,27 +148,25 @@ review:
         comment: 'Log-log XY scatter with convex-hull family envelopes: an Ashby chart'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: Log axes, convex hulls, a label per family on or beside its region
-          (Ceramics now left of its own hull), units and guide lines all present
+        passed: false
+        comment: 'Missing: landmark material names at their points; Cork filed under
+          Foams; guide labels without unit (defect lines)'
       - id: SC-03
         name: Data Mapping
-        score: 2
-        max: 3
-        passed: false
-        comment: 'Points at their (jittered-in-data) values and E/ρ lines land correctly
-          (E/ρ=0.01 passes 1 GPa at 100 kg/m³), but the axes end exactly at the data
-          extremes: Foams'' lowest point sits on the y axis, Butyl rubber on the x
-          axis, Tungsten at the plot''s top-right corner (defect line)'
-      - id: SC-04
-        name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend lists all seven families with matching
-          swatches
+        comment: Points at their data values; E/ρ lines land correctly (0.01 passes
+          1 GPa at 100 kg/m³); padded ranges keep every region inside the frame
+      - id: SC-04
+        name: Title & Legend
+        score: 2
+        max: 3
+        passed: false
+        comment: Mandated title; but a bottom legend repeats the seven family names
+          the direct labels carry (defect line)
     data_quality:
       score: 15
       max: 15
@@ -188,16 +183,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real engineering materials (steel, CFRP, alumina, cork, balsa) with
+        comment: Real engineering materials (steel, CFRP, alumina, balsa, cork) with
           handbook values; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked steel 7850 kg/m³ / ~200 GPa, aluminium 2700 / 69, natural
-          rubber ~930 / 0.003 GPa, tungsten carbide 15600 / 680 against the data code
-          and the axes: realistic; no Check values in the spec'
+        comment: Checked steel 7850/200, aluminium 2700/69, cork 180/0.03, tungsten
+          carbide 15600/680 in data code and on axes; typical handbook values
     code_quality:
       score: 10
       max: 10
@@ -226,9 +220,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ConvexHull from scipy, pixel mapping fitted once with np.polyfit
-          on the rendered circles; pygal has no hull primitive, nothing an available
-          call replaces
+        comment: scipy ConvexHull for regions, one np.polyfit pixel mapping on rendered
+          circles; pygal has no hull primitive
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,9 +236,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: pygal.XY with logarithmic=True, Style tokens, x_labels/x_labels_major
-          with show_minor_*_labels=False; the regions are post-processed SVG
+          with show_minor_*_labels=False; regions are post-processed SVG
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -255,16 +248,23 @@ review:
           pygal's native JS tooltips in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-30T21:16:43Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
+  rendered_at: '2026-12-24T09:07:45Z'
+  last_kept:
+    pr: 23488
+    code: regression
+    note: '#23488 was kept because the review found it worse than the live version
+      here: The ''Natural Materials'' label, clear below its hull before, is now crossed
+      by its own hull outline through ''ials'' (Natural Materials label near 700 kg/m³,
+      15 GPa, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - scipy
   - cairosvg
   techniques:
   - annotations
-  - patches
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -273,4 +273,3 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready

@@ -1,7 +1,7 @@
 // anyplot.ai
 // facet-grid: Faceted Grid Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -60,7 +60,7 @@ const gridLeft = 110;
 const gridRight = 1540;
 const gridTop = 100;
 const gridBottom = 830;
-const colGap = 20;
+const colGap = 48;
 const rowGap = 20;
 const colWidth = (gridRight - gridLeft - (species.length - 1) * colGap) / species.length;
 const rowHeight = (gridBottom - gridTop - (sexes.length - 1) * rowGap) / sexes.length;
@@ -92,7 +92,7 @@ sexes.forEach((sex, r) => {
       min: xMin,
       max: xMax,
       interval: X_STEP * 2,
-      axisLabel: { show: r === sexes.length - 1, color: t.inkSoft, fontSize: 13 },
+      axisLabel: { show: r === sexes.length - 1, color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
       splitLine: { show: true, lineStyle: { color: t.grid } },
@@ -106,7 +106,7 @@ sexes.forEach((sex, r) => {
       axisLabel: {
         show: c === 0,
         color: t.inkSoft,
-        fontSize: 13,
+        fontSize: 14,
         formatter: (v) => `${v / 1000}k`,
       },
       axisLine: { lineStyle: { color: t.inkSoft } },
@@ -126,16 +126,18 @@ sexes.forEach((sex, r) => {
 
 // Facet strip labels + shared axis titles (graphic overlay)
 const graphic = [];
+// Each text is anchored by its own center (x/y position, middle/center alignment)
 species.forEach((sp, c) => {
   graphic.push({
     type: "text",
-    left: colLefts[c] + colWidth / 2,
-    top: 78,
+    x: colLefts[c] + colWidth / 2,
+    y: gridTop - 24,
     style: {
       text: sp,
       fill: t.ink,
       font: "600 15px sans-serif",
       align: "center",
+      verticalAlign: "middle",
       backgroundColor: t.elevatedBg,
       padding: [6, 10],
     },
@@ -144,14 +146,15 @@ species.forEach((sp, c) => {
 sexes.forEach((sex, r) => {
   graphic.push({
     type: "text",
-    left: gridRight + 12,
-    top: rowTops[r] + rowHeight / 2,
-    rotation: Math.PI / 2,
+    x: gridRight + 26,
+    y: rowTops[r] + rowHeight / 2,
+    rotation: -Math.PI / 2,
     style: {
       text: sex,
       fill: t.ink,
       font: "600 15px sans-serif",
       align: "center",
+      verticalAlign: "middle",
       backgroundColor: t.elevatedBg,
       padding: [6, 10],
     },
@@ -159,16 +162,16 @@ sexes.forEach((sex, r) => {
 });
 graphic.push({
   type: "text",
-  left: (gridLeft + gridRight) / 2,
-  top: 865,
-  style: { text: BILL, fill: t.ink, font: "14px sans-serif", align: "center" },
+  x: (gridLeft + gridRight) / 2,
+  y: 872,
+  style: { text: BILL, fill: t.ink, font: "16px sans-serif", align: "center", verticalAlign: "middle" },
 });
 graphic.push({
   type: "text",
-  left: 30,
-  top: (gridTop + gridBottom) / 2,
-  rotation: -Math.PI / 2,
-  style: { text: MASS, fill: t.ink, font: "14px sans-serif", align: "center" },
+  x: 30,
+  y: (gridTop + gridBottom) / 2,
+  rotation: Math.PI / 2,
+  style: { text: MASS, fill: t.ink, font: "16px sans-serif", align: "center", verticalAlign: "middle" },
 });
 
 const chart = echarts.init(document.getElementById("container"));

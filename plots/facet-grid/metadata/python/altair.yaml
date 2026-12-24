@@ -2,66 +2,61 @@ library: altair
 language: python
 specification_id: facet-grid
 created: '2025-12-30T16:30:41Z'
-updated: '2026-11-21T08:20:57Z'
+updated: '2026-12-24T10:10:31Z'
 generated_by: claude-sonnet
-workflow_run: 44883862283
+workflow_run: 51561681991
 issue: 2696
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/altair/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - Idiomatic Altair .facet(row=alt.Row, column=alt.Column) with alt.Header styled
-    from theme tokens, readable headers in both themes
-  - Shared scales across all nine panels (Vega-Lite default), so positions compare
-    directly; one legend for the whole figure
+    from theme tokens; headers readable in both themes
+  - Shared scales across all nine panels (Vega-Lite default) so positions compare
+    directly; one legend explains the extra crop color for the whole figure
   - 'Imprint palette in canonical order with Wheat on #009E73; data colors identical
     across light and dark'
-  - Pad-only resize to the exact 3200x1800 canvas with panel sizes derived from the
-    facet counts
   - Escaped-field tooltips with readable titles for all five columns in the HTML output
+  - 'Realistic agronomy numbers: 450-800 mm seasonal water and crop yields that rise
+    with water and shift with soil and season'
   weaknesses:
-  - 'VQ-01 (both): axis tick labels at labelFontSize=9 and axis titles at titleFontSize=11
-    sit below the library reference (10 pt / 12 pt) and read small beside the 3200
-    px canvas → 10 pt ticks and 12 pt axis titles (+1 pt each). Likely cause: configure_axis(labelFontSize=9,
-    titleFontSize=11).'
-  - 'DQ-03 (both): water usage of 40-90 mm per growing season is about a tenth of
-    real seasonal crop water use (roughly 400-900 mm) → scale the water values by
-    about x10 (+360 to +810 mm), or relabel as a weekly figure. Likely cause: np.random.normal(50
-    + crop_base * 5, 8, 20).'
-  - 'Suggestion: a legend-bound point selection highlighting one crop across all panels
-    would showcase Altair''s selections in the HTML view.'
   - 'Suggestion: the y-axis title repeats on every row and the x-axis title under
-    every column; a single shared axis title per side would lighten the grid.'
+    every column; one shared title per side would give the panels more room.'
+  - 'Suggestion: max(450, w) piles a few low draws at exactly 450 mm; drawing water
+    from a truncated distribution would avoid the hard edge.'
+  - 'Suggestion: about 40 px of space remains between the ''Season'' title and the
+    Spring/Summer/Fall labels; a smaller header title offset would give the panels
+    a little more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: title 'facet-grid · python · altair · anyplot.ai' top left in dark bold text; column header title 'Season' with Spring/Summer/Fall and rotated row header title 'Soil Type' with Sandy/Clay/Loam, all dark and readable; axis titles 'Yield (tons/ha)' per row and 'Water Usage (mm)' per column, tick labels 40-90 and 6-12 in INK_SOFT, readable; subtle grid; legend 'Crop' in an elevated framed box to the right of the grid.
-      Data: 3x3 grid of equal-size scatter panels with shared axes, circles (size 28, alpha 0.7) in Wheat #009E73, Corn #C475FD, Soybean #4467A3.
+      Chrome: title 'facet-grid · python · altair · anyplot.ai' top left in dark bold text; column header 'Season' with Spring/Summer/Fall close above the panels, rotated row header 'Soil Type' with Sandy/Clay/Loam; axis titles 'Yield (tons/ha)' per row and 'Water Usage (mm)' per column, ticks 400-800 and 0-15 in INK_SOFT; faint grid; legend 'Crop' in an elevated framed box right of the grid. All text readable.
+      Data: 3x3 grid of equal scatter panels on shared axes; circles (size 28, alpha 0.7) Wheat #009E73, Corn #C475FD, Soybean #4467A3; each crop forms a rising band, soybean lowest (2-4 t/ha), wheat middle, corn highest; levels rise from Sandy to Loam and peak in Summer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, Season/Soil Type headers, facet labels, axis titles and tick labels all render in light INK / INK_SOFT tones and are readable; no dark-on-dark text; legend frame on the dark elevated surface with light text.
-      Data: colors identical to the light render; brand green stays visible, Soybean blue reads with slightly lower contrast but distinguishable.
+      Chrome: title, headers, facet labels, axis titles and ticks in light INK / INK_SOFT tones, all readable; no dark-on-dark text; legend frame on the dark elevated surface with light text; grid faint but visible.
+      Data: categorical colors identical to the light render; brand green clearly visible; soybean blue slightly lower in contrast but distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text readable in both themes; axis tick labels (9 pt) and axis
-          titles (11 pt) sit below the library reference (10/12 pt) and read small
-          on the 3200 px canvas (defect line)
+        passed: true
+        comment: All sizes set explicitly (title 14, headers 12/11, axis titles 12,
+          ticks 10, legend 11/10) at the library reference; all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,35 +69,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 60 points per panel at size 28 with opacity 0.7 — visible, overlap
-          stays legible; legend glyphs match marks in both themes
+        comment: 'About 60 points per panel at size 28, opacity 0.7: visible, crop
+          clouds separable; legend glyphs match the marks in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue are CVD-distinguishable; contrast adequate on both
-          surfaces
+        comment: Green, purple and blue separate under CVD and by vertical position;
+          adequate contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, equal panels, legend clear of
-          the grid; small title is expected, no deduction
+        comment: Grid fills the width and the header band is compact; panels take
+          most of the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Water Usage (mm) and Yield (tons/ha) are descriptive with units
+        comment: 'Water Usage (mm) and Yield (tons/ha): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Wheat #009E73 first, then #C475FD, #4467A3 in Imprint order; #FAF8F1
-          / #1A1A17 surfaces; data colors identical across themes'
+          / #1A1A17 surfaces; data colors identical across themes; chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -111,21 +106,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline (theme tokens, elevated legend frame); nothing
-          beyond it
+        passed: false
+        comment: Style-guide baseline (theme tokens, elevated legend frame, explicit
+          sizes); nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Spine/grid rules met; nothing beyond the baseline
+        passed: false
+        comment: Spine/grid rules met (faint grid, panel frames); nothing beyond the
+          baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Data displayed; the crop separation comes from the data, no hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -135,20 +132,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct faceted grid of scatter plots
+        comment: Correct faceted grid of scatter plots by row and column
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Shared scales, row and column facets, headers on every row/column,
-          one legend for the figure (C1-C5 all present)
+        comment: Shared scales, row and column facets, a header on every row and column,
+          equal aligned panels, one legend for the extra crop color (C1-C5 present)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values; shared axes cover all data
+        comment: Marks at their data values; shared axes cover all data (x 400-850
+          for 445-785 mm, y 0-15 for 2-14 t/ha) with readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -157,7 +155,7 @@ review:
         comment: Title 'facet-grid · python · altair · anyplot.ai' correct; legend
           'Crop' with Wheat/Corn/Soybean
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,21 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both row and column faceting, varying patterns across 9 panels,
-          color by crop
+        comment: Both row and column faceting; yield rises with water in every panel,
+          level shifts with soil (Sandy < Clay < Loam) and season (Summer highest);
+          groups overlap on the shared axes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible agronomy scenario (soil x season x crop), neutral
+        comment: Neutral, real agronomy scenario (soil x season x crop water response)
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Yields 5-12 t/ha plausible; seasonal water use 40-90 mm is about
-          a tenth of real seasonal crop water use (defect line)
+        passed: true
+        comment: 'Checked: water 445-785 mm per season; soybean about 2-4, wheat about
+          4-8, corn about 8-14 t/ha off the y axis and in the code (crop_yield 3/6/10
+          x soil 0.88-1.06 x season 0.92-1.06); no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> column constants -> Data -> Plot -> Save; no
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Save, no
           functions
       - id: CQ-02
         name: Reproducibility
@@ -202,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (PIL for pad-to-canvas)
+        comment: All imports used (PIL for the pad-to-canvas block)
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -216,27 +216,28 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Idiomatic .facet(row=alt.Row, column=alt.Column) with alt.Header
-          styling and Vega-Lite's shared-scale default; data-driven facet sort
+          styled from theme tokens, Vega-Lite's shared-scale default, data-driven
+          facet sort and per-cell sizing from facet counts
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: Tooltips only, which the library prompt already shows; nothing distinctive
-          beyond
+        passed: false
+        comment: Escaped-field tooltips over all five columns in the HTML and Header-configured
+          facet strips, a declarative Vega-Lite facet feature
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T08:17:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T10:07:25Z'
 impl_tags:
   dependencies:
   - pillow
@@ -247,9 +248,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
-  - minimal-chrome
+  - publication-ready

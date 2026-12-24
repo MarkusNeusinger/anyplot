@@ -1,0 +1,257 @@
+library: plotly
+language: python
+specification_id: sequence-diagram-uml
+created: '2026-12-24T10:36:57Z'
+updated: '2026-12-24T10:40:44Z'
+generated_by: claude-opus
+workflow_run: 51565865074
+issue: 22975
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/plotly/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'Every UML rule of the spec holds in both renders: 11 arrows and 7 activation
+    bars (4 calls with replies, 2 self calls, 1 async), all counted from the data
+    by a call-stack pass (lines 108-150), with the Climate log bar (steps 4-5) inside
+    the Conservation bar (3-7) inside the Loan desk bar (1-11)'
+  - Self calls are drawn as rectangular loops ending with a filled head on the right
+    edge of a nested bar offset by half a bar width with a page-colored edge; both
+    levels stay visible in light and dark
+  - Arrows start and end at the edge of the innermost running bar or bare lifeline
+    (edge() helper), so no arrowhead hides under a bar; message texts carry a page-colored
+    patch that interrupts the lifelines they cross
+  - One Imprint hue per participant in canonical order, repeated as the name-box border;
+    lines, heads and texts stay in the theme ink, and both themes flip only the chrome
+  - Message lines are batched into one Scatter trace per kind with None separators
+    and filled heads use fill='toself'; message annotations carry hovertext (step,
+    kind, sender to receiver) for the HTML view
+  weaknesses:
+  - 'Suggestion: ''request wall-to-wall cover'' begins right against the Conservation
+    lifeline; a shorter message text would give it breathing room.'
+  - 'Suggestion: the allowed step-number prefix (''3: condition report'') would let
+    readers refer to steps by number.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title "Museum Loan Request · sequence-diagram-uml · python · plotly · anyplot.ai" centered in dark ink at about 63 % of the width; no axes, ticks or grid. Six bold participant names in name boxes with an elevated fill. Message texts in dark ink, key labels in soft ink. All readable.
+      Data: name boxes bordered in Imprint order (Curator #009E73, Loan desk #C475FD, Conservation #4467A3, Climate log #BD8233, Insurer #AE3030, Registrar #2ABCCD) above evenly spaced dashed lifelines. 11 messages at evenly spaced heights: solid calls with filled heads, the async "file loan record" with an open head, dashed replies with open heads. 7 activation bars in participant colors, including two nested self-call bars offset right with page-colored edges. Key below the diagram with three samples.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, participant names, message texts in light ink; key labels in light soft ink; name-box fill #242420. No dark-on-dark text.
+      Data: participant and bar colors identical to the light render; arrows and heads flip to light ink; nested bars get a dark page-colored edge and stay visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 16 px, names 12 px bold, message and key texts 11 px; all readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with bars, boxes, arrows or other text; crossed
+          lifelines are patched behind the texts
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, heads, loops and key samples clearly visible in both themes;
+          nested bars separated by page-colored edges
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Message kind told by dash and head shape, not color; ink on page
+          high contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram fills the canvas; key below the lifelines; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); descriptive title prefix and readable
+          participant names
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'One Imprint color per participant in canonical order starting #009E73;
+          correct backgrounds; ink for lines and text'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: bold names in elevated-fill boxes with colored
+          borders; message texts in ink vs key labels in soft ink set a clear text
+          hierarchy'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Key centered under the lifelines, lifelines ending just above it,
+          generous even step spacing
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The flow is displayed clearly; no focal choice beyond the spec
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct UML sequence diagram; no frames or extra layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: ordering, even
+          spacing, three line/head styles with key, bars with nesting and offset,
+          self-call loops, arrows at bar edges, horizontal texts above arrows, lifeline
+          interruption'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Participants ordered by first appearance; each message at its own
+          step height; bars span arrival to reply
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format with descriptive prefix; key names call, async, reply
+          with samples
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 participants, 11 messages, all three kinds, two self calls, nested
+          calls three deep
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Museum loan request: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values: (1) 11 arrows and 7 bars for 7 non-reply rows, Curator
+          without a bar, counted from the data; (2) Climate log bar (4-5) inside Conservation
+          (3-7) inside Loan desk (1-11), verified in the render'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; three short helpers (running, edge, arrowhead) above
+          first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, pandas, plotly all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Hand-built arrowheads are needed: plotly annotation arrows have
+          no open head'
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html, current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: graph_objects traces batched with None separators, one per kind,
+          fill='toself' for filled heads, layout shapes for boxes and bars
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: hovertext on message annotations gives step, kind and route in the
+          HTML view
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-24T10:37:39Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  - layer-composition
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting

@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-ashby-material: Ashby Material Selection Chart
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-24
 
 //# anyplot-orientation: landscape
 
@@ -23,64 +23,65 @@ const MATERIAL = "Material";  // role: material
 const FAMILY = "Family";  // role: family
 const DENSITY = "Density (kg/m³)";  // role: property_x
 const MODULUS = "Young's modulus (GPa)";  // role: property_y
+const LANDMARK = "Landmark";  // role: landmark
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [MATERIAL]: "Steel", [FAMILY]: "Metals", [DENSITY]: 7800, [MODULUS]: 200 },
-  { [MATERIAL]: "Aluminium", [FAMILY]: "Metals", [DENSITY]: 2700, [MODULUS]: 70 },
-  { [MATERIAL]: "Titanium", [FAMILY]: "Metals", [DENSITY]: 4500, [MODULUS]: 110 },
-  { [MATERIAL]: "Copper", [FAMILY]: "Metals", [DENSITY]: 8900, [MODULUS]: 120 },
-  { [MATERIAL]: "Magnesium", [FAMILY]: "Metals", [DENSITY]: 1740, [MODULUS]: 45 },
-  { [MATERIAL]: "Nickel", [FAMILY]: "Metals", [DENSITY]: 8900, [MODULUS]: 200 },
-  { [MATERIAL]: "Cast iron", [FAMILY]: "Metals", [DENSITY]: 7200, [MODULUS]: 170 },
-  { [MATERIAL]: "Tungsten", [FAMILY]: "Metals", [DENSITY]: 19300, [MODULUS]: 400 },
-  { [MATERIAL]: "Lead", [FAMILY]: "Metals", [DENSITY]: 11300, [MODULUS]: 18 },
-  { [MATERIAL]: "Zinc", [FAMILY]: "Metals", [DENSITY]: 7100, [MODULUS]: 100 },
-  { [MATERIAL]: "Ti-6Al-4V", [FAMILY]: "Metals", [DENSITY]: 4430, [MODULUS]: 115 },
-  { [MATERIAL]: "Aluminium (annealed)", [FAMILY]: "Metals", [DENSITY]: 2700, [MODULUS]: 26 },
-  { [MATERIAL]: "Alumina", [FAMILY]: "Ceramics", [DENSITY]: 3900, [MODULUS]: 390 },
-  { [MATERIAL]: "Silicon carbide", [FAMILY]: "Ceramics", [DENSITY]: 3210, [MODULUS]: 420 },
-  { [MATERIAL]: "Soda glass", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 70 },
-  { [MATERIAL]: "Silicon nitride", [FAMILY]: "Ceramics", [DENSITY]: 3200, [MODULUS]: 300 },
-  { [MATERIAL]: "Concrete", [FAMILY]: "Ceramics", [DENSITY]: 2400, [MODULUS]: 30 },
-  { [MATERIAL]: "Zirconia", [FAMILY]: "Ceramics", [DENSITY]: 5600, [MODULUS]: 200 },
-  { [MATERIAL]: "Boron carbide", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 450 },
-  { [MATERIAL]: "Beryllia", [FAMILY]: "Ceramics", [DENSITY]: 3000, [MODULUS]: 340 },
-  { [MATERIAL]: "PET", [FAMILY]: "Polymers", [DENSITY]: 1320, [MODULUS]: 3.7 },
-  { [MATERIAL]: "PMMA", [FAMILY]: "Polymers", [DENSITY]: 1200, [MODULUS]: 2.4 },
-  { [MATERIAL]: "Nylon", [FAMILY]: "Polymers", [DENSITY]: 1140, [MODULUS]: 3.0 },
-  { [MATERIAL]: "PTFE", [FAMILY]: "Polymers", [DENSITY]: 2200, [MODULUS]: 0.5 },
-  { [MATERIAL]: "HDPE", [FAMILY]: "Polymers", [DENSITY]: 950, [MODULUS]: 0.7 },
-  { [MATERIAL]: "Polycarbonate", [FAMILY]: "Polymers", [DENSITY]: 1200, [MODULUS]: 3.5 },
-  { [MATERIAL]: "Polypropylene", [FAMILY]: "Polymers", [DENSITY]: 900, [MODULUS]: 1.5 },
-  { [MATERIAL]: "PVC", [FAMILY]: "Polymers", [DENSITY]: 1400, [MODULUS]: 2.5 },
-  { [MATERIAL]: "Polystyrene", [FAMILY]: "Polymers", [DENSITY]: 1050, [MODULUS]: 2.8 },
-  { [MATERIAL]: "Epoxy", [FAMILY]: "Polymers", [DENSITY]: 1380, [MODULUS]: 3.1 },
-  { [MATERIAL]: "CFRP (quasi-isotropic)", [FAMILY]: "Composites", [DENSITY]: 1600, [MODULUS]: 150 },
-  { [MATERIAL]: "GFRP", [FAMILY]: "Composites", [DENSITY]: 1900, [MODULUS]: 25 },
-  { [MATERIAL]: "Aramid FRP", [FAMILY]: "Composites", [DENSITY]: 1400, [MODULUS]: 75 },
-  { [MATERIAL]: "CFRP (unidirectional)", [FAMILY]: "Composites", [DENSITY]: 2000, [MODULUS]: 200 },
-  { [MATERIAL]: "Glass/epoxy", [FAMILY]: "Composites", [DENSITY]: 1750, [MODULUS]: 70 },
-  { [MATERIAL]: "Boron/epoxy", [FAMILY]: "Composites", [DENSITY]: 1550, [MODULUS]: 100 },
-  { [MATERIAL]: "Natural rubber", [FAMILY]: "Elastomers", [DENSITY]: 920, [MODULUS]: 0.05 },
-  { [MATERIAL]: "Polyurethane elastomer", [FAMILY]: "Elastomers", [DENSITY]: 1200, [MODULUS]: 0.005 },
-  { [MATERIAL]: "Neoprene", [FAMILY]: "Elastomers", [DENSITY]: 1100, [MODULUS]: 0.04 },
-  { [MATERIAL]: "Butyl rubber", [FAMILY]: "Elastomers", [DENSITY]: 1240, [MODULUS]: 0.02 },
-  { [MATERIAL]: "Silicone rubber", [FAMILY]: "Elastomers", [DENSITY]: 960, [MODULUS]: 0.001 },
-  { [MATERIAL]: "EPDM", [FAMILY]: "Elastomers", [DENSITY]: 1050, [MODULUS]: 0.01 },
-  { [MATERIAL]: "Polystyrene foam", [FAMILY]: "Foams", [DENSITY]: 25, [MODULUS]: 0.00025 },
-  { [MATERIAL]: "Polyethylene foam", [FAMILY]: "Foams", [DENSITY]: 50, [MODULUS]: 0.0005 },
-  { [MATERIAL]: "Polyurethane foam", [FAMILY]: "Foams", [DENSITY]: 100, [MODULUS]: 0.001 },
-  { [MATERIAL]: "Phenolic foam", [FAMILY]: "Foams", [DENSITY]: 200, [MODULUS]: 0.005 },
-  { [MATERIAL]: "Cork foam", [FAMILY]: "Foams", [DENSITY]: 300, [MODULUS]: 0.05 },
-  { [MATERIAL]: "Rigid PVC foam", [FAMILY]: "Foams", [DENSITY]: 400, [MODULUS]: 3.0 },
-  { [MATERIAL]: "Cork", [FAMILY]: "Natural Materials", [DENSITY]: 200, [MODULUS]: 0.03 },
-  { [MATERIAL]: "Pine (along grain)", [FAMILY]: "Natural Materials", [DENSITY]: 600, [MODULUS]: 8 },
-  { [MATERIAL]: "Oak (along grain)", [FAMILY]: "Natural Materials", [DENSITY]: 700, [MODULUS]: 11 },
-  { [MATERIAL]: "Bamboo", [FAMILY]: "Natural Materials", [DENSITY]: 900, [MODULUS]: 20 },
-  { [MATERIAL]: "Leather", [FAMILY]: "Natural Materials", [DENSITY]: 960, [MODULUS]: 0.1 },
-  { [MATERIAL]: "Horn", [FAMILY]: "Natural Materials", [DENSITY]: 1250, [MODULUS]: 2 },
-  { [MATERIAL]: "Cortical bone", [FAMILY]: "Natural Materials", [DENSITY]: 1900, [MODULUS]: 20 },
+  { [MATERIAL]: "Steel", [FAMILY]: "Metals", [DENSITY]: 7800, [MODULUS]: 200, [LANDMARK]: true },
+  { [MATERIAL]: "Aluminium", [FAMILY]: "Metals", [DENSITY]: 2700, [MODULUS]: 70, [LANDMARK]: true },
+  { [MATERIAL]: "Titanium", [FAMILY]: "Metals", [DENSITY]: 4500, [MODULUS]: 110, [LANDMARK]: false },
+  { [MATERIAL]: "Copper", [FAMILY]: "Metals", [DENSITY]: 8900, [MODULUS]: 120, [LANDMARK]: false },
+  { [MATERIAL]: "Magnesium", [FAMILY]: "Metals", [DENSITY]: 1740, [MODULUS]: 45, [LANDMARK]: false },
+  { [MATERIAL]: "Nickel", [FAMILY]: "Metals", [DENSITY]: 8900, [MODULUS]: 200, [LANDMARK]: false },
+  { [MATERIAL]: "Cast iron", [FAMILY]: "Metals", [DENSITY]: 7200, [MODULUS]: 170, [LANDMARK]: false },
+  { [MATERIAL]: "Tungsten", [FAMILY]: "Metals", [DENSITY]: 19300, [MODULUS]: 400, [LANDMARK]: false },
+  { [MATERIAL]: "Lead", [FAMILY]: "Metals", [DENSITY]: 11300, [MODULUS]: 18, [LANDMARK]: false },
+  { [MATERIAL]: "Zinc", [FAMILY]: "Metals", [DENSITY]: 7100, [MODULUS]: 100, [LANDMARK]: false },
+  { [MATERIAL]: "Ti-6Al-4V", [FAMILY]: "Metals", [DENSITY]: 4430, [MODULUS]: 115, [LANDMARK]: false },
+  { [MATERIAL]: "Aluminium (annealed)", [FAMILY]: "Metals", [DENSITY]: 2700, [MODULUS]: 70, [LANDMARK]: false },
+  { [MATERIAL]: "Alumina", [FAMILY]: "Ceramics", [DENSITY]: 3900, [MODULUS]: 390, [LANDMARK]: false },
+  { [MATERIAL]: "Silicon carbide", [FAMILY]: "Ceramics", [DENSITY]: 3210, [MODULUS]: 420, [LANDMARK]: false },
+  { [MATERIAL]: "Soda glass", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 70, [LANDMARK]: false },
+  { [MATERIAL]: "Silicon nitride", [FAMILY]: "Ceramics", [DENSITY]: 3200, [MODULUS]: 300, [LANDMARK]: false },
+  { [MATERIAL]: "Concrete", [FAMILY]: "Ceramics", [DENSITY]: 2400, [MODULUS]: 30, [LANDMARK]: false },
+  { [MATERIAL]: "Zirconia", [FAMILY]: "Ceramics", [DENSITY]: 5600, [MODULUS]: 200, [LANDMARK]: false },
+  { [MATERIAL]: "Boron carbide", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 450, [LANDMARK]: false },
+  { [MATERIAL]: "Beryllia", [FAMILY]: "Ceramics", [DENSITY]: 3000, [MODULUS]: 340, [LANDMARK]: false },
+  { [MATERIAL]: "PET", [FAMILY]: "Polymers", [DENSITY]: 1320, [MODULUS]: 3.7, [LANDMARK]: false },
+  { [MATERIAL]: "PMMA", [FAMILY]: "Polymers", [DENSITY]: 1200, [MODULUS]: 2.4, [LANDMARK]: false },
+  { [MATERIAL]: "Nylon", [FAMILY]: "Polymers", [DENSITY]: 1140, [MODULUS]: 3.0, [LANDMARK]: false },
+  { [MATERIAL]: "PTFE", [FAMILY]: "Polymers", [DENSITY]: 2200, [MODULUS]: 0.5, [LANDMARK]: false },
+  { [MATERIAL]: "HDPE", [FAMILY]: "Polymers", [DENSITY]: 950, [MODULUS]: 0.7, [LANDMARK]: false },
+  { [MATERIAL]: "Polycarbonate", [FAMILY]: "Polymers", [DENSITY]: 1200, [MODULUS]: 3.5, [LANDMARK]: false },
+  { [MATERIAL]: "Polypropylene", [FAMILY]: "Polymers", [DENSITY]: 900, [MODULUS]: 1.5, [LANDMARK]: false },
+  { [MATERIAL]: "PVC", [FAMILY]: "Polymers", [DENSITY]: 1400, [MODULUS]: 2.5, [LANDMARK]: false },
+  { [MATERIAL]: "Polystyrene", [FAMILY]: "Polymers", [DENSITY]: 1050, [MODULUS]: 2.8, [LANDMARK]: false },
+  { [MATERIAL]: "Epoxy", [FAMILY]: "Polymers", [DENSITY]: 1380, [MODULUS]: 3.1, [LANDMARK]: false },
+  { [MATERIAL]: "CFRP (quasi-isotropic)", [FAMILY]: "Composites", [DENSITY]: 1600, [MODULUS]: 150, [LANDMARK]: true },
+  { [MATERIAL]: "GFRP", [FAMILY]: "Composites", [DENSITY]: 1900, [MODULUS]: 25, [LANDMARK]: false },
+  { [MATERIAL]: "Aramid FRP", [FAMILY]: "Composites", [DENSITY]: 1400, [MODULUS]: 75, [LANDMARK]: false },
+  { [MATERIAL]: "CFRP (unidirectional)", [FAMILY]: "Composites", [DENSITY]: 2000, [MODULUS]: 200, [LANDMARK]: false },
+  { [MATERIAL]: "Glass/epoxy", [FAMILY]: "Composites", [DENSITY]: 1750, [MODULUS]: 70, [LANDMARK]: false },
+  { [MATERIAL]: "Boron/epoxy", [FAMILY]: "Composites", [DENSITY]: 1550, [MODULUS]: 100, [LANDMARK]: false },
+  { [MATERIAL]: "Natural rubber", [FAMILY]: "Elastomers", [DENSITY]: 920, [MODULUS]: 0.002, [LANDMARK]: true },
+  { [MATERIAL]: "Polyurethane elastomer", [FAMILY]: "Elastomers", [DENSITY]: 1200, [MODULUS]: 0.005, [LANDMARK]: false },
+  { [MATERIAL]: "Neoprene", [FAMILY]: "Elastomers", [DENSITY]: 1100, [MODULUS]: 0.04, [LANDMARK]: false },
+  { [MATERIAL]: "Butyl rubber", [FAMILY]: "Elastomers", [DENSITY]: 1240, [MODULUS]: 0.02, [LANDMARK]: false },
+  { [MATERIAL]: "Silicone rubber", [FAMILY]: "Elastomers", [DENSITY]: 960, [MODULUS]: 0.001, [LANDMARK]: false },
+  { [MATERIAL]: "EPDM", [FAMILY]: "Elastomers", [DENSITY]: 1050, [MODULUS]: 0.01, [LANDMARK]: false },
+  { [MATERIAL]: "Polystyrene foam", [FAMILY]: "Foams", [DENSITY]: 25, [MODULUS]: 0.005, [LANDMARK]: false },
+  { [MATERIAL]: "Polyethylene foam", [FAMILY]: "Foams", [DENSITY]: 50, [MODULUS]: 0.0005, [LANDMARK]: false },
+  { [MATERIAL]: "Polyurethane foam", [FAMILY]: "Foams", [DENSITY]: 100, [MODULUS]: 0.001, [LANDMARK]: false },
+  { [MATERIAL]: "Phenolic foam", [FAMILY]: "Foams", [DENSITY]: 200, [MODULUS]: 0.005, [LANDMARK]: false },
+  { [MATERIAL]: "Cork foam", [FAMILY]: "Foams", [DENSITY]: 300, [MODULUS]: 0.05, [LANDMARK]: false },
+  { [MATERIAL]: "Rigid PVC foam", [FAMILY]: "Foams", [DENSITY]: 400, [MODULUS]: 0.3, [LANDMARK]: false },
+  { [MATERIAL]: "Cork", [FAMILY]: "Natural Materials", [DENSITY]: 200, [MODULUS]: 0.03, [LANDMARK]: true },
+  { [MATERIAL]: "Pine (along grain)", [FAMILY]: "Natural Materials", [DENSITY]: 600, [MODULUS]: 8, [LANDMARK]: false },
+  { [MATERIAL]: "Oak (along grain)", [FAMILY]: "Natural Materials", [DENSITY]: 700, [MODULUS]: 11, [LANDMARK]: false },
+  { [MATERIAL]: "Bamboo", [FAMILY]: "Natural Materials", [DENSITY]: 900, [MODULUS]: 20, [LANDMARK]: false },
+  { [MATERIAL]: "Leather", [FAMILY]: "Natural Materials", [DENSITY]: 960, [MODULUS]: 0.1, [LANDMARK]: false },
+  { [MATERIAL]: "Horn", [FAMILY]: "Natural Materials", [DENSITY]: 1250, [MODULUS]: 2, [LANDMARK]: false },
+  { [MATERIAL]: "Cortical bone", [FAMILY]: "Natural Materials", [DENSITY]: 1900, [MODULUS]: 20, [LANDMARK]: false },
 ];
 
 // Plot: reads only data and the constants above
@@ -131,8 +132,11 @@ for (const { k, label } of GUIDES) {
     .attr("x2", x(xDomain[1])).attr("y2", y(k * xDomain[1]))
     .attr("stroke", t.inkSoft).attr("stroke-width", 1)
     .attr("stroke-dasharray", "5,4").attr("opacity", 0.3);
+  // The label runs along its line, just above it, so the line never strikes through the text
+  const angle = Math.atan2(y(k * xDomain[1]) - y(k * xDomain[0]), x(xDomain[1]) - x(xDomain[0])) * 180 / Math.PI;
   guideGroup.append("text")
-    .attr("x", x(guideLabelRho)).attr("y", y(k * guideLabelRho) + 20)
+    .attr("transform", `translate(${x(guideLabelRho)},${y(k * guideLabelRho)}) rotate(${angle})`)
+    .attr("dy", -9)
     .attr("text-anchor", "end").attr("fill", t.inkSoft)
     .style("font-size", "14px").style("font-style", "italic")
     .text(label);
@@ -150,16 +154,17 @@ const byFamily = d3.group(rows, (d) => d[FAMILY]);
 const hullGroup = g.append("g").attr("clip-path", "url(#plot-area)");
 
 const hulls = new Map();
+const hullPaths = [];
 for (const [fam, pts] of byFamily) {
   const sc = pts.map((d) => [x(d[DENSITY]), y(d[MODULUS])]);
   const hull = expandHull(d3.polygonHull(sc) ?? sc, 1.14);
   hulls.set(fam, hull);
   const col = colorScale(fam);
-  hullGroup.append("path")
+  hullPaths.push(hullGroup.append("path")
     .datum(hull).attr("d", blobLine)
     .attr("fill", col).attr("fill-opacity", 0.13)
     .attr("stroke", col).attr("stroke-width", 2).attr("stroke-opacity", 0.7)
-    .attr("stroke-linejoin", "round");
+    .attr("stroke-linejoin", "round").node());
 }
 
 // Scatter points
@@ -175,6 +180,13 @@ g.append("g").attr("clip-path", "url(#plot-area)")
 // whose text box stays farthest (in box units) from every point and earlier label.
 // Multi-word names wrap.
 const allPoints = rows.map((d) => [x(d[DENSITY]), y(d[MODULUS])]);
+// Every envelope outline, sampled along the drawn curve, is an obstacle too
+const outline = hullPaths.flatMap((p) =>
+  d3.range(0, p.getTotalLength(), 5).map((s) => {
+    const { x: ox, y: oy } = p.getPointAtLength(s);
+    return [ox, oy];
+  })
+);
 const placed = [];
 for (const [fam] of byFamily) {
   const lines = fam.split(" ");
@@ -195,6 +207,7 @@ for (const [fam] of byFamily) {
       const score = Math.min(
         2,
         ...allPoints.map(([qx, qy]) => clearance(px, py, [qx, qy, 10, 10])),
+        ...outline.map(([qx, qy]) => clearance(px, py, [qx, qy, 4, 4])),
         ...placed.map((q) => clearance(px, py, q))
       ) - (inside ? 0 : spill + away / 150);
       if (score > best.score) best = { score, cx: px, cy: py };
@@ -204,12 +217,47 @@ for (const [fam] of byFamily) {
   placed.push([cx, cy, w, h]);
   const label = g.append("text")
     .attr("x", cx).attr("text-anchor", "middle")
-    .attr("fill", colorScale(fam)).style("font-size", "16px").style("font-weight", "700");
+    .attr("fill", colorScale(fam)).style("font-size", "16px").style("font-weight", "700")
+    .attr("stroke", t.pageBg).attr("stroke-width", 4).attr("stroke-linejoin", "round")
+    .style("paint-order", "stroke");
   lines.forEach((line, i) =>
     label.append("tspan")
       .attr("x", cx).attr("y", cy + 6 + (i - (lines.length - 1) / 2) * 19)
       .text(line)
   );
+}
+
+// Landmark materials: named at their points, in tick-label size, at the clearest side of the point
+for (const d of rows.filter((r) => r[LANDMARK])) {
+  const [px, py] = [x(d[DENSITY]), y(d[MODULUS])];
+  const w = d[MATERIAL].length * 7.6;
+  const h = 17;
+  let best = { score: -Infinity, cx: px, cy: py - 14 };
+  for (const gap of [12, 20, 30]) {
+    for (let a = 0; a < 360; a += 15) {
+      const dx = Math.cos(a * Math.PI / 180);
+      const dy = Math.sin(a * Math.PI / 180);
+      const cx = px + dx * (gap + (w / 2) * Math.abs(dx));
+      const cy = py + dy * (gap + (h / 2) * Math.abs(dy));
+      if (cx - w / 2 < 0 || cx + w / 2 > iw || cy - h / 2 < 0 || cy + h / 2 > ih) continue;
+      const clear = (px2, py2, [qx, qy, qw, qh]) =>
+        Math.max(Math.abs(px2 - qx) / ((w + qw) / 2 + 3), Math.abs(py2 - qy) / ((h + qh) / 2 + 3));
+      const score = Math.min(
+        1,
+        ...allPoints.map(([qx, qy]) => clear(cx, cy, [qx, qy, 11, 11])),
+        ...outline.map(([qx, qy]) => clear(cx, cy, [qx, qy, 4, 4])),
+        ...placed.map((q) => clear(cx, cy, q))
+      ) - gap / 60;
+      if (score > best.score) best = { score, cx, cy };
+    }
+  }
+  placed.push([best.cx, best.cy, w, h]);
+  g.append("text")
+    .attr("x", best.cx).attr("y", best.cy + 5).attr("text-anchor", "middle")
+    .attr("fill", t.ink).style("font-size", "14px")
+    .attr("stroke", t.pageBg).attr("stroke-width", 3).attr("stroke-linejoin", "round")
+    .style("paint-order", "stroke")
+    .text(d[MATERIAL].replace(" (quasi-isotropic)", ""));
 }
 
 // Axes

@@ -2,101 +2,95 @@ library: d3
 language: javascript
 specification_id: scatter-ashby-material
 created: '2026-06-03T17:20:48Z'
-updated: '2026-12-13T13:34:25Z'
+updated: '2026-12-24T09:14:27Z'
 generated_by: claude-sonnet
-workflow_run: 49115204810
+workflow_run: 51551623155
 issue: 4677
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Smooth family envelopes from d3.polygonHull drawn with d3.curveCatmullRomClosed,
     translucent 0.13 fills under 0.7 outlines, so overlapping regions and their points
     stay visible in both themes
-  - Family labels placed at the emptiest spot of each envelope with d3.polygonContains,
-    clear of every data point
-  - Log domains padded so every grown hull closes inside the plot area; tick values
-    1 and 3 per decade on x and decades on y
-  - Three parallel E/ρ guide lines, each labeled with its index value in light italic
-    text and lighter than the family regions
+  - Family labels carry a page-colored paint-order halo and are placed by a search
+    that treats points and sampled envelope outlines (getPointAtLength) as obstacles
+  - E/ρ guide labels rotated to their line's angle and sitting just above it, never
+    struck through; lines lighter than the regions
+  - 'Typical handbook values throughout: steel 7800/200, aluminium 2700/70, cork 200/0.03,
+    natural rubber 920/0.002'
   - 'Theme-adaptive chrome via tokens; Imprint palette with Metals at #009E73'
   weaknesses:
-  - 'VQ-01 (dark): the Polymers (#4467A3), Natural Materials (#954477) and Elastomers
-    (#AE3030) labels sit dim on their own same-hue fills over #1A1A17 and read with
-    low contrast → keep the family color but carry each label with a thin page-colored
-    halo (paint-order stroke) so it stays readable on its fill. Likely cause: label
-    text drawn with fill colorScale(fam) and no halo (lines 205-207).'
-  - 'VQ-02 (both): the Elastomers hull outline runs through the ''Elastomers'' label
-    (left and right edges of the text) → place the label fully inside or fully outside
-    the envelope, clear of its outline. Likely cause: the placement score only checks
-    the box corners for containment and the points for clearance, not the distance
-    of the label box to the hull outline (lines 189-200).'
-  - 'DQ-03 (both): ''Aluminium (annealed)'' is plotted at 26 GPa although the file''s
-    own Aluminium sits at 70 GPa and the modulus does not change with temper (−44
-    GPa), and ''Rigid PVC foam'' sits at 3.0 GPa at 400 kg/m³, about ten times the
-    0.2-0.4 GPa of such foams → 70 GPa (or another material), and about 0.3 GPa. Likely
-    cause: the two data rows at lines 40 and 76.'
-  - 'Suggestion: the Composites label floats above-left of its envelope; a spot nearer
-    the envelope would tie it to its region more directly.'
+  - 'SC-02 (both): the CFRP landmark label sits about 100 px left of its point (1600
+    kg/m³, 150 GPa), in empty space beneath the Composites label, so it is not named
+    at its point (C4) → place it next to the point, a gap of about 12 px. Likely cause:
+    the label width w is computed from the full name ''CFRP (quasi-isotropic)'' (22
+    chars × 7.6 px) before the suffix is stripped for display, so the search offsets
+    the 4-char text by half of a 167 px box.'
+  - 'DQ-02 (code): ''Cork foam'' (300 kg/m³, 0.05 GPa) is filed under Foams although
+    the spec''s Data line puts cork in Natural Materials, not in foams → move it to
+    Natural Materials or replace it with a polymer foam such as PET foam at typical
+    values. Likely cause: the Cork foam row''s family field.'
+  - 'Suggestion: the Composites label sits about 100 px above-left of its envelope
+    and the Elastomers label about 120 px right of its envelope''s bottom; a spot
+    hugging each envelope, or a thin leader line, would tie them more directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'scatter-ashby-material · javascript · d3 · anyplot.ai' bold dark, centered; axis titles 'Density (kg/m³)' and 'Young's modulus (GPa)' dark; x ticks 30, 100, 300, 1k, 3k, 10k and y ticks 0.001 … 100 in inkSoft at 14px; subtle grid; three light dashed E/ρ guide lines with italic labels 'E/ρ = 5×10⁻⁴/⁻⁵/⁻⁶ GPa·m³/kg' at the right edge. All readable.
-      Data: seven smooth envelopes with translucent fills and stronger outlines: Metals #009E73 (first), Ceramics lavender, Polymers blue, Composites ochre, Elastomers red, Foams cyan, Natural Materials wine; 55 points r=5 with page-colored rims. Bold family-colored labels sit in clear space: Foams, Natural Materials, Polymers, Ceramics, Metals inside their regions, Composites above-left of its envelope, Elastomers at the bottom of its envelope with the outline crossing the text. Foams envelope closes fully inside the plot area.
+      Chrome: bold dark title 'scatter-ashby-material · javascript · d3 · anyplot.ai' centered; axis titles 'Density (kg/m³)' and 'Young's modulus (GPa)'; x ticks 30, 100, 300, 1k, 3k, 10k, y ticks 0.001-100; subtle grid; three light dashed E/ρ guide lines with italic rotated labels just above them at the right edge. All readable.
+      Data: seven translucent smooth envelopes with stronger outlines - Metals #009E73 (first), Ceramics lavender, Polymers blue, Composites ochre, Elastomers red, Foams cyan, Natural Materials wine; 55 small points with page-colored rims. Bold colored haloed family labels (Composites above-left and Elastomers right of their narrow envelopes). New landmark labels in 14px ink: Steel, Aluminium, Cork, Natural rubber beside their points; CFRP about 100 px left of its point, under the Composites label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, ticks and guide labels in light ink, all readable; grid subtle; no dark-on-dark chrome.
-      Data: family colors identical to the light render; fills read as dark tinted regions with bright outlines; point rims switch to the dark page color. Polymers, Natural Materials and Elastomers labels are readable but dim on their same-hue fills.
-      Legibility verdict: PASS (minor: three family labels low contrast on their fills)
+      Chrome: title, axis titles, ticks, guide labels and landmark labels in light ink, all readable; grid subtle; no dark-on-dark text.
+      Data: family colors identical to the light render; fills read as dark tinted regions with bright outlines; point rims switch to the dark page color; halos keep Natural Materials, Polymers and Elastomers labels legible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22px, axis titles 16px, ticks and
-          guide labels 14px, family labels 16px bold); in the dark render the Polymers,
-          Natural Materials and Elastomers labels are dim on their same-hue fills
-          (defect line)
+        comment: Sizes set explicitly (title 22px, axis titles 16px, ticks, guide
+          and landmark labels 14px, family labels 16px bold); page-colored halos keep
+          every label readable on its fill in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Family labels now clear of every point; only the Elastomers label
-          is crossed by its own hull outline (defect line)
+        comment: Family, landmark and guide labels clear of points, outlines and each
+          other; guide labels ride above their lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 55 points at r=5 with page-colored rims, 0.13 fills under 0.7 outlines;
-          every point and overlapping region visible in both themes
+        comment: 55 points at r=5 with page-colored rims; 0.13 fills under 0.7 outlines
+          keep overlapping regions and their points visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Every family directly labeled, so hue is never the sole signal; no
-          red-green pairing carries meaning
+        comment: Every family directly labeled, so hue is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; every hull now closes inside the
-          plot area; empty upper-left is permitted (C5)
+        comment: Plot fills the landscape canvas; every envelope closes inside the
+          frame; empty upper-left permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,8 +102,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Metals first at #009E73, Imprint canonical order for the other six,
-          #FAF8F1 / #1A1A17 backgrounds, identical family colors across themes'
+        comment: 'Metals first at #009E73, Imprint order for the other six, #FAF8F1
+          / #1A1A17 backgrounds, identical family colors across themes'
     design_excellence:
       score: 11
       max: 20
@@ -119,26 +113,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: smooth Catmull-Rom blobs with translucent fill
-          under stronger outline, family-colored bold direct labels instead of a legend,
-          italic receded guide text - a decided typographic hierarchy'
+        comment: 'Beyond baseline: smooth Catmull-Rom envelopes with translucent fill
+          under stronger outline, bold family-colored haloed labels as the key, italic
+          receded guide labels rotated along their lines'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Grid density chosen for log axes (1 and 3 per decade on x, decades
-          on y), guide lines at 0.3 opacity dashes, family labels placed at the emptiest
-          spot of each envelope, domains padded so hulls close
+        comment: Grid chosen for log axes (1 and 3 per decade on x), guide dashes
+          at 0.3 opacity, labels placed by an obstacle search against points and sampled
+          outlines
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed with the structure the spec asks for; no focal point
           chosen beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -150,26 +144,26 @@ review:
           chart
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Log axes, colored envelopes enclosing their points, one label per
-          family, units on axes, distinct colors, optional E/ρ guides straight, parallel,
-          labeled and lighter than regions; C1-C4 met
+        passed: false
+        comment: Log axes with units, closed envelopes, one label per family, distinct
+          colors, E/ρ guides (C1-C3, C5) and five landmarks named (C4), but the CFRP
+          label sits about 100 px left of its point, detached from it (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Density on x, modulus on y, every point at its values; only labels
-          are placed; axes fitted to data with readable 1-3 / decade ticks
+          are placed; ticks at every decade
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; families keyed by direct labels, guide lines
-          labeled with their index
+        comment: Title format correct; families keyed by direct labels, no repeating
+          legend; guide labels carry index and unit
     data_quality:
       score: 14
       max: 15
@@ -183,20 +177,20 @@ review:
           guides spanning the families
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Classic density vs Young's modulus chart with named engineering materials
+        passed: false
+        comment: Classic density vs Young's modulus chart with real engineering materials,
+          but 'Cork foam' is filed under Foams although the spec puts cork in Natural
+          Materials (defect line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: 'Checked: steel 7800/200, aluminium 2700/70, titanium 4500/110, alumina
-          3900/390, SiC 3210/420; ''Aluminium (annealed)'' at 26 GPa contradicts the
-          file''s own Aluminium at 70 GPa (modulus does not change with temper) and
-          Rigid PVC foam at 3 GPa is far above foams of 400 kg/m³ (defect line); no
-          Check values in the spec'
+          3900/390, SiC 3210/420, cork 200/0.03, natural rubber 920/0.002, polystyrene
+          foam 25/0.005 - typical handbook values; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -206,8 +200,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; expandHull (4 lines) and the decades/inside one-liners
-          are short helpers; the label search is a top-level loop
+        comment: Top to bottom; expandHull and the decades/inside one-liners are short
+          helpers; label searches are top-level loops
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,8 +219,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3.polygonHull, d3.polygonContains, d3.group, d3.extent used; the
-          label placement search has no d3 equivalent
+        comment: d3.polygonHull, polygonContains, group, extent and path getPointAtLength
+          used; the label search has no d3 equivalent
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,31 +237,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Data join for points and grid, d3.group, scaleLog/scaleOrdinal, axisBottom/axisLeft
-          with tickValues and tickFormat, clipPath
+        comment: Data joins for points and grid, d3.group, scaleLog/scaleOrdinal,
+          axisBottom/axisLeft with tickValues and tickFormat, clipPath
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: d3.polygonHull with d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5))
-          for smooth Ashby blobs and d3.polygonContains for label placement - distinctly
-          d3 geometry
+        comment: d3.polygonHull with d3.curveCatmullRomClosed for smooth envelopes,
+          SVG getTotalLength/getPointAtLength to sample outlines as label obstacles
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:29:58Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-24T09:10:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
+  - manual-ticks
   - layer-composition
+  - bezier-curves
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - convex-hull
+  dataprep: []
   styling:
   - alpha-blending
-  - direct-labels
+  - publication-ready
