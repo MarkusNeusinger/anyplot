@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -129,6 +129,7 @@ custom_style = Style(
     colors=(UP_COLOR, DOWN_COLOR, blend(PROFILE_COLOR, 0.5), blend(PROFILE_COLOR, 0.8), PROFILE_COLOR, INK_SOFT),
     opacity="1",
     opacity_hover="1",
+    dot_opacity="0",  # the dots only carry the hover tooltips; the candles and bars are the marks
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -170,6 +171,7 @@ chart = pygal.XY(
     y_labels=y_labels,
     x_labels=x_labels,
     show_dots=False,
+    dots_size=10,
     show_x_guides=False,
     show_y_guides=True,
     fill=True,
@@ -185,10 +187,14 @@ chart = pygal.XY(
     print_values=False,
 )
 
-# Candles: each a wick from low to high and a body from open to close, drawn as closed paths
+# Candles: each a wick from low to high and a body from open to close, drawn as closed paths;
+# every corner carries the day's tooltip on an invisible dot, so hovering a candle names its day
 up = (df[CLOSE] >= df[OPEN]).to_numpy()
 candle_series = {True: [None], False: [None]}
-for x, o, h, lw, c, is_up in zip(day_x, df[OPEN], df[HIGH], df[LOW], df[CLOSE], up, strict=True):
+candle_tips = {True: [""], False: [""]}
+for d, x, o, h, lw, c, v, is_up in zip(
+    dates, day_x, df[OPEN], df[HIGH], df[LOW], df[CLOSE], df[VOLUME], up, strict=True
+):
     if not np.isfinite([x, o, h, lw, c]).all():
         continue  # a day with a missing price draws no candle
     candle_series[is_up] += [(x, lw), (x, h), None]
@@ -200,11 +206,20 @@ for x, o, h, lw, c, is_up in zip(day_x, df[OPEN], df[HIGH], df[LOW], df[CLOSE], 
         (x - half_body, o),
         None,
     ]
-chart.add("Up day (close ≥ open)", candle_series[True], stroke_style={"width": 4})
-chart.add("Down day (close < open)", candle_series[False], stroke_style={"width": 4})
+    tip = f"{d:%a %b %d, %Y}  O {o:.1f}  H {h:.1f}  L {lw:.1f}  C {c:.1f} {PRICE_UNIT}  Vol {v:,.0f}"
+    candle_tips[is_up] += [tip] * 9
+for is_up, name in ((True, "Up day (close ≥ open)"), (False, "Down day (close < open)")):
+    chart.add(
+        name,
+        candle_series[is_up],
+        stroke_style={"width": 4},
+        show_dots=True,
+        formatter=lambda _, index, tips=candle_tips[is_up]: tips[index],
+    )
 
 # Profile bars: one rectangle per bin, starting at the common zero edge of the strip
 groups = {"out": [None], "va": [None], "poc": [None]}
+bar_tips = {"out": [""], "va": [""], "poc": [""]}
 for i in range(N_BINS):
     if profile[i] <= 0:
         continue
@@ -212,9 +227,20 @@ for i in range(N_BINS):
     x1 = strip_x0 + profile[i] * vol_to_x
     y0, y1 = edges[i] + 0.06 * bin_h, edges[i + 1] - 0.06 * bin_h
     groups[key] += [(strip_x0, y0), (x1, y0), (x1, y1), (strip_x0, y1), (strip_x0, y0), None]
-chart.add("Outside the value area", groups["out"], stroke_style={"width": 1})
-chart.add(f"Value area: {va_share * 100:.1f} % of volume", groups["va"], stroke_style={"width": 1})
-chart.add(f"Point of control ({profile[poc] / 1000:.1f}k)", groups["poc"], stroke_style={"width": 1})
+    tip = f"{edges[i]:.1f}–{edges[i + 1]:.1f} {PRICE_UNIT}: {profile[i]:,.0f} contracts ({profile[i] / total:.1%})"
+    bar_tips[key] += [tip] * 6
+for key, name in (
+    ("out", "Outside the value area"),
+    ("va", f"Value area: {va_share * 100:.1f} % of volume"),
+    ("poc", f"Point of control ({profile[poc] / 1000:.1f}k)"),
+):
+    chart.add(
+        name,
+        groups[key],
+        stroke_style={"width": 1},
+        show_dots=True,
+        formatter=lambda _, index, tips=bar_tips[key]: tips[index],
+    )
 
 # POC line at the middle of its bin, running across the candles to the profile
 chart.add(
