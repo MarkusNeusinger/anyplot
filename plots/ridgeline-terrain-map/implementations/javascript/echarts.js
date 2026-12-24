@@ -1,7 +1,7 @@
 // anyplot.ai
 // ridgeline-terrain-map: Ridge Map of Terrain from Stacked Elevation Profiles
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-24
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
