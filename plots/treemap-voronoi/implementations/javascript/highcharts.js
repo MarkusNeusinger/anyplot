@@ -94,7 +94,7 @@ const voronoiLevel = (region, shares, seed) => {
 };
 
 // Columns: set these to your data's column names
-const FAMILY = "Bird family";  // role: group
+const FAMILY = "Bird group";  // role: group
 const SPECIES = "Species";  // role: item
 const PAIRS = "Breeding pairs";  // role: value
 
@@ -151,7 +151,11 @@ const sideMargin = (size.width - plotSize) / 2;
 const pxPerUnit = plotSize / 2;
 
 // one hue per family, its species in shades from light to dark, largest first
-const shade = (c) => Highcharts.color(t.palette[c.family]).brighten(c.size > 1 ? 0.2 - (0.42 * c.rank) / (c.size - 1) : 0).get("rgb");
+// (a blend with white or black keeps the hue, so every cell stays a shade of its legend color)
+const shade = (c) => {
+  const amount = c.size > 1 ? 0.25 - (0.55 * c.rank) / (c.size - 1) : 0;
+  return Highcharts.color(t.palette[c.family]).tweenTo(Highcharts.color(amount > 0 ? "rgb(255,255,255)" : "rgb(0,0,0)"), Math.abs(amount));
+};
 const luminance = (color) => {
   const [r, g, b] = Highcharts.color(color).rgba.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -186,15 +190,17 @@ const familySeries = families.map((f, g) => ({
   zIndex: 3,
 }));
 
-const labelSeries = {
+// one label series per family, linked to it, so a legend click hides the labels with the cells
+const labelSeries = families.map((f, g) => ({
   type: "scatter",
-  name: "labels",
+  name: `${f} labels`,
+  linkedTo: `family-${g}`,
   showInLegend: false,
   enableMouseTracking: false,
   zIndex: 4,
   marker: { enabled: false },
   data: cells
-    .filter((c) => c.row[PAIRS] / grandTotal >= LABEL_MIN_SHARE)
+    .filter((c) => c.family === g && c.row[PAIRS] / grandTotal >= LABEL_MIN_SHARE)
     .map((c) => {
       const [x, y] = polygonCentroid(c.poly);
       const cellPx = Math.sqrt(Math.abs(polygonArea(c.poly))) * pxPerUnit;
@@ -223,7 +229,7 @@ const labelSeries = {
     format: "{point.name}<br><span style=\"font-weight:400\">{point.share} %</span>",
     style: { fontWeight: "600", textOutline: "none", textAlign: "center" },
   },
-};
+}));
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -265,5 +271,5 @@ Highcharts.chart("container", {
     series: { animation: false, cropThreshold: Infinity, turboThreshold: 0, marker: { enabled: false }, states: { inactive: { opacity: 1 } } },
     area: { trackByArea: true, stickyTracking: false },
   },
-  series: [...cellSeries, ...familySeries, labelSeries],
+  series: [...cellSeries, ...familySeries, ...labelSeries],
 });
