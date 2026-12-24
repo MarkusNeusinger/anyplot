@@ -1,0 +1,254 @@
+library: makie
+language: julia
+specification_id: flowchart-basic
+created: '2026-12-24T16:26:34Z'
+updated: '2026-12-24T16:30:42Z'
+generated_by: claude-opus
+workflow_run: 51621549742
+issue: 22978
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - All four step types get their own shape (stadium, rectangle, diamond) and their
+    own Imprint colour, as a tinted fill with a full-colour outline. Shapes of one
+    type share one size, and every text sits horizontally inside its shape.
+  - The main path (8 steps) runs down one centre line at an even row pitch, with the
+    side branches in columns to its left and right.
+  - Every arrow is built from horizontal and vertical pieces and ends with its tip
+    on the next shape's border. The 'Enter the patient ID by hand' branch rejoins
+    at the right side of 'Check the sample quality' with its own arrowhead. The recalibration
+    loop runs on its own track outside all the shapes and enters 'Run the analyzer'
+    from the right.
+  - Each decision exit leaves its own corner, with its bold yes/no answer right beside
+    that corner. The main-path 'yes' always leaves at the bottom.
+  - 'Arrow count checked: 1 start, 6 process steps, 3 decisions with 2 answers each
+    and 2 ends give 13 drawn arrows from 15 rows, which matches the rule in the spec.'
+  - 'Uses native Makie primitives throughout: poly! with Makie.Polygon for the shapes,
+    arrows2d! for the arrowheads, and data-space text (markerspace = :data) with DataAspect,
+    so the text scales with the shapes.'
+  weaknesses:
+  - 'Suggestion: the start text ''Blood sample arrives'' wraps onto two lines although
+    it would fit on one inside the stadium. Keeping it on one line would make the
+    start and end stadiums the same height.'
+  - 'Suggestion: the diagram leaves a wide empty band at the left above ''Request
+    a new sample''. A slightly narrower column pitch would let the shapes and text
+    grow.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: bold dark title "Blood Sample Intake · flowchart-basic · julia · makie · anyplot.ai" centred at the top, about 50% of the width; all shape texts dark ink, clearly readable; bold yes/no answers in dark ink.
+      Data: 12 steps. The green (#009E73) stadium "Blood sample arrives" is at the top. Below it, purple rectangles for process steps, blue diamonds for decisions and ochre stadiums for the two ends. The main path runs down one centre line: Scan → Barcode readable? → Check quality → Sample usable? → Run the analyzer → Result plausible? → Result released. Side branches: "Enter the patient ID by hand" (right), which rejoins at the right side of Check the sample quality; "Request a new sample" → "Sample rejected" (left); "Recalibrate the analyzer" (right), which loops back on an outer track into the right side of Run the analyzer. Arrows are dark grey and orthogonal, with filled arrowheads ending on the shape borders.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, shape texts and answers in light ink, all readable; no dark-on-dark text.
+      Data: identical layout. The outline colours are the same Imprint colours as in the light render (green, purple, blue, ochre); the fills are tinted towards the dark page; the arrows are light grey.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 20, data-space text 19); every text is readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with arrows or shapes; answers sit clear beside
+          their corners
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Outlines at 2.5 px and arrows with clear heads are visible in both
+          themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Step type is encoded by shape as well as colour; yes/no are told
+          apart by their words
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 2400x2400 square canvas; the diagram fills it with fitted margins
+          and nothing is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none, by spec); descriptive title prefix
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint palette in canonical order by step type, start in #009E73;
+          theme backgrounds correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Tinted fills with full-colour outlines and bold answer words give
+          a clear type hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Arrows drawn over the shapes, consistent answer offsets at the corners,
+          and limits fitted to the shapes and tracks
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Shows the process clearly; no hierarchy chosen beyond what the spec
+          requires
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Basic flowchart with no additions
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Shapes per type, a straight evenly spaced main path, orthogonal
+          arrows, corner exits with answers, a join at a different side, and a loop
+          on its own track: all met'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: The layout follows the row and column values from the data
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format; no legend needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 decisions, 1 rejoining branch, 1 loop, 2 ends, 12 steps, 8 of them
+          on the main path
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Hospital lab blood sample intake: realistic and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check value: 13 arrows from 1 start + 6 process + 3x2 decision exits,
+          counted in the render and from the data rows'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, with two short helpers above their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors and DataFrames are all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Compact routing; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-$(THEME).png at px_per_unit 2; current arrows2d! API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Batched poly! with Makie.Polygon, arrows2d!, and lines! with NaN
+          breaks for all the arrow paths
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Data-space text (markerspace = :data) with DataAspect, so the text
+          scales with the shapes
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-24T16:27:51Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - patches
+  - annotations
+  - layer-composition
+  patterns:
+  - explicit-figure
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting
+  - publication-ready

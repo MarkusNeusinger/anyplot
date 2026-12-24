@@ -1,0 +1,251 @@
+library: echarts
+language: javascript
+specification_id: flowchart-basic
+created: '2026-12-24T16:25:20Z'
+updated: '2026-12-24T16:34:04Z'
+generated_by: claude-opus
+workflow_run: 51623086862
+issue: 22978
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/echarts/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'Every flowchart rule of the spec holds in both renders: stadiums, rectangles
+    and diamonds sized once per type, the 8-step main path on one center line with
+    even center spacing, and side branches in columns beside it'
+  - Orthogonal routing with arrowheads tipping exactly on the shape borders; the archive
+    branch rejoins at the left side and the conservation loop enters at the right
+    side of 'Assess the condition' on its own track outside all shapes, so neither
+    join can be read as a crossing
+  - Each decision exit leaves its own corner, the main-path 'yes' always from the
+    bottom, with its bold answer right beside that corner
+  - Shapes drawn with an ECharts custom series per step type (renderItem polygon/rect
+    with textContent), so the border width stays constant and the text is laid out
+    by ECharts inside each shape
+  - Arrows are native ECharts lines series with arrow end symbols on the last segment;
+    theme tokens thread through all chrome and both renders are fully legible
+  - 'Step-type colors follow the Imprint order (start #009E73, process lavender, decision
+    blue, end ochre) with 20% tinted fills, identical in both themes'
+  weaknesses:
+  - 'Suggestion: the lower right of the canvas stays empty below the conservation
+    loop; moving the side columns slightly closer to the main path would tighten the
+    diagram (empty space is permitted by the spec).'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: bold dark title "Accessioning a New Find · flowchart-basic · javascript · echarts · anyplot.ai" centered at top (~57% width); all shape texts dark ink, bold "yes"/"no" answers beside the diamond corners; all readable.
+      Data: green (#009E73) stadium start "New find arrives" at the top; lavender rectangles for process steps; blue diamonds for the three decisions; ochre stadiums for the two ends. Main path of 8 shapes runs straight down the center. "no" at "Find spot recorded?" goes left to "Search the excavation archive", which rejoins at the left side of "Assess the condition"; "no" at "Condition stable?" goes right to "Treat in the conservation lab", which loops back on a track at the far right into the right side of "Assess the condition"; "no" at "Suitable for display?" goes left to the end "Placed in study storage". Arrows dark grey, orthogonal, arrowheads on the borders.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, shape texts and answers in light ink, clearly readable; no dark-on-dark text.
+      Data: identical layout and identical type colors (green, lavender, blue, ochre outlines; fills are the same hues at 20% alpha, reading darker on the dark page); arrows in light grey. Brand green start outline clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (17 px shape text, bold answers, title scaled to its
+          length); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text touches a line or another text; answers sit clear beside
+          their corners
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Shapes, 2.2 px arrows and arrowheads clearly visible on both pages
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Type is carried by shape as well as color; yes/no told apart by words
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram fills the square canvas height; empty side space is permitted
+          by the spec
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); descriptive title prefix
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Start #009E73 then Imprint order per type; correct theme backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Tinted 20% fills with full-strength outlines per type and bold answer
+          labels give a clear typographic hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Generous even rhythm along the main path, loop routed outside all
+          shapes, answers anchored consistently per corner
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Process displayed as the spec prescribes; no hierarchy beyond the
+          Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Flowchart with the basic variant's elements only
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: shapes per type,
+          straight evenly spaced main path, orthogonal arrows border to border, corner
+          exits with answers, joins on different sides, loop on its own track'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout follows the given row/column per step; every arrow of the
+          data is drawn
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; no legend needed (shapes
+          name the types)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 11 steps, 8 on the main path, 3 decisions, a rejoining branch, a
+          loop and two ends
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Museum accessioning of an excavation find: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Size within 9-14 steps and <=8 main-path steps; no Check values in
+          the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants, data, layout, routing, setOption top to bottom; short
+          helpers and renderItem only
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports needed
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Routing logic proportionate; no dead code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation off, current ECharts 6 API'
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Hidden value axes as a pixel coordinate system, lines and custom
+          series; standard usage
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Custom series renderItem returning polygon/rect elements with textContent,
+          lines series with arrow end symbols, echarts.color.modifyAlpha
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-24T16:31:12Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-series
+  - annotations
+  - orthogonal-routing
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - graph-layout
+  styling:
+  - publication-ready
+  - alpha-blending

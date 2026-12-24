@@ -1,0 +1,257 @@
+library: chartjs
+language: javascript
+specification_id: flowchart-basic
+created: '2026-12-24T16:16:50Z'
+updated: '2026-12-24T16:33:32Z'
+generated_by: claude-opus
+workflow_run: 51622052892
+issue: 22978
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/chartjs/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'Shapes and arrows are Chart.js scatter datasets: each outline is a closed point
+    series with showLine and the filler plugin''s fill: "shape", so the library draws
+    every mark; only the step texts and exit answers come from an inline afterDatasetsDraw
+    plugin that places them through the scales'' getPixelForValue'
+  - Main path of 8 shapes runs straight down one center line with equal gaps (rowGap
+    computed from the row heights), side branches sit in columns left and right
+  - Every decision exit leaves its own corner, the main-path 'yes' leaves the bottom
+    corner, and the bold-italic answers stand right beside their corners and read
+    apart from the regular step texts
+  - 'Joins are unambiguous: the rejoin from ''Request the vehicle registration'' enters
+    the right side of ''Send the fee invoice'', the payment loop enters its left side
+    on its own track outside all shapes, each with its own arrowhead; no arrow crosses
+    a shape, a text or another arrow'
+  - 'Arrow count follows the rule: 1 start + 6 process + 3 decisions x 2 answers =
+    13 arrows, and exactly 13 are drawn from the rows'
+  - 'Step types take Imprint positions 1-4 in order of appearance (start #009E73,
+    process #C475FD, decision #4467A3, end #BD8233) with tinted fills and full-strength
+    borders, identical in both themes; texts wrap at the word break that balances
+    the two lines'
+  - 'Fully data-driven: shape sizes per type from the longest text, grid from row/column,
+    so the block can be replaced with other records'
+  weaknesses:
+  - 'Suggestion: the ''no'' answers on the left-hand exits sit about 40 px from their
+    corners; pulling them in to about 15 px would tie them even more tightly to the
+    corner they leave.'
+  - 'Suggestion: the stadium outlines are 18-segment polygons per end cap; more arc
+    points (for example 37) would make the rounded ends perfectly smooth at the 2x
+    render.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: bold dark title "Residential Parking Permit · flowchart-basic · javascript · chartjs · anyplot.ai" centered at the top, about 55% of the width; all step texts dark ink inside their shapes, exit answers bold italic dark ink. All readable.
+      Data: 12 steps, 13 arrows. Green stadium start "Permit application received" at the top; main path of 8 shapes on one center line, evenly spaced, down to the ochre stadium "Parking permit issued". Lavender rectangles for process steps, blue diamonds for the three decisions, ochre stadiums for both ends. "no" at "Address inside the permit zone?" leads left to "Offer visitor parking passes" -> "Application declined"; "no" at "Car registered at this address?" leads right to "Request the vehicle registration", which rejoins the right side of "Send the fee invoice"; "no" at "Fee paid within 14 days?" leads left to "Set a new payment deadline", whose loop runs on a track at the far left and enters the left side of "Send the fee invoice". Grey (inkSoft) orthogonal arrows with filled triangular heads tipping on the borders. First series color is #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, step texts and exit answers in light ink, all clearly readable; no dark-on-dark text. Arrows in light grey inkSoft.
+      Data: identical layout; shape border colors identical to the light render (green, lavender, blue, ochre), the tinted fills now read as dark tints of the same hues. Brand green start border clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Step texts 17 px CSS (34 px on the canvas), title 18 px bold, exit
+          answers bold italic; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text touches a line or another text; no arrow crosses a shape
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Shapes, 2 px arrows and arrowheads clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Yes/no told apart by words; color only redundant with shape
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas, diagram fills the height and most of the width, nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none per spec); descriptive title prefix
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-4 per step type, start #009E73, theme-correct
+          backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold-italic exit answers set apart from regular step text, tinted
+          fills under full-strength borders
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Balanced two-line wraps chosen by the shortest longer line; loop
+          routed on an outer track clear of all shapes and lines
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Process shown as the spec asks; no hierarchy chosen beyond it
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Flowchart with stadium, rectangle and diamond shapes; no unasked
+          layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Main path on one center line, evenly spaced; exits from own corners
+          with answers beside them; rejoin and loop enter different sides with own
+          arrowheads; no axes/grid
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout follows the row/column fields
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; no legend needed per
+          spec
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 steps, 3 decisions, a rejoining branch, a loop back and two ends
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Residential parking permit application, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check value: 1 start + 6 process + 3x2 decision exits = 13 arrows;
+          13 drawn, computed from the rows'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; step() closure in the Data block, outline/route are
+          layout helpers, text layer is a Chart.js plugin
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports, all constants used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for a hand-laid flowchart
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Scatter datasets with showLine carry the geometry; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Filler plugin fill: "shape" for closed outlines and an inline afterDatasetsDraw
+          plugin positioning text via scale getPixelForValue'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-24T16:30:28Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-plugin
+  - manual-layout
+  - polygon-shapes
+  - annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - text-wrapping
+  styling:
+  - alpha-blending
+  - minimal-chrome
