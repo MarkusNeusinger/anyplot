@@ -1,0 +1,259 @@
+library: seaborn
+language: python
+specification_id: line-zoomed-inset
+created: '2026-12-24T20:54:51Z'
+updated: '2026-12-24T21:04:04Z'
+generated_by: claude-opus
+workflow_run: 51664884902
+issue: 22981
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - The inset is drawn by a second sns.lineplot call on ax.inset_axes with the same
+    hue, hue_order and palette, so it repeats the main plot's rows and colors exactly
+    and clips each line at the window border
+  - ax.indicate_inset_zoom draws the frame and connectors in the INK_MUTED neutral
+    tone shared with the inset spines; connectors at 1.0 px stay thinner than the
+    2.2 px data lines, and only the upper-left and lower-right pair is kept so the
+    two connectors touch both rectangles, do not cross and run through no text
+  - The window is derived from the data (final fifth of the x range, padded y spread)
+    and the main x axis gets a 4 % margin, so the frame's right side stands clear
+    of the data end and all four sides are visible
+  - The main y range is extended downward with ticks pruned below 24 km/h, so the
+    inset sits in genuinely empty room on an elevated opaque background while the
+    data keeps a readable height above it
+  - 'The inset reveals what the main plot cannot: Sofie Lindqvist holds a ~0.05 km/h
+    edge over Lena Hartmann until they merge at about 97 km, while Marco Bellini''s
+    late fade leaves him ~0.2 km/h behind, read off inset ticks with one decimal'
+  - Theme tokens are threaded through sns.set_theme rc, the legend and the inset,
+    so both renders are fully readable; seaborn idioms sns.move_legend and sns.despine
+    handle legend placement and spines
+  weaknesses:
+  - 'Suggestion: an optional printed magnification factor naming its axis (for example
+    ''x ×2.1'') near the inset would quantify the zoom.'
+  - 'Suggestion: the hard-coded connector visibility tuple could be derived from the
+    inset''s position relative to the frame, so a moved INSET_BOUNDS keeps a valid
+    connector pair.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1; the inset sits on the slightly lighter elevated #FFFDF6 surface, opaque.
+      Chrome: title "line-zoomed-inset · python · seaborn · anyplot.ai" centered in dark ink (~55 % of the width); axis titles "Distance ridden (km)" and "Average speed so far (km/h)" in dark ink; tick labels 0–100 and 24–30 in soft ink; subtle horizontal gridlines; top/right spines removed. Inset tick labels 82.5–100.0 and 29.7–30.2 in soft ink, no axis titles, no title. Legend "Rider" bottom-left on an elevated frame. All readable.
+      Data: three lines — Lena Hartmann #009E73 (first series), Marco Bellini #C475FD, Sofie Lindqvist #4467A3 — dip at the 30–42 km climb and level near 30 km/h. A grey (#6B6A63) frame marks 80–100 km / ~29.6–30.27 km/h; two grey connectors run from its upper-left and lower-right corners to the matching inset corners; the inset spans roughly the lower middle-right of the plot, far larger than the frame, and shows blue above green above purple, green and blue merging near 97 km.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; inset on the elevated #242420 surface, opaque.
+      Chrome: title, axis titles and legend text in light ink #F0EFE8; tick labels in light soft ink; gridlines subtle light lines; frame, connectors and inset border in the light muted #A8A79F. No dark-on-dark text anywhere.
+      Data: identical categorical colors to the light render (#009E73, #C475FD, #4467A3); same layout, frame, connectors and inset.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (12/10/8 pt); all text readable in both themes, inset
+          ticks at the main tick size
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Inset, legend and tick labels collide with nothing; connectors cross
+          no text
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 2.2 px main lines and 2.6 px inset lines are clear; legend line samples
+          match
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green/purple/blue Imprint trio is CVD-distinguishable in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, Imprint order, correct backgrounds, theme-correct
+          chrome'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Elevated inset surface, one muted tone for frame/connectors/inset
+          border with a deliberate line-weight hierarchy (1.0 / 1.2 / 2.2 / 2.6 px)
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Main y ticks pruned out of the extended empty room, y-only grid on
+          main vs light both-axis grid on inset, legend placed in the empty lower-left
+          room
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Scenario built so the inset resolves a real question: who leads
+          at the finish and Marco''s late fade'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Line plot with one framed window and one inset
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Closed frame clear of axis, two non-crossing corner connectors, shared
+          neutral tone, inset larger than frame with exact limits, opaque background,
+          own tick labels, no inset titles, one legend; all good-version bullets met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their data values; extended y room carries no impossible
+          tick labels
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend 'Rider' with reader-friendly names serves
+          both plots
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 series x 400 rows, 80 rows per series in the window; inset shows
+          line order invisible at full scale
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Fictional gran fondo riders' running average speed, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 26–32 km/h averages realistic; no Check values apply to this configuration
+          (window 80–100 of 0–100)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → data → plot → save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: indicate_inset_zoom used instead of hand-drawn frame/connectors
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png, current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Long-form df with sns.lineplot hue/hue_order/palette in both axes,
+          legend=False on the inset, set_theme rc for tokens
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: sns.move_legend to place the legend in the empty room, sns.despine
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-24T21:01:18Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - inset-axes
+  - zoom-indicator
+  - custom-legend
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - explicit-figure
+  dataprep:
+  - cumulative-sum
+  styling:
+  - theme-adaptive
+  - minimal-chrome
+  - grid-styling
