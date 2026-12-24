@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: edge-bundling-hierarchical
 created: '2026-12-24T06:40:18Z'
-updated: '2026-12-24T06:51:08Z'
-generated_by: claude-opus
-workflow_run: 51527712335
+updated: '2026-12-24T07:41:17Z'
+generated_by: claude-sonnet
+workflow_run: 51536695134
 issue: 22902
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,58 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/edge-bund
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - Every link is a cubic scipy BSpline through leaf → group node → center → group
-    node → leaf, pulled toward the straight line by BUNDLING = 0.85; within-group
+  - Every link is a cubic scipy BSpline through leaf -> group node -> center -> group
+    node -> leaf, pulled toward the straight line by BUNDLING = 0.85; within-group
     links are steered by their group node alone and stay as short loops near their
-    arc, exactly as the spec describes
-  - Leaves sit on one circle with a GAP_SLOTS gap before each group; leaf names stand
-    outside the circle, rotated along the radius and flipped on the left half so none
-    reads upside down
-  - Links are colored by source group with the same Imprint colors as the leaf markers
-    and the group legend, at alpha 0.38, so bundles such as Fitness classes ↔ Mind
-    & body read visibly denser in both themes
-  - Weight maps to line width through scale_size_continuous(range=(0.25, 1.8)) with
-    its own 'Shared members' legend, and guide_legend(override_aes=...) gives both
-    legends glyphs that are opaque and readable in each theme
-  - 'Idiomatic grammar of graphics: one tidy edges frame drawn by geom_path(aes(group=''link'',
-    color=..., size=...)), plus geom_point and geom_text layers, coord_fixed and theme_void;
-    the theme tokens reach every chrome element, so the dark render has no dark-on-dark
-    text'
+    arc
+  - Leaf names are measured with matplotlib's text_to_path and placed from the panel
+    size, so every name starts the same small distance outside its dot whatever its
+    length, rotated along the radius and flipped upright on the left half
+  - Links take their source group's Imprint color at alpha 0.38, matching the leaf
+    dots and the legend, so the Fitness classes <-> Mind & body and Aquatics bundles
+    read visibly denser in both themes; the color key's title says that a link carries
+    its source activity's group color
+  - Weight maps to width through scale_size_continuous with breaks from the data's
+    quantiles (10/25/50/150), so the width key has samples for the common thin links
+    as well as the strongest
+  - 'Idiomatic grammar of graphics: one tidy edges frame drawn by geom_path(aes(group,
+    color, size)), layered geom_point and geom_text, guide_legend(override_aes=...)
+    for opaque keys; theme tokens reach every chrome element'
   - Plausible, neutral leisure-centre scenario (41 activities in 6 groups, 190 links)
     built from a group affinity matrix, so strong and weak group pairs are clearly
     told apart
   weaknesses:
-  - 'VQ-02 (both): the ''body pump'' label starts on its own leaf marker and runs
-    against the neighbouring boxfit marker, while short names such as ''tai chi''
-    and ''stretch'' start about 30 px out from theirs, so the label-to-dot spacing
-    is uneven and one label collides → start every leaf name the same small distance
-    outside its marker (+15 to +20 px for ''body pump''). Likely cause: each label
-    is centred at LABEL_START + 0.5 * LABEL_CHAR * lim * name_length with ha=''center'',
-    and the fixed 0.024 character-width estimate undercounts wide names; anchoring
-    with ha=''left'' on the right half and ha=''right'' on the left half at a fixed
-    radius removes the estimate.'
-  - 'Suggestion: name each group once at its arc (a small geom_text at the mean leaf
-    angle) so a reader does not have to look between the circle and the bottom legend.'
-  - 'Suggestion: the weight range 0.25–1.8 makes 50 and 150 shared members look alike
-    inside the bundles; a wider size range would show the strong links more clearly.'
+  - 'Suggestion: name each group once at its arc (a small geom_text at the group''s
+    mean leaf angle) so a reader need not look between the circle and the bottom legend.'
+  - 'Suggestion: the width range 0.25-1.8 makes the 10 and 25 samples and most links
+    look alike; a slightly wider range would separate weak and strong links more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400×2400 canvas; the legend panel is a slightly lighter elevated #FFFDF6.
-      Chrome: title "Leisure Centre Activity Links · edge-bundling-hierarchical · python · plotnine · anyplot.ai" in dark ink at the top, about 92 % of the width, fully inside the canvas; 41 leaf names in dark grey around the circle, rotated along the radius and flipped on the left half; bottom legend with "Activity group" (6 entries in 3 columns) and "Shared members" (50/100/150 line samples). All text readable. "body pump" starts right on its marker, next to the boxfit marker.
-      Data: leaves as colored dots on one circle in six groups with clear gaps (Aquatics #009E73 top right, Mind & body #C475FD right, Fitness classes #4467A3 bottom right, Racket sports #BD8233 bottom left, Outdoor #AE3030 left, Team sports #2ABCCD top left). About 190 translucent B-spline links colored by source group bend inward through the group anchors and the center; a dense purple/blue Fitness ↔ Mind & body bundle and an Aquatics fan stand out, within-group links stay as short loops near each arc. Line width varies with shared members.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas; the bottom legend panel is the slightly lighter elevated #FFFDF6.
+      Chrome: title 'Leisure Centre Activity Links · edge-bundling-hierarchical · python · plotnine · anyplot.ai' in dark ink at the top, about 92 % of the width, fully inside the canvas; 41 leaf names in dark grey around the circle, rotated along the radius and flipped upright on the left half, each starting the same small distance outside its dot ('body pump' clear of its dot and of boxfit); legend 'Link color = group of its source activity' (6 entries in 3 columns) and 'Shared members' (10/25/50/150 line samples). All text readable.
+      Data: leaf dots on one circle in six groups with clear gaps (Aquatics #009E73 top right, Mind & body #C475FD right, Fitness classes #4467A3 bottom right, Racket sports #BD8233 bottom left, Outdoor #AE3030 left, Team sports #2ABCCD top left). About 190 translucent B-spline links colored by source group bend inward through the group anchors and the center; a dense purple/blue Fitness <-> Mind & body bundle and an Aquatics fan stand out, within-group links stay as short loops near each arc; widths vary with shared members.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; legend panel slightly lighter #242420.
-      Chrome: title in near-white, leaf names and legend text in light grey #B8B7B0, legend titles near-white; no dark-on-dark text anywhere. Size-legend line samples are light grey and visible.
-      Data: categorical group colors identical to the light render (same six Imprint positions on markers, links and legend); the translucent links blend into brighter bundles where they overlap; the blue Fitness links are the dimmest but still clearly visible.
+      Chrome: title near-white, leaf names and legend entries light grey #B8B7B0, legend titles near-white; no dark-on-dark text anywhere; width-legend samples light grey and visible.
+      Data: the six group colors are identical to the light render on dots, links and legend keys; translucent links blend into brighter bundles where they overlap; the blue Fitness links are the dimmest but still clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,53 +62,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Leaf names at 8 pt, legend 8 pt, title scaled to 9 pt for the long
-          prefixed title; all readable in both themes
+        comment: Leaf names and legend at 8 pt, the long prefixed title scaled to
+          9 pt; every text readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The 'body pump' label starts on its own marker beside the boxfit
-          marker; label spacing uneven (defect line). Link overlap at the center is
-          permitted by the spec
+        comment: 'No text collides: every leaf name starts the same small distance
+          outside its dot, ''body pump'' clear of its dot and of boxfit; link overlap
+          at the center is permitted by the spec'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin translucent links suit 190 links; leaf dots prominent; both
-          legends' glyphs visible in both themes
+        comment: About 190 thin translucent links suit the density; leaf dots at size
+          2.2 are prominent; color and width legend glyphs are opaque and visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six Imprint hues, groups also told apart by position on the circle
-          and leaf names
+        comment: Six Imprint hues, groups also told apart by their position on the
+          circle and by the leaf names; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, circle plus radial labels fill the drawing area, legend
-          below; nothing cut off
+        comment: Square canvas, circle and radial names centred under the title, legend
+          directly below; nothing cut off; the free corners around the circle are
+          expected
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (theme_void); legend titles are reader text ('Activity
-          group', 'Shared members')
+        comment: N/A for axes (theme_void); legend titles are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group Aquatics = #009E73, Imprint positions in order; backgrounds
-          #FAF8F1 / #1A1A17; theme-correct chrome'
+        comment: 'First group Aquatics = #009E73, the six groups take Imprint positions
+          1-6 in data order; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -125,23 +117,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear ink hierarchy (INK title, INK_SOFT labels), legend on an elevated
-          panel, title size computed from its length
+        comment: Ink hierarchy (INK title, INK_SOFT names and legend text), legends
+          on an elevated panel, title size computed from its length
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Labels flipped on the left half to stay upright, round line ends;
-          uneven label distances keep it from more
+        comment: 'Beyond the baseline: name widths measured with text_to_path so every
+          name starts at the same offset from its dot, names flipped upright on the
+          left half, round line ends'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The affinity matrix makes Fitness ↔ Mind & body the dominant bundle
-          and Team sports ↔ Mind & body nearly empty, a focal contrast the data was
-          designed to show
+        comment: The affinity matrix makes Fitness classes <-> Mind & body the dominant
+          bundle and Team sports <-> Mind & body nearly empty, a contrast the data
+          was built to show
     spec_compliance:
       score: 15
       max: 15
@@ -151,29 +144,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical edge bundling with B-splines along leaf-group-center-group-leaf
+        comment: 'Hierarchical edge bundling: leaves on a circle, links as B-splines
+          along leaf-group-center-group-leaf'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Group gaps, radial leaf names outside, group legend, smooth curves
-          ending on leaves, bundling 0.85, within-group links via group only, source-group
-          colors, transparency, weight as width, hierarchy not drawn
+        comment: Group gaps, radial names outside the circle, group legend, curves
+          ending on their leaves, BUNDLING = 0.85, within-group links via their group
+          node only, source-group colors, alpha 0.38, weight as width, hierarchy not
+          drawn - every Notes and good-version bullet met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Leaves at computed positions, curves start/end exactly on their leaves;
-          limits from label lengths
+        comment: Leaves at their computed angles, every curve starts and ends on its
+          leaf dots; limits fitted to the circle and the names
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title '{Descriptive} · edge-bundling-hierarchical · python · plotnine
-          · anyplot.ai'; legend entries match groups
+        comment: Title 'Leisure Centre Activity Links · edge-bundling-hierarchical
+          · python · plotnine · anyplot.ai'; legend entries match the six groups
     data_quality:
       score: 15
       max: 15
@@ -183,20 +178,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows strong and weak bundles, within-group loops and varied weights
+        comment: Strong and weak bundles, within-group loops near their arc and varied
+          weights are all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Leisure-centre activities that share members; neutral and plausible
+        comment: Leisure-centre activities linked by shared members; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 41 leaves, 6 groups, 190 links within the spec's 30-80 / 5-8 / 80-300
-          ranges; shared-member counts 4 to ~150 plausible
+        comment: 41 leaves, 6 groups, 190 links inside the spec's 30-80 / 5-8 / 80-300
+          ranges; shared-member counts about 4 to 150 are plausible; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -206,7 +203,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → data → plot → save at the top level, no functions
+        comment: Imports, tokens, constants, data, plot and save at the top level;
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,13 +222,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy BSpline evaluates the curves; no hand-rolled spline
+        comment: scipy BSpline evaluates the curves; nothing written out that an available
+          call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400, 6×6 in) → 2400×2400
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 6x6 in) gives 2400x2400;
+          current API
     library_mastery:
       score: 6
       max: 10
@@ -240,31 +240,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Tidy edges frame drawn by one geom_path with group/color/size aesthetics,
-          layered geoms, scale_*_manual with data-order limits
+        comment: One tidy edges frame drawn by geom_path with group, color and size
+          aesthetics, layered geom_point/geom_text, scale_color_manual with data-order
+          limits, coord_fixed with limits
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: guides(guide_legend(override_aes=..., order=...)) to make translucent-line
-          legends opaque and order two legends, legend_title_position
+        comment: guides(guide_legend(override_aes=..., order=...)) makes the translucent
+          line keys opaque and orders the two legends; legend_title_position
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-24T06:47:42Z'
+  rendered_at: '2026-12-24T07:37:12Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - custom-legend
   - layer-composition
-  - annotations
-  - bezier-curves
+  - linewidth
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - interpolation
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
+  - publication-ready
