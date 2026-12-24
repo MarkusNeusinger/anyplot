@@ -1,0 +1,243 @@
+library: matplotlib
+language: python
+specification_id: line-supply-demand
+created: '2026-12-24T12:36:19Z'
+updated: '2026-12-24T12:39:26Z'
+generated_by: claude-opus
+workflow_run: 51585286811
+issue: 22976
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 89
+review:
+  strengths:
+  - Equilibrium computed as the interpolated crossing of the drawn rows (25.6 at 84.39,
+    matching the analytic root of 160 − 6.5Q + 0.01Q²); the marker sits exactly on
+    the crossing in both renders
+  - Surplus areas integrated with np.trapezoid from the drawn curves (1,141 and 881
+    thousand dollars per month, both matching the closed-form integrals) and meeting
+    along the price guide with no gap
+  - Shifted supply keeps the supply color, dashed and lighter, with its own hollow
+    equilibrium marker at 20.7 / 99.85 (verified) and no shading
+  - Every curve named at its right end in its own color, with the x range extended
+    so the labels stay on the canvas
+  - Theme tokens threaded through all chrome, including the annotation and label boxes,
+    so both renders read cleanly
+  weaknesses:
+  - 'Suggestion: the dashed shifted supply line runs behind the semi-transparent ''Producer
+    surplus'' label backing; a higher backing alpha would hide it fully.'
+  - 'Suggestion: the shifted-equilibrium callout could share the boxed style of the
+    main callout in a muted form to unify the two annotations.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: title "Winter Boot Market · line-supply-demand · python · matplotlib · anyplot.ai", axis titles "Quantity (thousand pairs per month)" and "Price (dollars per pair)", ticks from 0, subtle y grid. All dark ink and readable.
+      Data: green #009E73 falling demand and purple #C475FD rising supply, plus a lighter dashed purple "Supply after higher shipping costs", each labelled at its right end. Translucent green consumer surplus (1,141 thousand dollars per month) and purple producer surplus (881). Solid equilibrium marker at 25.6 / 84.39 with dashed guides to both axes and a boxed callout; hollow shifted-equilibrium marker at 20.7 / 99.85 with its label.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and annotations in light ink; callout and label boxes use the dark elevated fill. No dark-on-dark text.
+      Data: green and purple curve colors identical to the light render; the translucent fills read darker over the dark page.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (11/10/8/7.5-9 pt), all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the shifted curve crossing a shaded area is permitted
+          by the spec
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Curves at 2.8 pt, distinct solid and hollow markers
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green and purple are CVD-safe; the dashed style also separates the
+          shifted curve
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas used well; end labels fit within the canvas
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both axes carry units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint positions 1-2, correct backgrounds in both themes
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold, boxed equilibrium callout and bold end labels against lighter
+          secondary text
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Label backings, y-only grid, right-hand room kept for the end labels
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Original equilibrium solid and boxed, shifted one hollow and muted
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Supply-demand diagram with surplus areas
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Every Notes bullet and every 'A good version shows' bullet met, including
+          the shifted-curve rules
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Price on y, quantity on x, both from 0, marks at their data values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format; direct end labels on all curves
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Both surpluses, the equilibrium and a shifted curve with its equilibrium
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Winter boot market with a shipping-cost shock, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'The spec''s check values do not apply to this configuration; verified
+          analytically: Q*=25.62, P*=84.39, CS=1,141, PS=881, shifted equilibrium
+          20.65/99.86'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear structure; short helpers unit_of and crossing above their
+          first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: np.trapezoid and np.interp used; no hand-rolled replacement of an
+          available call
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: fill_between, annotate with offset points, and a pivot_table pipeline
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: annotate arrowprops leaders with boxed text styles
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-24T12:36:53Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - fill-between
+  - reference-lines
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - interpolation
+  - numerical-integration
+  styling:
+  - publication-ready
+  - alpha-blending
+  - direct-labels
