@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-28
@@ -91,20 +91,40 @@ style = Style(
     stroke_width=2,
 )
 
+
+# Round tick values (with 0 where the range spans it), placed at their true positions
+def round_ticks(lo, hi):
+    """Multiples of a 1, 2 or 5 step that give about five ticks inside [lo, hi]."""
+    raw = (hi - lo) / 5
+    base = 10 ** math.floor(math.log10(raw))
+    step = next(m * base for m in (1, 2, 5, 10) if m * base >= raw)
+    return [round(k * step, 10) for k in range(math.ceil(lo / step), math.floor(hi / step) + 1)]
+
+
+def tick_text(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".") if v else "0"
+
+
+x_ticks = round_ticks(x_edges[0], x_edges[-1])
+y_ticks = round_ticks(y_edges[0], y_edges[-1])
+c_ticks = round_ticks(0, top_count)
+
 # Heatmap: one stacked-bar row per bond bin, one unit-wide segment per stock bin
 heatmap = pygal.HorizontalStackedBar(
     width=MAIN_W,
     height=MAIN_H,
     style=style,
     show_legend=False,
+    x_labels=[""] * N_BINS,  # the bond ticks are set below at their true positions
     x_title=STOCK,
     y_title=BOND,
     range=(0, N_BINS),
-    y_labels=list(range(0, N_BINS + 1, 4)),
-    value_formatter=lambda v: f"{x_edges[0] + (x_edges[-1] - x_edges[0]) * v / N_BINS:.1f}",
+    y_labels=[
+        {"value": (v - x_edges[0]) / (x_edges[-1] - x_edges[0]) * N_BINS, "label": tick_text(v)} for v in x_ticks
+    ],
     show_y_guides=False,
     show_x_guides=False,
-    margin_left=60,
+    margin_left=250,
     margin_right=10,
     margin_top=10,
     margin_bottom=20,
@@ -113,16 +133,30 @@ heatmap = pygal.HorizontalStackedBar(
 )
 heatmap._series_margin = 0  # no gaps between bars, so the bins tile the plot
 heatmap._serie_margin = 0
-heatmap.x_labels = [f"{(y_edges[i] + y_edges[i + 1]) / 2:.2f}" for i in range(N_BINS)]
 for j in range(N_BINS):
     cells = []
     for i in range(N_BINS):
-        if counts[i, j] == 0:  # empty bins stay blank with a faint outline
-            cell = f"fill:{PAGE_BG};stroke:{INK_MUTED};stroke-opacity:0.25;stroke-width:1"
-        else:
-            cell = f"fill:{ramp_color(SEQ_FIELDS, counts[i, j] / top_count)};stroke:{PAGE_BG};stroke-opacity:0.35;stroke-width:1"
+        if counts[i, j] == 0:  # empty bins stay plain page: no fill, no outline
+            cell = f"fill:{PAGE_BG};fill-opacity:0;stroke:none"
+        else:  # the outline takes the bin's own color, so neighbors meet without a seam
+            color = ramp_color(SEQ_FIELDS, counts[i, j] / top_count)
+            cell = f"fill:{color};stroke:{color};stroke-width:1"
         cells.append({"value": 1, "style": cell, "label": f"{int(counts[i, j])} days"})
     heatmap.add(f"stock bin {j}", cells)
+
+
+def svg_of(chart):
+    """Chart SVG without the XML prolog, sized explicitly so it nests in the composite."""
+    svg = re.sub(r"^<\?xml[^>]*\?>", "", chart.render(is_unicode=True))
+    return svg.replace("<svg ", f'<svg width="{chart.config.width}" height="{chart.config.height}" ', 1)
+
+
+# The heatmap's plot box, so the marginals and the bond ticks line up with its bins
+heat_svg = svg_of(heatmap)
+plot_x, plot_y = map(float, re.search(r'translate\(([\d.]+), ([\d.]+)\)" class="plot"', heat_svg).groups())
+plot_w, plot_h = map(
+    float, re.findall(r'<rect x="0" y="0" width="([\d.]+)" height="([\d.]+)" class="background"', heat_svg)[1]
+)
 
 # Top marginal: stock-return histogram over the same bins
 top_marginal = pygal.Bar(
@@ -133,8 +167,8 @@ top_marginal = pygal.Bar(
     show_x_labels=False,
     show_y_labels=False,
     show_y_guides=False,
-    margin_left=234,
-    margin_right=2,
+    margin_left=plot_x,
+    margin_right=MAIN_W - plot_x - plot_w,
     margin_top=10,
     margin_bottom=10,
     spacing=0,
@@ -153,8 +187,8 @@ right_marginal = pygal.HorizontalBar(
     show_y_guides=False,
     margin_left=10,
     margin_right=10,
-    margin_top=10,
-    margin_bottom=121,
+    margin_top=plot_y,
+    margin_bottom=MAIN_H - plot_y - plot_h,
 )
 right_marginal.add("Days", [int(v) for v in y_marginal])
 
@@ -166,8 +200,7 @@ colorbar = pygal.StackedBar(
     show_legend=False,
     show_x_labels=False,
     range=(0, N_SEG),
-    y_labels=[round(k * N_SEG / 4) for k in range(5)],
-    value_formatter=lambda v: f"{int(round(v / N_SEG * top_count))}",
+    y_labels=[{"value": v / top_count * N_SEG, "label": tick_text(v)} for v in c_ticks],
     show_y_guides=False,
     margin_left=10,
     margin_right=150,
@@ -176,12 +209,6 @@ colorbar = pygal.StackedBar(
 )
 for k in range(N_SEG):
     colorbar.add(f"seg {k}", [{"value": 1, "style": f"fill:{ramp_color(SEQ_FIELDS, (k + 1) / N_SEG)};stroke:none"}])
-
-
-def svg_of(chart):
-    """Chart SVG without the XML prolog, sized explicitly so it nests in the composite."""
-    svg = re.sub(r"^<\?xml[^>]*\?>", "", chart.render(is_unicode=True))
-    return svg.replace("<svg ", f'<svg width="{chart.config.width}" height="{chart.config.height}" ', 1)
 
 
 # Composite: pygal charts placed on one 3200 x 1800 canvas
@@ -193,11 +220,16 @@ parts = [
     f'style="font-size:64px;font-weight:600;font-family:sans-serif">'
     f"histogram-2d · python · pygal · anyplot.ai</text>",
     f'<g transform="translate({heat_x},{heat_y - MARG_T})">{svg_of(top_marginal)}</g>',
-    f'<g transform="translate({heat_x},{heat_y})">{svg_of(heatmap)}</g>',
+    f'<g transform="translate({heat_x},{heat_y})">{heat_svg}</g>',
     f'<g transform="translate({heat_x + MAIN_W},{heat_y})">{svg_of(right_marginal)}</g>',
     f'<g transform="translate({heat_x + MAIN_W + MARG_R + 30},{heat_y + 120})">{svg_of(colorbar)}</g>',
     f'<text x="{heat_x + MAIN_W + MARG_R + 120}" y="{heat_y + 90}" text-anchor="middle" fill="{INK}" '
     f'style="font-size:40px;font-weight:600;font-family:sans-serif">Days</text>',
+    *(
+        f'<text x="{heat_x + plot_x - 15}" y="{heat_y + plot_y + plot_h - (v - y_edges[0]) / (y_edges[-1] - y_edges[0]) * plot_h + 14}" '
+        f'text-anchor="end" fill="{INK_SOFT}" style="font-size:40px;font-family:sans-serif">{tick_text(v)}</text>'
+        for v in y_ticks
+    ),
     "</svg>",
 ]
 svg_content = "\n".join(parts)
