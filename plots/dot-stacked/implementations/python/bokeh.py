@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dot-stacked: Stacked Dot Plot (Wilkinson Dot Plot) for Small Samples
-Library: bokeh | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
