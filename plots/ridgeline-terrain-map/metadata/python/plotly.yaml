@@ -1,0 +1,247 @@
+library: plotly
+language: python
+specification_id: ridgeline-terrain-map
+created: '2026-12-24T00:28:46Z'
+updated: '2026-12-24T00:38:16Z'
+generated_by: claude-opus
+workflow_run: 51472439397
+issue: 22888
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/plotly/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Each profile is one go.Scatter line plus a page-colored fill='toself' polygon
+    down to its baseline. Profiles are drawn north to south, so southern ridges hide
+    the lines behind them in both renders with no line crossings.
+  - Coastline gaps are handled with NaN breaks and connectgaps=False on the line,
+    and the land runs are split into None-separated fill polygons. Profiles stop at
+    the sea and restart, as on the east coast.
+  - scaleanchor='x' with scaleratio=1 makes 1 km north equal 1 km east on the page.
+    The vertical exaggeration (3.7x) is computed from that shared height scale, so
+    the stated value is correct by construction.
+  - The lake is a visible flat stretch near the south-center of the island, so the
+    spec's flat-lake property shows in both renders.
+  - hovertemplate with customdata shows the true east, north and elevation values
+    in the HTML, not the raised page y.
+  - The view is fitted to the land cells, so the island fills the canvas. The two
+    notes in INK_SOFT sit in the bottom corners, and the title is the only other text.
+  weaknesses:
+  - 'Suggestion: the lake is set to the lowest elevation of its basin, so its shore
+    drops in short vertical steps; setting it to a shore-level elevation would give
+    a softer edge to the flat stretch.'
+  - 'Suggestion: a slightly heavier line width (about 1.3) would give the poster a
+    bit more presence at full size.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the paper and the plot area.
+      Chrome: centered title "Ridge map of an invented island reserve · ridgeline-terrain-map · python · plotly · anyplot.ai" in dark ink; bottom-left note "Invented landscape, not a real place" and bottom-right note "Vertical exaggeration 3.7× (height vs west–east distance)" in soft dark grey; no axes, ticks or grid. All text readable.
+      Data: about 80 thin west-to-east profile lines in brand green #009E73 forming an oval island; two main peaks in the northwest and northeast plus a central rise; southern ridges hide the lines behind them; profiles end at the coast (separate segments on the east coast); a flat lake stretch near the south-center.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, both notes in light grey (INK_SOFT); no dark-on-dark text; no axes or grid.
+      Data: identical geometry and the same #009E73 line color as the light render; the page-colored fills now match the dark surface, so the occlusion works the same way.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title and both notes are readable in both themes; font sizes are
+          set explicitly
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the ridge overlap is the intended occlusion
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 80 lines at width 1.1 stay distinct and visible on both surfaces
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single color with good contrast on both backgrounds
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The island fills the 3200x1800 canvas; notes sit in the corners;
+          nothing is clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec requires none); the title is descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'One line color #009E73; correct theme backgrounds and chrome'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: A poster-like monochrome composition with a soft-ink notes tier under
+          the title, beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: The view is fitted to the land cells, the 1:1 aspect is constrained,
+          and the notes are aligned to the drawing's corners
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The terrain is designed so a dominant northwest peak, a secondary
+          northeast peak and a lake create a clear relief hierarchy
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A true ridge map with occluding profiles
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Invented-landscape note, exaggeration note, north-to-south fill
+          occlusion, coast breaks, flat lake, no axes: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Each baseline sits at y_km and all profiles share one height scale;
+          equal aspect
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the mandated format with a descriptive prefix; legend N/A
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Peaks, valleys, hidden slopes, coast breaks and a lake are all shown
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: An invented island reserve with plausible relief
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 80 profiles x 360 points (within range); 80x36 km with peaks under
+          2000 m; the exaggeration is computed from the height scale with a 1:1 aspect
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear script, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Concise run detection for the coastline segments
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html saved
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: go.Scatter with fill='toself' None-separated polygons, connectgaps=False,
+          and scaleanchor/constrain for the equal aspect
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: hovertemplate with customdata exposes the true elevation in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-24T00:35:23Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - hover-tooltips
+  - html-export
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - smoothing
+  styling:
+  - minimal-chrome
+  - publication-ready
