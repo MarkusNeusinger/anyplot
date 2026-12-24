@@ -6,8 +6,8 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const INDEX_A = "S&P 500 Daily Return (%)"; // role: x
-const INDEX_B = "Nasdaq-100 Daily Return (%)"; // role: y
+const INDEX_A = "Broad Index Daily Return (%)"; // role: x
+const INDEX_B = "Technology Index Daily Return (%)"; // role: y
 
 // Data: correlated daily returns of two equity indices, seeded LCG
 function makeLcg(seed) {
