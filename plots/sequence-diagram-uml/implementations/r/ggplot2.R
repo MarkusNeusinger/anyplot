@@ -43,7 +43,7 @@ df <- tibble::tibble(
                   "Machining unit", "Touch probe", "Machining unit", "Cell controller",
                   "Tool changer", "Cell controller", "Data historian", "Operator panel"),
   !!MESSAGE  := c("start job", "load NC program", "load tool T12", "tool clamped",
-                  "run roughing pass", "measure bore", "bore in tolerance", "pass complete",
+                  "run finishing pass", "measure bore", "bore in tolerance", "pass complete",
                   "return tool", "tool stored", "log cycle data", "part finished"),
   !!KIND     := c("call", "call", "call", "reply", "call", "call", "reply", "reply",
                   "call", "reply", "async", "reply"),
