@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 facet-grid: Faceted Grid Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-21
@@ -16,6 +16,7 @@ from plotnine import (
     facet_grid,
     geom_point,
     ggplot,
+    labeller,
     labs,
     scale_color_manual,
     scale_y_continuous,
@@ -36,7 +37,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 SEED = 42
-N_POINTS = 15
+N_POINTS = 30
 
 # Columns
 HOURS = "Study Hours"  # role: x
@@ -46,14 +47,14 @@ METHOD = "Method"  # role: col_facet
 
 # Data - student exam scores across teaching methods and subjects
 np.random.seed(SEED)
-subject_effects = {"Math": 5, "Science": 3, "Reading": -2, "Writing": 0}
+subject_effects = {"Math": 10, "Science": 4, "Reading": -6, "Writing": -1}
 method_effects = {"In-Person": 3, "Online": -2, "Hybrid": 1}
 
 rows = []
 for subject, subject_effect in subject_effects.items():
     for method, method_effect in method_effects.items():
         hours = np.random.uniform(2, 10, N_POINTS)
-        score = 60 + 6 * hours + subject_effect + method_effect + np.random.randn(N_POINTS) * 5
+        score = 34 + 4.5 * hours + subject_effect + method_effect + np.random.randn(N_POINTS) * 4
         rows.append(pd.DataFrame({HOURS: hours, SCORE: np.clip(score, 30, 100), SUBJECT: subject, METHOD: method}))
 df = pd.concat(rows, ignore_index=True)
 df[SUBJECT] = pd.Categorical(df[SUBJECT], categories=df[SUBJECT].unique(), ordered=True)
@@ -63,8 +64,8 @@ df[METHOD] = pd.Categorical(df[METHOD], categories=df[METHOD].unique(), ordered=
 plot = (
     ggplot(df, aes(x=HOURS, y=SCORE, color=METHOD))
     + geom_point(size=2.5, alpha=0.75)
-    + facet_grid(rows=SUBJECT, cols=METHOD, labeller="label_both")
-    + scale_color_manual(values=IMPRINT_PALETTE, limits=df[METHOD].unique().tolist())
+    + facet_grid(rows=SUBJECT, cols=METHOD, labeller=labeller(rows="label_value", cols="label_both"))
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=df[METHOD].unique().tolist(), guide=None)
     + scale_y_continuous(expand=(0.1, 0, 0.08, 0))
     + labs(title="facet-grid · python · plotnine · anyplot.ai")
     + theme_minimal()
@@ -76,12 +77,9 @@ plot = (
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         strip_text_x=element_text(size=8, color=INK, face="bold"),
-        strip_text_y=element_text(size=8, color=INK, face="bold", rotation=0),
+        strip_text_y=element_text(size=8, color=INK, face="bold", rotation=-90),
         strip_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_title=element_text(size=9, color=INK),
-        legend_text=element_text(size=8, color=INK_SOFT),
-        legend_position="right",
+        legend_position="none",
         panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
         panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
         panel_spacing_x=0.02,
