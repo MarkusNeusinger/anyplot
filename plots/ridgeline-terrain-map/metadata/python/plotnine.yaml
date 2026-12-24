@@ -1,0 +1,250 @@
+library: plotnine
+language: python
+specification_id: ridgeline-terrain-map
+created: '2026-12-24T00:36:56Z'
+updated: '2026-12-24T00:45:49Z'
+generated_by: claude-opus
+workflow_run: 51473891056
+issue: 22888
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - geom_ribbon(fill=PAGE_BG, outline_type="upper") draws each profile as a page-filled
+    ribbon from its baseline, with only the ridge line stroked, so nearer southern
+    ridges cleanly hide the terrain behind them in both renders, all in one grammar-of-graphics
+    layer
+  - coord_fixed(ratio=1) keeps 1 km east equal to 1 km north on the page, and the
+    exaggeration (4.8×) is computed from the single height_scale rather than typed,
+    so the note matches what the chart shows
+  - 'Coast breaks come from segment ids made at each new profile and after every NaN
+    gap: lines stop at the coast and short fragments at the north and south tips show
+    the island''s edge'
+  - The lake is a visible flat stretch in about six neighbouring profiles, made by
+    filling the basin up to one water level
+  - 72 evenly spaced profiles of 320 points each, one Imprint green line color and
+    theme_void chrome. The two notes in muted ink line up with the island's west and
+    east edges under the drawing
+  - Clean top-to-bottom script with seeded data, all imports used, and theme tokens
+    threaded through the title and notes for both themes
+  weaknesses:
+  - 'Suggestion: lowering RIDGE_RISE a little or framing the island tighter would
+    leave less empty canvas at the far left and right of the landscape'
+  - 'Suggestion: axis_text, axis_title, panel_grid and legend_position are already
+    blank in theme_void(), so those theme() lines could be dropped'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, 3200x1800.
+      Chrome: centered title "Isla Brumosa Field Station · ridgeline-terrain-map · python · plotnine · anyplot.ai" in dark ink at about 70% width. Two muted grey notes under the drawing, "Invented landscape, computed from Gaussian peaks and smooth noise" (left) and "Vertical exaggeration 4.8×" (right). No axes, ticks or grid. All text readable.
+      Data: 72 west-to-east profile lines in #009E73 form an oval island. Ridges overlap and hide the slopes behind them: the main peak is top center, with peaks to its west and east and smaller hills in the south. A lake shows as flat straight stretches in several profiles left of center. Lines stop at the coast, with short fragments at the north and south tips.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink (#F0EFE8) and notes in light muted grey (#A8A79F), all clearly readable. No dark-on-dark text.
+      Data: the same #009E73 profile lines and the same terrain, occlusion and lake as the light render. The ribbon fills switch to the dark page color, so the hiding still works.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title (9 pt from the length-scaled size) and the 8 pt notes are readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Notes sit clear of the lowest fragments, and the title clear of the
+          northern ridges
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 0.55 lines stay distinct across 72 profiles in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: One green on both pages with strong contrast; color carries no meaning
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800; the island fills most of the canvas at true aspect; nothing
+          clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec forbids them); title and notes are descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: '#009E73 single line color; correct page colors and theme chrome
+          in both renders'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear type hierarchy: an ink title over muted notes set left and
+          right, lined up with the island''s extents'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: View cropped to the land so open sea takes no canvas; the notes are
+          placed relative to the profile spacing
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The terrain reads as required; no extra focal hierarchy chosen
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Ridge map of stacked, page-filled elevation profiles
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'North-to-south drawing order, page fill to the baseline, one height
+          scale, coast breaks, a flat lake, the invented note and the exaggeration
+          note, no axes: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Baseline at y_km, ridge = y + elevation*scale; coord_fixed keeps
+          x and y in km at 1:1
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with a descriptive prefix; no legend needed
+          (single series)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Several peaks, valleys, occlusion, coastline breaks and a lake all
+          show
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented island field station; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Peaks around 2000 m on a 96x52 km island are plausible. I checked
+          that the 4.8× exaggeration follows from height_scale*1000 with ratio=1
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: 'Reads top to bottom: imports, data, plot, save; no functions'
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Segmenting by cumsum of profile and gap breaks is compact; gaussian_filter
+          for the smooth noise
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot.save(f'plot-{THEME}.png', dpi=400) on the current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'A single ggplot with group=segment, geom_ribbon ymin/ymax aesthetics,
+          coord_fixed and theme_void: idiomatic grammar of graphics'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: geom_ribbon outline_type='upper' strokes only the ridge, and coord_fixed
+          with xlim/ylim keeps a true aspect
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-24T00:43:01Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - annotations
+  patterns:
+  - data-generation
+  - matrix-construction
+  dataprep: []
+  styling:
+  - minimal-chrome
