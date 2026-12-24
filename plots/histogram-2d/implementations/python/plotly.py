@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-2d: 2D Histogram Heatmap
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-24
 """
 
 import os
@@ -30,7 +30,7 @@ SEQ_FIELDS = (
 )
 
 # Constants
-N_BINS = 40  # bins per axis
+N_BINS = 20  # bins per axis
 
 # Columns: set these to your table's column names
 AGE = "Customer age (years)"  # role: x
@@ -68,13 +68,23 @@ fig = make_subplots(
 )
 
 # Main 2D histogram heatmap
+# Bin counts on the shared grid; empty bins become NaN so the page shows through
+counts, x_edges, y_edges = np.histogram2d(
+    df[AGE],
+    df[PURCHASES],
+    bins=N_BINS,
+    range=[[df[AGE].min(), df[AGE].max()], [df[PURCHASES].min(), df[PURCHASES].max()]],
+)
+counts = np.where(counts > 0, counts, np.nan).T
 fig.add_trace(
-    go.Histogram2d(
-        x=df[AGE],
-        y=df[PURCHASES],
+    go.Heatmap(
+        x=(x_edges[:-1] + x_edges[1:]) / 2,
+        y=(y_edges[:-1] + y_edges[1:]) / 2,
+        z=counts,
         colorscale=SEQ_FIELDS,
-        xbins=xbins,
-        ybins=ybins,
+        hoverongaps=False,
+        xgap=0,
+        ygap=0,
         colorbar=dict(
             title=dict(text="Count", font=dict(size=12, color=INK)),
             tickfont=dict(size=10, color=INK_SOFT),
