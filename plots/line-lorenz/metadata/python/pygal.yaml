@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: line-lorenz
 created: '2026-12-23T13:08:26Z'
-updated: '2026-12-23T13:17:08Z'
-generated_by: claude-opus
-workflow_run: 51339204782
+updated: '2026-12-24T19:08:42Z'
+generated_by: claude-sonnet
+workflow_run: 51649112138
 issue: 22910
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,44 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-lore
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-lorenz/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'Native pygal.XY carries everything: gap polygons as fill=True series with a None
     title kept out of the legend, curves and the dashed line of equality as titled
     series with per-series stroke_style'
+  - Ordered cemetery phases take three steps of the Imprint sequential marks ramp
+    with each theme's own stops, and each gap keeps a solid tint of its curve's step
   - Gini computed from the curve with np.trapezoid and printed with two decimals in
     each legend entry (0.36, 0.49, 0.64), ordered as the curves sag
-  - Nested gaps shaded largest-first with solid tints of each curve's own color, so
-    every band keeps its hue where gaps overlap, in both themes
-  - Square plot area on the square canvas, both axes fixed to 0-100 % with percent
-    formatters
+  - Square plot area with both axes fixed to 0-100 % and percent formatters; the x
+    title says the burials are sorted poorest first
   weaknesses:
-  - 'VQ-07 (both): Early, Middle and Late phase have a natural order but are drawn
-    in the categorical colors #009E73, #C475FD, #4467A3 as unrelated groups → three
-    ordered steps of the imprint_seq marks ramp (SEQ_MARKS) with each theme''s stops,
-    with slightly stronger tints. Likely cause: group_colors taken from IMPRINT_PALETTE
-    by position.'
-  - 'SC-02 (both): the x-axis title "Cumulative share of burials" does not say how
-    burials are sorted, which the Notes ask for → for example "Cumulative share of
-    burials, fewest goods first", keeping the plot area square. Likely cause: x_title=BURIAL_SHARE.'
   - 'Suggestion: the gap between the x tick labels and the x-axis title is wider than
-    the one on the y side; a smaller spacing would tighten the lower half.'
+    on the y side; a smaller spacing would tighten the lower half.'
+  - 'Suggestion: the Late phase legend swatch (dark violet on light, pale blue on
+    dark) sits close to the line-of-equality swatch; the line''s own dash already
+    separates them on the plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on the canvas and the plot area.
-      Chrome: title "line-lorenz · python · pygal · anyplot.ai" at top center (~70 % width); y title "Cumulative share of grave goods", x title "Cumulative share of burials" on one line; 0%-100% ticks in steps of 20; dotted muted grid; square plot area. All text dark and readable.
-      Data: three Lorenz curves with small dots: Early phase #009E73 (Gini 0.36), Middle phase #C475FD (0.49), Late phase #4467A3 (0.64). Each runs from (0,0) to (1,1) under a black dashed line of equality; gaps shaded largest-first with solid tints of each curve's hue. A two-column bottom legend lists the phases with Gini plus "Line of equality".
+      Background: warm off-white #FAF8F1 on canvas and plot area.
+      Chrome: title "line-lorenz · python · pygal · anyplot.ai" top center (~70 % width); y title "Cumulative share of grave goods", x title "Cumulative share of burials, poorest first" on one line; 0%-100% ticks in steps of 20; dotted muted grid; square plot area. All text dark and readable.
+      Data: three Lorenz curves with small dots in steps of the sequential marks ramp: Early phase #009E73 (Gini 0.36), Middle phase dark teal-blue (~#035B7D, 0.49), Late phase dark violet #351E45 (0.64), all under a black dashed line of equality; gaps shaded largest-first with solid tints (mint, blue-grey, mauve). Two-column bottom legend lists phases with Gini plus "Line of equality".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend text in light ink; muted grid; no dark-on-dark text.
-      Data: curve colors identical to the light render (#009E73, #C475FD, #4467A3); tints recomputed over the dark page (deep green, plum, slate) and distinguishable. The line of equality is a light dashed line.
+      Data: the ordered phases take the dark marks-ramp stops: Early olive #6F7E20, Middle teal (~#4EB6A9), Late pale blue #CDD9FF, each with a tint over the dark page (dark olive, dark teal, slate), all distinguishable. The line of equality is a light dashed line.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,28 +59,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; curves meet at the corners, which the spec permits
+        comment: No text collisions; curves meet at both corners, which the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curves at 7 px with small dots suit 58-82 points; legend swatches
+        comment: 7 px curves with small dots suit 58-82 points per curve; legend swatches
           match the curve colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue are CVD-distinguishable; the line of equality
-          is ink with a dash pattern
+        comment: Neighbouring ramp steps read as distinct colors in both themes; the
+          line of equality differs by its dash pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area, axis titles and the two-column legend use the square canvas
-          without crowding
+        comment: Square plot area, axis titles and two-column legend fill the square
+          canvas without crowding or clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,11 +89,11 @@ review:
         comment: Descriptive axis titles; percent units on the ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Early, Middle and Late phase are ordered but drawn in the categorical
-          palette as unrelated groups (defect line); backgrounds and chrome correct
+        passed: true
+        comment: Ordered phases in three steps of the Imprint sequential marks ramp
+          with each theme's stops; tints of each step; backgrounds and chrome correct
     design_excellence:
       score: 9
       max: 20
@@ -107,14 +102,14 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: monospace text hierarchy, theme tokens, Gini
-          values folded into the legend labels; nothing decided beyond it'
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, monospace hierarchy, Gini folded
+          into legend labels; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'A chosen stroke hierarchy: 7 px round-joined curves, 5 px dashed
           line of equality, 1 px gap edges, so the curves lead over the tints'
       - id: DE-03
@@ -124,7 +119,7 @@ review:
         passed: false
         comment: Data shown as the spec asks; no focal hierarchy chosen beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,26 +130,25 @@ review:
         comment: Lorenz curves with a line of equality and shaded gaps
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Named diagonal, shaded gaps, Gini in the legend, square plot area;
-          but the x title does not say how burials are sorted (Notes bullet, defect
-          line)
+        passed: true
+        comment: Named diagonal, shaded gaps with own-color tints, Gini in the legend,
+          square plot area, x title says how burials are sorted
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Population share on x and income share on y, curves through their
-          computed points in straight segments, both axes 0-1
+        comment: Population share on x, goods share on y, straight segments through
+          computed points, both axes 0-100 %
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; the legend names every phase with its Gini and the
-          line of equality
+        comment: Mandated title; legend names every phase with its Gini and the line
+          of equality
     data_quality:
       score: 15
       max: 15
@@ -179,9 +173,9 @@ review:
         max: 4
         passed: true
         comment: 'The Check values apply to curves from a Lorenz formula, not to sampled
-          counts, so none applies. Checked instead: each curve is monotone and convex
-          from (0,0) to (1,1), and G = 1 - 2*trapezoid is computed, giving 0.36/0.49/0.64
-          in the same order as the sag'
+          counts, so none applies. Checked: curves monotone and convex from (0,0)
+          to (1,1); G = 1 - 2*trapezoid computed, giving 0.36/0.49/0.64 in the order
+          of the sag'
     code_quality:
       score: 10
       max: 10
@@ -209,7 +203,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Gini via np.trapezoid; no hand-written stand-in, no dead code
+        comment: Gini via np.trapezoid; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,36 +218,24 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: pygal.XY with fill=True gap polygons as None-titled series kept out
-          of the legend, value_formatter and x_value_formatter, all styling through
-          Style
+          of the legend, value_formatter/x_value_formatter, all styling through Style
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Per-series stroke_style (dasharray, linejoin), legend_at_bottom_columns,
-          and the interactive HTML with tooltips
+          interactive HTML with tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-23T13:14:14Z'
-  last_kept:
-    pr: 23167
-    code: regression
-    note: '#23167 was kept because the review found it worse than the live version
-      here: The plot area is no longer square (C1): the wrapped two-line x-axis title
-      takes about 100 px of height, so the plot area is about 1736 x 1634 px instead
-      of 1736 x 1736 (plot area and x-axis title, bot. Keep these as the live version
-      has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
+  rendered_at: '2026-12-24T19:05:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - manual-ticks
-  - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups

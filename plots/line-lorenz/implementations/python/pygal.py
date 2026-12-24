@@ -1,10 +1,11 @@
 """ anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 83/100 | Created: 2026-12-23
+Quality: 85/100 | Updated: 2026-12-24
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -18,11 +19,24 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: first group is always brand green
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+# Imprint sequential ramp for marks: the phases are ordered, so they take steps of one ramp
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
-GAP_TINT = 0.22  # strength of the gap shading, as a share of the curve's color over the page background
+GAP_TINT = 0.28  # strength of the gap shading, as a share of the curve's color over the page background
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
 def tint(hex_color, share):
@@ -68,7 +82,7 @@ curves = {
     for group in groups
 }
 gini = {group: 1 - 2 * np.trapezoid(curve[GOODS_SHARE], curve[BURIAL_SHARE]) for group, curve in curves.items()}
-group_colors = [IMPRINT_PALETTE[i] for i in range(len(groups))]
+group_colors = [ramp_color(SEQ_MARKS, i / max(len(groups) - 1, 1)) for i in range(len(groups))]
 color_of = dict(zip(groups, group_colors, strict=True))
 # Largest gap is shaded first, so each smaller gap nested inside covers it in its own hue
 fill_order = sorted(groups, key=lambda g: gini[g], reverse=True)
@@ -102,7 +116,7 @@ chart = pygal.XY(
     height=2400,
     style=custom_style,
     title="line-lorenz · python · pygal · anyplot.ai",
-    x_title=BURIAL_SHARE,
+    x_title=f"{BURIAL_SHARE}, poorest first",
     y_title=GOODS_SHARE,
     range=(0, 1),
     xrange=(0, 1),
