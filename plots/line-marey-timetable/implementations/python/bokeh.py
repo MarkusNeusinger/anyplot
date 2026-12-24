@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-marey-timetable: Marey Train Schedule (Time-Distance Diagram)
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-23
@@ -50,8 +50,8 @@ stations = [
 ]
 express_stops = {0, 2, 4, 6, 9, 10}
 service_day = pd.Timestamp("2026-03-02")
-# Minutes an overtaken train arrives before and leaves after the express: two as drawn, one more for rounding
-headway = 3
+# Minutes an overtaken train arrives before and leaves after the express, as drawn (half a minute covers rounding)
+headway = 2.5
 
 
 def run_trip(order, stops, speed_kmh, start, dwell):
@@ -59,7 +59,7 @@ def run_trip(order, stops, speed_kmh, start, dwell):
     rows, t = [], float(start)
     for j, k in enumerate(order):
         if j:
-            t += abs(stations[k][1] - stations[order[j - 1]][1]) / speed_kmh * 60 + (1 if k in stops else 0)
+            t += abs(stations[k][1] - stations[order[j - 1]][1]) / speed_kmh * 60
         wait = dwell if (k in stops and 0 < j < len(order) - 1) else 0
         rows.append([k, t, t + wait, k in stops])
         t += wait
@@ -73,23 +73,25 @@ for direction, order, offset, first_id in [
 ]:
     stoppers = [run_trip(order, set(order), 52, 360 + offset + 30 * i, 1) for i in range(7)]
     expresses = [run_trip(order, express_stops, 92, 372 + offset + 30 * i, 1) for i in range(6)]
-    # Same-direction trains overtake only at a station: the stopper waits there for the express
+    # Same-direction trains overtake only at a station: the stopper waits there until the express is gone and
+    # then runs on at its normal speed
     changed = True
     while changed:
         changed = False
         for s in stoppers:
             for e in expresses:
                 for j in range(len(order) - 1):
-                    if s[j][1] <= e[j][1] and e[j + 1][1] < s[j + 1][1]:
-                        # Arriving in time, the stopper waits here until the express is gone; arriving too
-                        # late, the whole trip moves behind the express and the meeting is checked upstream
-                        in_time = s[j][1] <= e[j][1] - headway
-                        delay = e[j][2] + headway - (s[j][2] if in_time else s[j][1])
-                        if delay > 0:
-                            for k, later in enumerate(s[j:]):
-                                later[1] += delay if (k or not in_time) else 0
-                                later[2] += delay
-                            changed = True
+                    if s[j][1] < e[j][1] and s[j + 1][1] > e[j + 1][1]:
+                        if s[j][1] <= e[j][1] - 2 and s[j][2] >= e[j][2] + 2:
+                            continue
+                        # Wait at the latest station where the stopper is in before the express arrives
+                        w = max(m for m in range(j + 1) if s[m][1] <= e[m][1] - headway)
+                        delay = e[w][2] + headway - s[w][2]
+                        s[w][2] += delay
+                        for later in s[w + 1 :]:
+                            later[1] += delay
+                            later[2] += delay
+                        changed = True
     for n, legs in enumerate(stoppers + expresses):
         trip_id = f"T{first_id + 2 * n}"
         for k, arr, dep, stopped in legs:
