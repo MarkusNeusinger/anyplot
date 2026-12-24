@@ -295,5 +295,11 @@ block, as the script skeleton shows.
   — the mount is pre-sized and the page already renders at 2×.
 - No `import`/`require`, no `<script src=…>` — `echarts` is already a global.
 - Initialize exactly one chart on `#container`.
+- **A `scatter` series draws its symbols and their labels at 80 % opacity by
+  default**, so on the light page `#009E73` shows as `#32B08C` and a line shines
+  through the marker. Set `itemStyle: { opacity: 1 }` for points colored by a
+  ramp (`visualMap` keeps the 80 %), for sparse markers and for a page-colored
+  center. Dense points keep a lower value, as the style guide's density rules
+  ask; add `label: { opacity: 1 }` so their labels don't fade too.
 - Toolbox/dataZoom/tooltip are interactive-only and won't appear in the static
   PNG; that's expected — don't try to force them open for the screenshot.
