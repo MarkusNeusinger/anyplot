@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-24
@@ -59,8 +59,16 @@ LABEL_SIDE = {
     "Composites": "left",
     "Polymers": "right",
     "Elastomers": "right",
-    "Foams": "right",
+    "Foams": "left",
     "Natural Materials": "left",
+}
+# Well-known materials named at their points: name -> (x offset, y offset in points, text alignment)
+LANDMARKS = {
+    "Mild steel": (0, 9, "center"),
+    "CFRP unidirectional": (-6, -2, "right"),
+    "Natural rubber": (6, -4, "left"),
+    "Balsa": (0, -10, "center"),
+    "PMMA": (8, 6, "left"),
 }
 # Margin of a family region around its points, as a share of the data's log range on each axis
 REGION_MARGIN = 0.035
@@ -74,6 +82,7 @@ MATERIAL = "Material"  # role: material
 FAMILY = "Family"  # role: family
 DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young's Modulus (GPa)"  # role: property_y
+LANDMARK = "Landmark"  # role: landmark
 
 # Data — density (kg/m³) vs Young's modulus (GPa) for common engineering materials
 # Per family: named grades at their typical rounded handbook values (name, kg/m³, GPa)
@@ -224,7 +233,7 @@ families = {
 rows = []
 for family, props in families.items():
     for name, d, m in props["materials"]:
-        rows.append({MATERIAL: name, FAMILY: family, DENSITY: d, MODULUS: m})
+        rows.append({MATERIAL: name, FAMILY: family, DENSITY: d, MODULUS: m, LANDMARK: name in LANDMARKS})
 
 df = pd.DataFrame(rows)
 
@@ -324,6 +333,22 @@ for ratio in GUIDE_RATIOS:
         # above the region outlines, with a page-coloured halo, so an outline never runs through the text
         path_effects=[pe.withStroke(linewidth=1.8, foreground=PAGE_BG)],
         zorder=2.5,
+    )
+
+# Landmark material names at their points, smaller and lighter than the family labels
+for _, row in df[df[LANDMARK]].iterrows():
+    dx, dy, ha = LANDMARKS.get(row[MATERIAL], (6, -6, "left"))
+    ax.annotate(
+        row[MATERIAL],
+        xy=(row[DENSITY], row[MODULUS]),
+        xytext=(dx, dy),
+        textcoords="offset points",
+        fontsize=7.5,
+        color=INK_SOFT,
+        ha=ha,
+        va="center",
+        path_effects=[pe.withStroke(linewidth=1.8, foreground=PAGE_BG)],
+        zorder=4,
     )
 
 # Family labels beside their regions, anchored at the family's outermost point on that side
