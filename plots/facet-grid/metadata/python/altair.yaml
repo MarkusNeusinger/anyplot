@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: facet-grid
 created: '2025-12-30T16:30:41Z'
-updated: '2026-12-24T10:03:13Z'
+updated: '2026-12-24T10:10:31Z'
 generated_by: claude-sonnet
-workflow_run: 51560330651
+workflow_run: 51561681991
 issue: 2696
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/facet-gri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Idiomatic Altair .facet(row=alt.Row, column=alt.Column) with alt.Header styled
@@ -25,31 +25,28 @@ review:
   - 'Realistic agronomy numbers: 450-800 mm seasonal water and crop yields that rise
     with water and shift with soil and season'
   weaknesses:
-  - 'VQ-05 (both): the header band above the panels (title, the ''Season'' column
-    title and the Spring/Summer/Fall labels) takes about the top 18% of the canvas,
-    with about 120 px of empty space between ''Season'' and the column labels, so
-    the panels are shorter than the canvas allows → tighten the column header padding
-    (about -80 px) and give the height to the cells. Likely cause: alt.Header default
-    titlePadding/labelPadding with height=276 // 3 per cell.'
   - 'Suggestion: the y-axis title repeats on every row and the x-axis title under
     every column; one shared title per side would give the panels more room.'
   - 'Suggestion: max(450, w) piles a few low draws at exactly 450 mm; drawing water
     from a truncated distribution would avoid the hard edge.'
+  - 'Suggestion: about 40 px of space remains between the ''Season'' title and the
+    Spring/Summer/Fall labels; a smaller header title offset would give the panels
+    a little more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: title 'facet-grid · python · altair · anyplot.ai' top left in dark bold text; column header title 'Season' with Spring/Summer/Fall, rotated row header title 'Soil Type' with Sandy/Clay/Loam; axis titles 'Yield (tons/ha)' per row and 'Water Usage (mm)' per column, ticks 400-800 and 0-15 in INK_SOFT; faint grid; legend 'Crop' in an elevated framed box right of the grid. All text readable.
+      Chrome: title 'facet-grid · python · altair · anyplot.ai' top left in dark bold text; column header 'Season' with Spring/Summer/Fall close above the panels, rotated row header 'Soil Type' with Sandy/Clay/Loam; axis titles 'Yield (tons/ha)' per row and 'Water Usage (mm)' per column, ticks 400-800 and 0-15 in INK_SOFT; faint grid; legend 'Crop' in an elevated framed box right of the grid. All text readable.
       Data: 3x3 grid of equal scatter panels on shared axes; circles (size 28, alpha 0.7) Wheat #009E73, Corn #C475FD, Soybean #4467A3; each crop forms a rising band, soybean lowest (2-4 t/ha), wheat middle, corn highest; levels rise from Sandy to Loam and peak in Summer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, headers, facet labels, axis titles and ticks in light INK / INK_SOFT tones, all readable; no dark-on-dark text; legend frame on the dark elevated surface with light text; grid faint but visible.
-      Data: categorical colors identical to the light render; brand green clearly visible; soybean blue a little lower in contrast but distinguishable.
+      Data: categorical colors identical to the light render; brand green clearly visible; soybean blue slightly lower in contrast but distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -83,12 +80,11 @@ review:
           adequate contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Grid fills the width, but the header band (title, 'Season', column
-          labels) with a wide empty gap takes about the top 18% of the canvas (defect
-          line)
+        passed: true
+        comment: Grid fills the width and the header band is compact; panels take
+          most of the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -118,8 +114,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine/grid rules met (faint grid, panel frames as the library prompt
-          mandates); nothing beyond the baseline
+        comment: Spine/grid rules met (faint grid, panel frames); nothing beyond the
+          baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -167,9 +163,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both row and column faceting; yield rises with water in every panel
-          and the level shifts with soil (Sandy < Clay < Loam) and season (Summer
-          highest); groups overlap on the shared axes
+        comment: Both row and column faceting; yield rises with water in every panel,
+          level shifts with soil (Sandy < Clay < Loam) and season (Summer highest);
+          groups overlap on the shared axes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,10 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: water axis 445-785 mm per season (real 450-800 range);
-          soybean about 2-4, wheat about 4-8, corn about 8-14 t/ha off the y axis
-          and in the code (crop_yield 3/6/10 x soil 0.88-1.06 x season 0.92-1.06 x
-          water term); yield rises with water'
+        comment: 'Checked: water 445-785 mm per season; soybean about 2-4, wheat about
+          4-8, corn about 8-14 t/ha off the y axis and in the code (crop_yield 3/6/10
+          x soil 0.88-1.06 x season 0.92-1.06); no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -237,12 +232,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Escaped-field tooltips over all five columns and Header-configured
-          facet strips, a declarative facet feature of Vega-Lite
+        comment: Escaped-field tooltips over all five columns in the HTML and Header-configured
+          facet strips, a declarative Vega-Lite facet feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-24T09:59:14Z'
+  rendered_at: '2026-12-24T10:07:25Z'
 impl_tags:
   dependencies:
   - pillow
@@ -256,3 +251,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - publication-ready
