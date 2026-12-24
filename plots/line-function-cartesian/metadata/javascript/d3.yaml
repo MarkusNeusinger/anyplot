@@ -2,7 +2,7 @@ library: d3
 language: javascript
 specification_id: line-function-cartesian
 created: '2026-12-24T14:41:40Z'
-updated: '2026-12-24T14:45:09Z'
+updated: '2026-12-24T14:50:11Z'
 generated_by: claude-opus
 workflow_run: 51606074350
 issue: 22977
@@ -12,50 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Every key point is computed from the piece formulas (quadratic roots, vertex,
-    piece ends), and the render matches: maxima (35, 30) and (70, 16), roots (7.61,
-    0) and (93.09, 0), y-intercept (0, −19), jump ends (50, 21) filled and (50, 4)
-    hollow'
-  - Each segment is its own path through a d3.line data join, so the curve is never
-    joined across the jump at q = 50
-  - Axes cross at the origin with SVG marker arrowheads on the positive ends, axis
-    names with units beside the arrowheads, and a single 0 at the origin
-  - Point labels carry a page-colored halo (paint-order stroke) and their side is
-    chosen from the curve's shape, so every label sits off the curve
-  - Tick labels the curve runs through are moved or dropped by a getBBox collision
-    pass instead of being drawn over the data
-  - Formula typeset with real superscripts and minus signs, one line per piece with
-    its interval, clear of axes and labels
-  - 'Theme tokens threaded through every element: both renders read cleanly'
+  - 'Every key point is computed from the formula and checked against the render:
+    root (7.61, 0), maximum (35, 30), the jump ends (50, 21) filled and (50, 4) hollow,
+    maximum (70, 16), root (93.09, 0) and the y-intercept (0, −19) all match the piecewise
+    profit function'
+  - 'The textbook axes are done exactly: both axis lines cross at the origin, run
+    across the whole plot area, end in SVG marker arrowheads and carry their names
+    with units beside the arrows; one 0 at the origin'
+  - Each piece is its own path from a d3.line data join over d3.groups by segment,
+    so the curve is never joined across the jump at q = 50
+  - The tick-label pass measures each label with getBBox and moves or drops any the
+    curve or a point label would cross, so no tick label is crossed
+  - Point labels have a page-colored halo (paint-order stroke) and are placed from
+    the curve's shape (above maxima, away from their own piece at the jump), so they
+    stay clear of the curve in both themes
+  - The piecewise formula has real superscripts, real minus signs and domain conditions
+    with ≤ and <, and sits in the free top-right corner
+  - A realistic profit function with a capacity jump turns the plot type into a break-even
+    and best-output story
   weaknesses:
-  - 'VQ-05 (both): the x domain runs to about 126 while the data ends at q = 100,
-    so the right fifth of the plot area holds only grid, two unlabeled tick marks
-    (110, 120) and the formula → end the domain a little past 100 and fit the axis
-    name and formula inside that space (about −20 % x padding). Likely cause: x1 +
-    0.26 * (x1 - x0) in the x scale domain.'
-  - 'Suggestion: placing the formula pieces next to their own curve pieces (for example
-    above the first maximum and above the second) would tie each formula to its piece
-    more directly than the corner block.'
-  - 'Suggestion: a faint vertical guide at q = 50 between the two jump ends could
-    make the capacity step easier to read.'
+  - 'Suggestion: the formula block in the top-right corner sits rather far from the
+    second piece; it could sit closer to the curve while still staying clear of the
+    labels'
+  - 'Suggestion: the empty band below −20 on the y axis could be trimmed a little
+    so the curve fills more of the height'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no frame.
-      Chrome: bold title "line-function-cartesian · javascript · d3 · anyplot.ai" centered at top; dark axis lines crossing at (0, 0), arrowheads at the right and top ends; axis names "Output q (thousand parts/month)" under the x arrowhead and "Profit P (thousand USD/month)" beside the y arrowhead; tick labels 10–100 below the x axis and −20…40 left of the y axis in soft ink, one 0 at the origin; light grid. Formula block top right: italic "P(q) =" and two piece lines with ² superscripts and real minus signs. All text readable.
-      Data: one #009E73 curve in two pieces: an inverted parabola from (0, −19) through the root (7.61, 0) to the maximum (35, 30) ending at a filled dot (50, 21); a second parabola from a hollow ring (50, 4) up to the maximum (70, 16), down through the root (93.09, 0) to about −11 at q = 100. All key points labeled with names and coordinates, labels off the curve. The right fifth of the plot area (q 100–126) is empty except grid and the formula.
+      Chrome: title "line-function-cartesian · javascript · d3 · anyplot.ai" at the top in dark ink; the x and y axis lines cross at the origin, run across the plot area and end in arrowheads; "Profit P (thousand USD/month)" stands beside the y arrow and "Output q (thousand parts/month)" in two lines under the x arrow; tick labels 10–110 and −20…40 in soft ink beside the axes, a single 0 at the origin; light grid. All text readable.
+      Data: two parabolic pieces in #009E73 split at q = 50; filled markers with labels: y-intercept (0, −19), root (7.61, 0), maximum (35, 30), filled end (50, 21), hollow ring (50, 4), maximum (70, 16), root (93.09, 0). Piecewise formula P(q) = … with real superscripts in the top-right corner.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names, formula and point labels in light ink; tick labels in a lighter soft ink; axis lines and arrowheads light; grid subtle but visible. No dark-on-dark text.
-      Data: curve, filled markers and the hollow ring in the same #009E73 as the light render; the hollow ring's center flips to the dark page color. Same layout and positions.
+      Chrome: title, axis names, tick labels, point labels and formula all in light ink; axis lines and arrowheads light; grid subtle. No dark-on-dark text.
+      Data: curve and markers in the same #009E73 as the light render; the hollow ring has a dark page-colored center.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,35 +61,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (24/19/17/16/15) within the d3 prompt range; all
-          text readable in both themes
+        comment: Explicit px sizes (24/19/17/16/15) within the d3 prompt's range;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; point labels haloed and off the curve; tick labels
-          hit by the curve moved or dropped
+        comment: Point labels, tick labels, axis names and formula are all clear of
+          each other and of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4 px curve and 8 px key-point markers clearly visible; the hollow
-          ring reads as open in both themes
+        comment: 4 px curve and 8 px markers are prominent; the hollow ring reads
+          clearly in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue curve on high-contrast chrome; no color-only signal
+        comment: Single color; filled and hollow states differ by shape, not by hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: x domain padded to ~126 with data ending at 100 leaves the right
-          fifth nearly empty, with unlabeled ticks (defect line)
+        comment: The drawing fills the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curve in #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Curve in Imprint #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -113,22 +111,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Typographic hierarchy (600-weight title, 500-weight axis names, italic
-          P(q)), haloed labels, ring vs dot markers with page-colored strokes
+        comment: 'Typographic hierarchy goes beyond the baseline: an italic P(q) lead-in
+          for the formula, medium-weight axis names and page-colored halos on the
+          point labels'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Label side computed from curve shape; tick labels relocated or dropped
-          by a collision pass; tick marks on the axis lines
+        comment: Measured tick-label collision handling with getBBox, labels placed
+          from the curve's shape, a two-line x name fitted into the space after the
+          arrow
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Profit scenario with a capacity step makes the jump meaningful:
-          the second maximum is visibly lower than the first'
+        comment: The capacity-jump profit scenario makes the drop at q = 50 and the
+          lower second maximum the focal story
     spec_compliance:
       score: 15
       max: 15
@@ -138,27 +138,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Function graph on a Cartesian plane with axes through the origin
+        comment: Textbook function graph with the axes through the origin
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Arrowheads and names, single 0, separate segments, filled/hollow
-          jump ends at the same x, every root/maximum/y-intercept labeled with coordinates,
-          formula with superscripts; asymptote bullet not applicable (break is a jump)
+        comment: Arrowheads, axis names, one 0, separate pieces, filled and hollow
+          ends at the same x, every root, maximum and y-intercept labeled, formula
+          with real superscripts; no asymptote because the break is a jump (allowed)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at computed coordinates; ticks readable
+        comment: Markers at their computed coordinates; axes show all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed per spec
+        comment: Mandated title; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -168,23 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Roots, two turning points, y-intercept and a jump with filled and
-          hollow ends
+        comment: Roots, turning points, y-intercept and a jump with filled and open
+          ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Machining-line profit with a second machine''s fixed cost: plausible
-          and neutral'
+        comment: Profit of a machining line with a second machine above capacity,
+          from the spec's Applications
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values cover other configurations (x²/(x−1) etc.), not this
-          one; verified instead: max (35, 30), (70, 16), roots 7.61 and 93.09, ends
-          (50, 21) and (50, 4) all follow from the formulas'
+        comment: 'Recomputed: P1(35)=30, P1 root 7.61, P1(50)=21, P2(50)=4, P2(70)=16,
+          P2 root 93.09, P(0)=−19, all matching the labels; key points computed from
+          the formula in code. The x²/(x−1) check values do not apply to this function'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → data → plot top to bottom; only short helpers
+        comment: Top to bottom; only short helpers (profitAt, fmtNum, minus)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,20 +206,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; d3 global from the harness
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Roots and vertex by closed form; no hand-rolled replacement of an
-          available call
+        comment: Complexity in line with what the spec asks for (tick-label avoidance)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; harness saves PNG/HTML'
+        comment: 'Renders into #container with the harness tokens; d3 v7 API; no animation'
     library_mastery:
       score: 6
       max: 10
@@ -229,24 +228,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.groups, d3.line with data joins, scaleLinear ticks, selection.each
-          for post-layout adjustment
+        comment: Data joins, d3.line, d3.groups, d3.extent and linear scales are used
+          idiomatically
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: SVG marker defs for arrowheads and getBBox-driven label collision
-          handling
-  verdict: REJECTED
+        passed: true
+        comment: SVG marker arrowheads in userSpaceOnUse and getBBox-driven label
+          collision are SVG/d3-native
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-24T14:42:12Z'
+  rendered_at: '2026-12-24T14:47:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-axes
+  - custom-markers
   - piecewise-function
   patterns:
   - data-generation
@@ -254,4 +253,4 @@ impl_tags:
   dataprep: []
   styling:
   - publication-ready
-  - text-halo
+  - grid-styling
