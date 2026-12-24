@@ -1,7 +1,7 @@
 // anyplot.ai
 // edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2026-12-24
+// Quality: pending | Created: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 // link opacity as a hex alpha suffix; the dark page needs a little more to keep the blue and red bundles visible
