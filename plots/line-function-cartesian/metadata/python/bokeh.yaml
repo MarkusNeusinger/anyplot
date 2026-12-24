@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: line-function-cartesian
 created: '2026-12-24T14:22:43Z'
-updated: '2026-12-24T14:26:53Z'
+updated: '2026-12-24T14:37:11Z'
 generated_by: claude-opus
 workflow_run: 51601414113
 issue: 22977
@@ -12,57 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Every key point, the open/filled ends logic, the asymptotes and the tick list
-    are computed from the formula coefficients (np.roots, np.polyder, np.polydiv):
-    roots (±2, 0), the shared y-intercept and minimum (0, 4) and the asymptotes x
-    = −1, x = 1, y = 1 all fall out of the computation and check out against the formula'
-  - Axes through the origin via Bokeh's native xaxis/yaxis.fixed_location = 0, with
-    Arrow + VeeHead arrowheads and italic x/y names beside them; no 0 at the origin
-    and no frame
-  - Each segment is its own p.line from a ColumnDataSource, never joined across x
-    = ±1, and the middle and inner pieces run off the top and bottom edges next to
-    the asymptotes
-  - Tick labels the curve runs through (x = −2, y = 4) are dropped through major_label_overrides,
-    and the asymptote labels sit beside their own dashed INK_MUTED lines in a lighter
-    italic
-  - The formula f(x) = (x² − 4) / (x² − 1) uses real superscripts and minus signs
-    and sits near the left branch, clear of axes and labels
-  - 'Theme tokens threaded through every element: both renders read cleanly, with
-    the brand green identical across themes'
-  - HoverTool on the key-point markers gives the point names and coordinates in the
-    HTML view
+  - Both axes cross at the origin through the native `xaxis.fixed_location = 0` /
+    `yaxis.fixed_location = 0`, each ending in an `Arrow` with a `VeeHead` and its
+    italic name x or y beside the arrowhead.
+  - Roots (±2, 0), the shared y-intercept and minimum (0, 4), the asymptotes x = −1,
+    x = 1 and the horizontal y = 1 are all computed from the formula (np.roots, np.polydiv,
+    derivative numerator), not typed in.
+  - Each of the three segments is its own `p.line` from its own ColumnDataSource;
+    the pieces next to the vertical asymptotes run off the top and bottom edges of
+    the plot area and are never joined across a break.
+  - Asymptotes are native `Span` models and a dashed line in the muted ink, at 4 px
+    against the 7 px brand-green curve, each labelled with its italic equation beside
+    its own line.
+  - Point labels and leader lines are placed with a clearance search, so they stay
+    off the curve, the asymptotes and the tick labels. The coinciding y-intercept
+    and minimum share one marker and one wrapped label.
+  - '`FixedTicker` with `major_label_overrides` drops the 0 at the origin and the
+    tick labels the curve would run through. The formula `f(x) = (x² − 4) / (x² −
+    1)` uses real superscripts and minus signs.'
+  - A HoverTool on the key-point renderer shows each point's name and coordinates
+    in the HTML output.
   weaknesses:
-  - 'VQ-02 (both): the leader line of the label ''y-intercept and minimum (0, 4)''
-    runs about 340 px to the right and crosses the dashed x = 1 asymptote, so the
-    label sits beyond the asymptote, away from its own marker → keep the label within
-    the clearance search''s nearer radii (for example on the left or right side of
-    the marker inside the middle branch, below the curve''s minimum) so no leader
-    crosses an asymptote. Likely cause: the label-placement search scores only the
-    text box clearance and not the leader segment, so radius 340 wins over the nearer
-    candidates.'
-  - 'Suggestion: placing the shared y-intercept/minimum label inside the middle branch''s
-    bowl would keep all key-point labels visually tied to their markers.'
-  - 'Suggestion: the outer branches stop at x = ±5 while the x range runs to about
-    ±5.5; extending the sampled domain to the plot edge would let the horizontal asymptote
-    approach read across the full width.'
+  - 'Suggestion: the x tick label −2 and the y tick label 4 are left out because the
+    curve crosses them; shifting them a little sideways would keep a full set of ticks
+    on both axes.'
+  - 'Suggestion: the bottom end of the y axis carries a bare tick mark at −6 without
+    a label; ending the tick list one step earlier would remove the stray mark.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no frame, faint grid at the tick positions.
-      Chrome: title "line-function-cartesian · python · bokeh · anyplot.ai" top-left in dark ink; axes cross at the origin in INK_SOFT, each ending in a vee arrowhead with italic x / y beside it; tick labels −4, 2, 4 on x and 6, 2, −2, −4 on y beside the axis lines, no 0 at the origin (x = −2 and y = 4 dropped where the curve passes). All text readable.
-      Data: three #009E73 pieces of f(x) = (x² − 4)/(x² − 1): two outer branches approaching y = 1 and dropping off the bottom edge next to x = ±1, a middle bowl rising off the top edge. Dashed gray asymptotes x = −1, x = 1 (labels at the top beside their lines) and y = 1 (label at the right end). Filled green markers with labels "root (−2, 0)", "root (2, 0)" (short leaders) and "y-intercept and minimum (0, 4)" (long horizontal leader crossing the x = 1 asymptote). Formula printed lower left near the left branch with real superscripts.
+      Background: warm off-white #FAF8F1 across the whole canvas; no frame.
+      Chrome: title "line-function-cartesian · python · bokeh · anyplot.ai" top-left in dark ink (about half the width). Both axis lines are dark soft ink and cross at the origin. Each ends in a vee arrowhead with an italic x / y beside it. Tick labels −4, 2, 4 on the x axis and 6, 2, −2, −4 on the y axis are dark grey, with no 0 at the origin. A very faint grid sits at the ticks. All text is readable.
+      Data: three #009E73 curve pieces of f(x) = (x² − 4)/(x² − 1). The left piece runs from y ≈ 1 down through root (−2, 0) and off the bottom edge at x = −1. The middle U runs from the top edge through the minimum (0, 4) and back off the top. The right piece rises from the bottom edge through root (2, 0) toward y = 1. Dashed muted asymptotes x = −1, x = 1 (vertical, labelled at the top) and y = 1 (across the full width, labelled at the right). Filled green markers with page-colored outlines sit at (−2, 0), (0, 4) and (2, 0). Their labels read "root (−2, 0)" and "root (2, 0)", each with a thin leader line, and "y-intercept and minimum (0, 4)" wrapped over three lines. The formula f(x) = (x² − 4) / (x² − 1) sits lower right next to the right piece.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names, tick labels, asymptote and point labels in light ink; axes, arrowheads and dashed asymptotes in light gray; no dark-on-dark text anywhere.
-      Data: identical #009E73 curve and markers as the light render (markers outlined in the page color); layout identical.
+      Chrome: title, axis names, point labels and formula in light ink. Tick labels, axis lines, arrowheads and asymptote labels are light grey. Grid is faint. No dark-on-dark text anywhere.
+      Data: identical #009E73 curve and markers (marker outlines switch to the dark page color), and identical layout and label positions. The asymptotes are a lighter muted grey, still dashed and still lighter than the curve.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,49 +63,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 50pt, ticks 34pt, labels 32pt, formula 42pt),
-          readable in both themes
+        comment: All sizes set explicitly (title 50pt, ticks 34pt, labels 32pt, formula
+          and axis names 42pt); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Leader line of the y-intercept/minimum label crosses the x = 1 asymptote
-          (defect line); no text collisions
+        comment: Point labels, asymptote labels, ticks and formula are all clear of
+          each other and of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curve width 7, markers 30 px with page-colored outline, clearly visible
+        comment: 7 px curve, 30 px key markers with page-colored outlines, 4 px dashed
+          asymptotes; all clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue plus neutral grays; strong contrast
+        comment: A single hue; the asymptotes differ by dash and lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the 3200x1800 canvas, nothing cut off
+        comment: The plot area fills the canvas, with slim balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes named x and y beside the arrowheads, as the spec asks for pure
-          numbers
+        comment: 'N/A: pure-number function named x and y, as the spec permits'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73, Imprint backgrounds in both themes, chrome flips
-          correctly'
+        comment: 'Curve and markers in #009E73 in both themes; chrome is theme-correct
+          on #FAF8F1 and #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -120,21 +113,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Textbook typography beyond baseline: italic axis names and asymptote
-          equations in a lighter ink, formula larger than point labels'
+        comment: 'Typesetting chosen for this chart: italic axis names and asymptote
+          equations in soft ink, a 42pt formula above the 32pt point labels, and a
+          7 px curve over 4 px asymptotes'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Grid tied to the fixed tick list, page-colored marker outlines separating
-          markers from the curve
+        comment: Clearance-searched label placement with leader lines only where needed,
+          grid only at the chosen ticks at 8% alpha, and marker rims in the page color
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Displays what the Notes prescribe; no hierarchy chosen beyond them
+        comment: 'Default: the data is displayed with the labels the spec asks for;
+          no hierarchy chosen beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -144,26 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Function graph with axes through the origin
+        comment: Function graph on a Cartesian plane with axes through the origin
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Arrowheads, segmented curve, dashed labeled asymptotes, labeled key
-          points with shared label, formula, no legend - all present
+        comment: 'Every Notes bullet and every ''A good version shows:'' bullet is
+          met: arrowheads with names, no 0 at the origin, separate pieces running
+          to the edges, dashed labelled asymptotes, the shared marker and label at
+          (0, 4), formula with superscripts, no legend. Hollow circles N/A (no jump)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at computed coordinates; range keeps the minimum clearly visible
+        comment: Markers sit at their computed coordinates; the range keeps the minimum
+          clearly visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed (N/A)
+        comment: Correct title format; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -173,22 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Roots, a shared y-intercept/minimum, two vertical asymptotes and
-          a horizontal one
+        comment: Two roots, a turning point that is also the y-intercept, two vertical
+          asymptotes and a horizontal one
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Textbook rational function of pure numbers, as the spec allows
+        comment: Textbook rational function, which the spec allows
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values are for other functions; verified instead: roots ±2,
-          min (0, 4), asymptotes x = ±1 and y = 1 computed via np.roots/np.polyder/np.polydiv
-          and read correctly off the axes'
+        comment: 'The spec''s check values cover other functions and are skipped.
+          Checked: roots ±2 from np.roots(NUM), f(0) = −4/−1 = 4, derivative numerator
+          6x so the minimum is at 0, asymptotes x = ±1 from np.roots(DEN) and y =
+          1 from np.polydiv; all of them match the render'
     code_quality:
       score: 10
       max: 10
@@ -198,7 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers above first use
+        comment: Drawing at the top level; the helpers are short formatting, math
+          and layout helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,15 +216,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: numpy polynomial calls for roots, derivative and asymptotes; placement
-          search has no library equivalent
+        comment: The label-placement search has no available library equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html + Selenium screenshot plot-{THEME}.png per library
-          prompt
+        comment: Saves plot-{THEME}.html and .png with current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -234,32 +232,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource per segment, fixed_location axes, Span, Arrow/VeeHead,
-          Label, major_label_overrides
+        comment: ColumnDataSource per segment, Span, Arrow/VeeHead, axis fixed_location,
+          FixedTicker with major_label_overrides
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool on the key points for the HTML view
-  verdict: REJECTED
+        comment: HoverTool on the key-point renderer for the HTML output; Bokeh annotation
+          models (Span, Arrow) instead of manual lines
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-24T14:23:46Z'
+  rendered_at: '2026-12-24T14:33:18Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - custom-axis-ticks
+  - layer-composition
   patterns:
-  - data-generation
-  - iteration-over-groups
   - columndatasource
-  dataprep:
-  - polynomial-roots
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - publication-ready
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling
