@@ -22,7 +22,7 @@ A heatmap-style visualization showing the energy distribution across the 12 pitc
 ## Notes
 
 - Y-axis must show all 12 pitch classes labeled clearly from C to B
-- Use a sequential colormap (e.g., magma, inferno, or hot) to represent energy intensity
+- Use a sequential colormap to represent energy intensity
 - Include a colorbar indicating the energy/magnitude scale
 - Time axis should display seconds or beat positions
 - Frame-by-frame resolution should be fine enough to capture chord transitions
@@ -33,5 +33,5 @@ A heatmap-style visualization showing the energy distribution across the 12 pitc
 - A good version shows: all 12 pitch classes as rows on the y axis, each labeled, in chromatic order from C to B, as the Notes require, and time along the x axis in seconds or beat positions.
 - A good version shows: every time frame as a column of cells at its time, the frames tiling the time axis, at a resolution fine enough that chord changes appear as sharp boundaries, as the Notes ask.
 - A good version shows: a sequential colormap for energy and the color bar the Notes ask for, naming the energy or magnitude scale.
-- A good version shows: harmonic content that reads as chords: a few pitch classes bright together over a stretch of time, forming horizontal bands that give way to another set at a chord change.
-- Expected, not a defect: weaker energy in pitch classes outside the sounding chord from overtones and leakage, rows that are dark throughout, and bands broken at note onsets; a chromagram is striped by nature and is not to be smoothed.
+- A good version shows: harmonic content that reads as chords: a few pitch classes strong together over a stretch of time, forming horizontal bands that give way to another set at a chord change.
+- Expected, not a defect: weaker energy in pitch classes outside the sounding chord from overtones and leakage, rows near the low end of the scale throughout, and bands broken at note onsets; a chromagram is striped by nature and is not to be smoothed.
