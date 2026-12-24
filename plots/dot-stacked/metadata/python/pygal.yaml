@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: dot-stacked
 created: '2026-12-24T19:59:26Z'
-updated: '2026-12-24T20:08:24Z'
-generated_by: claude-opus
-workflow_run: 51656539535
+updated: '2026-12-24T20:44:58Z'
+generated_by: claude-sonnet
+workflow_run: 51663108857
 issue: 22980
 language_version: 3.14.11
 library_version: 3.1.3
@@ -15,35 +15,34 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-stack
 quality_score: 88
 review:
   strengths:
-  - Every observation is one round dot of one size in both groups. The dot diameter
-    is the minimum of the bin width and the height the tallest stacks need, so stacks
+  - Every observation is one round dot of one size in both groups; the diameter is
+    the minimum of the bin width and the height the tallest stacks need, so stacks
     touch the baseline and each other without overlap.
-  - Coarse whole-centimeter values stack exactly above their value. The binned branch
-    uses equal bins with the border value going right, and it adds the bin width with
-    its unit to the note.
-  - One baseline per group on a shared numeric number line. The group name and n are
-    drawn as y_labels dicts at the baselines, so no legend is needed. The empty places
-    and the 46 cm outlier sit at their true distance.
-  - 'Idiomatic pygal: a single XY chart, stroke=False point series, allow_interruptions
-    with (None, None) to draw several baselines as one series, and per-series formatter
-    tooltips in the HTML.'
-  - Theme tokens reach every chrome element through Style, and both renders read cleanly.
+  - Each dot carries a page-colored edge drawn inside its diameter (dots_size reduced
+    by half the edge), so touching dots stay countable while the baselines stay unbroken.
+  - Coarse whole-centimeter values stack exactly above their value; the binned branch
+    uses equal bins, puts the border value right and adds the bin width with its unit
+    to the note.
+  - One baseline per group on a shared numeric number line, labeled with name and
+    n through dict y_labels, so no legend is needed; empty places and the 46 cm outlier
+    sit at their true distance.
+  - 'Idiomatic pygal: one XY chart, stroke=False point series, allow_interruptions
+    with (None, None) for all baselines in one series, per-series formatter tooltips,
+    and pygal''s css option for the dot edges and the hidden axis line.'
   weaknesses:
-  - 'Suggestion: a thin page-colored outline on each dot would make the touching dots
-    inside a stack even easier to count.'
   - 'Suggestion: the first layout pass that reads the plot area back from the rendered
-    SVG string is fragile. Deriving the dot size from the known margins would be sturdier.'
+    SVG string is fragile; deriving the dot size from the known margins would be sturdier.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: the title, the group labels "Trench A (n = 32)" / "Trench B (n = 27)", the ticks 10-45, and the two-line axis title "Rim diameter (cm)" / "One dot is one rim sherd" are all in dark ink and readable. The baselines are muted gray. No grid.
-      Data: Trench A dots in #009E73 and Trench B in #C475FD. They are round, the same size, and stacked so each touches the one below. Neighboring stacks touch without overlap. A 46 cm outlier stands at its true distance.
+      Chrome: title 'Pottery Rim Diameters by Trench · dot-stacked · python · pygal · anyplot.ai', group labels 'Trench A (n = 32)' / 'Trench B (n = 27)' at their baselines, x ticks 10-45, two-line axis title 'Rim diameter (cm)' / 'One dot is one rim sherd', all in dark ink and readable. No vertical axis line; muted gray baselines; no grid.
+      Data: Trench A dots in #009E73 and Trench B in #C475FD, round and of one size, each with a thin page-colored edge, so touching dots in a stack read as separate dots. Stacks start on the baseline; a 46 cm outlier stands at its true distance.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: all text is in light ink and readable, with no dark-on-dark text. The baselines and the axis line are in a light muted gray.
-      Data: the categorical colors are identical to the light render (green, lilac).
+      Chrome: all text in light ink and readable, no dark-on-dark text. Baselines in a light muted gray, unbroken; no vertical axis line.
+      Data: categorical colors identical to the light render (green, lilac); dot edges take the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,35 +54,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title about 57, ticks and labels 44). All text is
-          readable in both themes
+        comment: Explicit sizes (title about 57 px scaled to its length, ticks and
+          labels 44 px). All text is readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. Dots touch but never overlap
+        comment: 'No text collisions: the group labels stand clear of the baselines
+          with no axis line beside them. Dots touch but never overlap'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large, opaque, equally sized dots. Baselines are visible in both
-          themes
+        comment: Large, opaque, equally sized dots, each with a 5 px page-colored
+          edge so touching dots stay countable; baselines visible and unbroken in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lilac are distinct, and each group also has its own baseline
-          and label
+        comment: Green and lilac are distinct under CVD, and each group also has its
+          own baseline and label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The dot size is bound by the bin width. The spare height is shared
-          out evenly, and nothing is cut off
+        comment: The dot size is bound by the bin width, the spare height is shared
+          out above the groups, and nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,7 +96,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, then #C475FD. Correct backgrounds in both themes'
+        comment: '#009E73 first, then #C475FD. Correct #FAF8F1 / #1A1A17 backgrounds
+          and theme-correct chrome in both renders'
     design_excellence:
       score: 12
       max: 20
@@ -112,15 +114,15 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: No grid and no y ticks. The per-group baselines are the only structure,
-          and the spare height is shared out evenly above the groups
+        comment: No grid, no y axis line and no y ticks; page-colored dot edges and
+          evenly shared spare height leave the baselines as the only structure
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: The data contrasts small domestic vessels with storage vessels, and
-          a large storage jar stands out as a far outlier
+          a single 46 cm storage jar stands out as a far outlier
     spec_compliance:
       score: 15
       max: 15
@@ -136,24 +138,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: One dot per row, round and same-sized dots, touching stacks, a numeric
-          number line with its unit, a 'One dot is one rim sherd' note, a baseline
+        comment: One dot per row, round same-sized dots, stacks touching the baseline,
+          numeric number line with unit, 'One dot is one rim sherd' note, a baseline
           per group with name and n, no legend. No bin width is stated because the
-          values are coarse (correct)
+          whole-cm values are coarse and stack per value (correct)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stacks stand exactly above whole-cm values. The empty places and
-          the outlier sit at their true distance
+        comment: Stacks stand exactly above whole-cm values; empty places and the
+          46 cm outlier sit at their true distance; no y axis drawn, which the spec
+          allows
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title has the correct format with a descriptive prefix. Groups
-          are labeled directly at their baselines
+        comment: Title in the correct format with a descriptive prefix; groups labeled
+          directly at their baselines with n
     data_quality:
       score: 15
       max: 15
@@ -163,7 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the center, the spread, gaps, an outlier, two groups with different
+        comment: Shows center, spread, gaps, an outlier, two groups with different
           tallest stacks, and single-dot stacks
       - id: DQ-02
         name: Realistic Context
@@ -176,10 +179,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Rim diameters of 8-31 cm plus a 46 cm storage jar are plausible.
-          The spec's check values are for a different dataset. In the code, the binning
-          puts a border value in the right bin and gives coarse values one stack per
-          value
+        comment: Rim diameters of about 8-31 cm plus a 46 cm storage jar are plausible.
+          The spec's check values belong to a different dataset (breakfast times)
+          and do not apply. In the code a border value goes to the right bin (floor
+          + 1e-9) and coarse values get one stack per value
     code_quality:
       score: 10
       max: 10
@@ -189,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports, Data, Plot, Save with no functions
+        comment: Flat Imports, Data, Plot, Save with no functions; the formatter lambda
+          passed to add() costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +211,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate for the geometry constraints. Stack levels come from
+        comment: Appropriate for the geometry constraints; stack levels come from
           groupby().cumcount()
       - id: CQ-05
         name: Output & API
@@ -224,22 +228,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: XY with stroke=False point series, allow_interruptions with None
-          to draw several baselines as one series, and dict y_labels for group names
+        comment: XY with stroke=False point series, allow_interruptions with (None,
+          None) to draw several baselines as one series, and dict y_labels for group
+          names
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series formatter tooltips in the interactive HTML
+        comment: Per-series formatter tooltips in the HTML, and pygal's css option
+          with an inline rule to style the dot edges and hide the axis line
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
-  rendered_at: '2026-12-24T20:05:32Z'
+  rendered_at: '2026-12-24T20:41:36Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -247,3 +253,4 @@ impl_tags:
   - binning
   styling:
   - minimal-chrome
+  - edge-highlighting
