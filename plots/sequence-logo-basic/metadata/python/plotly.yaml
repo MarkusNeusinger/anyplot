@@ -239,6 +239,16 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
   rendered_at: '2026-12-24T13:31:30Z'
   drawn_by_file: file
+  last_kept:
+    pr: 23549
+    code: regression
+    note: '#23549 was kept because the review found it worse than the live version
+      here: The A glyph lost its counter: fill=''toself'' fills the inner hole outline
+      in the A color, so the A reads as a solid notched triangle instead of a capital
+      A (C3) (A glyphs at positions 5 and 8, both ren; The x axis lost its padding:
+      the position-1 stack now sits flush against the y-axis line and the position-10
+      stack touches the right edge of the plot area (left and right ends of the plot
+      area, both r. Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
