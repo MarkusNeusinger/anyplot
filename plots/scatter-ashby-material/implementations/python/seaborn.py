@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-06
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-24
 """
 
 import os
@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from scipy.spatial import ConvexHull
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -53,7 +54,7 @@ sns.set_theme(
 GUIDE_RATIOS = [0.001, 0.01, 0.1]
 # Side of its region on which each classic Ashby family is labelled; other families go above
 LABEL_SIDE = {
-    "Metals": "below",
+    "Metals": "right",
     "Ceramics": "above",
     "Composites": "left",
     "Polymers": "right",
@@ -61,8 +62,10 @@ LABEL_SIDE = {
     "Foams": "right",
     "Natural Materials": "left",
 }
+# Margin of a family region around its points, as a share of the data's log range on each axis
+REGION_MARGIN = 0.035
 # Room kept between a family outline and the axes edge, as a factor on the log axes
-OUTLINE_MARGIN = 1.4
+OUTLINE_MARGIN = 2.2
 # Share of ink mixed into a family colour for its label text, so it reads on the label box in both themes
 LABEL_INK_SHARE = 0.4
 
@@ -73,14 +76,9 @@ DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young's Modulus (GPa)"  # role: property_y
 
 # Data — density (kg/m³) vs Young's modulus (GPa) for common engineering materials
-np.random.seed(42)
-
-# Per family: the density and modulus span of its grades, reference grades with handbook
-# values (name, kg/m³, GPa), and further named grades whose values are sampled in that span
+# Per family: named grades at their typical rounded handbook values (name, kg/m³, GPa)
 families = {
     "Metals": {
-        "density": (2700, 8900),
-        "modulus": (45, 400),
         "materials": [
             ("Aluminium 6061", 2700, 70),
             ("Ti-6Al-4V", 4500, 115),
@@ -92,28 +90,24 @@ families = {
             ("Titanium grade 2", 4400, 110),
             ("Aluminium 7075", 2800, 73),
             ("Nodular cast iron", 7100, 195),
-        ],
-        "sampled": [
-            "Aluminium 2024",
-            "Aluminium 5083",
-            "Ti-5553",
-            "Steel 4140",
-            "Steel 1045",
-            "Stainless 316",
-            "Stainless 17-4PH",
-            "Tin bronze",
-            "Nickel 200",
-            "Inconel 718",
-            "Monel 400",
-            "Zinc alloy ZA-27",
-            "Cobalt-chrome",
-            "Maraging steel",
-            "Tool steel D2",
-        ],
+            ("Aluminium 2024", 2780, 73),
+            ("Aluminium 5083", 2660, 71),
+            ("Ti-5553", 4650, 110),
+            ("Steel 4140", 7850, 205),
+            ("Steel 1045", 7850, 205),
+            ("Stainless 316", 8000, 193),
+            ("Stainless 17-4PH", 7800, 197),
+            ("Tin bronze", 8800, 110),
+            ("Nickel 200", 8900, 204),
+            ("Inconel 718", 8190, 200),
+            ("Monel 400", 8800, 179),
+            ("Zinc alloy ZA-27", 5000, 78),
+            ("Cobalt-chrome", 8300, 230),
+            ("Maraging steel", 8000, 190),
+            ("Tool steel D2", 7700, 210),
+        ]
     },
     "Polymers": {
-        "density": (900, 1500),
-        "modulus": (0.2, 4.0),
         "materials": [
             ("HDPE", 950, 0.8),
             ("Polystyrene", 1050, 2.5),
@@ -123,25 +117,21 @@ families = {
             ("Polypropylene", 900, 1.3),
             ("PVC", 1300, 2.8),
             ("ABS", 1070, 2.0),
-        ],
-        "sampled": [
-            "LDPE",
-            "Polycarbonate",
-            "PEEK",
-            "POM (acetal)",
-            "Nylon 66",
-            "PBT",
-            "Polysulfone",
-            "PPS",
-            "Epoxy",
-            "Polyester resin",
-            "Phenolic",
-            "PLA",
-        ],
+            ("LDPE", 920, 0.3),
+            ("Polycarbonate", 1200, 2.4),
+            ("PEEK", 1300, 3.6),
+            ("POM (acetal)", 1410, 3.0),
+            ("Nylon 66", 1140, 2.9),
+            ("PBT", 1310, 2.6),
+            ("Polysulfone", 1240, 2.5),
+            ("PPS", 1350, 3.9),
+            ("Epoxy", 1200, 3.0),
+            ("Polyester resin", 1200, 3.5),
+            ("Phenolic", 1300, 3.5),
+            ("PLA", 1250, 3.5),
+        ]
     },
     "Ceramics": {
-        "density": (2200, 6000),
-        "modulus": (70, 450),
         "materials": [
             ("Alumina 99.5%", 3980, 380),
             ("Silica glass", 2200, 70),
@@ -151,23 +141,19 @@ families = {
             ("Alumina 96%", 3900, 350),
             ("Titania", 5000, 170),
             ("Quartz", 2650, 95),
-        ],
-        "sampled": [
-            "Silicon nitride",
-            "Boron carbide",
-            "Aluminium nitride",
-            "Magnesia",
-            "Mullite",
-            "Sialon",
-            "Beryllia",
-            "Porcelain",
-            "Borosilicate glass",
-            "Glass-ceramic",
-        ],
+            ("Silicon nitride", 3200, 300),
+            ("Boron carbide", 2500, 450),
+            ("Aluminium nitride", 3300, 330),
+            ("Magnesia", 3580, 300),
+            ("Mullite", 2800, 150),
+            ("Sialon", 3200, 290),
+            ("Beryllia", 2850, 345),
+            ("Porcelain", 2400, 70),
+            ("Borosilicate glass", 2230, 63),
+            ("Glass-ceramic", 2500, 90),
+        ]
     },
     "Composites": {
-        "density": (1400, 2200),
-        "modulus": (15, 200),
         "materials": [
             ("CFRP unidirectional", 1600, 140),
             ("GFRP woven", 1900, 45),
@@ -177,20 +163,16 @@ families = {
             ("S-glass/epoxy", 1800, 50),
             ("Aramid/epoxy", 1450, 120),
             ("Basalt/epoxy", 1700, 60),
-        ],
-        "sampled": [
-            "Carbon/PEEK",
-            "Glass/polyester SMC",
-            "Carbon/epoxy woven",
-            "E-glass/vinyl ester",
-            "Boron/epoxy",
-            "Glass/nylon",
-            "Flax/epoxy",
-        ],
+            ("Carbon/PEEK", 1600, 135),
+            ("Glass/polyester SMC", 1800, 14),
+            ("Carbon/epoxy woven", 1550, 60),
+            ("E-glass/vinyl ester", 1900, 40),
+            ("Boron/epoxy", 2000, 210),
+            ("Glass/nylon", 1700, 20),
+            ("Flax/epoxy", 1300, 35),
+        ]
     },
     "Elastomers": {
-        "density": (900, 1300),
-        "modulus": (0.002, 0.1),
         "materials": [
             ("Natural rubber", 920, 0.005),
             ("Butyl rubber", 1100, 0.01),
@@ -200,12 +182,13 @@ families = {
             ("Polyisoprene", 960, 0.008),
             ("Nitrile rubber", 1150, 0.04),
             ("Neoprene", 1250, 0.08),
-        ],
-        "sampled": ["EVA", "Fluoroelastomer", "Thermoplastic elastomer", "Silicone rubber"],
+            ("EVA", 950, 0.03),
+            ("Fluoroelastomer", 1800, 0.05),
+            ("Thermoplastic elastomer", 1100, 0.03),
+            ("Silicone rubber", 1200, 0.005),
+        ]
     },
     "Foams": {
-        "density": (25, 300),
-        "modulus": (0.001, 0.3),
         "materials": [
             ("Flexible PU foam", 30, 0.001),
             ("EPS foam", 60, 0.01),
@@ -215,12 +198,12 @@ families = {
             ("PET foam", 100, 0.03),
             ("PMI foam", 250, 0.25),
             ("Phenolic foam", 150, 0.08),
-        ],
-        "sampled": ["Melamine foam", "Polypropylene foam", "Silicone foam", "Polyimide foam", "XPS foam", "Latex foam"],
+            ("Polypropylene foam", 40, 0.02),
+            ("XPS foam", 35, 0.015),
+            ("Latex foam", 80, 0.002),
+        ]
     },
     "Natural Materials": {
-        "density": (150, 1300),
-        "modulus": (0.1, 20),
         "materials": [
             ("Pine", 500, 12),
             ("Oak", 700, 14),
@@ -230,22 +213,17 @@ families = {
             ("Bamboo", 1200, 18),
             ("Cedar", 350, 5),
             ("Hickory", 800, 15),
-        ],
-        "sampled": ["Leather", "Walnut", "Douglas fir", "Maple"],
+            ("Leather", 900, 0.3),
+            ("Walnut", 650, 11),
+            ("Douglas fir", 530, 13),
+            ("Maple", 700, 11),
+        ]
     },
 }
 
 rows = []
 for family, props in families.items():
-    points = list(props["materials"])
-    sampled_n = len(props["sampled"])
-    if sampled_n > 0:
-        log_d_min, log_d_max = np.log10(props["density"][0]), np.log10(props["density"][1])
-        log_m_min, log_m_max = np.log10(props["modulus"][0]), np.log10(props["modulus"][1])
-        sampled_d = 10 ** np.random.uniform(log_d_min, log_d_max, sampled_n)
-        sampled_m = 10 ** np.random.uniform(log_m_min, log_m_max, sampled_n)
-        points += zip(props["sampled"], sampled_d, sampled_m, strict=True)
-    for name, d, m in points:
+    for name, d, m in props["materials"]:
         rows.append({MATERIAL: name, FAMILY: family, DENSITY: d, MODULUS: m})
 
 df = pd.DataFrame(rows)
@@ -258,29 +236,28 @@ region_alpha = 0.18 if THEME == "light" else 0.30
 # Canvas — landscape 3200×1800 px (figsize=(8, 4.5) × dpi=400, no bbox_inches="tight")
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
+ax.set(xscale="log", yscale="log")
 
-# Family regions: a filled bivariate KDE per family, estimated in log space, cut low
-# enough (thresh) to enclose every point and smoothed (bw_adjust) just wide enough that
-# each family stays one closed region instead of a ring of islands around its points
-kde_args = {
-    "data": df,
-    "x": DENSITY,
-    "y": MODULUS,
-    "hue": FAMILY,
-    "hue_order": family_order,
-    "palette": palette,
-    "log_scale": True,
-    "common_norm": False,
-    "bw_adjust": 0.8,
-    "thresh": 0.03,
-    "legend": False,
-    "ax": ax,
-}
-sns.kdeplot(**kde_args, levels=2, fill=True, alpha=region_alpha, zorder=1)
-sns.kdeplot(**kde_args, levels=1, linewidths=0.9, alpha=0.8, zorder=2)
-# Extent of the family outlines (data units), read before the scatter adds its marker paths;
-# empty when no family has enough points for a density estimate
-outline_xy = np.vstack([np.empty((0, 2))] + [path.vertices for region in ax.collections for path in region.get_paths()])
+# Family regions: the convex hull of a family's points in log space, rounded by a small margin
+# (hull of the points plus a circle around each hull vertex), so each region is one closed
+# envelope that follows its points. Coordinates are scaled by the data's log range per axis so
+# the margin looks the same in both directions.
+log_xy = np.log10(df[[DENSITY, MODULUS]].to_numpy(dtype=float))
+log_scale_xy = np.nanmax(log_xy, axis=0) - np.nanmin(log_xy, axis=0)
+corner = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+circle = REGION_MARGIN * np.column_stack([np.cos(corner), np.sin(corner)])
+regions = {}
+for family in family_order:
+    unit_pts = np.log10(df.loc[df[FAMILY] == family, [DENSITY, MODULUS]].to_numpy(dtype=float)) / log_scale_xy
+    unit_pts = unit_pts[~np.isnan(unit_pts).any(axis=1)]
+    hull_pts = unit_pts[ConvexHull(unit_pts).vertices]
+    padded = (hull_pts[:, None, :] + circle[None, :, :]).reshape(-1, 2)
+    outline = padded[ConvexHull(padded).vertices] * log_scale_xy
+    regions[family] = 10**outline
+    ax.fill(*regions[family].T, facecolor=palette[family], alpha=region_alpha, edgecolor="none", zorder=1)
+    ax.plot(*np.vstack([regions[family], regions[family][:1]]).T, color=palette[family], lw=0.9, alpha=0.8, zorder=2)
+# Extent of the family outlines (data units)
+outline_xy = np.vstack(list(regions.values()))
 
 # Material points, family encoded by color and marker shape
 sns.scatterplot(
@@ -358,9 +335,13 @@ side_layout = {
     "right": (1.0, 0.5, 12, 0, "left", "center"),
 }
 for family in family_order:
-    subset = df[df[FAMILY] == family]
+    outline = regions[family]
     q_d, q_m, dx, dy, ha, va = side_layout[LABEL_SIDE.get(family, "above")]
-    anchor_d, anchor_m = subset[DENSITY].quantile(q_d), subset[MODULUS].quantile(q_m)
+    # the outline's extreme on that side: its top or bottom vertex, or its left or right vertex
+    if q_m in (0.0, 1.0):
+        anchor_d, anchor_m = outline[np.argmax(outline[:, 1] if q_m else -outline[:, 1])]
+    else:
+        anchor_d, anchor_m = outline[np.argmax(outline[:, 0] if q_d else -outline[:, 0])]
     text_rgb = np.average(
         sns.color_palette([palette[family], INK]), axis=0, weights=[1 - LABEL_INK_SHARE, LABEL_INK_SHARE]
     )
