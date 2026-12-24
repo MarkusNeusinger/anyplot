@@ -53,8 +53,10 @@ const data = (() => {
       h += Math.min(fort.h * Math.exp(-(fd ** 2) / (2 * fort.s ** 2)), fort.top);
       h += 60 * Math.exp(-((fd - fort.ring) ** 2) / 0.04);
       h -= 250 * Math.exp(-((x - lake.x) ** 2 / lake.rx ** 2 + (y - lake.y) ** 2 / lake.ry ** 2));
-      const inLake = ((x - lake.x) / lake.rx) ** 2 + ((y - lake.y) / lake.ry) ** 2 <= 1;
-      const elevation = inLake ? lake.level : coast > 0 && h > 0 ? Math.round(h) : null;
+      const lakeDist = Math.hypot((x - lake.x) / lake.rx, (y - lake.y) / lake.ry);
+      // The lake lies in a hollow: the shore is never below the water, and the land climbs away from it
+      if (lakeDist > 1 && lakeDist < 1.7) h = Math.max(h, lake.level + 70 * (lakeDist - 1));
+      const elevation = lakeDist <= 1 ? lake.level : coast > 0 && h > 0 ? Math.round(h) : null;
       records.push({ [X_KM]: Math.round(x * 10) / 10, [Y_KM]: y, [ELEVATION]: elevation });
     }
   }

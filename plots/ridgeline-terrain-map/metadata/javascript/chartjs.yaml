@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: ridgeline-terrain-map
 created: '2026-12-24T00:55:10Z'
-updated: '2026-12-24T00:58:31Z'
-generated_by: claude-opus
-workflow_run: 51476775157
+updated: '2026-12-24T01:28:12Z'
+generated_by: claude-sonnet
+workflow_run: 51481584626
 issue: 22888
 language_version: 22.24.0
 library_version: 4.6.1
@@ -16,39 +16,32 @@ quality_score: 88
 review:
   strengths:
   - 'Each profile is a native Chart.js line dataset filled to its own baseline with
-    fill: {value: north} in the page color. Because the southern datasets come first
-    in the array, Chart.js paints them last, so nearer ridges hide the lines behind
-    them in both renders.'
+    fill: {value: north} in the page color; southern datasets first in the array are
+    painted last, so nearer ridges hide the lines behind them in both renders.'
   - 'spanGaps: false with null elevations at sea breaks every profile cleanly at the
-    coast, with no line drawn over the water. The crater lake reads as four or five
-    flat straight stretches in the centre of the island.'
-  - The vertical exaggeration is measured from the laid-out scales with getPixelForValue
-    and then written into the footer note (3.7x). The stated ratio matches the drawn
-    geometry rather than an assumed one.
+    coast, with no line drawn over the water.'
+  - The vertical exaggeration is measured on the laid-out scales with getPixelForValue
+    and written into the footer (3.7x), so the stated ratio matches the drawn geometry.
   - One shared height scale (lift) for all 64 profiles, so the central range near
-    1,250 m stands out clearly over the lowland and the hillfort plateau.
-  - 'Clean poster-style composition: no axes, ticks or grid. The notes sit as soft-ink
-    footer text under a bold ink title, and the one-color brand-green lines are tuned
-    to 1.6 px for the density of 64 profiles.'
-  - An invented landscape with a recognizable hillfort ring, a central range and a
-    crater lake, generated from a seeded LCG. The data block is adaptable through
-    role constants.
+    1,250 m stands out over the lowland and the hillfort plateau.
+  - 'Poster-style composition: no axes, ticks or grid, a bold ink title and a soft-ink
+    caption, one brand-green line color tuned to 1.6 px.'
+  - 'The crater lake lies in a hollow: the profiles through it run down to the flat
+    water stretch and climb again on the other side.'
   weaknesses:
-  - 'Suggestion: thinning or dropping the one-segment islet fragments along the western
-    and southern coast would tidy the coastline silhouette.'
   - 'Suggestion: a slightly larger gap between the drawing and the footer notes, balanced
-    with the top margin, would give the footer a calmer place on the page.'
+    with the top margin, would give the caption a calmer place on the page.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "Hillfort Isle · ridgeline-terrain-map · javascript · chartjs · anyplot.ai" centred at the top. Two inkSoft footer lines at the bottom: the invented-landscape note and "Vertical exaggeration 3.7× (page length of 1 km of height ÷ page length of 1 km west to east)". No axes, ticks or grid. All text readable.
-      Data: 64 west-to-east profiles in brand green #009E73 form an island. A central range rises in the north-centre, with ridges hiding the profiles behind them. Lines break at the coast with nothing drawn over the water, and small islet fragments sit at the edges. The crater lake shows as flat straight segments in the centre. The hillfort ring appears as sharp small spikes to the south-east.
+      Chrome: bold dark title "Hillfort Isle · ridgeline-terrain-map · javascript · chartjs · anyplot.ai" centred at top; two inkSoft footer lines (invented-landscape note, "Vertical exaggeration 3.7× ..."). No axes, ticks or grid. All text readable.
+      Data: 64 west-to-east profiles in #009E73 form an island; the central range rises in the north-centre and hides the profiles behind it. Lines break at the coast with nothing over the water; small islet fragments at the edges. The crater lake shows as flat straight stretches in the centre, each profile stepping down into it from a low rim and climbing out on the far side. The hillfort ring shows as small sharp spikes to the south-east.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink and footer notes in light soft ink, all clearly readable. No dark-on-dark text.
-      Data: identical geometry, with the same #009E73 line color as the light render. The page-color fill flips to #1A1A17, so occlusion works the same way. The brand green stays clearly visible.
+      Chrome: title in light ink and footer in light soft ink, clearly readable; no dark-on-dark text.
+      Data: identical geometry and the same #009E73 line color as the light render; the page-color fill flips to #1A1A17 so occlusion works the same. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,46 +53,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: The title is scaled to its length (about 20 CSS px) and the footer
-          notes are 15 px in inkSoft. All text is readable in both themes.
+        comment: Title scaled to its length (about 20 CSS px, bold ink) and 15 px
+          inkSoft footer notes; every text element readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. Profiles converge on the steep northern slopes,
-          which is expected occlusion.
+        comment: No text collisions; profiles converging on steep northern slopes
+          is the occlusion the spec expects.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.6 px lines suit 64 dense profiles and stay distinct in both themes.
+        comment: 1.6 px lines suit 64 dense profiles and stay distinct on both surfaces.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue lines with strong contrast on both surfaces.
+        comment: Single hue with strong contrast on both backgrounds; no color carries
+          meaning.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The island fills most of the landscape canvas, with nothing cut off.
+        comment: The island fills most of the landscape canvas with balanced side
+          margins; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: the spec forbids axes. The title and notes are descriptive.'
+        comment: N/A for axes (the spec forbids them); title and notes are descriptive.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'One line color, #009E73 (Imprint position 1). Fill in pageBg, and
-          both backgrounds are theme-correct.'
+        comment: 'One line color #009E73 (Imprint position 1), fill in pageBg; #FAF8F1
+          / #1A1A17 backgrounds correct.'
     design_excellence:
       score: 11
       max: 20
@@ -109,23 +104,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Poster-like hierarchy: a bold ink title over soft-ink footer notes
-          placed at the bottom like a map caption, beyond the baseline.'
+        comment: 'Poster-like hierarchy beyond the baseline: bold ink title over a
+          soft-ink two-line caption placed at the foot like a map legend.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Side padding and a line width chosen for the profile density, and
-          the rise set to 14 spacings so ridges overlap without swamping the map.
+        comment: Side padding and line width chosen for the profile density; rise
+          set to 14 spacings so ridges overlap without swamping the map.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'The landscape was designed with focal features the spec does not
-          name: a hillfort plateau with a rampart ring, and a crater lake under the
-          dominant central range.'
+        comment: 'The landscape is designed with focal features the spec does not
+          name: a dominant central range, a hillfort plateau with a rampart ring and
+          a crater lake.'
     spec_compliance:
       score: 15
       max: 15
@@ -141,23 +136,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes and good-version bullet is met: evenly spaced profiles,
-          page-color fill with occlusion, coast breaks, a flat lake, no axes, the
-          invented-landscape note, the exaggeration note, and one height scale.'
+        comment: 'All Notes and good-version bullets met: evenly spaced profiles,
+          page-color fill with occlusion, coast breaks, flat lake stretch, no axes,
+          invented-landscape note, exaggeration note, one height scale.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each baseline sits at its y_km and x is linear in km. One lift factor
-          for all profiles, and the marks are at their values.
+        comment: Each baseline at its y_km, x linear in km, one lift factor for all
+          profiles; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus the mandated title. A legend is N/A for one
-          line color.
+        comment: Descriptive prefix plus the mandated title; legend N/A for one line
+          color.
     data_quality:
       score: 15
       max: 15
@@ -167,23 +162,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows peaks, occlusion, coastline breaks, islets, a lake and a plateau.
+        comment: Peaks, occlusion, coastline breaks, islets, a flat lake and a plateau
+          all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: An invented island, named as invented on the chart.
+        comment: Invented island named as invented; the crater lake sits in a hollow
+          with its shore at or above the water.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Elevations up to about 1,250 m, plausible for an island. 64 profiles
-          of 260 points, inside the spec range. Checked the exaggeration: about 4.7
-          page km per km of height, times about 22 px per km vertically, divided by
-          about 29 px per km horizontally, gives about 3.6, consistent with the stated
-          3.7x.'
+        comment: 'Elevations up to about 1,250 m, plausible for an island; 64 profiles
+          x 260 points, inside the 40-100 x 150-400 range. Exaggeration checked: the
+          1,250 m peak rises about 14 profile spacings (7 km on the north scale) and
+          the stated 3.7x is computed from the drawn scales, matching the visible
+          relief.'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom. The generator IIFE sits in the Data block, and
-          extent and notes are short helpers.
+        comment: Reads top to bottom; the generator IIFE sits in the Data block, extent
+          and notes are short helpers.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,14 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports. Uses the Chart global and the harness tokens.
+        comment: No imports; uses the Chart global and harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. The post-layout measurement and update are
-          justified.
+        comment: Appropriate complexity; the post-layout measurement and update are
+          justified by the stated ratio.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,20 +226,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Native line datasets with fill to a value, spanGaps for the breaks,
-          and hidden linear scales with min and max taken from the data.
+        comment: Native line datasets with fill to a value, spanGaps:false for coast
+          breaks, hidden linear scales with limits from the data.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses the Filler plugin's per-dataset drawTime together with dataset
-          paint order for occlusion, the scale getPixelForValue API to measure the
-          exaggeration, and the subtitle plugin at position bottom.
+        comment: Filler plugin with dataset paint order for occlusion, scale getPixelForValue
+          to measure the exaggeration, subtitle plugin at position bottom.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
-  rendered_at: '2026-12-24T00:55:38Z'
+  rendered_at: '2026-12-24T01:24:42Z'
 impl_tags:
   dependencies: []
   techniques:
