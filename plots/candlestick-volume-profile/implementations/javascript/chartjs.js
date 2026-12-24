@@ -273,7 +273,15 @@ new Chart(canvas, {
           boxWidth: 26,
           boxHeight: 14,
           padding: 18,
+          usePointStyle: true,
+          pointStyleWidth: 26,
           filter: (item) => item.text !== "Wick",
+          // boxes for the filled marks, a short dashed line for the point-of-control line
+          generateLabels: (chart) =>
+            Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) => {
+              const isLine = chart.data.datasets[item.datasetIndex].type === "line";
+              return { ...item, pointStyle: isLine ? "line" : "rect", borderRadius: 0 };
+            }),
         },
       },
       tooltip: {
@@ -297,10 +305,15 @@ new Chart(canvas, {
         max: lastDay + (lastDay - firstDay) * 0.2,
         grid: { display: false },
         border: { color: t.inkSoft },
+        // date ticks start on the first trading day and follow at even steps
+        afterBuildTicks: (axis) => {
+          const ticks = [];
+          for (let v = firstDay; v <= lastDay + dayMs; v += weekStep) ticks.push({ value: v });
+          axis.ticks = ticks;
+        },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          stepSize: weekStep,
           maxRotation: 0,
           callback: (v) => (v <= lastDay + dayMs ? new Date(v).toISOString().slice(0, 10) : ""),
         },
@@ -331,7 +344,8 @@ new Chart(canvas, {
         title: { display: true, text: `Share price (${PRICE_UNIT})`, color: t.ink, font: { size: 16 } },
       },
       // the profile's own index axis, identical to the price axis, so its bars take the bin height
-      profile: { type: "linear", display: false, min: priceMin, max: priceMax },
+      // offset: false, because a bar chart's index axis pads both ends by half a bar by default
+      profile: { type: "linear", display: false, offset: false, min: priceMin, max: priceMax },
     },
   },
   plugins: [pocLabelPlugin],
