@@ -2,44 +2,45 @@ library: letsplot
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:26:04Z'
-updated: '2026-12-04T20:11:25Z'
+updated: '2026-12-24T13:33:46Z'
 generated_by: claude-sonnet
-workflow_run: 47414420450
+workflow_run: 51594243263
 issue: 4421
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - Every letter is a geom_polygon glyph stretched into its [ymin, ymax] box, so a
     letter's drawn height is its information share and even minor letters keep their
     shape
+  - scale_y_continuous(limits=[0, top*1.1], expand=[0, 0]) puts the x axis line exactly
+    at 0 bits, so every stack stands on it and its height reads off the axis
   - Information content computed as 2 − Shannon entropy per position with a vectorised
-    groupby, and stacks built by cumsum with the most frequent letter on top
+    groupby, stacks built by cumsum with the most frequent letter on top
   - Standard DNA scheme from Imprint members (A green, C blue, G ochre, T red), identical
     in both themes, with fully token-driven chrome
   - layer_tooltips() per glyph shows the letter, its frequency and the position's
     information content in the HTML view
-  - Real, neutral TATA-box motif with a conserved core and uninformative flanks
   weaknesses:
-  - 'Suggestion: scale_y_continuous(expand=[0, 0]) (with the limit kept at top * 1.1)
-    would let the x axis line sit on the 0-bit baseline instead of about 0.08 bits
-    below it.'
+  - 'Suggestion: the spec''s example motif has one or two nearly invariant positions
+    (≥ 0.95) reaching close to 2 bits; a conserved core at that strength would show
+    the full range of the bits axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page and panel.
-      Chrome: bold dark title 'sequence-logo-basic · python · letsplot · anyplot.ai' top left; 'Position' and 'Information content (bits)' in dark ink; ticks 1-10 and 0-1.6 in INK_SOFT; L-shaped axis lines, subtle horizontal grid only; 'Nucleotide' legend in an elevated box at the right with A/C/G/T swatches. All readable.
-      Data: stretched letter glyphs per position — A green #009E73, C blue #4467A3, G ochre #BD8233, T red #AE3030 — tallest A at position 5 (≈1.39 bits), T at 2 and 4, A at 3 and 6, G at 7, C at 8 (≈0.98); minor letters squashed beneath; positions 1, 9, 10 nearly empty. Counters of A, C, G cut out in the page color.
+      Chrome: bold dark title 'sequence-logo-basic · python · letsplot · anyplot.ai' top left; 'Position' and 'Information content (bits)' in dark ink; ticks 1-10 and 0-1.4 in INK_SOFT; L-shaped axis lines with the x axis line exactly at 0 bits; subtle horizontal grid only; 'Nucleotide' legend in an elevated box at the right with A/C/G/T swatches. All readable.
+      Data: stretched letter glyphs per position standing directly on the x axis line: A green #009E73, C blue #4467A3, G ochre #BD8233, T red #AE3030; tallest A at position 5 (≈1.39 bits), T at 2 and 4, A at 3 and 6, G at 7, C at 8 (≈0.98); minor letters squashed beneath; positions 1, 9, 10 nearly empty. Counters of A, C, G cut out in the page color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and tick labels in light ink; subtle grid; dark elevated legend box with light text. No dark-on-dark text.
-      Data: the same four nucleotide colors and identical glyph geometry as the light render; counters cut in the dark page color.
+      Data: the same four nucleotide colors and identical glyph geometry as the light render, stacks on the 0-bit axis line; counters cut in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,7 +53,7 @@ review:
         max: 8
         passed: true
         comment: Title 16, axis titles 12, ticks 10, legend 10-11 set explicitly;
-          all chrome readable in both themes; the main letters fill their stacks
+          all chrome readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,14 +66,13 @@ review:
         max: 6
         passed: true
         comment: Stretched glyphs clearly visible on both backgrounds; legend swatches
-          match the glyph fills; tiny glyphs at positions 1, 9, 10 are permitted by
-          the spec
+          match the fills; tiny glyphs at 1, 9, 10 are permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue/ochre/red Imprint members are CVD-distinct and each letter
+        comment: Green/blue/ochre/red Imprint members are CVD-distinct and the letter
           shape carries identity too
       - id: VQ-05
         name: Layout & Canvas
@@ -92,8 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030 from Imprint, identical
-          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome from tokens'
+        comment: 'A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030, identical in both themes;
+          backgrounds #FAF8F1 / #1A1A17; chrome from tokens'
     design_excellence:
       score: 8
       max: 20
@@ -110,8 +110,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: L-shaped axis lines, y-only subtle grid — the spine and grid rules
-          met, nothing beyond
+        comment: 'L-shaped axis lines, y-only subtle grid: the spine and grid rules
+          met, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,9 +135,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Frequency ordering with most frequent on top (C2), IC scaling (C1),
-          glyphs stretched to their box (C3), DNA color scheme (C4), logo alone (C5),
-          required axis labels
+        comment: C1 stacks stand on the x axis line at 0 bits (expand=[0, 0]); C2
+          most frequent on top; C3 stretched glyph polygons; C4 DNA scheme; C5 logo
+          alone; required axis labels
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -151,7 +151,7 @@ review:
         max: 3
         passed: true
         comment: Title 'sequence-logo-basic · python · letsplot · anyplot.ai'; 'Nucleotide'
-          legend keys A/C/G/T
+          legend with A/C/G/T keys
     data_quality:
       score: 15
       max: 15
@@ -161,22 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Highly conserved positions (2-5, 8), mixed positions (6, 7, 9) and
-          uniform flanks (1, 10); all four letters on top somewhere
+        comment: Conserved positions (2-5, 8), mixed positions (6, 7, 9) and uniform
+          flanks (1, 10); all four letters on top somewhere
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: TATA-box transcription-factor binding motif — real, neutral biology
+        comment: 'TATA-box transcription-factor binding motif: real, neutral biology'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked IC = 2 − H: position 5 → 1.394 bits (render ≈1.39), positions
-          3/4 → 1.152 (≈1.15), positions 1/10 → 0; frequencies sum to 1 per position;
-          no Check values in the Notes'
+          3/4 → 1.152 (≈1.15), positions 1/10 → 0; frequencies sum to 1; no Check
+          values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +187,7 @@ review:
         max: 3
         passed: true
         comment: Imports → tokens → constants → Data → IC computation → glyph outlines
-          → plot → save; the short ring() helper above its first use costs nothing
+          → plot → save; the short ring() helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised entropy via groupby, cumsum stacking; glyph outlines are
-          needed because lets-plot has no stretched-glyph mark
+        comment: Vectorised entropy via groupby, cumsum stacking; glyph outlines needed
+          because lets-plot has no stretched-glyph mark
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,40 +214,40 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Data-driven geom_polygon with aes(group=...) builds every glyph from
-          one long table, with scale_fill_manual breaks giving the native fill legend
-          — the grammar used for the plot's main content
+        comment: 'Data-driven geom_polygon with aes(group=...) from one long table
+          and scale_fill_manual for the fill legend: the grammar used plainly, nothing
+          beyond'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with .title()/.line() per glyph (frequency and position
-          information) in the HTML view, a lets-plot-specific feature
+        comment: layer_tooltips() with .title()/.line() per glyph (letter, frequency,
+          position information) in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-04T20:07:53Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-24T13:30:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - patches
   - hover-tooltips
   - html-export
+  - patches
   patterns:
-  - groupby-aggregation
+  - data-generation
+  - iteration-over-groups
   dataprep:
-  - cumulative-sum
   - normalization
+  - cumulative-sum
   styling:
-  - grid-styling
-  - edge-highlighting
+  - publication-ready
