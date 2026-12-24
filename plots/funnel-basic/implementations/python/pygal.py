@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-24
@@ -22,20 +22,20 @@ IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 STAGE = "Stage"  # role: stage
-VISITORS = "Children"  # role: value
+CHILDREN = "Children"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("funnel.csv")
 # Swimming course funnel, stages ordered largest (top) to smallest (bottom)
 df = pd.DataFrame(
     {
         STAGE: ["Joined the course", "Swam 25 m", "Bronze badge", "Silver badge", "Gold badge"],
-        VISITORS: [1260, 1130, 570, 390, 270],
+        CHILDREN: [1260, 1130, 570, 390, 270],
     }
 )
 
 # Plot: reads only df and the constants above
 stages = df[STAGE].tolist()
-values = df[VISITORS].tolist()
+values = df[CHILDREN].tolist()
 base_value = max(values)
 n_stages = len(stages)
 
