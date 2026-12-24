@@ -12,9 +12,10 @@ const DENSITY = "Density (kg/m³)"; // role: property_x
 const MODULUS = "Young's Modulus (GPa)"; // role: property_y
 
 // Constants
+const REGION_PAD = 16; // px from a marker centre to its region edge: marker radius 9 plus a 7 px margin
 const GUIDE_INDEXES = [1, 25]; // E/ρ guide lines in MJ/kg (E in GPa, ρ in kg/m³: E = k·ρ/1000)
 // Side of each family's envelope where its name sits (clear of points and other regions)
-const LABEL_SIDE = { Metals: "right", Ceramics: "top", Polymers: "right", Composites: "left", Elastomers: "right", Foams: "left", Natural: "left" };
+const LABEL_SIDE = { Metals: "right", Ceramics: "top", Polymers: "right", Composites: "bottom", Elastomers: "right", Foams: "left", Natural: "left" };
 
 // Data: replace this block with your own records, one object per row
 const data = [
@@ -35,7 +36,7 @@ const data = [
   { [MATERIAL]: "Soda-lime glass", [FAMILY]: "Ceramics", [DENSITY]: 2600, [MODULUS]: 76 },
   { [MATERIAL]: "Alumina", [FAMILY]: "Ceramics", [DENSITY]: 3900, [MODULUS]: 400 },
   { [MATERIAL]: "Boron carbide", [FAMILY]: "Ceramics", [DENSITY]: 2200, [MODULUS]: 400 },
-  { [MATERIAL]: "Zirconia", [FAMILY]: "Ceramics", [DENSITY]: 3000, [MODULUS]: 200 },
+  { [MATERIAL]: "Zirconia", [FAMILY]: "Ceramics", [DENSITY]: 5900, [MODULUS]: 200 },
   { [MATERIAL]: "Mullite", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 310 },
   { [MATERIAL]: "Spinel", [FAMILY]: "Ceramics", [DENSITY]: 3800, [MODULUS]: 340 },
   { [MATERIAL]: "Titanium carbide", [FAMILY]: "Ceramics", [DENSITY]: 4200, [MODULUS]: 320 },
@@ -54,18 +55,18 @@ const data = [
   { [MATERIAL]: "Polycarbonate", [FAMILY]: "Polymers", [DENSITY]: 1250, [MODULUS]: 3.2 },
   { [MATERIAL]: "PET", [FAMILY]: "Polymers", [DENSITY]: 1080, [MODULUS]: 2.1 },
   { [MATERIAL]: "Polyacetal", [FAMILY]: "Polymers", [DENSITY]: 990, [MODULUS]: 1.5 },
-  { [MATERIAL]: "GFRP woven", [FAMILY]: "Composites", [DENSITY]: 1600, [MODULUS]: 70 },
-  { [MATERIAL]: "CFRP quasi-isotropic", [FAMILY]: "Composites", [DENSITY]: 1800, [MODULUS]: 130 },
-  { [MATERIAL]: "CFRP unidirectional", [FAMILY]: "Composites", [DENSITY]: 2000, [MODULUS]: 200 },
-  { [MATERIAL]: "GFRP unidirectional", [FAMILY]: "Composites", [DENSITY]: 1750, [MODULUS]: 100 },
-  { [MATERIAL]: "CFRP woven", [FAMILY]: "Composites", [DENSITY]: 1900, [MODULUS]: 150 },
-  { [MATERIAL]: "Kevlar epoxy", [FAMILY]: "Composites", [DENSITY]: 2100, [MODULUS]: 180 },
-  { [MATERIAL]: "GFRP chopped", [FAMILY]: "Composites", [DENSITY]: 1650, [MODULUS]: 80 },
-  { [MATERIAL]: "Plywood laminate", [FAMILY]: "Composites", [DENSITY]: 1550, [MODULUS]: 50 },
-  { [MATERIAL]: "Aramid woven", [FAMILY]: "Composites", [DENSITY]: 2200, [MODULUS]: 220 },
-  { [MATERIAL]: "Basalt fibre", [FAMILY]: "Composites", [DENSITY]: 1700, [MODULUS]: 90 },
-  { [MATERIAL]: "Carbon-carbon", [FAMILY]: "Composites", [DENSITY]: 1850, [MODULUS]: 120 },
-  { [MATERIAL]: "Boron epoxy", [FAMILY]: "Composites", [DENSITY]: 2050, [MODULUS]: 160 },
+  { [MATERIAL]: "GFRP woven", [FAMILY]: "Composites", [DENSITY]: 1900, [MODULUS]: 25 },
+  { [MATERIAL]: "CFRP quasi-isotropic", [FAMILY]: "Composites", [DENSITY]: 1550, [MODULUS]: 70 },
+  { [MATERIAL]: "CFRP unidirectional", [FAMILY]: "Composites", [DENSITY]: 1600, [MODULUS]: 135 },
+  { [MATERIAL]: "GFRP unidirectional", [FAMILY]: "Composites", [DENSITY]: 1950, [MODULUS]: 40 },
+  { [MATERIAL]: "CFRP woven", [FAMILY]: "Composites", [DENSITY]: 1570, [MODULUS]: 60 },
+  { [MATERIAL]: "Kevlar epoxy", [FAMILY]: "Composites", [DENSITY]: 1380, [MODULUS]: 50 },
+  { [MATERIAL]: "GFRP chopped", [FAMILY]: "Composites", [DENSITY]: 1800, [MODULUS]: 15 },
+  { [MATERIAL]: "Plywood laminate", [FAMILY]: "Composites", [DENSITY]: 650, [MODULUS]: 8 },
+  { [MATERIAL]: "Aramid woven", [FAMILY]: "Composites", [DENSITY]: 1400, [MODULUS]: 30 },
+  { [MATERIAL]: "Basalt fibre", [FAMILY]: "Composites", [DENSITY]: 2000, [MODULUS]: 35 },
+  { [MATERIAL]: "Carbon-carbon", [FAMILY]: "Composites", [DENSITY]: 1750, [MODULUS]: 100 },
+  { [MATERIAL]: "Boron epoxy", [FAMILY]: "Composites", [DENSITY]: 2000, [MODULUS]: 200 },
   { [MATERIAL]: "Natural rubber", [FAMILY]: "Elastomers", [DENSITY]: 1000, [MODULUS]: 0.002 },
   { [MATERIAL]: "Silicone rubber", [FAMILY]: "Elastomers", [DENSITY]: 1100, [MODULUS]: 0.005 },
   { [MATERIAL]: "Neoprene", [FAMILY]: "Elastomers", [DENSITY]: 1050, [MODULUS]: 0.003 },
@@ -84,15 +85,15 @@ const data = [
   { [MATERIAL]: "Foam glass", [FAMILY]: "Foams", [DENSITY]: 50, [MODULUS]: 0.003 },
   { [MATERIAL]: "Epoxy foam", [FAMILY]: "Foams", [DENSITY]: 250, [MODULUS]: 0.15 },
   { [MATERIAL]: "Aluminium foam", [FAMILY]: "Foams", [DENSITY]: 100, [MODULUS]: 0.02 },
-  { [MATERIAL]: "Balsa", [FAMILY]: "Natural", [DENSITY]: 600, [MODULUS]: 10 },
-  { [MATERIAL]: "Pine", [FAMILY]: "Natural", [DENSITY]: 800, [MODULUS]: 15 },
-  { [MATERIAL]: "Oak", [FAMILY]: "Natural", [DENSITY]: 500, [MODULUS]: 8 },
-  { [MATERIAL]: "Spruce", [FAMILY]: "Natural", [DENSITY]: 700, [MODULUS]: 12 },
-  { [MATERIAL]: "Cork", [FAMILY]: "Natural", [DENSITY]: 450, [MODULUS]: 6 },
-  { [MATERIAL]: "Bamboo", [FAMILY]: "Natural", [DENSITY]: 1100, [MODULUS]: 20 },
-  { [MATERIAL]: "Maple", [FAMILY]: "Natural", [DENSITY]: 650, [MODULUS]: 11 },
-  { [MATERIAL]: "Ash", [FAMILY]: "Natural", [DENSITY]: 900, [MODULUS]: 17 },
-  { [MATERIAL]: "Cedar", [FAMILY]: "Natural", [DENSITY]: 550, [MODULUS]: 9 },
+  { [MATERIAL]: "Balsa", [FAMILY]: "Natural", [DENSITY]: 150, [MODULUS]: 3 },
+  { [MATERIAL]: "Pine", [FAMILY]: "Natural", [DENSITY]: 520, [MODULUS]: 9 },
+  { [MATERIAL]: "Oak", [FAMILY]: "Natural", [DENSITY]: 750, [MODULUS]: 11 },
+  { [MATERIAL]: "Spruce", [FAMILY]: "Natural", [DENSITY]: 450, [MODULUS]: 9.5 },
+  { [MATERIAL]: "Cork", [FAMILY]: "Natural", [DENSITY]: 180, [MODULUS]: 0.03 },
+  { [MATERIAL]: "Bamboo", [FAMILY]: "Natural", [DENSITY]: 700, [MODULUS]: 18 },
+  { [MATERIAL]: "Maple", [FAMILY]: "Natural", [DENSITY]: 700, [MODULUS]: 10 },
+  { [MATERIAL]: "Ash", [FAMILY]: "Natural", [DENSITY]: 680, [MODULUS]: 12 },
+  { [MATERIAL]: "Cedar", [FAMILY]: "Natural", [DENSITY]: 380, [MODULUS]: 7 },
 ];
 
 // Plot
@@ -140,48 +141,59 @@ function convexHull(pts) {
   return lower.concat(upper);
 }
 
-// Push the hull outward from its centre by `margin` pixels
-function expandHull(hull, cx, cy, margin) {
-  return hull.map((p) => {
-    const dx = p.x - cx;
-    const dy = p.y - cy;
-    const dist = Math.hypot(dx, dy) || 1;
-    return { x: p.x + (dx / dist) * margin, y: p.y + (dy / dist) * margin };
-  });
-}
-
 // Extreme vertex of a hull along one axis: sign 1 picks the maximum, -1 the minimum
 const pick = (hull, key, sign) => hull.reduce((a, b) => (sign * (b[key] - a[key]) > 0 ? b : a));
 
 // Plugin: convex-hull envelopes, family names beside them, guide-line labels
 const familyLabelPlugin = {
   id: "familyLabels",
-  afterDatasetsDraw(chart) {
+  beforeDatasetsDraw(chart) {
     const ctx = chart.ctx;
     const xScale = chart.scales.x;
     const yScale = chart.scales.y;
 
-    families.forEach((family) => {
+    // Each region is the hull stroked with a round, thick line: that grows it by REGION_PAD on every
+    // side, so thin or aligned families still read as an area holding their whole markers.
+    // Drawn opaque on a scratch canvas, then composited once so overlaps inside one region stay even.
+    const dpr = chart.currentDevicePixelRatio || 1;
+    const scratch = document.createElement("canvas");
+    scratch.width = ctx.canvas.width;
+    scratch.height = ctx.canvas.height;
+    const sctx = scratch.getContext("2d");
+    sctx.scale(dpr, dpr);
+    const regions = families.map((family) => {
       const pixelPts = family.data.map((p) => ({ x: xScale.getPixelForValue(p.x), y: yScale.getPixelForValue(p.y) }));
       const hull = convexHull(pixelPts);
+      sctx.clearRect(0, 0, scratch.width, scratch.height);
+      sctx.beginPath();
+      hull.forEach((p, i) => (i ? sctx.lineTo(p.x, p.y) : sctx.moveTo(p.x, p.y)));
+      sctx.closePath();
+      sctx.fillStyle = family.color;
+      sctx.strokeStyle = family.color;
+      sctx.lineJoin = "round";
+      sctx.lineWidth = 2 * REGION_PAD;
+      sctx.fill();
+      sctx.stroke();
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 0.2;
+      ctx.drawImage(scratch, 0, 0);
+      ctx.restore();
+      // Label anchor: hull vertex pushed out by the padding along its direction from the centre
       const cx = hull.reduce((s, p) => s + p.x, 0) / hull.length;
       const cy = hull.reduce((s, p) => s + p.y, 0) / hull.length;
-      const expanded = expandHull(hull, cx, cy, 18);
+      const out = hull.map((p) => {
+        const d = Math.hypot(p.x - cx, p.y - cy) || 1;
+        return { x: p.x + ((p.x - cx) / d) * REGION_PAD, y: p.y + ((p.y - cy) / d) * REGION_PAD };
+      });
+      return { family, expanded: out };
+    });
 
+    regions.forEach(({ family, expanded }) => {
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(expanded[0].x, expanded[0].y);
-      for (let i = 1; i < expanded.length; i++) ctx.lineTo(expanded[i].x, expanded[i].y);
-      ctx.closePath();
-      ctx.fillStyle = family.color + "28";
-      ctx.strokeStyle = family.color + "70";
-      ctx.lineWidth = 1.5;
-      ctx.fill();
-      ctx.stroke();
-
       // Name beside the envelope, anchored at its extreme vertex on the chosen side
       const side = LABEL_SIDE[family.name] || "top";
-      const anchor = { top: pick(expanded, "y", -1), right: pick(expanded, "x", 1), left: pick(expanded, "x", -1) }[side];
+      const anchor = { top: pick(expanded, "y", -1), right: pick(expanded, "x", 1), left: pick(expanded, "x", -1), bottom: pick(expanded, "y", 1) }[side];
       ctx.font = "bold 18px sans-serif";
       ctx.fillStyle = family.color;
       ctx.lineJoin = "round";
@@ -191,6 +203,7 @@ const familyLabelPlugin = {
       let tx = anchor.x;
       let ty = anchor.y;
       if (side === "top") { ctx.textAlign = "center"; ty -= 14; }
+      if (side === "bottom") { ctx.textAlign = "center"; ty += 14; }
       if (side === "right") { ctx.textAlign = "left"; tx += 8; }
       if (side === "left") { ctx.textAlign = "right"; tx -= 8; }
       ctx.strokeText(family.name, tx, ty);
@@ -237,7 +250,7 @@ new Chart(canvas, {
   plugins: [familyLabelPlugin],
   data: {
     datasets: [
-      ...GUIDE_INDEXES.map((k, i) => guideDataset(k, i === 0 ? "E/ρ guide" : "_guide" + i)),
+      ...GUIDE_INDEXES.map((k, i) => guideDataset(k, "E/ρ guide " + (i + 1))),
       ...families.map((fam) => ({
         label: fam.name,
         data: fam.data,
@@ -262,16 +275,7 @@ new Chart(canvas, {
         font: { size: 22, weight: "bold" },
         padding: { top: 10, bottom: 18 },
       },
-      legend: {
-        display: true,
-        labels: {
-          color: t.inkSoft,
-          font: { size: 14 },
-          boxWidth: 12,
-          boxHeight: 12,
-          filter: (item) => !(item.text ?? "_").startsWith("_") && item.text !== "E/ρ guide",
-        },
-      },
+      legend: { display: false },
       tooltip: {
         callbacks: {
           label: (c) => `${c.raw.material} (${c.dataset.label}): ρ=${c.parsed.x.toLocaleString("en-US")} kg/m³, E=${c.parsed.y} GPa`,
