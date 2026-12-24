@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: line-function-cartesian
 created: '2026-12-24T14:27:46Z'
-updated: '2026-12-24T17:05:58Z'
+updated: '2026-12-24T17:13:10Z'
 generated_by: claude-sonnet
-workflow_run: 51629554077
+workflow_run: 51631151627
 issue: 22977
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - Axes moved through the origin with negative xAxis/yAxis offsets computed from
@@ -29,26 +29,21 @@ review:
     the key point and the equation mark them
   - Per-piece formulas with real HTML superscripts and minus signs beside their pieces,
     clear of the axes and point labels
-  - Theme tokens threaded through all chrome; both renders theme-correct with identical
-    brand-green data
+  - Y limits set between ticks, so no grid line runs along the plot edges and no frame
+    forms
   weaknesses:
-  - 'SC-02 (both): horizontal grid lines at y = 4 and y = −5 run exactly along the
-    top and bottom edges of the plot area and form part of a box frame, which the
-    Notes exclude → no grid line on the plot edges (e.g. range limits between ticks,
-    or tickPositions that stop inside the range). Likely cause: Y_MIN = −5 and Y_MAX
-    = 4 fall on tick positions with startOnTick/endOnTick false.'
   - 'Suggestion: the hover text on the key points could give each point''s name and
     coordinates as printed, rather than the plain x/y readout.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no box drawn; light grey grid, whose top (y = 4) and bottom (y = −5) lines lie on the plot edges.
-      Chrome: title "line-function-cartesian · javascript · highcharts · anyplot.ai" bold dark, centered, ~38% of width. Two dark axis lines cross at (0, 0), each across the whole plot area, ending in filled arrowheads with "x" beside the right arrow and "y" beside the top arrow. Tick labels −2…5 under the x-axis and −5, −4, −3, −2, −1, 1, 4 left of the y-axis (0, 2 and 3 left out). All text dark and readable.
-      Data: brand green #009E73 curve in two separate pieces: the parabola 2 − x² from the bottom-left edge over the maximum (0, 2) to a hollow ring at (1, 1); the exponential piece from a filled dot at (1, −1) rising through the root (1.29, 0) and levelling off under the dashed muted-ink asymptote y = 3 (labeled "y = 3" above its line at the right). Filled markers with labels "root (−1.41, 0)", "local maximum and y-intercept (0, 2)", "root (1.29, 0)", "(1, 1)", "(1, −1)". Italic formulas "f(x) = 2 − x², x < 1" and "f(x) = 3 − 4e^(1 − x), x ≥ 1" with real superscripts beside their pieces. No legend.
+      Background: warm off-white #FAF8F1, no box drawn; light grey grid at integer positions; the y range runs from −5.5 to 4.5, so no grid line lies on the top or bottom plot edge.
+      Chrome: title "line-function-cartesian · javascript · highcharts · anyplot.ai" bold dark, centered. Two dark axis lines cross at (0, 0), each across the whole plot area, ending in filled arrowheads with "x" beside the right arrow and "y" beside the top arrow. Tick labels −2…5 under the x-axis and −5…−1, 1, 4 left of the y-axis (0, 2 and 3 left out). All text dark and readable.
+      Data: brand green #009E73 curve in two separate pieces: the parabola 2 − x² from the left edge (about y = −5.3) over the maximum (0, 2) to a hollow ring at (1, 1); the exponential piece from a filled dot at (1, −1) rising through the root (1.29, 0) and levelling off under the dashed muted-ink asymptote y = 3 (labeled "y = 3" above its line at the right). Filled markers with labels "root (−1.41, 0)", "local maximum and y-intercept (0, 2)", "root (1.29, 0)", "(1, 1)", "(1, −1)". Italic formulas "f(x) = 2 − x², x < 1" and "f(x) = 3 − 4e^(1 − x), x ≥ 1" with real superscripts beside their pieces. No legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names, formulas and point labels in light ink; tick labels light grey; axis lines and arrowheads light; asymptote dashes light grey; grid subtle dark grey. No dark-on-dark text anywhere.
+      Chrome: title, axis names, formulas and point labels in light ink; tick labels light grey; axis lines and arrowheads light; asymptote dashes light grey; grid subtle dark grey, again stopping short of the plot edges. No dark-on-dark text anywhere.
       Data: identical brand green #009E73 curve and markers at the same positions; the hollow ring's center flips to the dark page color as intended.
       Legibility verdict: PASS
   criteria_checklist:
@@ -62,15 +57,15 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22 px, axis names 17 px, point labels 16 px,
-          ticks 15 px, formulas 19 px), at or above the library prompt's references;
-          all text readable in both themes
+          ticks 15 px, formulas and asymptote equation 19 px), at or above the library
+          prompt's references; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with the curve, the asymptote, the axes or other
-          labels; page-colored text outlines keep labels clean where grid lines pass
+          labels; page-colored text halos keep labels clean where grid lines pass
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -91,8 +86,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas; nothing cut off; the curve leaving at
-          the bottom-left is permitted
+        comment: Plot area fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,9 +100,9 @@ review:
         max: 2
         passed: true
         comment: 'Curve and markers #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
-          and asymptote from theme tokens'
+          and asymptote from theme tokens in both renders'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,15 +111,16 @@ review:
         max: 8
         passed: false
         comment: Italic formula typography with HTML superscripts set apart from the
-          medium-weight point labels and the muted asymptote equation; page-colored
+          medium-weight point labels and the muted, larger asymptote equation; page-colored
           marker rings lift the markers off the line
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Page-colored text halos on every label and marker rings that separate
-          markers from the axis lines, beyond the spine/grid baseline
+        comment: Page-colored text halos on every label, marker rings that separate
+          markers from the axis lines, slope-aware label placement, y limits chosen
+          between ticks so the grid stops short of the plot edges
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,7 +128,7 @@ review:
         passed: false
         comment: Data shown cleanly; no hierarchy chosen beyond what the Notes prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,26 +139,27 @@ review:
         comment: Textbook function graph with axes through the origin
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: Arrowheads with names, separate pieces, filled/hollow jump ends at
           x = 1, labeled roots, maximum and y-intercept, dashed labeled asymptote
-          y = 3, per-piece formulas, no legend; but grid lines at y = 4 and y = −5
-          lie on the top and bottom plot edges and form part of a frame (defect line)
+          y = 3 across the plot, per-piece formulas, no legend, no frame (no grid
+          line on the plot edges)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values; ranges include the origin, both pieces
-          and the turning point
+        comment: Marks at their computed values; ranges include the origin, both pieces,
+          the turning point and the jump; integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend, as the spec asks
+        comment: Title format correct; no legend, as the spec asks; asymptote and
+          points directly labeled
     data_quality:
       score: 15
       max: 15
@@ -173,15 +169,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two roots, a maximum that is also the y-intercept, a jump and a horizontal
-          asymptote
+        comment: Two roots, a maximum that is also the y-intercept, a jump with open
+          and filled ends and a horizontal asymptote
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A textbook piecewise function of pure numbers, as the spec's own
-          example; neutral
+        comment: A textbook piecewise function of pure numbers, as the spec allows;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -190,7 +186,7 @@ review:
         comment: 'Checked: roots ±√2 = ±1.41 and 1 + ln(4/3) = 1.29; maximum f(0)
           = 2; jump ends f1(1) = 1 (open), f2(1) = 3 − 4 = −1 (filled); asymptote
           y = 3; all computed in code. The spec''s Check values cover other functions
-          and do not apply'
+          and are skipped'
     code_quality:
       score: 10
       max: 10
@@ -200,8 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data → Plot, top to bottom; only formatter callbacks
-          and short helpers
+        comment: Constants → Data → Plot, top to bottom; only formatter callbacks,
+          arrow functions passed to iterators and a short fmt helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,9 +221,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, palette pinned with palette.colorScheme
+        comment: Mount-node contract, animation off, color scheme pinned with palette.colorScheme
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,29 +232,29 @@ review:
         max: 5
         passed: false
         comment: One line series per segment, per-point marker and dataLabels options,
-          axis label formatters, dashStyle series for the asymptote
+          axis label formatters, dashStyle series for the asymptote, scatter series
+          carrying the labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: Negative axis offsets computed from fixed margins move the axis lines
-          through the origin; useHTML dataLabels for real superscripts
+          through the origin; useHTML dataLabels give real superscripts
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-24T17:02:15Z'
+  rendered_at: '2026-12-24T17:09:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - edge-highlighting
-  - publication-ready

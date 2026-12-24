@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: line-function-cartesian
 created: '2026-12-24T14:25:38Z'
-updated: '2026-12-24T14:29:36Z'
-generated_by: claude-opus
-workflow_run: 51602982118
+updated: '2026-12-24T17:10:58Z'
+generated_by: claude-sonnet
+workflow_run: 51630374777
 issue: 22977
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,42 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Axes through the origin are drawn as one interrupted pygal.XY series (allow_interruptions
-    with None breaks), with open arrowheads on the positive ends and the names t (h)
-    and C (mg/L) beside them; no frame, no edge titles, no 0 at the origin
-  - 'Every key point is computed from the formula: the root with scipy brentq, the
-    maximum analytically at ln(ka/ke)/(ka-ke) = (1.79, 8.74), and the jump ends (6,
-    4.51) open and (6, 7.51) filled, all matching the formula'
-  - 'The two pieces are separate series in #009E73, never joined across the jump;
-    the hollow ring (page-coloured centre over a brand marker) and the filled circle
-    share x = 6'
-  - 'A real-quantity function from the spec''s Applications kind: a one-compartment
-    oral dose followed by an IV bolus, with the horizontal asymptote C = 0 lying on
-    the t axis and labelled there'
-  - Piecewise formula printed once per piece with real Unicode superscripts and minus
-    signs, in open space above the second piece, clear of axes and labels
-  - 'Theme tokens thread through every text and line: both renders read cleanly with
-    identical brand data colours'
+  - 'Every key point is computed from the formula: root via scipy brentq, maximum
+    analytically at ln(ka/ke)/(ka−ke) = (1.79, 8.74), jump ends (6, 4.51) open and
+    (6, 6) filled'
+  - Axes through the origin drawn as one interrupted pygal.XY series (allow_interruptions
+    with None breaks) with open arrowheads and named with units beside them; no frame,
+    no 0 at the origin
+  - Dashed horizontal asymptote C = 8 runs across the whole plot in muted ink, thinner
+    than the curve, labelled at its right end; the tick label 8 it would duplicate
+    is left out
+  - 'Two pieces as separate #009E73 series never joined across the jump; hollow ring
+    (page-coloured centre) and filled circle share x = 6, with a note naming the loading
+    injection'
+  - Piecewise formula with Unicode superscripts and minus signs printed once, in open
+    space clear of axes and labels
+  - Markers carry name and coordinates as pygal tooltips in the HTML while value_colors
+    keeps them unprinted in the PNG
+  - Theme tokens thread through every text and line; both renders read cleanly with
+    identical brand data colours
   weaknesses:
-  - 'Suggestion: the exponent decimals use a raised middle dot (e⁻⁰·²ᵗ); writing the
-    rates as fractions or the formula as 15(e^(−t/5) …) style constants would avoid
-    the unusual decimal glyph.'
-  - 'Suggestion: the root leader line inherits the global 6 px stroke; a thinner leader
-    (per-series stroke_style width) would read lighter next to the axis.'
+  - 'Suggestion: the exponent decimals use a raised middle dot (e⁻⁰·²ᵗ), which can
+    read as a product; rates written as fractions (e^(−t/5)) would avoid the unusual
+    glyph.'
+  - 'Suggestion: the root leader inherits the global 6 px stroke; a thinner per-series
+    stroke_style width would read lighter next to the axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no frame.
-      Chrome: title "Plasma Level after an IV Bolus · line-function-cartesian · python · pygal · anyplot.ai" centred at top in dark ink; axis lines cross at (0, 0), each with an open arrowhead, names "C (mg/L)" beside the up arrow and "t (h)" beside the right arrow; tick labels 2–14 below the t axis and 2–8 left of the C axis, no 0 at the origin; "C = 0" labels the horizontal asymptote on the t axis. All readable.
-      Data: two #009E73 curve pieces: an oral absorption rise from (0, 0) to the maximum (1.79, 8.74) then decline to a hollow ring at (6, 4.51); the second piece starts at a filled circle (6, 7.51) and decays toward 0 up to t = 16. Filled markers with labels "maximum (1.79, 8.74)" and "root and y-intercept (0, 0)" (via a grey leader). Piecewise formula in two lines at the upper right.
+      Background: warm off-white #FAF8F1, no frame, no grid.
+      Chrome: title 'Oral Dose, Then an Infusion · line-function-cartesian · python · pygal · anyplot.ai' in dark ink; axes cross at (0, 0) with open arrowheads, 'Drug concentration C (mg/L)' beside the up arrow and 'Time t (h)' beside the right arrow; tick labels 2–16 and 2, 4, 6 (8 left out, marked by the asymptote), no 0 at the origin. All readable.
+      Data: two #009E73 pieces: oral rise from (0, 0) to 'maximum (1.79, 8.74)', decline to a hollow ring '(6, 4.51)'; second piece from a filled circle '(6, 6)' climbing toward a muted dashed asymptote 'C = 8' that spans the plot. Note '6 h: loading injection, infusion starts' under the ring; 'root and y-intercept (0, 0)' via a grey leader; two-line piecewise formula with superscripts top centre-right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axes, arrowheads, ticks, tick labels, point labels, formula and "C = 0" all in light ink; leader in muted light grey. No dark-on-dark text.
-      Data: identical #009E73 curve and markers as the light render; the open ring's centre takes the dark page colour.
+      Chrome: title, axes, arrowheads, ticks, tick labels, point labels, note, formula and 'C = 8' in light ink; asymptote and leader in muted light grey. No dark-on-dark text.
+      Data: identical #009E73 curve and markers; ring centre takes the dark page colour.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,43 +61,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes
+        comment: All text explicitly sized (on-plane text 40 px, title scaled to its
+          length) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels clear of curve, axes, ticks and each other
+        comment: Point labels, note, formula, asymptote equation and tick labels clear
+          of the curve, lines and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curve at 6 px, key markers r=16, ring clearly hollow
+        comment: Curve 6 px, key markers r=16, ring clearly hollow, dashed asymptote
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand hue on ink chrome; open/filled distinguished by shape
+        comment: One brand hue on ink chrome; open vs filled end told apart by shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plane fills the canvas, nothing cut off
+        comment: Plane fills the 3200x1800 canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: t (h) and C (mg/L) with units beside the arrowheads
+        comment: Time t (h) and Drug concentration C (mg/L) beside the arrowheads,
+          descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73, correct theme backgrounds and ink tokens'
+        comment: 'Curve and markers #009E73, asymptote in muted ink, #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -104,24 +111,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Textbook typography: open arrowheads with round joins, a descriptive
-          title prefix sized down to keep the mandated title compact, formula set
-          per piece'
+        passed: false
+        comment: Open round-joined arrowheads, title prefix scaled to keep the mandated
+          title compact, piecewise formula set line by line
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: No grid chosen for a textbook plane; tick marks crossing the axes;
-          muted leader
+        passed: false
+        comment: No grid chosen for a textbook plane, tick marks crossing the axes,
+          asymptote thinner than the curve with a long dash, muted leader
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Chose a pharmacokinetic story where the jump is the bolus, making
-          the break the focal point
+        passed: false
+        comment: The steady infusion level becomes the dashed asymptote the second
+          piece climbs toward, the jump carries its own note
     spec_compliance:
       score: 15
       max: 15
@@ -137,22 +143,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Arrowed axes through origin, pieces unjoined, asymptote on axis labelled,
-          root/y-intercept and maximum labelled, open/filled jump ends, formula with
-          superscripts
+        comment: Arrowed axes through origin, pieces unjoined, dashed asymptote C
+          = 8 across the plot labelled by its line, root/y-intercept and maximum labelled,
+          open/filled ends at t = 6, note at the jump, formula with superscripts
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at computed coordinates; axes show all data
+        comment: Markers at computed coordinates; axes show all data; tick 8 left
+          out where the asymptote marks it
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; no legend needed per
-          spec
+        comment: Title format with descriptive prefix; no legend needed per spec
     data_quality:
       score: 15
       max: 15
@@ -163,21 +169,22 @@ review:
         max: 6
         passed: true
         comment: Root, turning point, y-intercept, jump with open and filled ends,
-          horizontal asymptote
+          dashed horizontal asymptote
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Oral dose plus IV bolus, one-compartment model
+        comment: 'One-compartment PK: oral dose, then loading injection and infusion
+          to a steady 8 mg/L'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Spec check values concern other functions; checked the chosen one:
-          max at ln(6)=1.79 h, 8.74 mg/L; jump ends 4.51 and 7.51 at t=6 — all computed,
-          not typed'
+          maximum at ln(6)/1.0 = 1.79 h, 8.74 mg/L; open end 4.51, filled end 8 −
+          2 = 6 at t = 6; all computed'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers above first use
+        comment: Top to bottom; short helpers (oral, fmt, nice_step, text_at) above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,36 +222,40 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: pygal.XY with per-series colours via Style and value labels as datapoints
+        passed: false
+        comment: pygal.XY with per-series colours through Style.colors, per-series
+          stroke_style (dasharray for the asymptote), value labels as datapoints
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: allow_interruptions with None breaks draws both axes in one series;
-          per-point node radius and style dicts make the ring; HTML keeps tooltips
+        comment: allow_interruptions with None breaks draws both axes and arrowheads
+          in one series; per-point node radius and style dicts make the ring; value_colors
+          hides hover-only labels so markers carry name and coordinates as HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-24T14:26:30Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
+  rendered_at: '2026-12-24T17:07:12Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - custom-axes
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - root-finding
+  dataprep: []
   styling:
   - minimal-chrome
