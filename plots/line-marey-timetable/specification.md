@@ -15,7 +15,7 @@ A Marey train schedule, also called a graphic timetable or stringline chart, plo
 - `trip_id` (string) - one train run, for example T105
 - `station` (string) - the station name, for example Harbor
 - `distance_km` (numeric) - the distance of the station from one end of the line, the same for both directions, for example 42.5
-- `time` (time of day) - one arrival or departure of the trip at the station, for example 08:17; a stop is two rows at the same station, one arrival and one departure
+- `time` (time of day) - one arrival or departure of the trip at the station, for example 08:17; a stop is two rows at the same station, one arrival and one departure, and a station passed without a stop has one row or none
 - `direction` (string) - the direction of the trip, for example southbound or northbound
 - Size: 8 to 14 invented stations, unevenly spaced along the line, and 20 to 60 trips in both directions, none running past midnight
 - Example: T105, Harbor, 42.5, 08:17, southbound and T105, Harbor, 42.5, 08:19, southbound describe a two-minute stop at Harbor; a mix of stopping and express trips over a morning service window
@@ -23,11 +23,15 @@ A Marey train schedule, also called a graphic timetable or stringline chart, plo
 ## Notes
 
 - Stations are on the vertical axis at their real distance, not evenly spaced, and time runs from left to right, so a steeper line is a faster train
-- Each trip is one connected line through its rows in time order; a stop is a flat segment, and no line runs backwards in time
+- Each trip is one connected line through its rows in time order and never runs backwards in time; a stop on the way lasts at least a minute and is a flat segment
 - The two directions slope opposite ways and differ in color, with a legend naming each direction
-- The line has two tracks: trains in opposite directions may meet anywhere, but a train overtakes another in the same direction only at a station, where the slower one waits; the data respects this rule
+- The line has two tracks: trains in opposite directions may meet anywhere, but a train overtakes another in the same direction only at a station; the data respects this rule
+- For an overtaking the slower train waits: it is in the station before the faster train comes and leaves after the faster train has gone, and it does not crawl between stations to let the other one pass
+- Two trains of the same direction arrive and leave about two minutes or more apart, also at the last station, so that their lines never reach or leave a station at the same point
 - Station names label the distance axis, with light grid lines at every station and every hour
 - The invented distances are uneven but leave room for every station name at its own grid line, so that no name is moved away from its line or left out
+- If a click on a legend entry hides lines, it hides every trip of that direction
+- If the lines have hover text, it names the trip under the pointer, and at a stop preferably also the station and the time
 - Differs from the existing `network-transport-static` spec, which draws trips as labeled arrows between station nodes; here time is an axis
 - Reference: [Charles Ibry](https://en.wikipedia.org/wiki/Charles_Ibry), who devised the chart for the Paris to Le Havre line
 
@@ -38,4 +42,4 @@ A Marey train schedule, also called a graphic timetable or stringline chart, plo
 - A good version shows: the two directions sloping opposite ways in two distinct colors, both named in a legend, with express and stopping trips distinguishable by their slope and number of flat segments.
 - A good version shows: same-direction lines crossing only at a station row, where the overtaken train has a flat waiting segment, while opposite-direction lines may cross anywhere between stations.
 - A good version shows: where many lines crowd together, thin lines that keep each trip traceable from end to end, with every line still at its stations and times.
-- Expected, not a defect: a dense web of crossing lines, many nearly parallel lines in each direction, and short flat stop segments that are only a few pixels wide.
+- Expected, not a defect: a dense web of crossing lines, many nearly parallel lines in each direction, short flat stop segments that are only a few pixels wide, and overlapping flat segments where two trains stand at one station at the same time.
