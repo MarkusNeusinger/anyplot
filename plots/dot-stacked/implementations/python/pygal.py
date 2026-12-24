@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dot-stacked: Stacked Dot Plot (Wilkinson Dot Plot) for Small Samples
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Created: 2026-12-24
@@ -16,7 +16,6 @@ from pygal.style import Style
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions, one per group in order
@@ -27,6 +26,7 @@ DOT_NOTE = "One dot is one rim sherd"
 REPEAT_SHARE = 0.6  # at most this many distinct values per row: values repeat, one stack per recorded value
 TARGET_BINS = 20  # binned data: aim for about this many bins over the range
 GROUP_GAP = 1.8  # free rows (in dot diameters) above each group's tallest stack
+TARGET_TICKS = 8  # aim for about this many labeled ticks on the number line
 
 # Columns: set these to your table's column names
 RIM_DIAMETER = "Rim diameter (cm)"  # role: value
@@ -71,6 +71,10 @@ rows_needed = stack_height.sum() + GROUP_GAP * len(groups)
 group_labels = [f"{g} (n = {(data[TRENCH] == g).sum()})" for g in groups]
 x_low = data["bin_center"].min() - 1.5 * bin_width
 x_high = data["bin_center"].max() + 1.5 * bin_width
+raw_step = (x_high - x_low) / TARGET_TICKS
+step_magnitude = 10 ** np.floor(np.log10(raw_step))
+tick_step = float(max(m * step_magnitude for m in (1, 2, 5, 10) if m * step_magnitude <= raw_step))
+x_ticks = np.arange(np.ceil(x_low / tick_step) * tick_step, x_high, tick_step).round(10).tolist()
 
 title = "Pottery Rim Diameters by Trench · dot-stacked · python · pygal · anyplot.ai"
 custom_style = Style(
@@ -101,6 +105,7 @@ layout = {
     "show_y_guides": False,
     "show_x_guides": False,
     "xrange": (x_low, x_high),
+    "x_labels": x_ticks,
     "x_value_formatter": lambda v: f"{v:g}",
     "allow_interruptions": True,
     "margin": 40,
