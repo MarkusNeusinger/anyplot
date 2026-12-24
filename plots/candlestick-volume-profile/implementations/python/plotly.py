@@ -1,7 +1,7 @@
 """anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 85/100 | Created: 2026-12-24
+Quality: pending | Created: 2026-12-24
 """
 
 import os
