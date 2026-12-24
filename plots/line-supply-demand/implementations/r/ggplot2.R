@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
-#' Library: ggplot2 | R 4.5
-#' Quality: pending | Created: 2026-12-24
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Created: 2026-12-24
 
 library(ggplot2)
 library(dplyr)
