@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: network-metro-schematic
 created: '2026-12-24T03:21:57Z'
-updated: '2026-12-24T03:31:52Z'
-generated_by: claude-opus
-workflow_run: 51497865724
+updated: '2026-12-24T04:22:09Z'
+generated_by: claude-sonnet
+workflow_run: 51507371807
 issue: 22874
 language_version: 3.14.11
 library_version: 0.15.9
@@ -15,108 +15,97 @@ preview_html_dark: null
 quality_score: 88
 review:
   strengths:
-  - 'Shared track is drawn as true parallel strokes: each line is offset at right
-    angles to the segment and the offset segments are joined by line intersection
-    at every bend, so Core API and Web Client run side by side from Schema Freeze
-    to API v3 Beta without gaps at the joins.'
-  - Interchanges are capsules that span the outermost lane positions of every line
-    at the station, filled with PAGE_BG and outlined in INK. They adapt correctly
-    in both themes, and the tilted capsule at API v3 Beta still covers both lanes
-    at the bend.
-  - Ordinary stations are dots in the line's colour with a page-coloured rim, 1.6x
-    the stroke width, so they stand out from the stroke on every line.
-  - A greedy label placer scores eight directions against sampled track points, earlier
-    names and nearby stations. All 26 names end up beside their stations with no name
-    crossing a stroke or another name.
-  - Interchange names are set in full INK and ordinary stops in INK_SOFT, a typographic
-    hierarchy that brings the transfer points forward.
-  - 'Idiomatic grammar layering: geom_path with round line joins and caps for the
-    lines, geom_polygon for the capsules, geom_text with mapped ha/va, scale_color_manual
-    with limits, guide_legend(override_aes) for stroke-width legend keys, and coord_fixed(ratio=1)
-    inside theme_void for equal scales and hidden axes.'
-  - 'The roadmap-as-metro-map scenario is one of the spec''s own applications: 5 workstreams,
-    26 milestones, a three-line hub at Schema Freeze and a shared stretch between
-    Core API and Web Client.'
+  - 'Shared track drawn as true parallel strokes: each line is offset at right angles
+    to the segment and the offsets are joined by line intersection at every bend,
+    so Core API and Web Client run side by side without gaps.'
+  - Interchanges are capsules spanning the outermost lane positions, filled with PAGE_BG
+    and outlined in INK, correct in both themes.
+  - Ordinary stations are line-coloured dots 1.6x the stroke width with a page-coloured
+    rim, standing out on every line.
+  - 'Every name sits beside its own station: ''Schema Freeze'' stacked on two lines
+    at its upper left, ''Contract Tests'' and ''API v3 Beta'' stacked below with a
+    clear gap to the strokes.'
+  - Interchange names in full INK and stops in INK_SOFT bring the transfer points
+    forward.
+  - 'Idiomatic grammar layering: geom_path with round joins, geom_polygon capsules,
+    geom_text with mapped ha/va, guide_legend(override_aes) keys, coord_fixed(ratio=1)
+    in theme_void.'
   weaknesses:
-  - 'VQ-01 (both): station names are set at LABEL_PT = 7.5 pt, just below the library
-    prompt''s 8-10 pt starting point for annotation text. On a metro map these names
-    are the main text → 8-9 pt (+0.5 to +1.5 pt), letting the label placer re-fit.
-    Likely cause: LABEL_PT = 7.5.'
   - 'Suggestion: at API v3 Beta the capsule follows the bend-offset vertices and leans
-    at about 60 degrees. Spanning the lanes perpendicular to the incoming shared track
-    would match the upright capsules at Schema Freeze and Contract Tests.'
-  - 'Suggestion: the empty band between the lowest station names and the legend could
-    shrink so the map gets a little more height.'
+    at about 60 degrees; spanning the lanes perpendicular to the shared track would
+    match the upright capsules at Schema Freeze and Contract Tests.'
+  - 'Suggestion: FIXED_DIRECTION and STACKED name three sample stations in the constants;
+    a rule (stack any two-word interchange name, prefer the side away from the nearest
+    interchange) would carry over to other data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas (3200x1800). The legend band sits on the slightly lighter elevated surface.
-      Chrome: bold dark title "Platform 3.0 Roadmap · network-metro-schematic · python · plotnine · anyplot.ai", centred and about 80 % of the width. Axes are hidden. A bottom legend titled "Workstream" lists five thick line keys: Core API, Web Client, Data Platform, Mobile App, Infrastructure. Station names are dark grey (INK_SOFT) and interchange names near-black (INK). All text is readable.
-      Data: five thick round-jointed lines built only from horizontal, vertical and 45-degree segments: Core API green #009E73 (horizontal trunk), Web Client purple #C475FD, Data Platform blue #4467A3, Mobile App ochre #BD8233, Infrastructure red #AE3030. Core API and Web Client run as two parallel strokes from Schema Freeze through Contract Tests to API v3 Beta. Seven interchanges (Schema Freeze, Contract Tests, API v3 Beta, Beta UI, Load Testing, GA Release, Usability Study) are page-filled shapes with a dark outline: capsules on the shared track, circles at the crossings. The other stations are coloured dots with page-coloured rims. Names sit beside their stations, clear of strokes and of each other.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas; legend band on the slightly lighter elevated surface.
+      Chrome: bold dark centred title 'Platform 3.0 Roadmap · network-metro-schematic · python · plotnine · anyplot.ai' (~80 % width); axes hidden; bottom legend 'Workstream' with five thick line keys. Stop names dark grey, interchange names near-black; all readable.
+      Data: five thick round-jointed lines of H/V/45-degree segments: Core API #009E73 (horizontal trunk), Web Client #C475FD, Data Platform #4467A3, Mobile App #BD8233, Infrastructure #AE3030. Core API and Web Client run as parallel strokes from Schema Freeze to API v3 Beta. Seven interchanges are page-filled, ink-outlined capsules/circles; other stations are coloured dots with page rims. 'Schema Freeze' stacked on two lines at the upper left of its capsule; 'Contract Tests' and 'API v3 Beta' stacked below their symbols with a clear gap to the strokes. No name crosses a stroke or another name.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17. The legend band sits on the elevated #242420 surface.
-      Chrome: title in light ink #F0EFE8, station names in light grey INK_SOFT, interchange names in near-white INK, legend title and labels light. There is no dark-on-dark text anywhere.
-      Data: the line colours are identical to the light render (green, purple, blue, ochre, red). Interchange symbols are now filled with the dark page colour and outlined in light ink. Station dots keep their line colour with dark rims, and the layout and labels match the light render.
+      Background: warm near-black #1A1A17; legend band on elevated #242420.
+      Chrome: title and interchange names in light ink #F0EFE8, stop names and legend labels in light grey; no dark-on-dark text.
+      Data: line colours identical to the light render; interchange symbols filled with the dark page colour and outlined in light ink; dots keep line colours with dark rims; layout identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text is readable in both themes and font sizes are explicit,
-          but station names at 7.5 pt are just below the 8-10 pt annotation reference
-          (defect line).
+        comment: 'Explicit sizes throughout: station names 8.5 pt (inside the library
+          prompt''s 8-10 pt annotation range), legend 8/9 pt, bold title. All text
+          readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No name collides with another name or with a stroke. Line crossings
-          occur only at interchanges, inside their symbols.
+        comment: No name collides with another name, a stroke or a symbol; line crossings
+          happen only inside interchange symbols.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick strokes, station dots wider than the stroke and legend keys
-          at the line width are visible in both themes.
+        comment: Thick strokes, station dots wider than the stroke with page-coloured
+          rims, legend keys at the stroke width; all visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five well-separated Imprint hues, and every line is also identified
-          by its station names and the legend.
+        comment: Five well-separated Imprint hues; every line is also identified by
+          the legend and its station names.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The map fills the 16:9 canvas with balanced margins. Nothing is clipped
-          and the canvas gate passed.
+        comment: The map fills the 16:9 canvas with balanced margins; nothing clipped;
+          canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes, which the spec hides. The title and legend title ('Workstream')
-          are text for a reader.
+        comment: N/A for axes, which the spec hides; title and legend title 'Workstream'
+          are reader text.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 in canonical order with first line #009E73.
-          Backgrounds are #FAF8F1 / #1A1A17 and the chrome is theme-correct in both
-          renders.'
+        comment: 'Imprint positions 1-5 in canonical order, first line #009E73; backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct in both renders.'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -124,25 +113,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-level ink hierarchy for station names (INK for interchanges,
-          INK_SOFT for stops), a legend band on the elevated surface, and round joins
-          and caps on the strokes.
+        comment: Two-level ink hierarchy (INK for interchange names, INK_SOFT for
+          stops), legend band on the elevated surface, round caps and joins, multi-word
+          hub names stacked onto two lines to sit tight beside their symbols.
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Collision-aware label placement that avoids sampled track points
-          and nearby stations, rims on the station dots, and seamless intersection-joined
-          parallel offsets at the bends.
+        comment: Collision-aware label placement against sampled track points and
+          nearby stations, rimmed station dots, seamless intersection-joined parallel
+          offsets at the bends.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: The implementation chose to put interchange (cross-team milestone)
-          names in stronger ink, a focal hierarchy beyond the Notes. The Schema Freeze
-          hub reads as the centre of the network.
+        comment: Interchange (cross-team milestone) names in stronger ink make the
+          transfer points the focal layer; the Schema Freeze hub reads as the network's
+          centre.
     spec_compliance:
       score: 15
       max: 15
@@ -152,33 +141,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A schematic metro map: undirected continuous lines with no arrows
-          or times.'
+        comment: 'Schematic metro map: undirected continuous lines, no arrows or times.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Met: H/V/45-degree segments; continuous lines with roughly even
-          spacing; parallel offsets on shared track; page-filled, ink-outlined interchange
-          symbols spanning all lines; coloured station dots beyond the stroke; names
-          beside stations clear of lines; legend; hidden axes with equal scales.'
+        comment: 'All Notes and C1-C5 met: H/V/45-degree segments, continuous lines,
+          parallel offsets on shared track, page-filled ink-outlined interchange symbols
+          spanning all lines, coloured dots beyond the stroke, names beside their
+          own stations clear of strokes, legend, hidden axes with equal scales.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stations sit at their grid coordinates, and shared-track lines are
-          offset as the Notes require. coord_fixed(ratio=1) keeps the diagonals at
-          45 degrees.
+        comment: Stations at their grid coordinates; shared-track lines offset as
+          the Notes require; coord_fixed(ratio=1) keeps diagonals at 45 degrees.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'Platform 3.0 Roadmap · network-metro-schematic · python
-          · plotnine · anyplot.ai'. The legend names all five lines with keys at the
-          stroke width.
+        comment: Title 'Platform 3.0 Roadmap · network-metro-schematic · python ·
+          plotnine · anyplot.ai'; legend names all five lines with keys at stroke
+          width.
     data_quality:
       score: 15
       max: 15
@@ -189,23 +176,22 @@ review:
         max: 6
         passed: true
         comment: Bends, diagonals, a shared stretch, a three-line hub, single-line
-          crossings and terminal stations are all present.
+          crossings and terminals all present.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A software platform roadmap with plausible milestone names, a use
-          the spec lists among its applications. The content is neutral.
+        comment: Software platform roadmap drawn as a metro map, an application the
+          spec lists; plausible neutral milestone names.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '5 lines and 26 stations, inside the spec''s 3-6 lines and 20-40
-          stations. Checked in the data: every segment''s dx and dy are equal or one
-          is zero, and shared stations have identical coordinates on every line. No
-          ''Check values:'' in the Notes.'
+        comment: '5 lines and 26 stations, inside 3-6 / 20-40. Checked in the data:
+          every segment''s dx and dy are equal or one is zero; shared stations have
+          identical coordinates on every line. No ''Check values:'' in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -215,8 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script (tokens, data, geometry, labels, plot,
-          save) with no functions or classes.
+        comment: Flat top-to-bottom script (tokens, constants, data, geometry, labels,
+          plot, save) with no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,20 +214,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports are used. TextPath measures label widths for the placer.
+        comment: All imports used; TextPath measures label widths.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The geometry (lane offsets, capsules, label placement) has no single
-          available call that replaces it. No fake UI.
+        comment: Lane offsets, capsules and label placement have no available call
+          that replaces them; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 using the current plotnine API.
+        comment: Saves plot-{THEME}.png at 3200x1800 with the current plotnine API.
     library_mastery:
       score: 6
       max: 10
@@ -252,28 +238,29 @@ review:
         max: 5
         passed: true
         comment: Data frames mapped through aes into geom_path, geom_point, geom_polygon
-          and geom_text. Manual scales use limits, the legend uses guides(guide_legend(override_aes)),
-          and coord_fixed sets xlim/ylim.
+          and geom_text layers; manual scales with limits; coord_fixed with xlim/ylim
+          inside theme_void.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Mapped ha/va aesthetics in geom_text and override_aes so the legend
-          keys match the stroke width.
+        comment: Mapped ha/va aesthetics in geom_text and guide_legend(override_aes)
+          so legend keys match the stroke width.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-24T03:28:43Z'
+  rendered_at: '2026-12-24T04:18:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
-  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
-  - edge-highlighting
+  - publication-ready
