@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -232,7 +232,7 @@ area_layer = (
             type="nominal",
             title="Areas",
             scale=alt.Scale(domain=area_domain, range=[AREA_COLORS[c] for c in area_domain]),
-            legend=alt.Legend(symbolType="square", symbolSize=260, symbolOpacity=AREA_OPACITY + 0.2, orient="right"),
+            legend=alt.Legend(symbolType="square", symbolSize=260, symbolOpacity=AREA_OPACITY, orient="right"),
         ),
         tooltip=[alt.Tooltip("properties.cls", type="nominal", title=FEATURE_CLASS)],
     )
