@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -119,9 +119,9 @@ fig.add_shape(
     layer="above",
 )
 
-# Connectors: the frame's lower corners to the inset's upper corners, in paper units
+# Connectors: upper left to upper left and upper right to upper right, in paper units
 frame_px = [(w - main_x[0]) / (main_x[1] - main_x[0]) for w in win_x]
-frame_py = (win_y[0] - main_y[0]) / (main_y[1] - main_y[0])
+frame_py = (win_y[1] - main_y[0]) / (main_y[1] - main_y[0])
 for fx, ix in zip(frame_px, INSET_X, strict=True):
     fig.add_shape(
         type="line",
