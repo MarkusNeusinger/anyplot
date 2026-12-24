@@ -32,6 +32,8 @@ const data = (() => {
   };
   const sectorOf = (leaf) => Object.keys(sectors).find((s) => sectors[s].includes(leaf));
   const S = sectors;
+  // The feed mill sells feed, so it only supplies farms with animals, never kitchens or shops
+  const FOOD_PROCESSORS = S.Processing.filter((leaf) => leaf !== "Feed mill");
   // [suppliers, buyers, number of links, largest weekly delivery in tonnes]
   const flows = [
     [S["Grain farms"], ["Flour mill", "Malt house", "Feed mill"], 16, 12],
@@ -45,8 +47,8 @@ const data = (() => {
     [S.Livestock, ["Abattoir", "Cold store", "Packing shed"], 12, 7],
     [S.Livestock, ["Farmers market", "Farm shop", "Box scheme"], 6, 2],
     [["Egg farm", "Poultry farm"], S["Bakeries & kitchens"], 5, 2],
-    [S.Processing, S["Bakeries & kitchens"], 20, 6],
-    [S.Processing, S.Retail, 22, 9],
+    [FOOD_PROCESSORS, S["Bakeries & kitchens"], 20, 6],
+    [FOOD_PROCESSORS, S.Retail, 22, 9],
     [["Feed mill"], S.Livestock, 5, 6],
     [["Feed mill"], ["Milk herd", "Goat herd"], 2, 5],
     [["Flour mill", "Malt house", "Abattoir", "Juice press"], ["Packing shed", "Cold store"], 6, 4],
@@ -203,6 +205,9 @@ chart.setOption({
     left: "center",
     top: 18,
     textStyle: { color: t.ink, fontSize: Math.round((22 * 67) / Math.max(67, title.length)), fontWeight: 500 },
+    subtext: "Link color = supplier's sector · wider link = more tonnes delivered per week",
+    subtextStyle: { color: t.inkSoft, fontSize: 16 },
+    itemGap: 8,
   },
   tooltip: {
     trigger: "item",
