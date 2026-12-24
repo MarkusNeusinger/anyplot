@@ -1,0 +1,259 @@
+library: highcharts
+language: javascript
+specification_id: line-supply-demand
+created: '2026-12-24T12:55:54Z'
+updated: '2026-12-24T13:04:52Z'
+generated_by: claude-opus
+workflow_run: 51588757973
+issue: 22976
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/highcharts/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Surplus areas use Highcharts area series with threshold set to the computed equilibrium
+    price, so consumer and producer surplus fill exactly to the price guide and meet
+    along it without gap or overlap
+  - Equilibrium (40, 1,200) and the shifted equilibrium (33.9, 1,383) are computed
+    from the drawn rows by sign-change interpolation, and the surplus sizes (24,000
+    and 13,300 thousand dollars per month) by the trapezoidal rule; all match the
+    closed-form values of the chosen curves
+  - Curves are named at their right ends through per-point dataLabels in their own
+    series colors; the shifted supply keeps the supply purple in a dashed, slightly
+    translucent style and gets a hollow marker that is set apart from the solid original
+    equilibrium
+  - 'Theme tokens are threaded through every text element, guide and marker: all text
+    reads in both renders and the equilibrium marker flips from ink-filled to light-filled
+    with the page-colored ring'
+  - Data block in the six-zone layout with role constants; the axis units come from
+    the column names, and tooltips stay available in the HTML output
+  weaknesses:
+  - 'Suggestion: the ''Equilibrium'' label sits about 70 px below its marker; placing
+    it right beside the marker would tie the two together more directly.'
+  - 'Suggestion: the y-axis runs to 2,750 while the highest curve ends near 2,210;
+    a max near 2,500 would give the curves a little more height.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: bold title "line-supply-demand · javascript · highcharts · anyplot.ai" centered, a gray subtitle about recycled aluminium scrap, axis titles "Quantity (thousand tonnes per month)" and "Price (dollars per tonne)", dark gray ticks 0–70 and 0–2750, subtle horizontal grid only. All readable.
+      Data: demand in #009E73 falling from 2,400 to 300; supply in the second Imprint color (purple) rising convexly from 600 to about 1,910; a dashed lighter purple "Supply after energy price rise". Green translucent consumer surplus above the equilibrium price and purple producer surplus below it, both from the price axis to Q=40 and meeting along the dashed price guide. A black equilibrium dot at (40, 1,200) with dashed guides to both axes, labeled "Price 1,200 dollars per tonne", "Quantity 40 thousand tonnes per month" and "Equilibrium". A hollow marker at (33.9, 1,380) with a short leader and a two-line label. Area labels "Consumer surplus 24,000 thousand dollars per month" and "Producer surplus 13,300 thousand dollars per month" sit inside their fills in dark text. Curves are named at their right ends in their own colors.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and ticks are in light ink and clearly readable; the grid is subtle. No dark-on-dark text.
+      Data: same green and purple curves and fills as in the light render (identical categorical colors; the fills look darker only because they are translucent over the dark page). The guides are light dashed lines, the equilibrium marker is light-filled, area and equilibrium labels are in light text and read well on both fills. End labels are the same in green and purple.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (22/16/15/14 px); all text readable in both themes,
+          area labels read on the fills
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the shifted curve and guides crossing the areas
+          are permitted by the spec
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines 3–3.5 px, markers clear, hollow vs filled equilibrium markers
+          distinct
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green/purple pair is CVD-safe; curves also named directly
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the canvas, right margin holds the longest end label,
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both axis titles name their units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Demand #009E73, supply second Imprint color, surpluses in matching
+          translucent fills, correct backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear typographic hierarchy: bold equilibrium values, colored semibold
+          end labels, a gray subtitle naming buyers and sellers'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Vertical grid removed while horizontal price grid kept; surplus labels
+          placed at the area centroids; hollow ring vs solid dot separates the shifted
+          from the original equilibrium
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Original equilibrium dominates (solid dot, guides, shading) while
+          the energy-price shift reads as a secondary scenario with its own lighter
+          marker
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Supply and demand diagram with equilibrium and surplus areas
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: axes from zero with units,
+          dashed guides ending at both axes, values with units, both areas named with
+          money values, end labels, shifted curve dashed with its own marked equilibrium
+          and no shading'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Price vertical, quantity horizontal, both from 0; marker on the computed
+          crossing
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend disabled and replaced by end labels as the
+          spec asks
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two original curves plus an optional shifted supply with its own
+          equilibrium
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Recycled aluminium scrap market with plausible prices around 1,200
+          dollars per tonne
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Spec check values belong to the sugar-beet example, not this configuration;
+          recomputed instead: equilibrium Q=40, P=1,200, CS=24,000, PS=13,333 (shown
+          13,300), shifted crossing Q=33.9, P=1,383 — all match the render'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers above first use, callbacks passed to
+          iterators
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic formulas
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports, Highcharts global only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Interpolated crossing and trapezoid areas are required computations
+          with no core Highcharts equivalent
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Highcharts.chart('container'), animations off, Highcharts 13 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Area series with threshold at the equilibrium price to fill the surpluses;
+          per-point dataLabels for end and guide labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Area threshold fills and per-point dataLabel configuration; palette.colorScheme
+          for theme
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-24T13:01:58Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - interpolation
+  styling:
+  - alpha-blending
+  - publication-ready
