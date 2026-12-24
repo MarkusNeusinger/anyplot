@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: candlestick-volume-profile
 created: '2026-12-24T18:45:43Z'
-updated: '2026-12-24T18:49:20Z'
-generated_by: claude-opus
-workflow_run: 51645806512
+updated: '2026-12-24T19:19:58Z'
+generated_by: claude-sonnet
+workflow_run: 51650757350
 issue: 22979
 language_version: 22.24.0
 library_version: 4.6.1
@@ -15,39 +15,33 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlesti
 quality_score: 89
 review:
   strengths:
-  - 'Candles are built from native Chart.js floating bars (y: [low, high] wicks, [open,
-    close] bodies), and the profile is an indexAxis: ''y'' bar dataset on a hidden
-    linear axis identical to the price axis, so each bar covers exactly its bin.'
-  - 'Stacked x-scales (stack: ''panels'', stackWeight 2.6 : 1) put the profile in
-    its own strip beside the candles, sharing the price axis, with a small volume
-    axis of its own.'
-  - The volume profile is computed as the spec asks (even spread by overlap, edge
-    prices to the upper bin, single-price days in one bin, the POC tie rule, value-area
-    growth from the POC), which reproduces the spec's check values.
-  - The value-area share (71.3 %) and the POC price with its unit are named in the
-    legend and a margin label; the POC bar has an ink outline and the POC line crosses
-    the candles.
-  - The data shows a climb, a sideways range, a sharp drop and a recovery, so the
-    profile has two volume clusters and thin levels the price passed through quickly.
+  - Candles are native Chart.js floating bars ([low, high] wicks, [open, close] bodies)
+    and the profile is an indexAxis 'y' bar dataset on a hidden linear axis mirroring
+    the price axis.
+  - 'Stacked x-scales (stack ''panels'', stackWeight 2.6 : 1) give the profile its
+    own strip beside the candles with a small volume axis.'
+  - The profile is computed as the spec asks (even spread by overlap, edge prices
+    to the upper bin, POC tie rule, value-area growth), reproducing the spec's check
+    values.
+  - The value-area share (71.3 %) and the POC price with unit are named in the legend
+    and a margin label; the POC bar is outlined in ink and its line crosses the candles.
   - Theme tokens are threaded through all chrome, so both renders are fully readable;
-    animation is disabled, and the tooltips are formatted in shares.
+    animation is off and tooltips are formatted in shares.
   weaknesses:
   - 'Suggestion: the value-area growth breaks a tie between equal neighbors toward
-    the upper bin without first comparing their distance to the POC, which the spec''s
-    tie rule asks for (no effect on this data).'
-  - 'Suggestion: the POC legend entry shows a dashed box rather than a dashed line
-    sample; usePointStyle with pointStyle ''line'' would match the mark.'
+    the upper bin without first comparing their distance to the POC, as the spec''s
+    tie rule asks (no effect on this data).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: dark ink title, soft-ink subtitle, one-row legend, axis titles "Share price (USD)", "Date", "Volume at price (shares)" and tick labels; all readable
-      Data: 96 candles, #009E73 up and #AE3030 down; a 30-bin Imprint-blue profile in its own strip on the shared price axis, value-area bars more opaque, POC bar outlined in ink; dashed POC line across the candles with a "POC 43.64 USD" margin label; legend states "Value area · 71.3 % of volume"
+      Chrome: dark ink title, soft-ink subtitle, one-row legend (POC as a short dashed line sample), axis titles Share price (USD), Date, Volume at price (shares); evenly spaced date ticks from 2024-03-04; all readable
+      Data: 96 candles, #009E73 up and #AE3030 down; 30-bin Imprint-blue profile in its own strip spanning exactly 37.8-48.4 USD, value-area bars more opaque, POC bar outlined in ink and centered on the dashed POC line, labelled POC 43.64 USD; legend states Value area 71.3 % of volume
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: light title, subtitle, legend, ticks and axis titles; no dark-on-dark text; subtle grid
-      Data: candle and profile colors identical to the light render; the POC line, label and bar outline flip to light ink; the outside-VA bars are dim but visible
+      Data: candle and profile colors identical to the light render; POC line, label and bar outline flip to light ink; outside-value-area bars dim but visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,27 +53,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes; all text readable in both themes
+        comment: Explicit font sizes (22/16/15/14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; POC label in a reserved margin
+        comment: No text collisions; the POC label sits in the reserved margin right
+          of the last candle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Candles, wicks and all bars visible; outside-VA bars dim but visible
-          on dark
+        comment: Candles, wicks and all 30 bars visible; outside-value-area bars dim
+          but visible on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Up/down on the semantic green/red anchors with a named legend; profile
-          blue distinct
+        comment: Up/down on the green/red anchors and named in the legend; profile
+          blue distinct from both
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -97,8 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 up, #AE3030 down (semantic), Imprint blue profile; correct
-          backgrounds and chrome in both themes'
+        comment: '#009E73 up, #AE3030 down, Imprint blue profile; correct backgrounds
+          and chrome in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -108,21 +103,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Subtitle with the scenario; a clear title > legend > axes hierarchy
+        comment: A scenario subtitle and a clear title > subtitle > legend > axes
+          hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Page-colored bin separators, padded axis bounds with only round ticks
-          kept, no x grid on the candle panel
+        comment: Page-colored bin separators, padded axis bounds with only round inner
+          ticks kept, no x grid on the candle panel
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The subtitle frames the story; the POC label sits in a reserved margin
-          at the end of its line
+        comment: The POC price is written at the end of its line in a margin reserved
+          for it, guiding the eye from candles to profile
     spec_compliance:
       score: 15
       max: 15
@@ -132,27 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Candlestick with a volume-by-price profile in its own strip
+        comment: Candlestick with a volume-by-price profile in its own strip sharing
+          the price axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal bins, value area stronger, POC outlined, POC line with price+unit,
-          VA share stated, volume axis
+        comment: Equal bins, value area stronger, POC bar outlined, POC line with
+          price and unit, value-area share stated, small volume axis
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared price axis not starting at zero; bars cover exactly their
-          bins
+        comment: 'Price axis not from zero; each profile bar covers exactly its bin
+          (profile axis offset: false), POC bar centered on the POC line'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names up/down, value area and POC
+        comment: Mandated title; legend names up/down, value area with share and POC
     data_quality:
       score: 15
       max: 15
@@ -162,20 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Up and down days, sideways stretch, sharp move, multi-peak profile
+        comment: 'Climb, sideways range, sharp drop and recovery: a multi-peak profile
+          with thin levels'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented hobby retailer share, neutral
+        comment: Invented hobby and craft-supplies retailer share, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the code against the spec''s check values: POC bin 4, VA
-          bins 3-5 = 210/300, 250/500/250 overlap split; prices in the 38-48 USD range'
+        comment: 'Traced the code against the check values: 10/20/50/100/60/40/20
+          gives POC in bin 4 and VA bins 3-5 with 210/300; the 1,000-share day over
+          100-104 splits 250/500/250; prices 38-48 USD'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers only
+        comment: Top to bottom; seeded generator and one Chart.js plugin, short helpers
+          only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,7 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; binning written out as the library prompt
+          allows
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,28 +220,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Floating bars for candles, a mixed bar/line chart, indexAxis y on
-          a mirrored hidden axis
+        comment: Floating bars ([low, high] wicks, [open, close] bodies) in a mixed
+          bar/line chart, indexAxis 'y' profile on a mirrored hidden linear axis
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Stacked scales (stack/stackWeight) for the side strip; scriptable
-          per-bar colors and borders
+        comment: Stacked scales (stack/stackWeight) put the profile strip beside the
+          candles; scriptable per-bar colors and borders
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-24T18:46:16Z'
+  rendered_at: '2026-12-24T19:16:40Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - custom-legend
   - layer-composition
+  - custom-legend
+  - annotations
+  - subplots
   - hover-tooltips
-  - html-export
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -248,5 +250,5 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
-  - edge-highlighting
