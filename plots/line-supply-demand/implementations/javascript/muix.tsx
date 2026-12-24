@@ -1,8 +1,7 @@
 // anyplot.ai
 // line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 91/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
