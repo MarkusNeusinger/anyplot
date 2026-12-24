@@ -2,7 +2,7 @@ library: matplotlib
 language: python
 specification_id: treemap-voronoi
 created: '2026-12-24T07:58:53Z'
-updated: '2026-12-24T08:04:28Z'
+updated: '2026-12-24T08:19:49Z'
 generated_by: claude-opus
 workflow_run: 51539878454
 issue: 22896
@@ -12,101 +12,103 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-v
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'The layout is a real iterative power diagram: each cell is cut from its region
-    by one half-plane per other seed (power_cells), and the sites and weights are
-    adjusted in a Lloyd-style loop, top-down for groups first and then items, with
-    a fixed seed'
-  - The circle is filled with compact convex cells with no gaps or slivers, and group
-    borders (3.6 pt in the page color) are visibly thicker than item borders (0.9
-    pt) in both themes
-  - Each group gets one Imprint hue in canonical order, and its items are distinct
-    shades of that hue. The largest item is the darkest shade, so each group's main
-    cost driver stands out
-  - Cell labels choose dark or light ink from the fill's luminance, so they read on
-    every fill in both themes. Each label is measured with text.get_window_extent
-    and tested with Path.contains_points, and it shrinks or wraps until it fits its
-    cell; cells that are too small stay unlabeled
+  - 'A full iterative power-diagram layout: one half-plane cut per other site (clip_halfplane/power_cells),
+    weighted Lloyd steps that move sites to centroids and rescale weights until every
+    cell is within 1 % of its target, applied top-down to the groups and then to the
+    items inside each group, with a fixed seed'
+  - The cells are compact convex polygons that fill a 180-sided circle with no gaps
+    or slivers. Group borders are drawn as thick page-colored seams (3.6 vs 0.9 lw),
+    which separate the six regions clearly in both themes
+  - Each group is one Imprint hue (positions 1-6 in canonical order) shaded from dark
+    to light by item value, so the largest item in each group gets the deepest tone
+  - Label ink is picked per fill by relative luminance (light ink on dark shades,
+    dark ink on mid and light shades), so every label reads in both themes
+  - 'Labels are fitted with matplotlib''s renderer: Text.get_window_extent goes through
+    transData.inverted() and the box is tested with Path.contains_points, falling
+    back to a wrapped name or no label, so no label ever spills out of its cell'
   - The legend carries each group's share and the total (31,140 EUR per robot) in
-    its title, so both levels of the part-to-whole structure can be read
+    its title, so it answers the group-level part-to-whole question directly
   weaknesses:
-  - 'VQ-01 (both): the in-cell labels (item names and shares, the plot''s main text)
-    are set at 7 pt and fall back to 6 pt, 1–2 pt below the 8 pt tick-label reference.
-    Labels such as ''Safety PLC'', ''Motion CPU board'' and ''Vision camera'' read
-    small next to the 8 pt legend → 8 pt for the first try (+1 to +2 pt), and let
-    cells that are too small stay unlabeled. Likely cause: the size ladder (7, 6,
-    6) in the label-fitting loop.'
-  - 'Suggestion: start the label-fit ladder at 9 pt for the largest cells (Servo motors,
-    Strain-wave gears) so label size echoes cell size.'
+  - 'SC-02 (both): ''Large cells carry the item name and its share'' is not met consistently:
+    Cross-roller bearings (4.3 %, Structure) and Calibration (3.1 %, Assembly & test)
+    are unlabeled, while the smaller Teach pendant (2.6 %) is labeled → label every
+    cell of at least about 3 % share, by wrapping long names over three lines or dropping
+    to 7 pt before giving up. Likely cause: the label-fit loop only tries 8 pt single-line
+    and 12-char wrapped text before removing the label, and the long names fail the
+    box test.'
+  - 'Suggestion: a short key for the unlabeled small cells (for example a footnote
+    listing the Cabling items) would let readers identify the whole Cabling group,
+    which currently has no item labels at all.'
+  - 'Suggestion: a slightly heavier weight on the percentage line would set the share
+    apart from the item name inside the cells.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas.
-      Chrome: The title "Robot Arm Unit Cost · treemap-voronoi · python · matplotlib · anyplot.ai" is in dark ink at the top and spans about 90% of the width without clipping. A framed legend at the bottom, on an elevated off-white fill, is titled "Cost area · share of 31,140 EUR per robot" and lists six groups with their percentages. There are no axes, ticks or gridlines. All text is readable.
-      Data: A circle is filled with 25 convex polygon cells in six group regions: Drive train in green shades (first group is #009E73), Structure in purple, Controller in blue, Sensors & tooling in ochre, Cabling in red and Assembly & test in cyan. Wide page-colored gaps separate the groups and thin ones separate the items. Larger cells carry the item name and share (Servo motors 13.5%, Strain-wave gears 11.6%, ...), with label ink switching between dark and light by fill. Small cells (Brakes, Covers & seals, Base plate, Tool changer, the Cabling items, Packaging) are unlabeled.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas, no axes, ticks or grid.
+      Chrome: title "Robot Arm Unit Cost · treemap-voronoi · python · matplotlib · anyplot.ai" in dark ink at the top, about 90 % of the width with all pixels visible; framed legend at the bottom on the elevated background, titled "Cost area · share of 31,140 EUR per robot", with six entries (Drive train 36 %, Structure 15 %, Controller 19 %, Sensors & tooling 14 %, Cabling 5 %, Assembly & test 12 %) in soft dark ink. All readable.
+      Data: a circle filled with convex polygon cells. Drive train is in #009E73 shades at the upper right (Servo motors 13.5 % is the deepest), Structure purple at the bottom, Controller blue at the upper left, Sensors & tooling ochre at the right, Cabling red at the bottom left, Assembly & test cyan at the left. The thick page-colored seams between groups are clearly wider than the thin item borders. Large cells carry the name and share in light ink on dark shades and dark ink on mid shades; small cells are unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: The title is in light ink and fully readable. The legend frame uses the elevated dark fill with a soft light border, its title and entries are in light ink, and nothing renders dark on dark.
-      Data: The cell fills and the group hues are identical to the light render. The gaps between cells and groups now take the dark page color, so the group outlines still read as thicker. The in-cell labels keep the same fill-dependent ink and stay readable.
+      Chrome: title in light ink; legend frame on #242420 with light-grey entries and a light title. No dark-on-dark text.
+      Data: the cell fills and shades are identical to the light render, and the seams flip to the dark page color. In-cell labels keep the same per-fill ink choices and all read against their fills. Brand green is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, legend and labels are readable in both themes, and the label
-          ink follows the fill. The in-cell labels at 6–7 pt sit below the 8 pt reference
-          and read small (defect line)
+        comment: Title 12 pt, cell labels and legend 8 pt; label ink chosen per fill;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Every label fits inside its cell, checked by the fitting loop; no
-          collisions
+        comment: Labels are tested to fit inside their cells; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All cells are visible, the shades within a group are distinct, and
-          the legend swatches match the group hues
+        comment: All cells and the seams are visible; the legend swatches match the
+          group base hues
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue families plus border thickness separate the groups, and neighbouring
-          shades are clearly distinct
+        comment: Groups differ in hue and are also separated by thick seams and the
+          legend; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The circle fills most of the square canvas with the legend below;
-          nothing is clipped
+        comment: The circle uses the square canvas well, with the legend below; nothing
+          is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none by spec); the legend title names the cost area
-          and the total in EUR
+        comment: N/A for axes (none by spec); descriptive title prefix and legend
+          title with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint hues in canonical order starting at #009E73, with shades
-          within each group as the spec asks; correct page colors in both themes'
+        comment: Imprint positions 1-6 in order as group hues, with shades per group
+          as the spec asks; correct backgrounds in both themes
     design_excellence:
       score: 12
       max: 20
@@ -116,24 +118,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: A luminance-based ink switch per label, page-colored gaps as borders,
-          and an elevated legend frame carrying the shares
+        comment: Value-ordered shade ramp within each hue and a legend that carries
+          group shares and the total, a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: A measured label fit with a shrink-and-wrap fallback, round joins
-          on the cell borders, a balanced legend grid
+        comment: Page-colored seams with round joins instead of ink outlines; labels
+          placed only where they fit their cells
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The darkest shade marks each group's largest item, and the legend
-          puts the group shares and the per-robot total up front
+        comment: Deepest shade on each group's largest item and group shares in the
+          legend give a focal order beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,28 +143,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Iterative power-diagram Voronoi treemap inside a 180-sided circle
+        comment: A true iterative weighted Voronoi (power diagram) treemap in a circle,
+          built top-down
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Two-level top-down layout with a fixed seed, half-plane cell cutting,
-          thicker group borders, one hue family per group, a group legend, name and
-          share in the large cells, no axes
+        passed: false
+        comment: Thick group borders, hue families, legend, no axes and convex cells
+          are all met; some larger cells (Cross-roller bearings 4.3 %, Calibration
+          3.1 %) are unlabeled while a 2.6 % cell is labeled (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cell areas visibly track the values (Servo motors > Strain-wave gears
-          > Servo drives); layout-positioned type
+        comment: Cell area is driven by value through the area-error loop; position
+          is layout (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus the mandated title; the legend names every
+        comment: Title format is correct with a descriptive prefix; legend names every
           group
     data_quality:
       score: 15
@@ -173,22 +176,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 groups, 25 items with 3–5 each and widely varying sizes, which
-          exercise both levels
+        comment: 6 groups, 25 items, 3-5 items per group, wide value spread; shows
+          both hierarchy levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A plausible, neutral bill of materials for an industrial robot arm
+        comment: Unit cost breakdown of an industrial robot arm, specific and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: A total of about 31k EUR with servo motors and gears dominating is
-          plausible. Shares are computed from the values, and the legend percentages
-          sum to about 100%. Area accuracy was judged by eye and not recomputed
+        comment: 'Plausible component costs (31,140 EUR total). Checked in code: the
+          loop stops when every cell''s relative error is below 1 %, which bounds
+          the summed absolute error at about 1 % per level. The converged areas were
+          not measured numerically. Shares in the render are consistent with the values
+          (4200/31140 = 13.5 %)'
     code_quality:
       score: 10
       max: 10
@@ -198,34 +203,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Math and layout helpers sit above their first use; plotting and saving
-          are top level
+        comment: Helpers are pure geometry/layout math (allowed) plus two short colour
+          helpers; the drawing is top-level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: default_rng(LAYOUT_SEED)
+        comment: default_rng(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The spec explicitly calls for the half-plane cutting; no fake UI
+        comment: Vectorized half-plane clipping; the spec asks for the algorithm to
+          be written out
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 2400x2400, no bbox_inches
+        comment: Saves plot-{THEME}.png at 400 dpi without bbox_inches='tight'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -233,31 +239,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Polygon patches, Path.contains_points for seeding and label fitting,
-          fig.legend with proxy Patch handles
+        comment: Polygon patches, a figure-level legend with Patch handles, and the
+          ax.axis('off') idiom
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Renderer-measured text extents (get_window_extent with transData.inverted)
-          used to fit the labels into their polygons
-  verdict: REJECTED
+        comment: 'Renderer-based label fitting: Text.get_window_extent through transData.inverted()
+          checked with Path.contains_points'
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-24T08:01:15Z'
+  rendered_at: '2026-12-24T08:16:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
   - custom-legend
-  - annotations
+  - manual-layout
   patterns:
+  - data-generation
   - iteration-over-groups
-  - groupby-aggregation
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - hierarchical-data
+  - normalization
   styling:
   - publication-ready
-  - minimal-chrome
   - edge-highlighting
