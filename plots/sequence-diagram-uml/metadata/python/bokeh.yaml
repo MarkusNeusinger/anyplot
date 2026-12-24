@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: sequence-diagram-uml
 created: '2026-12-24T10:39:59Z'
-updated: '2026-12-24T10:44:15Z'
+updated: '2026-12-24T10:50:47Z'
 generated_by: claude-opus
 workflow_run: 51566392517
 issue: 22975
@@ -12,106 +12,101 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - 'Nesting is computed from the data like a call stack: 7 bars for the 7 non-reply
-    rows plus the starter''s bar, and the Registry bar (steps 5-6) lies within Build
-    runner (3-7), which lies within CI server (1-11), all derived, not hard-coded'
-  - Native bokeh Arrow annotations driven by a ColumnDataSource per message kind,
-    with NormalHead for calls and OpenHead for async and reply messages, so the three
-    kinds are told apart by line style and arrowhead alone, all in the theme ink
-  - LabelSet with an opaque page-colored background_fill interrupts the lifelines
-    behind message texts (e.g. 'post build status' over the Registry lifeline)
-  - Arrows end exactly on the facing edge of the innermost running bar or on the lifeline,
-    with every arrowhead fully visible
-  - Self calls drawn as right-hand rectangular loops onto a nested bar offset half
-    a bar width to the right with a page-colored edge, so both levels stay visible
+  - 'All UML notation is correct and drawn from the data: calls are solid lines with
+    filled NormalHead arrowheads, the async message is a solid line with an OpenHead,
+    replies are dashed with an OpenHead, all in the theme ink, and a boxed key below
+    the diagram names each one with a sample'
+  - 'Activation bars are computed from the call stack in the data (reply_to, or the
+    most recent open call): 7 bars plus the starter bar, Registry (5-6) inside Build
+    runner (3-7) inside CI server (1-11), a short Chat bot bar for the async message,
+    and nested self-call bars offset half a bar width to the right with a page-colored
+    edge'
+  - Arrows end exactly at the facing edge of the innermost running bar, so every arrowhead
+    is fully visible; long arrows such as 'post build status' pass over the lifelines
+    in between
   - One Imprint color per participant in canonical order, repeated as the name-box
-    border; theme chrome correct in both renders
-  - Message font size is fitted from the data so the longest text never exceeds its
-    arrow
+    border; lifelines and texts use the theme tokens, and both renders read cleanly
+  - Message font size is derived from the shortest arrow span so the longest text
+    fits its arrow; a LabelSet background_fill in the page color interrupts the lifelines
+    behind message text
+  - 'Idiomatic Bokeh: ColumnDataSource-driven quad/rect/text/segment glyphs, Arrow
+    annotations with NormalHead/OpenHead, and LabelSet with background fill; a plausible
+    CI/CD release-pipeline scenario with all three message kinds and two self calls'
   weaknesses:
-  - 'VQ-01 (both): the message texts render at about 29pt and the key texts at 30pt,
-    below the style guide''s 34pt legend/tick reference for bokeh, and they read small
-    beside the 34pt bold name boxes → at least 34pt (+5 pt / +4 pt), widening the
-    lifeline gap if a text no longer fits its arrow. Likely cause: msg_px capped by
-    0.92 * min(fits) with the narrow self-call gap (1 - LOOP_W - 2*BAR_W) as the binding
-    span, and the hard-coded text_font_size=''30pt'' in the key.'
-  - 'SC-02 (both): each self-call arrow ends on the top corner of the nested bar,
-    with the upper half of its filled head above the bar, rather than slightly lower
-    on the bar''s right edge as the Notes ask → end the arrow a little below the nested
-    bar''s top (e.g. the bar top at y - SELF_DROP + ~0.08, the arrow at y - SELF_DROP).
-    Likely cause: the arrow y and the nested bar top are both y - SELF_DROP.'
-  - 'Suggestion: the key box is much wider than its three entries need; a tighter
-    box would sit more neatly under the diagram.'
+  - 'Suggestion: the self-call label (''validate config'', ''compile + test'') sits
+    only about one text line above the next message''s label (''run build job'', ''push
+    image''). A little more step spacing would separate the two stacked texts more
+    clearly.'
+  - 'Suggestion: start the nested self-call bar where the returning arrow arrives
+    instead of slightly above it, to match the most common UML drawing.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no white frame.
-      Chrome: centered bold title "Release Pipeline Run · sequence-diagram-uml · python · bokeh · anyplot.ai" in dark ink; six name boxes (Dev CLI, CI server, Build runner, Registry, Cluster API, Chat bot) with elevated off-white fill, bold dark names and Imprint-colored borders; no axes, ticks or grid; a boxed key below the diagram showing call (solid, filled head), asynchronous (solid, open head) and reply (dashed, open head). All text readable.
-      Data: dashed INK_SOFT lifelines evenly spaced; activation bars in each participant's Imprint color (green #009E73 Dev CLI bar from step 1 to 11, purple CI server, blue Build runner, ochre Registry, red Cluster API, cyan short async bar on Chat bot); two self-call loops with nested bars offset right; 11 dark-ink arrows at evenly spaced heights, labels above arrows, page-colored patch interrupts the Registry lifeline behind 'post build status'.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, with no axes, ticks or grid.
+      Chrome: centered bold title 'Release Pipeline Run · sequence-diagram-uml · python · bokeh · anyplot.ai' in dark ink. Six name boxes (Dev CLI, CI server, Build runner, Registry, Cluster API, Chat bot) have elevated off-white fills and thick borders in the Imprint colors (green, purple, blue, ochre, red, cyan), with bold dark names. Dashed INK_SOFT lifelines run below the last step. A boxed key below the diagram reads call (sender waits) / asynchronous / reply, each with a line and arrowhead sample. All text is crisp and readable.
+      Data: 11 messages at evenly spaced heights. A green Dev CLI bar spans steps 1-11 and a purple CI server bar spans 1-11. There are two self-call loops with nested, right-offset bars on CI server and Build runner. Build runner's bar spans 3-7, Registry 5-6, Cluster API 8-9, and Chat bot has a short async bar. Calls use solid lines with filled heads, the async message uses an open head, and replies are dashed with open heads, all in dark ink. The first series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, names and message texts in light ink; name boxes with dark elevated fill and the same Imprint borders; key box dark with light text and light arrow samples. No dark-on-dark text.
-      Data: bar and border colors identical to the light render; arrows, arrowheads and loops flip to light ink; nested bars keep their page-colored edge. Layout identical to light.
+      Chrome: title, name labels, message texts and arrows all switch to light ink #F0EFE8. Key text is light-grey INK_SOFT, and the name boxes and key box use the dark elevated fill #242420. Lifelines are light grey and dashed. No dark-on-dark text appears anywhere.
+      Data: the bar and border colors are identical to the light render (green, purple, blue, ochre, red, cyan), and the nested bars have a dark page-colored edge.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; message texts ~29pt and key texts
-          30pt sit below the 34pt reference and read small beside the names (defect
-          line)
+        comment: All text has explicit sizes and is readable in both themes; message
+          texts are sized to fit their arrows
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with bars, boxes or other text; lifelines interrupted
-          behind texts
+        comment: No text collides with bars, boxes or other text; message texts sit
+          above their arrows or beside their loops
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, arrows, arrowheads and nested bars clearly visible; key samples
-          match the arrows
+        comment: Bars, arrowheads, loops and key samples are clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Message kind carried by line style and head, color only identifies
-          participants, which are also named
+        comment: Message kind is told by line style and arrowhead alone; color only
+          identifies the participant
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the 3200x1800 canvas, key below, balanced margins,
-          nothing cut off
+        comment: The diagram fills the 3200x1800 canvas with balanced margins; nothing
+          is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec forbids them); readable participant names and
-          key labels
+        comment: N/A for axes (the spec forbids them); the title is descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint colors per participant in canonical order starting with
-          #009E73; ink for lines; correct theme backgrounds'
+        comment: 'One Imprint color per participant in canonical order starting with
+          #009E73, repeated in the box borders; correct page colors in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -121,23 +116,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Elevated-fill name boxes with colored borders, bold name hierarchy
-          above lighter message text, text size fitted to the arrow spans
+        comment: 'Elevated name boxes with thick participant-colored borders and bold
+          names, plus a framed key in the elevated surface color: a typographic hierarchy
+          beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored bar edges and boxed key centered under the diagram;
-          key box overly wide
+        comment: Message font size is computed from the shortest arrow span so every
+          text fits, and the key is centered under the diagram
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Clear diagram, no focal point chosen beyond the Notes
+        passed: false
+        comment: Data is displayed clearly; no focal point is chosen beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,30 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: UML sequence diagram with lifelines, messages and activation bars;
-          no frames or extras
+        comment: Correct UML sequence diagram
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: All Notes and good-version bullets met except the self-call arrow
-          ending on the nested bar's top corner instead of slightly lower on its right
-          edge (defect line)
+        comment: 'All Notes and ''A good version shows:'' bullets are met: boxes,
+          lifelines, three arrow kinds, key, activation bars, nested offset bars,
+          self-call loops, and lifeline interruption behind text'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Participants by first appearance, evenly spaced steps in order, bars
-          span arrival to reply
+        comment: Participants are ordered by first appearance and steps are evenly
+          spaced in order; arrows end at the bar edges
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; key names all three
-          message kinds
+        comment: Title has the correct format with a descriptive prefix; the key names
+          all three kinds
     data_quality:
       score: 15
       max: 15
@@ -178,22 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Calls, replies, async message, two self calls, three-level nesting,
-          long arrows over lifelines
+        comment: All three message kinds, two self calls, nested calls three deep,
+          and an async message with its short bar
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral CI/CD release pipeline run
+        comment: Plausible, neutral CI/CD release pipeline
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '6 participants, 11 messages. Check values verified: 7 non-reply
-          rows give 7 bars plus the starter''s bar, computed in the loop; Registry
-          (5-6) within Build runner (3-7) within CI server (1-11), from reply_to'
+        comment: 'Check values verified: 7 non-reply rows give 7 bars plus the starter
+          bar; 11 arrows for 11 messages; Registry (5-6) lies inside Build runner
+          (3-7), which lies inside CI server (1-11), all computed from the data'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +198,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports-data-plot-save; head factories are short lambdas
+        comment: 'Reads top to bottom: imports, tokens, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,19 +210,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Bar and arrow geometry derived compactly from the data
+        comment: The bar and arrow-end logic is compact and data-driven
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html and .png via Selenium, Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png through the prescribed
+          Selenium path
     library_mastery:
       score: 6
       max: 10
@@ -237,30 +233,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource-driven rect/text/segment/quad glyphs and vectorized
-          Arrow annotations per message kind
+        comment: ColumnDataSource-driven quad/rect/text/segment glyphs and vectorized
+          Arrow annotations per kind
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Bokeh arrow heads (NormalHead/OpenHead) and LabelSet background_fill
-          used as the lifeline interruption patch
-  verdict: REJECTED
+        passed: false
+        comment: Bokeh Arrow annotations with NormalHead/OpenHead arrowhead models,
+          and LabelSet background_fill used to interrupt the lifelines
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-24T10:41:00Z'
+  rendered_at: '2026-12-24T10:47:37Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
   - html-export
   patterns:
+  - data-generation
   - columndatasource
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - publication-ready

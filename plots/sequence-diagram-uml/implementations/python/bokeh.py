@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 84/100 | Created: 2026-12-24
+Quality: 86/100 | Created: 2026-12-24
 """
 
 import os
