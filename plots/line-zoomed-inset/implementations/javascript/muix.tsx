@@ -18,7 +18,7 @@ const ROOM_SHARE = 0.95; // extra room below the data, as a share of its y span,
 
 // Columns: set these to your data's column names
 const TIME = "Time (s)"; // role: x
-const LOUDNESS = "Short-term loudness (LUFS)"; // role: y
+const LOUDNESS = "Momentary loudness (LUFS)"; // role: y
 const MASTER = "Mastering chain"; // role: series
 
 // Data: replace this block with your own records, one object per row
@@ -102,7 +102,8 @@ function ZoomInset() {
   const boxH = area.top + area.height - 14 - INSET_X_BAND - boxTop;
   const boxW = area.width * 0.5;
   const boxX = area.left + (area.width - boxW) / 2;
-  const corners = [[fx0, fy1, boxX, boxTop], [fx1, fy1, boxX + boxW, boxTop]];
+  // matching corners: frame upper left to inset upper left, frame lower right to inset lower right
+  const corners = [[fx0, fy0, boxX, boxTop], [fx1, fy1, boxX + boxW, boxTop + boxH]];
   return (
     <g>
       <rect x={fx0} y={fy0} width={fx1 - fx0} height={fy1 - fy0} fill="none" stroke={MUTED} strokeWidth={1.6} />
