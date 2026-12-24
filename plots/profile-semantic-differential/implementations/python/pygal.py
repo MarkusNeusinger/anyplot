@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -134,9 +134,34 @@ chart = pygal.XY(
 # Groups after the first sit on the secondary axis, whose range spans the same rows,
 # so the right-hand axis labels each row with its right-pole word.
 # Decreasing marker sizes keep coinciding markers of different groups visible.
+# A point carries its word pair as its label, so the tooltip names both words, the format and the rating.
 for i, course in enumerate(table.columns):
-    points = [None if pd.isna(rating) else (float(rating), row_y[order]) for order, rating in table[course].items()]
+    points = [
+        None
+        if pd.isna(rating)
+        else {
+            "value": (float(rating), row_y[order]),
+            "label": f"{left_word[row_y[order]]} ↔ {right_word[row_y[order]]}",
+        }
+        for order, rating in table[course].items()
+    ]
     chart.add(str(course), points, secondary=i > 0, dots_size=max(8, 26 - 7 * i), allow_interruptions=True)
+
+
+# Lower the x tick labels so they clear the axis line (pygal places them 5 px below it; CSS offsets
+# do not reach the cairosvg PNG)
+TICK_GAP = 26
+
+
+def lower_x_labels(root):
+    for axis in root.iter("g"):
+        if axis.get("class", "").startswith("axis x"):
+            for text in axis.iter("text"):
+                text.set("y", str(float(text.get("y")) + TICK_GAP))
+    return root
+
+
+chart.add_xml_filter(lower_x_labels)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
