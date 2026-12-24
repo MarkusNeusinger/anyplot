@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 90/100 | Created: 2026-12-24
+// Quality: 87/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -94,6 +94,7 @@ const guide = (label, points, width) => ({
   pointHoverRadius: 0,
   showLine: true,
   guide: true,
+  order: -1, // drawn after the curves, so the frame lies above them
 });
 
 const { xStart, xEnd, yStart, yEnd } = WINDOW;
@@ -133,9 +134,16 @@ const main = new Chart(mainCanvas, {
           boxHeight: 3,
           padding: 22,
           filter: (item, chartData) => !chartData.datasets[item.datasetIndex].guide,
+          // Each key is one plain line in its curve's width and dash pattern
           generateLabels: (chart) =>
-            Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) => ({ ...item, lineWidth: 3 })),
-          usePointStyle: false,
+            Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) => ({
+              ...item,
+              lineWidth: 3,
+              pointStyle: "line",
+              lineDash: chart.data.datasets[item.datasetIndex].borderDash,
+            })),
+          usePointStyle: true,
+          pointStyleWidth: 44,
         },
       },
       tooltip: { filter: (item) => !item.dataset.guide },
@@ -166,7 +174,7 @@ const main = new Chart(mainCanvas, {
 // Inset: placed in the empty lower right of the main plot area, opaque, its plot area read back after layout
 const area = main.chartArea;
 const insetBox = document.createElement("div");
-const tickRoom = { right: 64, bottom: 30, pad: 2 };
+const tickRoom = { right: 64, bottom: 30, pad: 0 };
 Object.assign(insetBox.style, {
   position: "absolute",
   left: `${area.left + INSET_BOX.left * area.width - tickRoom.pad}px`,
@@ -181,6 +189,9 @@ insetBox.appendChild(insetCanvas);
 
 const frameBorder = { display: true, color: FRAME_TONE, width: 1.6 };
 const hiddenSide = { display: true, ticks: { display: false }, grid: { display: false }, border: frameBorder };
+// Tickless closing axes take no room, so the panel's left and top edges lie on the border
+const flushLeft = (scale) => { scale.width = 0; };
+const flushTop = (scale) => { scale.height = 0; };
 const inset = new Chart(insetCanvas, {
   type: "scatter",
   data: { datasets: seriesFor() },
@@ -204,12 +215,14 @@ const inset = new Chart(insetCanvas, {
         position: "right",
         min: yStart,
         max: yEnd,
+        // No half-label reserve above and below, so the border sits on the panel's edge
+        afterFit: (scale) => { scale.paddingTop = 0; scale.paddingBottom = 0; },
         ticks: { ...decimalTicks(13), maxTicksLimit: 7 },
         grid: { color: t.grid },
         border: frameBorder,
       },
-      xTop: { ...hiddenSide, type: "linear", position: "top", axis: "x", min: xStart, max: xEnd },
-      yLeft: { ...hiddenSide, type: "linear", position: "left", axis: "y", min: yStart, max: yEnd },
+      xTop: { ...hiddenSide, type: "linear", position: "top", axis: "x", min: xStart, max: xEnd, afterFit: flushTop },
+      yLeft: { ...hiddenSide, type: "linear", position: "left", axis: "y", min: yStart, max: yEnd, afterFit: flushLeft },
     },
   },
 });
