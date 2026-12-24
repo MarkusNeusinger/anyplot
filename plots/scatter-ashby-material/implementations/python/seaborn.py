@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-24
@@ -55,13 +55,15 @@ GUIDE_RATIOS = [0.001, 0.01, 0.1]
 # Side of its region on which each classic Ashby family is labelled; other families go above
 LABEL_SIDE = {
     "Metals": "right",
-    "Ceramics": "above",
+    "Ceramics": "upper-left",
     "Composites": "left",
     "Polymers": "right",
     "Elastomers": "right",
-    "Foams": "right",
+    "Foams": "lower-right",
     "Natural Materials": "left",
 }
+# Well-known materials named right beside their points
+LANDMARKS = {"Balsa": -0, "HDPE": -5, "EPS foam": 0, "Butyl rubber": 0}
 # Margin of a family region around its points, as a share of the data's log range on each axis
 REGION_MARGIN = 0.035
 # Room kept between a family outline and the axes edge, as a factor on the log axes
@@ -330,15 +332,25 @@ for ratio in GUIDE_RATIOS:
 # per side: density quantile, modulus quantile, offset in points, text alignment
 side_layout = {
     "above": (0.5, 1.0, 0, 12, "center", "bottom"),
+    "upper-left": (0.0, 1.0, -6, 0, "right", "top"),
+    "lower-right": (1.0, 0.0, 8, -4, "left", "top"),
     "below": (0.5, 0.0, 0, -12, "center", "top"),
     "left": (0.0, 0.5, -12, 0, "right", "center"),
     "right": (1.0, 0.5, 12, 0, "left", "center"),
+}
+# Corner sides anchor at a vertex of the outline: the topmost one, or the rightmost of the lower part
+corner_anchors = {
+    "upper-left": lambda o: o[np.argmax(o[:, 1])],
+    "lower-right": lambda o: (lambda low: low[np.argmax(low[:, 0])])(o[o[:, 1] <= np.quantile(o[:, 1], 0.4)]),
 }
 for family in family_order:
     outline = regions[family]
     q_d, q_m, dx, dy, ha, va = side_layout[LABEL_SIDE.get(family, "above")]
     # the outline's extreme on that side: its top or bottom vertex, or its left or right vertex
-    if q_m in (0.0, 1.0):
+    corner_anchor = corner_anchors.get(LABEL_SIDE.get(family))
+    if corner_anchor is not None:
+        anchor_d, anchor_m = corner_anchor(outline)
+    elif q_m in (0.0, 1.0):
         anchor_d, anchor_m = outline[np.argmax(outline[:, 1] if q_m else -outline[:, 1])]
     else:
         anchor_d, anchor_m = outline[np.argmax(outline[:, 0] if q_d else -outline[:, 0])]
@@ -363,6 +375,25 @@ for family in family_order:
             "edgecolor": palette[family],
             "lw": 0.6,
         },
+    )
+
+# Landmark materials: small, subordinate text right beside the point, with a page-coloured halo
+for name, dy in LANDMARKS.items():
+    match = df[df[MATERIAL] == name]
+    if match.empty:
+        continue
+    point = match.iloc[0]
+    ax.annotate(
+        name,
+        xy=(point[DENSITY], point[MODULUS]),
+        xytext=(5, dy),
+        textcoords="offset points",
+        fontsize=7,
+        color=INK_SOFT,
+        ha="left",
+        va="center",
+        path_effects=[pe.withStroke(linewidth=2, foreground=PAGE_BG)],
+        zorder=4,
     )
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
