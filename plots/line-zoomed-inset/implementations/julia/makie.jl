@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 87/100 | Created: 2026-12-24
+# Quality: pending | Created: 2026-12-24
 
 using CairoMakie
 using Colors
