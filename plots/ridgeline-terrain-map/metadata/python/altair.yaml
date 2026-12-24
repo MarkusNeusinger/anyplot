@@ -1,0 +1,252 @@
+library: altair
+language: python
+specification_id: ridgeline-terrain-map
+created: '2026-12-24T00:36:55Z'
+updated: '2026-12-24T00:40:45Z'
+generated_by: claude-opus
+workflow_run: 51473389729
+issue: 22888
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/python/altair/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'Real occlusion with Altair alone: each stretch of land is one closed mark_line
+    path (up at the coast, along the profile, back down) with fill=PAGE_BG, ordered
+    by the detail and order channels and drawn north to south, so nearer southern
+    ridges hide the lines behind them'
+  - 'Coastlines and the lake come out of the data: the profiles split into segments
+    wherever the elevation is NaN, so no line is drawn over the sea, and the reservoir
+    appears as flat straight stretches between the two massifs'
+  - The vertical exaggeration (6x) is computed from the same pixel-per-km factors
+    that place the lines, so the stated value is correct by construction, and every
+    profile uses one height scale
+  - 'A clean poster layout in both themes: no axes, a bold title, two soft-ink notes
+    and one Imprint green line color; the islets off the coast and the two massifs
+    give the island a clear silhouette'
+  - 64 profiles x 240 points (inside the spec's range) and a seeded generator; the
+    data block is separate from the plotting code and passes all adaptability smoke
+    checks
+  weaknesses:
+  - 'Suggestion: a slightly heavier stroke on the southernmost profiles (or thinner
+    lines on the northern ones) would add a sense of depth to the poster'
+  - 'Suggestion: the empty band below the southern coast could be narrowed slightly
+    so the island fills a little more of the canvas height'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: bold near-black title "Kestrel Island · ridgeline-terrain-map · python · altair · anyplot.ai" centred at the top (~61% of the width); two soft-ink centred notes below it ("Invented landscape: an island with a harbour town's reservoir lake, ..." and "Vertical exaggeration 6×: 1 km of height is drawn 6 times as long as 1 km west to east"). All text reads clearly.
+      Data: 64 west-to-east profiles in one #009E73 line color stacked north to south and forming an island: a tall western massif, a lower eastern massif, a saddle between them, and the lake as flat straight stretches in the centre (~x 930–1010, y 585–630 of the 2000-px view). The lines end at the coast, small islets break off at the west, east and south edges, and the nearer ridges hide the lines behind them (the lines bunch on the steep western and eastern slopes but never cross).
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title in light ink (#F0EFE8) and the notes in light soft ink, all clearly readable; no dark-on-dark text.
+      Data: identical geometry and the same #009E73 line color as the light render; the fill flips to the dark page color, so the occlusion works the same way. The green lines read well on the dark surface.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 16 pt bold and notes 11 pt are set explicitly and readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Text sits well above the ridges; the lines occlude each other by
+          design
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: A 1 px line (4 px at the export scale) suits 64 dense profiles; clearly
+          visible on both surfaces
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: A single line color with strong contrast in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed; the island fills the width and most of the height
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: 'N/A: the spec forbids axes; the notes state what the scale means'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'One Imprint #009E73 line color; theme backgrounds are correct'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'A poster-like hierarchy: bold title, soft-ink notes in two lines,
+          centred over the silhouette'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Round stroke joins and a chosen line width; the band above the island
+          is reserved for the text
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The invented landscape is shaped as two massifs around a reservoir
+          lake with offshore islets, giving a clear focal structure
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A ridge map of stacked, occluding elevation profiles
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Page-color fill down to the baseline, north-to-south order, coast
+          breaks, flat lake, the invented-landscape and exaggeration notes, no axes:
+          all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: The baselines sit at y_km, all profiles share one height scale, and
+          the marks are at their data values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the mandated format with a descriptive prefix; no legend
+          needed (single color)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Peaks, a saddle, the coast, islets and a lake all appear
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A plausible invented island with a harbour-town reservoir, stated
+          as invented
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Peaks around 1.4 km over a 60 x 31.5 km island are plausible; the
+          6x exaggeration is computed from the pixel scales, not typed in
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports -> Data -> Plot -> Save with no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: default_rng(7)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: The path construction with pandas segments is compact and fits the
+          task
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html with the canvas block
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: The mark_line, detail and order channels build the paths declaratively;
+          a layered chart uses independent y scales
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: A Vega-Lite line mark given a fill and ordered with the order channel
+          closes each path into an occluding polygon
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T00:37:35Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - annotations
+  - html-export
+  patterns:
+  - data-generation
+  - matrix-construction
+  dataprep:
+  - normalization
+  styling:
+  - minimal-chrome
