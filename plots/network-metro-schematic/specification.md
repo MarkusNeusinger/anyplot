@@ -23,9 +23,9 @@ A schematic metro map draws each transit line as one colored path through its na
 
 - Every segment runs horizontally, vertically or at 45 degrees: its x and y steps are equal in size, or one of them is zero
 - Each line is one continuous path in stop order, with roughly even station spacing and no arrows or times
-- Lines on a shared track have equal coordinates; shift them at right angles to the track so they run side by side as parallel strokes
+- Lines on a shared track have equal coordinates; shift them at right angles to the track so they run side by side as parallel strokes, in an order without needless crossings: a line that joins and leaves the track on the same side runs on that side
 - A station on more than one line, shared track included, is an interchange and gets one symbol spanning all its lines, filled with the page color and outlined in the text color; every other station gets a tick or dot in its line's color that reaches beyond the stroke, so it stays visible on the line
-- Station names sit beside their stations without crossing any line, and every line is named at one of its ends or in a legend
+- Station names sit beside their stations without crossing any line, and every line is named at one of its ends or in a legend; where space is tight, a name can be set in two rows
 - Axes are hidden and the x and y scales are equal, so 45-degree segments stay at 45 degrees
 - Differs from `network-transport-static`, which draws single trips as directed arrows with route identifiers and times; here a line is one undirected path
 - Reference: [Tube map](https://en.wikipedia.org/wiki/Tube_map)
@@ -35,6 +35,6 @@ A schematic metro map draws each transit line as one colored path through its na
 - A good version shows: every line as one continuous thick stroke in its own color, built only from horizontal, vertical and 45-degree segments, with bend points turning without visible gaps.
 - A good version shows: every interchange as one symbol filled with the page color and outlined in the text color, spanning all the lines that meet there, and every other station as a mark in its line's color that stands out from the stroke.
 - A good version shows: where lines share track, parallel strokes offset side by side at right angles to the track, each line staying visible in its own color.
-- A good version shows: every station name placed beside its station, clear of the line strokes and of other names, and every line named at an end or in a legend.
+- A good version shows: every station name beside its own station and clearly nearer to it than to any other, so that it is clear which station it names, clear of the line strokes and far enough from the next name that the two never read as one, and every line named at an end or in a legend.
 - A good version shows: hidden axes with equal x and y scales, so the diagram reads as a map and not as a chart.
 - Expected, not a defect: positions and distances that do not match real geography, long straight runs, and stretches where several parallel strokes crowd one corridor.
