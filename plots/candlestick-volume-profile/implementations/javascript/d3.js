@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
-// Library: d3 | JavaScript
-// Quality: pending | Created: 2026-12-24
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 88/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
