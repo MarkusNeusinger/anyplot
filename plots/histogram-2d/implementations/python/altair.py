@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-24
+Quality: 84/100 | Updated: 2026-12-24
 """
 
 import os
@@ -48,7 +48,6 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
 # Count the homes per bin; empty bins are left out so the page shows through
 valid = df[[FLOOR_AREA, HEATING_DEMAND]].dropna()
