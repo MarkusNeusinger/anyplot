@@ -254,8 +254,10 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
             min: Y_MIN,
             max: Y_MAX,
             ticks: {
-              display: isLeftCol,
-              color: t.inkSoft,
+              // Kept displayed everywhere (transparent on inner panels) so Chart.js
+              // reserves the same top padding for half a tick label in every panel
+              display: true,
+              color: isLeftCol ? t.inkSoft : "transparent",
               font: { size: 14 },
               stepSize: Y_STEP,
             },
