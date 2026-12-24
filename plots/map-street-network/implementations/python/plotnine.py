@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -31,7 +31,6 @@ from scipy import spatial
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
