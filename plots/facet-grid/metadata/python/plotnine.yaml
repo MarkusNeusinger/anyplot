@@ -2,60 +2,51 @@ library: plotnine
 language: python
 specification_id: facet-grid
 created: '2025-12-30T16:31:36Z'
-updated: '2026-11-21T08:29:32Z'
+updated: '2026-12-24T10:09:41Z'
 generated_by: claude-sonnet
-workflow_run: 44884347590
+workflow_run: 51560989419
 issue: 2696
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 82
 review:
   strengths:
-  - Native facet_grid(rows=, cols=) with labeller='label_both' gives a clean 4x3 grid
-    with column and row strips that name each category
-  - Shared scales with tick labels only on outer panels make positions directly comparable
-    across subjects and methods
-  - 'Theme tokens threaded through every chrome element: text, strips and legend read
-    correctly on both #FAF8F1 and #1A1A17'
-  - 'Category order kept from the data via pd.Categorical and scale limits, so In-Person
-    gets #009E73'
+  - 'Native facet_grid(rows=, cols=) with a per-axis labeller (label_value for rows,
+    label_both for columns) gives a clean 4x3 grid: ''Method: …'' column headers and
+    narrow rotated one-word subject strips at the right that leave the width to the
+    panels'
+  - Shared scales with tick labels only on the outer panels make positions directly
+    comparable across subjects and methods
+  - 'Color repeats the column facet and guide=None drops the redundant legend while
+    keeping the Imprint colors (#009E73, #C475FD, #4467A3), so no legend takes room
+    from the panels'
+  - Data stays below the ceiling (about 35–91) with a clear positive slope in every
+    panel and visible subject level shifts (Math highest, Reading lowest), while the
+    groups still overlap on the shared axes
+  - 'Theme tokens threaded through every chrome element: title, axis titles, ticks
+    and strip text read correctly on both #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-02 (both): the legend title ''Method'' sits flush against the left edge of
-    the legend frame and the ''In-Person'' label runs into its right edge → keep at
-    least ~4 px of padding inside the frame. Likely cause: legend_background frame
-    with no legend_box_margin / legend padding set.'
-  - 'VQ-05 (both): the row strips on the right are oversized empty boxes (about 290
-    of 2000 px width, ~15 % of the canvas) for one-word labels, squeezing the 3 panel
-    columns → a narrow strip, e.g. rotated row-strip text or shorter row labels, so
-    the panels gain the width. Likely cause: strip_text_y rotation=0 with label_both,
-    which sizes the strip to the horizontal ''Subject: Science'' text.'
-  - 'DQ-03 (both): the score model 60 + 6·hours + effects reaches ~125 at 10 hours
-    and is clipped, so a large share of points across all 12 panels sits on a flat
-    line at exactly 100 and the relationship flattens into a ceiling → generate scores
-    that stay mostly under 100 (e.g. a smaller slope or lower intercept, about −20
-    points at the top). Likely cause: np.clip(score, 30, 100) on an uncapped linear
-    model.'
-  - 'Suggestion: color repeats the column facet; a variable not already shown by the
-    layout (or a single color) would make the legend carry information.'
+  - 'Suggestion: the framed strip boxes in INK_SOFT are the heaviest chrome on the
+    page; a lighter strip (no frame, or a fill-only band) would let the data lead.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panels, 3200x1800.
-      Chrome: centered title "facet-grid · python · plotnine · anyplot.ai" in dark ink; axis titles "Study Hours" / "Exam Score"; ticks 2–10 and 60–100 in INK_SOFT on outer panels only; column strips "Method: In-Person/Online/Hybrid" and wide row strips "Subject: Math/Science/Reading/Writing" in bold dark text on #FFFDF6 framed boxes; legend "Method" at right with framed elevated background. All readable; legend title and "In-Person" touch the legend frame.
-      Data: 4x3 grid of scatter panels, 15 points each; In-Person #009E73, Online #C475FD, Hybrid #4467A3, alpha 0.75. Rising score with hours in every panel; many points pile up on the 100 ceiling.
+      Chrome: centered title "facet-grid · python · plotnine · anyplot.ai" in dark ink; axis titles "Study Hours" / "Exam Score"; ticks 2–10 and 40–80 in INK_SOFT on outer panels only; column strips "Method: In-Person / Online / Hybrid" in bold dark text on framed #FFFDF6 boxes; narrow rotated row strips "Math / Science / Reading / Writing" at the right. Faint grid. No legend. All text readable.
+      Data: 4x3 grid of scatter panels, 30 points each; In-Person #009E73, Online #C475FD, Hybrid #4467A3 at alpha 0.75. Scores rise with hours in every panel, from about 35 to 91, no ceiling pile-up; Math sits highest, Reading lowest.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and strip text in light ink #F0EFE8, ticks and legend text in #B8B7B0; strips and legend on #242420 with light frames. No dark-on-dark text anywhere.
+      Chrome: title, axis titles and strip text in light ink #F0EFE8, ticks in #B8B7B0; strips on #242420 with light frames; grid faint but visible. No dark-on-dark text.
       Data: identical colors and positions to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,50 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/strips 8 pt (style-guide sizes);
-          all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and strips 8 pt (library-prompt
+          sizes); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Legend title 'Method' and the 'In-Person' label touch the legend
-          frame (defect line)
+        comment: No text collisions; marks distinguishable at alpha 0.75
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 180 points at size 2.5, alpha 0.75, clearly visible; legend glyphs
-          match marks in both themes
+        comment: 30 points per panel at size 2.5, clearly visible in both themes;
+          no legend glyphs to check
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/violet/blue are CVD-distinct, and the column facet
-          carries the same information
+        comment: Green/violet/blue are CVD-distinct, and the column facet carries
+          the same information
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; row strips are oversized empty boxes taking ~15%
-          of the width (defect line)
+        comment: 3200x1800; narrow rotated row strips leave the width to 12 equal
+          panels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Study Hours'', ''Exam Score'' readable; strips ''Method: In-Person''
-          / ''Subject: Math'''
+        comment: '''Study Hours'', ''Exam Score'' readable text; strips name method
+          and subject'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, full 8-hue list with data-ordered
-          limits; #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'First series #009E73, Imprint order with data-ordered limits; #FAF8F1
+          / #1A1A17 backgrounds; both renders theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -122,7 +112,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Subtle grid and theme tokens met, nothing beyond; heavy framed strips
+        comment: Spine and grid rules met; framed strips are the baseline look, nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,24 +135,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 same base plot per panel; C2 shared scales with outer tick labels;
-          C3 column and row strips; C4 equal aligned panels with separated ticks;
-          C5 color explained once
+        comment: C1 same scatter per panel; C2 shared scales, outer tick labels; C3
+          column headers and narrow row strips; C4 equal aligned panels, faint shared
+          grid; C5 color repeats columns, no legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hours on x, score on y, marks at their values, all data in range
+        comment: Hours on x, score on y, marks at their values, all data inside the
+          shared range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'facet-grid · python · plotnine · anyplot.ai'; legend 'Method'
-          with readable entries in data order
+        comment: Title 'facet-grid · python · plotnine · anyplot.ai'; no legend needed
+          since color only repeats the column headers (C5)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both row and column faceting, every combination populated, cross-facet
-          differences visible
+        comment: Row and column faceting, every combination populated, level shifts
+          by subject and method visible
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,11 +172,11 @@ review:
           and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Score model reaches ~125 and is clipped, so a large share of points
-          piles up at exactly 100 (defect line); no Check values in the spec
+        comment: Model 34 + 4.5*hours + effects gives about 35–91, read off the axes;
+          nothing clipped at 100; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -228,18 +220,19 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Standard grammar composition; nothing beyond the library prompt
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: facet_grid with label_both is what the spec requires; nothing beyond
+        comment: facet_grid with a per-axis labeller is what the spec requires; nothing
+          beyond
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-21T08:25:47Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-24T10:06:20Z'
 impl_tags:
   dependencies: []
   techniques:

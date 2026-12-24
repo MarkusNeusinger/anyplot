@@ -1,7 +1,7 @@
 """ anyplot.ai
 facet-grid: Faceted Grid Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 81/100 | Updated: 2026-12-24
 """
 
 import os
@@ -18,6 +18,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+GRID = "#C9C6B8" if THEME == "light" else "#52524B"
 
 # Imprint palette: all eight positions, first series is brand green
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
@@ -58,7 +59,7 @@ y_top = float(df[HEIGHT].max()) * 1.15  # one shared y scale for every panel
 TITLE = "facet-grid · python · pygal · anyplot.ai"
 CANVAS_W, CANVAS_H = 3200, 1800
 title_height = 140
-row_label_width = 180
+row_label_width = 330
 cell_width = (CANVAS_W - row_label_width) // len(col_cats)
 cell_height = (CANVAS_H - title_height) // len(row_cats)
 
@@ -68,11 +69,15 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=GRID,
+    major_guide_stroke_color=GRID,
+    guide_stroke_dasharray="none",
+    major_guide_stroke_dasharray="none",
     colors=IMPRINT_PALETTE,
     font_family="sans-serif",
-    title_font_size=44,
-    label_font_size=32,
-    major_label_font_size=28,
+    title_font_size=52,
+    label_font_size=40,
+    major_label_font_size=40,
     legend_font_size=28,
     value_font_size=24,
     stroke_width=3,
@@ -82,7 +87,7 @@ custom_style = Style(
 charts = []
 for row_idx, soil in enumerate(row_cats):
     row_charts = []
-    for col_idx, light in enumerate(col_cats):
+    for light in col_cats:
         panel = df[(df[SOIL] == soil) & (df[LIGHT] == light)].set_index(DAYS)[HEIGHT].reindex(day_values)
         chart = pygal.Line(
             width=cell_width,
@@ -92,7 +97,6 @@ for row_idx, soil in enumerate(row_cats):
             show_y_guides=True,
             show_x_guides=False,
             x_title=DAYS if row_idx == len(row_cats) - 1 else "",
-            y_title=HEIGHT if col_idx == 0 else "",
             title=light if row_idx == 0 else "",
             show_dots=True,
             dots_size=8,
@@ -114,10 +118,14 @@ parts = [
 ]
 for row_idx, row_charts in enumerate(charts):
     row_y = title_height + row_idx * cell_height
-    label_x, label_y = 90, row_y + cell_height // 2
+    label_x, label_y = 80, row_y + cell_height // 2
     parts.append(
         f'<text transform="translate({label_x},{label_y}) rotate(-90)" text-anchor="middle" '
         f'font-family="sans-serif" font-size="46" fill="{INK}">{row_cats[row_idx]}</text>'
+    )
+    parts.append(
+        f'<text transform="translate(190,{label_y}) rotate(-90)" text-anchor="middle" '
+        f'font-family="sans-serif" font-size="52" fill="{INK}">{HEIGHT}</text>'
     )
     for col_idx, chart in enumerate(row_charts):
         svg = chart.render().decode("utf-8")
