@@ -2,7 +2,7 @@ library: chartjs
 language: javascript
 specification_id: flowchart-basic
 created: '2026-12-24T16:16:50Z'
-updated: '2026-12-24T16:20:30Z'
+updated: '2026-12-24T16:33:32Z'
 generated_by: claude-opus
 workflow_run: 51622052892
 issue: 22978
@@ -15,44 +15,45 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart
 quality_score: 85
 review:
   strengths:
-  - All 8 main-path shapes share one vertical center line with equal 93 px gaps between
-    them, from the start stadium at the top to the 'Parking permit issued' end at
-    the bottom.
-  - 'Shapes are drawn by Chart.js itself: every stadium, rectangle, diamond, arrow
-    shaft and arrowhead is a scatter dataset with showLine and the closed-polygon
-    fill target fill: ''shape''.'
-  - One size per step type, computed from the longest wrapped text of that type; every
-    label is horizontal and fully inside its shape, with a balanced two-line word
-    wrap.
-  - Exactly 13 arrows for 1 start, 6 process steps, 3 two-answer decisions and 2 ends,
-    all orthogonal and border-to-border with one line width and one arrowhead style.
-  - The three arrows into 'Send the fee invoice' enter at the top, left and right
-    sides, each with its own arrowhead, so the joins can't be read as crossings.
-  - Step-type colors come from Imprint positions 1-4, using tinted fills with saturated
-    outlines; categorical colors are identical in both themes and the chrome flips
-    correctly.
+  - 'Shapes and arrows are Chart.js scatter datasets: each outline is a closed point
+    series with showLine and the filler plugin''s fill: "shape", so the library draws
+    every mark; only the step texts and exit answers come from an inline afterDatasetsDraw
+    plugin that places them through the scales'' getPixelForValue'
+  - Main path of 8 shapes runs straight down one center line with equal gaps (rowGap
+    computed from the row heights), side branches sit in columns left and right
+  - Every decision exit leaves its own corner, the main-path 'yes' leaves the bottom
+    corner, and the bold-italic answers stand right beside their corners and read
+    apart from the regular step texts
+  - 'Joins are unambiguous: the rejoin from ''Request the vehicle registration'' enters
+    the right side of ''Send the fee invoice'', the payment loop enters its left side
+    on its own track outside all shapes, each with its own arrowhead; no arrow crosses
+    a shape, a text or another arrow'
+  - 'Arrow count follows the rule: 1 start + 6 process + 3 decisions x 2 answers =
+    13 arrows, and exactly 13 are drawn from the rows'
+  - 'Step types take Imprint positions 1-4 in order of appearance (start #009E73,
+    process #C475FD, decision #4467A3, end #BD8233) with tinted fills and full-strength
+    borders, identical in both themes; texts wrap at the word break that balances
+    the two lines'
+  - 'Fully data-driven: shape sizes per type from the longest text, grid from row/column,
+    so the block can be replaced with other records'
   weaknesses:
-  - 'SC-02 (both): the loop from ''Set a new payment deadline'' back to ''Send the
-    fee invoice'' rises along the left shape column''s own center line (x of the column,
-    from the shape''s top border), not on a track of its own between two columns or
-    outside all of them, as the spec''s loop rule and its third ''A good version shows:''
-    bullet ask → route it on a separate vertical track, e.g. leave the shape at its
-    left side, run up outside the left column and enter ''Send the fee invoice'' from
-    the left. Likely cause: route() for g.col !== s.col with a non-decision source
-    goes vertical at s.x.'
-  - 'Suggestion: draw the stadium end-caps with more arc points (19 per half at 10°
-    steps leaves short visible flats at the far left and right of each stadium).'
+  - 'Suggestion: the ''no'' answers on the left-hand exits sit about 40 px from their
+    corners; pulling them in to about 15 px would tie them even more tightly to the
+    corner they leave.'
+  - 'Suggestion: the stadium outlines are 18-segment polygons per end cap; more arc
+    points (for example 37) would make the rounded ends perfectly smooth at the 2x
+    render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes and no grid.
-      Chrome: the bold dark title 'Residential Parking Permit · flowchart-basic · javascript · chartjs · anyplot.ai' spans about 55 % of the width at the top. The step texts are dark ink and the exit answers dark bold italic; everything is readable.
-      Data: 12 steps on a 2400x2400 canvas. The main path runs down one center line: green (#009E73) start stadium 'Permit application received' → purple rectangle 'Check the proof of address' → blue diamond 'Address inside the permit zone?' → 'Car registered at this address?' → 'Send the fee invoice' → 'Fee paid within 14 days?' → 'Print and mail the permit' → amber end stadium 'Parking permit issued'. Left column: 'Offer visitor parking passes' → end 'Application declined' (the 'no' exit of the first decision), and 'Set a new payment deadline' (the 'no' exit of the fee decision), which loops back up and enters 'Send the fee invoice' from the left. Right column: 'Request the vehicle registration' (the 'no' exit of the car decision) rejoins 'Send the fee invoice' at its right side. 13 grey-ink orthogonal arrows with filled arrowheads touch the shape borders. Each 'yes' sits beside a diamond's bottom corner and each 'no' above its side exit.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: bold dark title "Residential Parking Permit · flowchart-basic · javascript · chartjs · anyplot.ai" centered at the top, about 55% of the width; all step texts dark ink inside their shapes, exit answers bold italic dark ink. All readable.
+      Data: 12 steps, 13 arrows. Green stadium start "Permit application received" at the top; main path of 8 shapes on one center line, evenly spaced, down to the ochre stadium "Parking permit issued". Lavender rectangles for process steps, blue diamonds for the three decisions, ochre stadiums for both ends. "no" at "Address inside the permit zone?" leads left to "Offer visitor parking passes" -> "Application declined"; "no" at "Car registered at this address?" leads right to "Request the vehicle registration", which rejoins the right side of "Send the fee invoice"; "no" at "Fee paid within 14 days?" leads left to "Set a new payment deadline", whose loop runs on a track at the far left and enters the left side of "Send the fee invoice". Grey (inkSoft) orthogonal arrows with filled triangular heads tipping on the borders. First series color is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, step texts and exit answers are in light ink and readable; no text is dark on dark. The arrows are light grey.
-      Data: same layout, with the same outline colors as the light render (green start, purple process, blue decision, amber end); the translucent fills read darker on the dark surface. Brand green is clearly visible.
+      Chrome: title, step texts and exit answers in light ink, all clearly readable; no dark-on-dark text. Arrows in light grey inkSoft.
+      Data: identical layout; shape border colors identical to the light render (green, lavender, blue, ochre), the tinted fills now read as dark tints of the same hues. Brand green start border clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,51 +65,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (17 px step text, bold title scaled to its length);
-          all text readable in both themes
+        comment: Step texts 17 px CSS (34 px on the canvas), title 18 px bold, exit
+          answers bold italic; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text touches an arrow or a shape edge; exit answers sit clear
-          of their lines
+        comment: No text touches a line or another text; no arrow crosses a shape
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px outlines, 2 px arrows and 13 px arrowheads are clear in both
-          themes
+        comment: Shapes, 2 px arrows and arrowheads clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Types are told apart by shape as well as by color; yes and no are
-          told apart by their words
+        comment: Yes/no told apart by words; color only redundant with shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used well; the diagram fills its height with even margins
-          and nothing is cut off
+        comment: Square canvas, diagram fills the height and most of the width, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none, as the spec requires); the title is descriptive
+        comment: N/A for axes (none per spec); descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 by type, first #009E73; correct backgrounds
-          in both themes'
+        comment: 'Imprint positions 1-4 per step type, start #009E73, theme-correct
+          backgrounds'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,24 +114,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Tinted 20 % fills under saturated outlines of the same hue, and bold
-          italic exit answers set apart from the step texts
+        comment: Bold-italic exit answers set apart from regular step text, tinted
+          fills under full-strength borders
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Balanced two-line word wrap chosen by width, equal 93 px gaps between
-          shapes, and exit labels offset consistently from their corners
+        comment: Balanced two-line wraps chosen by the shortest longer line; loop
+          routed on an outer track clear of all shapes and lines
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The main path is centered as the spec requires; no hierarchy chosen
-          beyond the Notes
+        comment: Process shown as the spec asks; no hierarchy chosen beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,28 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A basic flowchart with stadiums, rectangles and diamonds; no additions
+        comment: Flowchart with stadium, rectangle and diamond shapes; no unasked
+          layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: All bullets met except that the loop rises on the left column's center
-          line instead of its own track (defect line)
+        comment: Main path on one center line, evenly spaced; exits from own corners
+          with answers beside them; rejoin and loop enter different sides with own
+          arrowheads; no axes/grid
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: The layout follows the row and column fields; every arrow from the
-          records
+        comment: Layout follows the row/column fields
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title format is correct with a descriptive prefix; no legend
-          is needed (the shapes name the types)
+        comment: Title format correct with descriptive prefix; no legend needed per
+          spec
     data_quality:
       score: 15
       max: 15
@@ -172,21 +170,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 decisions, 2 rejoining branches (via the left and right sides),
-          1 loop, 2 ends, and 8 steps on the main path
+        comment: 12 steps, 3 decisions, a rejoining branch, a loop back and two ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A plausible, neutral residential parking permit process
+        comment: Residential parking permit application, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check value: 1 start + 6 process + 3x2 decision answers + 2 ends
-          = 13 arrows; 13 are drawn (the 15 records minus the 2 end rows)'
+        comment: 'Check value: 1 start + 6 process + 3x2 decision exits = 13 arrows;
+          13 drawn, computed from the rows'
     code_quality:
       score: 10
       max: 10
@@ -196,27 +193,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; short layout helpers (outline, route) and an
-          inline Chart.js plugin are allowed
+        comment: Top-to-bottom; step() closure in the Data block, outline/route are
+          layout helpers, text layer is a Chart.js plugin
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the Chart global only
+        comment: No imports, all constants used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; Chart.js has no flowchart layout or arrowheads
-          to call
+        comment: Appropriate complexity for a hand-laid flowchart
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,31 +228,30 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Default: scatter datasets on hidden linear scales and a plugin hook'
+        comment: Scatter datasets with showLine carry the geometry; default level
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Uses Chart.js''s closed-polygon fill target fill: ''shape'' to fill
-          the stadiums, diamonds and arrowheads, plus the afterDatasetsDraw plugin
-          hook for the texts'
-  verdict: REJECTED
+        comment: 'Filler plugin fill: "shape" for closed outlines and an inline afterDatasetsDraw
+          plugin positioning text via scale getPixelForValue'
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-24T16:17:16Z'
+  rendered_at: '2026-12-24T16:30:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-plugin
   - manual-layout
   - polygon-shapes
-  - text-wrapping
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - graph-layout
+  - text-wrapping
   styling:
   - alpha-blending
   - minimal-chrome
