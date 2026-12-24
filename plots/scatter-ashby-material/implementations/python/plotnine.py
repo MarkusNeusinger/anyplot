@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-24
@@ -48,7 +48,7 @@ REGION_MARGIN = (0.07, 0.17)
 LABEL_AT = {
     "Metals": (13000, 1000),
     "Ceramics": (3500, 1000),
-    "Polymers": (4800, 1.6),
+    "Polymers": (3800, 1.2),
     "Composites": (850, 300),
     "Elastomers": (3300, 0.005),
     "Foams": (33, 0.4),
@@ -56,14 +56,14 @@ LABEL_AT = {
 }
 # Landmark names: offset from the point in decades (x, y) ; a positive x offset puts the text right of the point, otherwise left of it
 LANDMARK_NUDGES = {
-    "Steel": (0.05, -0.17),
+    "Steel": (0.04, 0.1),
     "Titanium": (0.05, -0.2),
     "Aluminum": (0.09, -0.3),
-    "Alumina": (0.05, 0.1),
+    "Alumina": (0.17, 0.22),
     "CFRP": (-0.05, 0.0),
     "HDPE": (0.04, -0.2),
-    "PMMA": (0.02, 0.3),
-    "Natural rubber": (0.04, 0.0),
+    "PMMA": (-0.2, 0.0),
+    "Natural rubber": (-0.12, 0.0),
     "Balsa": (-0.04, 0.2),
     "Cork": (0.04, -0.2),
     "EPS foam": (-0.04, 0.0),
