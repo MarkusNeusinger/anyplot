@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: pending | Created: 2026-12-24
+Quality: 89/100 | Created: 2026-12-24
 """
 
 import os
