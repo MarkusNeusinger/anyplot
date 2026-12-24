@@ -23,33 +23,34 @@ const IMPRINT_PALETTE = [
 ]
 
 # Constants: the magnified window (x and y sides) and where the inset sits, in fractions of the main plot area
-const WINDOW_X = (126.0, 142.0)
-const WINDOW_Y = (49.75, 50.03)
+const WINDOW_X = (288.0, 313.0)
+const WINDOW_Y = (49.76, 50.04)
 const INSET_LEFT, INSET_BOTTOM, INSET_WIDTH, INSET_HEIGHT = 0.07, 0.48, 0.42, 0.42
 
 # Columns: set these to your table's column names
-const TIME = "Time since 06:00 (min)"   # role: x
+const TIME = "Time since 06:00 (s)"      # role: x
 const FREQUENCY = "Grid frequency (Hz)"  # role: y
 const SITE = "Measurement site"          # role: series
 
 # Data: replace this block with your own table, for example df = CSV.read("frequency.csv", DataFrame)
 Random.seed!(42)
-minutes = collect(0.0:0.1:179.9)                # one reading every 6 s over three hours
-trip_at = 130.0                                 # a generating unit disconnects
-drift = zeros(length(minutes))
-for i in 2:length(minutes)
-    drift[i] = 0.97 * drift[i - 1] + 0.0035 * randn()
+seconds = collect(0.0:0.2:359.8)                # one reading every 0.2 s for six minutes
+trip_at = 300.0                                 # a generating unit disconnects
+drift = zeros(length(seconds))
+for i in 2:length(seconds)
+    drift[i] = 0.99 * drift[i - 1] + 0.0012 * randn()
 end
-common = 50.0 .+ 0.012 .* sin.(2π .* minutes ./ 47) .+ drift
+common = 50.0 .+ 0.008 .* sin.(2π .* seconds ./ 150) .+ drift
+tau = max.(seconds .- trip_at, 0.0)
+# every site follows one common dip to about 49.8 Hz and a slow recovery
+common_dip = -0.25 .* (1 .- exp.(-tau ./ 5)) .* exp.(-tau ./ 120)
 sites = ["Harbour substation", "Valley substation", "Ridge substation"]
-depth = [1.16, 1.0, 0.86]                       # sites nearer the lost unit dip deeper
-delay = [0.0, 3.0, 7.0]                         # seconds until the disturbance arrives
+swing = [0.045, -0.04, -0.015]                  # opposed first swings of about 3 s, dying out within 15 s
 df = vcat([begin
-    tau = max.((minutes .- trip_at) .* 60 .- delay[k], 0.0)
-    dip = -0.15 .* depth[k] .* (1 .- exp.(-tau ./ 20) .* cos.(0.12 .* tau)) .* exp.(-tau ./ 420)
+    first_swing = swing[k] .* exp.(-tau ./ 4) .* sin.(2π .* tau ./ 3)
     DataFrame(
-        TIME => minutes,
-        FREQUENCY => common .+ dip .+ 0.0015 .* randn(length(minutes)),
+        TIME => seconds,
+        FREQUENCY => common .+ common_dip .+ first_swing .+ 0.0008 .* randn(length(seconds)),
         SITE => sites[k],
     )
 end for k in eachindex(sites)]...)
