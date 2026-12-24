@@ -474,6 +474,22 @@ gs://anyplot-images/
 
 **Image Processing**: Images are optimized with pngquant. Every published PNG and WebP then gets an XMP packet with the rights statement (creator, credit, copyright notice, license page), the same values the bot pages carry as JSON-LD (`IMAGE_*` in `core/constants.py`). Branding is included in the plot title itself (e.g., `scatter-basic · matplotlib · anyplot.ai`).
 
+#### Static files and their access
+
+The website's static files are in a second bucket:
+
+```
+gs://anyplot-static/
+├── fonts/v3/code/       # Webfont subsets of MonoLisa Code (public)
+├── fonts/v3/text/       # Webfont subsets of MonoLisa Text (public)
+├── fonts/v3/desktop/    # Complete MonoLisa files for the images drawn in Python (private)
+└── images/              # Images of the site's pages, such as the about page's portrait (public)
+```
+
+The bucket itself isn't public. It uses uniform bucket-level access, so IAM alone decides who can read a file. Three [managed folders](https://docs.cloud.google.com/storage/docs/managed-folders) hold the public read grant, because the website points visitors' browsers at their files: `fonts/v3/code/`, `fonts/v3/text/`, and `images/`. `fonts/v3/desktop/` needs an account with read access to the bucket, such as the API's runtime account (`api/cloudbuild.yaml` lists its grants) or the owner's login.
+
+A new folder outside these three is private until its own managed folder makes it public. Set that up before the site links to a file in it, for example for the next font version. A new folder inside one of the three is public at once, so keep private files out of them. The public grant is `roles/storage.legacyObjectReader` for `allUsers`, never `roles/storage.objectViewer`, which would also let anyone list the files ([Bucket public-access policy](../../agentic/docs/project-guide.md#bucket-public-access-policy)). Don't give the bucket, `fonts/`, or `fonts/v3/` a public grant: grants add up, so it would also apply to the desktop files.
+
 ---
 
 ### `plots/{spec-id}/implementations/`
