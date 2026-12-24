@@ -22,7 +22,7 @@ A parametric curve plot visualizes x(t) and y(t) as functions of a parameter t, 
 ## Notes
 
 - Use equal aspect ratio to prevent geometric distortion of the curves
-- Show direction of increasing t using a color gradient along the curve (e.g., from cool to warm colors)
+- Show direction of increasing t using a color gradient along the curve, on a sequential colormap
 - Include at least two example curves: a Lissajous figure (x = sin(3t), y = sin(2t)) and a spiral (x = t*cos(t), y = t*sin(t))
 - Label start and end points or mark the direction of traversal
 - Use sufficient point density to ensure smooth rendering, especially near cusps or self-intersections

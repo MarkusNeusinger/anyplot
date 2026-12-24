@@ -20,7 +20,8 @@
 ## Notes
 
 - {Optional implementation hints, special requirements, or visual preferences}
-- {Optional, for domain diagrams whose values can be right or wrong — `Check values:` one to three numbers a correct implementation reproduces from its own computation, never hard-coded, each with its configuration and a cited source; omit the bullet rather than state a number from memory}
+- {Optional, for domain diagrams whose values can be right or wrong — `Check values:` one to three numbers a correct implementation reproduces from its own computation, never hard-coded, each with its configuration and either the work it comes from, named in words, or the arithmetic that gives it; omit the bullet rather than state a number from memory}
+- {No `Reference:` bullet and no links anywhere in this file: a work the spec owes something to goes into the `sources` block of `specification.yaml`; most specs owe none}
 
 ## What a good version looks like
 

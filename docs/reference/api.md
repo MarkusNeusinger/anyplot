@@ -110,7 +110,7 @@ The anyplot API is a **FastAPI-based REST API** serving plot data to the fronten
 - `language_version` is the runtime version of the implementation's language (Python, R, Julia, or Node.js).
   `python_version` is the older field it replaces, and `language_version` falls back to it for rows without one.
 - `sources` is the `sources` block of the spec's `specification.yaml`, or `null` when the spec names no source.
-  `inspired_by` lists the works that gave the idea for the plot, `references` the literature its values follow,
+  `inspired_by` lists the works that gave the idea for the plot, `references` the works behind what the spec states,
   and `data` says whether the example data is `invented`, `computed`, or `real` (`null` when the spec doesn't say).
   Every entry has `title` and `url`; `doi` and `isbn` are `null` when the work has none. See
   [`specification.yaml`](repository.md#plotsspecification-idspecificationyaml) for the block's rules.

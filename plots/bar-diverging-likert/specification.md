@@ -25,7 +25,7 @@ A diverging stacked bar chart designed for Likert scale survey responses (e.g., 
 ## Notes
 
 - Center the chart on the neutral response category, splitting it evenly across the midpoint
-- Use a diverging color scheme (e.g., red-to-blue or orange-to-teal) with a muted tone for neutral
+- Use a diverging color scheme (red to blue, or red for disagree and green for agree) with a muted tone for neutral
 - Sort questions by net agreement (agree + strongly agree minus disagree + strongly disagree) for easy comparison
 - Show percentage labels inside bar segments where space permits
 - Use horizontal orientation so question text is readable
