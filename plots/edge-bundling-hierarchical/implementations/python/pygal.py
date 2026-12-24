@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -33,7 +33,7 @@ LINK_ALPHA = 0.38
 CURVE_SAMPLES = 40
 ARC_RADIUS = 1.035  # the group arcs ring the leaves just outside them
 VIEW_RADIUS = 1.62  # room outside the circle for the leaf names
-PLOT_ASPECT = 1906 / 2254  # width / height of pygal's plot area on this canvas, so the circle stays round
+PLOT_ASPECT = 1906 / 2082  # width / height of pygal's plot area on this canvas, so the circle stays round
 # the legend column takes the left 464 px, so the circle's center sits at this share of the plot width
 # times two, putting it in the middle of the 2400 px canvas rather than of the plot area
 CENTER_SHARE = 2 * (1200 - 464) / 1906
@@ -215,6 +215,7 @@ chart = pygal.XY(
     height=2400,
     style=style,
     title=title,
+    x_title="Color = sending area · width = signals per cycle · hover a dot: station, area",
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
@@ -242,7 +243,12 @@ for group in groups:
     )
 
 for group in groups:
-    chart.add(None, [{"value": leaf_xy[leaf], "label": leaf} for leaf in members[group]], stroke=False, dots_size=8)
+    chart.add(
+        None,
+        [{"value": leaf_xy[leaf], "label": leaf, "formatter": lambda _, g=group: g} for leaf in members[group]],
+        stroke=False,
+        dots_size=8,
+    )
 
 for (_group, width), points in links.items():
     chart.add(None, points, stroke_style={"width": width, "linecap": "round"}, show_dots=False)
