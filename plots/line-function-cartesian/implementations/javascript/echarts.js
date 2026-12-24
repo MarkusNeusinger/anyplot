@@ -81,14 +81,6 @@ const yStep = niceStep(3 * keySpan);
 const yMin = Math.min(0, Math.floor((Math.min(...keyYs) - keySpan) / yStep) * yStep);
 const yMax = Math.max(0, Math.ceil((Math.max(...keyYs) + keySpan) / yStep) * yStep);
 const xStep = niceStep(xMax - xMin);
-// tick positions strictly inside the plot area
-const innerTicks = (lo, hi, step) => {
-  const first = Math.ceil(lo / step - 1e-9);
-  const last = Math.floor(hi / step + 1e-9);
-  return Array.from({ length: Math.max(0, last - first + 1) }, (_, k) => (first + k) * step).filter((v) => v > lo + 1e-9 && v < hi - 1e-9);
-};
-const gridXs = innerTicks(xMin, xMax, xStep);
-const gridYs = innerTicks(yMin, yMax, yStep);
 
 // labels: a key point names itself and its coordinates, a jump end gives only its coordinates
 const isEnd = (d) => /open end|filled end/.test(d[POINT]);
@@ -146,7 +138,7 @@ chart.setOption({
     axisTick: { show: false },
     axisLabel: { ...axisText, margin: 10, formatter: (v) => (v === 0 ? "" : fmt(v)) },
     interval: xStep,
-    splitLine: { show: false },
+    splitLine: { show: true, showMinLine: false, showMaxLine: false, lineStyle: { color: t.grid, width: 1 } },
   },
   yAxis: {
     type: "value",
@@ -160,24 +152,9 @@ chart.setOption({
     axisLine: { onZero: false, symbol: ["none", "arrow"], symbolSize: [12, 18], lineStyle: { color: t.ink, width: 2 } },
     axisTick: { show: false },
     axisLabel: { ...axisText, margin: 10, formatter: (v) => fmt(v) },
-    splitLine: { show: false },
+    splitLine: { show: true, showMinLine: false, showMaxLine: false, lineStyle: { color: t.grid, width: 1 } },
   },
   series: [
-    // grid: inner tick lines only, so no line runs along the outer edges of the plot area
-    {
-      type: "line",
-      data: [],
-      silent: true,
-      z: 1,
-      markLine: {
-        silent: true,
-        animation: false,
-        symbol: "none",
-        label: { show: false },
-        lineStyle: { color: t.grid, width: 1, type: "solid" },
-        data: [...gridXs.map((x) => ({ xAxis: x })), ...gridYs.map((y) => ({ yAxis: y }))],
-      },
-    },
     // each unbroken piece is its own line, never joined across the jump
     ...segments.map((s) => ({
       type: "line",
