@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-24
+Quality: 90/100 | Created: 2026-12-24
 """
 
 import os
