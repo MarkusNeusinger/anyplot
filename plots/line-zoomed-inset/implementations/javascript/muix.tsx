@@ -1,8 +1,7 @@
 // anyplot.ai
 // line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
