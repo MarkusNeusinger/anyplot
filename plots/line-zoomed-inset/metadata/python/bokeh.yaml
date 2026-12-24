@@ -1,0 +1,263 @@
+library: bokeh
+language: python
+specification_id: line-zoomed-inset
+created: '2026-12-24T21:05:21Z'
+updated: '2026-12-24T21:10:10Z'
+generated_by: claude-opus
+workflow_run: 51665713965
+issue: 22981
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/bokeh/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'Frame, both connectors and the inset border share the muted anchor (INK_MUTED,
+    #6B6A63 / #A8A79F), a tone no data line has, and the connectors (2 px) are thinner
+    than the data lines (4 px)'
+  - 'Connectors run from the frame''s upper-left to the inset''s upper-left and from
+    the frame''s lower-right to the inset''s lower-right: they touch both rectangles,
+    cross neither and do not cross each other or any text'
+  - The inset is roughly 18x wider and 1.4x taller than the frame, its limits equal
+    the frame's sides, and it shows the decaying pump-switch ringing and the phase
+    lag between the two zones that are an unreadable spike at full scale
+  - Inset sits in room added above the data on an opaque elevated fill, with its tick
+    labels moved to the top and right so no connector runs through them; the data
+    keeps a readable height below it
+  - Each inset line is interpolated onto the window edges so both zones run edge to
+    edge of the inset
+  - Window placed automatically just before the sharpest jump of the data, so the
+    magnified region is the booster-pump switch at 05:30
+  - 'Plausible, neutral utility scenario: two pressure zones with a demand-driven
+    daily cycle and a booster-pump step, values around 4 bar'
+  - Theme tokens threaded through every chrome element; Imprint green and lavender
+    identical in both renders
+  - 'Idiomatic bokeh: ColumnDataSource per series, legend_label, quad and segment
+    glyphs for frame, inset and connectors, DatetimeTickFormatter for the time axis'
+  weaknesses:
+  - 'Suggestion: the main y axis mixes tick formats ("4", "4.5", "5"); a fixed one-decimal
+    formatter would read more evenly.'
+  - 'Suggestion: an optional per-axis magnification label (for example "x ×18") near
+    the inset would quantify the zoom.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: bold dark title "Water Mains Pressure Over One Day · line-zoomed-inset · python · bokeh · anyplot.ai" at top left, axis titles "Time of day" and "Mains pressure (bar)", x ticks 00:00–00:00 every 4 h, y ticks 4–6.5; subtle horizontal grid only; legend "Pressure zone" (Hillside, Riverside) top left on an elevated fill. All text readable.
+      Data: two noisy daily pressure lines, Hillside in #009E73 and Riverside in lavender #C475FD, both dipping at the 07:30 and 19:30 demand peaks, with a sharp ringing spike at 05:30. A thin grey closed frame marks 05:28–06:11, about 3.93–4.89 bar; two grey connectors run from its upper-left and lower-right corners to the matching corners of a large inset in the empty upper right. The inset (elevated off-white fill, grey border, own faint grid) shows the decaying oscillation of both zones edge to edge, Hillside above Riverside, with time ticks 05:30–06:10 on top and pressure ticks 4.0–4.8 on the right.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink, legend on a dark elevated fill with light text; inset tick labels light grey. No dark-on-dark text.
+      Data: same green and lavender as the light render; frame, connectors and inset border in the lighter muted grey #A8A79F; inset fill dark elevated #242420 and opaque.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Style-guide sizes (title scaled for the long text, 42/34pt axes,
+          30pt inset ticks); readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; inset covers no data line, tick label or legend;
+          connectors cross only data lines and gridlines (permitted)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 px lines suit 1440 rows per series; legend glyphs visible in both
+          themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs lavender distinct under CVD; neutral grey for structure
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas 3200x1800; the empty room above the data holds the inset (permitted
+          extra room); nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Time of day'', ''Mains pressure (bar)'' with unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint positions 1-2, muted anchor for frame/connectors/border,
+          correct page colors in both themes
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Elevated inset and legend fills, inset ticks set slightly smaller
+          than the main ticks for a clear hierarchy, descriptive title prefix
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Vertical grid dropped, light inset-only grid tuned to its own ticks,
+          connector alpha and widths graded below the frame
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Window placed on the sharpest jump, so the inset tells the pump-switch
+          transient and the zones' phase lag
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Line plot with a framed window, two connectors and a zoomed inset
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: closed frame,
+          matching-corner connectors, one neutral tone, inset larger on both axes
+          with exact limits, edge-to-edge lines, opaque inset in added room, inset
+          ticks top/right without axis titles or title, one legend'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their values; axes fitted with margin beyond the data ends;
+          inset limits equal the frame
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with descriptive prefix; legend with reader-facing
+          title and entries
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two series, 1440 rows each, ~43 rows per series in the window; inset
+          reveals ringing shape and order
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Water mains pressure in two zones with booster-pump switch; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Pressures 3.7-4.8 bar plausible; the Check values example (x enlarged
+          by 2.7) applies to a different window and is not this configuration
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; two short helpers (nice_step, to_inset) above first
+          use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Inset axes built from glyphs because bokeh has no inset-axes call;
+          no dead code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via selenium as the
+          library prompt prescribes
+    library_mastery:
+      score: 4
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: 'ColumnDataSource, legend_label, quad/segment/text glyphs, Range1d,
+          DatetimeTickFormatter: idiomatic but at the library-prompt baseline'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-24T21:06:33Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - inset-axes
+  - annotations
+  - manual-ticks
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - interpolation
+  styling:
+  - publication-ready
