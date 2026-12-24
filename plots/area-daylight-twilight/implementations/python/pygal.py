@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-23
@@ -60,8 +60,9 @@ NAUTICAL_DUSK = "Nautical dusk"  # role: nautical_dusk
 ASTRO_DUSK = "Astronomical dusk"  # role: astronomical_dusk
 
 # Data: replace this block with your own table, for example df = pd.read_csv("sun_times.csv")
-# Bergen (60.39 N, 5.32 E), 2025, Europe/Oslo: sun events from the NOAA solar position formulas
+# Bergen (60.39 N, 5.32 E), 2025, Europe/Oslo: sun events from a low-precision solar position
 LAT, LON = 60.39, 5.32
+J2000_OFFSET_DAYS = 9131.5  # 2025-01-01 00:00 UTC, in days after J2000.0 noon
 zone = ZoneInfo("Europe/Oslo")
 days = pd.date_range("2025-01-01", "2025-12-31", freq="D")
 doy = days.day_of_year.to_numpy()
@@ -71,21 +72,18 @@ utc_offset_min = np.array([zone.utcoffset(datetime(d.year, d.month, d.day, 12)).
 def sun_event_utc(depression, morning):
     """UTC minutes of the day when the sun's center is `depression` degrees below the horizon."""
     minutes = np.full(len(doy), 720.0)
-    for _ in range(3):
-        g = 2 * np.pi / 365 * (doy - 1 + (minutes / 60 - 12) / 24)
-        eqtime = 229.18 * (
-            0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g) - 0.014615 * np.cos(2 * g) - 0.040849 * np.sin(2 * g)
-        )
-        decl = (
-            0.006918
-            - 0.399912 * np.cos(g)
-            + 0.070257 * np.sin(g)
-            - 0.006758 * np.cos(2 * g)
-            + 0.000907 * np.sin(2 * g)
-            - 0.002697 * np.cos(3 * g)
-            + 0.00148 * np.sin(3 * g)
-        )
-        phi = np.radians(LAT)
+    phi = np.radians(LAT)
+    for _ in range(4):
+        # days since J2000.0 at the event; the low-precision solar position of the Astronomical
+        # Almanac (about 0.01 degrees), which keeps the events within a minute at the equinoxes
+        n = J2000_OFFSET_DAYS + (doy - 1) + minutes / 1440
+        mean_lon = np.radians(280.460 + 0.9856474 * n)
+        anomaly = np.radians(357.528 + 0.9856003 * n)
+        ecliptic_lon = mean_lon + np.radians(1.915 * np.sin(anomaly) + 0.020 * np.sin(2 * anomaly))
+        obliquity = np.radians(23.439 - 0.0000004 * n)
+        decl = np.arcsin(np.sin(obliquity) * np.sin(ecliptic_lon))
+        right_ascension = np.arctan2(np.cos(obliquity) * np.sin(ecliptic_lon), np.cos(ecliptic_lon))
+        eqtime = 4 * np.degrees((mean_lon - right_ascension + np.pi) % (2 * np.pi) - np.pi)
         cos_h = (np.sin(np.radians(-depression)) - np.sin(phi) * np.sin(decl)) / (np.cos(phi) * np.cos(decl))
         hour_angle = np.degrees(np.arccos(np.where(np.abs(cos_h) <= 1, cos_h, np.nan)))
         minutes = 720 - 4 * LON - eqtime + (-4 if morning else 4) * hour_angle
@@ -194,6 +192,8 @@ for i in range(n_days):
 step = {level: level / TOP_LEVEL if THEME == "dark" else 1 - level / TOP_LEVEL for level in range(len(BAND_NAMES))}
 layer_colors = [ramp_color(SEQ_FIELDS, step[level]) for level in LAYER_LEVELS]
 
+TICK_LENGTH = 22
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -223,7 +223,7 @@ chart = pygal.StackedLine(
     y_title="Local clock time (CET / CEST)",
     fill=True,
     show_dots=False,
-    stroke_style={"width": 1},
+    stroke_style={"width": 0},
     range=(0, DAY_HOURS),
     include_x_axis=True,
     y_labels=[{"value": h, "label": f"{h:02d}:00"} for h in range(0, DAY_HOURS + 1, 2)],
@@ -245,6 +245,23 @@ chart.x_labels_major = [d.strftime("%b") for d in dates if d.day == 1]
 first_named = len(LAYER_LEVELS) - len(BAND_NAMES)
 for slot, level in enumerate(LAYER_LEVELS):
     chart.add(BAND_NAMES[level] if slot >= first_named else None, [round(v, 3) for v in layers[slot]])
+
+
+# Month ticks: pygal draws a month label's guide behind the bands, so it becomes a short tick
+# below the plot instead, and the label moves down to make room for it
+def month_ticks(tree):
+    for guides in tree.iterfind(".//{*}g[@class='guides']"):
+        path, text = guides.find("{*}path"), guides.find("{*}text")
+        if path is None or text is None:
+            continue
+        x, height = path.get("d").split()[0][1:], path.get("d").split()[-1][1:]
+        path.set("d", f"M{x} {height} v{TICK_LENGTH}")
+        path.set("style", f"stroke:{INK_MUTED};stroke-width:4;stroke-dasharray:none;opacity:1")
+        text.set("y", str(float(text.get("y")) + TICK_LENGTH))
+    return tree
+
+
+chart.add_xml_filter(month_ticks)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
