@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-lorenz: Lorenz Curve with Gini Coefficient
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: pending | Created: 2026-12-23
+Quality: 85/100 | Updated: 2026-12-24
 """
 
 import os
