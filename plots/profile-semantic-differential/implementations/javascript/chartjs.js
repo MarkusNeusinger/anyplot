@@ -102,6 +102,15 @@ new Chart(canvas, {
         font: { size: 15 },
         padding: { bottom: 10 },
       },
+      tooltip: {
+        callbacks: {
+          title: (ctx) => {
+            const item = items[ctx[0].dataIndex];
+            return `${item[LEFT_POLE]} (1) ↔ ${item[RIGHT_POLE]} (7)`;
+          },
+          label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x}`,
+        },
+      },
       legend: {
         position: "top",
         labels: { color: t.ink, font: { size: 16 }, usePointStyle: true, pointStyleWidth: 22, padding: 28 },
