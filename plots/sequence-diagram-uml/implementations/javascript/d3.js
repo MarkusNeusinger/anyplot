@@ -129,12 +129,13 @@ const boxes = svg.append("g").selectAll("g").data(participants).join("g");
 const boxText = boxes.append("text").attr("x", (p) => x(p)).attr("y", boxTop + boxH / 2)
   .attr("text-anchor", "middle").attr("dominant-baseline", "central")
   .attr("fill", t.ink).style("font-size", "18px").style("font-weight", "600").text((p) => p);
-boxText.each(function (p) { this.__w = this.getComputedTextLength(); });
-boxes.insert("rect", "text")
-  .attr("x", (p, i, n) => x(p) - (n[i].parentNode.querySelector("text").__w + 32) / 2)
-  .attr("width", (p, i, n) => n[i].parentNode.querySelector("text").__w + 32)
-  .attr("y", boxTop).attr("height", boxH).attr("rx", 4)
-  .attr("fill", t.elevatedBg).attr("stroke", (p) => color(p)).attr("stroke-width", 3);
+boxText.each(function (p) {
+  const w = this.getComputedTextLength() + 32;
+  d3.select(this.parentNode).insert("rect", "text")
+    .attr("x", x(p) - w / 2).attr("width", w)
+    .attr("y", boxTop).attr("height", boxH).attr("rx", 4)
+    .attr("fill", t.elevatedBg).attr("stroke", color(p)).attr("stroke-width", 3);
+});
 
 // Message geometry
 const messages = rows.map((d) => {
