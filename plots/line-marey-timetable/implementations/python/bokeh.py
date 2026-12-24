@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-marey-timetable: Marey Train Schedule (Time-Distance Diagram)
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: pending | Created: 2026-12-23
+Quality: 87/100 | Updated: 2026-12-24
 """
 
 import os
