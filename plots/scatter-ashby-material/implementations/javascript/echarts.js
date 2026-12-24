@@ -8,6 +8,7 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
+const GUIDE_LABEL_RHO = 5800; // density where both guide labels sit, in open space between the regions
 const HULL_PAD = 0.2; // convex-hull padding, in decades of log10
 const GUIDE_INDICES = [3e-5, 3e-4]; // constant E^½/ρ lines, E = (M·ρ)², E in GPa and ρ in kg/m³
 
@@ -47,6 +48,64 @@ function buildPaddedHull(linPts, padLog) {
   });
 }
 
+// Round a limit outward to the next 1-2-3-5 step of its decade
+function niceStep(v, up) {
+  const e = Math.pow(10, Math.floor(Math.log10(v)));
+  const steps = [1, 2, 3, 5, 10];
+  const m = v / e;
+  const k = up ? steps.find((s) => s >= m * 0.9999) : [...steps].reverse().find((s) => s <= m * 1.0001);
+  return k * e;
+}
+
+const hexToRgba = (hex, a) => {
+  const c = (k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgba(${c(0)},${c(1)},${c(2)},${a})`;
+};
+
+// Pixel-space label placement: nearest free spot to the family centroid, clear of markers, outlines and other labels
+function placeLabels(polys, pts, cents, boxes, bounds, markerR) {
+  const inPoly = (p, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const segHitsRect = (a, b, r) => {
+    let t0 = 0, t1 = 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    for (const [p, q] of [[-dx, a[0] - r.x0], [dx, r.x1 - a[0]], [-dy, a[1] - r.y0], [dy, r.y1 - a[1]]]) {
+      if (p === 0) { if (q < 0) return false; continue; }
+      const u = q / p;
+      if (p < 0) { if (u > t1) return false; if (u > t0) t0 = u; }
+      else { if (u < t0) return false; if (u < t1) t1 = u; }
+    }
+    return true;
+  };
+  const placed = [];
+  return cents.map((c, fi) => {
+    const [hw, hh] = boxes[fi];
+    let best = null;
+    for (let x = bounds.x0 + hw; x <= bounds.x1 - hw; x += 6) {
+      for (let y = bounds.y0 + hh; y <= bounds.y1 - hh; y += 6) {
+        const r = { x0: x - hw, x1: x + hw, y0: y - hh, y1: y + hh };
+        const hitsPoint = pts.some((p) => p[0] > r.x0 - markerR && p[0] < r.x1 + markerR && p[1] > r.y0 - markerR && p[1] < r.y1 + markerR);
+        if (hitsPoint) continue;
+        if (polys.some((poly) => poly.some((a, i) => segHitsRect(a, poly[(i + 1) % poly.length], r)))) continue;
+        if (placed.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) continue;
+        let cost = Math.hypot(x - c[0], y - c[1]);
+        if (!inPoly([x, y], polys[fi])) cost += 120;
+        if (polys.some((poly, pi) => pi !== fi && inPoly([x, y], poly))) cost += 400;
+        if (!best || cost < best.cost) best = { cost, x, y, r };
+      }
+    }
+    best = best || { x: c[0], y: c[1], r: { x0: c[0] - hw, x1: c[0] + hw, y0: c[1] - hh, y1: c[1] + hh } };
+    placed.push(best.r);
+    return [best.x, best.y];
+  });
+}
+
 // Columns: set these to your data's column names
 const MATERIAL = "Material"; // role: material
 const FAMILY = "Family"; // role: family
@@ -73,7 +132,7 @@ const data = [
   { [MATERIAL]: "Borosilicate glass", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 70 },
   { [MATERIAL]: "Concrete", [FAMILY]: "Ceramics", [DENSITY]: 2400, [MODULUS]: 30 },
   { [MATERIAL]: "Zirconia", [FAMILY]: "Ceramics", [DENSITY]: 5600, [MODULUS]: 200 },
-  { [MATERIAL]: "Boron carbide", [FAMILY]: "Ceramics", [DENSITY]: 3600, [MODULUS]: 445 },
+  { [MATERIAL]: "Boron carbide", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 445 },
   { [MATERIAL]: "Soda-lime glass", [FAMILY]: "Ceramics", [DENSITY]: 2600, [MODULUS]: 72 },
   { [MATERIAL]: "Aluminium nitride", [FAMILY]: "Ceramics", [DENSITY]: 3500, [MODULUS]: 350 },
   { [MATERIAL]: "HDPE", [FAMILY]: "Polymers", [DENSITY]: 950, [MODULUS]: 1.0 },
@@ -94,7 +153,7 @@ const data = [
   { [MATERIAL]: "CFRP quasi-isotropic", [FAMILY]: "Composites", [DENSITY]: 1600, [MODULUS]: 80 },
   { [MATERIAL]: "GFRP woven", [FAMILY]: "Composites", [DENSITY]: 1800, [MODULUS]: 55 },
   { [MATERIAL]: "CFRP random", [FAMILY]: "Composites", [DENSITY]: 1500, [MODULUS]: 120 },
-  { [MATERIAL]: "Natural rubber", [FAMILY]: "Elastomers", [DENSITY]: 930, [MODULUS]: 0.05 },
+  { [MATERIAL]: "Natural rubber", [FAMILY]: "Elastomers", [DENSITY]: 930, [MODULUS]: 0.002 },
   { [MATERIAL]: "Neoprene", [FAMILY]: "Elastomers", [DENSITY]: 1250, [MODULUS]: 0.01 },
   { [MATERIAL]: "Silicone rubber", [FAMILY]: "Elastomers", [DENSITY]: 1200, [MODULUS]: 0.007 },
   { [MATERIAL]: "Polyurethane elastomer", [FAMILY]: "Elastomers", [DENSITY]: 1050, [MODULUS]: 0.04 },
@@ -106,7 +165,7 @@ const data = [
   { [MATERIAL]: "Cork", [FAMILY]: "Natural", [DENSITY]: 120, [MODULUS]: 0.02 },
   { [MATERIAL]: "Cortical bone", [FAMILY]: "Natural", [DENSITY]: 2000, [MODULUS]: 20 },
   { [MATERIAL]: "Nacre / shell", [FAMILY]: "Natural", [DENSITY]: 2600, [MODULUS]: 60 },
-  { [MATERIAL]: "Balsa", [FAMILY]: "Natural", [DENSITY]: 400, [MODULUS]: 2 },
+  { [MATERIAL]: "Balsa", [FAMILY]: "Natural", [DENSITY]: 150, [MODULUS]: 3 },
   { [MATERIAL]: "Polystyrene foam", [FAMILY]: "Foams", [DENSITY]: 25, [MODULUS]: 0.003 },
   { [MATERIAL]: "Polyurethane foam", [FAMILY]: "Foams", [DENSITY]: 30, [MODULUS]: 0.001 },
   { [MATERIAL]: "Aluminium foam", [FAMILY]: "Foams", [DENSITY]: 300, [MODULUS]: 2.0 },
@@ -128,12 +187,18 @@ const logCentroids = familyPts.map((pts) => {
   return [Math.pow(10, lx), Math.pow(10, ly)];
 });
 
-// Axis limits from the data
-const xs = data.map((d) => d[DENSITY]).filter((v) => v > 0);
-const ys = data.map((d) => d[MODULUS]).filter((v) => v > 0);
-const round2 = (v) => Number(v.toPrecision(2));
-const xMin = round2(Math.min(...xs) / 2.5), xMax = round2(Math.max(...xs) * 1.3);
-const yMin = Math.min(...ys), yMax = round2(Math.max(...ys) * 2.25);
+// Axis limits end just beyond the family regions
+const hullX = hullData.flat().map((p) => p[0]);
+const hullY = hullData.flat().map((p) => p[1]);
+const xMin = niceStep(Math.min(...hullX), false), xMax = niceStep(Math.max(...hullX), true);
+const yMin = niceStep(Math.min(...hullY), false), yMax = niceStep(Math.max(...hullY), true);
+
+// Family-name label sizes (half width, half height incl. chip padding and a clearance margin)
+const labelFont = "bold 22px sans-serif";
+const measureCtx = document.createElement("canvas").getContext("2d");
+measureCtx.font = labelFont;
+const labelBoxes = families.map((f) => [measureCtx.measureText(f).width / 2 + 8 + 6, 13 + 2 + 6]);
+let labelPos = null;
 
 // Guide lines: E = (M·ρ)², clipped to the axis box
 const guideLines = GUIDE_INDICES.map((M) => {
@@ -210,7 +275,18 @@ chart.setOption({
         const fi = params.dataIndex;
         const col = t.palette[fi % t.palette.length];
         const pixPoly = hullData[fi].map((p) => api.coord([p[0], p[1]]));
-        const [cx, cy] = api.coord(logCentroids[fi]);
+        if (!labelPos) {
+          const cs = params.coordSys;
+          labelPos = placeLabels(
+            hullData.map((h) => h.map((p) => api.coord(p))),
+            familyPts.flat().map((p) => api.coord(p)),
+            logCentroids.map((c) => api.coord(c)),
+            labelBoxes,
+            { x0: cs.x, x1: cs.x + cs.width, y0: cs.y, y1: cs.y + cs.height },
+            9
+          );
+        }
+        const [cx, cy] = labelPos[fi];
         return {
           type: "group",
           children: [
@@ -218,7 +294,7 @@ chart.setOption({
               type: "polygon",
               transition: [],
               shape: { points: pixPoly },
-              style: { fill: col, opacity: 0.15, stroke: col, lineWidth: 1.8, strokeOpacity: 0.55 },
+              style: { fill: hexToRgba(col, 0.22), stroke: col, lineWidth: 2.5, lineJoin: "round" },
             },
             {
               type: "text",
@@ -228,7 +304,7 @@ chart.setOption({
                 y: cy,
                 textAlign: "center",
                 textVerticalAlign: "middle",
-                font: "bold 22px sans-serif",
+                font: labelFont,
                 fill: col,
                 backgroundColor: t.pageBg,
                 padding: [2, 8],
@@ -259,18 +335,19 @@ chart.setOption({
       data: [
         pts[0],
         {
-          value: pts[1],
+          value: [GUIDE_LABEL_RHO, Math.pow(GUIDE_INDICES[i] * GUIDE_LABEL_RHO, 2)],
           label: {
             show: true,
             formatter: sciLabel(GUIDE_INDICES[i]),
-            position: "top",
-            align: "right",
-            offset: [-6, 0],
+            position: "right",
+            align: "left",
+            offset: [10, -4],
             color: t.inkSoft,
             fontSize: 14,
             fontStyle: "italic",
           },
         },
+        pts[1],
       ],
       symbol: "circle",
       symbolSize: 0,
