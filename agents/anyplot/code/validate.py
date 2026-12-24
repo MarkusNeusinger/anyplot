@@ -495,7 +495,7 @@ from __future__ import annotations
 import ast
 import re
 import sys
-from collections import defaultdict, deque
+from collections import defaultdict
 from collections.abc import Callable, Container, Iterable
 from dataclasses import dataclass
 from functools import cached_property
@@ -2128,10 +2128,9 @@ def validate_data_code(code: str) -> list[Finding]:
     Never raises; the caller strips an `if __name__ == "__main__":` guard first
     (`code/data_code.py`).
     """
-    tree, findings = _parse(code)
-    if tree is None:
+    scan, findings = _parse(code, data=True)
+    if scan is None:
         return findings
-    scan = _Scan(tree, data=True)
     scan.data(DATA_IMPORTS)
     return scan.result()
 
@@ -2164,14 +2163,13 @@ def _security_findings(code: str, library: str, *, original: bool) -> list[Findi
     library_imports = LIBRARY_IMPORTS.get(library)
     if library_imports is None:
         raise ValueError(f"no validator profile for {library!r} yet; enabled: {', '.join(sorted(LIBRARY_IMPORTS))}")
-    tree, findings = _parse(code)
-    if tree is None:
+    scan, findings = _parse(code)
+    if scan is None:
         return findings
     rule = save_rule(library)
     figure_findings: list[Finding] = []
     if rule.figure is not None:
-        tree, figure_findings = _lift_figure_save(tree, rule.figure)
-    scan = _Scan(tree)
+        scan, figure_findings = _lift_figure_save(scan, rule.figure)
     scan.security(library, COMMON_IMPORTS | SHARED_SCIENCE_IMPORTS | library_imports, rule, original=original)
     scan.findings.extend(figure_findings)
     return scan.result()
@@ -2185,28 +2183,28 @@ FIGURE_SAVE_FORMS: dict[FigureKind, str] = {
 """The pinned figure save of each figure library (`code/figure.py`), as the missing-save finding names it."""
 
 
-def _lift_figure_save(tree: ast.Module, kind: FigureKind) -> tuple[ast.Module, list[Finding]]:
-    """plotly's and bokeh's pinned figure save (module docstring, "The figure save"), lifted out of the tree the rules
-    scan, and the findings about it: none found, more than one, a plot that is a module, and for bokeh the names its
+def _lift_figure_save(full: "_Scan", kind: FigureKind) -> tuple["_Scan", list[Finding]]:
+    """The scan without plotly's or bokeh's pinned figure save (module docstring, "The figure save"), and the findings
+    about it: none found, more than one, a plot that is a module, and for bokeh the names its
     statement reads (`json`, `json_item`, `open`) bound anywhere else.
 
     The statement is exactly the pinned shape (`figure.match_figure_save`) with one name free, so lifting it hides
     nothing the rules would judge: its `open`, `json.dump` and `write_json` are refused everywhere else in the file.
     bokeh's `import json` is lifted with it only when nothing else reads the name; otherwise the import rule refuses it.
     """
+    tree = full.tree
     saves = figure_saves(tree, kind)
     findings: list[Finding] = []
     if not saves:
         findings.append(
             Finding("savefig-target", f"no save of the figure found: end with {FIGURE_SAVE_FORMS[kind]}", None)
         )
-        return tree, findings
+        return full, findings
     for stmt, _ in saves[1:]:
         findings.append(
             Finding("savefig-target", "the figure is saved once, by the last module-level statement", stmt.lineno)
         )
     lifted = {id(stmt) for stmt, _ in saves}
-    full = _Scan(tree)
     for stmt, found in saves:
         # A name an import binds is a module or a function, never the plot (`json_item(np)`, `os.write_json(...)`).
         if found.name in full.aliases or found.name in {"os", THEME_NAME}:
@@ -2241,21 +2239,20 @@ def _lift_figure_save(tree: ast.Module, kind: FigureKind) -> tuple[ast.Module, l
                 message = f"'{name}' is read by the figure save and bound only by its import"
                 findings.append(Finding("savefig-target", message, full._line(node)))
     body = [stmt for stmt in tree.body if id(stmt) not in lifted]
-    return ast.Module(body=body, type_ignores=tree.type_ignores), findings
+    return _Scan(ast.Module(body=body, type_ignores=tree.type_ignores)), findings
 
 
 def validate_adaptation(code: str, *, original_palette: list[str]) -> list[Finding]:
     """The ADAPTATION profile: one placeholder, no fabricated data, the palette prefix kept."""
-    tree, findings = _parse(code)
-    if tree is None:
+    scan, findings = _parse(code)
+    if scan is None:
         return findings
-    scan = _Scan(tree)
     scan.adaptation(original_palette)
     return scan.result()
 
 
-def _parse(code: str) -> tuple[ast.Module | None, list[Finding]]:
-    """Size, encoding and syntax: the checks that run before any rule can.
+def _parse(code: str, *, data: bool = False) -> tuple["_Scan | None", list[Finding]]:
+    """The code's scan after the checks that run before any rule can: size, encoding, syntax and nesting.
 
     `ast.parse` alone accepts what only the compiler rejects (a module-level `return` or
     `break`, a repeated keyword argument), so the tree is also compiled, never executed.
@@ -2273,12 +2270,10 @@ def _parse(code: str) -> tuple[ast.Module | None, list[Finding]]:
         return None, [Finding("syntax", f"syntax error: {exc.msg}", exc.lineno)]
     except (ValueError, RecursionError, MemoryError) as exc:  # null bytes, expression nesting
         return None, [Finding("syntax", f"cannot parse: {exc or 'the code is nested too deeply'}", None)]
-    level: list[ast.AST] = [tree]
-    for _ in range(MAX_NESTING):
-        level = [child for node in level for child in ast.iter_child_nodes(node)]
-        if not level:
-            return tree, []
-    return None, [Finding("syntax", f"cannot parse: the code is nested more than {MAX_NESTING} levels deep", None)]
+    scan = _Scan(tree, data=data)
+    if scan.levels > MAX_NESTING:
+        return None, [Finding("syntax", f"cannot parse: the code is nested more than {MAX_NESTING} levels deep", None)]
+    return scan, []
 
 
 def _is_numeric(node: ast.AST) -> bool:
@@ -2662,13 +2657,22 @@ class _Scan:
         self.by_type: defaultdict[type[ast.AST], list[ast.AST]] = defaultdict(list)
         self.parents: dict[ast.AST, ast.AST] = {}
         # `ast.walk`'s breadth-first order, with each node's children listed once for the walk and the parents alike.
-        pending: deque[ast.AST] = deque([tree])
-        while pending:
-            node = pending.popleft()
+        # The fields are read here because `ast.iter_child_nodes`, two nested generators, adds 6% to the whole check.
+        nodes: list[ast.AST] = [tree]
+        for node in nodes:  # which grows while it is read
             self.by_type[type(node)].append(node)
-            for child in ast.iter_child_nodes(node):
-                self.parents[child] = node
-                pending.append(child)
+            for field in node._fields:
+                value = getattr(node, field, None)
+                for child in value if isinstance(value, list) else (value,):
+                    if isinstance(child, ast.AST):
+                        self.parents[child] = node
+                        nodes.append(child)
+        self.levels = 1
+        """How deep the tree is nested. In that order no node lies deeper than the last."""
+        node = nodes[-1]
+        while node in self.parents:
+            node = self.parents[node]
+            self.levels += 1
         self.stored_attributes = {
             attribute.attr for attribute in self.of(ast.Attribute) if not isinstance(attribute.ctx, ast.Load)
         }
