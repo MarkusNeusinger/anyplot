@@ -644,20 +644,28 @@ Layout:
 
 ### Caching
 
-- **TTL**: 1 hour (3600 seconds)
+- **TTL**: 24 hours (`cache_ttl` in `core/config.py`); a database sync clears the cache earlier
 - **Cache Key**: `og:{spec_id}:{library}` or `og:{spec_id}:collage`
 - **Storage**: In-memory API cache
 
 ### Font
 
 Uses **MonoLisa Code 3.000** variable font (commercial, not in repo):
-- Downloaded from GCS: `gs://anyplot-static/fonts/v3/desktop/MonoLisaCodeUpright.ttf`
+
+- Downloaded from GCS: `gs://anyplot-static/fonts/v3/desktop/MonoLisaCodeUpright.ttf`.
+  The folder is private: whoever runs the renderer needs read access to the bucket,
+  and the API's runtime account has it (see
+  [Static files and their access](repository.md#static-files-and-their-access))
 - Italic variant (`MonoLisaCodeItalic.ttf`) for the tagline swashes
 - Cached locally in `/tmp/anyplot-fonts/v3/` (the version is part of the path
   so a warm container never serves an older file under the same name)
 - Two variable axes (`wght`, `GRAD`); the renderer sets only `wght` and leaves
   `GRAD` at its default of 0
-- Fallback: DejaVuSansMono-Bold
+- Fallback: DejaVuSansMono-Bold. A card drawn in it is still a valid 200 PNG; the
+  signal is the warning `Could not load MonoLisa font from GCS` in the API's log.
+  The loader tries again after 10 minutes, but the home card keeps the fallback
+  until the instance restarts, and a cached card keeps it until its cache entry
+  expires or a database sync clears the cache
 
 ### Text shaping (libraqm)
 

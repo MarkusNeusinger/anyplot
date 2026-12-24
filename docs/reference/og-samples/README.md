@@ -11,10 +11,12 @@ uv run python scripts/generate_og_samples.py --out docs/reference/og-samples
 The script does not depend on the API or live database — it renders against
 inline matplotlib placeholders. Output is **structurally** stable across
 machines, but exact pixels depend on the MonoLisa fonts being available
-(downloaded from the `anyplot-static` GCS bucket, then cached under
-`/tmp/anyplot-fonts/`). Without GCS access the script falls back to
-DejaVu Sans Mono, which shifts glyph metrics slightly. For a 1:1
-match with production, run the script in an environment with GCS auth.
+(downloaded from the private folder `fonts/v3/desktop/` of the
+`anyplot-static` GCS bucket, then cached under `/tmp/anyplot-fonts/`; see
+[Static files and their access](../repository.md#static-files-and-their-access)).
+Without read access to that bucket the script falls back to DejaVu Sans
+Mono, which shifts glyph metrics slightly. For a 1:1 match with production,
+run the script with a Google login that has it.
 
 ## What's in here
 

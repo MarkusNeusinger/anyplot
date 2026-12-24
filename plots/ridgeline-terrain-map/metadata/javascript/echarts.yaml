@@ -1,0 +1,261 @@
+library: echarts
+language: javascript
+specification_id: ridgeline-terrain-map
+created: '2026-12-24T01:01:53Z'
+updated: '2026-12-24T01:05:43Z'
+generated_by: claude-opus
+workflow_run: 51477728297
+issue: 22888
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/javascript/echarts/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'Occlusion works as the spec asks: each land stretch is a page-colored polygon
+    under its polyline, drawn north to south, so the southern ridges hide the lines
+    behind them and no two profiles cross in either render'
+  - 'The coast is handled exactly: each profile is split into one polygon per unbroken
+    land run, so lines stop at the coast, the bays on the south coast and the offshore
+    islets show as gaps, and no line is drawn over the water'
+  - The lake is a clear flat straight stretch on four profiles in the center of the
+    island, next to the eastern summit
+  - One height scale (liftPerMetre) for all profiles. The vertical exaggeration (3.6×)
+    is computed from the real page scales (pixels per height unit over pixels per
+    km east), not typed in
+  - 'Idiomatic ECharts custom series: renderItem returns a group of a polygon and
+    a polyline placed through api.coord on hidden value axes, with clip: false and
+    animation: false'
+  - 'Poster-like monochrome composition: one thin Imprint-green line on the theme
+    page color, a semibold title and a muted inkSoft footnote. It reads identically
+    in light and dark'
+  weaknesses:
+  - 'Suggestion: a slightly lower RISE_IN_SPACINGS (about 10–12) would loosen the
+    knot where many crest lines nearly coincide just south of the main summit and
+    on the eastern ridge'
+  - 'Suggestion: passing each segment''s points through the series data (with encode)
+    instead of reading the segments array from the closure would let ECharts'' tooltip
+    report the profile and its elevation in the HTML view'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, with no axes, ticks or gridlines.
+      Chrome: centered semibold near-black title "Isle of Brannoch · ridgeline-terrain-map · javascript · echarts · anyplot.ai" at the top (about 41 % of the width). A centered muted-grey footnote at the bottom reads "Isle of Brannoch is an invented island, computed from Gaussian peaks and smooth noise · Vertical exaggeration 3.6× (1 km of height is drawn 3.6 times as long as 1 km west–east)". All text is crisp and readable.
+      Data: about 70 thin evenly spaced west-to-east profile lines, all in brand green #009E73, make up an island about 60 km wide. The main summit sits north-center-west and its crest lines bunch into a ridge; a second summit lies center-east, with a lake (flat straight stretches on four profiles) between them; a smaller hill is in the west. Nearer southern ridges hide the lines behind them, and none cross. The lines end at the coast; two southern bays and several small offshore islets (short stubs) show as gaps.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, with no axes, ticks or gridlines.
+      Chrome: the title is in light ink and the footnote in light grey (inkSoft). Both are clearly readable, with no dark-on-dark text.
+      Data: the same #009E73 green profile lines as in the light render (identical color and geometry). The fill polygons are in the dark page color, so occlusion works the same way. The brand green stands out well on the dark surface.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title (scaled for its length, about 19 px) and footnote (15 px) are
+          explicitly sized and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the profiles occlude rather than cross
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 1.3 px lines suit 70 dense profiles and are clearly visible on both
+          surfaces
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: A single hue with strong contrast on both backgrounds; no color carries
+          meaning
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The island is framed to the land extent and fills the canvas, with
+          balanced margins; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec forbids them); the title and notes are descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'One line color #009E73 (Imprint first position); page backgrounds
+          correct in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Poster-like typographic hierarchy: a semibold title, the notes set
+          apart as one muted inkSoft footnote line, and a fine 1.3 px stroke chosen
+          for the poster look'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: The frame is fitted to the land extent rather than to the grid, so
+          the island sits centered with even whitespace on all sides
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The landscape is composed with a dominant summit, a second peak with
+          the lake set between them as the focal center, and bays carved into the
+          south coast
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A true ridge map of stacked elevation profiles
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes bullet and every ''A good version shows'' bullet is
+          met: page-color fill to the baseline, drawn north to south, coast breaks,
+          a flat lake, no axes, invented-landscape and exaggeration notes, one height
+          scale'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Each baseline sits at its y_km, the elevation is added on one scale,
+          and x is at its km; no displacement
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: The title has the required format with a descriptive prefix; no legend
+          is needed (one encoding)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 'Shows peaks, hidden valleys, coast breaks, islets, bays and a lake:
+          every aspect of the plot type'
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: An invented island (Isle of Brannoch), named and plausible; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Island about 60 × 35 km with summits around 1,400 m and a lake at
+          520 m; 70 profiles × 240 points, inside the spec range. The exaggeration
+          is computed from the page scales (checked: 1000·liftPerMetre·pxPerYUnit
+          / pxPerKmEast)'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants, then the data block (helpers inside it), then the plot
+          code read top to bottom; renderItem is library-required
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG (makeLcg(20261224))
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: 'N/A: no imports, only the harness globals'
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Mount-node contract met, animation: false, ECharts 6 API'
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Custom series over hidden value axes is a sound ECharts route. The
+          series data holds only anchor points, and the geometry comes from a closure
+          array
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'renderItem returning a group of a polygon and a polyline, with api.coord
+          mapping into the cartesian system and clip: false'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-24T01:02:30Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - patches
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
