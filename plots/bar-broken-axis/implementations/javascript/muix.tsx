@@ -82,7 +82,7 @@ function BreakMarks({ edge }) {
   const slash = (x0, x1) => <line x1={x0} y1={y + 5} x2={x1} y2={y - 5} stroke={t.inkSoft} strokeWidth={3} strokeLinecap="round" />;
   return (
     <g>
-      {slash(area.left - 11, area.left + 11)}
+      {slash(area.left, area.left + 18)}
       {categories.map((c, i) =>
         isCut(values[i]) ? <g key={c}>{slash(xScale(c) - 6, xScale(c) + xScale.bandwidth() + 6)}</g> : null,
       )}
