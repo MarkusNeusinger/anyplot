@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
-Library: seaborn | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
