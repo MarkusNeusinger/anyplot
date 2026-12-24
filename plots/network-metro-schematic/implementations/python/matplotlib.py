@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 91/100 | Created: 2026-12-24
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import os
@@ -97,7 +97,7 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 stops = df.dropna(subset=[GRID_X, GRID_Y])
 lines = list(pd.unique(stops[TRACK]))
-colors = {line: IMPRINT_PALETTE[i] for i, line in enumerate(lines)}
+colors = {line: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, line in enumerate(lines)}
 paths = {
     line: rows.sort_values(STOP_ORDER)[[GRID_X, GRID_Y]].to_numpy(dtype=float)
     for line, rows in stops.groupby(TRACK, sort=False)
@@ -191,9 +191,12 @@ for name in order:
 
 
 # A label box is blocked when it leaves the axes, covers a stroke or touches another label
-def blocked(box, points, boxes):
+def blocked(box, points, boxes, others=()):
     x0, y0, x1, y1 = box
     outside = x0 < xlo or x1 > xhi or y0 < ylo or y1 > yhi
+    # a name that starts directly above or below another interchange symbol reads as that station's name
+    tall = (y1 - y0) * 1.5
+    outside = outside or any(x0 < ox < x1 and y0 - tall < oy < y1 + tall for ox, oy in others)
     on_line = np.any((points[:, 0] > x0) & (points[:, 0] < x1) & (points[:, 1] > y0) & (points[:, 1] < y1))
     on_label = any(x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1 for b in boxes)
     return outside or on_line or on_label
@@ -244,11 +247,16 @@ for name in order:
     clearance = [min((np.dot(unit(d), u) for u in incident), key=lambda c: -c, default=-1.0) for d in DIRECTIONS]
     ranked = sorted(range(len(DIRECTIONS)), key=lambda k: clearance[k])
     interchange = len(station_lines[name]) > 1
-    for attempt, k in enumerate(ranked + ranked[:1]):  # no free side: fall back to the best one
+    neighbours_xy = [xy for other, xy in station_xy.iterrows() if other != name and len(station_lines[other]) > 1]
+    # each side one-line, then (interchanges only) two-line, before moving to the next side; the best side is the fallback
+    candidates = [(k, wrap) for k in ranked for wrap in ((False, True) if interchange else (False,))] + [
+        (ranked[0], False)
+    ]
+    for attempt, (k, wrap) in enumerate(candidates):
         dx, dy = DIRECTIONS[k]
         label = ax.text(
             *(point + unit((dx, dy)) * (reach[name] + 2 * pt)),
-            name,
+            name.replace(" ", "\n", 1) if wrap else name,
             ha={1: "left", 0: "center", -1: "right"}[dx],
             va={1: "bottom", 0: "center", -1: "top"}[dy],
             fontsize=LABEL_SIZE,
@@ -258,7 +266,7 @@ for name in order:
         )
         x0, y0, x1, y1 = label.get_window_extent(renderer).transformed(to_data).extents
         box = (x0 - margin, y0 - margin, x1 + margin, y1 + margin)
-        if attempt == len(ranked) or not blocked(box, obstacles, boxes):
+        if attempt == len(candidates) - 1 or not blocked(box, obstacles, boxes, np.array(neighbours_xy)):
             break
         label.remove()
     boxes.append(box)
