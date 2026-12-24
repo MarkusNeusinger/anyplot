@@ -1,8 +1,7 @@
 // anyplot.ai
 // treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 83/100 | Created: 2026-12-24
 //# anyplot-orientation: square
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
