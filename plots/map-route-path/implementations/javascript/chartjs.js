@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-route-path: Route Path Map
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS;
 
