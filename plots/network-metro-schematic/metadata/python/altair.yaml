@@ -1,0 +1,255 @@
+library: altair
+language: python
+specification_id: network-metro-schematic
+created: '2026-12-24T03:16:08Z'
+updated: '2026-12-24T03:20:01Z'
+generated_by: claude-opus
+workflow_run: 51497413505
+issue: 22874
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/python/altair/plot-dark.html
+quality_score: 91
+review:
+  strengths:
+  - Shared track between Art Gallery and Royal Palace is drawn as two parallel, mitred
+    offset strokes (Harbour above Coastal) whose lateral step is hidden under the
+    interchange capsules, so each line stays one continuous path
+  - Interchanges are page-colored capsules with an ink outline built from two layered
+    round-capped mark_rule layers; they span both strokes on the shared track, and
+    the circles at Old Fort, Cruise Terminal and Marina are in the same style
+  - Station ticks in each line's color reach clearly past the 7 px stroke, and every
+    segment is horizontal, vertical or at 45 degrees on equal x/y scales (about 93
+    px per grid unit on both axes)
+  - Label placement scores candidate positions on the 45-degree grid by clearance
+    from the track centrelines and by collision with other labels, so every name sits
+    clear of strokes and other names; interchange names are set in bold as a second
+    level of hierarchy
+  - 'Idiomatic Altair layering: shared quantitative scales, order and detail channels
+    for the polylines, a stroke-symbol legend, and tooltips with the line and station
+    name in the HTML output'
+  weaknesses:
+  - 'Suggestion: the Central Station capsule spans only the two parallel strokes on
+    the shared track; making it slightly larger would show more clearly that it is
+    also the Garden Line and Airport Express interchange.'
+  - 'Suggestion: the band below Old Fort / Marina leaves some unused space; the grid
+    could be stretched a bit vertically within the equal-scale constraint.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no axes, no grid.
+      Chrome: left-aligned bold title "Port Ardena Visitor Metro · network-metro-schematic · python · altair · anyplot.ai" in dark ink (about 63% of the width); a "Line" legend top right on an elevated off-white box with a soft-ink frame, five thick stroke swatches. Station names are dark ink, and interchange names are bold. All text is readable.
+      Data: five lines in Imprint order: Airport Express #009E73 (first), Coastal #C475FD, Garden #4467A3, Harbour #BD8233, Heritage Tram #AE3030. All segments are horizontal, vertical or at 45 degrees. Harbour and Coastal run as two parallel strokes from Art Gallery to Royal Palace. Interchanges (Art Gallery, Central Station, Grand Bazaar, Royal Palace capsules; Old Fort, Cruise Terminal, Marina circles) are page-filled with ink outlines; other stations have line-colored ticks that reach past the stroke. All labels are clear of strokes and of each other.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, no axes or grid.
+      Chrome: title, station names and legend title in light ink, legend labels in soft light grey on an elevated #242420 box. No dark-on-dark text anywhere.
+      Data: line colors are identical to the light render. Interchange symbols flip correctly: filled with the dark page color and outlined in light ink, still clearly visible. Ticks and strokes are unchanged.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (labels 10, legend 10, title scaled to about 13);
+          all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches a stroke or another label; the placement checks
+          clearance and collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 7 px strokes, ticks reaching past the stroke, interchange symbols
+          outlined; legend swatches match the strokes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Five Imprint colors with names at line ends and a legend; color is
+          not the only cue
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed; the map fills the canvas with the legend in the
+          free top-right corner
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (hidden by spec); descriptive title prefix
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order, first line #009E73; theme-correct backgrounds
+          and chrome'
+    design_excellence:
+      score: 14
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold interchange names as a second typographic level; capsule interchange
+          symbols in metro-map style
+      - id: DE-02
+        name: Visual Refinement
+        score: 5
+        max: 6
+        passed: true
+        comment: Mitred offset polylines with lateral steps hidden under the capsules,
+          round joins and caps, labels placed for clearance on the 45-degree grid
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Interchanges are placed first and set in bold, so the transfer points
+          stand out as the focus
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Schematic metro map, undirected lines, no arrows or times
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: 0/45/90 segments, parallel
+          shared track, interchange symbols spanning their lines, ticks past the stroke,
+          names beside stations, legend, hidden equal-scale axes'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stations at their grid positions; the only offsets are the spec-requested
+          shared-track offsets
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with prefix; the legend names every line
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Central hub with four lines, a shared stretch of track, a bend point,
+          terminal interchanges
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented city network (Port Ardena) with plausible station names
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 5 lines and 32 unique stations, inside 3-6 / 20-40; checked that
+          every segment has equal or zero x/y steps
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom zones; segment_offset and clearance are short geometry
+          helpers above their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: The geometry needs the offset and label logic; no available call
+          replaces it
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at scale 4 plus .html; current Altair 6 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered chart with shared scales, order/detail channels for paths,
+          mark_rule x2/y2, derived layers via capsule_ring.mark_rule(...)
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Stroke-symbol legend and Vega-Lite tooltips for lines and stations
+          in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T03:16:50Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - annotations
+  - hover-tooltips
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
