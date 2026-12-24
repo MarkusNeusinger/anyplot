@@ -2,50 +2,67 @@ library: letsplot
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T15:01:59Z'
-updated: '2026-12-04T19:36:26Z'
+updated: '2026-12-24T09:10:04Z'
 generated_by: claude-sonnet
-workflow_run: 47408694437
+workflow_run: 51550664949
 issue: 4677
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - Elliptical envelopes from each family's log-space covariance, sized from the farthest
-    point so every envelope encloses all its points
+  - 'Every material at typical handbook values without noise: Steel 7,800 kg/m³ /
+    210 GPa, Aluminum 2,700 / 69, Cork 180 / 0.03, Tungsten Carbide 15,600 / 600'
+  - Rounded convex envelopes from scipy ConvexHull over ring-offset points in log
+    space, a fixed 0.07-decade margin, each outlined in its own family color
   - Performance-index guide lines E/ρ = 10⁻³…10⁻¹ drawn with geom_segment clipped
     to the axis box, parallel at slope 1, dashed in INK_MUTED and labeled along the
     slope
-  - Axis limits computed from envelopes and points, so every marker and envelope sits
-    fully inside the panel
-  - Color plus a distinct marker shape per family merged into one legend via guides(fill='none'),
-    CVD-safe
+  - Axis limits computed from envelopes and points, so every region sits fully inside
+    the panel
   - Theme-adaptive chrome with Imprint in canonical order and per-theme envelope alpha
     (0.22 light / 0.30 dark)
   - layer_tooltips() with .title()/.line()/.min_width() gives per-material hover cards
     in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the E/ρ = 10⁻¹ dashed guide line touches the right end of the bold
-    ''Composites'' label (the final ''s'', about 270 kg/m³, 150 GPa) → keep the label
-    clear of the line by a few pixels (move it up or left about 0.1 log units). Likely
-    cause: label_offsets entry (-0.3, 0.5) for Composites.'
-  - 'Suggestion: the two-line covariance (lines 167–168) could be np.cov(log_x, log_y,
-    bias=True).'
+  - 'VQ-02 (both): the upper end of the angled ''E/ρ = 10⁻¹'' guide label (near 50
+    kg/m³, 15 GPa) runs into the start of the bold ''Natural Materials'' label → keep
+    the two labels at least a few pixels apart (move the Natural Materials label spot
+    right by about 0.15 decades or up by about 0.15). Likely cause: label_spots entry
+    (1.75, 1.25) for Natural Materials.'
+  - 'SC-02 (both): a ''Material Family'' legend repeats the seven family names that
+    the region labels already give, against the spec''s ''these labels are the color
+    key, so no legend repeats the names'' (C3) → drop the legend. Likely cause: color
+    and shape scales left with a guide; add guides(color=''none'', shape=''none'')
+    or show_legend=False on geom_point.'
+  - 'SC-02 (both): no well-known material is named at its point (C4, Notes: ''Name
+    a handful of well-known materials at their points'') → name about five (for example
+    Steel, Aluminum, CFRP, Balsa, Cork) at tick-label size in INK_SOFT, clear of points
+    and outlines. Likely cause: no landmark column and no geom_text layer for materials.'
+  - 'SC-02 (both): the guide labels read ''E/ρ = 10⁻¹'' etc. with a value but no unit
+    (C5: ''the unit where a value is given'') → add ''GPa/(kg/m³)'' to each label
+    or once for all lines. Likely cause: the label f-string in guide_rows.'
+  - 'DQ-03 (both): Syntactic Foam sits at 160 kg/m³ and 0.1 GPa; typical syntactic
+    foam is about 500–700 kg/m³ and 2–4 GPa (about +0.6 decades in density, +1.5 in
+    modulus) → use its handbook values or leave it out. Likely cause: the Foams density/modulus
+    lists.'
+  - 'Suggestion: smaller points (size about 2.5) would let the filled regions carry
+    more of the picture.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold dark title 'scatter-ashby-material · python · letsplot · anyplot.ai', INK_SOFT subtitle 'Young’s Modulus vs Density — Material Selection Landscape', axis titles 'Density (kg/m³)' and 'Young’s Modulus (GPa)', log ticks 100/1,000/10,000 and 0.001–1,000, 'Material Family' legend on an elevated panel at the right; all readable.
-      Data: seven translucent ellipses with white outlines — Metals #009E73 circles, Polymers #C475FD triangles, Ceramics #4467A3 squares, Composites #BD8233 crosses, Elastomers #AE3030 asterisks, Foams #2ABCCD diamonds, Natural Materials #954477 x. Every point inside its envelope. Three dashed grey E/ρ guide lines (10⁻¹, 10⁻², 10⁻³) parallel at slope 1 with angled labels at their left ends. Bold family labels with dotted leaders: 'Natural Materials' now left of its region below the 10⁻¹ line, 'Ceramics' lifted to ~1,000 GPa above the envelopes; the 10⁻¹ line just touches the final 's' of 'Composites'.
+      Chrome: bold dark title 'scatter-ashby-material · python · letsplot · anyplot.ai', INK_SOFT subtitle 'Young’s Modulus vs Density — Material Selection Landscape', axis titles 'Density (kg/m³)' and 'Young’s Modulus (GPa)', log ticks 100/1,000/10,000 and 0.001–100, 'Material Family' legend on an elevated panel at the right; all readable.
+      Data: seven rounded convex hull envelopes, translucent fill outlined in the family color — Metals #009E73 circles, Polymers #C475FD triangles, Ceramics #4467A3 squares, Composites #BD8233 crosses, Elastomers #AE3030 asterisks, Foams #2ABCCD diamonds, Natural Materials #954477 x. Cork sits at ~180 / 0.03 inside a wide Natural Materials triangle reaching Balsa and Bone; Tungsten Carbide at 15,600 / 600 stretches Ceramics right above Metals. Three dashed grey E/ρ guide lines (10⁻¹, 10⁻², 10⁻³) at slope 1 with angled labels at their left ends; bold family labels with dotted leaders; the top of the 'E/ρ = 10⁻¹' label runs into 'Natural Materials'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and family labels in light ink, ticks, subtitle and legend text in INK_SOFT, legend panel #242420; no dark-on-dark text.
-      Data: family colors and shapes identical to the light render; envelopes at 30 % alpha with bright outlines; guide lines in a lighter dashed grey, quieter than the regions.
+      Chrome: title, axis titles and family labels in light ink, ticks, subtitle, guide and legend text in INK_SOFT/INK_MUTED, legend panel #242420; no dark-on-dark text.
+      Data: family colors and shapes identical to the light render; envelopes at 30 % alpha with family-colored outlines; dashed guide lines in a lighter grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,38 +74,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 16, subtitle 11, axis titles 12, ticks
-          and legend 10, family labels 5); all text readable in both themes, no dark-on-dark
+        comment: Sizes set explicitly (title 16, subtitle 11, axis titles 12, ticks/legend
+          10, family and guide labels 5); all text readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: Natural Materials and Ceramics labels clear of guide lines and envelope
-          outlines; the E/ρ = 10⁻¹ line still touches the end of 'Composites' (defect
-          line)
+        comment: The E/ρ = 10⁻¹ guide label's upper end runs into the start of the
+          bold 'Natural Materials' label (defect line); other labels clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 55 points at size 3.5, alpha 0.88 with a distinct shape per family;
-          translucent envelopes; guide lines visible but lighter; legend glyphs match
-          the marks in both themes
+        comment: 55 points at size 3.5 with a distinct shape per family stay visible
+          inside translucent envelopes and overlapping neighbours in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color plus a distinct marker shape per family; no red-green sole
-          signal
+        comment: Color plus marker shape per family; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, panel fills it with the legend at the right; nothing
-          cut off
+        comment: 3200x1800, every envelope inside the panel, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +116,7 @@ review:
         comment: 'Metals #009E73 first, seven Imprint positions in canonical order,
           #FAF8F1 / #1A1A17 backgrounds, identical data colors in both renders'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -111,15 +124,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy chosen beyond the baseline: bold INK family
-          labels against muted, slope-angled guide labels and a soft INK_SOFT subtitle'
+        comment: 'Hierarchy chosen beyond the baseline: bold INK family names over
+          muted, slope-angled guide labels and an INK_SOFT subtitle; envelopes outlined
+          in their own family color'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Per-theme envelope alpha (0.22 / 0.30), dotted leaders from labels
-          to family centres, guide lines clipped to the axis box
+        comment: Per-theme fill alpha (0.22 / 0.30), rounded hull envelopes with a
+          fixed log margin, dotted leaders that stop at the label edge
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,7 +142,7 @@ review:
         comment: Data and the allowed guide lines displayed; no focal point chosen
           beyond the Notes
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -136,30 +150,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Log-log scatter with family envelopes, the Ashby chart form
+        comment: Log-log scatter with closed family envelopes, the Ashby chart form
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: 'C1–C4 met: log axes with units, envelopes enclose every point, each
-          family labeled, parallel labeled guide lines lighter than the regions'
+        passed: false
+        comment: C1 and C2 met; C3 missed (a legend repeats the family names), C4
+          missed (no landmark materials named), C5 missed (guide labels give a value
+          without its unit) — defect lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Limits computed from envelopes and points; every mark fully inside
-          at its values; labels are displaced, data marks are not
+        comment: Limits computed from envelopes and points; every point at its handbook
+          value, labels displaced, marks not
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; 'Material Family' legend with all seven entries,
-          color and shape merged
+        comment: Mandated title; family labels and legend entries match the data
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -167,23 +181,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven families spanning six decades of modulus and three of density,
-          overlapping and tilted envelopes, performance-index lines
+        comment: Seven families over three decades of density and six of modulus,
+          overlapping, tilted and elongated envelopes, three performance-index lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real engineering materials (Aluminum, Steel, Alumina, CFRP, Natural
-          Rubber, Balsa)
+        comment: Real engineering materials (Steel, Aluminum, Alumina, CFRP, Natural
+          Rubber, Balsa, Cork)
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Checked in data and on the axes: Steel ~7,800 kg/m³ / 200 GPa, Aluminum
-          ~2,700 / 69, Gold ~19,300 / 79, rubbers ~0.002–0.02 GPa; the spec has no
-          Check values'
+        passed: false
+        comment: 'Checked in data and on the axes: Steel 7,800/210, Aluminum 2,700/69,
+          Cork 180/0.03, Tungsten Carbide 15,600/600 all correct; Syntactic Foam at
+          160 kg/m³ / 0.1 GPa is far from its handbook values (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -199,26 +213,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic fixed data, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (scipy ConvexHull for the envelopes)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the two-line covariance is a suggestion only
+        comment: Envelope via scipy ConvexHull of ring-offset points; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png (scale=4) and plot-{THEME}.html, current
-          API
+        comment: ggsave plot-{THEME}.png (scale=4) and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -228,8 +242,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered grammar with per-layer data=, scale_*_manual, guides(fill='none')
-          merging the color and shape legends, scale_*_log10 with limits
+        comment: Layered grammar with per-layer data=, geom_polygon with mapped fill
+          and color, scale_*_log10 with limits, guides(fill='none') merging color
+          and shape
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -239,18 +254,17 @@ review:
           the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-04T19:32:41Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-24T09:05:35Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - annotations
   - layer-composition
-  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:

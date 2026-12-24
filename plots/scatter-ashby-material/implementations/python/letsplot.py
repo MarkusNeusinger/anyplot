@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 81/100 | Updated: 2026-12-24
 """
 
 import os
@@ -33,6 +33,7 @@ from lets_plot import (
     theme,
     theme_minimal,
 )
+from scipy.spatial import ConvexHull
 
 
 LetsPlot.setup_html()
@@ -52,7 +53,7 @@ IMPRINT_7 = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "
 
 # Constants
 PERFORMANCE_INDICES = (1e-3, 1e-2, 1e-1)  # guide lines of constant E / rho, in GPa per kg/m^3
-ENVELOPE_MARGIN = 1.08  # envelope reaches 8 % past the farthest point of its family
+ENVELOPE_MARGIN = 0.07  # envelope reaches this many decades past the outermost points of its family
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
@@ -61,13 +62,11 @@ DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young’s Modulus (GPa)"  # role: property_y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
-# Density (kg/m^3) vs Young's modulus (GPa) for common engineering materials
-np.random.seed(42)
-
+# Density (kg/m^3) vs Young's modulus (GPa) at typical handbook values of common engineering materials
 families = {
     "Metals": {
         "density": [2700, 4500, 7800, 7900, 8900, 8400, 11340, 7200, 19300, 7300],
-        "modulus": [69, 116, 200, 193, 117, 200, 16, 170, 79, 105],
+        "modulus": [69, 116, 210, 193, 117, 200, 16, 170, 79, 50],
         "names": [
             "Aluminum",
             "Titanium",
@@ -82,13 +81,13 @@ families = {
         ],
     },
     "Polymers": {
-        "density": [950, 1400, 1200, 1050, 1300, 1150, 1420, 1780],
-        "modulus": [0.9, 2.8, 3.5, 2.3, 3.0, 1.3, 3.3, 3.9],
+        "density": [950, 1400, 1150, 900, 1380, 1050, 1410, 1300],
+        "modulus": [0.9, 3.0, 2.8, 1.5, 2.8, 3.2, 3.1, 3.6],
         "names": ["Polyethylene", "PVC", "Nylon", "Polypropylene", "PET", "Polystyrene", "Acetal", "PEEK"],
     },
     "Ceramics": {
-        "density": [3980, 3200, 2200, 5680, 2500, 3100, 6000, 3900],
-        "modulus": [380, 310, 70, 210, 65, 270, 200, 350],
+        "density": [3980, 3200, 2500, 6000, 2400, 3100, 15600, 3980],
+        "modulus": [380, 310, 70, 205, 70, 410, 600, 400],
         "names": [
             "Alumina",
             "Silicon Nitride",
@@ -101,8 +100,8 @@ families = {
         ],
     },
     "Composites": {
-        "density": [1600, 2000, 1500, 1800, 1550, 1400, 1700, 1900],
-        "modulus": [140, 45, 70, 25, 60, 30, 90, 50],
+        "density": [1600, 1900, 1400, 1800, 1550, 1300, 2000, 1800],
+        "modulus": [140, 40, 70, 15, 100, 30, 200, 25],
         "names": [
             "CFRP",
             "GFRP",
@@ -133,50 +132,50 @@ families = {
         ],
     },
     "Natural Materials": {
-        "density": [600, 700, 500, 1500, 1000, 800, 650],
-        "modulus": [12, 14, 9, 30, 5, 10, 11],
+        "density": [650, 700, 130, 1900, 180, 700, 500],
+        "modulus": [12, 12, 3, 20, 0.03, 20, 9],
         "names": ["Oak", "Maple", "Balsa", "Bone", "Cork", "Bamboo", "Pine"],
     },
 }
 
-# Small scatter noise for visual spread
 rows = []
 for family, props in families.items():
     for d, m, name in zip(props["density"], props["modulus"], props["names"], strict=True):
-        noise_d = np.exp(np.random.normal(0, 0.05))
-        noise_m = np.exp(np.random.normal(0, 0.05))
-        rows.append({MATERIAL: name, FAMILY: family, DENSITY: round(d * noise_d), MODULUS: float(f"{m * noise_m:.3g}")})
+        rows.append({MATERIAL: name, FAMILY: family, DENSITY: d, MODULUS: m})
 
 df = pd.DataFrame(rows)
 
 # Plot
 family_names = list(df[FAMILY].unique())
 
-# Elliptical envelopes per family (eigendecomposition in log space)
+# Rounded convex envelope per family: the convex hull of its points in log space, grown by a
+# fixed margin (hull points offset along a small circle, then hulled again)
 envelope_rows = []
 label_rows = []
 leader_rows = []
-theta = np.linspace(0, 2 * np.pi, 80, endpoint=False)
-# Label offsets in log10 units, one per family in order (cycled for other tables)
-label_offsets = [(0.0, 0.5), (0.3, -0.25), (-0.3, 0.7), (-0.3, 0.5), (0.4, -0.05), (-0.15, 0.15), (-0.7, -0.16)]
+ring = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+ring_offsets = ENVELOPE_MARGIN * np.column_stack([np.cos(ring), np.sin(ring)])
+# Label positions in log10 (density, modulus), one per family in order (cycled for other tables),
+# chosen in the gaps between outlines and guide lines
+LABEL_CHAR = 0.0155  # half width of one label character in decades, leaders stop at the label edge
+LABEL_HALF_HEIGHT = 0.09  # half height of a label in decades
+label_spots = [(4.05, 0.3), (3.5, 0.0), (2.85, 2.75), (2.6, 2.2), (3.5, -2.2), (2.6, -1.9), (1.75, 1.25)]
 for i, family in enumerate(family_names):
     sub = df[df[FAMILY] == family].dropna(subset=[DENSITY, MODULUS])
-    log_x = np.log10(sub[DENSITY].astype(float).values)
-    log_y = np.log10(sub[MODULUS].astype(float).values)
-    cx, cy = log_x.mean(), log_y.mean()
-    dx, dy = log_x - cx, log_y - cy
-    cov = np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]])
-    eigvals, eigvecs = np.linalg.eigh(cov)
-    semi = np.sqrt(np.maximum(eigvals, 0.01))
-    coords = (np.column_stack([dx, dy]) @ eigvecs) / semi
-    scale = np.sqrt((coords**2).sum(axis=1)).max() * ENVELOPE_MARGIN
-    for t in theta:
-        pt = eigvecs @ (semi * scale * np.array([np.cos(t), np.sin(t)]))
-        envelope_rows.append({FAMILY: family, DENSITY: 10 ** (cx + pt[0]), MODULUS: 10 ** (cy + pt[1])})
-    off_x, off_y = label_offsets[i % len(label_offsets)]
-    label_rows.append({FAMILY: family, DENSITY: 10 ** (cx + off_x), MODULUS: 10 ** (cy + off_y)})
-    # Dotted leader from the family centre to its displaced label
-    leader_rows.append({"x": 10**cx, "y": 10**cy, "xend": 10 ** (cx + off_x), "yend": 10 ** (cy + off_y)})
+    log_pts = np.log10(sub[[DENSITY, MODULUS]].astype(float).values)
+    cx, cy = log_pts.mean(axis=0)
+    grown = (log_pts[:, None, :] + ring_offsets[None, :, :]).reshape(-1, 2)
+    hull = grown[ConvexHull(grown).vertices]
+    for px, py in hull:
+        envelope_rows.append({FAMILY: family, DENSITY: 10**px, MODULUS: 10**py})
+    lab_x, lab_y = label_spots[i % len(label_spots)]
+    label_rows.append({FAMILY: family, DENSITY: 10**lab_x, MODULUS: 10**lab_y})
+    # Dotted leader from the family centre to the edge of its displaced label
+    gap_x, gap_y = cx - lab_x, cy - lab_y
+    stop = 1.15 * min(LABEL_CHAR * len(family) / max(abs(gap_x), 1e-9), LABEL_HALF_HEIGHT / max(abs(gap_y), 1e-9))
+    leader_rows.append(
+        {"x": 10**cx, "y": 10**cy, "xend": 10 ** (lab_x + stop * gap_x), "yend": 10 ** (lab_y + stop * gap_y)}
+    )
 
 df_envelopes = pd.DataFrame(envelope_rows)
 df_labels = pd.DataFrame(label_rows)
@@ -216,8 +215,14 @@ plot = (
     )
     # Guide line labels (same muted color, angled to follow the slope)
     + geom_text(data=guide_df, mapping=aes(x="lx", y="ly", label="label"), size=5, color=INK_MUTED, angle=38, hjust=0)
-    # Elliptical envelopes per family
-    + geom_polygon(data=df_envelopes, mapping=aes(x=DENSITY, y=MODULUS, fill=FAMILY), alpha=FILL_ALPHA)
+    # Rounded convex envelopes per family, outlined in the family color
+    + geom_polygon(
+        data=df_envelopes,
+        mapping=aes(x=DENSITY, y=MODULUS, fill=FAMILY, color=FAMILY),
+        alpha=FILL_ALPHA,
+        size=0.8,
+        show_legend=False,
+    )
     # Individual material data points with interactive tooltips; shape encodes family for CVD safety
     + geom_point(
         data=df,
