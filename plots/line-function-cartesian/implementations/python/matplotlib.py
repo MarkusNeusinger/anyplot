@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-24
+Quality: 84/100 | Created: 2026-12-24
 """
 
 import os
