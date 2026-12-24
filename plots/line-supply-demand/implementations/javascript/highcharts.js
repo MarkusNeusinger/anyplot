@@ -116,7 +116,7 @@ if (eq) {
       ] },
     { type: "scatter", name: "Equilibrium", color: t.ink, zIndex: 5,
       marker: { enabled: true, symbol: "circle", radius: 8, fillColor: t.ink, lineColor: t.pageBg, lineWidth: 2 },
-      data: [{ x: qe, y: pe, dataLabels: { enabled: true, format: "Equilibrium", align: "left", x: 14, y: 22,
+      data: [{ x: qe, y: pe, dataLabels: { enabled: true, format: "Equilibrium", align: "left", x: 14, y: 72,
                                            style: { ...labelStyle, fontWeight: "600" } } }] },
   );
   // a shifted curve gets its own marker on its crossing with the other original curve, without shading
