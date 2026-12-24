@@ -8,4 +8,4 @@
   live. Requests are also tried on tables other than the picture's own,
   because a better picture is refused when its code draws fewer tables than the
   live one, and a request that changes a color scale asks for round values on
-  the color bar.
+  the color bar. (#23613)
