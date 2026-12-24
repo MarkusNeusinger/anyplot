@@ -6,7 +6,12 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: deterministic mountain-trail GPS track ---------------------------
+// Columns: set these to your data's column names
+const SEQUENCE = "sequence"; // role: order
+const LAT = "lat"; // role: latitude
+const LON = "lon"; // role: longitude
+const ELEVATION = "Elevation (m)"; // role: value
+
 // Small linear-congruential generator so the waypoint wander is reproducible
 // (the browser has no seeded RNG).
 let seed = 42;
@@ -15,8 +20,9 @@ function rand() {
   return seed / 0x7fffffff;
 }
 
+// Data: deterministic mountain-trail GPS track, one record per waypoint
 const n = 220;
-const waypoints = [];
+const data = [];
 let lat = 46.82;
 let lon = -121.58;
 let heading = 95; // degrees from north — overall eastbound traverse through the pass
@@ -35,28 +41,34 @@ for (let i = 0; i < n; i++) {
   }
   // Single climb-then-descend profile: trailhead -> pass -> different trailhead
   const elevation = 1450 + 950 * Math.sin(Math.PI * progress) + (rand() - 0.5) * 25;
-  waypoints.push({ sequence: i, lat, lon, elevation });
+  data.push({ [SEQUENCE]: i, [LAT]: lat, [LON]: lon, [ELEVATION]: elevation });
 }
 
+// Plot: reads only data and the constants above
 function haversineM(a, b) {
   const R = 6371000;
   const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLon = (b.lon - a.lon) * rad;
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  const dLat = (b[LAT] - a[LAT]) * rad;
+  const dLon = (b[LON] - a[LON]) * rad;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[LAT] * rad) * Math.cos(b[LAT] * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
 let totalDistanceM = 0;
 let elevationGainM = 0;
-for (let i = 1; i < waypoints.length; i++) {
-  totalDistanceM += haversineM(waypoints[i - 1], waypoints[i]);
-  const delta = waypoints[i].elevation - waypoints[i - 1].elevation;
+for (let i = 1; i < data.length; i++) {
+  totalDistanceM += haversineM(data[i - 1], data[i]);
+  const delta = data[i][ELEVATION] - data[i - 1][ELEVATION];
   if (delta > 0) elevationGainM += delta;
 }
 const totalDistanceKm = totalDistanceM / 1000;
-const peak = waypoints.reduce((a, b) => (b.elevation > a.elevation ? b : a));
-const elevExtent = d3.extent(waypoints, (d) => d.elevation);
-const elevColor = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain(elevExtent);
+const peak = data.reduce((a, b) => (b[ELEVATION] > a[ELEVATION] ? b : a));
+const elevExtent = d3.extent(data, (d) => d[ELEVATION]);
+// Imprint marks ramp (colored line on the page), one domain value per stop
+const elevColor = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => elevExtent[0] + p * (elevExtent[1] - elevExtent[0])))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 
 // --- Layout ------------------------------------------------------------
 const margin = { top: 140, right: 240, bottom: 110, left: 50 };
@@ -64,7 +76,7 @@ const mapW = width - margin.left - margin.right;
 const mapH = height - margin.top - margin.bottom;
 
 // --- Projection: local Mercator fit to the track's bounding box ------------
-const routeLine = { type: "LineString", coordinates: waypoints.map((d) => [d.lon, d.lat]) };
+const routeLine = { type: "LineString", coordinates: data.map((d) => [d[LON], d[LAT]]) };
 const projection = d3.geoMercator().fitExtent(
   [
     [30, 30],
@@ -74,8 +86,8 @@ const projection = d3.geoMercator().fitExtent(
 );
 const path = d3.geoPath(projection);
 
-const lonExtent = d3.extent(waypoints, (d) => d.lon);
-const latExtent = d3.extent(waypoints, (d) => d.lat);
+const lonExtent = d3.extent(data, (d) => d[LON]);
+const latExtent = d3.extent(data, (d) => d[LAT]);
 const pad = 0.01;
 const graticule = d3
   .geoGraticule()
@@ -116,15 +128,15 @@ mapG
 // data), drawn as true great-circle rings via d3.geoCircle so they stay
 // undistorted under the Mercator projection.
 const contourLevels = [
-  { elevM: peak.elevation - 100, radiusKm: 0.35 },
-  { elevM: peak.elevation - 300, radiusKm: 0.75 },
-  { elevM: peak.elevation - 550, radiusKm: 1.2 },
-  { elevM: peak.elevation - 800, radiusKm: 1.7 },
+  { elevM: peak[ELEVATION] - 100, radiusKm: 0.35 },
+  { elevM: peak[ELEVATION] - 300, radiusKm: 0.75 },
+  { elevM: peak[ELEVATION] - 550, radiusKm: 1.2 },
+  { elevM: peak[ELEVATION] - 800, radiusKm: 1.7 },
 ];
 for (const c of contourLevels) {
   const ring = d3
     .geoCircle()
-    .center([peak.lon, peak.lat])
+    .center([peak[LON], peak[LAT]])
     .radius(c.radiusKm / 111.32)();
   mapG
     .append("path")
@@ -140,8 +152,8 @@ for (const c of contourLevels) {
 // route line so the numbers don't sit on top of the path or the arrows.
 const labelBearing = (210 * Math.PI) / 180;
 for (const c of [contourLevels[0], contourLevels[3]]) {
-  const labelLon = peak.lon + ((c.radiusKm / 111.32) * Math.sin(labelBearing)) / Math.cos((peak.lat * Math.PI) / 180);
-  const labelLat = peak.lat + (c.radiusKm / 111.32) * Math.cos(labelBearing);
+  const labelLon = peak[LON] + ((c.radiusKm / 111.32) * Math.sin(labelBearing)) / Math.cos((peak[LAT] * Math.PI) / 180);
+  const labelLat = peak[LAT] + (c.radiusKm / 111.32) * Math.cos(labelBearing);
   const [lx, ly] = projection([labelLon, labelLat]);
   mapG
     .append("text")
@@ -149,22 +161,22 @@ for (const c of [contourLevels[0], contourLevels[3]]) {
     .attr("y", ly)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
-    .style("font-size", "11px")
+    .style("font-size", "13px")
     .text(`${Math.round(c.elevM)} m`);
 }
 
 // Route — consecutive segments colored by midpoint elevation
 const segments = [];
-for (let i = 0; i < waypoints.length - 1; i++) {
+for (let i = 0; i < data.length - 1; i++) {
   segments.push({
     line: {
       type: "LineString",
       coordinates: [
-        [waypoints[i].lon, waypoints[i].lat],
-        [waypoints[i + 1].lon, waypoints[i + 1].lat],
+        [data[i][LON], data[i][LAT]],
+        [data[i + 1][LON], data[i + 1][LAT]],
       ],
     },
-    elevation: (waypoints[i].elevation + waypoints[i + 1].elevation) / 2,
+    elevation: (data[i][ELEVATION] + data[i + 1][ELEVATION]) / 2,
   });
 }
 mapG
@@ -184,10 +196,10 @@ mapG
 // local tangent).
 const arrowStep = 28;
 const arrows = [];
-for (let i = arrowStep; i < waypoints.length - 4; i += arrowStep) {
-  const p0 = projection([waypoints[i - 2].lon, waypoints[i - 2].lat]);
-  const p1 = projection([waypoints[i + 2].lon, waypoints[i + 2].lat]);
-  const mid = projection([waypoints[i].lon, waypoints[i].lat]);
+for (let i = arrowStep; i < data.length - 4; i += arrowStep) {
+  const p0 = projection([data[i - 2][LON], data[i - 2][LAT]]);
+  const p1 = projection([data[i + 2][LON], data[i + 2][LAT]]);
+  const mid = projection([data[i][LON], data[i][LAT]]);
   arrows.push({ x: mid[0], y: mid[1], angle: (Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180) / Math.PI });
 }
 mapG
@@ -203,8 +215,8 @@ mapG
   .attr("fill-opacity", 0.9);
 
 // Start (brand green circle) / finish (matte red square) endpoints
-const startPt = projection([waypoints[0].lon, waypoints[0].lat]);
-const endPt = projection([waypoints[waypoints.length - 1].lon, waypoints[waypoints.length - 1].lat]);
+const startPt = projection([data[0][LON], data[0][LAT]]);
+const endPt = projection([data[data.length - 1][LON], data[data.length - 1][LAT]]);
 
 mapG
   .append("circle")
@@ -260,8 +272,8 @@ mapG
   .style("font-size", "12px")
   .text("N");
 
-const meanLat = d3.mean(waypoints, (d) => d.lat);
-const meanLon = d3.mean(waypoints, (d) => d.lon);
+const meanLat = d3.mean(data, (d) => d[LAT]);
+const meanLon = d3.mean(data, (d) => d[LON]);
 const degPerKm = 1000 / (111320 * Math.cos((meanLat * Math.PI) / 180));
 const [sx0] = projection([meanLon, meanLat]);
 const [sx1] = projection([meanLon + degPerKm, meanLat]);
@@ -344,7 +356,7 @@ legendG
   .attr("fill", t.ink)
   .style("font-size", "15px")
   .style("font-weight", "600")
-  .text("Elevation (m)");
+  .text(ELEVATION);
 
 const startLegendY = legendTop + legendH + 55;
 legendG
@@ -411,4 +423,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
-  .text(`${totalDistanceKm.toFixed(1)} km · ${Math.round(elevationGainM)} m elevation gain · ${waypoints.length} waypoints`);
+  .text(`${totalDistanceKm.toFixed(1)} km · ${Math.round(elevationGainM)} m elevation gain · ${data.length} waypoints`);
