@@ -158,7 +158,10 @@ How a sentence is written:
    [regen:improved], then #9 CLOSED [regen:kept]` means that the picture
    of #7 is live.
 5. Collect again into a second directory (step 1), so that a stale render
-   shows up, and look at every new picture in both themes. `regen:kept`
+   shows up, and look at every new picture in both themes, the whole
+   picture and not only the reported spot: on the metro map, two of seven
+   repairs moved a name off its neighbor and another name onto a line,
+   and the pipeline's review passed both. `regen:kept`
    without a merge before it means that nothing changed: read the gate's
    notice in the review log, then report it. Test hover text and legend
    clicks in a headless browser when the request was about them.
