@@ -12,44 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Every key point is computed from the model, not typed in: roots via np.roots,
-    the vertex as PRICE/(2·WEAR), the y-intercept and both jump ends from np.polyval;
-    the rendered values (8.96, 0), (41.67, 128.33), (0, −80), open (50, 120) and filled
-    (50, −30) all check out against the formula'
-  - 'Textbook axes done natively in plotly: free-anchored axes positioned at the origin,
-    axis lines drawn as data-referenced arrow annotations (axref/ayref) running across
-    the whole plot area with arrowheads on the positive side, axis names beside the
-    arrowheads, no frame'
-  - 'Jump drawn per textbook convention: the two pieces are separate traces never
-    joined, with a hollow ring (page-colored center, brand ring) at the open end and
-    a filled circle at the filled end, both at q = 50'
-  - Tick generation drops the 0 at the origin and the tick that would collide with
-    the root on the x-axis; labels sit on page-colored backgrounds with thin leaders
-    placed by the local slope, clear of the curve
-  - Piecewise formulas with real superscripts and minus signs placed next to their
-    own pieces; a realistic candle-workshop profit model with real units on both axes
-  - Hovertemplates with customdata give names and coordinates of every key point in
-    the HTML output; theme tokens threaded through all chrome so both renders read
-    cleanly
+  - 'Every key point is computed from the model: roots via np.roots, the vertex as
+    PRICE/(2·WEAR), the y-intercept and both jump ends from np.polyval; the rendered
+    values match the formula'
+  - 'Textbook axes: free-anchored axes at the origin, data-referenced arrow annotations
+    as axis lines with arrowheads on the positive side, axis names beside the arrowheads,
+    no frame'
+  - 'The jump follows the textbook convention: two separate traces, a hollow ring
+    with page-colored center at the open end and a filled circle at the filled end,
+    both at q = 50'
+  - Piecewise formulas with real superscripts placed next to their own pieces; customdata
+    hovertemplates name every key point
   weaknesses:
+  - 'DQ-01 (both): the chosen function, a piecewise quadratic with a jump at q = 50,
+    has no asymptote, while the Notes require at least one asymptote shown as a dashed
+    line away from the axes → choose a function with a vertical, horizontal or oblique
+    asymptote in the plotted range. Likely cause: the profit model in the Data block.'
   - 'Suggestion: drop the unused ELEVATED_BG token and the unused trace names (the
-    legend is off), which add lines with no effect on either render.'
-  - 'Suggestion: a slightly thinner curve (about 3.5 px instead of 4.5 px) would let
-    the hollow open-end ring read more distinctly against the curve it ends.'
+    legend is off).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and plot area, no frame.
-      Chrome: title "Candle Workshop Profit · line-function-cartesian · python · plotly · anyplot.ai" centered at ~59 % width in dark ink; near-black axis lines cross at the origin with arrowheads on the positive side; axis names "q (candles per week)" above the x arrowhead and "P (profit, $ per week)" beside the y arrowhead; tick labels in INK_SOFT beside the axis lines (x below the axis, y left of it), no 0 at the origin, the 10 tick left out next to the root; subtle grid. All readable.
-      Data: one brand-green #009E73 curve in two pieces split at q = 50; filled markers at y-intercept (0, −80), root (8.96, 0), maximum (41.67, 128.33) and filled end (50, −30); hollow ring at the open end (50, 120); coordinate labels with thin leaders on page-colored backgrounds; the two piece formulas with real superscripts near their pieces.
+      Background: warm off-white #FAF8F1, no frame.
+      Chrome: title "Candle Workshop Profit · line-function-cartesian · python · plotly · anyplot.ai" centered in dark ink; near-black axis lines crossing at the origin with arrowheads on the positive side; "q (candles per week)" above the x arrowhead and "P (profit, $ per week)" beside the y arrowhead; tick labels beside the axes, no 0, the 10 tick left out next to the root; subtle grid. All readable.
+      Data: one #009E73 curve in two pieces split at q = 50; filled markers at y-intercept (0, −80), root (8.96, 0), maximum (41.67, 128.33) and the filled end (50, −30); hollow ring at the open end (50, 120); labels with thin leaders; the two piece formulas with real superscripts near their pieces. No asymptote.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names, axis lines and arrowheads in light ink; tick labels light grey; grid subtle; no dark-on-dark text anywhere.
-      Data: curve and markers in the identical #009E73 as the light render; hollow ring has the dark page color in its center; labels light on dark backgrounds.
+      Chrome: title, axis names, axis lines and arrowheads in light ink; tick labels light grey; grid subtle; no dark-on-dark text.
+      Data: curve and markers in the identical #009E73; the hollow ring has the dark page color in its center.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,15 +55,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 13, labels 13, axis names 15, ticks 11
-          at 800×450, scale 4); all text readable in both themes
+        comment: Explicit sizes (title 13, labels 13, axis names 15, ticks 11); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels, tick labels, formulas and leaders are all clear of each other
-          and of the curve
+        comment: Labels, tick labels, formulas and leaders clear of each other and
+          of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,14 +76,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single hue on high-contrast ink; open/filled ends distinguished by
-          shape, not color
+        comment: Single hue; open and filled ends told apart by shape, not color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 canvas well used; balanced margins; nothing overflows
+        comment: 3200×1800 canvas well used; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,31 +97,30 @@ review:
         comment: 'Curve and markers #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
           theme-correct'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Label backgrounds in the page color, clear typographic hierarchy
-          (axis names 15 > labels 13 > ticks 11), no tick marks; beyond the baseline
+        comment: Clear hierarchy (axis names 15 > labels 13 > ticks 11), label backgrounds
+          in the page color, no tick marks
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Ticks generated to avoid the origin and the root on the axis, slope-aware
-          label placement with thin leaders, formulas placed on the free side of each
-          piece
+        comment: Ticks generated to skip the origin and the root, slope-aware label
+          placement with thin leaders, formulas set on the free side of each piece
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Chosen scenario makes the jump the story: the second melting pot
-          turns a 120 $ profit into a 30 $ loss at q = 50, next to the best output'
+        comment: 'The jump next to the best output is the focal point: the second
+          melting pot turns a 120 $ profit into a 30 $ loss'
     spec_compliance:
       score: 15
       max: 15
@@ -144,10 +136,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Arrowed axes with names, no frame, no 0 at origin, separate pieces,
-          hollow/filled ends at the jump, labeled root/turning point/y-intercept,
-          piece formulas with superscripts, no legend; all good-version bullets met
-          (no asymptote in a jump function)
+        comment: Arrowed axes with names, no frame, no 0, separate pieces, hollow/filled
+          ends at the jump, labeled points, piece formulas with superscripts; the
+          missing asymptote is a data choice, scored in DQ-01
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,16 +153,17 @@ review:
         passed: true
         comment: Descriptive prefix + mandated title; no legend needed per spec
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Root, maximum, y-intercept and a jump with open and filled ends all
-          present
+        comment: Root, maximum, y-intercept and a jump with open and filled ends,
+          but the chosen piecewise quadratic has no asymptote, which the Notes require
+          (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,9 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: root 8.96 (0.12q²−10q+80=0), vertex q=41.67 with P=128.33,
-          P(0)=−80, P(50⁻)=120, P(50)=−30, all computed in code; the spec''s Check
-          values for x²/(x−1) etc. do not apply to this function'
+        comment: 'Checked: root 8.96 (0.12q² − 10q + 80 = 0), vertex 41.67 with P
+          = 128.33, P(0) = −80, P(50⁻) = 120, P(50) = −30, all computed in code'
     code_quality:
       score: 10
       max: 10
@@ -195,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom zones; three short helpers above first use
+        comment: Top to bottom; two short helpers (fmt, nice_ticks) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.roots, np.polyval and np.gradient used for the math
+        comment: np.roots, np.polyval and np.gradient for the math
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,7 +212,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -233,16 +224,20 @@ review:
           axis config, annotations with arrows
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Free-anchored axes with position at the origin, data-referenced arrow
-          annotations (axref/ayref) as axis lines, customdata hovertemplates for key
-          points
+        passed: false
+        comment: Data-referenced arrow annotations (axref/ayref) as axis lines, customdata
+          hovertemplates for key points
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
   rendered_at: '2026-12-24T14:16:20Z'
+  last_kept:
+    pr: 23619
+    code: no_defect_improvement
+    note: '#23619 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:

@@ -12,44 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - 'Textbook layout: both axes are drawn through the origin with closed arrowheads
-    on the positive side and the axis names beside the arrowheads, with tick labels
-    beside the axis lines and a single 0 at the origin.'
-  - 'The jump is drawn correctly: geom_path with group = segment keeps the two pieces
-    apart, the filled circle (30, 800) closes the first piece and the hollow ring
-    (30, 200) with a page-colored center opens the second, at the same x.'
-  - 'Every key point is computed from the formula (quadratic formula for the roots,
-    the vertex for the maximum, the piece bounds for the ends), and the labelled values
-    are right: roots (12.98, 0) and (65.62, 0), maximum (45, 425), y-intercept (0,
-    −1000), ends (30, 800) and (30, 200).'
-  - Tick labels that the curve would run through (10 and 70) move to the other side
-    of the x-axis, as the spec asks, and the root labels move further out to stay
-    clear of them.
-  - The two-piece formula is printed once, in italics, with a real superscript and
-    minus signs, in the open lower-right area away from the axes and the labels.
-  - 'A plausible scenario from the spec''s Applications: the profit of a boat tour
-    that jumps down when a second boat is needed, with real units on both axes.'
-  - Theme tokens are threaded through every element; both renders are fully readable.
+  - Textbook axes through the origin with closed arrowheads, the axis names beside
+    them, tick labels beside the axis lines and a single 0.
+  - 'The jump is drawn correctly: geom_path with group = segment keeps the pieces
+    apart, a filled circle closes the first piece at (30, 800) and a hollow ring with
+    a page-colored center opens the second at (30, 200).'
+  - Every key point is computed from the formula (quadratic formula, vertex, piece
+    bounds) and labelled correctly.
+  - Tick labels the curve would run through (10, 70) move to the other side of the
+    x-axis.
+  - A plausible scenario with real units on both axes; theme tokens reach every element.
   weaknesses:
-  - 'Suggestion: the root (12.98, 0) label sits about 50 px above its marker; a slightly
-    smaller lift would tie it more closely to its point while still clearing the 10
-    tick label.'
-  - 'Suggestion: the formula block could sit closer to the second piece''s descending
-    tail so that it reads as belonging to the curve.'
+  - 'SC-02, DQ-01 (both): the chosen piecewise profit function has no asymptote, so
+    no dashed asymptote is drawn, while the Notes require at least one dashed asymptote
+    away from the axes → choose a function with a vertical, horizontal or oblique
+    asymptote and draw it dashed, lighter than the curve, labelled with its equation.
+    Likely cause: the profit() quadratic pieces in the Data block.'
+  - 'Suggestion: the root (12.98, 0) label could sit a little closer to its marker
+    while still clearing the 10 tick label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the whole canvas; no frame, theme_void.
-      Chrome: bold title "Boat Tour Profit with a Second Boat · line-function-cartesian · r · ggplot2 · anyplot.ai" at about 75 % of the width; axis lines in soft ink crossing at the origin with closed arrowheads; axis names "Guests n" below the x arrowhead and "Tour profit P (EUR)" beside the y arrowhead; tick labels 20–60 below the x-axis, 10 and 70 moved above it, y ticks 1000/500/−500/−1000 left of the y-axis, one 0 at the origin; faint grid. All text dark and readable.
-      Data: one #009E73 curve in two pieces broken at n = 30: filled end (30, 800), hollow ring (30, 200); filled markers with labels for y-intercept (0, −1000), root (12.98, 0), maximum (45, 425), root (65.62, 0). Italic two-line formula in the lower right with real superscripts and minus signs. No legend.
+      Background: warm off-white #FAF8F1; theme_void, no frame.
+      Chrome: bold title "Boat Tour Profit with a Second Boat · line-function-cartesian · r · ggplot2 · anyplot.ai" at about 75 % of the width; soft-ink axis lines crossing at the origin with closed arrowheads; axis names "Guests n" under the x arrowhead and "Tour profit P (EUR)" beside the y arrowhead; tick labels 20–60 below the x-axis, 10 and 70 moved above it, y ticks 1000/500/−500/−1000 left of the y-axis, one 0; faint grid. All text readable.
+      Data: one #009E73 curve in two pieces broken at n = 30, filled end (30, 800) and hollow ring (30, 200); filled markers with labels for y-intercept (0, −1000), root (12.98, 0), maximum (45, 425), root (65.62, 0); italic two-line piecewise formula in the lower right. No asymptote anywhere.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names and point labels in light ink; tick labels and axis lines in light-grey soft ink; grid faint but visible; no dark-on-dark text anywhere.
-      Data: the same #009E73 curve, markers and hollow ring (center in the dark page color) as in the light render; data colors identical, only chrome flips.
+      Chrome: title, axis names and labels in light ink, ticks and axes in light-grey soft ink, faint grid; no dark-on-dark text.
+      Data: the same #009E73 curve, markers and hollow ring with a page-colored center; data colors identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (tick labels ~8 pt, point labels ~8.5 pt, axis names
-          ~10 pt); all text readable in both themes
+        comment: Sizes set explicitly, title scaled for its prefix; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,21 +69,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curve 1.3 linewidth, prominent markers, hollow ring clearly hollow
-          in both themes
+        comment: 1.3 mm curve, prominent markers, hollow ring clearly hollow in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue; filled vs hollow carries the jump convention, not color
+        comment: Single hue; filled vs hollow carries the jump convention
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; drawing fills the canvas with balanced margins,
-          nothing cut off
+        comment: Drawing fills the canvas with balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,27 +103,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Textbook typographic hierarchy: italic formula block set apart from
-          upright coordinate labels, soft-ink axes against full-ink names, descriptive
-          title prefix'
+        passed: false
+        comment: Italic two-piece formula block set apart from upright coordinate
+          labels, soft-ink axes against full-ink names, descriptive title prefix
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Grid density tied to the chosen breaks, axes extended past the data
-          with arrowheads, generous whitespace around the formula
+        passed: false
+        comment: Grid tied to the chosen breaks, tick labels moved across the axis
+          where the curve passes, room around the formula
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'The chosen scenario makes the jump the focal point: the filled end
-          (30, 800) stands above the second piece''s maximum (45, 425), showing at
-          a glance that the second boat does not pay'
+        passed: false
+        comment: 'The scenario makes the jump the focal point: the filled end (30,
+          800) stands above the second piece''s maximum (45, 425)'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -141,52 +132,48 @@ review:
         comment: Function graph on a Cartesian plane with a jump
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Axes through origin with arrowheads and names, tick labels beside
-          axes, pieces drawn separately, filled/hollow ends at the same x, all roots/turning
-          point/y-intercept labelled, formula with superscripts, single Imprint color,
-          no legend; no asymptote exists for this jump function
+        passed: false
+        comment: No asymptote is drawn, although the Notes require at least one dashed
+          asymptote away from the axes (defect line); everything else present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values; ranges keep all key points clear
+        comment: Marks at their computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; no legend needed (direct
-          labels)
+        comment: Title format correct with descriptive prefix; no legend needed
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Two roots, a maximum, a y-intercept and a jump with filled and hollow
-          ends
+        passed: false
+        comment: Roots, a maximum, a y-intercept and a jump, but the chosen function
+          has no asymptote, which the Notes require unconditionally (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Boat-tour profit with a second boat, the spec's own application
+        comment: Boat-tour profit with a second boat, real units
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The spec''s Check values cover other functions; recomputed this
-          one: roots 12.98 and 65.62 (24.38 correctly dropped, outside its piece),
-          maximum (45, 425), ends (30, 800) and (30, 200), y-intercept (0, −1000),
-          all computed in code and matching the render'
+        comment: 'Check values cover other functions; recomputed: roots 12.98 and
+          65.62, maximum (45, 425), ends (30, 800) and (30, 200), y-intercept (0,
+          −1000), all computed in code and matching the render'
     code_quality:
       score: 10
       max: 10
@@ -196,33 +183,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data → Plot → Save; only short helpers (profit,
-          fmt_num, hits)
+        comment: Top to bottom; only short helpers (profit, fmt_num, hits)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, tibble, ragg all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Placement logic is involved but required by the spec's tick and label
-          rules; no fake UI
+        comment: Placement logic required by the spec's rules; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png with ragg at 8x4.5 in, 400 dpi
+        comment: ggsave plot-{THEME}.png with ragg
     library_mastery:
       score: 6
       max: 10
@@ -231,20 +216,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: geom_path with group = segment for the broken curve, .data[[...]]
-          pronouns, coord_cartesian(clip = 'on', expand = FALSE) for the cut-off view
+        passed: false
+        comment: geom_path with group = segment, .data[[...]] pronouns, coord_cartesian(clip
+          = 'on', expand = FALSE)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: grid arrow() with arrow.fill on annotate segments for textbook axes,
-          theme_void as a clean base, shape 21 fill/colour split for the hollow ring
+        passed: false
+        comment: grid arrow() with arrow.fill for textbook axes, shape 21 fill/colour
+          split for the hollow ring
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
   rendered_at: '2026-12-24T14:38:56Z'
+  last_kept:
+    pr: 23615
+    code: regression
+    note: '#23615 was kept because the review found it worse than the live version
+      here: A label now collides with a line: the x = √3 dashed asymptote cuts through
+      the ''root and y-intercept'' label, where the predecessor had every label clear
+      (label right of the origin, upper middle, both. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

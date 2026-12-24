@@ -1,10 +1,10 @@
 // anyplot.ai
 // line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-24
+// Quality: 86/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { LinePlot } from "@mui/x-charts/LineChart";
+import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
@@ -16,14 +16,20 @@ const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
 // Constants
-const TITLE = "Cold Front Passage · line-function-cartesian · javascript · muix · anyplot.ai";
+const TITLE = "Cold Front at 18:00 · line-function-cartesian · javascript · muix · anyplot.ai";
 const TITLE_FONT = Math.round(22 * Math.min(1, 67 / TITLE.length));
 const HEADER_H = 64;
 // The formula of the example is a constant of the script, printed once near the curve
-const FORMULA = [
-  "ΔT = 4 sin(π(t − 9)/12)   for t < 18",
-  "ΔT = 4 sin(π(t − 9)/12) − 6   for t ≥ 18",
+// a part with sup set is printed raised, as a real superscript
+type Part = { text: string; sup?: boolean };
+const FORMULA: Part[][] = [
+  [{ text: "ΔT = 4 sin(π(t − 9)/12)   for t < 18" }],
+  [{ text: "ΔT = −6 + 3e" }, { text: "(18 − t)/2", sup: true }, { text: "   for t ≥ 18" }],
 ];
+const ASYMPTOTE = -6; // the level the curve after the front approaches
+const X_NAME = "t (hours after midnight)";
+const Y_NAME = "ΔT from the daily mean before the front (°C)";
+const Y_RANGE = [-7.4, 5.4]; // keeps both turning points and the asymptote in view
 const OPEN_END = "open end";
 const FILLED_END = "filled end";
 const TICK_FONT = 15;
@@ -62,21 +68,23 @@ const POINT = "point"; // role: point
 
 // Data: replace this block with your own records, one object per row
 // Air-temperature departure from the daily mean at an invented harbour station:
-// a diurnal swing of ±4 °C that drops by 6 °C when a cold front passes at 18 h.
+// a diurnal swing of ±4 °C until a cold front passes at 18 h; afterwards the departure
+// decays exponentially towards a steady level 6 °C below the daily mean.
 // Key points are found numerically on the formula, never typed in.
 const data = (() => {
   const AMP = 4;
   const PEAK_LAG = 9;
   const PERIOD = 24;
   const FRONT_AT = 18;
-  const FRONT_DROP = 6;
+  const FRONT_GAP = 3; // distance above the asymptote at the front
+  const DECAY = 2; // hours
   const pieces = [
     { segment: 1, a: -2, b: FRONT_AT, f: (x: number) => AMP * Math.sin((2 * Math.PI * (x - PEAK_LAG)) / PERIOD) },
     {
       segment: 2,
       a: FRONT_AT,
       b: 24,
-      f: (x: number) => AMP * Math.sin((2 * Math.PI * (x - PEAK_LAG)) / PERIOD) - FRONT_DROP,
+      f: (x: number) => ASYMPTOTE + FRONT_GAP * Math.exp((FRONT_AT - x) / DECAY),
     },
   ];
   const N = 480;
@@ -142,19 +150,10 @@ const labelOf = (d: (typeof rows)[number]) => {
   return `${named}(${fmt(d[TIME])}, ${fmt(d[ANOMALY])})`;
 };
 
-// x range: the data and the origin; y range: the data, but held near the key points so
-// turning points stay visible when the curve runs off towards an asymptote
-const ys = rows.map((d) => d[ANOMALY]);
-const keyYs = keyRows.map((d) => d[ANOMALY]);
-const keySpan = keyYs.length ? Math.max(...keyYs) - Math.min(...keyYs) || 1 : 1;
-const yDataLo = keyYs.length ? Math.max(Math.min(...ys), Math.min(...keyYs) - 1.5 * keySpan) : Math.min(...ys);
-const yDataHi = keyYs.length ? Math.min(Math.max(...ys), Math.max(...keyYs) + 1.5 * keySpan) : Math.max(...ys);
+// x range: the data and the origin; y range: fixed in Y_RANGE
 const xMin = Math.min(0, ...xs);
 const xMax = Math.max(0, ...xs);
-const yLo0 = Math.min(0, yDataLo);
-const yHi0 = Math.max(0, yDataHi);
-const yMin = yLo0 - 0.14 * (yHi0 - yLo0);
-const yMax = yHi0 + 0.16 * (yHi0 - yLo0);
+const [yMin, yMax] = Y_RANGE;
 const xStep = niceStep(xMax - xMin, 14);
 const yStep = niceStep(yMax - yMin, 9);
 const ticksOf = (lo: number, hi: number, step: number) =>
@@ -169,9 +168,10 @@ const curveSeries = segments.map((s) => {
     id: `segment-${s}`,
     data: xs.map((x) => bySegment.get(x) ?? null),
     color: t.palette[0],
-    showMark: false,
+    showMark: true,
     curve: "linear" as const,
-    valueFormatter: (v: number | null) => (v == null ? null : `${fmt(v)}`),
+    valueFormatter: (v: number | null, ctx: { dataIndex: number }) =>
+      v == null ? null : `t = ${fmt(xs[ctx.dataIndex])} h, ΔT = ${fmt(v)} °C`,
   };
 });
 const markerSeries = [
@@ -183,7 +183,10 @@ const markerSeries = [
   color: t.palette[0],
   markerSize: 8,
   data: rowsOf.map((d, i) => ({ id: `${id}-${i}`, x: d[TIME], y: d[ANOMALY] })),
-  valueFormatter: (v: { x: number; y: number }) => `(${fmt(v.x)}, ${fmt(v.y)})`,
+  valueFormatter: (v: { x: number; y: number }) => {
+    const row = rowsOf.find((d) => d[TIME] === v.x && d[ANOMALY] === v.y);
+    return row ? labelOf(row) : `(${fmt(v.x)}, ${fmt(v.y)})`;
+  },
 }));
 
 // Axis lines through the origin with arrowheads, tick labels beside them,
@@ -198,7 +201,11 @@ function CartesianLayer() {
   const oy = py(0);
   const right = left + width;
   const bottom = top + height;
-  const curvePts: [number, number][] = rows.map((d) => [px(d[TIME]), py(d[ANOMALY])]);
+  const asyY = py(ASYMPTOTE);
+  const curvePts: [number, number][] = [
+    ...rows.map((d) => [px(d[TIME]), py(d[ANOMALY])] as [number, number]),
+    ...Array.from({ length: Math.floor(width / 8) + 1 }, (_, i) => [left + i * 8, asyY] as [number, number]),
+  ];
   const textBox = (x: number, y: number, text: string, font: number, anchor: "start" | "middle" | "end"): Box => {
     const w = text.length * font * CHAR_W;
     const x0 = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
@@ -219,7 +226,7 @@ function CartesianLayer() {
       return { v, text, ...pick };
     });
   const yTickLabels = yTicks
-    .filter((v) => Math.abs(v) > 1e-9 && py(v) > top + 24)
+    .filter((v) => Math.abs(v) > 1e-9 && Math.abs(v - ASYMPTOTE) > 1e-9 && py(v) > top + 24)
     .map((v) => {
       const text = fmt(v);
       const leftSide = { x: ox - 10, y: py(v) + 5, anchor: "end" as const };
@@ -234,10 +241,14 @@ function CartesianLayer() {
   placed.push(textBox(origin.x, origin.y, "0", TICK_FONT, "end"));
 
   // Axis names beside the arrowheads
-  const xName = { x: right + 14, y: oy + 6 };
+  const xName = { x: right - 8, y: oy - 16 };
   const yName = { x: ox + 14, y: top - 12 };
-  placed.push(textBox(xName.x, xName.y, TIME, AXIS_NAME_FONT, "start"));
-  placed.push(textBox(yName.x, yName.y, ANOMALY, AXIS_NAME_FONT, "start"));
+  placed.push(textBox(xName.x, xName.y, X_NAME, AXIS_NAME_FONT, "end"));
+  placed.push(textBox(yName.x, yName.y, Y_NAME, AXIS_NAME_FONT, "start"));
+  // the asymptote's equation sits just below its own line, in the clear stretch left of the decay
+  const asyText = `ΔT = ${fmt(ASYMPTOTE)}`;
+  const asyLabel = { x: px(11), y: asyY + 26 };
+  placed.push(textBox(asyLabel.x, asyLabel.y, asyText, LABEL_FONT, "middle"));
   const markerPts: [number, number][] = keyRows.map((d) => [px(d[TIME]), py(d[ANOMALY])]);
   const axisHit = (b: Box) =>
     (b.y0 - 3 < oy && oy < b.y1 + 3) || (b.x0 - 3 < ox && ox < b.x1 + 3) || b.x0 < left || b.x1 > right || b.y0 < top || b.y1 > bottom;
@@ -274,7 +285,7 @@ function CartesianLayer() {
 
   // Formula: the free spot closest to the curve, at least a little clear of it
   const lineH = FORMULA_FONT * 1.45;
-  const formulaW = Math.max(...FORMULA.map((s) => s.length)) * FORMULA_FONT * CHAR_W;
+  const formulaW = Math.max(...FORMULA.map((parts) => parts.reduce((n, p) => n + p.text.length * (p.sup ? 0.7 : 1), 0))) * FORMULA_FONT * CHAR_W;
   const formulaH = lineH * FORMULA.length;
   let formula = { x: left + 20, y: bottom - formulaH - 10 };
   let bestDist = Infinity;
@@ -298,11 +309,14 @@ function CartesianLayer() {
     <g>
       <path d={`M ${right + 2} ${oy} l ${-arrow} ${-arrow / 2.2} l 0 ${(2 * arrow) / 2.2} Z`} fill={t.ink} />
       <path d={`M ${ox} ${top - 2} l ${-arrow / 2.2} ${arrow} l ${(2 * arrow) / 2.2} 0 Z`} fill={t.ink} />
-      <text x={xName.x} y={xName.y} fontSize={AXIS_NAME_FONT} fontStyle="italic" fill={t.ink}>
-        {TIME}
+      <text x={xName.x} y={xName.y} textAnchor="end" fontSize={AXIS_NAME_FONT} fontStyle="italic" fill={t.ink}>
+        {X_NAME}
       </text>
       <text x={yName.x} y={yName.y} fontSize={AXIS_NAME_FONT} fontStyle="italic" fill={t.ink}>
-        {ANOMALY}
+        {Y_NAME}
+      </text>
+      <text x={asyLabel.x} y={asyLabel.y} textAnchor="middle" fontSize={LABEL_FONT} fontWeight={500} fill={t.inkSoft}>
+        {asyText}
       </text>
       {xTickLabels.map((l) => (
         <g key={`x${l.v}`}>
@@ -331,9 +345,9 @@ function CartesianLayer() {
           </text>
         </g>
       ))}
-      {FORMULA.map((line, i) => (
+      {FORMULA.map((parts, i) => (
         <text
-          key={line}
+          key={i}
           x={formula.x}
           y={formula.y + FORMULA_FONT + i * lineH}
           fontSize={FORMULA_FONT}
@@ -341,7 +355,17 @@ function CartesianLayer() {
           fill={t.ink}
           style={{ whiteSpace: "pre" }}
         >
-          {line}
+          {parts.map((p, j) =>
+            p.sup ? (
+              <tspan key={j} dy={-FORMULA_FONT * 0.4} fontSize={FORMULA_FONT * 0.7}>
+                {p.text}
+              </tspan>
+            ) : (
+              <tspan key={j} dy={j > 0 && parts[j - 1].sup ? FORMULA_FONT * 0.4 : 0}>
+                {p.text}
+              </tspan>
+            ),
+          )}
         </text>
       ))}
     </g>
@@ -378,13 +402,14 @@ export default function Chart() {
             max: xMax,
             tickInterval: xTicks,
             position: "none",
-            valueFormatter: (v: number) => `${TIME} = ${fmt(v)}`,
           },
         ]}
         yAxis={[{ id: "y", scaleType: "linear", min: yMin, max: yMax, tickInterval: yTicks, position: "none" }]}
         margin={MARGIN}
         skipAnimation
+        disableHitArea
         sx={{
+          "& [data-index][data-series-id^=\"segment\"]": { fill: "transparent", stroke: "transparent", strokeWidth: 16 },
           "& .MuiChartsGrid-line": { stroke: t.grid, strokeWidth: 1 },
           "& .MuiLineChart-line": { strokeWidth: 3.5 },
           '& [data-series="open"] .MuiScatterChart-marker, & .MuiScatterChart-marker[data-series="open"]': {
@@ -397,10 +422,12 @@ export default function Chart() {
         <ChartsClipPath id={clipId} />
         <ChartsGrid horizontal vertical />
         <ChartsReferenceLine x={0} lineStyle={{ stroke: t.ink, strokeWidth: 1.5, strokeDasharray: "none" }} />
+        <ChartsReferenceLine y={ASYMPTOTE} lineStyle={{ stroke: t.inkSoft, strokeWidth: 2, strokeDasharray: "12 8", opacity: 0.8 }} />
         <ChartsReferenceLine y={0} lineStyle={{ stroke: t.ink, strokeWidth: 1.5, strokeDasharray: "none" }} />
         <g clipPath={`url(#${clipId})`}>
           <LinePlot />
         </g>
+        <MarkPlot />
         <CartesianLayer />
         <ScatterPlot />
         <ChartsTooltip trigger="item" />
