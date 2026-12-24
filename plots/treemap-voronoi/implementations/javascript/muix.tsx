@@ -237,10 +237,11 @@ function VoronoiCells() {
   );
 }
 
+// Legend ranks the groups by share, so it reads as the cost breakdown; colours stay tied to data order
 function Legend() {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 26px", padding: "0 40px" }}>
-      {groups.map((g) => (
+      {[...groups].sort((a, b) => b.sum - a.sum).map((g) => (
         <div key={g.name} style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "16px", color: t.inkSoft }}>
           <span style={{ display: "inline-flex", borderRadius: "3px", overflow: "hidden" }}>
             {[-0.22, 0.08, 0.38].map((f) => (
