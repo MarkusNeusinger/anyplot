@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 90/100 | Created: 2026-12-24
@@ -14,26 +14,21 @@ import plotly.graph_objects as go
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 BRAND = "#009E73"  # Imprint palette position 1 — the curve is a single series
 
-# Constants: the profit model of a home candle workshop, P(q) = price·q − wear·q² − fixed costs;
-# from BREAK candles per week on, a second rented melting pot adds EXTRA_COST to the fixed costs
-PRICE = 10.0  # selling price per candle ($)
-WEAR = 0.12  # rising cost of wax, wicks and time per extra candle ($ per candle²)
-FIXED_COST = 80.0  # weekly market stall and tools ($)
-EXTRA_COST = 150.0  # weekly rent of the second melting pot ($)
-BREAK = 50.0  # candles per week one melting pot can handle
-Q_MAX = 80.0  # largest weekly output shown
-FORMULAS = {
-    1: f"P(q) = {PRICE:g}q − {WEAR:g}q² − {FIXED_COST:g}   for q < {BREAK:g}",
-    2: f"P(q) = {PRICE:g}q − {WEAR:g}q² − {FIXED_COST + EXTRA_COST:g}   for q ≥ {BREAK:g}",
-}
-ROOT, MAXIMUM, MINIMUM, Y_INTERCEPT = "root", "maximum", "minimum", "y-intercept"
-OPEN_END, FILLED_END = "open end", "filled end"
+# Constants: a machine on springs with a tuned absorber attached, driven at speed r (in units of the tuned speed);
+# A(r) = |(1 − r²) / ((MACHINE − r²)(1 − r²) − COUPLING)| is its amplitude in units of the static deflection
+MACHINE = 1.2  # squared natural frequency of the machine alone, relative to the tuned speed squared
+COUPLING = 0.2  # mass ratio of absorber to machine
+R_MAX = 2.0  # largest speed shown
+A_MAX = 6.4  # largest amplitude shown; the curve is cut off here next to each resonance
+EPS = 1e-5  # distance from a resonance at which a piece of the curve ends (far outside the shown range of A)
+FORMULA = f"A(r) = |(1 − r²) /<br>(({MACHINE:g} − r²)(1 − r²) − {COUPLING:g})|"
+ROOT, MINIMUM, Y_INTERCEPT = "root", "local minimum", "y-intercept"
+JOIN = " and "  # joins the names of a point that is several things at once
 
 
 def fmt(value):
@@ -54,120 +49,119 @@ def nice_ticks(lo, hi, avoid):
     return [t for t in keep if all(abs(t - a) > 0.3 * step for a in avoid)]
 
 
-def local_slope(xs, ys, x):
-    """Slope of a sampled curve at the sample nearest to x, 0 where fewer than two samples exist."""
-    if len(xs) < 2:
-        return 0.0
-    return np.gradient(ys, xs)[np.argmin(np.abs(xs - x))]
-
-
 # Columns: set these to your table's column names
 SEGMENT = "Segment"  # role: segment
-CANDLES = "q (candles per week)"  # role: x
-PROFIT = "P (profit, $ per week)"  # role: y
+SPEED = "Speed r (× tuned speed)"  # role: x
+AMPLITUDE = "Amplitude A (× static deflection)"  # role: y
 POINT = "Point"  # role: point
 
 # Data: replace this block with your own table, for example df = pd.read_csv("function.csv")
-pieces = [(1, 0.0, BREAK, FIXED_COST), (2, BREAK, Q_MAX, FIXED_COST + EXTRA_COST)]
+numerator = np.poly1d([-1, 0, 1])
+denominator = np.poly1d(np.polysub(np.polymul([-1, 0, MACHINE], [-1, 0, 1]), [COUPLING]))
+resonances = sorted(float(z.real) for z in denominator.roots if abs(z.imag) < 1e-9 and 0 < z.real < R_MAX)
+edges = [0.0, *resonances, R_MAX]
 rows = []
-for segment, q_start, q_end, fixed in pieces:
-    coeffs = [-WEAR, PRICE, -fixed]
-    q = np.linspace(q_start, q_end, 400)
-    rows.append(pd.DataFrame({SEGMENT: segment, CANDLES: q, PROFIT: np.polyval(coeffs, q), POINT: None}))
+for segment, (lo, hi) in enumerate(zip(edges[:-1], edges[1:], strict=True), start=1):
+    lo_end = lo + EPS if segment > 1 else lo
+    hi_end = hi - EPS if segment < len(edges) - 1 else hi
+    r = lo_end + (hi_end - lo_end) * (0.5 - 0.5 * np.cos(np.pi * np.linspace(0, 1, 500)))  # dense next to resonances
+    amplitude = np.abs(numerator(r) / denominator(r))
+    rows.append(pd.DataFrame({SEGMENT: segment, SPEED: r, AMPLITUDE: amplitude, POINT: None}))
     names = {}
-    for root in np.roots(coeffs):
-        if abs(root.imag) < 1e-9 and q_start <= root.real < q_end:
+    for root in numerator.roots:
+        if abs(root.imag) < 1e-9 and lo <= root.real < hi and root.real > 0:
             names.setdefault(float(root.real), []).append(ROOT)
-    vertex = PRICE / (2 * WEAR)
-    if q_start <= vertex < q_end:
-        names.setdefault(vertex, []).append(MAXIMUM)
-    if q_start <= 0 < q_end:
+    low = int(np.argmin(amplitude))
+    if 0 < low < len(r) - 1:  # a dip inside the piece: snap it to the root that causes it
+        near = [k for k in names if abs(k - r[low]) < 0.01]
+        names.setdefault(near[0] if near else float(r[low]), []).append(MINIMUM)
+    if lo <= 0 < hi:
         names.setdefault(0.0, []).append(Y_INTERCEPT)
-    if segment == 1:
-        names.setdefault(q_end, []).append(OPEN_END)
-    else:
-        names.setdefault(q_start, []).append(FILLED_END)
-    for q_key, labels in names.items():
-        profit = 0.0 if ROOT in labels else np.polyval(coeffs, q_key)
-        rows.append(
-            pd.DataFrame({SEGMENT: [segment], CANDLES: [q_key], PROFIT: [profit], POINT: [" and ".join(labels)]})
-        )
-df = pd.concat(rows, ignore_index=True).sort_values([SEGMENT, CANDLES], kind="stable", ignore_index=True)
+    for r_key, labels in names.items():
+        value = 0.0 if ROOT in labels else abs(numerator(r_key) / denominator(r_key))
+        rows.append(pd.DataFrame({SEGMENT: [segment], SPEED: [r_key], AMPLITUDE: [value], POINT: [JOIN.join(labels)]}))
+df = pd.concat(rows, ignore_index=True).sort_values([SEGMENT, SPEED], kind="stable", ignore_index=True)
 
 
 # Plot: reads only df and the constants above
 is_key = df[POINT].fillna("").astype(str).str.strip() != ""
-curve = df[~is_key]
 keys = df[is_key]
-x_lo, x_hi = min(0.0, np.nanmin(df[CANDLES])), max(0.0, np.nanmax(df[CANDLES]))
-y_lo, y_hi = min(0.0, np.nanmin(df[PROFIT])), max(0.0, np.nanmax(df[PROFIT]))
-x_pad, y_span = 0.09 * (x_hi - x_lo), y_hi - y_lo
+x_lo, x_hi = min(0.0, np.nanmin(df[SPEED])), max(0.0, np.nanmax(df[SPEED]))
+x_pad = 0.12 * (x_hi - x_lo)
 x_range = [x_lo - x_pad, x_hi + x_pad]
-y_range = [y_lo - 0.1 * y_span, y_hi + 0.28 * y_span]
+y_range = [-0.3 * A_MAX, A_MAX]
+span = x_range[1] - x_range[0]
+# The resonances lie between the pieces of the curve
+pieces = [piece for _, piece in df.groupby(SEGMENT, sort=True)]
+asymptotes = [(a[SPEED].max() + b[SPEED].min()) / 2 for a, b in zip(pieces[:-1], pieces[1:], strict=True)]
 
 fig = go.Figure()
-for segment, piece in curve.groupby(SEGMENT, sort=False):
+# Axis lines first, so that markers and curve lie whole on top; arrowheads on the positive side
+for xs, ys in [(x_range, [0, 0]), ([0, 0], y_range)]:
+    fig.add_trace(
+        go.Scatter(x=xs, y=ys, mode="lines", line={"color": INK, "width": 2}, hoverinfo="skip", cliponaxis=False)
+    )
+fig.add_trace(
+    go.Scatter(
+        x=[x_range[1] - 0.012 * span, 0],
+        y=[0, y_range[1] - 0.02 * (y_range[1] - y_range[0])],
+        mode="markers",
+        marker={"symbol": "arrow", "size": 17, "angle": [90, 0], "color": INK},
+        hoverinfo="skip",
+        cliponaxis=False,
+    )
+)
+for asymptote in asymptotes:
+    fig.add_shape(
+        type="line",
+        x0=asymptote,
+        x1=asymptote,
+        y0=y_range[0],
+        y1=y_range[1],
+        layer="below",
+        line={"color": INK_SOFT, "width": 2, "dash": "dash"},
+        opacity=0.65,
+    )
+    fig.add_annotation(
+        x=asymptote,
+        y=0.5,
+        text=f"r ≈ {asymptote:.2f}",
+        showarrow=False,
+        xanchor="right" if asymptote == asymptotes[0] else "left",
+        xshift=-6 if asymptote == asymptotes[0] else 6,
+        font={"size": 13, "color": INK_SOFT},
+    )
+
+for _, piece in df.groupby(SEGMENT, sort=True):
     fig.add_trace(
         go.Scatter(
-            x=piece[CANDLES],
-            y=piece[PROFIT],
+            x=piece[SPEED],
+            y=piece[AMPLITUDE],
             mode="lines",
             line={"color": BRAND, "width": 4.5, "simplify": False},
-            name=f"{SEGMENT} {segment}",
-            hovertemplate=f"{CANDLES}: %{{x:.1f}}<br>{PROFIT}: %{{y:.1f}}<extra></extra>",
+            hovertemplate=f"{SPEED}: %{{x:.2f}}<br>{AMPLITUDE}: %{{y:.2f}}<extra></extra>",
         )
     )
-    # Formula of each piece below its middle, running downhill-free: rightwards on a rising piece, leftwards on a falling one
-    mid = piece.iloc[len(piece) // 2]
-    slope = local_slope(piece[CANDLES].to_numpy(float), piece[PROFIT].to_numpy(float), mid[CANDLES])
-    if segment in FORMULAS:
-        fig.add_annotation(
-            x=mid[CANDLES],
-            y=mid[PROFIT],
-            text=FORMULAS[segment],
-            showarrow=False,
-            xanchor="left" if slope > 0 else "right",
-            yanchor="top",
-            yshift=-26,
-            font={"size": 13, "color": INK},
-        )
-
-is_open = keys[POINT].str.contains(OPEN_END, regex=False)
-for hollow, group in keys.groupby(is_open):
-    fig.add_trace(
-        go.Scatter(
-            x=group[CANDLES],
-            y=group[PROFIT],
-            mode="markers",
-            marker={
-                "size": 15,
-                "color": PAGE_BG if hollow else BRAND,
-                "line": {"color": BRAND if hollow else PAGE_BG, "width": 3.5 if hollow else 2},
-            },
-            customdata=group[POINT],
-            hovertemplate="%{customdata}<br>(%{x:.2f}, %{y:.2f})<extra></extra>",
-        )
+fig.add_trace(
+    go.Scatter(
+        x=keys[SPEED],
+        y=keys[AMPLITUDE],
+        mode="markers",
+        marker={"size": 15, "color": BRAND, "line": {"color": PAGE_BG, "width": 2}},
+        customdata=keys[POINT],
+        hovertemplate="%{customdata}<br>(%{x:.2f}, %{y:.2f})<extra></extra>",
     )
+)
 
-# Labels: names and coordinates of each key point, set off the curve by the curve's own slope
+# Labels: name and coordinates of each key point; the root sits on the axis, so its label goes below it
 for _, point in keys.iterrows():
-    piece = curve[curve[SEGMENT] == point[SEGMENT]].dropna(subset=[CANDLES, PROFIT])
-    coords = f"({fmt(point[CANDLES])}, {fmt(point[PROFIT])})"
-    is_end = OPEN_END in point[POINT] or FILLED_END in point[POINT]
-    text = coords if is_end else f"{point[POINT]} {coords}"
-    if MAXIMUM in point[POINT]:
-        ax, ay = 0, -45
-    elif MINIMUM in point[POINT]:
-        ax, ay = 0, 60
-    elif is_end:
-        ends_piece = piece.empty or point[CANDLES] >= piece[CANDLES].max()
-        ax, ay = (75, 0) if ends_piece else (-75, 0)
-    else:
-        slope = local_slope(piece[CANDLES].to_numpy(float), piece[PROFIT].to_numpy(float), point[CANDLES])
-        ax, ay = (85, 55) if slope >= 0 else (85, -55)
+    text = f"{point[POINT]} ({fmt(point[SPEED])}, {fmt(point[AMPLITUDE])})"
+    if JOIN in point[POINT]:
+        text = f"{point[POINT]}<br>({fmt(point[SPEED])}, {fmt(point[AMPLITUDE])})"
+    ax, ay = (0, 62) if point[AMPLITUDE] == 0 else (95, -48)
     fig.add_annotation(
-        x=point[CANDLES],
-        y=point[PROFIT],
+        x=point[SPEED],
+        y=point[AMPLITUDE],
         text=text,
         ax=ax,
         ay=ay,
@@ -181,47 +175,53 @@ for _, point in keys.iterrows():
         borderpad=3,
     )
 
-# Axes: lines through the origin across the whole plot area, arrowheads on the positive side
-for x0, y0, x1, y1 in [(x_range[0], 0, x_range[1], 0), (0, y_range[0], 0, y_range[1])]:
-    fig.add_annotation(
-        x=x1,
-        y=y1,
-        ax=x0,
-        ay=y0,
-        xref="x",
-        yref="y",
-        axref="x",
-        ayref="y",
-        text="",
-        showarrow=True,
-        arrowhead=2,
-        arrowsize=1.4,
-        arrowwidth=2,
-        arrowcolor=INK,
-    )
+# Axis names: the speed below the tick labels, the amplitude beside the arrowhead of the vertical axis;
+# the horizontal axis itself is the line A = 0
 fig.add_annotation(
     x=x_range[1],
     y=0,
-    text=CANDLES,
+    text=SPEED,
     showarrow=False,
     xanchor="right",
-    yanchor="bottom",
-    yshift=10,
+    yanchor="top",
+    yshift=-36,
     font={"size": 15, "color": INK},
 )
 fig.add_annotation(
     x=0,
     y=y_range[1],
-    text=PROFIT,
+    text=AMPLITUDE.replace(" (", "<br>("),
     showarrow=False,
     xanchor="left",
     yanchor="top",
     xshift=14,
     font={"size": 15, "color": INK},
 )
+fig.add_annotation(
+    x=0,
+    y=0,
+    text="A = 0",
+    showarrow=False,
+    xanchor="right",
+    yanchor="bottom",
+    xshift=-8,
+    yshift=3,
+    font={"size": 13, "color": INK_SOFT},
+)
+# Formula in the free upper right, away from the curve and the axes
+fig.add_annotation(
+    x=x_hi,
+    y=0.86 * A_MAX,
+    text=FORMULA,
+    showarrow=False,
+    xanchor="right",
+    yanchor="middle",
+    align="left",
+    font={"size": 13, "color": INK},
+)
 
 # Style
-title = "Candle Workshop Profit · line-function-cartesian · python · plotly · anyplot.ai"
+title = "Vibration with a Tuned Absorber · line-function-cartesian · python · plotly · anyplot.ai"
 fig.update_layout(
     autosize=False,
     width=800,
@@ -236,7 +236,7 @@ fig.update_layout(
         "range": x_range,
         "anchor": "free",
         "position": (0 - y_range[0]) / (y_range[1] - y_range[0]),
-        "tickvals": nice_ticks(*x_range, avoid=keys.loc[keys[PROFIT] == 0, CANDLES]),
+        "tickvals": nice_ticks(x_lo, x_range[1], avoid=[*keys.loc[keys[AMPLITUDE] == 0, SPEED], *asymptotes]),
         "tickfont": {"size": 11, "color": INK_SOFT},
         "ticks": "",
         "showline": False,
@@ -247,7 +247,7 @@ fig.update_layout(
         "range": y_range,
         "anchor": "free",
         "position": (0 - x_range[0]) / (x_range[1] - x_range[0]),
-        "tickvals": nice_ticks(*y_range, avoid=keys.loc[keys[CANDLES] == 0, PROFIT]),
+        "tickvals": nice_ticks(0.0, y_range[1], avoid=keys.loc[keys[SPEED] == 0, AMPLITUDE]),
         "tickfont": {"size": 11, "color": INK_SOFT},
         "ticklabelstandoff": 6,
         "ticks": "",
