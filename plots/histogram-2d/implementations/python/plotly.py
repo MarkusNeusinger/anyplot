@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-24
@@ -40,9 +40,11 @@ PURCHASES = "Annual purchases (count)"  # role: y
 # Customer age vs annual purchase frequency in retail market research
 rng = np.random.default_rng(42)
 n_points = 5000
-mean = [45, 25]  # mean age and mean purchases per year
-cov = [[150, 35], [35, 120]]  # positive correlation
-draws = rng.multivariate_normal(mean, cov, n_points * 2)
+# Two customer segments: a broad mid-age core and a smaller, younger, high-frequency segment
+n_young = int(n_points * 2 * 0.3)
+core = rng.multivariate_normal([50, 18], [[110, 25], [25, 45]], n_points * 2 - n_young)
+young = rng.multivariate_normal([28, 40], [[30, -12], [-12, 40]], n_young)
+draws = rng.permutation(np.vstack([core, young]))
 # Keep only draws inside the realistic ranges (no clipping, so no artificial pile-ups at the bounds)
 inside = (draws[:, 0] >= 18) & (draws[:, 0] <= 85) & (draws[:, 1] >= 0) & (draws[:, 1] <= 80)
 draws = draws[inside][:n_points]
