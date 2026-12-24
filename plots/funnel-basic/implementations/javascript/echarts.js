@@ -32,10 +32,16 @@ const luminance = (hex) => {
 };
 const labelColor = (i) => (luminance(t.palette[i % t.palette.length]) > 0.45 ? "#1A1A17" : "#FFFFFF");
 
+// A segment narrower than this share of the first stage cannot hold its label:
+// the label stands close beside it in the page's text color instead.
+const NARROW = 0.15;
 const funnelData = data.map((d, i) => ({
   name: d[STAGE],
   value: d[VALUE],
-  label: { color: labelColor(i) },
+  label:
+    d[VALUE] / first < NARROW
+      ? { position: "right", color: t.ink, align: "left" }
+      : { color: labelColor(i) },
 }));
 
 const chart = echarts.init(document.getElementById("container"));
@@ -72,7 +78,7 @@ chart.setOption({
       width: "76%",
       min: 0,
       max: first,
-      minSize: "10%",
+      minSize: "0%",
       maxSize: "100%",
       sort: "descending",
       gap: 4,
