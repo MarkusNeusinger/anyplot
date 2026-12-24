@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
-Library: seaborn | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-24
 """
 
 import os
