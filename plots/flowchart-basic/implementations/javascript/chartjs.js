@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-24
+// Quality: pending | Created: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
