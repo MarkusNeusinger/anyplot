@@ -29,7 +29,7 @@ const data = (() => {
   const rows = [];
   let state = 42;
   const rand = () => {
-    state = (1103515245 * state + 12345) >>> 0;
+    state = (1664525 * state + 1013904223) >>> 0;
     return state / 4294967296;
   };
   const randNormal = () => {
@@ -38,7 +38,7 @@ const data = (() => {
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
   const correlation = 0.55;
-  for (let i = 0; i < 16000; i++) {
+  while (rows.length < 15000) {
     const z1 = randNormal();
     const z2 = randNormal();
     const zCorrelated = correlation * z1 + Math.sqrt(1 - correlation * correlation) * z2;
@@ -73,32 +73,46 @@ function pearson(a, b) {
 }
 const sampleCorrelation = pearson(xs, ys);
 
-const xMin = xs.reduce((a, b) => Math.min(a, b), Infinity);
-const yMin = ys.reduce((a, b) => Math.min(a, b), Infinity);
-const xStep = (xs.reduce((a, b) => Math.max(a, b), -Infinity) - xMin) / BIN_COUNT;
-const yStep = (ys.reduce((a, b) => Math.max(a, b), -Infinity) - yMin) / BIN_COUNT;
+// Bin edges sit on whole values so each bin spans a clean interval of the axis
+const maxOf = (a) => a.reduce((m, v) => Math.max(m, v), -Infinity);
+const minOf = (a) => a.reduce((m, v) => Math.min(m, v), Infinity);
+const xBin = Math.ceil((maxOf(xs) - minOf(xs)) / BIN_COUNT);
+const yBin = Math.ceil((maxOf(ys) - minOf(ys)) / BIN_COUNT);
+const xStart = Math.floor(minOf(xs) / xBin) * xBin;
+const yStart = Math.floor(minOf(ys) / yBin) * yBin;
+const nx = Math.ceil((maxOf(xs) - xStart) / xBin + 1e-9);
+const ny = Math.ceil((maxOf(ys) - yStart) / yBin + 1e-9);
 
-const binCounts = Array.from({ length: BIN_COUNT }, () => new Array(BIN_COUNT).fill(0));
+const binCounts = Array.from({ length: ny }, () => new Array(nx).fill(0));
 for (let i = 0; i < xs.length; i++) {
-  const xi = Math.min(BIN_COUNT - 1, Math.floor((xs[i] - xMin) / xStep));
-  const yi = Math.min(BIN_COUNT - 1, Math.floor((ys[i] - yMin) / yStep));
+  const xi = Math.min(nx - 1, Math.floor((xs[i] - xStart) / xBin));
+  const yi = Math.min(ny - 1, Math.floor((ys[i] - yStart) / yBin));
   binCounts[yi][xi] += 1;
 }
 
-const xLabels = Array.from({ length: BIN_COUNT }, (_, i) => (xMin + (i + 0.5) * xStep).toFixed(0));
-const yLabels = Array.from({ length: BIN_COUNT }, (_, i) => (yMin + (i + 0.5) * yStep).toFixed(1));
-
+// One row per occupied bin: its edges and count; empty bins stay blank
 const heatmapData = [];
 let maxCount = 0;
-for (let yi = 0; yi < BIN_COUNT; yi++) {
-  for (let xi = 0; xi < BIN_COUNT; xi++) {
+for (let yi = 0; yi < ny; yi++) {
+  for (let xi = 0; xi < nx; xi++) {
     const count = binCounts[yi][xi];
     if (count > 0) {
-      heatmapData.push([xi, yi, count]);
+      heatmapData.push([xStart + xi * xBin, yStart + yi * yBin, count]);
       maxCount = Math.max(maxCount, count);
     }
   }
 }
+
+// Round tick values (multiples of a tick step) at their true positions along each axis
+const roundTicks = (lo, hi, step) =>
+  Array.from({ length: Math.floor(hi / step) - Math.ceil(lo / step) + 1 }, (_, k) => (Math.ceil(lo / step) + k) * step);
+const xTicks = roundTicks(xStart, xStart + nx * xBin, 10);
+const yTicks = roundTicks(yStart, yStart + ny * yBin, 4);
+
+// Color bar: round count ticks, top end rounded up to the next tick
+const countStep = [10, 20, 25, 50, 100, 200, 250, 500].find((s) => maxCount / s <= 5);
+const countMax = Math.ceil(maxCount / countStep) * countStep;
+const colorAt = (count) => imprintSeq[Math.round((count / countMax) * 255)];
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -119,53 +133,98 @@ chart.setOption({
     borderColor: t.grid,
     textStyle: { color: t.ink },
     formatter: (params) => {
-      const [xi, yi, count] = params.value;
-      return `Age: ${xLabels[xi]} yrs<br/>Purchases: ${yLabels[yi]}/yr<br/>Count: ${count}`;
+      if (params.seriesIndex !== 0) return "";
+      const [x0, y0, count] = params.value;
+      return `Age: ${x0}–${x0 + xBin} yrs<br/>Purchases: ${y0}–${y0 + yBin}/yr<br/>Count: ${count}`;
     },
   },
-  grid: { left: 120, right: 100, top: 130, bottom: 120 },
-  xAxis: {
-    type: "category",
-    data: xLabels,
-    name: AGE,
-    nameLocation: "middle",
-    nameGap: 50,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 3 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitArea: { show: false },
-  },
-  yAxis: {
-    type: "category",
-    data: yLabels,
-    name: PURCHASES,
-    nameLocation: "middle",
-    nameGap: 75,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 3 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitArea: { show: false },
-  },
-  visualMap: {
-    type: "continuous",
-    min: 0,
-    max: maxCount,
-    calculable: true,
-    orient: "vertical",
-    right: 10,
-    top: "middle",
-    text: ["Point count", ""],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
-    inRange: { color: imprintSeq },
-  },
+  grid: [
+    { left: 120, right: 190, top: 130, bottom: 120 },
+    { right: 80, width: 34, top: 130, bottom: 120 },
+  ],
+  xAxis: [
+    {
+      gridIndex: 0,
+      type: "value",
+      min: xStart,
+      max: xStart + nx * xBin,
+      name: AGE,
+      nameLocation: "middle",
+      nameGap: 50,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14, customValues: xTicks },
+      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisTick: { show: false },
+      splitLine: { show: false },
+    },
+    { gridIndex: 1, type: "value", min: 0, max: 1, show: false },
+  ],
+  yAxis: [
+    {
+      gridIndex: 0,
+      type: "value",
+      min: yStart,
+      max: yStart + ny * yBin,
+      name: PURCHASES,
+      nameLocation: "middle",
+      nameGap: 75,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14, customValues: yTicks },
+      axisLine: { show: true, lineStyle: { color: t.inkSoft } },
+      axisTick: { show: false },
+      splitLine: { show: false },
+    },
+    {
+      gridIndex: 1,
+      type: "value",
+      position: "right",
+      min: 0,
+      max: countMax,
+      interval: countStep,
+      name: "Point count",
+      nameLocation: "end",
+      nameGap: 22,
+      nameTextStyle: { color: t.inkSoft, fontSize: 14, align: "right" },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: { show: false },
+    },
+  ],
   series: [
     {
-      type: "heatmap",
+      type: "custom",
+      xAxisIndex: 0,
+      yAxisIndex: 0,
       data: heatmapData,
-      itemStyle: { borderColor: t.pageBg, borderWidth: 1, borderRadius: 2 },
-      emphasis: { itemStyle: { borderColor: t.ink, borderWidth: 2, shadowBlur: 0 } },
+      renderItem: (params, api) => {
+        const [x0, y0] = [api.value(0), api.value(1)];
+        const [px0, py0] = api.coord([x0, y0]);
+        const [px1, py1] = api.coord([x0 + xBin, y0 + yBin]);
+        return {
+          type: "rect",
+          shape: { x: px0, y: py1, width: px1 - px0, height: py0 - py1 },
+          style: { fill: colorAt(api.value(2)), stroke: t.pageBg, lineWidth: 1 },
+          emphasis: { style: { stroke: t.ink, lineWidth: 2 } },
+        };
+      },
+    },
+    {
+      type: "custom",
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      silent: true,
+      data: [[0, 0]],
+      renderItem: (params, api) => {
+        const [px0, py0] = api.coord([0, 0]);
+        const [px1, py1] = api.coord([1, countMax]);
+        const stops = Array.from({ length: 17 }, (_, k) => ({ offset: k / 16, color: imprintSeq[Math.min(255, k * 16)] }));
+        return {
+          type: "rect",
+          shape: { x: px0, y: py1, width: px1 - px0, height: py0 - py1 },
+          style: { fill: new echarts.graphic.LinearGradient(0, 1, 0, 0, stops) },
+        };
+      },
     },
   ],
 });
