@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: pending | Updated: 2026-12-24
+Quality: 84/100 | Updated: 2026-12-24
 """
 
 import os
