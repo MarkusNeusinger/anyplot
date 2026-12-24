@@ -13,6 +13,7 @@ const MATERIAL = "Material"; // role: material
 const FAMILY = "Family"; // role: family
 const COST = "Cost (USD / kg)"; // role: property_x
 const CONDUCTIVITY = "Thermal Conductivity (W / m·K)"; // role: property_y
+const LANDMARK = "Landmark"; // role: landmark
 
 // Data: replace this block with your own records, one object per row
 // (heat-exchanger material selection: want high conductivity at low cost)
@@ -78,11 +79,13 @@ const records = [
   ["XPS Foam", "Foams", 3.2, 0.029],
   ["Phenolic Foam", "Foams", 5, 0.022],
 ];
+const landmarks = ["Copper", "Steel", "Titanium Alloy", "Borosilicate Glass", "Concrete", "PTFE", "EPS Foam"];
 const data = records.map(([material, family, cost, conductivity]) => ({
   [MATERIAL]: material,
   [FAMILY]: family,
   [COST]: cost,
   [CONDUCTIVITY]: conductivity,
+  [LANDMARK]: landmarks.includes(material),
 }));
 
 // Plot: reads only data and the constants above
@@ -211,7 +214,8 @@ const guideA = [gx1, gy1];
 const guideB = [gx2, gy2];
 const obstacles = dataPx.slice();
 // smallest gap between a candidate's samples and everything it must stay clear of (negative: collision)
-function clearance(samples, withGuide) {
+// insideOk: a region's fill may lie under the samples (a material name inside its own family), only its outline must stay clear
+function clearance(samples, withGuide, insideOk = false) {
   let gap = Infinity;
   const xs = samples.map((p) => p[0]);
   const ys = samples.map((p) => p[1]);
@@ -219,7 +223,7 @@ function clearance(samples, withGuide) {
   const near = obstacles.filter((o) => o[0] > x0 && o[0] < x1 && o[1] > y0 && o[1] < y1);
   for (const p of samples) {
     if (!inPlot(p)) return -1;
-    for (const h of hulls) gap = Math.min(gap, hullDist(p, h));
+    for (const h of hulls) gap = Math.min(gap, insideOk ? Math.abs(hullDist(p, h)) - 3 : hullDist(p, h));
     if (gap < 0) return gap;
     if (withGuide) gap = Math.min(gap, segDist(p, guideA, guideB) - 4);
     for (const o of near) gap = Math.min(gap, Math.hypot(p[0] - o[0], p[1] - o[1]) - 7);
@@ -309,4 +313,38 @@ families.forEach((name, i) => {
     .css({ color, fontSize: "15px", fontWeight: "600", textOutline: `2px ${t.pageBg}` })
     .add(labelGroup);
   obstacles.push(...best.samples);
+});
+
+// Landmark materials: named beside their own point, in the first side with clear room
+rows.forEach((d, k) => {
+  if (!d[LANDMARK]) return;
+  const [px, py] = dataPx[k];
+  const box = measure(d[MATERIAL], 13, {});
+  const w = box.width;
+  const h = box.height;
+  const sides = [
+    { anchor: "start", x: px + 10, y: py },
+    { anchor: "end", x: px - 10, y: py },
+    { anchor: "middle", x: px, y: py - 12 - h / 2 },
+    { anchor: "middle", x: px, y: py + 12 + h / 2 },
+    { anchor: "start", x: px + 10, y: py - h },
+    { anchor: "start", x: px + 10, y: py + h },
+    { anchor: "end", x: px - 10, y: py - h },
+    { anchor: "end", x: px - 10, y: py + h },
+  ];
+  for (const s of sides) {
+    const left = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
+    const samples = [];
+    for (let x = left - 3; x <= left + w + 3; x += 6) {
+      for (let y = s.y - h / 2 - 2; y <= s.y + h / 2 + 2; y += 5) samples.push([x, y]);
+    }
+    if (clearance(samples, true, true) < 2) continue;
+    chart.renderer
+      .text(d[MATERIAL], s.x, s.y + h * 0.25)
+      .attr({ align: s.anchor === "start" ? "left" : s.anchor === "end" ? "right" : "center", zIndex: 7 })
+      .css({ color: t.ink, fontSize: "13px", textOutline: `2px ${t.pageBg}` })
+      .add(labelGroup);
+    obstacles.push(...samples);
+    break;
+  }
 });

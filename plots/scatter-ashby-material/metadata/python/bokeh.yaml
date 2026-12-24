@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T15:00:40Z'
-updated: '2026-12-24T09:03:19Z'
+updated: '2026-12-24T09:14:40Z'
 generated_by: claude-sonnet
-workflow_run: 51549688164
+workflow_run: 51551618106
 issue: 4677
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
   - 'Correct log-log Ashby chart: scipy ConvexHull envelopes drawn with p.patch, one
@@ -27,77 +27,60 @@ review:
   - HoverTool with formatted per-material tooltips (name, family, density, modulus)
     gives real data inspection in the HTML artifact
   weaknesses:
-  - 'VQ-02 (both): the ''Nylon 66'' label runs across the Polymers outline, the bold
-    ''Metals'' label sits against the Tungsten point, and the Composites, Polymers,
-    Foams and Elastomers labels rest on their hull apex so the outline tip runs into
-    the text → every label clear of points and outlines by at least ~10 px. Likely
-    cause: family Label anchored at the apex with text_baseline=''bottom'' and y_offset=-6;
-    the Nylon 66 offset (20, -42) in POINT_LABELS.'
-  - 'SC-02 (both): the material labels (C4) are 28pt regular while the family names
-    are 26pt bold, so the landmarks read as large as the families instead of subordinate
-    → material labels about 24pt and family labels about 30pt (−4 pt / +4 pt). Likely
-    cause: text_font_size=''28pt'' in the POINT_LABELS loop and ''26pt'' on the family
-    Label.'
-  - 'SC-02 (both): the E/ρ guide labels (C5) carry no unit and sit centered on their
-    own dashed line, which runs through the label chip → label beside the line, with
-    the unit once (e.g. ''E/ρ = 0.01 GPa·m³/kg''). Likely cause: Label at (label_x,
-    c_val*label_x) with x_offset=8, y_offset=-10 and text=f''E/ρ = {c_val:g}''.'
-  - 'VQ-01 (both): the E/ρ guide labels at 22pt read small beside the 34pt tick labels
-    → about 28pt (+6 pt). Likely cause: text_font_size=''22pt'' on the guide Label.'
-  - 'DQ-03 (code): Ebonite (hard rubber) is given 0.05 GPa; its handbook modulus is
-    about 2-4 GPa (≈ +3 GPa, two decades higher), and the wrong value stretches the
-    Elastomers envelope upward → correct it or leave the material out. Likely cause:
-    (''Ebonite'', 1200, 0.050) in the Elastomers list.'
+  - 'VQ-02 (both): the bold ''Composites'' label''s right end runs into the Ceramics
+    outline and fill, and the Metals hull''s top edge passes through the ''Tungsten''
+    landmark label → each label clear of other outlines by at least ~10 px. Likely
+    cause: the Composites Label is centered on its apex vertex, which sits next to
+    the Ceramics hull; the Tungsten offset (-22, 0, ''right'') puts the text on the
+    hull''s top edge.'
   - 'Suggestion: choosing the family-label side from the data instead of the hard-coded
     LABEL_LEFT set would keep placement working for other tables.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas.
-      Chrome: title 'scatter-ashby-material · python · bokeh · anyplot.ai' in dark ink, italic muted subtitle 'Young's Modulus vs Density — Material Selection Map'; axis titles 'Density (kg/m³)' and 'Young's Modulus (GPa)'; log ticks 10^2..10^4 and 10^-3..10^3 in soft ink; very subtle grid; no legend. All readable.
-      Data: 7 translucent convex envelopes with points — Metals #009E73 upper right overlapping Ceramics (blue), Composites ochre, Natural Materials plum (wide, flat band), Polymers lavender, Elastomers red lower centre, Foams cyan lower left (large region); bold family labels at each hull's apex (Natural Materials at its left end); landmark names Tungsten, CFRP unidirectional, Oak, Balsa, Nylon 66, Natural rubber, Flexible PU foam in soft ink at 28pt; dashed E/ρ = 1 and E/ρ = 0.01 guide lines with italic labels on chips the lines pass through. 'Nylon 66' crosses the Polymers outline, and several family labels touch their apex.
+      Chrome: title 'scatter-ashby-material · python · bokeh · anyplot.ai' in dark ink, italic muted subtitle; axis titles 'Density (kg/m³)' and 'Young's Modulus (GPa)'; log ticks 10^2..10^4 and 10^-3..10^3 in soft ink; very subtle grid; no legend. All readable.
+      Data: 7 translucent convex envelopes with points — Metals #009E73 upper right overlapping Ceramics (blue), Composites ochre, Natural Materials plum band, Polymers lavender, Elastomers red lower centre, Foams cyan lower left; bold 30pt family labels lifted above each hull's apex (Natural Materials at its left end); landmark names Tungsten, CFRP unidirectional, Oak, Balsa, Nylon 66, Natural rubber, Flexible PU foam at 24pt in soft ink; dashed E/ρ = 1 and E/ρ = 0.01 GPa·m³/kg guide lines with italic labels above their lines. 'Composites' touches the Ceramics outline and the Metals hull edge crosses 'Tungsten'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and landmark names in light ink; no dark-on-dark text.
-      Data: family colors identical to the light render; envelopes read as tinted regions, points visible; the Ceramics blue and Natural Materials plum labels are the dimmest but readable; brand green Metals visible.
+      Chrome: title, subtitle, axis titles, ticks, landmark and guide labels in light ink; no dark-on-dark text.
+      Data: family colors identical to the light render; envelopes read as tinted regions, points visible; Ceramics blue and Natural Materials plum labels the dimmest but readable; brand green Metals visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'Title 50pt, axis titles 42pt, ticks 34pt, family labels 26pt bold,
-          point labels 28pt: readable in both themes; the E/ρ guide labels at 22pt
-          read small (defect line).'
+        passed: true
+        comment: 'Title 50pt, axis titles 42pt, ticks 34pt, family labels 30pt bold,
+          guide labels 28pt, point labels 24pt: all readable in both themes.'
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: Nylon 66 label runs across the Polymers outline, the Metals label
-          sits against the Tungsten point, and the Composites, Polymers, Foams and
-          Elastomers labels rest on their hull apex touching the outline (defect line).
-          Region overlap of Metals/Ceramics is permitted by the spec.
+        comment: Most labels clear; the 'Composites' label runs into the Ceramics
+          outline and the Metals hull's top edge crosses the 'Tungsten' label (defect
+          line). Region overlap of Metals/Ceramics is permitted by the spec.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers 13-22 px at alpha 0.82 with a page-colored outline; all 105
-          points visible in both themes; regions carry the picture.
+        comment: Markers 13-22 px at alpha 0.82 with a page-colored outline; every
+          point visible in both themes while the translucent regions carry the picture.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe; families also separated by position and
-          direct labels.
+        comment: Imprint palette, CVD-safe; families are also separated by position
+          and direct labels.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -129,15 +112,15 @@ review:
         max: 8
         passed: false
         comment: 'Above baseline: italic muted subtitle under the title and per-family
-          stroke and fill weights form a deliberate typographic and visual hierarchy.'
+          stroke, fill and marker weights form a deliberate hierarchy.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Above baseline: hull expansion tuned per family density and guide
-          labels on elevated chips; label placement still touches outlines, so no
-          more.'
+        comment: 'Above baseline: hull expansion tuned per family density, envelopes
+          with soft outlines; label placement still has a few outline contacts, so
+          no more.'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -146,7 +129,7 @@ review:
         comment: 'Chosen hierarchy: structural families (Metals, Ceramics, Composites)
           carry heavier strokes, larger markers and stronger fills.'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -158,13 +141,13 @@ review:
           the specified type.'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Log axes, envelopes, family labels as the key (no legend), units,
-          distinct colors and named landmarks are present; missed: C4 point labels
-          at 28pt are larger than the 26pt family names, not subordinate; C5 the E/ρ
-          labels carry no unit and their lines run through them (defect lines).'
+        passed: true
+        comment: 'Log axes, closed envelopes, family labels as the key (no legend),
+          units, distinct colors, a handful of named landmarks subordinate to the
+          family names, and E/ρ guide lines labeled beside the line with the unit:
+          all present.'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -180,7 +163,7 @@ review:
         comment: Title in the mandated format; no legend, the family labels are the
           color key as the spec asks.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -199,12 +182,12 @@ review:
           CFRP unidirectional): neutral engineering context.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: 'Checked: mild steel 7850/210, aluminium 6061 2700/69, tungsten 19300/411,
-          balsa 160/3.5, natural rubber 920/0.002, LDPE 920/0.3: right. Ebonite at
-          0.05 GPa is about two decades low (defect line). Cork is not in the table.'
+          balsa 160/3.5, natural rubber 920/0.002, LDPE 920/0.3: right. Cork is not
+          in the table.'
     code_quality:
       score: 10
       max: 10
@@ -263,7 +246,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-24T08:58:42Z'
+  rendered_at: '2026-12-24T09:10:38Z'
 impl_tags:
   dependencies:
   - scipy
@@ -272,11 +255,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  patterns:
-  - columndatasource
-  - iteration-over-groups
-  dataprep:
   - convex-hull
+  - reference-lines
+  patterns:
+  - iteration-over-groups
+  - columndatasource
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready
