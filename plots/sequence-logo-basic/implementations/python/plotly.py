@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 78/100 | Updated: 2026-12-24
@@ -64,7 +64,7 @@ info_content = np.maximum(0.0, max_bits + np.nansum(freqs * np.log2(safe), axis=
 # Letter heights = frequency * information content at each position
 letter_heights = freqs * info_content[:, np.newaxis]
 
-# SVG glyph paths in normalized 0-1 unit square (x: 0=left, 1=right; y: 0=bottom, 1=top)
+# Glyph outlines in a normalized 0-1 unit square (x: 0=left, 1=right; y: 0=bottom, 1=top)
 
 
 def ring_points(rx, ry, start, stop, n=40):
@@ -73,26 +73,21 @@ def ring_points(rx, ry, start, stop, n=40):
     return list(zip(0.5 + rx * np.cos(t), 0.5 + ry * np.sin(t), strict=True))
 
 
-def to_path(points):
-    """Closed SVG path through points."""
-    return "M " + " L ".join(f"{x:.4f} {y:.4f}" for x, y in points) + " Z"
-
-
 # C: elliptical ring open to the right, touching y=0 and y=1 exactly so it fills its slot
 C_OUTER, C_INNER = (0.45, 0.5), (0.25, 0.3)
-C_PATH = to_path(ring_points(*C_OUTER, 40, 320) + ring_points(*C_INNER, 320, 40))
 # G: the same ring continued up to the right-hand middle, with the crossbar joined to the lower arm in one outline
-G_PATH = to_path(
-    ring_points(*C_OUTER, 40, 360) + [(0.95, 0.58), (0.52, 0.58), (0.52, 0.45)] + ring_points(*C_INNER, 350.4, 40)
-)
-GLYPH_PATHS = {
-    # A: apex at top (y=1), legs at bottom (y=0), crossbar at y≈0.3, inner hole above crossbar
-    "A": "M 0.5 1 L 0.05 0 L 0.25 0 L 0.35 0.3 L 0.65 0.3 L 0.75 0 L 0.95 0 L 0.5 1 Z "
-    "M 0.4 0.48 L 0.6 0.48 L 0.55 0.62 L 0.45 0.62 Z",
-    "C": C_PATH,
-    "G": G_PATH,
-    # T: crossbar at top (y=0.76–1), stem extends down to y=0
-    "T": "M 0.05 1 L 0.05 0.76 L 0.38 0.76 L 0.38 0 L 0.62 0 L 0.62 0.76 L 0.95 0.76 L 0.95 1 Z",
+GLYPH_OUTLINES = {
+    # A: apex at top (y=1), legs at bottom (y=0), crossbar at y~0.3; the second outline is the inner hole
+    "A": [
+        [(0.5, 1), (0.05, 0), (0.25, 0), (0.35, 0.3), (0.65, 0.3), (0.75, 0), (0.95, 0), (0.5, 1)],
+        [(0.4, 0.48), (0.6, 0.48), (0.55, 0.62), (0.45, 0.62), (0.4, 0.48)],
+    ],
+    "C": [ring_points(*C_OUTER, 40, 320) + ring_points(*C_INNER, 320, 40)],
+    "G": [
+        ring_points(*C_OUTER, 40, 360) + [(0.95, 0.58), (0.52, 0.58), (0.52, 0.45)] + ring_points(*C_INNER, 350.4, 40)
+    ],
+    # T: crossbar at top (y=0.76-1), stem extends down to y=0
+    "T": [[(0.05, 1), (0.05, 0.76), (0.38, 0.76), (0.38, 0), (0.62, 0), (0.62, 0.76), (0.95, 0.76), (0.95, 1)]],
 }
 
 fig = go.Figure()
@@ -109,14 +104,22 @@ for pos, position in enumerate(positions):
             continue
         letter = letters[idx]
 
-        # Invisible bar carries hover tooltip for the nucleotide at this position
+        # Scale each outline into its slot in data coordinates; None separates the outline from its hole
+        xs, ys = [], []
+        for outline in GLYPH_OUTLINES.get(letter, GLYPH_OUTLINES["T"]):
+            xs += [position - BAR_HALF_W + gx * 2 * BAR_HALF_W for gx, _ in outline] + [None]
+            ys += [y_bottom + gy * h for _, gy in outline] + [None]
+
+        # The filled glyph is the data mark and carries the hover tooltip
         fig.add_trace(
-            go.Bar(
-                x=[position],
-                y=[h],
-                base=y_bottom,
-                width=BAR_HALF_W * 2,
-                marker={"color": "rgba(0,0,0,0)", "line": {"width": 0}},
+            go.Scatter(
+                x=xs[:-1],
+                y=ys[:-1],
+                mode="lines",
+                fill="toself",
+                fillcolor=colors[letter],
+                line={"width": 0.3, "color": colors[letter]},
+                hoveron="fills",
                 showlegend=False,
                 hovertemplate=(
                     f"<b>{POSITION} {position}</b><br>"
@@ -125,29 +128,6 @@ for pos, position in enumerate(positions):
                     f"Height: {h:.3f} bits<extra></extra>"
                 ),
             )
-        )
-
-        # Transform normalized glyph path into data coordinates: numbers alternate x, y
-        out, k, x0 = [], 0, position - BAR_HALF_W
-        for token in GLYPH_PATHS.get(letter, GLYPH_PATHS["T"]).split():
-            if token.isalpha():
-                out.append(token)
-                k = 0
-                continue
-            if k % 2 == 0:
-                out.append(f"{x0 + float(token) * 2 * BAR_HALF_W:.4f}")
-            else:
-                out.append(f"{y_bottom + float(token) * h:.4f}")
-            k += 1
-
-        fig.add_shape(
-            type="path",
-            path=" ".join(out),
-            fillcolor=colors[letter],
-            line={"width": 0.3, "color": colors[letter]},
-            layer="above",
-            xref="x",
-            yref="y",
         )
         y_bottom += h
 
@@ -174,8 +154,6 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     template=None,
-    barmode="overlay",
-    bargap=0,
     title={
         "text": title_text,
         "font": {"size": title_size, "family": "Arial, Helvetica, sans-serif", "color": INK},
