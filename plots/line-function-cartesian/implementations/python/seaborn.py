@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -36,10 +36,12 @@ sns.set_theme(
     },
 )
 
-# Constants: the profit model, P(x) = c0 + c1·x + c2·x² on each piece of the capacity range
-UPGRADE_AT = 40.0  # MW: the grid connection is full, a second transformer adds a fixed yearly cost
-PIECES = [(0.0, UPGRADE_AT, (-8.0, 1.0, -0.015)), (UPGRADE_AT, 60.0, (-13.0, 1.0, -0.015))]
-OPEN_END, FILLED_END = "open end", "filled end"  # the ends of a jump: labelled with coordinates only
+# Constants: f(x) = x + 4/x², one piece on each side of the vertical asymptote x = 0
+X_VIEW = (-5.5, 6.5)  # shown x range
+Y_VIEW = (-5.5, 9.5)  # shown y range: the curve leaves it at the top beside x = 0
+PIECES = [(-5.5, -0.15), (0.15, 6.5)]  # x ranges of the pieces; y is far beyond the view at their inner ends
+NUMERATOR = [4, 0, 0, 1]  # f(x) = (x³ + 4) / x²: its roots are the roots of the numerator
+DERIVATIVE_NUMERATOR = [-8, 0, 0, 1]  # f'(x) = (x³ − 8) / x³: the turning points
 
 
 def fmt(v):
@@ -51,71 +53,44 @@ def fmt(v):
 
 
 # Columns: set these to your table's column names
-SEGMENT = "Segment"  # role: segment
-CAPACITY = "Installed capacity (MW)"  # role: x
-PROFIT = "Annual profit (million €)"  # role: y
-POINT = "Point"  # role: point
+SEGMENT = "segment"  # role: segment
+X = "x"  # role: x
+Y = "y"  # role: y
+POINT = "point"  # role: point
 
-# Data: replace this block with your own table, for example df = pd.read_csv("profit.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("curve.csv")
+roots = [r.real for r in np.polynomial.Polynomial(NUMERATOR).roots() if abs(r.imag) < 1e-9]
+turns = [r.real for r in np.polynomial.Polynomial(DERIVATIVE_NUMERATOR).roots() if abs(r.imag) < 1e-9]
 rows = []
-for seg, (lo, hi, coef) in enumerate(PIECES, start=1):
-    poly = np.polynomial.Polynomial(coef)
-    xs = np.linspace(lo, hi, 400)
-    rows += [{SEGMENT: seg, CAPACITY: x, PROFIT: poly(x), POINT: None} for x in xs[1:-1]]
+for seg, (lo, hi) in enumerate(PIECES, start=1):
+    xs = np.linspace(lo, hi, 800)
+    rows += [{SEGMENT: seg, X: x, Y: x + 4 / x**2, POINT: None} for x in xs]
     key = {}
-    key.setdefault(lo, []).append(FILLED_END if seg > 1 else "")
-    key.setdefault(hi, []).append(OPEN_END if seg < len(PIECES) else "")
-    for r in poly.roots():
-        if abs(r.imag) < 1e-12 and lo <= r.real <= hi:
-            key.setdefault(float(r.real), []).append("root")
-    vertex = -coef[1] / (2 * coef[2])
-    if lo < vertex < hi:
-        key.setdefault(vertex, []).append("maximum" if coef[2] < 0 else "minimum")
-    if lo <= 0 < hi:
-        key.setdefault(0.0, []).append("y-intercept")
+    for r in roots:
+        if lo <= r <= hi:
+            key.setdefault(r, []).append("root")
+    for t in turns:
+        if lo <= t <= hi:
+            key.setdefault(t, []).append("local minimum")
     for x, names in key.items():
-        label = " and ".join(n for n in dict.fromkeys(names) if n)
-        rows.append({SEGMENT: seg, CAPACITY: x, PROFIT: poly(x), POINT: label or None})
-df = pd.DataFrame(rows).sort_values([SEGMENT, CAPACITY], ignore_index=True)
+        rows.append({SEGMENT: seg, X: x, Y: x + 4 / x**2, POINT: " and ".join(names)})
+df = pd.DataFrame(rows).sort_values([SEGMENT, X], ignore_index=True)
 
 # Plot: reads only df and the constants above — see default-style-guide.md "Visual Sizing Defaults"
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
+ax.set_xlim(*X_VIEW)
+ax.set_ylim(*Y_VIEW)
 
-x_lo, x_hi = min(df[CAPACITY].min(), 0), max(df[CAPACITY].max(), 0)
-y_lo, y_hi = min(df[PROFIT].min(), 0), max(df[PROFIT].max(), 0)
-x_pad, y_pad = (x_hi - x_lo) * 0.07, (y_hi - y_lo) * 0.16
-ax.set_xlim(x_lo - x_pad, x_hi + x_pad * 0.8)
-ax.set_ylim(y_lo - y_pad, y_hi + y_pad)
+# Dashed oblique asymptote y = x across the whole plot, lighter than the curve
+asym_x = np.array(X_VIEW)
+ax.plot(asym_x, asym_x, color=INK_MUTED, linewidth=1.4, linestyle=(0, (6, 4)), zorder=2)
 
-# Each segment is its own line: units= keeps seaborn from joining the pieces across the jump
-sns.lineplot(
-    data=df, x=CAPACITY, y=PROFIT, units=SEGMENT, estimator=None, sort=True, color=BRAND, linewidth=2.6, ax=ax, zorder=3
-)
+# Each segment is its own line: units= keeps seaborn from joining the pieces across the asymptote
+sns.lineplot(data=df, x=X, y=Y, units=SEGMENT, estimator=None, sort=True, color=BRAND, linewidth=2.6, ax=ax, zorder=3)
 
-# Key points: filled markers, a page-coloured ring for the open end of a jump
-keys = df[df[POINT].notna() & (df[POINT].astype(str) != "")].dropna(subset=[CAPACITY, PROFIT])
-is_open = keys[POINT].astype(str).str.contains(OPEN_END)
-sns.scatterplot(
-    data=keys[~is_open],
-    x=CAPACITY,
-    y=PROFIT,
-    color=BRAND,
-    s=70,
-    edgecolor=PAGE_BG,
-    linewidth=1.2,
-    legend=False,
-    ax=ax,
-    zorder=5,
-)
-ax.scatter(
-    keys.loc[is_open, CAPACITY],
-    keys.loc[is_open, PROFIT],
-    s=70,
-    facecolor=PAGE_BG,
-    edgecolor=BRAND,
-    linewidth=2.0,
-    zorder=5,
-)
+# Key points: filled markers on the curve
+keys = df[df[POINT].notna()].dropna(subset=[X, Y])
+sns.scatterplot(data=keys, x=X, y=Y, color=BRAND, s=70, edgecolor=PAGE_BG, linewidth=1.2, legend=False, ax=ax, zorder=5)
 
 # Cartesian axes through the origin, each ending in an arrowhead on its positive side
 for side in ("top", "right"):
@@ -130,7 +105,7 @@ ax.plot(0, 1, "^", color=INK_SOFT, markersize=6, transform=ax.get_xaxis_transfor
 ax.set_xlabel("")
 ax.set_ylabel("")
 x_name = ax.annotate(
-    CAPACITY,
+    X,
     xy=(1, 0),
     xycoords=ax.get_yaxis_transform(),
     xytext=(-2, 16),  # high enough to leave room for a tick label moved above the axis
@@ -141,7 +116,7 @@ x_name = ax.annotate(
     color=INK,
 )
 y_name = ax.annotate(
-    PROFIT,
+    Y,
     xy=(0, 1),
     xycoords=ax.get_xaxis_transform(),
     xytext=(9, -1),
@@ -153,25 +128,21 @@ y_name = ax.annotate(
 )
 
 # Ticks beside the axis lines, the origin without a 0
-ax.xaxis.set_major_locator(MaxNLocator(nbins=8))
-ax.yaxis.set_major_locator(MaxNLocator(nbins=8))
+ax.xaxis.set_major_locator(MaxNLocator(nbins=8, integer=True))
+ax.yaxis.set_major_locator(MaxNLocator(nbins=8, integer=True))
 ax.tick_params(axis="both", labelsize=8, length=3, colors=INK_SOFT)
 ax.xaxis.set_major_formatter(lambda v, _: "" if abs(v) < 1e-9 else fmt(v))
 ax.yaxis.set_major_formatter(lambda v, _: "" if abs(v) < 1e-9 else fmt(v))
 ax.grid(True, linewidth=0.6)
 
 ax.set_title(
-    "Solar Park Profit · line-function-cartesian · python · seaborn · anyplot.ai",
-    fontsize=round(12 * 67 / 75),
-    fontweight="medium",
-    color=INK,
-    pad=10,
+    "line-function-cartesian · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10
 )
 plt.tight_layout()
 fig.canvas.draw()
 
-# Obstacles in display pixels: the curve, both axis lines and the markers
-curve_px = ax.transData.transform(df[[CAPACITY, PROFIT]].to_numpy(dtype=float))
+# Obstacles in display pixels: the curve, both axis lines, the asymptote and the markers
+curve_px = ax.transData.transform(df[[X, Y]].to_numpy(dtype=float))
 axis_x = np.linspace(*ax.get_xlim(), 800)
 axis_y = np.linspace(*ax.get_ylim(), 800)
 axes_px = np.vstack(
@@ -180,7 +151,8 @@ axes_px = np.vstack(
         ax.transData.transform(np.column_stack([np.zeros_like(axis_y), axis_y])),
     ]
 )
-marker_px = ax.transData.transform(keys[[CAPACITY, PROFIT]].to_numpy(dtype=float))
+asym_px = ax.transData.transform(np.column_stack([axis_x, axis_x]))
+marker_px = ax.transData.transform(keys[[X, Y]].to_numpy(dtype=float))
 
 
 def count_hits(bb, points, pad):
@@ -189,26 +161,35 @@ def count_hits(bb, points, pad):
     return int(np.sum(inside & (points[:, 1] > bb.y0 - pad) & (points[:, 1] < bb.y1 + pad)))
 
 
-# A tick label the curve or a marker covers moves to the other side of its axis, or aside on its own side
+# A tick label the curve, the asymptote or a marker covers moves to the other side of its axis, or aside
 moves = {
-    "x": [((0, 5), "center", "bottom"), ((8, -4), "left", "top"), ((-8, -4), "right", "top")],
-    "y": [((5, 0), "left", "center"), ((-4, -8), "right", "top"), ((-4, 8), "right", "bottom")],
+    0: [((0, 5), "center", "bottom"), ((8, -4), "left", "top"), ((-8, -4), "right", "top")],
+    1: [((5, 0), "left", "center"), ((-4, -8), "right", "top"), ((-4, 8), "right", "bottom")],
 }
 tick_boxes = [x_name.get_window_extent(), y_name.get_window_extent()]
-for axis_name, labels in (("x", ax.get_xticklabels()), ("y", ax.get_yticklabels())):
+
+
+def blocked(bb):
+    """True when a box touches the curve, the asymptote or a marker."""
+    return count_hits(bb, curve_px, 3) + count_hits(bb, asym_px, 3) + count_hits(bb, marker_px, 8) > 0
+
+
+for axis_name, labels in enumerate((ax.get_xticklabels(), ax.get_yticklabels())):
     for lab in labels:
         if not lab.get_text() or not lab.get_visible():
             continue
         bb = lab.get_window_extent()
-        if count_hits(bb, curve_px, 3) == 0 and count_hits(bb, marker_px, 8) == 0:
+        if not blocked(bb):
             tick_boxes.append(bb)
             continue
         lab.set_visible(False)
+        if count_hits(bb, marker_px, 130):  # a key point stands here: its own label marks the place
+            continue
         pos = lab.get_position()
         for offset, ha, va in moves[axis_name]:
             moved = ax.annotate(
                 lab.get_text(),
-                xy=(pos[0], 0) if axis_name == "x" else (0, pos[1]),
+                xy=(pos[0], 0) if axis_name == 0 else (0, pos[1]),
                 xytext=offset,
                 textcoords="offset points",
                 ha=ha,
@@ -217,44 +198,58 @@ for axis_name, labels in (("x", ax.get_xticklabels()), ("y", ax.get_yticklabels(
                 color=INK_SOFT,
             )
             mbb = moved.get_window_extent()
-            clear = not (count_hits(mbb, curve_px, 3) or count_hits(mbb, marker_px, 8))
-            if clear and not any(mbb.overlaps(o) for o in tick_boxes):
+            if not blocked(mbb) and not any(mbb.overlaps(o) for o in tick_boxes):
                 tick_boxes.append(mbb)
                 break
             moved.remove()
 
-# Labels: names and coordinates; the ends of a jump give only their coordinates
-texts = []
-for _, row in keys.iterrows():
-    names = str(row[POINT])
-    coords = f"({fmt(row[CAPACITY])}, {fmt(row[PROFIT])})"
-    texts.append(
-        (
-            row[CAPACITY],
-            row[PROFIT],
-            coords if OPEN_END in names or FILLED_END in names else f"{names} {coords}",
-            8,
-            "normal",
-        )
-    )
-
-# The formula of each piece, printed next to its piece
-for (seg_id, seg), (lo, hi, coef) in zip(df.groupby(SEGMENT, sort=False), PIECES, strict=False):
-    c0, c1, c2 = coef
-    terms = f"{c1:g}x" if c1 != 1 else "x"
-    terms += f" {'−' if c2 < 0 else '+'} {abs(c2):g}x² {'−' if c0 < 0 else '+'} {abs(c0):g}"
-    domain = f"{fmt(lo)} ≤ x < {fmt(hi)}" if seg_id < len(PIECES) else f"{fmt(lo)} ≤ x ≤ {fmt(hi)}"
-    anchor = seg.iloc[len(seg) // 2]
-    texts.append((anchor[CAPACITY], anchor[PROFIT], f"P(x) = {terms},  {domain}", 9, "italic"))
-
 placed = []
+
+# The name of the vertical asymptote x = 0 (the y-axis line stands for it), at the lower end of that axis
+placed.append(
+    ax.annotate(
+        "x = 0",
+        xy=(0, Y_VIEW[0]),
+        xytext=(6, 4),
+        textcoords="offset points",
+        ha="left",
+        va="bottom",
+        fontsize=9,
+        color=INK_SOFT,
+    ).get_window_extent()
+)
+
+# The formula, once, above the right piece and without a leader
+right = df[df[SEGMENT] == df[SEGMENT].max()]
+anchor = right.iloc[int(len(right) * 0.68)]
+placed.append(
+    ax.annotate(
+        "f(x) = x + 4/x²",
+        xy=(anchor[X], anchor[Y]),
+        xytext=(0, 14),
+        textcoords="offset points",
+        ha="center",
+        va="bottom",
+        fontsize=10,
+        style="italic",
+        color=INK_SOFT,
+    ).get_window_extent()
+)
+
+# Labels: names and coordinates for the key points, the equation for the oblique asymptote
+texts = [
+    (row[X], row[Y], f"{row[POINT]} ({fmt(row[X])}, {fmt(row[Y])})", 8, "normal", INK) for _, row in keys.iterrows()
+]
+asym_at = X_VIEW[1] * 0.8
+texts.append((asym_at, asym_at, "y = x", 9, "italic", INK_SOFT))
+
 leader_px = np.empty((0, 2))
 candidates = [
     (dx * r, dy * r)
     for r in (1, 2.4, 4)
     for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1), (0, 1.4), (0, -1.4), (1.4, 0), (-1.4, 0))
 ]
-for x, y, text, size, style in texts:
+for x, y, text, size, style, color in texts:
     best = None
     for dx, dy in candidates:
         ann = ax.annotate(
@@ -266,14 +261,25 @@ for x, y, text, size, style in texts:
             va="bottom" if dy > 0 else ("top" if dy < 0 else "center"),
             fontsize=size,
             style=style,
-            color=INK if style == "normal" else INK_SOFT,
+            color=color,
             zorder=6,
         )
         bb = ann.get_window_extent()
         inside = ax.get_window_extent().contains(bb.x0, bb.y0) and ax.get_window_extent().contains(bb.x1, bb.y1)
+        reach = abs(dx) + abs(dy)
+        crossing = 0
+        if reach > 3:
+            lead = np.linspace(
+                ax.transData.transform((x, y)),
+                ax.transData.transform((x, y)) + np.array([dx, dy]) * 7 * fig.dpi / 72,
+                40,
+            )
+            crossing = int(np.sum(np.min(np.hypot(*(lead[:, None] - asym_px[None]).transpose(2, 0, 1)), axis=1) < 6))
         score = (
-            10 * count_hits(bb, curve_px, 4)
-            + count_hits(bb, axes_px, 3)
+            30 * crossing
+            + 10 * count_hits(bb, curve_px, 4)
+            + 10 * count_hits(bb, asym_px, 4)
+            + 3 * count_hits(bb, axes_px, 12)
             + 2 * count_hits(bb, leader_px, 4)
             + 5 * count_hits(bb, marker_px, 6)
             + 50 * sum(bb.overlaps(o.padded(2 * fig.dpi / 72)) for o in placed + tick_boxes)
