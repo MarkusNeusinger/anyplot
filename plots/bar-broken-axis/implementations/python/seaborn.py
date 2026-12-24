@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 83/100 | Created: 2026-12-24
+Quality: 85/100 | Created: 2026-12-24
 """
 
 import os
