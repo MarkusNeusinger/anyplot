@@ -1,0 +1,260 @@
+library: ggplot2
+language: r
+specification_id: map-street-network
+created: '2026-12-24T05:12:36Z'
+updated: '2026-12-24T05:16:07Z'
+generated_by: claude-opus
+workflow_run: 51514333170
+issue: 22884
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - Road class is mapped to width through scale_linewidth_manual() on one neutral
+    street ink, and one geom_path() layer per class (lowest class first) puts primary
+    roads on top of residential streets, exactly as the spec asks
+  - coord_equal() with a computed scale bar (0 / 0.5 / 1 km, alternating fill) and
+    the italic 'Invented city · not real map data' caption meet the equal-scale and
+    invented-city requirements on the map itself
+  - 'The generated city mixes four distinct patterns side by side: an irregular old
+    market centre with bent spokes and crooked lanes, a ring road, nine radial primary
+    roads, a rectangular merchants'' grid and a rotated grid south of the river'
+  - Streets are clipped to the river and the parks with shared cut points, so crossings
+    stay joined, and only three primary roads bridge the river
+  - Water and parks are translucent Imprint blue and brand green beneath the streets,
+    quiet in both themes; the water is inset from the riverside roads so a clean page-colored
+    gap separates them
+  - lineend/linejoin = 'round' on every geom_path() gives continuous bends and ends;
+    guide_legend(override.aes) keeps the width key in the street ink, on elevated
+    legend panels in both themes
+  weaknesses:
+  - 'Suggestion: the radial lane clipped at the top-left corner leaves a two-stroke
+    fragment that reads as a stray ''X''; dropping runs shorter than a block would
+    remove it.'
+  - 'Suggestion: the map could grow into the empty band above the scale bar and below
+    the legends by tightening the plot margins.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; legends on slightly lighter elevated panels.
+      Chrome: bold title "map-street-network · r · ggplot2 · anyplot.ai" in near-black, two-line grey subtitle naming the invented town Saltmere, legends "Road class" (Primary/Secondary/Tertiary/Residential as line samples of decreasing width) and "Area" (Park/Water swatches), scale bar 0 / 0.5 / 1 km and the italic caption "Invented city · not real map data" bottom right. No axes, ticks or grid. All text readable.
+      Data: all streets in one near-black ink; nine thick radial primary roads leave a ring road around an irregular old centre with a small market loop; concentric lanes between the radials; a rectangular grid quarter to the east with a rectangular park; a translucent blue river crossed by three primary roads, bordered by secondary riverside roads; a rotated residential grid to the south with an oval park; a second oval park top left. Parks are translucent brand green #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; legend panels on #242420.
+      Chrome: title in light ink, subtitle, legend labels, scale-bar labels and caption in light grey; no dark-on-dark text anywhere.
+      Data: same geometry with streets in light ink #F0EFE8; parks and water use the same Imprint green and blue at the same alpha, which read as dark green and dark navy on the dark page; road widths and legend glyphs identical to the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 12 pt, legend 10/8 pt, scale-bar labels about 8 pt; all readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; legends, scale bar and caption sit clear of the
+          map
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Four distinct widths 1.6/1.0/0.5/0.22; thin residential streets still
+          visible; legend glyphs match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single street ink with high contrast; park and water differ in hue
+          and lightness
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square map with legends at the right uses the canvas; nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (hidden by spec); descriptive subtitle and legend titles
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Park #009E73 and water #4467A3 from Imprint, streets in the neutral
+          ink token, correct backgrounds in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold title, two-line soft
+          subtitle naming the town, italic muted caption, elevated legend panels'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Water inset from the riverside roads leaves a clean page-colored
+          gap; alternating-fill scale bar aligned with the map's left edge
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The hierarchy is the road-class width the spec prescribes; no further
+          focal choice
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Street network map with road class by width, water and parks as areas
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Equal aspect, scale bar, invented note, mixed patterns, width by
+          class with higher classes on top, areas beneath, three bridges, key, round
+          caps/joins, hidden axes: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Vertices drawn at their coordinates with coord_equal; full extent
+          shown
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; legend keys for road classes by width and
+          area classes by fill
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Grid, rotated grid, irregular old centre, ring road, radials, river
+          with bridges, three parks
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible invented trading town 'Saltmere', neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: About 3 km by 3 km; checked blocks of 100 m by 145 m in the grid
+          quarter and the 1 km scale bar against the 3000 m extent; no Check values
+          in the Notes
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, tokens, constants, Data, Plot, Save; helpers are data-generation
+          helpers above their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: set.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: ggplot2, dplyr, tibble, ragg all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Long data block is what the invented city requires; no available
+          call replaces the clipping or point-in-polygon in the R runtime
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: ggsave plot-{THEME}.png via ragg at 6x6 in, 400 dpi; ggplot2 4 linewidth
+          API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Class mapped through aes(linewidth) + scale_linewidth_manual, .data
+          pronoun, list of layers added with +, guides(override.aes)
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Adds a list of geom_path layers to a ggplot for draw order, coord_equal(clip='off')
+          for an off-panel scale bar, theme_void base
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-24T05:13:09Z'
+impl_tags:
+  dependencies:
+  - ragg
+  techniques:
+  - custom-legend
+  - layer-composition
+  - annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - alpha-blending
