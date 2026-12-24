@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-24
+// Quality: pending | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
