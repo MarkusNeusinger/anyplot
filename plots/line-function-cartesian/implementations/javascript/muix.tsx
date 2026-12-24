@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-24
+// Quality: 88/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
@@ -400,7 +400,8 @@ export default function Chart() {
             scaleType: "linear",
             min: xMin,
             max: xMax,
-            tickInterval: xTicks,
+            // the grid follows this list; the two range ends are left out so no grid line runs along the plot-area edges
+            tickInterval: xTicks.filter((v) => v > xMin + 1e-9 && v < xMax - 1e-9),
             position: "none",
           },
         ]}
