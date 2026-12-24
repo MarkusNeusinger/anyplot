@@ -1,7 +1,7 @@
 """ anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 89/100 | Created: 2026-12-23
+Quality: 87/100 | Updated: 2026-12-24
 """
 
 import os
@@ -151,6 +151,11 @@ for parents, children in couples.items():
         line_y += [sib_y, cy, None]
 
 MARKER = 25
+CLEAR = "rgba(0,0,0,0)"
+CANVAS_W, CANVAS_H, MARGIN_L, MARGIN_R, MARGIN_T, MARGIN_B = 800, 450, 60, 20, 60, 30
+PLOT_W, PLOT_H = CANVAS_W - MARGIN_L - MARGIN_R, CANVAS_H - MARGIN_T - MARGIN_B
+TREE_SHARE = 0.69  # share of the plot width for the tree; the rest holds the legend panel
+LEGEND_W = (1 - TREE_SHARE - 0.02) * PLOT_W  # legend panel width in px
 fig = go.Figure()
 fig.add_trace(
     go.Scatter(
@@ -217,25 +222,91 @@ legend_entries = [
 if people[AFFECTED].any():
     legend_entries.append((AFFECTED, dict(symbol="square", color=BRAND, line=dict(color=INK, width=2.5))))
 if people[DECEASED].any():
-    legend_entries.append((DECEASED, dict(symbol="line-ne", line=dict(color=INK, width=2.5))))
+    legend_entries.append((DECEASED, dict(symbol="line-ne", color=INK, line=dict(color=INK, width=2.5))))
 if people[PROBAND].any():
-    legend_entries.append((PROBAND, dict(symbol="arrow", angle=45, color=INK, line=dict(color=INK, width=1))))
-for name, marker in legend_entries:
-    fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name=name, marker=dict(size=18, **marker)))
+    # No marker: the proband sample is the full arrow annotation drawn below
+    legend_entries.append((PROBAND, dict(symbol="circle", color=CLEAR, line=dict(color=CLEAR, width=0))))
+
+# The legend is a pixel-scaled side panel (second axis pair), so the row pitch is fixed
+legend_pitch = 36  # px per row; the samples are 18 px, so no two touch
+legend_top = (PLOT_H - legend_pitch * len(legend_entries)) / 2
+glyph_x = 20
+fig.add_shape(
+    type="rect",
+    xref="x2",
+    yref="y2",
+    x0=0,
+    x1=LEGEND_W,
+    y0=legend_top - 4,
+    y1=legend_top + legend_pitch * len(legend_entries) + 4,
+    fillcolor=ELEVATED_BG,
+    line=dict(color=INK_SOFT, width=1),
+    layer="below",
+)
+fig.add_trace(
+    go.Scatter(
+        x=[glyph_x] * len(legend_entries),
+        y=[legend_top + legend_pitch * (i + 0.5) for i in range(len(legend_entries))],
+        xaxis="x2",
+        yaxis="y2",
+        mode="markers",
+        marker=dict(
+            size=18,
+            symbol=[m["symbol"] for _, m in legend_entries],
+            color=[m["color"] for _, m in legend_entries],
+            line=dict(color=[m["line"]["color"] for _, m in legend_entries], width=2.5),
+        ),
+        hoverinfo="skip",
+        showlegend=False,
+    )
+)
+fig.add_trace(
+    go.Scatter(
+        x=[glyph_x + 22] * len(legend_entries),
+        y=[legend_top + legend_pitch * (i + 0.5) for i in range(len(legend_entries))],
+        xaxis="x2",
+        yaxis="y2",
+        mode="text",
+        text=[name for name, _ in legend_entries],
+        textposition="middle right",
+        textfont=dict(size=13, color=INK_SOFT),
+        hoverinfo="skip",
+        showlegend=False,
+    )
+)
+if people[PROBAND].any():
+    arrow_row = legend_top + legend_pitch * (len(legend_entries) - 0.5)
+    fig.add_annotation(
+        xref="x2",
+        yref="y2",
+        x=glyph_x + 12,
+        y=arrow_row - 12,
+        ax=-24,
+        ay=24,
+        showarrow=True,
+        arrowhead=2,
+        arrowsize=1.3,
+        arrowwidth=2.5,
+        arrowcolor=INK,
+        text="",
+    )
 
 # Style
 generations = sorted(people["generation"].unique())
 title = "G6PD Deficiency (X-linked) · pedigree-genetic · python · plotly · anyplot.ai"
 fig.update_layout(
     autosize=False,
-    width=800,
-    height=450,
-    margin=dict(l=60, r=200, t=60, b=30),
+    width=CANVAS_W,
+    height=CANVAS_H,
+    margin=dict(l=MARGIN_L, r=MARGIN_R, t=MARGIN_T, b=MARGIN_B),
+    showlegend=False,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
     title=dict(text=title, font=dict(size=round(16 * 67 / len(title)), color=INK), x=0.5, xanchor="center"),
-    xaxis=dict(visible=False, range=[people["x"].min() - 0.8, people["x"].max() + 0.8]),
+    xaxis=dict(visible=False, domain=[0, TREE_SHARE], range=[people["x"].min() - 0.8, people["x"].max() + 0.8]),
+    xaxis2=dict(visible=False, domain=[1 - LEGEND_W / PLOT_W, 1], range=[0, LEGEND_W], anchor="y2"),
+    yaxis2=dict(visible=False, domain=[0, 1], range=[PLOT_H, 0], anchor="x2"),
     yaxis=dict(
         autorange=False,
         range=[max(generations) + 0.45, min(generations) - 0.35],
@@ -247,19 +318,8 @@ fig.update_layout(
         showline=False,
         ticks="",
     ),
-    legend=dict(
-        x=1.02,
-        y=0.5,
-        xanchor="left",
-        yanchor="middle",
-        bgcolor=ELEVATED_BG,
-        bordercolor=INK_SOFT,
-        borderwidth=1,
-        font=dict(size=13, color=INK_SOFT),
-        itemsizing="trace",
-    ),
 )
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=CANVAS_W, height=CANVAS_H, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
