@@ -68,6 +68,11 @@ outside_ring(p) = hypot(p[1] - center[1], p[2] - center[2]) > ring_rad(atan(p[2]
 on_land(p) = 0 <= p[1] <= 3000 && 0 <= p[2] <= 3000 && abs(p[2] - river_y(p[1])) > river_half + 12 &&
     !in_poly(museum_park, p) && !in_poly(riverside_park, p) && !in_poly(mound, p)
 
+# North of the river, side streets end on the riverside road (its offset is river_half + 30),
+# crossing it by a meter or two so the join has no gap and no stub runs past it
+north_of_road(p) = p[2] > river_y(p[1]) + river_half + 28.5
+run_length(r) = sum((hypot(r[i + 1][1] - r[i][1], r[i + 1][2] - r[i][2]) for i in 1:(length(r) - 1)); init = 0.0)
+
 # Walk a dense line and keep the runs where keep(p) holds; each run becomes one street
 function clip(pts, keep; step = 4.0)
     runs, cur = Vector{Vector{NTuple{2, Float64}}}(), NTuple{2, Float64}[]
@@ -80,13 +85,13 @@ function clip(pts, keep; step = 4.0)
                 (k == 0 || isempty(cur)) ? push!(cur, p) : nothing
             elseif !isempty(cur)
                 push!(cur, p)
-                length(cur) >= 2 && push!(runs, cur)
+                run_length(cur) >= 20 && push!(runs, cur)
                 cur = NTuple{2, Float64}[]
             end
         end
         keep(b) && !isempty(cur) && push!(cur, b)
     end
-    length(cur) >= 2 && push!(runs, cur)
+    run_length(cur) >= 20 && push!(runs, cur)
     runs
 end
 
@@ -142,18 +147,18 @@ for (a, b) in lanes
 end
 
 # Grid quarter around the old town, west of the boundary street at x = 2350
-grid_keep(p) = on_land(p) && p[2] > river_y(p[1]) && p[1] <= 2356 && outside_ring(p)
+grid_keep(p) = on_land(p) && north_of_road(p) && p[1] <= 2356 && outside_ring(p)
 for (k, x) in enumerate(40:85:2300)
     add_street!([(x, 0.0), (x, 3000.0)], k % 5 == 3 ? "tertiary" : "residential", grid_keep)
 end
 for (k, y) in enumerate(800:85:2980)
     add_street!([(0.0, y), (2356.0, y)], k % 5 == 3 ? "tertiary" : "residential", grid_keep)
 end
-add_street!([(2350.0, 0.0), (2350.0, 3000.0)], "tertiary", p -> on_land(p) && p[2] > river_y(p[1]))
+add_street!([(2350.0, 0.0), (2350.0, 3000.0)], "tertiary", p -> on_land(p) && north_of_road(p))
 
 # Newer rotated grid in the east
 rot = deg2rad(28)
-east_keep(p) = on_land(p) && p[2] > river_y(p[1]) && p[1] >= 2344 && outside_ring(p)
+east_keep(p) = on_land(p) && north_of_road(p) && p[1] >= 2344 && outside_ring(p)
 for u in -1900:100:1900, (dx, dy) in ((cos(rot), sin(rot)), (-sin(rot), cos(rot)))
     o = (2700 + u * dy, 1700 - u * dx)
     add_street!([o .- (2200 * dx, 2200 * dy), o .+ (2200 * dx, 2200 * dy)], abs(u) % 500 == 0 ? "tertiary" : "residential", east_keep)
@@ -279,15 +284,15 @@ for c in road_classes
     lines!(ax, xs, ys; color = INK, linewidth = road_width(c), linecap = :round, joinstyle = :round)
 end
 
-# Scale bar: a round length near a sixth of the map's width, in the south-west corner
+# Scale bar: a round length near a sixth of the map's width, in a free strip below the map
 raw_len = map_span / 6
 bar_unit = 10.0^floor(log10(raw_len))
 bar = maximum(m * bar_unit for m in (1, 2, 5) if m * bar_unit <= raw_len)
-x0, y0 = xmin + map_span * 0.03, ymin + map_span * 0.035
+x0, y0 = xmin + map_span * 0.03, ymin - map_span * 0.05
 poly!(ax, Rect2f(x0 - map_span * 0.015, y0 - map_span * 0.02, bar + map_span * 0.03, map_span * 0.065); color = ELEVATED_BG, strokecolor = RGBAf(INK, 0.25), strokewidth = 1)
 lines!(ax, [x0, x0, x0 + bar, x0 + bar], [y0 + map_span * 0.008, y0, y0, y0 + map_span * 0.008]; color = INK, linewidth = 2.5)
 text!(ax, x0 + bar / 2, y0 + map_span * 0.01; text = bar >= 1000 ? "$(round(bar / 1000; digits = 1)) km" : "$(round(Int, bar)) m", align = (:center, :bottom), fontsize = 13, color = INK)
-limits!(ax, xmin - map_span * 0.01, xmax + map_span * 0.01, ymin - map_span * 0.01, ymax + map_span * 0.01)
+limits!(ax, xmin - map_span * 0.01, xmax + map_span * 0.01, ymin - map_span * 0.09, ymax + map_span * 0.01)
 
 # Key: road classes by line width (highest first), area classes by colour
 road_items = [LineElement(color = INK, linewidth = road_width(c)) for c in reverse(road_classes)]
