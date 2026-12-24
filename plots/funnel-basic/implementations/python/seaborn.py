@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: seaborn 0.13.2 | Python 3.14.9
 Quality: 80/100 | Updated: 2026-11-04
@@ -35,11 +35,14 @@ sns.set_theme(
 
 # Columns: set these to your table's column names
 STAGE = "Stage"  # role: stage
-VALUE = "Visitors"  # role: value
+VALUE = "Chips"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("funnel.csv")
 df = pd.DataFrame(
-    {STAGE: ["Awareness", "Interest", "Consideration", "Intent", "Purchase"], VALUE: [1000, 600, 400, 200, 100]}
+    {
+        STAGE: ["Made on wafers", "Passed wafer test", "Passed final test", "Reached full speed", "Top grade"],
+        VALUE: [11800, 8900, 8500, 3600, 2000],
+    }
 )
 
 # Plot: reads only df and the constants above
@@ -64,6 +67,7 @@ sns.barplot(
     legend=False,
     width=0.50,
     edgecolor="none",
+    saturation=1,
 )
 
 # Center each bar on x=0 so the silhouette narrows symmetrically
@@ -85,7 +89,8 @@ for i in range(n_stages - 1):
                 (p_bot.get_x(), bot_y),
             ],
             facecolor=stage_colors[i],
-            edgecolor="none",
+            edgecolor=stage_colors[i],
+            linewidth=0.5,
             zorder=1,
         )
     )
@@ -104,16 +109,19 @@ ax.add_patch(
             (-tail_bot_w / 2, last_top_y + tail_height),
         ],
         facecolor=stage_colors[-1],
-        edgecolor="none",
+        edgecolor=stage_colors[-1],
+        linewidth=0.5,
         zorder=1,
     )
 )
 
-# Value + percentage labels sit right of each bar so narrow stages never overflow
+# Stage names stand left of each segment, value + percentage labels right of it
 right_offset = max_value * 0.04
 for i, patch in enumerate(bars):
     cy = patch.get_y() + patch.get_height() / 2
-    x_right = patch.get_x() + patch.get_width()
+    x_left = patch.get_x()
+    x_right = x_left + patch.get_width()
+    ax.text(x_left - right_offset, cy, df[STAGE].iloc[i], ha="right", va="center", fontsize=11, color=INK)
     ax.text(
         x_right + right_offset,
         cy,
@@ -133,11 +141,13 @@ sns.despine(ax=ax, left=True, bottom=True)
 ax.set_xticks([])
 ax.set_xlabel("")
 ax.set_ylabel("")
-ax.tick_params(axis="y", labelsize=11, length=0, pad=5)
+ax.set_yticks([])
 
-ax.set_xlim(-max_value * 0.95, max_value * 0.85)
+ax.set_xlim(-max_value * 0.88, max_value * 0.88)
 
-ax.set_title("funnel-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
+ax.set_title(
+    "Microchips · funnel-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10
+)
 
 fig.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
