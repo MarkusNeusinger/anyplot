@@ -116,8 +116,38 @@ const spans = levels.map(([dawn, dusk], k) => rows.map((d) => {
   const wraps = b != null && b < (a ?? 12);
   return { lo: a ?? 0, hi: wraps || b == null ? 24 : b, wrap: wraps ? b : null };
 }));
-// the part after midnight sits on the next date, tapering to zero on the dates around a run of them
-const sliver = (s, i) => s[i - 1]?.wrap ?? (s[i]?.wrap != null || s[i - 2]?.wrap != null ? 0 : null);
+// the part after midnight sits at 00:00 of the next date; it opens and closes in one clean vertical end
+const carry = (k, i) => spans[k][i - 1]?.wrap ?? 0;
+const DAY_MS = 86400000;
+const EDGE_MS = 60000;
+const lowerEdge = (k) => {
+  const w = xs.map((_, i) => carry(k, i));
+  return w.flatMap((v, i) => [
+    ...(i > 0 && (v === 0) !== (w[i - 1] === 0) ? [{ x: xs[i] - EDGE_MS, y: w[i - 1], from: 0 }] : []),
+    { x: xs[i], y: v, from: 0 },
+  ]);
+};
+
+// Tooltip: the band under the pointer on the hovered date and the clock times between which it is visible there
+const bandNames = [NIGHT, ...BAND_NAMES];
+const regionOf = (k, i) => {  // k = -1 is the whole day, behind every band
+  if (k < 0) return [[0, 24]];
+  const s = spans[k][i];
+  return [...(s.lo == null ? [] : [[s.lo, s.hi]]), ...(carry(k, i) > 0 ? [[0, carry(k, i)]] : [])];
+};
+const minus = (parts, holes) => holes.reduce((left, [h0, h1]) =>
+  left.flatMap(([a, b]) => [[a, Math.min(b, h0)], [Math.max(a, h1), b]].filter(([p, q]) => q > p)), parts);
+let pointerY = 0;
+const hovered = (item) => {
+  const i = Math.min(xs.length - 1, Math.max(0, Math.round((item.raw.x - xs[0]) / DAY_MS)));
+  const hour = item.chart.scales.y.getValueForPixel(pointerY);
+  for (let k = levels.length - 1; k >= -1; k--) {
+    const seg = minus(regionOf(k, i), k + 1 < levels.length ? regionOf(k + 1, i) : []).find(([a, b]) => hour >= a && hour <= b);
+    if (seg) return { k, seg };
+  }
+  return { k: -1, seg: [0, 24] };
+};
+Chart.Tooltip.positioners.pointer = (_, position) => { pointerY = position.y; return position; };
 
 // Ordered steps of the Imprint fields ramp: night at its dark end, daylight at its light end, in both themes
 const darkEnd = THEME === "dark" ? 0 : 1;
@@ -134,8 +164,7 @@ for (let k = levels.length - 1; k >= 0; k--) {
     data: spans[k].map((s, i) => ({ x: xs[i], y: s.hi, from: s.lo })),
   });
   datasets.push({
-    ...line, label: "", backgroundColor: color, borderColor: color, fill: "origin",
-    data: spans[k].map((_, i) => ({ x: xs[i], y: sliver(spans[k], i), from: 0 })),
+    ...line, label: "", backgroundColor: color, borderColor: color, fill: "origin", data: lowerEdge(k),
   });
 }
 datasets.push({ ...line, label: NIGHT, backgroundColor: stepColor(0), borderColor: stepColor(0), fill: "origin",
@@ -177,12 +206,18 @@ new Chart(canvas, {
         },
       },
       tooltip: {
-        filter: (item) => item.dataset.label !== "" && item.raw.y != null,
+        position: "pointer",
+        filter: (item, index) => index === 0,
         callbacks: {
           title: (items) => new Date(items[0].raw.x).toISOString().slice(0, 10),
-          label: (item) => item.dataset.label === NIGHT
-            ? NIGHT
-            : `${item.dataset.label}: ${fmt(item.raw.from)} – ${fmt(item.raw.y)}`,
+          label: (item) => {
+            const { k, seg } = hovered(item);
+            return `${bandNames[k + 1]}: ${fmt(seg[0])} – ${fmt(seg[1])}`;
+          },
+          labelColor: (item) => {
+            const color = stepColor(hovered(item).k + 1);
+            return { backgroundColor: color, borderColor: color };
+          },
         },
       },
     },
@@ -193,7 +228,7 @@ new Chart(canvas, {
         max: xs[xs.length - 1],
         afterBuildTicks: (axis) => { axis.ticks = monthStarts.map((value) => ({ value })); },
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => MONTHS[new Date(v).getUTCMonth()] },
-        grid: { color: t.grid, drawTicks: false },
+        grid: { color: t.grid, drawTicks: true, tickLength: 10, tickWidth: 2, tickColor: t.inkSoft },
         border: { display: false },
         title: { display: true, text: `${DATE} (${year})`, color: t.ink, font: { size: 16 } },
       },
