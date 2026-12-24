@@ -42,10 +42,11 @@ BRAND = "#009E73"  # Imprint palette position 1 — the curve is one series
 # Constants: the profit model P(n) = MARGIN − CROWDING·n − fixed/n of a milking-robot dairy
 MARGIN = 2400  # milk margin per cow and year (€)
 CROWDING = 8  # extra cost per cow for each further cow in the barn (€)
-FIXED_ONE_ROBOT = 60000  # yearly fixed cost with one milking robot (€)
-FIXED_TWO_ROBOTS = 90000  # yearly fixed cost with two milking robots (€)
-CAPACITY = 70  # cows one robot can milk; one more cow needs the second robot
-HERD_MAX = 262  # largest herd shown (cows)
+FIXED_TWO_ROBOTS = 60000  # yearly fixed cost with two milking robots (€)
+FIXED_PARLOUR = 90000  # yearly fixed cost of a milking parlour, which serves up to 300 cows (€)
+CAPACITY = 140  # cows two robots can milk; one more cow needs the parlour
+HERD_MAX = 300  # largest herd shown (cows)
+TICK_STEP = 100  # x ticks every 100 cows
 MINUS = "−"
 ROOT, MAXIMUM, MINIMUM = "root", "maximum", "minimum"
 OPEN_END, FILLED_END = "open end", "filled end"  # the two ends at a jump
@@ -67,7 +68,7 @@ PROFIT = "Profit per cow P (€/year)"  # role: y
 POINT = "Point"  # role: point
 
 # Data: replace this block with your own table, for example df = pd.read_csv("curve.csv")
-pieces = [(1.0, CAPACITY, FIXED_ONE_ROBOT, FILLED_END), (CAPACITY, HERD_MAX, FIXED_TWO_ROBOTS, OPEN_END)]
+pieces = [(1.0, CAPACITY, FIXED_TWO_ROBOTS, FILLED_END), (CAPACITY, HERD_MAX, FIXED_PARLOUR, OPEN_END)]
 frames = []
 for segment, (lo, hi, fixed, end_name) in enumerate(pieces, start=1):
     keys = {CAPACITY: end_name}
@@ -107,7 +108,8 @@ key_span = max(key_hi - key_lo, 1e-9)
 y_lo, y_hi = key_lo - 1.2 * key_span, key_hi + 0.35 * key_span
 x_min, x_max = min(curve[HERD].min(), 0), curve[HERD].max()
 x_span = x_max - x_min
-x_lo, x_hi = x_min - 0.09 * x_span, x_max + 0.12 * x_span
+x_lo, x_hi = x_min - 0.09 * x_span, x_max + 0.30 * x_span
+x_arrow = x_hi - 0.19 * (x_hi - x_lo)  # axis arrowhead; its name stands to the right of it
 dx, dy = 0.012 * (x_hi - x_lo), 0.045 * (y_hi - y_lo)
 
 # Point labels: names and coordinates; the two ends of a jump show only coordinates
@@ -115,11 +117,10 @@ labels = []
 for (_, row), end in zip(key.iterrows(), is_end, strict=True):
     coords = f"({coord_text(row[HERD])}, {coord_text(row[PROFIT])})"
     text = coords if end else f"{row['name']} {coords}"
-    if end and not row["first"]:
-        place = (row[HERD] + 1.6 * dx, row[PROFIT], "left")
+    if end and row["first"]:
+        place = (row[HERD] - 1.6 * dx, row[PROFIT] - 0.5 * dy, "right")
     elif end:
-        shift = -dy if row["slope"] > 0 else dy
-        place = (row[HERD] + 1.6 * dx, row[PROFIT] + shift, "left")
+        place = (row[HERD], row[PROFIT] + 1.6 * dy, "center")
     elif MAXIMUM in row["name"]:
         place = (row[HERD], row[PROFIT] + dy, "center")
     elif MINIMUM in row["name"]:
@@ -127,16 +128,16 @@ for (_, row), end in zip(key.iterrows(), is_end, strict=True):
     elif row["slope"] > 0:
         place = (row[HERD] + dx, row[PROFIT] - 2 * dy, "left")
     else:
-        place = (row[HERD] - dx, row[PROFIT] - 2 * dy, "right")
+        place = (row[HERD] - 0.6 * dx, row[PROFIT] - 2.2 * dy, "right")
     labels.append({HERD: place[0], PROFIT: place[1], "ha": place[2], "label": text})
 labels = pd.DataFrame(labels, columns=[HERD, PROFIT, "ha", "label"])
 filled = key[~is_open]
 hollow = key[is_open]
 
 # Axes through the origin, with ticks and tick labels beside the axis lines
-x_ticks = [t for t in breaks_extended(n=7)((max(x_lo, 0), x_hi)) if 0 < t < x_hi - 0.15 * (x_hi - x_lo)]
+x_ticks = [t for t in np.arange(TICK_STEP, x_hi, TICK_STEP) if t < x_arrow]
 y_ticks = [t for t in breaks_extended(n=6)((y_lo, y_hi)) if y_lo < t < y_hi - dy and t != 0]
-axes = pd.DataFrame({"x": [x_lo, 0], "y": [0, y_lo], "xend": [x_hi, 0], "yend": [0, y_hi]})
+axes = pd.DataFrame({"x": [x_lo, 0], "y": [0, y_lo], "xend": [x_arrow, 0], "yend": [0, y_hi]})
 x_tick_df = pd.DataFrame({"t": x_ticks, "label": [f"{t:,.0f}" for t in x_ticks]})
 y_tick_df = pd.DataFrame({"t": y_ticks, "label": [f"{t:,.0f}".replace("-", MINUS) for t in y_ticks]})
 
@@ -147,8 +148,8 @@ asym_x = asym_in + 0.5 * (asym_out - asym_in)
 asym_y = MARGIN - CROWDING * asym_x
 
 formula = (
-    f"P = {MARGIN} {MINUS} {CROWDING}n {MINUS} {FIXED_ONE_ROBOT}/n   for 0 < n ≤ {CAPACITY}\n"
-    f"P = {MARGIN} {MINUS} {CROWDING}n {MINUS} {FIXED_TWO_ROBOTS}/n   for n > {CAPACITY}"
+    f"P = {MARGIN} {MINUS} {CROWDING}n {MINUS} {FIXED_TWO_ROBOTS}/n   for 0 < n ≤ {CAPACITY}\n"
+    f"P = {MARGIN} {MINUS} {CROWDING}n {MINUS} {FIXED_PARLOUR}/n   for n > {CAPACITY}"
 )
 title = "Dairy Profit per Cow · line-function-cartesian · python · plotnine · anyplot.ai"
 title_size = max(8, round(12 * min(1.0, 67 / len(title))))
@@ -169,10 +170,10 @@ plot = (
     )
     + geom_segment(aes(y="t", yend="t"), data=y_tick_df, x=-0.4 * dx, xend=0.4 * dx, inherit_aes=False, color=INK_SOFT)
     + geom_text(
-        aes(x="t", label="label"), data=x_tick_df, y=-0.6 * dy, va="top", size=8, color=INK_SOFT, inherit_aes=False
+        aes(x="t", label="label"), data=x_tick_df, y=-0.9 * dy, va="top", size=8, color=INK_SOFT, inherit_aes=False
     )
     + geom_text(aes(y="t", label="label"), data=y_tick_df, x=-dx, ha="right", size=8, color=INK_SOFT, inherit_aes=False)
-    + annotate("text", x=x_hi, y=-0.6 * dy, label=HERD, ha="right", va="top", size=10, color=INK)
+    + annotate("text", x=x_arrow + 1.5 * dx, y=0, label=HERD, ha="left", va="center", size=10, color=INK)
     + annotate("text", x=1.4 * dx, y=y_hi, label=PROFIT, ha="left", va="top", size=10, color=INK)
     + annotate("text", x=-dx, y=y_hi - 0.2 * dy, label="n = 0", ha="right", va="top", size=9, color=INK_MUTED)
     + annotate(

@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: line-function-cartesian
 created: '2026-12-24T14:22:26Z'
-updated: '2026-12-24T14:26:27Z'
-generated_by: claude-opus
-workflow_run: 51602449014
+updated: '2026-12-24T15:31:23Z'
+generated_by: claude-sonnet
+workflow_run: 51613837773
 issue: 22977
 language_version: 3.14.11
 library_version: 0.15.9
@@ -16,39 +16,36 @@ quality_score: 88
 review:
   strengths:
   - 'Every key point is computed from the formula: np.roots gives the roots 27.53
-    and 256.07, sqrt(fixed/crowding) the maximum (106.07, 702.94), and the jump ends
-    (70, 982.86) filled and (70, 554.29) hollow fall out of the two piece formulas
+    and 256.07, sqrt(fixed/crowding) the maximum (86.6, 1014.36), and the jump ends
+    (140, 851.43) filled and (140, 637.14) hollow fall out of the two piece formulas
     — all match a hand recomputation'
   - 'Textbook chrome built from grammar layers: geom_segment with arrow() draws both
-    axes through the origin with closed arrowheads, the axis names stand beside the
-    arrowheads, tick labels sit beside the axis lines and the origin carries no 0'
+    axes through the origin with closed arrowheads, each axis name stands beside its
+    arrowhead, tick labels sit beside the axis lines and the origin carries no 0'
   - geom_abline draws the oblique asymptote P = 2400 − 8n dashed in a muted ink across
-    the whole plot area, and the vertical asymptote n = 0 that lies on the y-axis
-    is labeled at the axis
+    the plot area, and the vertical asymptote n = 0 that lies on the y-axis is labeled
+    at the axis
   - Each segment is drawn with aes(group=Segment), so the pieces are never joined
-    across the jump at n = 70; the left piece is sampled geometrically so it runs
+    across the jump at n = 140; the left piece is sampled geometrically so it runs
     down to the bottom edge next to the n = 0 asymptote
-  - 'A plausible application of the spec: profit per cow of a robot-milking dairy
-    that jumps when a second robot is needed, with units on both axis names'
   - 'Clear ink hierarchy in both themes: curve in #009E73, point labels and formula
-    in INK, ticks in INK_SOFT, asymptotes and their labels in INK_MUTED; mizani breaks_extended
-    computes the tick values'
+    in INK, ticks in INK_SOFT, asymptotes and their labels in INK_MUTED'
   weaknesses:
-  - 'Suggestion: the asymptote label P = 2400 − 8n sits about 80 px above its line;
-    moving it closer would tie it to the line more tightly.'
-  - 'Suggestion: the label root (27.53, 0) sits close under the 50 tick label; a little
-    more vertical gap would separate them.'
+  - 'Suggestion: the asymptote label P = 2400 − 8n sits about 70 px right of its line;
+    tucking it a little closer would tie it to the line more tightly.'
+  - 'Suggestion: the right 20 % of the plot holds only the asymptote and the axis
+    name; a slightly smaller right margin would give the curve more width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas, no frame, no grid.
-      Chrome: title "Dairy Profit per Cow · line-function-cartesian · python · plotnine · anyplot.ai" centered in dark ink; x- and y-axis lines in INK_SOFT cross at the origin with closed arrowheads on the positive sides; "Herd size n (cows)" beside the x arrowhead, "Profit per cow P (€/year)" beside the y arrowhead; tick labels 50–200 below the x-axis and −1,000…1,000 left of the y-axis, no 0 at the origin; "n = 0" in muted ink at the top of the y-axis labels the vertical asymptote. All text readable.
-      Data: two green #009E73 pieces: the left one rises from the bottom edge through the root (27.53, 0) to a filled end at (70, 982.86); the right one starts at a hollow ring (70, 554.29), peaks at maximum (106.07, 702.94) and falls through root (256.07, 0). The dashed grey oblique asymptote P = 2400 − 8n runs from the top edge to the right edge with its equation beside it. The two-line piecewise formula stands in the empty lower-right area.
+      Chrome: title "Dairy Profit per Cow · line-function-cartesian · python · plotnine · anyplot.ai" centered in dark ink; x- and y-axis lines in INK_SOFT cross at the origin with closed arrowheads on the positive sides; "Herd size n (cows)" stands to the right of the x arrowhead, "Profit per cow P (€/year)" beside the y arrowhead; x tick labels 100, 200, 300 below the axis, y tick labels −1,000…1,000 left of the y-axis, no 0 at the origin; "n = 0" in muted ink at the top of the y-axis labels the vertical asymptote. All text readable.
+      Data: two #009E73 pieces: the left rises from the bottom edge through root (27.53, 0) to maximum (86.6, 1014.36) and a filled end (140, 851.43); the right starts at a hollow ring (140, 637.14) and falls through root (256.07, 0) to n = 300. The dashed grey oblique asymptote P = 2400 − 8n runs from the top edge to the right edge with its equation beside it; the two-line piecewise formula sits in the empty lower-right area.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no frame, no grid.
-      Chrome: title, axis names, point labels and formula in light ink; ticks and axis lines in light grey INK_SOFT; asymptote and its label in muted light grey. No dark-on-dark text anywhere.
-      Data: curve, filled markers and hollow ring identical #009E73 to the light render; the ring's center and the marker outlines take the dark page color. Same layout and positions as the light render.
+      Chrome: title, axis names, point labels and formula in light ink; axis lines and ticks in light grey; asymptote and its labels in muted light grey. No dark-on-dark text anywhere.
+      Data: curve, filled markers and hollow ring the identical #009E73 as in light; the ring center and marker outlines take the dark page color. Same layout as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,28 +57,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (ticks 8, labels 9, axis names and formula
-          10, title ~10) and readable in both themes
+        comment: All text explicitly sized (ticks 8 pt, point and asymptote labels
+          9 pt, axis names and formula 10 pt, title 10 pt) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, curve, markers or asymptote
+        comment: No text collides with text, curve, markers or asymptotes; the x-axis
+          name stands clear beside its arrowhead
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curve at size 1.4 and 4.2 markers stand out; hollow ring clearly
-          distinct
+        comment: Curve at size 1.4 and 4.2 pt markers stand out; the hollow ring is
+          clearly distinct from the filled ends
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue on high-contrast chrome; filled vs hollow distinguished
-          by shape
+        comment: Single hue on high-contrast chrome; filled vs hollow ends told apart
+          by shape, not color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -100,7 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73, correct page colors and theme chrome in both renders'
+        comment: 'Curve #009E73, page #FAF8F1 / #1A1A17, theme-correct chrome in both
+          renders'
     design_excellence:
       score: 12
       max: 20
@@ -109,23 +108,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Deliberate four-level ink hierarchy (INK labels, INK_SOFT ticks,
-          INK_MUTED asymptotes, brand curve) and textbook typography beyond the baseline
+        passed: false
+        comment: Four-level ink hierarchy (INK labels and formula, INK_SOFT axes and
+          ticks, INK_MUTED asymptotes, brand curve) and textbook typography beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Tick labels filtered clear of the arrowhead, label placement chosen
-          by slope per point, formula set into the empty lower-right area
+        passed: false
+        comment: Tick labels filtered clear of the arrowhead, label side chosen per
+          point from the slope, formula set into the empty lower-right area
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The jump reads as the cost of a second robot; the filled/hollow pair
-          and the formula per piece make the business decision visible
+        passed: false
+        comment: The jump reads as the fixed-cost step of the barn upgrade; the filled/hollow
+          pair and one formula per piece make the business decision visible
     spec_compliance:
       score: 15
       max: 15
@@ -141,17 +141,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Arrowed axes with names, unjoined pieces reaching the edge at the
-          asymptote, dashed lighter labeled asymptotes (n = 0 at the axis), filled
-          key points with names and coordinates, filled/hollow ends at the jump, formula
-          clear of axes and labels — all present
+        comment: Arrowed axes with names beside the arrowheads, unjoined pieces with
+          the left one running to the bottom edge at n = 0, dashed lighter labeled
+          asymptotes (n = 0 at the axis), filled key points with names and coordinates,
+          filled/hollow ends at the same x, formula clear of axes and labels
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Marks at their computed coordinates; vertical range keeps the maximum
-          and ends clearly visible
+          and both ends clearly visible
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,15 +175,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral robot-milking dairy profit model
+        comment: Plausible, neutral dairy profit-per-cow model
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values are for other functions; recomputed this one by hand:
-          roots 27.53 and 256.07, maximum (106.07, 702.94), ends 982.86 and 554.29
-          all match the render and are computed in code'
+        comment: 'Check values are for other functions; recomputed this one: roots
+          27.53 (piece 1) and 256.07 (piece 2), maximum (86.6, 1014.36), jump ends
+          (140, 851.43) filled and (140, 637.14) hollow; piece 2''s peak at 106.07
+          lies outside n > 140 so is correctly not shown; all computed in code'
     code_quality:
       score: 10
       max: 10
@@ -194,6 +195,7 @@ review:
         max: 3
         passed: true
         comment: Imports → constants → data → plot → save; one short coord_text helper
+          above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,13 +214,13 @@ review:
         max: 2
         passed: true
         comment: Hand-drawn axes are required by the spec (plotnine has no axes through
-          the origin); key points via np.roots
+          the origin); roots via np.roots, maximum via sqrt(fixed/crowding)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800
+        comment: Saves plot-{THEME}.png at 3200x1800 with current API
     library_mastery:
       score: 6
       max: 10
@@ -227,7 +229,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Layered grammar: geom_line with group aesthetic, geom_abline, geom_segment
           with arrow(), theme_void + theme overrides'
       - id: LM-02
@@ -235,24 +237,23 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: mizani breaks_extended for tick values and plotnine's arrow() on
+        comment: mizani breaks_extended for y tick values and plotnine's arrow() on
           geom_segment
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-24T14:23:14Z'
+  rendered_at: '2026-12-24T15:27:16Z'
 impl_tags:
-  dependencies:
-  - mizani
+  dependencies: []
   techniques:
   - annotations
-  - custom-axes
-  - piecewise-segments
+  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep:
-  - root-finding
-  - analytic-extrema
+  - iteration-over-groups
+  dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting
   - publication-ready
