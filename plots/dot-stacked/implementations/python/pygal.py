@@ -1,7 +1,7 @@
 """anyplot.ai
 dot-stacked: Stacked Dot Plot (Wilkinson Dot Plot) for Small Samples
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-24
+Quality: pending | Created: 2026-12-24
 """
 
 import os
