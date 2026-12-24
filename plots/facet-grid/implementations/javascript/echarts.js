@@ -60,7 +60,7 @@ const gridLeft = 110;
 const gridRight = 1540;
 const gridTop = 100;
 const gridBottom = 830;
-const colGap = 20;
+const colGap = 48;
 const rowGap = 20;
 const colWidth = (gridRight - gridLeft - (species.length - 1) * colGap) / species.length;
 const rowHeight = (gridBottom - gridTop - (sexes.length - 1) * rowGap) / sexes.length;
@@ -126,16 +126,18 @@ sexes.forEach((sex, r) => {
 
 // Facet strip labels + shared axis titles (graphic overlay)
 const graphic = [];
+// Each text is anchored by its own center (x/y position, middle/center alignment)
 species.forEach((sp, c) => {
   graphic.push({
     type: "text",
-    left: colLefts[c] + colWidth / 2,
-    top: 78,
+    x: colLefts[c] + colWidth / 2,
+    y: gridTop - 24,
     style: {
       text: sp,
       fill: t.ink,
       font: "600 15px sans-serif",
       align: "center",
+      verticalAlign: "middle",
       backgroundColor: t.elevatedBg,
       padding: [6, 10],
     },
@@ -144,14 +146,15 @@ species.forEach((sp, c) => {
 sexes.forEach((sex, r) => {
   graphic.push({
     type: "text",
-    left: gridRight + 12,
-    top: rowTops[r] + rowHeight / 2,
-    rotation: Math.PI / 2,
+    x: gridRight + 26,
+    y: rowTops[r] + rowHeight / 2,
+    rotation: -Math.PI / 2,
     style: {
       text: sex,
       fill: t.ink,
       font: "600 15px sans-serif",
       align: "center",
+      verticalAlign: "middle",
       backgroundColor: t.elevatedBg,
       padding: [6, 10],
     },
@@ -159,16 +162,16 @@ sexes.forEach((sex, r) => {
 });
 graphic.push({
   type: "text",
-  left: (gridLeft + gridRight) / 2,
-  top: 865,
-  style: { text: BILL, fill: t.ink, font: "14px sans-serif", align: "center" },
+  x: (gridLeft + gridRight) / 2,
+  y: 872,
+  style: { text: BILL, fill: t.ink, font: "14px sans-serif", align: "center", verticalAlign: "middle" },
 });
 graphic.push({
   type: "text",
-  left: 30,
-  top: (gridTop + gridBottom) / 2,
-  rotation: -Math.PI / 2,
-  style: { text: MASS, fill: t.ink, font: "14px sans-serif", align: "center" },
+  x: 30,
+  y: (gridTop + gridBottom) / 2,
+  rotation: Math.PI / 2,
+  style: { text: MASS, fill: t.ink, font: "14px sans-serif", align: "center", verticalAlign: "middle" },
 });
 
 const chart = echarts.init(document.getElementById("container"));
