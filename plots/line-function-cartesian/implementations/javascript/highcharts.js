@@ -14,8 +14,8 @@ const LIMIT = 3; // horizontal asymptote of the second piece
 const DROP = 4; // size of the exponential term
 const X_MIN = -2.7; // shown range
 const X_MAX = 5.7;
-const Y_MIN = -5;
-const Y_MAX = 4;
+const Y_MIN = -5.5; // between ticks, so no grid line lies on the plot edge
+const Y_MAX = 4.5;
 const HIDDEN_TICKS = [0, CAP, LIMIT]; // y tick labels that a key point or the asymptote's equation already marks
 // the names of the spec's key points, as they appear in the point column
 const ROOT = "root";
