@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -228,34 +228,28 @@ for rank, cls in enumerate(road_classes):
         )
     )
 
-# Scale bar: a round length near a fifth of the map width, in the lower right corner
+# Scale bar: a round length near a fifth of the map width, in the margin under the map's right edge
 span = x_hi - x_lo
 step = 10 ** np.floor(np.log10(span / 5))
 bar = max(f * step for f in (1, 2, 5) if f * step <= span / 5)
-bar_x1 = x_hi - 0.04 * span
-bar_x0 = bar_x1 - bar
-bar_y = y_lo + 0.045 * (y_hi - y_lo)
+bar_x0, bar_x1 = x_hi - bar, x_hi
+bar_y = -0.035  # paper units, just below the map
 fig.add_shape(
-    type="rect",
-    x0=bar_x0 - 0.02 * span,
-    x1=bar_x1 + 0.02 * span,
-    y0=bar_y - 0.025 * span,
-    y1=bar_y + 0.065 * span,
-    fillcolor=ELEVATED_BG,
-    line={"color": INK_MUTED, "width": 0.8},
-    layer="above",
+    type="line", x0=bar_x0, x1=bar_x1, y0=bar_y, y1=bar_y, yref="paper", line={"color": INK, "width": 3}, layer="above"
 )
-fig.add_shape(type="line", x0=bar_x0, x1=bar_x1, y0=bar_y, y1=bar_y, line={"color": INK, "width": 3})
 for bx in (bar_x0, bar_x1):
     fig.add_shape(
-        type="line", x0=bx, x1=bx, y0=bar_y - 0.008 * span, y1=bar_y + 0.012 * span, line={"color": INK, "width": 2}
+        type="line", x0=bx, x1=bx, y0=bar_y - 0.01, y1=bar_y + 0.01, yref="paper", line={"color": INK, "width": 2}
     )
 fig.add_annotation(
-    x=(bar_x0 + bar_x1) / 2,
-    y=bar_y + 0.014 * span,
+    x=bar_x0,
+    y=bar_y,
+    yref="paper",
+    xshift=-6,
     text=f"{bar / 1000:g} km" if bar >= 1000 else f"{bar:g} m",
     showarrow=False,
-    yanchor="bottom",
+    xanchor="right",
+    yanchor="middle",
     font={"size": 11, "color": INK},
 )
 
@@ -267,7 +261,7 @@ fig.update_layout(
     autosize=False,
     width=600,
     height=600,
-    margin={"l": 24, "r": 24, "t": 52, "b": 58},
+    margin={"l": 24, "r": 24, "t": 52, "b": 84},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
@@ -278,7 +272,7 @@ fig.update_layout(
         "orientation": "h",
         "x": 0.5,
         "xanchor": "center",
-        "y": -0.015,
+        "y": -0.07,
         "yanchor": "top",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_MUTED,
