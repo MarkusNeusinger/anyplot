@@ -214,7 +214,7 @@ const inset = new Chart(insetCanvas, {
   },
 });
 
-// Connectors: from the two frame corners facing the inset to the matching inset corners
+// Connectors: join matching corners on the side away from the inset, so both lines pass outside frame and inset
 const box = insetBox.getBoundingClientRect();
 const origin = mainCanvas.getBoundingClientRect();
 const toMain = (px, py) => [
@@ -223,7 +223,7 @@ const toMain = (px, py) => [
 ];
 const ia = inset.chartArea;
 const insetRight = toMain(ia.left, ia.top)[0] > xEnd;
-const [frameX, insetPx] = insetRight ? [xEnd, ia.left] : [xStart, ia.right];
+const [frameX, insetPx] = insetRight ? [xStart, ia.left] : [xEnd, ia.right];
 main.data.datasets.push(
   guide("Connector top", [[frameX, yEnd], toMain(insetPx, ia.top)], 1.1),
   guide("Connector bottom", [[frameX, yStart], toMain(insetPx, ia.bottom)], 1.1)
