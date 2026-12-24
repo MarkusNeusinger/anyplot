@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: letsplot 4.11.0 | Python 3.14.9
 Quality: 82/100 | Updated: 2026-11-04
@@ -19,6 +19,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    scale_color_identity,
     scale_fill_manual,
     scale_y_reverse,
     theme,
@@ -36,13 +37,16 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 # Imprint palette: all eight positions, one per stage in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Label ink per fill: white on the dark fills (blue, red, plum), dark ink on the lighter ones
+DARK_FILLS = {"#4467A3", "#AE3030", "#954477"}
+
 # Columns: set these to your table's column names
 STAGE = "Stage"  # role: stage
 VALUE = "Value"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("funnel.csv")
 df = pd.DataFrame(
-    {STAGE: ["Awareness", "Interest", "Consideration", "Intent", "Purchase"], VALUE: [1000, 600, 400, 200, 100]}
+    {STAGE: ["Planned", "Wind measured", "Permit filed", "Permit issued", "Built"], VALUE: [1860, 1570, 1240, 480, 390]}
 )
 
 # Plot: reads only df and the constants above
@@ -65,7 +69,14 @@ for i, (stage, value) in enumerate(zip(df[STAGE], df[VALUE], strict=True)):
             {STAGE: stage, "x": -w_bot / 2, "y": y_bot},
         ]
     )
-    labels.append({"x": 0, "y": (y_top + y_bot) / 2, "label": f"{stage}\n{value:,}  ·  {value / max_value * 100:.0f}%"})
+    labels.append(
+        {
+            "x": 0,
+            "y": (y_top + y_bot) / 2,
+            "ink": "#FFFFFF" if IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] in DARK_FILLS else "#1A1A17",
+            "label": f"{stage}\n{value:,}  ·  {value / max_value * 100:.0f}%",
+        }
+    )
 
 df_poly = pd.DataFrame(polygons)
 df_poly[STAGE] = pd.Categorical(df_poly[STAGE], categories=df[STAGE], ordered=True)
@@ -74,10 +85,11 @@ df_labels = pd.DataFrame(labels)
 plot = (
     ggplot()
     + geom_polygon(aes(x="x", y="y", fill=STAGE, group=STAGE), data=df_poly, color=PAGE_BG, size=1)
-    + geom_text(aes(x="x", y="y", label="label"), data=df_labels, size=6, fontface="bold", color="white")
+    + geom_text(aes(x="x", y="y", label="label", color="ink"), data=df_labels, size=6, fontface="bold")
+    + scale_color_identity()
     + scale_fill_manual(values=IMPRINT_PALETTE, guide="none")
     + scale_y_reverse()
-    + labs(title="funnel-basic · python · letsplot · anyplot.ai", x="", y="")
+    + labs(title="Wind Turbines · funnel-basic · python · letsplot · anyplot.ai", x="", y="")
     + theme_void()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -87,6 +99,7 @@ plot = (
         axis_ticks=element_blank(),
         panel_grid=element_blank(),
         legend_position="none",
+        plot_margin=[16, 8, 8, 8],
     )
     + ggsize(800, 450)
 )
