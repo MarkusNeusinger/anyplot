@@ -1,0 +1,259 @@
+library: seaborn
+language: python
+specification_id: flowchart-basic
+created: '2026-12-24T15:46:40Z'
+updated: '2026-12-24T15:58:10Z'
+generated_by: claude-opus
+workflow_run: 51617004151
+issue: 22978
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 85
+review:
+  strengths:
+  - Every arrow is a routed path in one tidy frame, drawn in a single sns.lineplot
+    call (units='arrow', estimator=None, sort=False), so all arrows share one line
+    width and the arrowheads end exactly on the shape borders.
+  - 'Shapes follow the step type with one size per type, each type sized from its
+    longest wrapped and measured label: stadiums for start and end, rectangles for
+    process steps, diamonds for decisions, every text horizontal and inside its shape.'
+  - The main path (8 shapes) runs straight down on one center line with even gaps;
+    the loop back to 'Run the similarity check' runs on its own track outside all
+    columns and enters from the right with its own arrowhead, and the 'Fix the layout'
+    branch rejoins 'Schedule the defense' on its left side, so no join reads as a
+    crossing.
+  - Exit answers sit right beside the corner each exit leaves, with 'yes' continuing
+    the main path from the bottom corner; no arrow crosses another or runs through
+    a shape or text.
+  - 'Step-type color only, from the Imprint palette (start #009E73, process #C475FD,
+    decision #4467A3, end #BD8233) as tinted fills with full-strength outlines, theme-correct
+    in both renders; 13 drawn arrows match the arrow-count rule for 1 start, 6 process
+    steps, 3 two-answer decisions and 2 ends.'
+  weaknesses:
+  - 'Suggestion: the step ''Fix the layout with the library'' reads ambiguously (a
+    software library or the university library); a wording like ''Fix the layout to
+    the template'' would read more clearly.'
+  - 'Suggestion: the type constants STEP_TYPES, TERMINALS and DECISION could carry
+    a comment that they are the schema''s fixed step-type vocabulary, so the adaptability
+    checker''s advisory about sample values in # Constants does not recur.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas, no axes, ticks or grid.
+      Chrome: title "Thesis Submission · flowchart-basic · python · seaborn · anyplot.ai" in dark ink at the top, about 85% of the width, fully visible; shape texts and the yes/no exit answers in dark ink, all readable.
+      Data: 12 steps. A green stadium "Thesis draft ready" at the top; the main path runs straight down on one center line through lavender rectangles and blue diamonds ("Similarity under 15%?", "Format approved?", "Defense passed?") to an ochre stadium "Degree awarded". Side branches: "Revise the flagged passages" to the right, looping on a track outside all columns back into the right side of "Run the similarity check"; "Fix the layout with the library" to the left, rejoining the left side of "Schedule the defense"; "Record the committee feedback" to the right, leading down to the ochre stadium "Thesis not accepted". Dark-grey orthogonal arrows with filled heads ending on the borders; 13 arrows. First type color is #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, shape texts and exit answers in light ink (#F0EFE8), all readable; no dark-on-dark text.
+      Data: identical layout; outlines in the same Imprint colors as the light render (green, lavender, blue, ochre), fills are the same hues at 20% alpha and so read darker on the dark page; arrows in light grey INK_SOFT, clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Shape texts and exit answers at 8.5 pt, title at 11 pt; all readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text touches an arrow or another text; no crossings
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Shapes, arrows and arrowheads clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Types are also told apart by shape; yes/no by words, not red/green
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram fills the square canvas below the title; empty space beside
+          the main path is permitted by the spec
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (no scale); descriptive title prefix
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint colors one per step type, start in #009E73; backgrounds
+          #FAF8F1 / #1A1A17'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Tinted 20% fills with full-strength outlines and labels wrapped and
+          measured onto balanced two-line blocks give a calm, consistent typographic
+          look beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Arrow lines trimmed under the heads so the tips land cleanly on the
+          borders; equal row and column gaps sized from the measured shapes
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: The process is displayed clearly; no hierarchy chosen beyond what
+          the Notes prescribe
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Basic flowchart; no lanes, highlighted path, step numbers or other
+          excluded additions
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: shapes per type, one size
+          per type, straight even main path, orthogonal arrows ending on borders,
+          exits from own corners with answers beside them, loop on own track, joins
+          on different sides'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout follows the row/column columns; every arrow connects the right
+          steps
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with descriptive prefix; no legend needed (shapes
+          name the types)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 steps, 8 on the main path, 3 decisions, a rejoining branch, a
+          loop and two ends
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Thesis submission process, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check value: 1 start + 6 process + 3 decisions x 2 answers = 13
+          arrows; 13 rows with a next step in the data and 13 arrows counted in the
+          render'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; two short helpers (two_lines, border) above first
+          use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for orthogonal routing; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png without bbox_inches='tight'
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Long-form path frame drawn with sns.lineplot(units=''arrow'', estimator=None,
+          sort=False): one call for all arrows from tidy data'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-24T15:54:57Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - patches
+  - annotations
+  - minimal-chrome
+  patterns:
+  - explicit-figure
+  - iteration-over-groups
+  dataprep:
+  - groupby-aggregation
+  styling:
+  - alpha-blending
+  - edge-highlighting
