@@ -145,7 +145,12 @@ Highcharts.chart("container", {
   tooltip: {
     backgroundColor: t.elevatedBg,
     style: { color: t.ink, fontSize: "14px" },
-    pointFormat: `<span style="color:{point.color}">●</span> {series.name}: <b>{point.y:.1f}</b><br/>`,
+    headerFormat: "",
+    // names both words of the row (left first), the variety and its mean rating
+    pointFormatter() {
+      const [, pair] = items[this.x];
+      return `<b>${pair.left} – ${pair.right}</b><br/><span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y.toFixed(1)}</b>`;
+    },
   },
   plotOptions: {
     series: {
