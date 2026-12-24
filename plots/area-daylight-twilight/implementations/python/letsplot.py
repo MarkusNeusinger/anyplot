@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-23
@@ -13,6 +13,7 @@ from lets_plot import (
     LetsPlot,
     aes,
     element_blank,
+    element_line,
     element_rect,
     element_text,
     geom_rect,
@@ -179,8 +180,29 @@ rects = pd.concat(strips, ignore_index=True)
 rects = rects[rects["start"] < last_day]
 rects["band"] = pd.Categorical(rects["band"], categories=BANDS)
 rects = rects.sort_values("band", kind="stable").astype({"band": str})
-rects["from"] = rects["low"].map(lambda h: f"{round(h * 60) // 60:02d}:{round(h * 60) % 60:02d}")
-rects["to"] = rects["high"].map(lambda h: f"{round(h * 60) // 60:02d}:{round(h * 60) % 60:02d}")
+
+# The hover text names the clock times where each band is visible: paint the strips on a minute grid
+# in drawing order, so an inner band takes over from the outer one, then read off the runs left
+first_day = day_start.min()
+owner = np.full(((last_day - first_day).days, 24 * 60), -1)
+rect_day = (rects["start"] - first_day).dt.days.to_numpy()
+rect_band = rects["band"].map(BANDS.index).to_numpy()
+for d, b, lo, hi in zip(rect_day, rect_band, rects["low"], rects["high"], strict=True):
+    owner[d, round(lo * 60) : round(hi * 60)] = b
+
+
+def clock(minute):
+    return f"{minute // 60:02d}:{minute % 60:02d}"
+
+
+visible = {}
+for d, row in enumerate(owner):
+    edges = np.flatnonzero(np.diff(row)) + 1
+    for lo, hi in zip(np.r_[0, edges], np.r_[edges, len(row)], strict=True):
+        if row[lo] >= 0:
+            visible.setdefault((d, BANDS[row[lo]]), []).append(f"{clock(lo)} to {clock(hi)}")
+rects["visible"] = [" and ".join(visible.get((d, b), [])) for d, b in zip(rect_day, rects["band"], strict=True)]
+rects["date"] = rects["start"].dt.strftime("%a %d %b %Y")
 
 # Ordered steps of one ramp: night at the dark end, daylight at the light end in both themes
 steps = np.linspace(1, 0, len(BANDS)) if THEME == "light" else np.linspace(0, 1, len(BANDS))
@@ -197,7 +219,7 @@ plot = (
     + geom_rect(
         aes(xmin="start", xmax="end", ymin="low", ymax="high", fill="band", color="band"),
         size=0.2,
-        tooltips=layer_tooltips().title("@band").line("@start").line("from @from to @to"),
+        tooltips=layer_tooltips().title("@band").line("@date").line("visible @visible"),
     )
     + scale_fill_manual(values=band_colors, breaks=legend_order, name="Sun")
     + scale_color_manual(values=band_colors, breaks=legend_order, name="Sun")
@@ -219,7 +241,9 @@ plot = (
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid=element_blank(),
-        axis_ticks=element_blank(),
+        axis_ticks_x=element_line(color=INK_SOFT, size=0.6),
+        axis_ticks_y=element_blank(),
+        axis_ticks_length=6,
         axis_line=element_blank(),
         plot_title=element_text(color=INK, size=title_size, face="bold"),
         plot_subtitle=element_text(color=INK_SOFT, size=11),
