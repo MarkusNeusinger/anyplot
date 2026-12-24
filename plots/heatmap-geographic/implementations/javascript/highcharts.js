@@ -90,7 +90,7 @@ HOTSPOTS.forEach((hotspot) => {
 // how far each ping's influence spreads — tuned to this district's ~2.4 km
 // scale so adjacent hotspots blend smoothly without merging into one blob.
 const BANDWIDTH_KM = 0.085;
-const GRID_COLS = 150;
+const GRID_COLS = 240;
 const CELL_KM = X_RANGE_KM / GRID_COLS;
 const GRID_ROWS = Math.round(Y_RANGE_KM / CELL_KM);
 const CELL_PX = PX_PER_KM * CELL_KM;
@@ -131,9 +131,9 @@ const rampAt = (stops, v) => {
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
 };
-const MIN_ALPHA = 0.04;
 const MAX_ALPHA = 0.92;
-const RENDER_THRESHOLD = 0.03; // skip visually-negligible cells (basemap already shows through)
+const RENDER_THRESHOLD = 0.01; // skip cells that would be invisible anyway
+const FADE_END = 0.2; // alpha rises from 0 at the threshold to full here, so the edge fades out
 
 const heatCells = [];
 cells.forEach((cell) => {
@@ -141,7 +141,8 @@ cells.forEach((cell) => {
   if (frac < RENDER_THRESHOLD) return;
   const boosted = Math.pow(frac, 0.6); // lifts mid-range density into visible contrast
   const rgb = rampAt(t.seqFields, boosted);
-  const alpha = MIN_ALPHA + (MAX_ALPHA - MIN_ALPHA) * boosted;
+  const fade = Math.min(1, (frac - RENDER_THRESHOLD) / (FADE_END - RENDER_THRESHOLD));
+  const alpha = MAX_ALPHA * fade;
   heatCells.push({
     x: cell.x,
     y: cell.y,
@@ -218,63 +219,6 @@ const streetGridSeries = [
 // --- Chart --------------------------------------------------------------------
 const title = "heatmap-geographic · javascript · highcharts · anyplot.ai";
 
-function drawColorLegend(chart) {
-  const r = chart.renderer;
-  const x0 = chart.plotLeft;
-  const y0 = chart.plotTop + chart.plotHeight + 68;
-  const barWidth = 260;
-  const barHeight = 16;
-
-  r.text("Relative ping density", x0, y0 - 10)
-    .css({ color: t.inkSoft, fontSize: "14px", fontWeight: "600" })
-    .add();
-
-  r.rect(x0, y0, barWidth, barHeight, 3)
-    .attr({
-      fill: {
-        linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
-        stops: t.seqFields,
-      },
-      "stroke-width": 0,
-    })
-    .add();
-  r.text("Low", x0, y0 + barHeight + 18)
-    .css({ color: t.inkSoft, fontSize: "12px" })
-    .add();
-  r.text("High", x0 + barWidth - 24, y0 + barHeight + 18)
-    .css({ color: t.inkSoft, fontSize: "12px" })
-    .add();
-}
-
-// Named on the chart directly, turning the color contrast into a story instead
-// of leaving it to the tooltip alone. Placed in the margin band above the plot
-// area since the density surface can extend right up to the axis-max edge.
-function drawHotspotLabels(chart) {
-  const py = chart.plotTop - 10;
-  HOTSPOTS.forEach((h) => {
-    const px = chart.xAxis[0].toPixels(h.cx, false);
-    chart.renderer
-      .text(h.name, px, py)
-      .attr({ align: "center" })
-      .css({ color: t.ink, fontSize: "13px", fontWeight: "700" })
-      .add();
-  });
-}
-
-// Two fixed landmark markers (small filled square + label) reinforce that the
-// basemap represents a real street layout, distinct from the density blobs.
-function drawLandmarks(chart) {
-  LANDMARKS.forEach((lm) => {
-    const px = chart.xAxis[0].toPixels(lm.x, false);
-    const py = chart.yAxis[0].toPixels(lm.y, false);
-    chart.renderer.rect(px - 5, py - 5, 10, 10).attr({ fill: t.inkSoft, opacity: 0.6, "stroke-width": 0, zIndex: 2 }).add();
-    chart.renderer
-      .text(lm.name, px + 10, py + 4)
-      .css({ color: t.inkSoft, fontSize: "12px", fontWeight: "600" })
-      .add();
-  });
-}
-
 Highcharts.chart(
   "container",
   {
@@ -345,7 +289,7 @@ Highcharts.chart(
         zIndex: 1,
         marker: {
           symbol: "square",
-          radius: CELL_PX / 2,
+          radius: CELL_PX / 2 + 0.4, // slight overlap closes antialiasing seams between neighbours
           lineWidth: 0,
           states: { hover: { enabled: false } },
         },
@@ -362,8 +306,34 @@ Highcharts.chart(
     ],
   },
   function (chart) {
-    drawColorLegend(chart);
-    drawHotspotLabels(chart);
-    drawLandmarks(chart);
+    const r = chart.renderer;
+
+    // Color bar below the plot, aligned to its left edge
+    const x0 = chart.plotLeft;
+    const y0 = chart.plotTop + chart.plotHeight + 68;
+    const barWidth = 260;
+    const barHeight = 16;
+    r.text("Relative ping density", x0, y0 - 10).css({ color: t.inkSoft, fontSize: "14px", fontWeight: "600" }).add();
+    r.rect(x0, y0, barWidth, barHeight, 3)
+      .attr({ fill: { linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, stops: t.seqFields }, "stroke-width": 0 })
+      .add();
+    r.text("Low", x0, y0 + barHeight + 20).css({ color: t.inkSoft, fontSize: "14px" }).add();
+    r.text("High", x0 + barWidth, y0 + barHeight + 20).attr({ align: "right" }).css({ color: t.inkSoft, fontSize: "14px" }).add();
+
+    // Hot spot names in the margin band above the plot area
+    HOTSPOTS.forEach((h) => {
+      r.text(h.name, chart.xAxis[0].toPixels(h.cx, false), chart.plotTop - 10)
+        .attr({ align: "center" })
+        .css({ color: t.ink, fontSize: "13px", fontWeight: "700" })
+        .add();
+    });
+
+    // Landmark squares with labels
+    LANDMARKS.forEach((lm) => {
+      const px = chart.xAxis[0].toPixels(lm.x, false);
+      const py = chart.yAxis[0].toPixels(lm.y, false);
+      r.rect(px - 5, py - 5, 10, 10).attr({ fill: t.inkSoft, opacity: 0.6, "stroke-width": 0, zIndex: 2 }).add();
+      r.text(lm.name, px + 10, py + 4).css({ color: t.inkSoft, fontSize: "12px", fontWeight: "600" }).add();
+    });
   },
 );
