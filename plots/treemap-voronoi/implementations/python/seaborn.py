@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -47,8 +47,11 @@ def clip_halfplane(poly, normal, offset):
     """Keep the part of a convex polygon where normal · p <= offset (one Sutherland-Hodgman pass)."""
     if len(poly) < 3:
         return poly
+    d = poly @ normal - offset
+    if np.all(d <= 0):  # the line misses the polygon
+        return poly
     nxt = np.roll(poly, -1, axis=0)
-    d, dn = poly @ normal - offset, nxt @ normal - offset
+    dn = np.roll(d, -1)
     inside, cross = d <= 0, (d <= 0) != (dn <= 0)
     t = np.where(cross, d / np.where(cross, d - dn, 1), 0)[:, None]
     candidates = np.stack([poly, poly + t * (nxt - poly)], axis=1)
@@ -60,7 +63,9 @@ def power_cells(region, sites, weights):
     cells = []
     for i, (site, weight) in enumerate(zip(sites, weights, strict=True)):
         cell = region
-        for j in np.flatnonzero(np.arange(len(sites)) != i):
+        # Nearest sites cut first, so the far ones mostly miss the already small cell
+        order = np.argsort(((sites - site) ** 2).sum(axis=1))
+        for j in order[order != i]:
             offset = (sites[j] @ sites[j] - site @ site - weights[j] + weight) / 2
             cell = clip_halfplane(cell, sites[j] - site, offset)
         cells.append(cell)
@@ -123,6 +128,55 @@ def label_ink(hex_color):
     return DARK_INK if linear @ [0.2126, 0.7152, 0.0722] > 0.2 else LIGHT_INK
 
 
+def hyphen_breaks(word):
+    """Ways to split a word over two lines: at its own hyphens, else between two consonants after a vowel."""
+    if "-" in word:
+        return [word[: i + 1] + "\n" + word[i + 1 :] for i, char in enumerate(word) if char == "-"]
+    vowels = set("aeiouyAEIOUY")
+    # Syllable-like cuts: between two consonants after a vowel (seis-mology), else after an x between vowels (galax-ies)
+    cuts = [
+        i
+        for i in range(3, len(word) - 2)
+        if word[i - 2] in vowels
+        and word[i - 1] not in vowels
+        and word[i] not in vowels
+        and word[i].isalpha()
+        or word[i - 2] in vowels
+        and word[i - 1] == "x"
+        and word[i] in vowels
+    ]
+    if len(word) < 8:
+        return []
+    breaks = [word[:i] + "-\n" + word[i:] for i in sorted(cuts, key=lambda i: abs(i - len(word) / 2))]
+    # A long tail may break once more, three short lines for a narrow cell
+    for i in cuts:
+        breaks += [word[:i] + "-\n" + tail for tail in hyphen_breaks(word[i:])]
+    return breaks
+
+
+def wrap_options(name):
+    """Line breaks to try for a cell name: one line, two lines at each space, a word per line, hyphenated long words."""
+    words = name.split(" ")
+    options = [name] + [" ".join(words[:k]) + "\n" + " ".join(words[k:]) for k in range(1, len(words))]
+    options.append("\n".join(words))
+    for i, word in enumerate(words):
+        options += ["\n".join([*words[:i], broken, *words[i + 1 :]]) for broken in hyphen_breaks(word)]
+    return list(dict.fromkeys(options))
+
+
+def box_fits(poly, cx, cy, half_w, half_h):
+    """True when the axis-aligned box around (cx, cy) lies inside the convex polygon."""
+    box = poly
+    for normal, offset in (
+        ([1, 0], cx + half_w),
+        ([-1, 0], half_w - cx),
+        ([0, 1], cy + half_h),
+        ([0, -1], half_h - cy),
+    ):
+        box = clip_halfplane(box, np.array(normal, dtype=float), offset)
+    return len(box) > 2 and polygon_area(box) >= 0.999 * 4 * half_w * half_h
+
+
 # Columns: set these to your table's column names
 SCIENCE_AREA = "Science area"  # role: group
 PROGRAM = "Observing program"  # role: item
@@ -182,6 +236,7 @@ for g, (group, region) in enumerate(zip(group_totals.index, group_cells, strict=
                 "text": f"{row[PROGRAM]}\n{row[HOURS] / total_hours:.1%}",
                 "ink": label_ink(fill),
                 "centre": polygon_centroid(cell),
+                "value": row[HOURS],
             }
         )
     ring = np.vstack([region, region[:1]])
@@ -197,31 +252,47 @@ outlines = pd.concat(outlines, ignore_index=True)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 fig.subplots_adjust(left=0.03, right=0.97, top=0.93, bottom=0.12)
-axes_width_pt = ax.get_position().width * fig.get_figwidth() * 72
-data_per_pt = 2.04 / axes_width_pt
-text_rows = []
+# The equal-aspect axes shrink to their shorter side, which spans 2.04 data units
+position = ax.get_position()
+axes_side_pt = min(position.width * fig.get_figwidth(), position.height * fig.get_figheight()) * 72
+data_per_pt = 2.04 / axes_side_pt
+renderer = fig.canvas.get_renderer()
+pt_per_px = 72 / fig.dpi
+text_rows, unlabeled_values = [], []
 for label in labels:
     name, share = label["text"].rsplit("\n", 1)
-    words = name.split(" ")
-    wrapped = " ".join(words[: (len(words) + 1) // 2]) + "\n" + " ".join(words[(len(words) + 1) // 2 :])
-    candidates = [(size, text) for size in (7.5, 6.5) for text in dict.fromkeys([name, wrapped])]
-    for size, text in candidates:
-        lines = [*text.split("\n"), share]
-        half_w = max(len(line) for line in lines) * size * 0.36 * data_per_pt
-        half_h = len(lines) * size * 0.62 * data_per_pt
-        cx, cy = label["centre"]
-        box = label["cell"]
-        for normal, offset in (
-            ([1, 0], cx + half_w),
-            ([-1, 0], half_w - cx),
-            ([0, 1], cy + half_h),
-            ([0, -1], half_h - cy),
-        ):
-            box = clip_halfplane(box, np.array(normal, dtype=float), offset)
-        if len(box) > 2 and polygon_area(box) >= 0.999 * 4 * half_w * half_h:
-            text_rows.append({"x": cx, "y": cy, "text": "\n".join(lines), "ink": label["ink"], "size": size})
+    cell = label["cell"]
+    # Label anchors to try: the centroid first, then points of the cell ordered by distance from it
+    grid = np.stack(np.meshgrid(*np.linspace(cell.min(axis=0), cell.max(axis=0), 9).T), axis=-1).reshape(-1, 2)
+    anchors = np.vstack([label["centre"], grid[np.argsort(((grid - label["centre"]) ** 2).sum(axis=1))]])
+    for size, text in [(size, text) for size in (8.0, 7.5) for text in wrap_options(name)]:
+        # Measure the rendered text box, plus 1 pt of padding on every side
+        probe = fig.text(0, 0, f"{text}\n{share}", fontsize=size, ha="center", va="center")
+        extent = probe.get_window_extent(renderer)
+        probe.remove()
+        half_w = (extent.width * pt_per_px / 2 + 1) * data_per_pt
+        half_h = (extent.height * pt_per_px / 2 + 1) * data_per_pt
+        # Skip the anchor search when the box is wider, taller or larger than the whole cell
+        if np.any(2 * np.array([half_w, half_h]) > np.ptp(cell, axis=0)) or 4 * half_w * half_h > polygon_area(cell):
+            continue
+        fit = next(((cx, cy) for cx, cy in anchors if box_fits(cell, cx, cy, half_w, half_h)), None)
+        if fit is not None:
+            text_rows.append(
+                {
+                    "x": fit[0],
+                    "y": fit[1],
+                    "text": f"{text}\n{share}",
+                    "ink": label["ink"],
+                    "size": size,
+                    "value": label["value"],
+                }
+            )
             break
-text_rows = pd.DataFrame(text_rows, columns=["x", "y", "text", "ink", "size"]).astype({"x": float, "y": float})
+    else:
+        unlabeled_values.append(label["value"])
+# Larger cells are labelled: no label on a cell smaller than one that stays unlabelled
+text_rows = pd.DataFrame(text_rows, columns=["x", "y", "text", "ink", "size", "value"]).astype({"x": float, "y": float})
+text_rows = text_rows[text_rows["value"] > max(unlabeled_values, default=0)]
 
 (
     so.Plot()
