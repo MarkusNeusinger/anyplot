@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-street-network: City Street Network Map by Road Class
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2026-12-24
+// Quality: 87/100 | Created: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -171,8 +171,8 @@ for (const line of gridLines) {
   }
   if (run.length > 1) streets.push({ cls: line.cls, pts: run });
 }
-// the quarter's main avenue runs south over the river as a bridge
-streets.push({ cls: "secondary", pts: [[GX[4], GY[0]], [GX[4] + 20, 620], [GX[4] + 30, 260], [GX[4] + 10, 0]] });
+// the quarter's main avenue bends south-east and bridges the river well east of the primary road
+streets.push({ cls: "secondary", pts: [[GX[4], GY[0]], [2650, 720], [2790, 640], [2830, 520], [2850, 380], [2930, 170], [2975, 0]] });
 
 // ring road, split at the radial main roads that leave it
 const RADIAL_INDEX = [3, 16, 29, 40, 51, 62];
@@ -360,11 +360,13 @@ const chart = Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "400" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { headerFormat: "", pointFormat: "<b>{series.name}</b>" },
+  tooltip: { headerFormat: "", pointFormat: "<b>{series.name}</b>", snap: 8 },
   plotOptions: {
     series: {
       animation: false,
       cropThreshold: Infinity,
+      stickyTracking: false,
+      findNearestPointBy: "xy",
       turboThreshold: 0,
       marker: { enabled: false },
       states: { hover: { enabled: false }, inactive: { enabled: false } },

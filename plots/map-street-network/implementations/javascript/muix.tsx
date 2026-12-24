@@ -42,6 +42,7 @@ const park1 = [300, 2280, 640, 2600];
 const park2 = { cx: 2650, cy: 1180, rx: 230, ry: 120 };
 // footprints of the grid quarters already laid out, so a later quarter never overlaps an earlier one
 const quarterFootprints = [];
+const quarterRanges = [];
 const blocked = ([x, y]) =>
   quarterFootprints.some((inside) => inside([x, y])) ||
   x < 0 ||
@@ -77,6 +78,7 @@ const addLatticeLine = (cls, pts) => {
   { o: [1250, 960], a: 0.08, du: 85, dv: 75, nu: 12, nv: 7 },
   { o: [1250, 2420], a: -0.12, du: 80, dv: 80, nu: 7, nv: 8 },
 ].forEach(({ o, a, du, dv, nu, nv }) => {
+  const firstFeature = features.length;
   const at = (i, j) => [o[0] + i * du * Math.cos(a) - j * dv * Math.sin(a), o[1] + i * du * Math.sin(a) + j * dv * Math.cos(a)];
   for (let j = 0; j < nv; j++) addLatticeLine(j % 4 === 0 ? "tertiary" : "residential", Array.from({ length: nu }, (_, i) => at(i, j)));
   for (let i = 0; i < nu; i++) addLatticeLine(i % 4 === 0 ? "tertiary" : "residential", Array.from({ length: nv }, (_, j) => at(i, j)));
@@ -86,6 +88,7 @@ const addLatticeLine = (cls, pts) => {
     const v = (-(x - o[0]) * Math.sin(a) + (y - o[1]) * Math.cos(a)) / dv;
     return u > -0.5 && u < nu - 0.5 && v > -0.5 && v < nv - 0.5;
   });
+  quarterRanges.push([firstFeature, features.length]);
 });
 // ring road around the old center, in four arcs that share their end vertices
 const ring = Array.from({ length: 48 }, (_, k) => {
@@ -123,7 +126,10 @@ ring.forEach((r, k) => {
   });
   if (Math.hypot(best[0] - r[0], best[1] - r[1]) < 130) bentStreet(best, r, "residential");
 });
-// radial main roads leave the ring; the one heading south crosses the river as a bridge
+// embankment road along the north bank, one vertex every 100 m
+const bankRoadY = (x) => riverY(x) + riverHalf(x) + 40;
+// radial main roads leave the ring; the one heading south crosses the river as a bridge,
+// the south-east one ends on a vertex of the embankment road
 [2, 10, 18, 26, 34, 42].forEach((k, n) => {
   const base = (k / 48) * 2 * Math.PI;
   const pts = [ring[k]];
@@ -132,12 +138,40 @@ ring.forEach((r, k) => {
     const last = pts[pts.length - 1];
     const p = [last[0] + 120 * Math.cos(ang), last[1] + 120 * Math.sin(ang)];
     if (p[0] < 0 || p[0] > EXTENT || p[1] < 0 || p[1] > EXTENT) break;
+    if (k === 42 && p[1] <= bankRoadY(p[0])) {
+      const x = Math.min(Math.round(p[0] / 100) * 100, 3000);
+      pts.push([x, bankRoadY(x)]);
+      break;
+    }
     pts.push(p);
   }
   addFeature(n % 3 === 1 ? "secondary" : "primary", pts);
 });
-// embankment road along the north bank, and a secondary road from the grid quarter that bridges the river
-addFeature("secondary", Array.from({ length: 31 }, (_, i) => [i * 100, riverY(i * 100) + riverHalf(i * 100) + 40]));
+addFeature("secondary", Array.from({ length: 31 }, (_, i) => [i * 100, bankRoadY(i * 100)]));
+// short streets tie the small north quarter to its neighbours and the ring road at shared vertices
+{
+  const [from, to] = quarterRanges[4];
+  const own = features.slice(from, to);
+  const others = features.filter((f, id) => id < from || id >= to);
+  const links = [];
+  own.forEach((f) =>
+    f.pts.forEach((p) =>
+      others.forEach((g) =>
+        g.pts.forEach((q) => {
+          const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+          if (d > 8 && d < 150) links.push({ d, p, q });
+        }),
+      ),
+    ),
+  );
+  const chosen = [];
+  links
+    .sort((a, b) => a.d - b.d)
+    .forEach((l) => {
+      if (chosen.length < 6 && chosen.every((c) => Math.hypot(c.p[0] - l.p[0], c.p[1] - l.p[1]) > 140)) chosen.push(l);
+    });
+  chosen.forEach((l) => addFeature("residential", [l.p, l.q]));
+}
 addFeature("secondary", Array.from({ length: 15 }, (_, i) => [555, 1110 - i * 78]));
 // water and parks as closed outlines
 const bankX = Array.from({ length: 41 }, (_, i) => i * 75);
