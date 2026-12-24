@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -171,6 +171,9 @@ boxes_df = pd.DataFrame(
         "xmax": [xpos[p] + 0.46 for p in participants],
     }
 )
+# Name text shrinks so the longest name keeps about 7 px of padding inside its box
+longest = max(len(str(p)) for p in participants)
+name_px = min(10.0, (0.92 * ppu_x - 14) / (0.68 * longest))
 lifelines_df = pd.DataFrame({"x": boxes_df["x"], "y": -0.25, "yend": n_steps + 0.75})
 
 # Key beside the last participant, at the foot of the diagram
@@ -229,7 +232,9 @@ plot = (
         size=1.4,
         tooltips="none",
     )
-    + geom_text(aes(x="x", label="p"), data=boxes_df, y=-0.6, color=INK, size=5, fontface="bold", tooltips="none")
+    + geom_text(
+        aes(x="x", label="p"), data=boxes_df, y=-0.6, color=INK, size=name_px / 2, fontface="bold", tooltips="none"
+    )
     # self-call loops and messages by kind: line style and arrowhead tell the kind
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=loops_df, color=INK, size=0.8, tooltips=msg_tip)
     + geom_segment(
