@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-geographic: Geographic Heatmap for Spatial Density
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
@@ -119,11 +119,18 @@ for (let row = 0; row < GRID_ROWS; row++) {
 // --- Map density -> Imprint sequential gradient + alpha ----------------------
 // The core Highcharts bundle has no heatmap/colorAxis module (see
 // prompts/library/highcharts.md), so each cell's fill is computed by hand — a
-// gamma-boosted interpolation across the two-stop imprint_seq gradient, with
+// gamma-boosted interpolation across the Imprint fields ramp (t.seqFields), with
 // alpha scaling so near-zero cells stay transparent and the basemap shows
 // through underneath (per spec: "sequential colormap ... with transparency").
-const seqLow = [t.seq[0].slice(1, 3), t.seq[0].slice(3, 5), t.seq[0].slice(5, 7)].map((h) => parseInt(h, 16));
-const seqHigh = [t.seq[1].slice(1, 3), t.seq[1].slice(3, 5), t.seq[1].slice(5, 7)].map((h) => parseInt(h, 16));
+// the [r, g, b] at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
 const MIN_ALPHA = 0.04;
 const MAX_ALPHA = 0.92;
 const RENDER_THRESHOLD = 0.03; // skip visually-negligible cells (basemap already shows through)
@@ -133,7 +140,7 @@ cells.forEach((cell) => {
   const frac = maxDensity > 0 ? cell.density / maxDensity : 0;
   if (frac < RENDER_THRESHOLD) return;
   const boosted = Math.pow(frac, 0.6); // lifts mid-range density into visible contrast
-  const rgb = seqLow.map((c, i) => Math.round(c + (seqHigh[i] - c) * boosted));
+  const rgb = rampAt(t.seqFields, boosted);
   const alpha = MIN_ALPHA + (MAX_ALPHA - MIN_ALPHA) * boosted;
   heatCells.push({
     x: cell.x,
@@ -226,10 +233,7 @@ function drawColorLegend(chart) {
     .attr({
       fill: {
         linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
-        stops: [
-          [0, t.seq[0]],
-          [1, t.seq[1]],
-        ],
+        stops: t.seqFields,
       },
       "stroke-width": 0,
     })
@@ -274,6 +278,7 @@ function drawLandmarks(chart) {
 Highcharts.chart(
   "container",
   {
+    palette: { colorScheme: t.theme },
     chart: {
       type: "scatter",
       backgroundColor: "transparent",
