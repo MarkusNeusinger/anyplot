@@ -1,7 +1,7 @@
 """ anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-24
+Quality: 89/100 | Created: 2026-12-24
 """
 
 import os
@@ -105,7 +105,7 @@ ends = pd.concat(
 leaves = ends.drop_duplicates(subset="leaf", ignore_index=True)
 group_of = dict(zip(leaves["leaf"], leaves["group"], strict=True))
 groups = list(dict.fromkeys(leaves["group"]))
-color_of = dict(zip(groups, IMPRINT_PALETTE, strict=False))  # a ninth group has no colour and fails at its lookup
+color_of = {g: IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)] for k, g in enumerate(groups)}  # a ninth group reuses a colour
 leaves["order"] = leaves["group"].map({g: k for k, g in enumerate(groups)})
 leaves = leaves.sort_values("order", kind="stable", ignore_index=True)
 
@@ -174,7 +174,7 @@ p = figure(
     min_border_left=40,
     min_border_right=40,
     min_border_top=110,
-    min_border_bottom=40,
+    min_border_bottom=110,
 )
 # The ranges fit the invisible corner points at ±reach; match_aspect keeps the circle round
 p.x_range = DataRange1d(range_padding=0)
@@ -229,7 +229,8 @@ p.text(
     text_color=INK_SOFT,
 )
 
-legend = Legend(items=legend_items, title=SOURCE_GROUP, orientation="horizontal", ncols=3, location="center")
+legend_title = f"{SOURCE_GROUP} · link color = citing entry's department · wider link = more {WEIGHT.lower()}"
+legend = Legend(items=legend_items, title=legend_title, orientation="horizontal", ncols=3, location="center")
 p.add_layout(legend, "below")
 
 # Style
@@ -248,6 +249,7 @@ p.legend.glyph_width = 40
 p.legend.label_standoff = 16
 p.legend.spacing = 12
 p.legend.padding = 20
+p.legend.margin = 70  # clear space between the legend box and the canvas edge
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
