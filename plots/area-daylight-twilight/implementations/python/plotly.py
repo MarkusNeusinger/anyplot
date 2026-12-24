@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-23
+Quality: 86/100 | Updated: 2026-12-24
 """
 
 import os
@@ -48,6 +48,11 @@ def hhmm(hours):
     """Format clock hours (0–24) as HH:MM."""
     minutes = int(round(hours * 60))
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def span(start, end):
+    """Format two clock hours as HH:MM – HH:MM."""
+    return f"{hhmm(start)} – {hhmm(end)}"
 
 
 # Columns: set these to your table's column names
@@ -173,17 +178,36 @@ for level, (lower, upper, whole_day) in enumerate(regions, start=1):
     prev_whole = np.concatenate([[True], whole_day[:-1]])
     after_midnight = np.clip(np.where(prev_whole, upper, prev_upper) - DAY_HOURS, 0, None)
     before_midnight = np.concatenate([np.clip(lower + DAY_HOURS, None, DAY_HOURS)[1:], [DAY_HOURS]])
-    hover_text = [
-        f"{d:%d %b %Y}<br>{name}: "
-        + (
-            "all day"
-            if hi - lo >= DAY_HOURS
-            else f"{hhmm(lo % DAY_HOURS)} – {hhmm(hi % DAY_HOURS)}"
-            if hi > lo
-            else "none"
-        )
-        for d, lo, hi in zip(dates, lower, upper, strict=True)
-    ]
+    if level < len(pairs):
+        # Twilight band: its morning part runs from the outer dawn to the next dawn, its evening
+        # part from the next dusk to the outer dusk, each read straight from the clock times
+        outer_dawn, outer_dusk = (clock[c] for c in pairs[level - 1])
+        inner_dawn, inner_dusk = (clock[c] for c in pairs[level])
+        hover_text = [
+            f"{d:%d %b %Y}<br>{name}: "
+            + (
+                "all day"
+                if whole
+                else f"morning {span(od, idw)}, evening {span(idk, odk)}"
+                if not np.isnan([od, idw, idk, odk]).any()
+                else "none"
+            )
+            for d, whole, od, idw, idk, odk in zip(
+                dates, whole_day, outer_dawn, inner_dawn, inner_dusk, outer_dusk, strict=True
+            )
+        ]
+    else:
+        hover_text = [
+            f"{d:%d %b %Y}<br>{name}: "
+            + (
+                "all day"
+                if hi - lo >= DAY_HOURS
+                else f"{hhmm(lo % DAY_HOURS)} – {hhmm(hi % DAY_HOURS)}"
+                if hi > lo
+                else "none"
+            )
+            for d, lo, hi in zip(dates, lower, upper, strict=True)
+        ]
     shapes = [
         (main_low, main_high, True, hover_text),
         (np.zeros(len(df)), after_midnight, False, None),
