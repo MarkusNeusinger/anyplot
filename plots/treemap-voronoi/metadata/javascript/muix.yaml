@@ -2,7 +2,7 @@ library: muix
 language: javascript
 specification_id: treemap-voronoi
 created: '2026-12-24T08:41:13Z'
-updated: '2026-12-24T08:44:44Z'
+updated: '2026-12-24T08:50:33Z'
 generated_by: claude-opus
 workflow_run: 51546787394
 issue: 22896
@@ -15,38 +15,44 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-v
 quality_score: 83
 review:
   strengths:
-  - 'The layout is a real iterative power diagram (Lloyd centroid moves plus weight
-    updates, one half-plane cut per other site) built top-down: group regions in the
-    circle, then items in each region, with a fixed LCG seed. Recomputed area error
-    is 0.16 % at group level and 0.05–0.17 % per group, and the cells cover the 160-sided
-    circle exactly'
-  - Group borders (6 px, round joins) are clearly thicker than item borders (1.5 px),
-    and both use the page color, so the hierarchy reads the same in both themes
-  - Each group is one Imprint hue with items shaded by value rank (largest darkest).
-    The legend shows a three-shade swatch per group with its percentage share
-  - Label ink is picked per cell by WCAG contrast against the fill, and a chord-width
-    fit test drops labels from cells too small for them, so every label you see is
-    readable in both themes
-  - Native SVG <title> tooltips give group, item, value and share in the HTML view
+  - 'The iterative power-diagram layout meets the spec''s accuracy target with room
+    to spare: every group level and every item level ends below 0.2 % summed absolute
+    area error (checked by re-running the layout), and each cell is cut by one half-plane
+    per other site, as the Notes describe'
+  - Group borders are drawn as 6 px page-coloured gaps over 1.5 px item borders, so
+    the two-level hierarchy reads at a glance in both themes
+  - Each group is one Imprint hue, and its items are shaded by rank (largest darkest).
+    The legend swatches show three shades and rank the groups by share with their
+    percentages, so the legend works as the cost breakdown
+  - Label ink is chosen per cell by WCAG contrast against the fill, and a chord-width
+    fit test hides labels in cells too small for them, so every printed label stays
+    inside its cell and readable in both themes
+  - Native SVG <title> tooltips with group, item, value and share add detail in the
+    interactive HTML
   weaknesses:
-  - 'LM-01, LM-02 (code): the file draws every data mark itself as raw SVG <path>
-    elements (lines 219 and 224) inside a ChartsContainer whose series list is empty
-    (line 277), so MUI X takes no data → MUI X Charts community has no treemap or
-    polygon series that could take these cells. The route stays with the file, and
-    no library point is available. Likely cause: the plot type has no MUI X series.'
-  - 'Suggestion: a small in-region group name for the largest regions would identify
-    the groups without the eye moving to the legend.'
+  - 'SC-02 (both): the Surveying cell (0.7 %) in Planning & fees is a thin diagonal
+    splinter between Permits and Architect (roughly 5:1 length to width), which violates
+    the spec''s compact-cells bullet. Target: a compact polygon of roughly equal width
+    and height. Likely cause: the item-level sites are seeded at random in the group
+    region, so the small cell is squeezed between two large neighbours; seed small
+    items away from large ones, or pick a seed that gives a compact result.'
+  - 'LM-01 (code): the file draws the data itself. VoronoiCells renders <path> and
+    <text> elements (lines 218-238) beside series={[]} on ChartsContainer, and only
+    the scales come from MUI X. Community MUI X has no series type that takes polygon
+    cells, so there is no call to hand the data to.'
+  - 'Suggestion: the subtitle could show the total in EUR (''567 thousand EUR'') instead
+    of the bare ''567'', so the figure reads without looking back at the unit'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a square 2400x2400 canvas.
-      Chrome: centered title "House Build Costs · treemap-voronoi · javascript · muix · anyplot.ai" in dark ink, with a softer subtitle "Cell area ∝ Cost (thousand EUR) · total 567 across 30 items in 7 groups". No axes or gridlines. A two-row legend at the bottom shows seven groups, each with a three-shade swatch, a bold name and its share. All text is readable.
-      Data: a large circle completely filled with convex polygon cells in 7 group regions. Shell & structure (#009E73 family) sits in the center with Masonry walls 10.2 %, Windows & doors 7.2 %, Concrete floors 6.0 % and Stairs 1.6 %. Around it are Interior finishes (purple), Building services (blue), Exterior works (plum), Roof (red), Site & foundation (ochre) and Planning & fees (teal). Group borders are thick page-colored gaps and item borders are thin ones. Large cells carry the bold item name and its percentage in white or near-black ink, chosen for contrast. Two small cells (Roof: Gutters, Planning: Surveying) are unlabeled, which the spec permits.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas
+      Chrome: title "House Build Costs · treemap-voronoi · javascript · muix · anyplot.ai" in dark ink, a grey subtitle with the total and item counts, and a two-row legend at the bottom (three-shade swatch, bold group name, share). All of it is readable. No axes or grid.
+      Data: a 160-sided circle fills most of the canvas, split into 7 group regions by thick cream gaps and into 30 convex item cells by thin cream lines. Shell & structure (centre) uses Imprint green #009E73 in shades. Building services is blue, Interior finishes purple/lilac, Site & foundation ochre, Roof red, Planning & fees teal, Exterior works plum. Large cells carry a bold name plus a share in percent, in white or dark ink chosen per fill. Gutters and Surveying are small and stay unlabelled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, subtitle and legend text flip to light ink and are clearly readable. There is no dark-on-dark text.
-      Data: the cell fills, layout and label inks are identical to the light render (same Imprint hues and shades). Only the page-colored cell and group borders flip to near-black, and they still separate the cells clearly.
+      Background: warm near-black #1A1A17
+      Chrome: title and legend names in light ink, subtitle and legend percentages in light grey. All readable, with no dark-on-dark text.
+      Data: the same cell geometry and the same categorical fills as the light render. Group gaps and item borders now take the dark page colour. Cell labels keep the same apparent light or dark choice per fill and stay readable. Brand green is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,50 +64,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, legend and cell labels are readable in both themes,
-          and the per-cell ink is chosen by contrast
+        comment: Title about 21 px, legend 16 px, cell labels 14 px CSS (2x on the
+          canvas). Ink is chosen by contrast with each fill and reads well in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels appear only where the chord test fits them, with no collisions
+        comment: No label collisions; the fit test keeps labels inside their cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All cells and borders are visible, and the legend swatches match
-          the fills
+        comment: All cells, borders and legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hues are distinct, and the group borders give a non-color cue
+        comment: Groups are separated by thick gaps and a legend as well as by hue;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The circle fills the square canvas, with the title above and the
-          legend below; nothing is cut off
+        comment: The circle uses the square canvas well, with title above and legend
+          below; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design; the subtitle names the value and its unit (thousand
-          EUR)
+        comment: N/A for axes; the subtitle names the value column and its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group is #009E73, the groups use Imprint in canonical order,
-          and the backgrounds are correct in both themes'
+        comment: 'Imprint palette in canonical order with the first group #009E73,
+          shades within each hue, correct page backgrounds'
     design_excellence:
-      score: 13
+      score: 14
       max: 20
       items:
       - id: DE-01
@@ -109,24 +115,24 @@ review:
         score: 6
         max: 8
         passed: false
-        comment: Subtitle hierarchy, three-shade legend swatches carrying group shares,
-          and bold item names over regular percentages
+        comment: Three-shade legend swatches, a bold-name and regular-share type hierarchy,
+          an informative subtitle
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Page-colored gaps as borders with round joins, and a fit test that
-          keeps small cells clean
+        comment: Page-coloured gaps as group borders with rounded joins; label fit
+          test via chord widths; contrast-picked label ink
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Within-group shade by value rank makes the largest item of each group
-          the darkest focal cell
+        comment: Legend ranked by share with group percentages; items shaded darkest-to-lightest
+          by rank within each group
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,28 +140,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Iterative weighted Voronoi (power diagram) treemap in a circle
+        comment: Iterative power-diagram Voronoi treemap in a circle, built top-down
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Top-down hierarchy, seed, thicker group borders, color families,
-          legend, name and percent labels in the large cells, no axes
+        passed: false
+        comment: All Notes met except that the Surveying cell is a thin splinter,
+          against the compact-cells bullet (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Recomputed cell areas match their values within 0.2 % at both levels;
-          layout-positioned type
+        comment: Cell areas match their shares; the arrangement is layout-positioned
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title has the correct format with a descriptive prefix; the legend
-          names every group
+        comment: Title in the correct format with a descriptive prefix; every group
+          named in the legend
     data_quality:
       score: 15
       max: 15
@@ -165,20 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 groups and 30 items with a wide spread of sizes, showing both levels
+        comment: 7 groups with 3-6 items each, 30 items, a wide value range shows
+          both hierarchy levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A plausible, neutral cost plan for a detached house
+        comment: A plausible, neutral house-build cost plan with real trade categories
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: area error 0.16 % (groups) and at most 0.17 % (items),
-          under the spec''s 1 %; a 567k EUR total is plausible'
+        comment: 'Total 567 thousand EUR is plausible. Area error checked by re-running
+          the layout: about 0.16 % at group level and at most 0.17 % at item level,
+          well under the 1 % in the Notes; rendered shares match the values'
     code_quality:
       score: 10
       max: 10
@@ -188,31 +195,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Pure geometry helpers above their use; components are what muix needs
+        comment: Pure geometry helpers above first use; MUI components as the harness
+          requires
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed LCG seed
+        comment: Fixed-seed LCG for layout seeds
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Only used imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The half-plane approach is the one the spec asks for
+        comment: Compact half-plane clipping and a Lloyd/weight update; no library
+          offers this computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Renders into the harness mount with skipAnimation
+        comment: Default-exported component, skipAnimation, v9 ChartsContainer with
+          position none
     library_mastery:
       score: 0
       max: 10
@@ -222,31 +232,31 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: The file draws the data (raw SVG paths, empty series)
+        comment: 'The file draws the data: SVG paths beside series={[]} (draw-route
+          signal yes)'
       - id: LM-02
         name: Distinctive Features
         score: 0
         max: 5
         passed: false
-        comment: The file draws the data
-  verdict: REJECTED
+        comment: The file draws the data, so no LM credit
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-12-24T08:41:57Z'
+  rendered_at: '2026-12-24T08:47:31Z'
   drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - hierarchical-layout
-  - iterative-optimization
   styling:
-  - publication-ready
   - custom-colormap
+  - edge-highlighting
