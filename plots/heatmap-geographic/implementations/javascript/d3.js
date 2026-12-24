@@ -104,7 +104,11 @@ const density = d3
   .thresholds(12)(pickups);
 
 const maxDensity = Math.max(d3.max(density, (d) => d.value), 1e-6);
-const densityColor = (v) => d3.interpolateRgbBasis(t.seq)(Math.min(v / maxDensity, 1));
+const densityColor = d3
+  .scaleLinear()
+  .domain(t.seqFields.map(([p]) => p * maxDensity))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
 // --- SVG mount ----------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -155,7 +159,8 @@ const [peakX, peakY] = d3.polygonCentroid(peakContour.coordinates[0][0]);
 const peakLabelX = peakX - 40;
 const peakLabelY = peakY - 40;
 
-const annotation = svg.append("g").attr("class", "peak-annotation");
+// inside mapLayer so the annotation follows the peak while panning and zooming
+const annotation = mapLayer.append("g").attr("class", "peak-annotation");
 annotation
   .append("circle")
   .attr("cx", peakX)
@@ -262,10 +267,10 @@ const gradient = svg
   .attr("y2", "0%");
 gradient
   .selectAll("stop")
-  .data(d3.range(0, 1.0001, 0.1))
+  .data(t.seqFields)
   .join("stop")
-  .attr("offset", (d) => `${d * 100}%`)
-  .attr("stop-color", (d) => d3.interpolateRgbBasis(t.seq)(d));
+  .attr("offset", ([p]) => `${p * 100}%`)
+  .attr("stop-color", ([, c]) => c);
 
 svg
   .append("rect")
