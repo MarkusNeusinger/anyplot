@@ -21,7 +21,7 @@ const PRICE = "Price (dollars per seat)"; // role: price
 const curveSpecs = [
   { name: "Demand", p0: 90, slope: -1.8 },
   { name: "Supply", p0: 15, slope: 1.2 },
-  { name: "Supply under protection rules", p0: 30, slope: 1.2 },
+  { name: "Supply under protection rules", p0: 33, slope: 1.2 },
 ];
 const data = curveSpecs.flatMap((c) =>
   d3.range(0, 40.25, 0.25).map((q) => ({ [CURVE]: c.name, [QUANTITY]: q, [PRICE]: c.p0 + c.slope * q })),
