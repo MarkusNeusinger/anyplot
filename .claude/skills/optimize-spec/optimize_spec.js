@@ -152,8 +152,10 @@ The pipeline gives the generator the new specification, the old code and your re
 - where it changes a title, legend, caption or label text, it also says which words that text keeps, because the generator writes the whole text anew;
 - where it asks for more text on the picture, it says that the text stands inside or right beside the thing it names, whichever the specification asks for, and clear of points, outlines and guide lines;
 - where it moves points, regions or axes, it says in a few words that every label already on the picture stays clear of points, outlines and guide lines; such a condition isn't one of the three results;
+- where it changes a color scale, it says that the labels of the color bar stay round values that span the data;
 - it names no person, review, score or check.
 Try each result before you ask for it: draw it from the live code in your scratch folder, or work out the free space, and say under "answers" what you tried. Leave out a result that has no room or fails the trial.
+A Python file whose request changes how the data are read, placed or computed must also draw tables other than its own, because the gate keeps the old picture when only the old file can: put the trial and a copy of the specification under plots/${A.spec}/ in your scratch folder as they lie in the repository, and run it with PYTHONPATH=${A.repo} and the library's extra of pyproject.toml through "python -P -m core.smoke_run run <file> --out <json>". A table it fails on goes into the request as a visible condition ("a table with a single position still draws").
 Where result.json quotes the gate's record of a refused attempt, the request asks again for what that attempt was to fix, because the generator starts from the live code, and it states what went wrong there as a visible condition ("every family name stays clear of the outlines"), without mentioning the attempt.
 A library whose picture shows nothing that a written rule covers, or for which no result passed the trial, goes under "not_needed" with the reason.`,
   {

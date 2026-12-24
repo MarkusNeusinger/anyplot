@@ -184,6 +184,25 @@ How a sentence is written:
   had merged with 78 to 89 points.
 - **One regression keeps the old picture.** Ask for the most serious
   results only; a long request gives the gate more to refuse.
+- **Correct a refused draft instead of drawing it a third time.** When
+  the gate refused a second attempt for one small thing, such as a label
+  on a line, offer the owner the draft with that one point corrected. With
+  his yes, take the file from `refs/pull/<number>/head` onto a branch
+  `adopt/<slug>`, correct the point with the Edit tool, render both themes,
+  look at every label, and dispatch it in adopt mode
+  (`docs/workflows/overview.md`, "Adopt implementations from a branch";
+  Python and JavaScript only). `source_model` is the model that wrote the
+  draft. The gate doesn't compare such a file with the live picture, so
+  you do. All four drafts of 2026-12-24 merged within 15 minutes. Look at
+  the result again, because the repair loop may move a label. Keep the
+  branch: the metadata names its commit.
+- **A better picture is refused when its code draws fewer tables.** The
+  pipeline also runs each file on tables other than its own. When the live
+  file passes and the new one fails, the live one stays, whatever else got
+  better (`docs/workflows/overview.md`, "Adapt regression"). A redrawn
+  sequence logo divided by zero on a table with fewer rows, which the
+  static check can't see, so the drafting step runs its Python trials
+  through the same smoke run.
 - **Text on the picture is where a new version fails.** A request for a
   new legend title cost one picture the words that explained its line
   widths, and the gate and the review passed it. Of 15 new Ashby charts,
