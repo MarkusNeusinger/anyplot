@@ -2,7 +2,7 @@ library: chartjs
 language: javascript
 specification_id: map-street-network
 created: '2026-12-24T05:15:29Z'
-updated: '2026-12-24T05:19:13Z'
+updated: '2026-12-24T05:26:47Z'
 generated_by: claude-opus
 workflow_run: 51515219562
 issue: 22884
@@ -12,47 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-stree
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Each road class is one Chart.js scatter dataset with showLine, and NaN points
-    end each street, so 300+ streets render as four native series with round borderCapStyle/borderJoinStyle
-    and dataset order putting primary roads on top
-  - 'Parks and the river are native filled datasets (fill: "shape") at low alpha with
-    higher order values, so they sit quietly beneath the streets in both themes'
-  - Equal scale is enforced by recomputing both axis ranges from chart.chartArea after
-    the first layout, so blocks keep their shape on the square canvas, and a 500 m
-    scale bar sits in its own strip below the map
-  - 'The district mix reads at a glance: a rectangular works grid, a turned grid north
-    of the river, a jittered suburban lattice, an irregular old town inside a circular
-    ring road, seven radial primary roads and four bridges'
-  - The legend filter keeps one entry per class, and its line glyphs carry the real
-    border widths, so the key explains road class by width and areas by fill
-  - Theme tokens drive all chrome; the invented town is named in the subtitle; tooltips
-    are filtered and labelled with the class for the HTML view
+  - 'All four street patterns read at a glance: a rectangular works grid east of the
+    center, a jittered irregular suburb lattice, a radial old town inside a secondary
+    ring road, seven primary radials leaving it, and a grid turned by 18 degrees north
+    of the river'
+  - Equal scale is enforced from chart.chartArea (one metres-per-pixel for both axes,
+    then chart.update()); the 120 m by 90 m works blocks measure the same per metre
+    as the 500 m scale bar
+  - 'One scatter dataset per road class with showLine, spanGaps: false and a NaN point
+    between streets keeps 1,331 streets in four datasets, with round borderCapStyle
+    and borderJoinStyle so bends and ends look continuous'
+  - 'Dataset order puts primary on top and the fill: ''shape'' areas underneath; the
+    legend uses pointStyle ''line'' with pointStyleWidth so its glyphs show the four
+    widths, and a legend filter keeps one entry per area class'
+  - Water (#4467A3) and parks (#009E73) are Imprint colors used semantically (water
+    as blue, parks as green) at reduced alpha, tuned per theme, so they stay quiet
+    in both renders while the ink streets remain the subject
+  - Only three roads cross the river as bridges (two primary radials and the secondary
+    works avenue), and the embankment roads keep a narrow page-colored setback from
+    the water
+  - The subtitle names Ferrowick as an invented mill town generated from a fixed seed;
+    the data is 1,331 streets and 4 areas, inside the spec's ranges
   weaknesses:
-  - 'DQ-02 (both): the districts are generated as separate patches that do not join
-    each other: the suburban lattice stops about 60 m short of the ring road and 40
-    m short of the works grid, and the turned grid north of the river ends before
-    the river road, leaving dangling street ends and empty seams no real town has
-    → let the lattice edges run up to the ring road and the grid edge (or end them
-    at a shared vertex on the ring/secondary road). Likely cause: the inDisk(p, RING
-    + 60) and p[0] < GX0 - 40 filters in the lattice loop.'
-  - 'Suggestion: a slightly darker water fill in the light render would separate the
-    river from the page a little more while staying quiet.'
-  - 'Suggestion: the scale bar could sit flush with the map''s lower-left street edge
-    to tighten the bottom strip.'
+  - 'Suggestion: the scale-bar label is drawn by a small afterDatasetsDraw plugin;
+    a native Chart.js mechanism could replace the custom text drawing, for example
+    the bar''s dataset label shown through the legend or a subtitle.'
+  - 'Suggestion: the empty strip between the southern edge of the streets and the
+    scale bar could be tightened so the map fills a little more of the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: bold dark title "map-street-network · javascript · chartjs · anyplot.ai" centered at top, grey subtitle "Ferrowick, an invented mill town: streets drawn by road class, generated from a fixed random seed"; no axes, ticks or grid (as the spec asks); a 500 m scale bar with bold label at lower left; bottom legend Primary/Secondary/Tertiary/Residential as line glyphs of decreasing width, Water and Park as swatches. All text readable.
-      Data: all streets in one dark ink color; widths step from ~6 px primary to ~1.2 px residential. A pale blue river (#4467A3 at low alpha) crosses the north with four bridges (three primary roads, one secondary); three pale green parks (#009E73 at low alpha): a strip on the north bank, an oval common in the SW crossed by a primary road, a block inside the SE grid. Districts: turned grid north of the river, rectangular works grid in the SE, jittered lattice suburbs W/S, irregular old town inside a circular secondary ring road with seven radial primary roads. Districts are not connected to each other (empty seams, dangling ends).
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no white plot area.
+      Chrome: bold dark title "map-street-network · javascript · chartjs · anyplot.ai" at the top, a grey subtitle "Ferrowick, an invented mill town: streets drawn by road class, generated from a fixed random seed", a 500 m scale bar with end ticks and a bold label at the bottom left, and a bottom legend (Primary, Secondary, Tertiary, Residential as line samples of decreasing width; Water and Park as swatches). No axes, ticks or grid, as the spec asks. All text reads clearly.
+      Data: near-black ink streets. A circular secondary ring road with an irregular radial old town inside it, seven thick primary radials leaving it, a jittered irregular suburb lattice in the south-west, a rectangular works grid with tertiary lines every fourth street in the east, and a grid turned 18 degrees north of a pale blue winding river. Secondary embankment road on the south bank, tertiary on the north bank. Three bridges. Three quiet green parks: a strip on the north bank, an irregular common in the south-west and a block in the works grid. Streets are drawn above the areas, and primary roads above the lower classes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, subtitle in soft grey, scale bar and label light, legend text soft light grey; no dark-on-dark text.
-      Data: streets flip to the light ink token as chrome; water becomes a muted navy and parks a deep green from the same #4467A3 / #009E73 hues at slightly higher alpha; layout identical to the light render. Primary roads clearly stand out by width.
+      Chrome: the title, scale bar and label are light cream; the subtitle and legend text are a softer light grey. All readable, no dark-on-dark text.
+      Data: the same street network, now in light cream ink. Water is a deep muted blue and parks are deep muted green: the same Imprint hues with the alpha tuned for the dark page. The geometry and width hierarchy are identical to the light render, and the legend glyphs are visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,73 +64,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, subtitle and legend 15 set explicitly; all readable in
-          both themes
+        comment: Title 22 px, subtitle, legend and scale label 15 px (x2 device scale)
+          are set explicitly and read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend and scale bar clear of the map
+        comment: No text collides; the legend, scale bar and subtitle sit clear of
+          the streets
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Residential lines thin but visible; legend glyphs match the line
-          widths and fills in both themes
+        comment: Residential 1.2, tertiary 2.4, secondary 3.8 and primary 6 px are
+          each visible and distinct; legend line samples and swatches match the marks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink streets contrast strongly; blue water vs green park distinct
-          also by shape; no red-green signal
+        comment: Streets are single-color ink and classes are told apart by width;
+          the blue water and green parks differ in hue and lightness, so the encoding
+          is CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square map fills the canvas; title proportion fine; nothing cut off
+        comment: Square canvas (the gate passed); the map fills the drawing area and
+          nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by spec; subtitle and legend labels are reader text; scale
-          bar in m
+        comment: Axes are hidden by the spec; the title follows the format, the subtitle
+          is descriptive and the scale bar has a unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 park and #4467A3 water, identical hues in both themes;
-          streets on the ink token; correct backgrounds'
+        comment: 'Water #4467A3 and parks #009E73 are Imprint hues used semantically,
+          identical in both themes apart from alpha; streets use the ink token; page
+          backgrounds are correct'
     design_excellence:
       score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: 'Poster-like figure-ground hierarchy: weighted title over a soft
-          subtitle naming the invented town, theme-tuned area alpha'
+        passed: true
+        comment: A tuned width hierarchy (6/3.8/2.4/1.2), a semibold title over a
+          soft subtitle, and area alpha tuned per theme give a poster-like figure-ground
+          look
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Equal-aspect fit computed from the chart area, scale bar in its own
-          bottom strip, wide legend line glyphs with generous spacing
+        passed: true
+        comment: Embankment roads set back from the water leave a page-colored halo
+          along the river; the scale bar sits in its own strip with end ticks; legend
+          glyph widths are scaled to show the hierarchy
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Named mill-town scenario with districts arranged around the old town
-          so the radial roads lead the eye from the ring outwards
+        comment: 'Default: the patterns and hierarchy are what the spec''s Notes prescribe;
+          no focal hierarchy chosen beyond them'
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +147,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Street network map by road class
+        comment: A street network map with area fills and no tiles, points or names
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Invented city noted, equal aspect, scale bar, width by class with
-          primaries on top, round caps/joins, areas below, few bridges, axes hidden,
-          key for road and area classes
+        comment: 'Checked every Notes and good-version bullet: invented city noted
+          in the subtitle, mixed patterns, equal aspect plus a scale bar, widths by
+          class with higher classes on top, few bridges, quiet areas beneath the streets,
+          hidden axes, a key, one street color, round caps and joins'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices drawn at their coordinates; ranges cover all data
+        comment: x and y limits come from the data, then are widened only to equalize
+          the scale; marks sit at their coordinates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend one entry per class with matching glyphs
+        comment: The title format is correct; legend entries are capitalized class
+          names with one entry per class
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,22 +180,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid, turned grid, irregular old town, ring road, radials, river
-          with bridges, three parks
+        comment: Grid, irregular old center, ring road, radials, river with bridges,
+          three parks, and dense residential texture with the main roads still standing
+          out
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible invented town, but districts do not connect to each other
-          (defect line)
+        passed: true
+        comment: 'An invented mill town, Ferrowick, with a works quarter, embankment
+          roads and a common: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 3 km square; blocks 90-120 m; 500 m bar consistent with the
-          extent
+        comment: About 3 km by 3 km with 90-120 m blocks and a 100 m-wide river; 1,331
+          streets and 4 areas are inside the spec's 300-1,500 and 2-5; the 500 m bar
+          matches the block spacing
     code_quality:
       score: 10
       max: 10
@@ -195,8 +207,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers in the Data block; inline Chart.js plugin
-          is library-asked
+        comment: Constants, then Data, then Plot, top to bottom; the helpers (riverY,
+          inPoly, linkEdge, bent) are in the Data block, the LCG generator is allowed,
+          and the plugin is inline
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,47 +221,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart global
+        comment: No imports; uses the global Chart
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate for a generated city; no fake UI
+        comment: The geometry helpers have no Chart.js equivalent; nothing dead
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, Chart.js 4 API
+        comment: 'Mounts one canvas in #container, sets animation: false and uses
+          the current Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Native datasets with showLine, NaN breaks with spanGaps false, dataset
-          order for z-stacking, borderCap/JoinStyle
+        passed: true
+        comment: Scatter with showLine and NaN gaps per class, dataset order for layering,
+          fill:'shape', and a legend labels.filter, all idiomatic Chart.js
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: 'fill: ''shape'' for polygons and a legend labels.filter to collapse
-          per-area datasets into one entry per class'
-  verdict: REJECTED
+        passed: true
+        comment: spanGaps:false segmentation, borderCapStyle/borderJoinStyle, pointStyle
+          'line' with pointStyleWidth for width-encoded legend glyphs, and chartArea-driven
+          equal aspect
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
-  rendered_at: '2026-12-24T05:16:09Z'
+  rendered_at: '2026-12-24T05:22:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
