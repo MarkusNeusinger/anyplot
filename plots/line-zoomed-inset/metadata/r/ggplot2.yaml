@@ -1,0 +1,253 @@
+library: ggplot2
+language: r
+specification_id: line-zoomed-inset
+created: '2026-12-24T21:20:49Z'
+updated: '2026-12-24T21:24:46Z'
+generated_by: claude-opus
+workflow_run: 51668320334
+issue: 22981
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 90
+review:
+  strengths:
+  - Inset built as a real second ggplot of the same rows and colour scale, its panel
+    extracted with gtable_filter(ggplotGrob(...), "panel") and placed in data coordinates
+    with annotation_custom(); coord_cartesian(expand = FALSE) makes its limits equal
+    the frame exactly and clips the lines edge to edge
+  - Frame, connectors and inset border share the theme-adaptive muted anchor and the
+    connectors (0.3) are thinner than the data lines (0.8)
+  - Inset position is computed from the data (above every row in its x range), so
+    it covers no line, tick label or legend; matching-corner connectors (lower-left,
+    upper-right) neither cross nor run through either rectangle
+  - Inset tick labels carry four decimals to separate 0.0005 steps and sit on the
+    top side, clear of the connectors; no axis titles and no title repeated
+  - 'Plausible hydrometer scenario (OG ~1.050 to FG ~1.010 within ~4 days) with a
+    domain-true detail the inset is needed for: the saison yeast''s slow late attenuation'
+  - Main axis keeps a small margin past the window so all four frame sides stand clear
+    of the axes
+  weaknesses:
+  - 'Suggestion: the inset tick labels (geom_text size 2.5, about 7 pt) could match
+    the 8 pt main tick labels exactly.'
+  - 'Suggestion: an optional per-axis magnification note (for example "x ×2.8") could
+    tell the reader how strongly each axis is enlarged.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 page and panel; inset on opaque elevated #FFFDF6.
+      Chrome: bold dark title with descriptive prefix, "Batch" legend top left, axis titles "Time since pitching the yeast (h)" and "Specific gravity", soft-grey ticks; inset ticks 290-330 on top and 1.0095-1.0110 on the left; all readable.
+      Data: three sigmoid gravity curves 1.050 -> 1.010 over 336 h: Pale ale #009E73 (first series), Kolsch #C475FD, Saison #4467A3. Muted #6B6A63 frame on hours ~286-336 / gravity ~1.0091-1.0113, two thin connectors (lower-left, upper-right) to the inset in the empty upper middle; inset shows the order clearly, Saison sinking to ~1.0096.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; inset on opaque elevated #242420.
+      Chrome: title, axis titles and legend in light ink, ticks in soft light grey; no dark-on-dark text; frame, connectors and inset border in dark muted #A8A79F.
+      Data: series colors identical to the light render; brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8); all text readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; inset and its ticks sit in empty space; connectors
+          cross only data lines (permitted)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines 0.8 main / 1.1 inset well visible; legend keys thickened and
+          matching
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, lavender, blue distinct under CVD; no red-green reliance
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, canvas well used, balanced labels, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Time since pitching the yeast (h); Specific gravity (dimensionless)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-3 with #009E73 first; muted anchor for frame/connectors;
+          correct theme backgrounds'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Descriptive title prefix with length-aware title size, elevated inset
+          surface, thickened legend keys
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Inset ticks moved top clear of connectors, legend left-aligned with
+          title, frame margins on both axes
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Data designed so the inset reveals the saison's late second attenuation,
+          invisible at full scale
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Line plot with framed window, two connectors and zoomed inset
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: closed frame with margins,
+          matching-corner non-crossing connectors, one muted tone, thinner connectors,
+          opaque inset in empty area, limits = frame, edge-to-edge lines, decimal
+          ticks on top, no inset titles, one legend'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x/y correct, all data shown, marks at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format with descriptive prefix; legend serves both plots
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 series x 337 rows, ~51 rows in window; inset shows line order and
+          a trend unreadable at full scale
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Hydrometer fermentation readings, neutral and plausible
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: OG ~1.050, FG ~1.010 within ~4 days is realistic; the spec's check
+          value (window 160-190) does not apply to this configuration (window 286-336,
+          x enlarged ~2.8, not printed)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; lapply builder inside Data block, short to_ins helpers
+          only
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: set.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: ggplot2, dplyr, scales, ragg all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Window, inset position and ticks computed from data; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: ggsave plot-{THEME}.png with ragg, 8x4.5 in at 400 dpi
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grammar-of-graphics layers, coord_cartesian zoom with expand = FALSE,
+          .data[[...]] mapping, guide override.aes
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Second ggplot rendered to a grob, panel extracted with gtable_filter
+          and placed via annotation_custom in data coordinates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-24T21:21:26Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - inset-axes
+  - annotations
+  - layer-composition
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - time-series
+  styling:
+  - publication-ready
+  - grid-styling
