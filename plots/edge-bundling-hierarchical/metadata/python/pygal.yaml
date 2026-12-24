@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: edge-bundling-hierarchical
 created: '2026-12-24T06:44:50Z'
-updated: '2026-12-24T06:48:18Z'
+updated: '2026-12-24T06:55:33Z'
 generated_by: claude-opus
 workflow_run: 51528179307
 issue: 22902
@@ -15,48 +15,48 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bund
 quality_score: 86
 review:
   strengths:
-  - 'Faithful hierarchical bundling: control points leaf → group → center → group
-    → leaf, straightened by BUNDLING = 0.85 and evaluated as a clamped scipy BSpline,
-    so curves start and end exactly on their leaves and links between the same group
-    pair merge into visible bundles; within-group links stay short curves near their
-    arc'
-  - Leaves sit in groups with clear gaps, each group ringed by a thick arc in its
-    Imprint color that matches the legend and the link colors (source group), with
-    translucent rgba strokes so bundles read denser where more links run
-  - Leaf names follow the radius outside the circle and flip on the left half so every
-    name reads left to right, legible in both themes from the INK_SOFT token
-  - 'Idiomatic pygal: one XY chart, links batched per (group, width) into series with
-    None breaks via allow_interruptions, leaf dots carrying print_labels, and HTML
-    tooltips on every leaf for the interactive view'
-  - Plausible, neutral car-plant signal network (press shop, body welding, paint,
-    final assembly, quality, logistics, utilities) with an affinity matrix that makes
-    neighbouring production areas talk most, giving bundles of clearly different strength
+  - Every link is computed as a clamped cubic B-spline (scipy.interpolate.BSpline)
+    over the control points leaf, group, center, group, leaf, straightened by BUNDLING
+    = 0.85. Links inside one group use leaf, group, leaf only, so they stay as short
+    loops near their arc (visible at Utilities and Logistics in both renders).
+  - The links go into pygal as real XY series. allow_interruptions=True with None
+    separators puts all curves of one (source group, width) pair into one series,
+    so pygal draws about 190 curves through a few dozen series.
+  - Thick butt-capped group arcs in the Imprint colors ring the leaves, with a clear
+    gap before each group, and match the legend swatches and the link colors. The
+    link colors are rgba() at 0.38 alpha, so dense bundles (Logistics to Utilities,
+    Body welding to Paint shop) read darker where more links run.
+  - Leaf names are rotated onto their radius outside the circle and flipped on the
+    left half so they read outward. Every name is readable and none collides with
+    another in either render.
+  - The weight column maps to a 3 to 11 px stroke width per series through stroke_style,
+    so strong links stand out. The data is a plausible, neutral car plant (press shop,
+    body welding, paint, final assembly, quality lab, logistics, utilities) with flow-neighbour
+    affinities, which gives the bundles a believable structure.
+  - 'The theme tokens reach every element: the title, legend and leaf names are readable
+    on #FAF8F1 and on #1A1A17, and the categorical colors are identical in both renders.'
   weaknesses:
-  - 'VQ-05 (both): the circle sits right of center and the bottom ~12 % of the square
-    canvas (below the paint-shop labels) is empty while the legend occupies the top-left
-    corner → center the drawing in the free area and let it use the bottom band (shift
-    the view down / enlarge the circle by roughly 8–10 %). Likely cause: the symmetric
-    range=(-VIEW_RADIUS, VIEW_RADIUS) with VIEW_RADIUS = 1.86 combined with pygal''s
-    left legend column shrinking the plot area.'
-  - 'Suggestion: order the legend entries in the circle''s order (clockwise from Final
-    assembly) so the key reads like the ring.'
-  - 'Suggestion: a small note or key for the line-width encoding (signals per cycle)
-    would let readers decode the weight.'
+  - 'Suggestion: the plot area is placed with hard-coded measurements (PLOT_ASPECT
+    = 1906 / 2254, CENTER_SHARE built from 464 px). Deriving the view range from the
+    chart''s own margins would keep the circle centred if the legend or the title
+    changes size.'
+  - 'Suggestion: a small key for line width (for example 1 and 4 signals per cycle)
+    would make the weight encoding readable at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no pure white.
-      Chrome: title "edge-bundling-hierarchical · python · pygal · anyplot.ai" in dark ink at top, ~85 % width, centered; legend top-left with seven group swatches (Final assembly, Logistics, Quality lab, Paint shop, Press shop, Utilities, Body welding) in dark ink; 51 leaf names in soft dark grey, rotated along the radius outside the circle, flipped on the left half; no axes. All readable.
-      Data: seven thick group arcs (green #009E73 Final assembly first, then purple, blue, ochre, red, cyan, plum) with leaf dots; ~190 translucent links colored by source group bend through the center and merge into bundles (e.g. Logistics–Utilities, Body welding–Press shop, Final assembly–Paint shop); within-group links are short arcs by their group; thicker links for higher weights. Circle is slightly right of center, empty band at the bottom.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: dark title "edge-bundling-hierarchical · python · pygal · anyplot.ai" centred at the top. Top-left legend lists 7 groups (Final assembly, Logistics, Quality lab, Paint shop, Press shop, Utilities, Body welding) with Imprint swatches. 48 leaf names in soft dark grey sit outside the circle, rotated along the radius. All readable, no overlaps, nothing clipped.
+      Data: 7 thick group arcs with gaps between them, leaf dots on the circle, and about 190 translucent B-spline links colored by source group. Final assembly is #009E73 (first series). Then come #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD and #954477 in canonical order. Inter-group links bend through the centre and merge into visible bundles. Intra-group links make short loops near their arc. Wider strokes show heavier links.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend text in light ink, leaf names in light grey; no dark-on-dark text anywhere.
-      Data: identical group and link colors to the light render; translucent bundles read well against the dark surface; brand green clearly visible.
+      Chrome: title and legend text in light ink, leaf names in light grey. All readable, no dark-on-dark text.
+      Data: group arcs, leaf dots and link colors identical to the light render. Translucent links blend into denser bundles against the dark page, and the green arc is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,48 +64,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 62, legend 44, leaf names 36 px); readable
+        comment: Title 62, legend 44, leaf names 36 px, explicitly set and readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Leaf names, arcs, legend and title never collide; link overlap at
-          center is permitted
+        comment: No text collides; link overlap near the centre is permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Translucent 3–11 px links, visible leaf dots and legend swatches
-          in both themes
+        comment: Translucent 3-11 px links, visible leaf dots, legend swatches match
+          arcs
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues, color backed by position on the ring
+        comment: Imprint palette, distinct hues, no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Circle off-center, empty bottom band (defect line)
+        passed: true
+        comment: Circle with labels fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; descriptive group and leaf names
+        comment: N/A axes; group and leaf names are readable text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first group #009E73, correct theme backgrounds'
+        comment: 'First group #009E73, canonical Imprint order, correct backgrounds
+          in both renders'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,22 +114,21 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Thick group arcs as the color key on the ring, rotated and flipped
-          leaf names give a clear hierarchy
+        comment: Thick butt-capped group arcs as a ring key matching the legend, leaf
+          dots and a calm label hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Deliberate group gaps, arcs set just outside the leaf dots, labels
-          offset clear of the arcs
+        comment: Leaf labels flipped on the left half to read outward, evenly offset
+          from the arc; gaps sized as a share of group slots
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Affinity structure makes a few strong bundles (Logistics–Utilities/Final
-          assembly, Body welding–Press shop) stand out against faint ones
+        comment: Data displayed; no focal point chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -138,21 +138,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical edge bundling
+        comment: Hierarchical edge bundling on a circle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gaps, outside rotated names, legend, B-splines at 0.85, source coloring,
-          translucency, weight width, intra-group links steered by group alone, hierarchy
-          not drawn
+        comment: Group gaps, rotated outside labels, arcs plus legend, B-spline leaf-group-center-group-leaf,
+          bundling 0.85, source-group colors, alpha, weight width, intra-group short
+          curves
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Clamped B-spline ends exactly on leaves; no displacement
+        comment: Curves start and end exactly on their leaves; clamped B-spline stays
+          in the control hull
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,20 +169,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong and weak bundles, intra-group links, varied weights
+        comment: 48 leaves, 7 groups, 190 links, weights 1-4, intra- and inter-group
+          links
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Car-plant signal network, neutral
+        comment: Car plant stations and areas, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '51 leaves, 7 groups, 190 links, weights 1–4: inside the spec''s
-          ranges'
+        comment: Sizes inside the spec's ranges; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -191,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; to_rgba short helper and the XML label filter passed
-          to the API
+        comment: Top to bottom; to_rgba is a short helper and rotate_leaf_labels is
+          the callback passed to add_xml_filter
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,13 +211,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy BSpline for the curves; nothing hand-rolled that a call replaces
+        comment: Curves via scipy BSpline; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, current pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -226,31 +227,33 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: XY series with None breaks via allow_interruptions to batch links
-          per group/width; Style tokens; print_labels on leaf dots
+        comment: pygal.XY series with allow_interruptions and None separators to batch
+          curves, per-value label dicts with print_labels, colors via Style
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series stroke_style widths/linecaps and HTML tooltips on leaves;
-          the XML filter only rotates labels and earns nothing
-  verdict: REJECTED
+        comment: Per-series stroke_style dicts for width and linecap, plus pygal's
+          interactive tooltips in the HTML
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-24T06:45:25Z'
+  rendered_at: '2026-12-24T06:52:05Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - bezier-curves
   - custom-legend
+  - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - interpolation
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending

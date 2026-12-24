@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
