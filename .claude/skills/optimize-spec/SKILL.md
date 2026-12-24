@@ -60,7 +60,7 @@ each other. `scriptPath` is absolute.
 | Script | `args` | Answers |
 |---|---|---|
 | `.claude/skills/audit-catalogue/check_spec.js` | `{spec, dir, note}` | What is wrong today: five agents, about 5 to 15 minutes |
-| `.claude/skills/optimize-spec/optimize_spec.js` | `{step: "expert", spec, dir, repo, who}` | What a reader from the field misses, against real sources: two agents |
+| `.claude/skills/optimize-spec/optimize_spec.js` | `{step: "expert", spec, dir, repo, who}` | What a reader from the field misses, against real sources: two agents, about 10 minutes |
 
 - `note` says that the spec is published and not new, and names an
   exception the reviewers need.
@@ -101,16 +101,23 @@ minute apart. No change is a valid result.
 3. Let an agent that did not write the sentences hold them against all
    pictures: `optimize_spec.js` with
    `{step: "sentences", spec, dir, repo, worktree}`. Work its answer in.
-   This is the step that pays most: in the first two rounds it stopped
+   This is the step that pays most: in its first rounds it stopped
    sentences that would have marked down six good funnels and the
-   cleanest arrows of a pedigree chart.
+   cleanest arrows of a pedigree chart, and it found that two new
+   sentences of the ridge map worked against each other (higher
+   mountains hide the lake that has to be seen).
 4. Open the pull request with `/open-pr`. It merges on the owner's word,
    and only while no implementation pull request of that spec is open.
 
 How a sentence is written:
 
 - It describes what the reader sees, not how to draw it, and it is soft:
-  "stays clear of", not a number of pixels.
+  "stays clear of", not a number of pixels. A recipe ends up in the
+  picture: eight ridge maps printed the spec's "Gaussian peaks and smooth
+  noise" on the map.
+- It says what a quantity should achieve. When two reviews give opposite
+  advice (raise it here, lower it there), the spec asks for something
+  without saying what for.
 - It is conditional where the case may not occur: "where the lines have
   hover text, it names the trip". Static libraries lose nothing by it.
 - It has one meaning and one rule. Two rules in one bullet are graded as

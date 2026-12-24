@@ -111,8 +111,8 @@ if (A.step === 'sentences') {
   const review = await agent(
     `${BASE}
 
-You review changed sentences of the specification before they are merged. See them with: git -C ${A.worktree} diff origin/main -- plots/${A.spec}/ . Read the whole new specification too.
-Hold every new or changed sentence against every picture, and recompute from the code where a sentence is about data (values, times, counts, order). Say which pictures miss it, whether that misleads a reader, whether the sentence is fair, and give a better wording where it is not. Also look for contradictions with the other sentences, for facts of the subject that are wrong, and for wording that two readers take differently.`,
+You review changed sentences of the specification before they are merged. See them with: git -C ${A.worktree} diff --merge-base origin/main -- plots/${A.spec}/ . Read the whole new specification too.
+Hold every new or changed sentence against every picture, and recompute from the code where a sentence is about data (values, times, counts, order). Where a picture was regenerated since, fetch the live render into your scratch folder with a cache-buster (img/ may be older). Say which pictures miss it, whether that misleads a reader, whether the sentence is fair, and give a better wording where it is not. Also look for contradictions with the other sentences, for facts of the subject that are wrong, and for wording that two readers take differently.`,
     {
       label: `sentences:${A.spec}`,
       phase: 'Read',
