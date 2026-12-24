@@ -20,10 +20,8 @@ const TARGET_GROUP = "Target component"; // role: target_group
 const WEIGHT = "Exchanges per model hour"; // role: weight
 
 // Data: replace this block with your own records, one object per row
-// An invented coupled ocean-atmosphere model: which fields each component hands to another
+// An invented coupled ocean-atmosphere model: which field acts on which, and how tightly
 const data = (() => {
-  let seed = 20261224;
-  const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
   const components = {
     Atmosphere: ["air_temp", "humidity", "precip", "wind_u", "wind_v", "sw_radiation", "lw_radiation", "sea_level_press", "cloud_cover"],
     Biogeochemistry: ["phytoplankton", "nitrate", "dissolved_co2", "oxygen", "chlorophyll", "detritus", "alkalinity"],
@@ -32,34 +30,64 @@ const data = (() => {
     "Ocean waves": ["wave_height", "wave_period", "stokes_drift", "whitecap_frac", "wave_stress", "wave_direction"],
     "Sea ice": ["ice_conc", "ice_thickness", "ice_drift", "brine_flux", "melt_ponds", "snow_on_ice"],
   };
+  // each field with the fields it physically acts on and the closeness of that coupling (1 loose, 6 tight)
+  const acts = {
+    air_temp: [["humidity", 4], ["sea_level_press", 2], ["heat_flux", 5], ["snow_cover", 4], ["evapotranspiration", 3], ["ice_thickness", 4], ["melt_ponds", 4], ["snow_on_ice", 2], ["dissolved_co2", 2]],
+    humidity: [["cloud_cover", 5], ["precip", 3], ["heat_flux", 3], ["evapotranspiration", 2]],
+    precip: [["freshwater_flux", 6], ["soil_moisture", 5], ["runoff", 4], ["snow_cover", 3], ["snow_on_ice", 3]],
+    wind_u: [["surface_current", 5], ["mixed_layer", 4], ["upwelling", 3], ["heat_flux", 3], ["sea_surface_height", 2], ["dust_flux", 3], ["dissolved_co2", 3], ["wave_height", 6], ["wave_stress", 5], ["whitecap_frac", 4], ["wave_period", 3], ["ice_drift", 4]],
+    wind_v: [["surface_current", 5], ["mixed_layer", 4], ["upwelling", 3], ["dust_flux", 2], ["oxygen", 2], ["wave_height", 5], ["wave_direction", 4], ["whitecap_frac", 3], ["ice_drift", 4]],
+    sw_radiation: [["air_temp", 3], ["sst", 6], ["evapotranspiration", 4], ["phytoplankton", 5], ["melt_ponds", 4]],
+    lw_radiation: [["air_temp", 3], ["sst", 3], ["ice_conc", 2]],
+    sea_level_press: [["wind_u", 5], ["wind_v", 5], ["sea_surface_height", 2]],
+    cloud_cover: [["sw_radiation", 6], ["lw_radiation", 4], ["precip", 5]],
+    phytoplankton: [["chlorophyll", 6], ["detritus", 5], ["oxygen", 5], ["dissolved_co2", 5], ["alkalinity", 2], ["cloud_cover", 1]],
+    nitrate: [["phytoplankton", 6]],
+    dissolved_co2: [["alkalinity", 3], ["phytoplankton", 2], ["lw_radiation", 3], ["air_temp", 2]],
+    oxygen: [["detritus", 2]],
+    chlorophyll: [["sst", 3], ["mixed_layer", 2]],
+    detritus: [["nitrate", 4], ["oxygen", 3], ["dissolved_co2", 3]],
+    alkalinity: [["dissolved_co2", 3]],
+    sst: [["air_temp", 5], ["humidity", 4], ["cloud_cover", 3], ["precip", 3], ["sea_level_press", 2], ["mixed_layer", 4], ["phytoplankton", 3], ["oxygen", 3], ["dissolved_co2", 4], ["ice_conc", 5], ["ice_thickness", 4]],
+    salinity: [["mixed_layer", 4], ["surface_current", 3], ["sea_surface_height", 3], ["upwelling", 2], ["alkalinity", 3], ["dissolved_co2", 2]],
+    mixed_layer: [["sst", 4], ["salinity", 2], ["nitrate", 4], ["phytoplankton", 4], ["oxygen", 3], ["ice_thickness", 2]],
+    surface_current: [["sst", 3], ["sea_surface_height", 3], ["upwelling", 3], ["phytoplankton", 2], ["wave_direction", 2], ["wave_period", 2], ["wave_height", 2], ["ice_drift", 5], ["ice_conc", 2]],
+    heat_flux: [["sst", 6], ["air_temp", 4], ["humidity", 3], ["ice_thickness", 4]],
+    freshwater_flux: [["salinity", 6]],
+    sea_surface_height: [["surface_current", 4], ["wave_height", 1], ["river_discharge", 1]],
+    upwelling: [["sst", 4], ["nitrate", 5], ["ice_conc", 2]],
+    soil_moisture: [["evapotranspiration", 5], ["runoff", 4], ["dust_flux", 3], ["air_temp", 2]],
+    runoff: [["river_discharge", 6], ["freshwater_flux", 3]],
+    snow_cover: [["albedo", 6], ["runoff", 4], ["soil_moisture", 3], ["air_temp", 3]],
+    albedo: [["air_temp", 4], ["sw_radiation", 2]],
+    evapotranspiration: [["humidity", 5], ["soil_moisture", 3], ["cloud_cover", 2]],
+    dust_flux: [["sw_radiation", 3], ["cloud_cover", 2], ["phytoplankton", 3]],
+    river_discharge: [["freshwater_flux", 5], ["salinity", 4], ["nitrate", 3], ["surface_current", 1], ["sst", 1]],
+    wave_height: [["stokes_drift", 5], ["whitecap_frac", 5], ["mixed_layer", 5], ["ice_conc", 3], ["ice_drift", 2]],
+    wave_period: [["stokes_drift", 5]],
+    stokes_drift: [["surface_current", 4]],
+    whitecap_frac: [["wave_stress", 2], ["mixed_layer", 3], ["dissolved_co2", 4], ["oxygen", 3], ["heat_flux", 2], ["humidity", 2]],
+    wave_stress: [["wave_height", 3], ["surface_current", 4], ["mixed_layer", 3], ["wind_u", 3], ["wind_v", 2], ["ice_drift", 2]],
+    wave_direction: [["stokes_drift", 3]],
+    ice_conc: [["ice_thickness", 3], ["melt_ponds", 2], ["heat_flux", 5], ["freshwater_flux", 4], ["sst", 3], ["air_temp", 4], ["humidity", 2], ["sea_level_press", 1], ["phytoplankton", 2]],
+    ice_thickness: [["brine_flux", 4], ["heat_flux", 3]],
+    ice_drift: [["ice_conc", 4], ["ice_thickness", 4], ["freshwater_flux", 3]],
+    brine_flux: [["salinity", 6], ["mixed_layer", 5]],
+    melt_ponds: [["ice_thickness", 3], ["freshwater_flux", 2], ["phytoplankton", 2]],
+    snow_on_ice: [["ice_thickness", 3], ["melt_ponds", 3]],
+  };
   const names = Object.keys(components);
-  // coupling probability between two leaves of each pair of components
-  const coupling = [
-    [0.12, 0.03, 0.3, 0.24, 0.16, 0.16],
-    [0.03, 0.32, 0.26, 0.05, 0.01, 0.05],
-    [0.3, 0.26, 0.15, 0.08, 0.24, 0.32],
-    [0.24, 0.05, 0.08, 0.26, 0.0, 0.03],
-    [0.16, 0.01, 0.24, 0.0, 0.26, 0.1],
-    [0.16, 0.05, 0.32, 0.03, 0.1, 0.32],
-  ];
-  const leaves = names.flatMap((g, gi) => components[g].map((leaf) => ({ leaf, g, gi })));
-  const rows = [];
-  leaves.forEach((a, i) =>
-    leaves.slice(i + 1).forEach((b) => {
-      const p = coupling[a.gi][b.gi];
-      if (rand() >= p) return;
-      const [s, d] = rand() < 0.5 ? [a, b] : [b, a];
-      rows.push({
-        order: leaves.indexOf(s),
-        [SOURCE]: s.leaf,
-        [SOURCE_GROUP]: s.g,
-        [TARGET]: d.leaf,
-        [TARGET_GROUP]: d.g,
-        [WEIGHT]: Math.min(6, 1 + Math.floor(rand() * (1 + 14 * p))),
-      });
-    }),
+  const groupOf = new Map(names.flatMap((g) => components[g].map((leaf) => [leaf, g])));
+  const leaves = names.flatMap((g) => components[g]);
+  return leaves.flatMap((s) =>
+    acts[s].map(([d, w]) => ({
+      [SOURCE]: s,
+      [SOURCE_GROUP]: groupOf.get(s),
+      [TARGET]: d,
+      [TARGET_GROUP]: groupOf.get(d),
+      [WEIGHT]: w,
+    })),
   );
-  return rows.sort((x, y) => x.order - y.order).map(({ order, ...row }) => row);
 })();
 
 // Plot: reads only data and the constants above
@@ -133,6 +161,9 @@ const linkDatasets = links.map((d) => {
     borderColor: groupColor.get(d[SOURCE_GROUP]) + LINK_ALPHA,
     borderWidth: lineWidth(d[WEIGHT]),
     borderCapStyle: "round",
+    // a tiny tension keeps Chart.js off its fast path, which merges points that share a pixel column and steps steep curves sideways
+    tension: 1e-6,
+    group: sg,
     order: 3,
   };
 });
@@ -148,6 +179,8 @@ const arcDatasets = groups.map((g) => {
     borderColor: groupColor.get(g),
     borderWidth: 7,
     borderCapStyle: "round",
+    tension: 1e-6,
+    group: g,
     order: 2,
   };
 });
@@ -160,6 +193,7 @@ const leafDatasets = groups.map((g, gi) => ({
   pointBackgroundColor: groupColor.get(g),
   pointBorderColor: t.pageBg,
   pointBorderWidth: 1.5,
+  group: g,
   backgroundColor: groupColor.get(g),
   borderColor: t.pageBg,
   order: 1,
@@ -230,6 +264,16 @@ new Chart(canvas, {
           pointStyle: "circle",
           padding: 22,
           filter: (item, chartData) => chartData.datasets[item.datasetIndex].order === 1,
+        },
+        // a click hides or shows the group's arc and links together with its dots
+        onClick: (e, item, legend) => {
+          const chart = legend.chart;
+          const show = !chart.isDatasetVisible(item.datasetIndex);
+          const g = chart.data.datasets[item.datasetIndex].group;
+          chart.data.datasets.forEach((ds, i) => {
+            if (ds.group === g) chart.setDatasetVisibility(i, show);
+          });
+          chart.update();
         },
       },
       tooltip: {
