@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-30
@@ -65,14 +65,32 @@ info_content = np.maximum(0.0, max_bits + np.nansum(freqs * np.log2(safe), axis=
 letter_heights = freqs * info_content[:, np.newaxis]
 
 # SVG glyph paths in normalized 0-1 unit square (x: 0=left, 1=right; y: 0=bottom, 1=top)
-C_OUTLINE = "M 0.85 0.2 C 0.65 -0.05 0.2 0 0.1 0.3 C 0 0.6 0.15 0.95 0.5 1 C 0.7 1.02 0.85 0.9 0.88 0.8 L 0.68 0.7"
-C_INNER = "C 0.6 0.82 0.5 0.82 0.4 0.78 C 0.28 0.7 0.25 0.5 0.3 0.35 C 0.35 0.2 0.5 0.15 0.6 0.18 C 0.68 0.2 0.72 0.28 0.75 0.32"
+
+
+def ring_points(rx, ry, start, stop, n=40):
+    """Points of an ellipse centred in the unit square, from angle start to stop (degrees, y up)."""
+    t = np.radians(np.linspace(start, stop, n))
+    return list(zip(0.5 + rx * np.cos(t), 0.5 + ry * np.sin(t), strict=True))
+
+
+def to_path(points):
+    """Closed SVG path through points."""
+    return "M " + " L ".join(f"{x:.4f} {y:.4f}" for x, y in points) + " Z"
+
+
+# C: elliptical ring open to the right, touching y=0 and y=1 exactly so it fills its slot
+C_OUTER, C_INNER = (0.45, 0.5), (0.25, 0.3)
+C_PATH = to_path(ring_points(*C_OUTER, 40, 320) + ring_points(*C_INNER, 320, 40))
+# G: the same ring continued up to the right-hand middle, with the crossbar joined to the lower arm in one outline
+G_PATH = to_path(
+    ring_points(*C_OUTER, 40, 360) + [(0.95, 0.58), (0.52, 0.58), (0.52, 0.45)] + ring_points(*C_INNER, 350.4, 40)
+)
 GLYPH_PATHS = {
     # A: apex at top (y=1), legs at bottom (y=0), crossbar at y≈0.3, inner hole above crossbar
     "A": "M 0.5 1 L 0.05 0 L 0.25 0 L 0.35 0.3 L 0.65 0.3 L 0.75 0 L 0.95 0 L 0.5 1 Z "
     "M 0.4 0.48 L 0.6 0.48 L 0.55 0.62 L 0.45 0.62 Z",
-    "C": f"{C_OUTLINE} {C_INNER} Z",
-    "G": f"{C_OUTLINE} {C_INNER} L 0.85 0.2 Z M 0.55 0.45 L 0.85 0.45 L 0.85 0.55 L 0.55 0.55 Z",
+    "C": C_PATH,
+    "G": G_PATH,
     # T: crossbar at top (y=0.76–1), stem extends down to y=0
     "T": "M 0.05 1 L 0.05 0.76 L 0.38 0.76 L 0.38 0 L 0.62 0 L 0.62 0.76 L 0.95 0.76 L 0.95 1 Z",
 }
