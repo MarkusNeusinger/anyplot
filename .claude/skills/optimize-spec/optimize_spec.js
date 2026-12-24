@@ -102,7 +102,8 @@ Also open every source under "sources": does it exist, does it say what the read
     },
   )
   const judged = new Set(critic ? critic.verdicts.map(({ id }) => id) : [])
-  return { spec: A.spec, step: A.step, complete: expert.proposals.every(({ id }) => judged.has(id)), expert, critic }
+  const complete = Boolean(critic) && expert.proposals.every(({ id }) => judged.has(id))
+  return { spec: A.spec, step: A.step, complete, expert, critic }
 }
 
 if (A.step === 'sentences') {

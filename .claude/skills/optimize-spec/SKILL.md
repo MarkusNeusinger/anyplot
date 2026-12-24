@@ -96,8 +96,8 @@ minute apart. No change is a valid result.
 
 1. Make a worktree and a branch `spec/<slug>`, and edit
    `plots/<spec>/specification.md` with the Edit tool.
-2. Run the lint, `contract` and `style`:
-   `uv run python automation/scripts/spec_characteristics_lint.py contract plots/<spec>/specification.md`.
+2. Run the lint, first as `contract` and then as `style`:
+   `uv run python -m automation.scripts.spec_characteristics_lint contract plots/<spec>/specification.md`.
 3. Let an agent that did not write the sentences hold them against all
    pictures: `optimize_spec.js` with
    `{step: "sentences", spec, dir, repo, worktree}`. Work its answer in.

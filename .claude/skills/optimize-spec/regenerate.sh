@@ -22,7 +22,9 @@ stagger=${STAGGER:-60} poll=${POLL:-60} minutes=${MINUTES:-60}
 ledger=$dir/regenerations.txt
 
 for library in "$@"; do
-  [ -s "$dir/requests/$library.txt" ] || { echo "no request for $library in $dir/requests/" >&2; exit 2; }
+  # Blanks alone count as missing: the workflow would read them as a plain regeneration without a request.
+  grep -q '[^[:space:]]' "$dir/requests/$library.txt" 2>/dev/null \
+    || { echo "no request for $library in $dir/requests/" >&2; exit 2; }
 done
 touch "$ledger" || exit 2
 
@@ -52,7 +54,7 @@ while :; do
   for library in "${waiting[@]}"; do
     outcome=$(gh pr list --state closed --limit 60 --search "created:>=$since $spec" \
       --json number,state,headRefName,labels \
-      --jq "[.[] | select(.headRefName | startswith(\"implementation/$spec/$library\"))][0] | select(.)
+      --jq "[.[] | select(.headRefName == \"implementation/$spec/$library\")] | max_by(.number) | select(.)
         | \"#\(.number) \(.state) [\([.labels[].name] | join(\",\"))]\"" 2>/dev/null)
     [ -n "$outcome" ] || outcome=$(gh run list --workflow=impl-generate.yml --limit 40 --created ">=$since" \
       --json databaseId,conclusion,displayTitle \
