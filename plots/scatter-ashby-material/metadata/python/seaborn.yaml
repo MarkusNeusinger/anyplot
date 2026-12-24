@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T15:01:26Z'
-updated: '2026-12-24T16:44:59Z'
+updated: '2026-12-24T16:51:59Z'
 generated_by: claude-sonnet
 adopted_from: adopt/round1-corrected-drafts (f3112d5f7d3ceee0f5bedebf8310cde1e72b0f30)
 workflow_run: 51626700465
@@ -13,58 +13,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Family regions come from a convex hull in log space padded by a small circle around
-    each vertex, so every family reads as one closed, rounded envelope with a margin,
-    even Composites and Metals, whose points nearly line up
-  - Direct family labels in bordered boxes take the family's color mixed with ink,
-    so they read in both themes and act as the color key with no redundant legend
-  - Real handbook values place the anchor materials where an engineer expects them
-    (mild steel 7,800 kg/m³ / 200 GPa, Aluminium 6061 2,700 / 70)
-  - E/ρ guide lines are straight, parallel, dashed and drawn under the regions, and
-    their labels are rotated to the on-screen slope with a page-colored halo
-  - 'Idiomatic seaborn: sns.scatterplot with hue and style mapped to the family column,
-    a palette dict, sns.despine and a set_theme rc built from the theme tokens'
+  - 'Real handbook values throughout (Mild steel 7800 kg/m³ / 200 GPa, Aluminium 6061
+    2700 / 70) place every family where an engineer expects it: metals and ceramics
+    top right, foams bottom left, elastomers well below polymers'
+  - Each family is one closed, rounded convex envelope computed in log space with
+    a margin scaled per axis, so even the narrow Polymers and Foams regions read as
+    areas
+  - Family labels in boxes bordered in the family colour, with text blended toward
+    ink, read in both themes and replace a legend as the spec asks
+  - Optional E/ρ guide lines are straight, parallel, lighter than the regions, labelled
+    along their own angle with a page-coloured halo, and the unit is given once in
+    a corner note
+  - seaborn scatterplot maps family to both hue and marker style (redundant encoding)
+    on top of the region fills; theme tokens are threaded through sns.set_theme rc
   weaknesses:
-  - 'VQ-02 (both): the ''HDPE'' landmark label is crossed by the Polymers outline,
-    and the ''Butyl rubber'' label by the Elastomers outline (the outline runs through
-    the letters) → keep each landmark label clear of the region outlines, for example
-    by putting the text on the side of the point inside the region. Likely cause:
-    the fixed xytext=(5, dy) to the right in the LANDMARKS loop.'
-  - 'VQ-02 (both): the dashed E/ρ = 0.01 guide line runs behind the ''Metals'' and
-    ''Natural Materials'' label boxes, and E/ρ = 0.001 runs behind the ''Polymers''
-    box, where it shows faintly through the 0.9-alpha box → place the family labels
-    clear of the guide lines. Likely cause: the LABEL_SIDE anchors do not take the
-    guide lines into account.'
-  - 'SC-02 (both): the guide-line labels read ''E/ρ = 0.1'', ''E/ρ = 0.01'' and ''E/ρ
-    = 0.001'' with no unit, but the spec requires the unit wherever a value is given
-    → add the unit, for example ''E/ρ = 0.01 GPa/(kg/m³)'' in each label or once for
-    all lines. Likely cause: the f-string f"E/ρ = {ratio:g}".'
-  - 'DQ-03 (both): two materials are off their handbook values. Bamboo is drawn at
-    1,200 kg/m³ against a typical 700–800 kg/m³ (about +450), and Titania at 5,000
-    kg/m³ / 170 GPa against about 4,200 kg/m³ / 230–280 GPa → use the typical rounded
-    handbook values. Likely cause: the (''Bamboo'', 1200, 18) and (''Titania'', 5000,
-    170) entries in the Data block.'
-  - 'Suggestion: the unused ''below'' entry in side_layout and the immediately invoked
-    nested lambda in corner_anchors could be simplified so the label placement is
-    easier to follow.'
+  - 'VQ-02, SC-02 (both): the ''Composites'' label box sits on the top edge of the
+    Natural Materials outline (around 500–1100 kg/m³, 30 GPa), about 40 px left of
+    the Composites region, so it reads as the Natural Materials label and touches
+    another family''s outline → place it beside the Composites envelope itself (e.g.
+    left of or below it, near 1300 kg/m³, 10–15 GPa), clear of every other outline.
+    Likely cause: LABEL_SIDE[''Composites''] = ''left'' with the -12 pt offset from
+    the region''s leftmost vertex.'
+  - 'CQ-01 (code): corner_anchors holds a lambda that defines and calls a second lambda
+    (line 359), a function nested inside a function for one label anchor → compute
+    the lower-right anchor inline in the label loop. Likely cause: the corner_anchors
+    dict.'
+  - 'Suggestion: steel or aluminium among the named landmarks would let readers place
+    the Metals region by materials they know best.'
+  - 'Suggestion: the ''Natural Materials'' label could sit closer to its envelope;
+    it floats in open space about 100 px left of the region.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 for both the axes and the figure.
-      Chrome: the title 'scatter-ashby-material · python · seaborn · anyplot.ai' is dark ink at the top center. The axis labels 'Density (kg/m³)' and "Young's Modulus (GPa)" are dark. Log-log axes run from 10^1 to about 2.5·10^4 and from about 3·10^-4 to 1.5·10^3, with tick labels at every power of ten and a subtle major grid. The top and right spines are removed. All text is readable.
-      Data: seven families, each a translucent rounded hull with a solid outline: Metals #009E73 (circles), Polymers #C475FD (x), Ceramics #4467A3 (squares), Composites #BD8233 (plus), Elastomers #AE3030 (diamonds), Foams #2ABCCD (stars) and Natural Materials #954477 (triangles). Each family has a boxed bold label next to its region. Landmark labels Balsa, HDPE, EPS foam and Butyl rubber are in small INK_SOFT text with halos. HDPE and Butyl rubber are crossed by their region outlines. Three gray dashed E/ρ lines (0.1, 0.01, 0.001) have rotated italic labels without units, and they pass behind the Metals, Natural Materials and Polymers label boxes.
+      Background: warm off-white #FAF8F1, landscape 3200×1800.
+      Chrome: title "scatter-ashby-material · python · seaborn · anyplot.ai" dark and centred; axis titles "Density (kg/m³)" and "Young's Modulus (GPa)" dark; log ticks 10^1–10^4 and 10^-3–10^3 with minor ticks in soft ink; subtle grid; left and bottom spines only. All readable.
+      Data: seven family envelopes (Metals #009E73, Polymers purple, Ceramics blue, Composites ochre, Elastomers red, Foams cyan, Natural Materials plum) with translucent fills and outlines, points in family colour and per-family marker shape; boxed family labels; three dashed E/ρ guide lines labelled 0.1 / 0.01 / 0.001 along their slope; landmarks Balsa, HDPE, EPS foam and Butyl rubber in small grey text; unit note bottom right. The Composites label sits on top of the Natural Materials outline, away from its own region.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, axis labels and tick labels are light (#F0EFE8 / #B8B7B0) and clearly readable, with no dark-on-dark text. The grid is subtle but visible, and the spines are light gray.
-      Data: the family colors are identical to the light render. Regions are filled at a higher alpha (0.30) and read well on the dark surface. Family label text mixes the family color with light ink on dark elevated boxes and is readable, including the Ceramics blue and the Natural Materials plum. Brand green Metals is clearly visible. The landmark labels have dark halos and are readable. The same outline crossings on HDPE and Butyl rubber appear here.
+      Chrome: title, axis titles and ticks in light ink, clearly readable; grid subtle; no dark-on-dark text.
+      Data: identical categorical colours to the light render, with denser region fills (alpha 0.30); family label text is lightened toward ink and readable on the dark boxes; guide lines and landmark text readable with dark halos. Same Composites label placement issue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -72,74 +67,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12, labels 10, ticks 8 pt per the style guide; all text readable
-          in both themes
+        comment: Explicit sizes (title 12, axis 10, ticks 8, labels 7–8); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: false
-        comment: The HDPE and Butyl rubber labels are crossed by region outlines,
-          and guide lines run behind three family label boxes (defect lines)
+        passed: true
+        comment: Composites label box touches the Natural Materials outline (defect
+          line); everything else clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Points are small enough for the regions to carry the picture but
-          still distinct; outlines are visible in both themes
+        comment: Points and outlines visible in both themes; overlapping regions stay
+          readable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors are distinct, and the marker shapes add a second cue
+        comment: Marker shapes double the family colour, so no colour is the sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The 3200x1800 canvas is well used, and every region closes inside
-          the frame
+        comment: Canvas gate passed; plot fills the canvas, every region inside the
+          frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Density (kg/m³) and Young's Modulus (GPa), with units
+        comment: Density (kg/m³), Young's Modulus (GPa)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order with Metals #009E73 first; backgrounds
-          are theme-correct'
+        comment: 'Imprint canonical order, first family #009E73, theme backgrounds
+          correct'
     design_excellence:
       score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: Family label text blends the family color with ink, inside family-outlined
-          elevated boxes, and is clearly ranked above the subordinate landmark text
+        passed: true
+        comment: Family label boxes bordered in family colour with text blended toward
+          ink per theme; theme-dependent region alpha
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Guide labels are rotated to the measured on-screen slope with halos,
-          regions use a per-theme alpha, and the hull margin is scaled by the log
-          range so it looks even on both axes
+        passed: true
+        comment: Guide labels rotated to the on-screen slope with halos; guide unit
+          stated once; landmark leaders thin and subordinate
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: The three-decade E/ρ ladder layered under the regions lets the reader
-          rank specific stiffness across families at a glance
+        comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 14
       max: 15
@@ -154,24 +148,23 @@ review:
         name: Required Features
         score: 3
         max: 4
-        passed: false
-        comment: Regions, labels, landmarks, units, decade ticks and guide lines are
-          all present, but the guide labels lack the unit (defect line)
+        passed: true
+        comment: Family labels must be tied to their region alone; the Composites
+          label reads as a Natural Materials label (defect line). Other features present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks sit at their values, and the axes cover all regions
+        comment: Marks at data values, every decade labelled
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; the family labels serve as the key, with no redundant
-          legend
+        comment: Mandated title; region labels serve as the key, no duplicate legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -179,33 +172,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven families with different spread and tilt, and overlapping ranges
-          where the real values coincide
+        comment: 113 materials across 7 families, overlapping and tilted envelopes,
+          optional guide lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real engineering materials
+        comment: Named engineering grades at handbook values
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked steel (7800/200), aluminium (2700/70) and the PE family:
-          correct. Bamboo density and Titania are off their handbook values (defect
-          line)'
+        passed: true
+        comment: Checked steel 7800/200 (spec ~210), aluminium 2700/70; cork not included,
+          so its check value does not apply
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Top to bottom with no functions; the lambdas in corner_anchors are
-          small
+        comment: Nested lambda in corner_anchors (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,19 +208,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every import is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Uses scipy ConvexHull instead of a hand-rolled hull
+        comment: scipy ConvexHull for envelopes; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png without bbox_inches='tight'
+        comment: plot-{THEME}.png at 3200×1800
     library_mastery:
       score: 5
       max: 10
@@ -238,31 +229,34 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: sns.scatterplot with data=df and the column constants, hue plus a
-          palette dict, sns.set_theme rc and sns.despine
+        passed: true
+        comment: sns.scatterplot with data=df and column constants, set_theme rc,
+          despine
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: seaborn's style= semantic maps a marker shape to each family alongside
-          hue, and sns.color_palette is used to blend the label inks
-  verdict: REJECTED
+        comment: hue plus style mapping for redundant marker encoding; sns.color_palette
+          used to blend label colours
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-24T16:41:32Z'
+  rendered_at: '2026-12-24T16:49:00Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - layer-composition
+  - log-scale
+  - convex-hull
+  - reference-lines
+  - custom-legend
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - convex-hull
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready
