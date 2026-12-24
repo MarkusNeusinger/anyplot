@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: map-route-path
 created: '2026-09-02T02:52:10Z'
-updated: '2026-12-24T02:47:44Z'
+updated: '2026-12-24T02:55:45Z'
 generated_by: claude-sonnet
-workflow_run: 51493717932
+workflow_run: 51494813390
 issue: 3768
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,12 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Idiomatic d3-geo: geoMercator().fitExtent fits the projection to the track, geoPath
-    draws the route, geoGraticule and geoCircle give the geographic context'
-  - Elevation ramp built from t.seqMarks with one domain value per stop, so the route
+    draws the route segments through a data join, geoGraticule adds the lon/lat reference'
+  - Terrain basemap built with d3.contours over an elevation field sampled through
+    projection.invert, drawn as quiet neutral bands clipped to the map panel
+  - Elevation ramp built from t.seqMarks with one domain value per stop, so route
     and color bar take the theme's marks stops; the color bar names the variable with
     units
   - Start (#009E73 circle) and Finish (matte red square) differ by shape and color,
@@ -25,32 +27,27 @@ review:
   - Sparse direction arrows oriented to the local tangent leave the line visible
   - Deterministic, plausible switchback trail with a stats line computed from the
     data (haversine distance, elevation gain)
-  - Data block in records keyed by role constants, with axis/legend text from the
-    constants
   weaknesses:
-  - 'VQ-05 (both): the graticule''s horizontal lines run past the map panel to the
-    left canvas edge and under the elevation legend, and one vertical line sits outside
-    the panel at the right → keep the graticule inside the panel. Likely cause: the
-    graticule extent is padded by 0.01° beyond the fitted route with no clipPath on
-    the panel rect.'
-  - 'SC-02 (both): no geographic basemap of streets, terrain or satellite imagery
-    (spec C5); the map shows only a lon/lat graticule and four invented concentric
-    contour rings → a basemap layer quieter than the route, for example terrain shading
-    or contours from an elevation grid built in code with d3.contours. Likely cause:
-    the offline harness rules out tiles and no in-code terrain was built.'
-  - 'Suggestion: the north arrow''s tip crosses the bottom edge of the map panel;
+  - 'VQ-01 (both): the scale-bar label ''1 km'', the north arrow''s ''N'' and the
+    contour footnote are set at 12 px, below the d3 prompt''s 14 px floor, and read
+    small beside the 15 px subtitle → 14 px (+2 px). Likely cause: .style("font-size",
+    "12px") on those three texts.'
+  - 'Suggestion: the north arrow''s tip still crosses the bottom edge of the map panel;
     set it a few px lower.'
+  - 'Suggestion: the nested terrain bands stack their 0.2 opacity toward the pass,
+    so in the dark render the pale pass segment sits on the lightest band; a lower
+    opacity ceiling would keep the route''s contrast even.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page with a slightly lighter elevated map panel outlined in grid gray.
-      Chrome: bold dark title 'Backcountry Trail Traverse · map-route-path · javascript · d3 · anyplot.ai', gray subtitle and stats line (12.0 km · 1291 m elevation gain · 220 waypoints), faint graticule, dashed contour rings labelled '2311 m' and '1611 m', north arrow and '1 km' scale bar below the panel, color bar 'Elevation (m)' 1600-2400 on the right with a Start/Finish key. All readable dark-on-light.
-      Data: 4 px route running west to east through switchbacks, colored by the marks ramp from #009E73 at the trailheads through blue to dark navy at the pass; #009E73 start circle, matte red finish square, eight small arrows along the path.
+      Chrome: bold dark title 'Backcountry Trail Traverse · map-route-path · javascript · d3 · anyplot.ai', gray subtitle and stats line (12.0 km · 1291 m elevation gain · 220 waypoints), faint graticule clipped to the panel, north arrow, '1 km' scale bar and 'Terrain contours every 150 m (illustrative relief)' footnote below the panel, color bar 'Elevation (m)' 1600-2400 on the right with a Start/Finish key. All dark-on-light and readable; the 12 px chrome reads small.
+      Data: neutral gray terrain bands (banded contours) darkening toward a massif at the pass; 4 px route running west to east through switchbacks, colored by the marks ramp from #009E73 at the trailheads through blue to dark navy at the pass; #009E73 start circle, matte red finish square, eight small arrows along the path.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with a slightly lighter map panel.
-      Chrome: title, subtitle, stats, contour labels, color bar ticks, legend and scale bar all light text; no dark-on-dark.
-      Data: same route geometry; the continuous ramp uses the dark marks stops (olive/green at the trailheads to pale blue-white at the pass), as a ramp should; start and finish marker colors identical to light.
+      Chrome: title, subtitle, stats, color bar ticks, legend, scale bar and footnote all light text; no dark-on-dark.
+      Data: same route geometry and terrain, the terrain bands now lighten toward the pass; the continuous ramp uses the dark marks stops (olive/green at the trailheads to pale blue-white at the pass); start and finish marker colors identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,24 +56,25 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All text set in px and readable in both themes; contour labels 13
-          px, legend 13-15 px, title scaled to fit
+        comment: Font sizes set in px and readable in both themes; the scale-bar label,
+          the north 'N' and the contour footnote at 12 px read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with the route, arrows, markers or legend
+        comment: No text collides with the route, arrows, markers, terrain or legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 4 px route, 11 px start circle, 16 px finish square, sparse arrows;
-          legend glyphs match the markers in both themes
+          route stays clear of the terrain bands in both themes; legend glyphs match
+          the markers
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,11 +84,11 @@ review:
           well as color
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Graticule lines run past the map panel to the left canvas edge and
-          under the legend (defect line)
+        comment: Map panel and legend fill the landscape canvas; graticule and terrain
+          clipped to the panel; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,7 +103,7 @@ review:
         passed: true
         comment: 'Imprint seq ramp with the theme''s marks stops (t.seqMarks); Start
           #009E73, Finish matte red by the spec''s green/red convention; backgrounds
-          correct'
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -116,23 +114,24 @@ review:
         max: 8
         passed: true
         comment: Three-level title/subtitle/stats hierarchy and an elevated map panel
-          go beyond the baseline
+          with neutral terrain tones under a colored route go beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Start/Finish labelled directly at the markers, contour labels placed
-          off the route on purpose, north arrow and scale bar tucked below the panel
+        comment: Start/Finish labelled directly at the markers, north arrow, scale
+          bar and contour footnote tucked below the panel, everything under the route
+          clipped to the panel
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Stats line (12.0 km, 1291 m gain) and contour rings centred on the
-          pass give the climb a focal point
+        comment: Computed stats line (12.0 km, 1291 m gain) and a terrain massif centred
+          on the pass make the climb the focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,25 +142,25 @@ review:
         comment: Route path map with waypoints joined in sequence
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
         comment: Sequence line, distinct endpoints, elevation gradient with color
-          bar, sparse arrows present; no street/terrain/satellite basemap (C5), only
-          a graticule and invented contour rings (defect line)
+          bar, sparse arrows and a terrain basemap (banded contours) fitted to the
+          route
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Mercator projection fitted to the track; marks at their lat/lon
+        comment: Mercator projection fitted to the track; every mark at its lat/lon
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the required format with a descriptive prefix; color bar
-          and Start/Finish key
+          names the variable; Start/Finish key
     data_quality:
       score: 15
       max: 15
@@ -171,14 +170,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Climb, pass and descent, switchbacks, direction and endpoints all
-          shown
+        comment: Climb, pass and descent, switchbacks, direction and both endpoints
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible point-to-point mountain hike
+        comment: Neutral, plausible point-to-point mountain hike; relief honestly
+          marked as illustrative
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -195,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow; rand() and haversineM() are short helpers above their
-          first use
+        comment: Linear flow top to bottom; rand() and haversineM() are short helpers
+          above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,7 +214,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; d3.contours computes the bands; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,7 +223,7 @@ review:
         comment: 'Single svg in #container sized from ANYPLOT_SIZE; harness saves
           PNG and HTML; no animation'
     library_mastery:
-      score: 7
+      score: 8
       max: 10
       items:
       - id: LM-01
@@ -231,28 +231,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.geoMercator().fitExtent, d3.geoPath, data join for the route segments
-          and arrows, axisRight for the color bar
+        comment: d3.geoMercator().fitExtent, d3.geoPath, data joins for route segments,
+          arrows and terrain bands, axisRight for the color bar
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'd3-geo primitives: geoGraticule and geoCircle great-circle rings
-          under a fitted projection'
+        comment: d3.contours over a field sampled through projection.invert and drawn
+          with a geoIdentity-scaled geoPath, plus geoGraticule under the fitted projection
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-24T02:44:19Z'
+  rendered_at: '2026-12-24T02:52:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - layer-composition
   - custom-legend
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - contour
   styling:
-  - publication-ready
-  - gradient-fill
+  - custom-colormap
+  - alpha-blending
+  - edge-highlighting
