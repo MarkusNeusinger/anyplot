@@ -138,6 +138,28 @@ chart = pygal.Bar(style=custom_style)
 
 See `prompts/default-style-guide.md` "Proportional Sizing" for review criteria.
 
+pygal draws lines at 80 % and fills at 70 % opacity by default, so they come out lighter than the palette in the light theme and darker in the dark one. Set `stroke_opacity="1"` and `opacity="1"` in the `Style` unless marks overlap and have to show through each other.
+
+## Gap between axis labels and axis lines
+
+pygal leaves only a few px between the x tick labels and the bottom edge of the plot, so at `label_font_size=44` an axis line there runs through the tops of the digits. The y labels end right at their axis line. Where that happens, move the labels with style rules, which work in the PNG and in the HTML:
+
+```python
+chart = pygal.XY(
+    spacing=40,  # room for the moved labels: the axis title stays where it is
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.axis.x text { transform: translate(0, 26px); }",
+        "inline:.axis.y text { transform: translate(-14px, 0); }",   # right axis: .axis.y2 and +14px
+    ],
+)
+```
+
+- Keep the two `file://` entries: `css` replaces pygal's own list.
+- Leave the rule out for an axis with `x_label_rotation` or `y_label_rotation`: it would replace the rotation.
+- Never move labels with `add_xml_filter`. The agent chat refuses a file that calls it, so a regeneration that adds the call is not merged, however good its picture is.
+
 ## Grid
 
 ```python
