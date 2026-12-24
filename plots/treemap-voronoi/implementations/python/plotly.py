@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 90/100 | Created: 2026-12-24
@@ -25,7 +25,13 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 LABEL_MIN_SHARE = 0.022  # cells below this share of the total stay unlabeled
-CIRCLE_SIDES = 128  # the bounding circle, drawn as a many-sided polygon
+CIRCLE_SIDES = 720  # the bounding circle, a polygon with so many sides that its outline reads as smooth
+CANVAS = 600  # square canvas in plotly pixels (saved at scale 4)
+MARGIN_SIDE, MARGIN_TOP, MARGIN_BOTTOM = 20, 70, 70
+PLOT_PX = min(CANVAS - 2 * MARGIN_SIDE, CANVAS - MARGIN_TOP - MARGIN_BOTTOM)  # side of the square plot area
+VIEW_HALF = 1.02  # half-width of the visible data range
+LABEL_CLEARANCE_PX = 4  # gap kept between a label's text box and the borders of its cell
+CHAR_WIDTH_EM = 0.62  # average glyph width of the label font, in em
 LAYOUT_SEED = 7  # fixed seed so the layout is reproducible
 MAX_AREA_ERROR = 0.005  # stop once the absolute area errors sum to 0.5 % of the region
 
@@ -107,6 +113,25 @@ def voronoi_treemap_level(region, values, seed, lloyd_steps=80, iterations=600):
     return power_cells(region, sites, weights)
 
 
+def label_position(cell, centroid, half_w, half_h, clearance):
+    """Point in a convex cell nearest its centroid where a half_w x half_h box clears every edge by `clearance`."""
+    a, b = cell, np.roll(cell, -1, axis=0)
+    edge = b - a
+    normals = np.column_stack([-edge[:, 1], edge[:, 0]]) / np.linalg.norm(edge, axis=1)[:, None]
+    if ((a[:, 0] * b[:, 1] - b[:, 0] * a[:, 1]).sum()) < 0:
+        normals = -normals  # make the normals point into the cell
+    corners = np.array([[sx * half_w, sy * half_h] for sx in (-1, 1) for sy in (-1, 1)])
+    lo, hi = cell.min(axis=0), cell.max(axis=0)
+    grid = np.array([[x, y] for x in np.linspace(lo[0], hi[0], 41) for y in np.linspace(lo[1], hi[1], 41)])
+    # clearance of the box around each candidate: the smallest distance of its corners to any edge
+    dist = ((grid[:, None, None, :] + corners[None, :, None, :] - a[None, None]) * normals[None, None]).sum(axis=-1)
+    slack = dist.min(axis=(1, 2))
+    fits = slack >= clearance
+    if fits.any():
+        return grid[fits][np.argmin(((grid[fits] - centroid) ** 2).sum(axis=1))]
+    return grid[np.argmax(slack)]
+
+
 def mix_hex(hex_color, target, t):
     """Blend a hex colour toward a target RGB tuple by fraction t."""
     rgb = np.array([int(hex_color[k : k + 2], 16) for k in (1, 3, 5)], dtype=float)
@@ -151,7 +176,7 @@ circle = np.column_stack([np.cos(angles), np.sin(angles)])
 group_regions = voronoi_treemap_level(circle, group_totals.to_numpy(), LAYOUT_SEED)
 
 fig = go.Figure()
-labels = []
+UNIT_PER_PX = 2 * VIEW_HALF / PLOT_PX
 for g, (category, region) in enumerate(zip(group_totals.index, group_regions, strict=True)):
     base = IMPRINT_PALETTE[g]
     items = cells_df[cells_df[CATEGORY] == category].sort_values(SPENDING, ascending=False)
@@ -175,7 +200,7 @@ for g, (category, region) in enumerate(zip(group_totals.index, group_regions, st
                 mode="lines",
                 fill="toself",
                 fillcolor=fill,
-                line={"color": PAGE_BG, "width": 1},
+                line={"color": PAGE_BG, "width": 1, "simplify": False},
                 name=f"{category} · {group_totals[category] / total:.0%}",
                 legendgroup=str(category),
                 showlegend=k == 0,
@@ -188,14 +213,23 @@ for g, (category, region) in enumerate(zip(group_totals.index, group_regions, st
         if share >= LABEL_MIN_SHARE:
             size = float(np.clip(np.sqrt(area) * 26, 8, 15))
             ink = INK_DARK if relative_luminance(fill) > 0.2 else INK_LIGHT
-            labels.append(
-                {
-                    "x": centroid[0],
-                    "y": centroid[1],
-                    "text": f"{row[1]}<br><b>{share:.1%}</b>",
-                    "showarrow": False,
-                    "font": {"size": size, "color": ink},
-                }
+            name_text, share_text = str(row[1]), f"{share:.1%}"
+            half_w = max(len(name_text), len(share_text)) * CHAR_WIDTH_EM * size / 2 * UNIT_PER_PX
+            half_h = 2 * 1.2 * size / 2 * UNIT_PER_PX
+            x, y = label_position(cell, centroid, half_w, half_h, LABEL_CLEARANCE_PX * UNIT_PER_PX)
+            # a text trace in the cell's legend group, so a legend click hides label and cell together
+            fig.add_trace(
+                go.Scatter(
+                    x=[x],
+                    y=[y],
+                    mode="text",
+                    text=f"{name_text}<br><b>{share_text}</b>",
+                    textposition="middle center",
+                    textfont={"size": size, "color": ink},
+                    legendgroup=str(category),
+                    showlegend=False,
+                    hoverinfo="skip",
+                )
             )
     closed_region = np.vstack([region, region[:1]])
     fig.add_trace(
@@ -203,7 +237,8 @@ for g, (category, region) in enumerate(zip(group_totals.index, group_regions, st
             x=closed_region[:, 0],
             y=closed_region[:, 1],
             mode="lines",
-            line={"color": PAGE_BG, "width": 4},
+            line={"color": PAGE_BG, "width": 4, "simplify": False},
+            legendgroup=str(category),
             hoverinfo="skip",
             showlegend=False,
         )
@@ -215,7 +250,7 @@ fig.add_trace(
         x=closed_circle[:, 0],
         y=closed_circle[:, 1],
         mode="lines",
-        line={"color": INK_SOFT, "width": 1.5},
+        line={"color": INK_SOFT, "width": 1.5, "simplify": False},
         hoverinfo="skip",
         showlegend=False,
     )
@@ -226,9 +261,9 @@ title = "Visitor Spending · treemap-voronoi · python · plotly · anyplot.ai"
 title_size = round(16 * min(1.0, 67 / len(title)))
 fig.update_layout(
     autosize=False,
-    width=600,
-    height=600,
-    margin={"l": 20, "r": 20, "t": 70, "b": 70},
+    width=CANVAS,
+    height=CANVAS,
+    margin={"l": MARGIN_SIDE, "r": MARGIN_SIDE, "t": MARGIN_TOP, "b": MARGIN_BOTTOM},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
@@ -242,8 +277,8 @@ fig.update_layout(
         "x": 0.5,
         "xanchor": "center",
     },
-    xaxis={"visible": False, "range": [-1.02, 1.02]},
-    yaxis={"visible": False, "range": [-1.02, 1.02], "scaleanchor": "x", "scaleratio": 1},
+    xaxis={"visible": False, "range": [-VIEW_HALF, VIEW_HALF]},
+    yaxis={"visible": False, "range": [-VIEW_HALF, VIEW_HALF], "scaleanchor": "x", "scaleratio": 1},
     legend={
         "orientation": "h",
         "x": 0.5,
@@ -256,10 +291,9 @@ fig.update_layout(
         "title": {"text": CATEGORY, "side": "top center", "font": {"size": 10, "color": INK}},
         "bgcolor": "rgba(0,0,0,0)",
     },
-    annotations=labels,
     template="plotly_white",
 )
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=CANVAS, height=CANVAS, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
