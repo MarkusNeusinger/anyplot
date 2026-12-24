@@ -2,65 +2,58 @@ library: highcharts
 language: javascript
 specification_id: heatmap-geographic
 created: '2026-09-02T01:09:24Z'
-updated: '2026-09-02T01:25:03Z'
+updated: '2026-12-24T02:38:42Z'
 generated_by: claude-sonnet
-workflow_run: 33577628170
+workflow_run: 51492179634
 issue: 3638
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - 'Basemap now reads as an actual district layout: irregular avenue/side-street
-    spacing with distinct line weights, a diagonal boulevard, and two named landmarks
-    (Clock Tower, Public Library) — directly resolves the attempt-1 ''minimal basemap''
-    weakness.'
-  - Correctly works around the missing core-bundle heatmap/colorAxis module by hand-computing
-    a Gaussian KDE surface and mapping density to a per-cell imprint_seq RGBA color
-    with alpha scaling — a legitimate, well-documented workaround, not a hack.
-  - GRID_COLS raised 100 -> 150 for a visibly smoother density surface, and the helper-function
-    count was trimmed (hexToRgb and the streetLine function are gone, replaced by
-    inline hex parsing and declarative array literals) — both directly address attempt-1
-    feedback.
-  - Hotspot name labels drawn directly above each density blob via chart.renderer
-    give the viewer an immediate read of which zones matter, without relying on tooltip-only
-    interactivity.
-  - Deterministic seeded LCG-based data generation keeps the KDE surface reproducible
-    across runs.
-  - Data colors are pixel-identical between light and dark renders; only chrome (background,
-    text, grid, block-fill tint) flips, exactly per the theme-adaptive chrome rules.
-  - Plot/X/Y coordinate system is derived from real km-per-degree conversion at the
-    district's latitude so the KDE grid cells stay square (not stretched) on screen
-    — a subtle correctness detail most implementations skip.
+  - 'Density cells take the theme''s imprint_seq fields ramp (t.seqFields) through
+    the documented rampAt helper, so hot spots stand out in both themes: mint to dark
+    violet on light, olive to pale blue on dark'
+  - 'A core scatter series with square, per-point-colored markers carries the KDE
+    surface: the library draws the data without the unloaded heatmap module'
+  - Gaussian KDE on a grid whose cells are kept square by locking the km range to
+    the plot's pixel aspect
+  - Per-point lat/lon and relative density read back in tooltip.pointFormatter, plus
+    xy drag-zoom, for the interactive HTML
+  - Seeded LCG keeps the surface reproducible
   weaknesses:
-  - The KDE surface still shows a faint blocky/stepped edge under close inspection
-    despite the GRID_COLS 100->150 increase, most noticeable where the Boutique Row
-    and Farmers Market Square blobs nearly touch — pushing GRID_COLS higher still,
-    or adding a touch of cell-edge anti-aliasing, would read as fully continuous density.
-  - Only two landmarks (Clock Tower, Public Library) anchor the basemap; the Boutique
-    Row / Farmers Market Square half of the district has no surrounding basemap detail
-    besides the street grid and density blobs — a third reference point on that side
-    would balance the district read.
-  - 'Design excellence is solid but not yet exceptional: the hand-drawn legend and
-    street grid are functional rather than highly polished (e.g. the legend bar has
-    no tick marks between Low/High, and the street lines use only two dash styles)
-    — more visual refinement here would push Design Excellence further.'
+  - 'VQ-01 (both): the color bar''s ''Low'' and ''High'' labels are 12px, below the
+    14-16px legend reference, and read small next to the 14px legend title → 14px
+    (+2px). Likely cause: drawColorLegend r.text(...).css({ fontSize: "12px" }).'
+  - 'SC-02 (both): C1 is only partly met: the density surface ends in a stepped, hard-edged
+    ring of cells (the RENDER_THRESHOLD cut-off at about 15 % alpha) and shows faint
+    vertical seams every few cell columns through each blob, so it reads as tiles
+    rather than a gradual continuous layer → a seamless field that fades out at its
+    edge. Likely cause: square scatter markers with radius CELL_PX/2 (about 10 CSS
+    px) that do not tile exactly, plus the RENDER_THRESHOLD cut-off with MIN_ALPHA
+    0.04 applied after it.'
+  - 'CQ-01 (code): lines 221-276 drawColorLegend, drawHotspotLabels and drawLandmarks
+    hold about 45 lines of drawing (color bar, zone names, landmarks) behind three
+    named functions → write the renderer calls out in the chart callback, step by
+    step. Likely cause: drawing split into helpers.'
+  - 'Suggestion: Pin numeric ticks (for example 0 %, 50 %, 100 % of peak) on the color
+    bar so the relative scale reads off the key.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white page background (~#FAF8F1) outside the plot area; the plot area itself carries a subtly distinct warm-beige "block fill" tint (~#EDE9DA) used deliberately as basemap chrome for the geographic district, not as data.
-      Chrome: Title "heatmap-geographic · javascript · highcharts · anyplot.ai" (bold, dark ink, top-left) and the KDE-methodology subtitle are both clearly readable. X/Y axis titles ("km east of district center" / "km north of district center") and tick labels are dark-on-light and legible. An irregular dashed street grid (major "avenue" lines + thinner "side street" lines + one diagonal boulevard) sits beneath the density surface, with two small square landmark markers labeled "Clock Tower" and "Public Library". Four hotspot name labels ("Transit Station Plaza", "Mall Food Court", "Boutique Row", "Farmers Market Square") sit above their respective blobs in bold dark text, fully readable with no overlap. A hand-drawn horizontal gradient legend bar ("Relative ping density", Low/High) sits bottom-left.
-      Data: Four smooth density blobs rendered as a green-to-blue sequential gradient (imprint_seq) with alpha scaling so low-density edges fade into the basemap; peak-density cores read as blue, low-density edges read as pale teal-green. The gradient starts at the Imprint brand green (#009E73) for low density.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white page (#FAF8F1); the plot area carries a slightly darker beige land fill (#EDE9DA) as the basemap ground.
+      Chrome: title 'heatmap-geographic · javascript · highcharts · anyplot.ai' top-left in dark ink, method subtitle in soft ink, axis titles 'km east/north of district center' and ticks all readable. Dashed street grid (avenues, side streets, one diagonal boulevard), two grey landmark squares (Clock Tower, Public Library), four bold zone names above the plot area, and a horizontal color bar 'Relative ping density' Low to High at bottom-left.
+      Data: four KDE hot spots in the imprint_seq fields ramp: pale mint edges, brand green #009E73 mid, deep blue to dark violet cores (Transit Station Plaza darkest, Mall Food Court next, Boutique Row and Farmers Market Square lighter and touching). Translucent cells let the land fill show at the edges; the edges are stepped cell rings and faint vertical seams cross each blob.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black page background (~#1A1A17) outside the plot area; plot area carries a slightly lighter near-black block tint (~#26261F), consistent with the light render's basemap-chrome intent.
-      Chrome: Title, subtitle, axis titles, and tick labels all flip to light ink color and remain fully legible against the dark background. The street grid (avenues, side streets, diagonal boulevard) and the two landmark labels remain visible at reduced opacity but are still clearly distinguishable. Hotspot labels remain bold and light-colored, clearly readable with no overlap. The gradient legend bar and its Low/High labels are unchanged in position and fully legible in light-gray text.
-      Data: The four density blobs use the identical green-to-blue gradient and alpha scaling as the light render — pixel-for-pixel identical data colors, confirming only chrome flipped between themes.
-      Legibility verdict: PASS — no dark-on-dark text; every chrome element (title, subtitle, axis labels, tick labels, hotspot labels, landmark labels, legend text) is clearly legible against the near-black surface.
+      Background: warm near-black page (#1A1A17) with a slightly lighter land fill (#26261F).
+      Chrome: title, subtitle, axis titles, ticks, zone names, landmark labels and color-bar text all flip to light ink and read clearly; no dark-on-dark text. Street lines visible at reduced contrast.
+      Data: the dark fields stops of imprint_seq: dark olive edges receding into the ground, brand green mid, pale blue bright cores, so the hot spots stand out; the color bar shows the same dark stops. No categorical colors in the plot; the continuous ramp flips per theme as specified. Same stepped edges and seams as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -70,76 +63,80 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set in CSS-px mount space; readable in
-          both themes; title fits comfortably, no clipping.
+        passed: false
+        comment: Title 22px, axis titles 16px, ticks 14px, readable in both themes;
+          the color bar's Low/High labels at 12px sit below the 14-16px legend reference
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, subtitle, axis labels, hotspot labels,
-          landmark labels, or legend.
+        comment: No text collides with text or data; hotspot names sit in the top
+          margin, landmark labels clear of the blobs
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: KDE grid cell size scales with plot pixel geometry; density surface
-          clearly visible at all four hotspots.
+        comment: Density surface clearly visible at all four hot spots in both themes;
+          landmark squares and street lines visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue gradient with alpha, no red-green reliance,
-          good contrast against basemap tint.
+        comment: Ramp varies strongly in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing cut off, axis labels proportionate.
+        comment: Plot area fills the canvas, legend below at the plot's left edge,
+          nothing cut off; title proportion fine
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles include units ('km east/north of district center').
+        comment: '''km east/north of district center'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Data gradient built from t.seq (imprint_seq) stops; data colors identical
-          across themes; chrome theme-correct in both renders.
+        comment: 'Density cells take t.seqFields, the theme''s imprint_seq fields
+          stops (mint to violet on light, olive to pale blue on dark); backgrounds
+          #FAF8F1 / #1A1A17 with a land-fill tint; both renders theme-correct'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Custom hand-drawn legend, irregular street-grid basemap with named
-          landmarks, hotspot annotations — clearly above library defaults.
+        passed: false
+        comment: A clear four-level type hierarchy (22px title, 14px method subtitle
+          in soft ink, 13px bold zone names, 12px landmark labels) and a tinted land
+          fill that sets the map apart from the page
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Native axis gridlines disabled in favor of a subtle dashed street
-          grid; generous whitespace; minor blockiness remains at KDE cell edges.
+        passed: false
+        comment: Native grid dropped in favour of the street basemap itself; the color
+          bar is aligned to the plot's left edge under the x-axis title
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Named hotspot labels plus visible density-magnitude contrast between
-          zones guide the viewer to the insight immediately.
+        passed: false
+        comment: Data designed with ranked intensities (Transit Station Plaza strongest,
+          Farmers Market Square weakest) so one focal hot spot leads and the rest
+          step down
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -147,125 +144,127 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine continuous KDE density surface over geographic coordinates,
-          not a discrete choropleth.
+        comment: Continuous Gaussian KDE surface over a map, not a choropleth
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: KDE, sequential+alpha colormap, colorbar legend, zoom, and now a
-          convincing street-map basemap with landmarks are all present.
+        passed: false
+        comment: 'KDE, sequential ramp with transparency, color bar with title, street
+          basemap and zoom present; C1 only partly met: the surface shows stepped
+          hard cell edges and faint vertical seams through the blobs (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Km-offset X/Y correctly derived from and convertible back to lat/lon;
-          axes show full data range.
+        comment: Km offsets derived from lat/lon at the district latitude with square
+          cells; axes cover the district
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; custom density legend
-          is correct and appropriate given a single density series.
+        comment: Title matches the mandated format; the color bar says 'Relative ping
+          density', Low to High
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Four hotspots with varying weight/spread show a range of density
-          magnitudes and cluster shapes.
+        comment: Four hot spots of different weight and spread, two separate and two
+          blending, show the range of a density surface
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Anonymized, opted-in foot-traffic pings near a shopping district
-          — real, neutral, comprehensible scenario.
+        comment: 'Anonymized foot-traffic pings in a shopping district for retail
+          site selection: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: District size, KDE bandwidth, and ping counts are all realistic for
-          a small commercial corridor.
+        comment: 1,600 pings over a 2.4 km district with an 85 m bandwidth; no Check
+          values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Helper-function count trimmed since attempt 1 (hexToRgb and streetLine
-          removed); remaining helpers are justified by the Highcharts render-callback
-          pattern.
+        passed: false
+        comment: Three drawing helpers (drawColorLegend, drawHotspotLabels, drawLandmarks,
+          about 45 lines) hold the color bar, zone names and landmarks (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG PRNG.
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused globals; only ANYPLOT_TOKENS/THEME and Highcharts used.
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the constraint (no heatmap module); no
-          fake interactive elements.
+        comment: 'Written-out KDE is fine: no JavaScript runtime here has one; no
+          fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled in both required
-          places.
+        comment: Mount-node contract, animation disabled
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correctly adapts to the core-bundle-only constraint (no heatmap/colorAxis
-          module) using scatter + renderer instead of importing a forbidden add-on
-          module.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Uses chart.renderer for freeform SVG legend/labels/landmarks and
-          zooming:{type:'xy'} drag-to-zoom — Highcharts-specific capabilities.
+        passed: false
+        comment: A core scatter series with square markers and per-point colors carries
+          the density cells, the right core-bundle form without the heatmap module
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Extra fields on each point object (lat, lon, frac) read back in a
+          per-series tooltip.pointFormatter for the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-6f8ee5779c
+  rendered_at: '2026-12-24T02:33:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
-  - binning
+  - normalization
   styling:
-  - custom-colormap
   - alpha-blending
+  - custom-colormap
   - gradient-fill
