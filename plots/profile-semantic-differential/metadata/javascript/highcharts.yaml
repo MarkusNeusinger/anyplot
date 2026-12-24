@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: profile-semantic-differential
 created: '2026-12-23T19:29:50Z'
-updated: '2026-12-23T19:33:21Z'
-generated_by: claude-opus
-workflow_run: 51418606566
+updated: '2026-12-24T22:04:34Z'
+generated_by: claude-sonnet
+workflow_run: 51674197690
 issue: 22890
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/profile-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/profile-semantic-differential/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Uses Highcharts'' own inverted line chart (chart.inverted: true) so every word
@@ -21,37 +21,34 @@ review:
   - A second x-axis linkedTo the first and set opposite carries the right-pole words,
     so the left and right words sit beside the low and high ends of every row with
     no hand-placed text
-  - The neutral middle is a native yAxis plotLine with its own italic 'neutral' label,
-    dashed and thinner than the profiles so it stays fainter than the data
+  - The neutral middle is a native yAxis plotLine with its own italic 'neutral' label
+    above the plot, dashed and thinner than the profiles
   - Each group gets its own color and marker shape (circle, square, diamond) with
     area-compensated radii and a page-colored outline, so near-coinciding markers
     such as Crimson Vale and Brightmoor Russet on mealy/firm stay distinguishable
     at their exact ratings
-  - Pole words are set larger and in full ink compared with the soft-ink ticks, giving
-    the word pairs the reading priority; dotted row separators chosen for this chart
-    keep the rows apart without competing with the vertical scale grid
+  - Pole words set larger and in full ink against the soft-ink ticks, with dotted
+    row separators chosen for the row layout
   - Theme tokens threaded through every chrome element and the color scheme pinned
     with palette.colorScheme; both renders read cleanly
-  - 'Library-native interactivity in the HTML: shared tooltip with one-decimal ratings
-    and inactive-series dimming on hover'
+  - 'Library-native interactivity in the HTML: tooltip.pointFormatter names both words
+    of the row (left first), the variety and its one-decimal mean rating; inactive-series
+    dimming on hover'
   weaknesses:
-  - 'Suggestion: the subtitle only restates the setup; a short note naming the sharpest
-    divergence (Brightmoor Russet against the other two on dull/glossy and everyday/special)
+  - 'Suggestion: the subtitle only restates the setup; naming the sharpest divergence
+    (Brightmoor Russet against the other two on dull/glossy and everyday/special)
     would give the viewer a focal point.'
-  - 'Suggestion: the ''neutral'' label sits in the gap between the legend and the
-    plot; placing it just below the scale axis at 4 would tie it more closely to the
-    tick it explains.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: bold dark title "profile-semantic-differential · javascript · highcharts · anyplot.ai" (~42% of width), soft subtitle "Apple variety profiles across 10 word pairs", horizontal legend on top (Crimson Vale circle, Harlow Gold square, Brightmoor Russet diamond). Ten rows: left-pole words (sour, soft, dry, bland, thin-skinned, dull, plain, mealy, everyday, cheap) right-aligned on the left, right-pole words (sweet, crisp, juicy, aromatic, thick-skinned, glossy, complex, firm, special, premium) on the right, in dark ink. Bottom scale 1–7 with ticks at each point and axis title "Mean rating (1–7 scale)". Subtle vertical grid at each scale point, dotted row separators, a dashed thin vertical line at 4 labeled "neutral" in italics above the plot. All text readable.
-      Data: three profiles with straight segments — #009E73 green circles (first series), purple squares, blue diamonds — each marker outlined in the page color; profiles cross and zigzag between rows; near-coinciding markers (mealy/firm 5.7 vs 5.8) remain distinguishable by shape.
+      Chrome: bold dark title "profile-semantic-differential · javascript · highcharts · anyplot.ai" (~42% of width), soft subtitle "Apple variety profiles across 10 word pairs", horizontal legend on top (Crimson Vale circle, Harlow Gold square, Brightmoor Russet diamond). Ten rows: left-pole words (sour … cheap) right-aligned at the left, right-pole words (sweet … premium) at the right, in dark ink. Bottom scale 1–7 with a tick at each point and axis title "Mean rating (1–7 scale)". Subtle vertical grid at each scale point, dotted row separators, a thin dashed vertical line at 4 with an italic "neutral" label above the plot, clear of the line. All text readable.
+      Data: three profiles of straight segments — #009E73 green circles (first series), purple squares, blue diamonds — each marker outlined in the page color; profiles cross and zigzag; near-coinciding markers (mealy/firm 5.7 vs 5.8) stay distinguishable by shape.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, pole words, tick labels, axis title and legend all in light ink; grid lines and dotted row separators subtle but visible; neutral line dashed light grey with its italic label. No dark-on-dark text.
-      Data: same green, purple and blue series colors and marker shapes as the light render; marker outlines switch to the dark page color. Brand green clearly visible.
+      Chrome: title, subtitle, pole words, ticks, axis title and legend all in light ink; grid and dotted row separators subtle but visible; neutral line dashed light grey with its italic label. No dark-on-dark text.
+      Data: the same green, purple and blue series colors and marker shapes as the light render; marker outlines switch to the dark page color. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,8 +60,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at or above the library prompt's references (title
-          22px, pole words 17px, ticks 15px); readable in both themes
+        comment: Explicit sizes (title 22px, pole words 17px, ticks 15px, legend 16px);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,8 +73,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Prominent markers (r 7–10) and 3px lines for 30 sparse points; legend
-          glyphs match the marks in both themes
+        comment: 30 sparse points with r 7–10 markers and 3px lines; legend glyphs
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,7 +87,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; nothing cut off
+        comment: Plot fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,9 +101,9 @@ review:
         max: 2
         passed: true
         comment: 'First series #009E73, t.palette in order, theme backgrounds correct,
-          colors identical across themes'
+          categorical colors identical across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,21 +111,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Pole words in full ink and larger than soft-ink ticks give the word
-          pairs priority; italic neutral label; area-compensated marker radii per
-          shape
+        comment: Pole words in full ink and larger than the soft-ink ticks give the
+          word pairs reading priority; italic neutral label; marker radii compensated
+          per shape
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Dotted row separators chosen for this row layout next to solid scale
-          grid; page-colored marker outlines; pole labels offset from the plot edge
+        comment: Dotted row separators chosen for the row layout beside the solid
+          scale grid; pole labels offset from the plot edge
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed clearly; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -138,22 +136,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semantic differential profile with rows of word pairs on one shared
-          scale
+        comment: 'Semantic differential profile: rows of word pairs on one shared
+          1–7 scale'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Ticks at 1–7, labeled neutral line at 4 fainter than profiles, left/right
-          words per row, item order top to bottom, straight unsmoothed segments, legend,
-          distinct shapes for near-coinciding markers
+        comment: Ticks at 1–7, labeled neutral line at 4 not crossing its label, left/right
+          words per row, item order top to bottom, straight unsmoothed segments, distinct
+          marker shapes, legend, and hover text naming both words of the row, the
+          group and the mean rating
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their mean ratings; full 1–7 range shown
+        comment: Markers at their mean ratings; full 1–7 scale shown with a tick at
+          every point
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,15 +176,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Invented consumer tasting panel of three invented apple varieties;
-          neutral and plausible
+        comment: Invented tasting panel of three invented apple varieties; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Means between 2.3 and 6.4 on the 1–7 scale; 10 pairs and 3 groups
-          inside the spec's range
+        comment: Means 2.3–6.4 on the 1–7 scale; 10 pairs and 3 groups inside the
+          spec's range; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → columns → data → plot, top to bottom, no wrapping functions
+        comment: Constants → columns → data → plot, top to bottom; the tooltip formatter
+          is a callback the API asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,7 +219,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animations disabled, current API'
+        comment: 'Renders into #container, animations disabled, color scheme pinned,
+          current Highcharts 13 API'
     library_mastery:
       score: 7
       max: 10
@@ -228,32 +230,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: chart.inverted turns a native line series into horizontal rows; categories
-          axis for rows
+        comment: chart.inverted turns native line series into horizontal rows on a
+          category axis; tooltip.pointFormatter builds the pair-aware hover text
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: linkedTo opposite category axis for the right poles, labeled plotLine
-          for neutral, inactive-state hover dimming
+        comment: A linkedTo opposite category axis carries the right poles; labeled
+          yAxis plotLine for neutral; inactive-state hover dimming
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-6f8ee5779c
-  rendered_at: '2026-12-23T19:30:19Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-24T22:01:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - annotations
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
-  - data-generation
   - iteration-over-groups
-  - wide-to-long
   dataprep: []
   styling:
   - publication-ready
-  - minimal-chrome
   - grid-styling
