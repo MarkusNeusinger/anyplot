@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -153,7 +153,7 @@ for zone, alpha, outline, label in [
 ]:
     bars = p.hbar(
         y="mid",
-        height=bin_height * 0.92,
+        height=bin_height,
         left=0,
         right="volume",
         x_range_name="volume",
