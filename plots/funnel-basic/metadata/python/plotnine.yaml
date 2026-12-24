@@ -2,12 +2,12 @@ library: plotnine
 language: python
 specification_id: funnel-basic
 created: '2025-12-23T13:01:58Z'
-updated: '2026-11-03T02:38:00Z'
+updated: '2026-12-24T15:09:51Z'
 generated_by: claude-sonnet
-workflow_run: 41566665961
+workflow_run: 51610801393
 issue: 789
-language_version: 3.14.9
-library_version: 0.15.8
+language_version: 3.14.11
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -15,29 +15,30 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - 'Single, correctly proportioned funnel: widths are value / first value, stacked
-    top-down with scale_y_reverse, every segment centred on one axis'
-  - 'Per-row text color via scale_color_identity: dark ink on the light lavender,
-    white on the darker fills, so every label reads in both themes'
+  - 'Single, correctly proportioned funnel: widths are value / first value from zero,
+    stacked top-down with scale_y_reverse, every segment centred on one axis'
+  - 'Per-row label ink via scale_color_identity: dark ink on the green, lavender and
+    ochre fills, white on blue and red, so every label reads in both themes'
   - Page-colored polygon outlines plus a vertical gap separate the segments cleanly
     on both backgrounds
-  - Each segment carries stage name, value and share of the top stage, covering the
-    spec's labeling requirement in one compact two-line label
-  - Canonical 3200x1800 canvas and the full mandated title
+  - Each segment carries stage name, value and share of the first stage in one compact
+    two-line label; the title prefix says learners are counted
+  - Plausible online-course scenario with irregular counts where the first step clearly
+    loses most
   weaknesses:
-  - 'Suggestion: stage labels could step down the second line (value · %) to a lighter
-    weight so the stage name leads the hierarchy.'
+  - 'Suggestion: step the second label line (value · %) down to a lighter weight so
+    the stage name leads the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, correct.
-      Chrome: Title "funnel-basic · python · plotnine · anyplot.ai" in dark ink, centred, ~45% width; no axes, ticks or grid (theme_void). All readable.
-      Data: Five centred trapezoids narrowing top to bottom: Awareness #009E73 (green), Interest #C475FD (lavender), Consideration #4467A3 (blue), Intent #BD8233 (ochre), Purchase #AE3030 (red, a rectangle). Each carries a bold two-line label "Stage / value · %": white text, dark text on lavender. Segments separated by page-colored gaps.
+      Chrome: Title 'Online Learners · funnel-basic · python · plotnine · anyplot.ai' in dark ink, centred, about 63% of the width; no axes, ticks or grid (theme_void). All readable.
+      Data: Five centred trapezoids narrowing top to bottom: Enrolled #009E73, Started lesson one #C475FD, Reached halfway #4467A3, Sat the exam #BD8233, Passed #AE3030 (flat block). Bold two-line labels 'Stage / value · %' (8,400 · 100% down to 1,500 · 18%): dark ink on green, lavender and ochre, white on blue and red. Page-colored gaps between segments. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, correct.
-      Chrome: Title in light ink #F0EFE8, clearly readable; no dark-on-dark text anywhere.
-      Data: Fill colors identical to the light render; label colors unchanged (white, dark ink on lavender) and readable on their fills; gaps now in the dark page color.
+      Chrome: Title in light ink #F0EFE8, clearly readable; no dark-on-dark text (labels sit on their fills, not on the page).
+      Data: Fills identical to the light render; label inks unchanged and readable on their fills; gaps now in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,50 +50,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt and bold labels explicitly sized; all text readable in
-          both themes, dark text on the light lavender and white on the others
+        comment: Title 12 pt and bold size-8 segment labels set explicitly; label
+          ink follows the fill (dark ink on green, lavender and ochre, white on blue
+          and red), every label reads easily in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: All labels sit centred inside their segments; nothing collides
+        comment: Every two-line label sits centred inside its segment with a clear
+          margin; nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five segments clearly visible, including the narrow Purchase
-          block
+        comment: All five segments clearly visible, including the narrow Passed block
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues are CVD-distinguishable; stage names carry identity,
-          so color is not the sole signal
+        comment: Imprint hues CVD-distinguishable; stage names on the segments carry
+          identity, color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: 3200x1800 canvas; funnel fills the frame with balanced margins; title
-          ~45% width
+          about 63% of the width, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Funnel has no axes; theme_void with the stage names on the segments
-          is the right call (N/A for axis titles)
+        comment: 'N/A: a funnel has no axes; theme_void with stage names on the segments;
+          title names what is counted (Online Learners)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Awareness #009E73 first, Imprint positions 1-5 in canonical order;
-          backgrounds #FAF8F1 / #1A1A17; chrome flips, data colors identical across
-          themes'
+        comment: 'Enrolled #009E73 first, Imprint positions 1-5 in canonical order;
+          backgrounds #FAF8F1 / #1A1A17; fills identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -109,16 +110,15 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Raised by one: page-colored outline plus a deliberate vertical gap
-          separates every segment cleanly in both themes, and label text color is
-          chosen per fill'
+        comment: 'Raised by one: page-colored polygon outline plus a deliberate vertical
+          gap separates segments cleanly in both themes, label ink chosen per fill'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed with value and percentage; no focal point chosen beyond
-          what the Notes require
+        passed: true
+        comment: Data displayed with value and share; no focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -128,29 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single trapezoidal funnel, no unasked layers
+        comment: Single trapezoidal funnel, last stage a flat block; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C3 met: ordered stages, distinct color per stage,
-          stage name + value + % on each segment, widths proportional, labels readable
-          on their fills in both themes'
+        comment: 'All Notes and C1-C4 met: ordered stages, distinct color per stage,
+          name + value + % on each segment, widths proportional from zero, counted
+          unit clear from the title'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths = value / first value (1.0, 0.6, 0.4, 0.2, 0.1); order largest
-          at top; all data visible
+        comment: Upper edge width = value / first value (1.00, 0.49, 0.35, 0.24, 0.18);
+          sides run to the next stage; largest on top
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title funnel-basic · python · plotnine · anyplot.ai; no legend needed
-          (stage names on segments)
+        comment: Title 'Online Learners · funnel-basic · python · plotnine · anyplot.ai'
+          in the mandated form with descriptive prefix; no legend needed (direct labels)
     data_quality:
       score: 15
       max: 15
@@ -160,21 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five stages with uneven drops show the full funnel concept
+        comment: Five stages with uneven drops (the first step loses about half) show
+          the full funnel concept
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic, neutral marketing funnel Awareness -> Purchase with plausible
+        comment: Plausible, neutral online-course completion funnel with irregular
           counts
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: percentages 100/60/40/20/10 computed from the values; widths
-          read off the render match 60/40/20/10% of the top'
+        comment: 'Checked: shares 4100/8400=49%, 2900/8400=35%, 2000/8400=24%, 1500/8400=18%
+          computed in code and match the labels; widths read off the render match'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow, no functions or classes
+        comment: Linear Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,20 +197,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys path fix is required by the plotnine.py filename
+        comment: All imports used; sys.path fix needed for the plotnine.py filename
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact polygon-building loop; no fake UI, no over-engineering
+        comment: Compact polygon-building loop; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 via plot.save with dpi=400, current
-          API
+        comment: Saves plot-{THEME}.png at 3200x1800 via plot.save, current API
     library_mastery:
       score: 6
       max: 10
@@ -219,26 +219,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised by one: grammar composed from geom_polygon with group, scale_y_reverse
-          to stack top-down, data-driven per-row colors'
+        comment: 'Raised by one: grammar built from geom_polygon with group and scale_y_reverse
+          to stack top-down, data-driven per-row aesthetics'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: 'Raised by one: identity scales map precomputed per-row colors (fill
-          and label text) directly'
+        comment: 'Raised by one: identity scales map precomputed per-row fill and
+          label-text colors directly'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-63bb674708
-  rendered_at: '2026-11-03T02:34:49Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-24T15:06:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
