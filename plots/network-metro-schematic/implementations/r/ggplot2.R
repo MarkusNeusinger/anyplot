@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Created: 2026-12-24
+#' Quality: 84/100 | Created: 2026-12-24
 
 library(ggplot2)
 library(dplyr)
