@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 80/100 | Created: 2026-12-24
@@ -29,9 +29,9 @@ sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": 
 STEP_TYPES = ["start", "process", "decision", "end"]  # the step types of a basic flowchart, in colour order
 TERMINALS = ("start", "end")  # step types drawn as a stadium
 DECISION = "decision"  # step type drawn as a diamond
-WRAP_CHARS = 17  # a label longer than this goes on two lines
 TEXT_PT = 8.5  # text in the shapes, before any shrink to fit the canvas
-H_GAP = 0.5  # inches between neighbouring columns, room for an exit answer
+ANSWER_PT = 8.5  # exit answers, before any shrink to fit the canvas
+H_GAP = 0.45  # inches between neighbouring columns, room for an exit answer
 V_GAP = 0.24  # inches between neighbouring rows, room for an arrow and its answer
 HEAD_LEN = 0.075  # arrowhead length in inches
 HEAD_HALF = 0.04  # arrowhead half width in inches
@@ -67,14 +67,24 @@ df = pd.DataFrame(rows, columns=[STEP_ID, LABEL, STEP_TYPE, NEXT_STEP, EXIT_LABE
 
 # Plot: reads only df and the constants above; positions are in inches until the final scale
 steps = df.drop_duplicates(STEP_ID).dropna(subset=[ROW, COLUMN]).set_index(STEP_ID)  # a step needs its place
-arrows = df[df[NEXT_STEP].isin(steps.index)].reset_index(drop=True)  # only arrows to a step that exists
+placed = df[STEP_ID].isin(steps.index) & df[NEXT_STEP].isin(steps.index)
+arrows = df[placed].reset_index(drop=True)  # only arrows between steps that have a place
 type_color = {t: IMPRINT_PALETTE[i] for i, t in enumerate(STEP_TYPES)}
 
 fig = plt.figure(figsize=(6, 6), dpi=400)
 renderer = fig.canvas.get_renderer()
 
+
+def two_lines(text):
+    """Wrap a label onto the narrowest lines that keep it on at most two."""
+    width = max(len(text) // 2, 1)
+    while len(textwrap.wrap(text, width, break_long_words=False)) > 2:
+        width += 1
+    return "\n".join(textwrap.wrap(text, width, break_long_words=False))
+
+
 # Measure every wrapped label, then size each step type for its longest text
-texts = steps[LABEL].fillna("").astype(str).map(lambda s: textwrap.fill(s, WRAP_CHARS))
+texts = steps[LABEL].fillna("").astype(str).map(two_lines)
 extent = []
 for text in texts:
     probe = fig.text(0, 0, text, fontsize=TEXT_PT, linespacing=1.2)
@@ -84,18 +94,23 @@ for text in texts:
 layout = steps[[STEP_TYPE, ROW, COLUMN]].copy()
 layout[["w", "h"]] = extent
 size = layout.groupby(STEP_TYPE)[["w", "h"]].max()
-size["W"] = size["w"] + 0.24
-size["H"] = size["h"] + 0.14
+size["W"] = size["w"] + 0.2
+size["H"] = size["h"] + 0.1
 size.loc[size.index.isin(TERMINALS), "W"] = size["w"] + size["H"]
 diamond = size.index == DECISION
-size.loc[diamond, "W"] = size["w"] * 1.85 + 0.1
-size.loc[diamond, "H"] = size["h"] / (1 - size["w"] / size["W"]) + 0.08
+size.loc[diamond, "W"] = size["w"] * 2 + 0.06  # the text box fits a diamond twice its width and height
+size.loc[diamond, "H"] = size["h"] * 2 + 0.06
 layout = layout.join(size[["W", "H"]], on=STEP_TYPE)
 
-col_pitch = layout["W"].max() + H_GAP
-row_pitch = layout["H"].max() + V_GAP
-layout["x"] = layout[COLUMN] * col_pitch
-layout["y"] = -layout[ROW] * row_pitch
+# Every row and column is as large as its largest shape, with equal gaps between them
+row_h = layout.groupby(ROW)["H"].max().sort_index()
+col_w = layout.groupby(COLUMN)["W"].max().sort_index()
+row_y = -(row_h.cumsum() - row_h / 2 + V_GAP * pd.Series(range(len(row_h)), index=row_h.index))
+col_x = col_w.cumsum() - col_w / 2 + H_GAP * pd.Series(range(len(col_w)), index=col_w.index)
+layout["x"] = layout[COLUMN].map(col_x)
+layout["y"] = layout[ROW].map(row_y)
+track_right = (layout["x"] + layout["W"] / 2).max() + H_GAP / 2  # loops run outside all columns
+track_left = (layout["x"] - layout["W"] / 2).min() - H_GAP / 2
 
 
 def border(step, side):
@@ -114,17 +129,17 @@ for i, arrow in arrows.iterrows():
     facing = "left" if d_col > 0 else "right"
     if d_col == 0 and d_row > 0:
         points = [border(src, "bottom"), border(dst, "top")]
-    elif d_col == 0:
-        track = src["x"] + col_pitch / 2
-        points = [border(src, "right"), (track, src["y"]), (track, dst["y"]), border(dst, "right")]
+    elif d_row < 0 or d_col == 0:
+        on_right = src["x"] >= dst["x"]
+        out = "right" if on_right else "left"
+        track = track_right if on_right else track_left
+        points = [border(src, out), (track, src["y"]), (track, dst["y"]), border(dst, out)]
     elif d_row == 0:
         points = [border(src, side), border(dst, facing)]
     elif src[STEP_TYPE] == DECISION:
-        end_side = "top" if d_row > 0 else "bottom"
-        points = [border(src, side), (dst["x"], src["y"]), border(dst, end_side)]
+        points = [border(src, side), (dst["x"], src["y"]), border(dst, "top")]
     else:
-        start_side = "bottom" if d_row > 0 else "top"
-        points = [border(src, start_side), (src["x"], dst["y"]), border(dst, facing)]
+        points = [border(src, "bottom"), (src["x"], dst["y"]), border(dst, facing)]
     paths.append(pd.DataFrame(points, columns=["x", "y"]).assign(arrow=i))
     if pd.notna(arrow[EXIT_LABEL]):
         answers.append((points[0], points[1], str(arrow[EXIT_LABEL])))
@@ -135,9 +150,9 @@ x_lo = min((layout["x"] - layout["W"] / 2).min(), paths["x"].min()) - 0.1
 x_hi = max((layout["x"] + layout["W"] / 2).max(), paths["x"].max()) + 0.1
 y_lo = (layout["y"] - layout["H"] / 2).min() - 0.05
 y_hi = (layout["y"] + layout["H"] / 2).max() + 0.05
-scale = min(1.0, 5.7 / (x_hi - x_lo), 5.25 / (y_hi - y_lo))
+scale = min(1.0, 5.8 / (x_hi - x_lo), 5.45 / (y_hi - y_lo))
 ax_w, ax_h = (x_hi - x_lo) * scale / 6, (y_hi - y_lo) * scale / 6
-ax = fig.add_axes([(1 - ax_w) / 2, 0.035 + (0.875 - ax_h) / 2, ax_w, ax_h])
+ax = fig.add_axes([(1 - ax_w) / 2, 0.02 + (0.91 - ax_h) / 2, ax_w, ax_h])
 ax.set_xlim(x_lo, x_hi)
 ax.set_ylim(y_lo, y_hi)
 ax.set_axis_off()
@@ -191,13 +206,13 @@ for step_id, step in layout.iterrows():
 # Exit answers right beside the corner each one leaves
 for (x0, y0), (x1, y1), answer in answers:
     if abs(y1 - y0) > abs(x1 - x0):
-        ax.text(x0 + 0.05, y0 - 0.03, answer, ha="left", va="top", fontsize=7.5 * scale, color=INK, zorder=5)
+        ax.text(x0 + 0.05, y0 - 0.03, answer, ha="left", va="top", fontsize=ANSWER_PT * scale, color=INK, zorder=5)
     else:
         ha = "left" if x1 > x0 else "right"
         nudge = 0.05 if x1 > x0 else -0.05
-        ax.text(x0 + nudge, y0 + 0.03, answer, ha=ha, va="bottom", fontsize=7.5 * scale, color=INK, zorder=5)
+        ax.text(x0 + nudge, y0 + 0.03, answer, ha=ha, va="bottom", fontsize=ANSWER_PT * scale, color=INK, zorder=5)
 
-fig.suptitle("Thesis Submission · flowchart-basic · python · seaborn · anyplot.ai", y=0.975, fontsize=12, color=INK)
+fig.suptitle("Thesis Submission · flowchart-basic · python · seaborn · anyplot.ai", y=0.98, fontsize=11, color=INK)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
