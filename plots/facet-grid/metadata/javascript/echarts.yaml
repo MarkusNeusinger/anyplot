@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: facet-grid
 created: '2026-09-05T01:21:14Z'
-updated: '2026-12-24T10:05:19Z'
+updated: '2026-12-24T10:13:25Z'
 generated_by: claude-sonnet
-workflow_run: 51560656789
+workflow_run: 51562041068
 issue: 2696
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/facet-gri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/facet-grid/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/facet-grid/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Idiomatic ECharts small multiples: six grid coordinate systems with matching
@@ -21,76 +21,72 @@ review:
   - One shared scale for every panel, derived from the data and rounded outwards to
     round ticks, with tick labels only on the outer panels
   - Column headers (species) and rotated row headers (sex) as semibold badges on the
-    elevated surface, centered on their columns and rows and readable in both themes
+    elevated surface, readable in both themes
+  - 'Text sized at the JavaScript references: 16 px axis titles and 14 px tick labels
+    under 15 px facet headers and a 21 px title'
   - Plausible penguin data whose species and sex shifts are visible across the panels;
     seeded and deterministic
-  - 'Theme-correct chrome and Imprint #009E73 marks in both renders'
   weaknesses:
-  - 'VQ-01 (both): axis titles ''Bill Length (mm)'' and ''Body Mass (g)'' at 14 px
-    and tick labels at 13 px sit below the JavaScript references (~16 px and ~14 px)
-    and read small beside the 15 px facet headers → axis titles 16 px (+2 px), tick
-    labels 14 px (+1 px). Likely cause: font ''14px sans-serif'' on the two axis-title
-    graphics and axisLabel.fontSize: 13.'
   - 'Suggestion: a slightly lighter grid inside the panels would let the green clouds
     stand out more.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centered title 'Penguin Measurements · facet-grid · javascript · echarts · anyplot.ai' in dark ink; species badges (Adelie, Chinstrap, Gentoo) centered above the three columns; rotated sex badges (Female, Male) centered beside the two rows on the right; 'Bill Length (mm)' centered under the grid, 'Body Mass (g)' centered along the left; x ticks 32/40/48/56 on the bottom row only, y ticks 2k-7k on the left column only, '56' and '32' of neighboring panels clearly apart; faint gray grid. All text readable.
+      Chrome: centered title 'Penguin Measurements · facet-grid · javascript · echarts · anyplot.ai' in dark ink; species badges (Adelie, Chinstrap, Gentoo) above the three columns; rotated sex badges (Female, Male) beside the two rows on the right; 'Bill Length (mm)' under the grid and 'Body Mass (g)' along the left at 16 px; x ticks 32/40/48/56 on the bottom row only, y ticks 2k-7k on the left column only, at 14 px; faint gray grid. All text readable.
       Data: #009E73 scatter dots, 9 px at 0.75 opacity, 60 per panel; Gentoo higher, males above females.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout; badges on the dark elevated fill with light text, title, axis titles and ticks in light ink, subtle grid. No dark-on-dark text.
+      Chrome: same layout; badges on the dark elevated fill with light text; title, axis titles and ticks in light ink; subtle grid. No dark-on-dark text.
       Data: identical #009E73 markers in every panel, same as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Axis titles at 14 px and tick labels at 13 px sit below the JS references
-          (~16 / ~14 px) and read small beside the 15 px headers (defect line)
+        passed: true
+        comment: 'Title 21 px, facet headers 15 px semibold, axis titles 16 px, tick
+          labels 14 px: at the JavaScript references, readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; end tick labels of neighboring panels ('56', '32')
-          now clearly apart; headers clear of the panels
+        comment: No text collisions; end ticks '56' and '32' of neighboring panels
+          clearly apart; headers clear of the panels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 9 px markers at 0.75 opacity suit ~60 points per panel; single-series
-          figure, no legend glyphs needed
+        comment: 9 px markers at 0.75 opacity suit ~60 points per panel; single color,
+          no legend glyphs needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One green hue with good contrast on both surfaces, no red-green signal
+        comment: One green hue with good contrast on both surfaces; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: 2x3 grid fills the canvas; headers centered over columns and beside
-          rows, axis titles centered on the grid; nothing cut off
+          rows; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Bill Length (mm)'' and ''Body Mass (g)'' with units, set once
-          for the whole grid'
+          for the grid'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -107,8 +103,8 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Facet headers set as semibold badges on the elevated surface, giving
-          a clear title > header > axis title > tick hierarchy beyond the baseline
+        comment: Facet headers as semibold badges on the elevated surface, a clear
+          title > header > axis title > tick hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -138,16 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Same base plot in every panel (C1), one shared scale (C2), row and
-          column headers (C3), equal aligned panels with faint gridlines at the same
-          values (C4), one color (C5)
+        comment: Same base plot per panel (C1), one shared scale (C2), row and column
+          headers (C3), equal aligned panels with faint gridlines at the same values
+          (C4), one color (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = bill length, Y = body mass; shared axes rounded outwards from
-          the data (32-56 mm every 8, 2k-7k g every 1k); marks at their data values
+        comment: X = bill length, Y = body mass; shared axes rounded outwards (32-56
+          every 8, 2k-7k every 1k); marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,8 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Bill ~33-56 mm, mass ~2.2-6.3 kg; Gentoo heaviest, males heavier,
-          as in real penguins; no Check values in the spec
+        comment: Bill ~33-56 mm, mass ~2.2-6.3 kg; Gentoo heaviest, males heavier;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,7 +191,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (42); product stays below 2^53
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,8 +209,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container without size or devicePixelRatio, animation:false,
-          current ECharts 6 API'
+        comment: 'echarts.init on #container, animation:false, current ECharts 6 API'
     library_mastery:
       score: 6
       max: 10
@@ -231,18 +226,17 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: ECharts' multi-grid layout with per-panel axes and the graphic component
-          for headers and shared axis titles; axisLabel formatter
+        comment: ECharts multi-grid layout with per-panel axes, graphic component
+          for headers and shared axis titles, axisLabel formatter
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-31aae1068e
-  rendered_at: '2026-12-24T10:01:42Z'
+  rendered_at: '2026-12-24T10:10:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
   - subplots
-  - annotations
   - html-export
   patterns:
   - data-generation
@@ -250,4 +244,3 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
