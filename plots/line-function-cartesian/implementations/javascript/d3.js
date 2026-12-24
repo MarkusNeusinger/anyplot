@@ -59,7 +59,7 @@ const rows = data.filter((d) => d[OUTPUT] != null && d[PROFIT] != null);
 const segments = d3.groups(rows, (d) => d[SEGMENT]).map(([, r]) => r.sort((u, v) => u[OUTPUT] - v[OUTPUT]));
 const [x0, x1] = d3.extent([0, ...rows.map((d) => d[OUTPUT])]);
 const [y0, y1] = d3.extent([0, ...rows.map((d) => d[PROFIT])]);
-const x = d3.scaleLinear().domain([x0 - 0.06 * (x1 - x0), x1 + 0.26 * (x1 - x0)]).range([0, iw]);
+const x = d3.scaleLinear().domain([x0 - 0.06 * (x1 - x0), x1 + 0.13 * (x1 - x0)]).range([0, iw]);
 const y = d3.scaleLinear().domain([y0 - 0.16 * (y1 - y0), y1 + 0.3 * (y1 - y0)]).range([ih, 0]);
 const ox = x(0);
 const oy = y(0);
@@ -105,8 +105,12 @@ g.append("text").attr("x", ox - 10).attr("y", oy + 24).attr("text-anchor", "end"
   .attr("fill", t.inkSoft).style("font-size", "15px").text("0");
 
 // Axis names beside the arrowheads
-const xName = g.append("text").attr("x", iw).attr("y", oy + 34).attr("text-anchor", "end")
-  .attr("fill", t.ink).style("font-size", "17px").style("font-weight", "500").text(OUTPUT);
+// The x name goes in two lines (name, then unit) so it fits in the short space past the data
+const xName = g.append("text").attr("y", oy + 50).attr("text-anchor", "end")
+  .attr("fill", t.ink).style("font-size", "17px").style("font-weight", "500");
+OUTPUT.split(/ (?=\()/).forEach((part, i) => {
+  xName.append("tspan").attr("x", iw).attr("dy", i ? "1.25em" : 0).text(part);
+});
 const yName = g.append("text").attr("x", ox + 16).attr("y", 6).attr("dy", "0.35em")
   .attr("fill", t.ink).style("font-size", "17px").style("font-weight", "500").text(PROFIT);
 
