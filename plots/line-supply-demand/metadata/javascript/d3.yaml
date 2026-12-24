@@ -2,7 +2,7 @@ library: d3
 language: javascript
 specification_id: line-supply-demand
 created: '2026-12-24T13:11:31Z'
-updated: '2026-12-24T13:15:12Z'
+updated: '2026-12-24T13:21:07Z'
 generated_by: claude-opus
 workflow_run: 51591211023
 issue: 22976
@@ -12,40 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Equilibrium computed from the drawn rows by linear interpolation of the curve
-    difference, and both surplus sizes from d3.polygonArea, so 25 / 45 / 563 / 375
-    fall out of the data
-  - Units of the surplus value derived from the axis titles (dollars per seat × thousand
-    seats per month → thousand dollars per month)
-  - Surpluses drawn as d3.area with y0 at the equilibrium price, meeting exactly along
-    the dashed guide
-  - Shifted supply dashed and lighter in the supply color, with a hollow marker and
-    its own price and quantity, no shading
-  - Theme tokens threaded through all chrome; halos keep in-area text readable on
-    both fills in both themes
+  - 'Equilibrium and the shifted equilibrium come out of the data: a linear interpolation
+    between rows (d3.bisector) finds where the curves cross, and the marks land exactly
+    on the crossings (Q 25, P 45 and Q 19, P 55.8 — both correct for P = 90 − 1.8Q,
+    P = 15 + 1.2Q and P = 33 + 1.2Q)'
+  - Surplus sizes are computed with d3.polygonArea over the drawn curve points (563
+    and 375 thousand dollars per month, which matches the analytic 562.5 and 375),
+    and d3.polygonCentroid places each label inside its area
+  - The money unit is derived from the two axis titles (dollars per seat × thousand
+    seats per month → thousand dollars per month), so the area labels stay correct
+    when someone uses their own data
+  - Surplus fills use d3.area with y0 pinned to the equilibrium price, so the two
+    areas meet exactly along the dashed price guide with no gap or overlap
+  - The shifted supply curve keeps the supply lavender, drawn dashed at reduced opacity
+    and thinner, with a hollow marker and a leader to its own price and quantity,
+    and it has no shading of its own
+  - Text halos (paint-order stroke in the page color) keep every label readable over
+    the translucent fills in both themes
+  - Curves are named at their right ends in weighted type (bold originals, regular
+    shifted curve) instead of a legend
   weaknesses:
-  - 'VQ-02 (both): the dashed ''Supply under protection rules'' line runs through
-    the start of the ''Producer surplus'' label (around Q 6, P 37), readable only
-    thanks to the halo → the label clear of every curve, for example by choosing a
-    shifted-supply intercept or area-label anchor whose line does not cross the label
-    box. Likely cause: the label sits at the producer-surplus polygon centroid, which
-    the shifted curve (p0 = 30) passes through.'
-  - 'Suggestion: the curve-end labels could take their curve''s color (or a small
-    swatch) to tie each name to its line at a glance.'
+  - 'VQ-02 (both): the ''Equilibrium'' label starts 16 px right of the marker, inside
+    the narrow wedge where the curves cross, so its ''E'' and ''q'' sit over both
+    the demand and the supply line, and the halo cuts visible gaps into them → start
+    the label about 40 px right of the marker, where the wedge is wider than the text
+    height. Likely cause: the equilibrium label''s x offset of x(eq.q) + 16.'
+  - 'Suggestion: a very subtle horizontal grid at the 20-dollar ticks would help a
+    reader read the curve ends against the price axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no grid, left and bottom axis lines only.
-      Chrome: title 'Whale-Watching Tour Market · line-supply-demand · javascript · d3 · anyplot.ai' bold at top (~45% width); axis titles 'Quantity (thousand seats per month)' and 'Price (dollars per seat)'; ticks 0–40 and 0–100, all dark text, readable.
-      Data: green (#009E73) falling Demand from 90 to 18, lavender (#C475FD) rising Supply from 15 to 63, dashed lighter lavender 'Supply under protection rules' from 30 to 78; filled black Equilibrium marker at (25, 45) with dashed guides to both axes labelled '45 dollars per seat' and '25 thousand seats per month'; translucent green consumer-surplus triangle labelled 'Consumer surplus 563 thousand dollars per month', translucent lavender producer-surplus triangle labelled 'Producer surplus 375 thousand dollars per month', meeting along the price guide; hollow 'New equilibrium' marker at (20, 54) with a leader up to its label. Curves named at their right ends. The dashed shifted-supply line passes through the start of the producer-surplus label.
+      Background: warm off-white, consistent with #FAF8F1; not pure white.
+      Chrome: the title "Whale-Watching Tour Market · line-supply-demand · javascript · d3 · anyplot.ai" sits bold and centered at the top, in dark ink. The axis titles "Quantity (thousand seats per month)" and "Price (dollars per seat)" and the tick labels (0–40 in steps of 5; 0–100 in steps of 20) are dark and fully readable. Left and bottom axis lines only, no grid.
+      Data: the demand line in #009E73 falls from 90 to 18, and the supply line in lavender #C475FD rises from 15 to 63. The dashed, lighter lavender "Supply under protection rules" line rises from 33 to 81. The consumer surplus area is translucent green above the 45-dollar price guide and the producer surplus area is translucent lavender below it, both from the price axis to Q = 25. Labels inside the areas read "Consumer surplus 563 thousand dollars per month" and "Producer surplus 375 thousand dollars per month". A dark filled equilibrium marker sits at (25, 45), with the "Equilibrium" label to its right. Dashed ink guides run to both axes, labelled "45 dollars per seat" and "25 thousand seats per month". A hollow marker at (19, 55.8) has a leader up to "New equilibrium / 19 thousand seats per month / 55.8 dollars per seat". All three curves are named at their right ends. The "Equilibrium" label's left edge touches both curves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; guides switch to light dashed lines; equilibrium marker light-filled.
-      Data: green and lavender curve colors identical to the light render; surplus fills darker translucent green and purple with light labels and dark halos, readable.
+      Background: warm near-black, consistent with #1A1A17; not pure black.
+      Chrome: the title, axis titles and tick labels are all light colored and readable. There is no dark-on-dark text. The guides are drawn in light ink.
+      Data: the demand line (#009E73) and the supply line (#C475FD) have the same hues as in the light render. The fills are deeper (higher opacity over the dark page) and the dashed shifted supply line reads darker lavender because of its 0.75 opacity, but it stays clearly visible. The equilibrium marker is filled light, with a page-colored ring. The area labels are light text with dark halos and read well on the fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,76 +64,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (15 px ticks, 17 px axis titles, 16 px area labels,
-          18 px title); all text readable in both themes, ink text with page-colored
-          halo reads on both surface fills
+        comment: All sizes set explicitly in px (title about 18, axis titles 17, ticks
+          15, labels 15 to 17). Readable in both themes; halos carry the labels that
+          sit on the fills.
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: The dashed shifted-supply line runs through the start of the 'Producer
-          surplus' label (defect line); halo keeps it readable
+        comment: The 'Equilibrium' label's left edge sits over both curves at the
+          crossing (defect line). Everything else is clear.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curves at 4.5 px, shifted at 3.5 px dashed; markers 8–9 px with contrasting
-          outline; fills visible in both themes
+        comment: 4.5 px original lines and a 3.5 px dashed shifted line; 9 px markers;
+          fills translucent at 0.24 light and 0.30 dark.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair is CVD-safe; curves also named directly
+        comment: Green and lavender separate well under CVD. The shifted curve is
+          also told apart by its dash and its end label.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used; right margin holds the end labels; nothing
-          cut off
+        comment: The plot fills the canvas. The right margin holds the end labels.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Quantity (thousand seats per month)'' and ''Price (dollars per
-          seat)'' with units'
+        comment: Both axis titles are descriptive and carry their units.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Demand #009E73, supply #C475FD (Imprint 1 and 2), identical across
-          themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Imprint positions 1 and 2 (#009E73, #C475FD), identical in both
+          themes. Theme-correct backgrounds and chrome.'
     design_excellence:
-      score: 12
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Deliberate weight hierarchy (bold names, regular values, lighter
-          shifted-curve label), paint-order halos on all in-plot text
+        comment: 'Typographic hierarchy decided for this chart: bold names for the
+          original curves and a regular name for the shifted curve, bold area names
+          over regular values, and theme-tuned fill opacity (0.24 light, 0.30 dark).'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Gridless plot where the guides carry the reading; area labels at
-          polygon centroids; new-equilibrium label lifted into the open wedge with
-          a leader
+        comment: Page-colored halos via paint-order, a leader line that places the
+          new-equilibrium label in the open wedge, outer ticks removed, no grid. Held
+          below 6 by the Equilibrium label touching the curves.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Filled vs hollow marker separates original from new equilibrium,
-          guiding the eye to the price rise
+        comment: 'A chosen focal pairing: the solid filled original equilibrium against
+          the hollow, de-emphasised new equilibrium, so the price jump from the protection
+          rules reads at a glance.'
     spec_compliance:
       score: 15
       max: 15
@@ -136,30 +144,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Supply-demand diagram with surplus areas; optional shifted curve
-          is offered by the spec
+        comment: Supply and demand diagram with equilibrium and surplus areas.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Computed crossing marker, dashed guides ending at both axes, price
-          and quantity with units, both surplus areas meeting along the guide, named
-          with money values, curves named at their ends, shifted curve dashed/lighter
-          with its own marked equilibrium and no shading
+        comment: Every Notes and 'A good version shows' bullet is met. Both axes start
+          at zero with units. The marker sits on the computed crossing, and the dashed
+          guides end at the axes with price and quantity in units. The areas meet
+          along the guide in the curve colors, each named with its money value in
+          the derived unit. The curves are named at their ends. The shifted curve
+          is dashed and lighter, with its own marker, price and quantity, and has
+          no shading.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes from zero; marks at their values; readable ticks
+        comment: Price is vertical and quantity horizontal. The domains come from
+          the data, starting at zero, and the marks sit at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + 'line-supply-demand · javascript · d3 · anyplot.ai';
-          direct end labels replace a legend
+        comment: Descriptive prefix + 'line-supply-demand · javascript · d3 · anyplot.ai'.
+          Direct end labels replace a legend, as the spec allows.
     data_quality:
       score: 15
       max: 15
@@ -169,25 +180,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Single crossing, both surpluses, and a supply shift with its new
-          equilibrium
+        comment: Both curves, a single crossing, both surpluses, and the optional
+          shifted curve with its own equilibrium.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Whale-watching tour market under protection rules: plausible and
-          neutral'
+        comment: 'A whale-watching tour market under new protection rules: plausible,
+          neutral and specific.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Spec Check values are for P=100-2Q / P=10+Q and do not apply to
-          this configuration; checked this data instead: 90-1.8Q = 15+1.2Q gives Q=25,
-          P=45 (render: 25, 45); CS = 0.5·25·45 = 562.5 → 563, PS = 0.5·25·30 = 375
-          (render: 563, 375); new equilibrium Q=20, P=54 (render: 20, 54); all computed
-          from the data via interpolation and d3.polygonArea'
+        comment: 'The spec''s check values belong to a different configuration. The
+          chosen curves were checked by hand: the crossing is at Q = 25, P = 45 (rendered
+          25 and 45), CS = 562.5 (rendered 563), PS = 375 (rendered 375), and the
+          shifted crossing is at Q = 19, P = 55.8 (rendered 19 and 55.8). All of them
+          are computed from the rows, none is typed in. Each curve has 161 rows, inside
+          the 50–200 range.'
     code_quality:
       score: 10
       max: 10
@@ -197,34 +209,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short helpers (priceAt, crossing, unitOf, halo) above
-          first use
+        comment: Reads top to bottom. priceAt, crossing, unitOf and halo are short
+          helpers placed above their first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic formula-generated data
+        comment: 'Deterministic: the data is built from linear formulas.'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: d3 global only
+        comment: No imports; uses the d3 global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Areas via d3.polygonArea, centroids via d3.polygonCentroid, lookups
-          via d3.bisector
+        comment: Area and centroid come from d3.polygonArea and d3.polygonCentroid,
+          and the search from d3.bisector, none of them written by hand.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract honored, SVG sized from ANYPLOT_SIZE, no animation,
-          D3 7 API
+        comment: Follows the mount-node contract (one svg sized from ANYPLOT_SIZE),
+          uses current D3 7 API, has no transitions.
     library_mastery:
       score: 6
       max: 10
@@ -234,26 +246,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.group for curves, d3.area with fixed y0 for the surpluses, d3.line,
-          d3.bisector for interpolation, axis selections
+        comment: d3.group for the curves, d3.line and d3.area with a fixed y0 for
+          the surpluses, d3.axisBottom and d3.axisLeft with tickSizeOuter(0), and
+          d3.format(',.3~r') for significant digits.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: d3.polygonArea / d3.polygonCentroid compute surplus size and label
-          position; SVG paint-order halos
-  verdict: REJECTED
+        comment: d3's polygon geometry (polygonArea, polygonCentroid) computes the
+          surplus sizes and places their labels; SVG paint-order halos.
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-24T13:12:07Z'
+  rendered_at: '2026-12-24T13:17:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - area-fill
-  - reference-lines
-  - direct-labeling
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
