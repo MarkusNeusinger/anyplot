@@ -1,0 +1,251 @@
+library: ggplot2
+language: r
+specification_id: bar-broken-axis
+created: '2026-12-24T23:03:18Z'
+updated: '2026-12-24T23:06:49Z'
+generated_by: claude-opus
+workflow_run: 51682229043
+issue: 22982
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - 'The break is computed from the data, not hard-coded: the widest gap between the
+    sorted values (38 to 812) gives limits 50 and 800 on whole tick steps clearly
+    inside it, and the lower part is widened if needed to keep at least half the axis
+    height (here about 59 %)'
+  - Both axis parts share one linear scale and the tick step 10 (0-50 below, 800-820
+    above); the gap stands for no units, so the cut bar is drawn 50 + 12 = 62 units
+    long, exactly as the spec's check-value rule computes it
+  - The cut bar is built from two geom_polygon pieces with parallel slanted ends,
+    so the background shows through the cut; the INK_SOFT slashes on the bar and on
+    the axis share one slope and a neutral tone no bar has
+  - Value labels on every bar including a bold 0 on the baseline for Harbor Terminal,
+    the 812 label above the upper piece, and the skip range named in the subtitle
+    clear of all marks
+  - Long depot names wrap with scales::label_wrap(12) and stay horizontal; the axis
+    line itself is interrupted at the gap and gridlines exist only at the ticks on
+    either side
+  - 'Theme tokens threaded through every text, line and mark: both renders are fully
+    readable and the bars stay #009E73 in both'
+  weaknesses:
+  - 'Suggestion: the subtitle reads ''Axis skips 50 to 800 parcels held overnight'';
+    a shorter form such as ''Value axis skips 50 to 800'' would read more naturally
+    than repeating the axis title in lower case.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and panel.
+      Chrome: bold title "Parcels Held Overnight · bar-broken-axis · r · ggplot2 · anyplot.ai" (~77 % of width), INK_SOFT subtitle "Axis skips 50 to 800 parcels held overnight", y-axis title "Parcels held overnight", x-axis title "Depot", tick labels 0-50 (step 10) below and 800/810/820 above the gap; depot names wrap onto two or three horizontal lines. All text dark on light and readable.
+      Data: nine #009E73 bars; Eastfield Sorting Center (812) cut into two pieces with parallel slanted ends and a visible background gap, two dark-grey slashes across the cut; matching slashes interrupt the left axis line at 50 and 800. Bold value labels on every bar, a 0 on the baseline for Harbor Terminal, 812 above the upper piece. Subtle gridlines only at ticks, none inside the gap.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and value labels in light ink, ticks/subtitle/axis line/slashes in light grey #B8B7B0; no dark-on-dark text anywhere.
+      Data: bars identical #009E73 to the light render; the same cut geometry, slashes and labels; gridlines subtle but visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, value labels 3.2 mm bold;
+          all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; 50 and 800 tick labels clear of each other and
+          of the axis slashes
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, cut gap and slashes clearly visible in both themes; no legend
+          needed
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single green series with neutral grey marks; strong contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, drawing fills the canvas with balanced margins; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Parcels held overnight'' and ''Depot'' are reader text'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: '#009E73 bars, correct theme backgrounds, neutral break marks'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear hierarchy beyond baseline: bold value labels in INK against
+          softer ticks, skip text as a quiet subtitle under a descriptive title prefix'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Axis line drawn only on the two parts with expand=FALSE so it starts
+          exactly at 0, vertical grid removed, round line ends on the slashes
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed as the spec prescribes; no own focal choice beyond
+          the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Vertical broken-axis bar chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: equal scale/step,
+          lower part >= half, axis slashes, bar cut with background gap, value labels
+          incl. 0, skip text, ticks on both sides only'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Bars at their values, axis from zero, no bar ends in the gap
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with descriptive prefix; single series, legend
+          N/A
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: One outlier crossing the gap, small values comparable, a zero category
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Parcels held overnight at named depots, one sorting center backed
+          up; plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check value adapted to the chosen limits 50/800: the 812 bar is
+          50 + 12 = 62 units long in code (to_axis) and render; limits computed from
+          the widest gap, not placed'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; to_axis is a short one-line helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: ggplot2, dplyr, scales, ragg all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for a library without a native broken axis
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: ggsave plot-{THEME}.png with ragg at 8x4.5 in, 400 dpi
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Tidy-eval column constants (!!DEPOT :=, .data[[PARCEL]]), layered
+          geoms on separate data frames, coord_cartesian(clip='off', expand=FALSE)
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: scales labellers (label_wrap, comma) for axis and value labels; geom_polygon
+          for slanted cut pieces
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-24T23:03:44Z'
+impl_tags:
+  dependencies:
+  - scales
+  techniques:
+  - manual-ticks
+  - annotations
+  - layer-composition
+  - patches
+  patterns: []
+  dataprep: []
+  styling:
+  - grid-styling
