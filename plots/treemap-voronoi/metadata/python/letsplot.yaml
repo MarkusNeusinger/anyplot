@@ -1,0 +1,250 @@
+library: letsplot
+language: python
+specification_id: treemap-voronoi
+created: '2026-12-24T08:24:57Z'
+updated: '2026-12-24T08:36:43Z'
+generated_by: claude-opus
+workflow_run: 51543779980
+issue: 22896
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/python/letsplot/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - Iterative power-diagram layout built from half-plane cuts, top-down (faculties
+    in the circle, then programmes in each faculty region) with a fixed seed, so the
+    circle is filled with convex cells and no gaps in both renders
+  - Group borders drawn as 2.6 px page-colored gutters against 0.6 px item borders,
+    so the six faculty regions read as clear contiguous blocks in both themes
+  - One Imprint hue per faculty with value-ordered shades (largest programme in the
+    base hue), and label ink chosen per cell from the fill's luminance so every name
+    and share is legible on light and dark shades alike
+  - Labels placed only where a chord-width test shows the wrapped name and share fit
+    inside the cell, leaving small cells clean as the spec permits
+  - scale_fill_identity with explicit breaks and labels turns the per-cell hex fills
+    into a faculty legend; layer_tooltips with a formatted share gives programme,
+    faculty, funding and share on hover in the HTML
+  weaknesses:
+  - 'Suggestion: Humanities and three of the four Social Sciences cells carry no label,
+    so those two faculties are only named in the legend; a faculty label at the region
+    would let a reader identify them without looking down.'
+  - 'Suggestion: Microbiology (2.8 %) stays unlabeled while Public Health at the same
+    share is labeled; a two-line wrap fallback for single-word names in wide-but-short
+    cells would label it too.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas, no white strips.
+      Chrome: title "Research Funding by Faculty · treemap-voronoi · python · letsplot · anyplot.ai" in dark ink, centred, about 78 % of the width; no axes, ticks or grid; bounding circle outlined in a thin INK_SOFT line; bottom legend "Faculty" in an elevated box with six swatches and dark-grey entry text. All readable.
+      Data: a circle fully tiled with convex polygons; six faculty regions separated by thick page-colored gutters — Life Sciences green #009E73 shades (bottom), Medicine purple #C475FD shades (right), Engineering blue #4467A3 shades (top), Physical Sciences ochre #BD8233 shades (left), Social Sciences red #AE3030 shades (upper left), Humanities cyan #2ABCCD shades (centre). Larger cells carry name + share (Oncology 9.6 %, Neuroscience 7.2 %, Robotics 6.2 % …) in dark or light ink matched to the shade; small cells unlabeled.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, circle outline light grey, legend box on the #242420 elevated surface with light text; no dark-on-dark text.
+      Data: identical cell layout and identical fills to the light render; group gutters and item borders now in the dark page color. Cell labels keep the same luminance-chosen ink and remain readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title, legend and all cell labels readable in both themes; label
+          ink picked per fill luminance
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Labels only placed where they fit inside their cell; no collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All cells, borders and legend swatches visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Distinct hues per group plus lightness steps inside groups; neighbouring
+          shades separate
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas, circle fills the plot area, legend balanced below
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by design); descriptive title and legend title
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-6 as group base hues, first #009E73; correct
+          backgrounds; identical data colors in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Luminance-driven label ink, word-wrapped two-line names, elevated
+          legend surface beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored gutters as group borders instead of dark strokes; chord-width
+          fit test for label placement
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Shades ordered by value so each faculty's largest programme carries
+          the base hue
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Iterative weighted (power) Voronoi treemap in a polygonal circle
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Top-down hierarchy, fixed seed, thicker group borders, color family
+          per group, legend, name+share in large cells, no axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Cell areas follow values (layout-positioned type)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with prefix; Faculty legend names every group
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 groups, 28 items, wide value range shows both levels
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: University research funding by faculty and programme, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Shares computed from value (total 500): Oncology 48 -> 9.6 %, Genomics
+          29 -> 5.8 % match the labels; tolerance set to 0.5 % per level in code;
+          area error not measured numerically'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Geometry and color helpers only; plot built and saved top level
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: default_rng(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Half-plane power diagram is what the spec asks for; no package computes
+          it
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html via ggsave
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: geom_polygon with group aes, scale_fill_identity with breaks/labels
+          to build a legend from identity fills
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: layer_tooltips with title, lines and .format for the share in the
+          HTML output
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-24T08:33:45Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - voronoi-tessellation
+  - iterative-layout
+  styling:
+  - publication-ready
+  - custom-colormap
