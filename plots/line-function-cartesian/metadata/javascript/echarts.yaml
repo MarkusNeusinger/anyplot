@@ -1,0 +1,255 @@
+library: echarts
+language: javascript
+specification_id: line-function-cartesian
+created: '2026-12-24T14:45:54Z'
+updated: '2026-12-24T14:49:34Z'
+generated_by: claude-opus
+workflow_run: 51606571488
+issue: 22977
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/javascript/echarts/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Every key point is computed from the formula: the roots solve x² − 60x + fixed
+    = 0 (7.64 and 44.14), the maximum sits at √400 = 20 with f = 20, and the jump
+    ends at x = 30 come out as 16.67 (filled) and 6.67 (hollow), all matching the
+    render'
+  - 'Textbook axes done with native ECharts: axisLine symbol arrows on the positive
+    ends, axis names beside the arrowheads, axes moved onto the origin with offset
+    from convertToPixel, and the origin''s duplicate 0 suppressed by the x tick formatter'
+  - Each segment is its own line series, never joined across the jump; the first piece
+    is sampled down to x = 0.05 so it runs off the bottom edge beside the x = 0 asymptote
+  - The vertical asymptote coincides with the y-axis and is still labeled x = 0; the
+    oblique asymptote y = 60 − x is dashed in the muted ink, clipped to the plot area
+    and labeled next to its own line
+  - A real-world piecewise profit function with units on both axes and a subtitle
+    that explains the jump (a second crane crew above 30 homes a year) gives the break
+    a reason a reader understands
+  - Per-item scatter styles give the open end a ring with a page-colored center while
+    every other key point is filled, following the textbook convention without a legend
+  weaknesses:
+  - 'Suggestion: the outermost split lines at y = 40, y = −20 and x = 50 read as a
+    faint frame on three sides of the plot area; dropping the grid lines on the plot
+    boundary (or the grid entirely) would make the open textbook look cleaner.'
+  - 'Suggestion: the piecewise formula could sit next to each piece instead of as
+    a two-line block in the corner, as the Notes allow for a function in pieces.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no frame.
+      Chrome: bold title "line-function-cartesian · javascript · echarts · anyplot.ai" centered at the top with a muted subtitle about a modular homebuilder's profit per home; dark axis lines crossing at (0, 0) with arrowheads on the positive ends; "Profit per home (thousand USD)" beside the y arrowhead, "Homes built per year" beside the x arrowhead; tick labels 10–50 below the x-axis, −20–40 left of the y-axis, a single 0 at the origin; light grid. All text readable.
+      Data: two green #009E73 curve pieces split at x = 30; filled markers at root (7.64, 0), maximum (20, 20), filled end (30, 16.67) and root (44.14, 0); hollow ring at (30, 6.67). Muted dashed oblique asymptote labeled "y = 60 − x", "x = 0" labeled beside the y-axis; formula block "y = 60 − 400/x − x for 0 < x ≤ 30" / "y = 60 − 700/x − x for x > 30" in the upper right. The first piece runs off the bottom edge near the y-axis.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis names, tick labels and formula in light ink; axis lines and arrowheads light; grid subtle but visible. No dark-on-dark text.
+      Data: the curve, markers and ring are the same #009E73 as in the light render; the ring's center takes the dark page color; the asymptote is a lighter muted gray dash. Labels identical in position.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 22, ticks 15, axis names and labels 16, formula
+          18) at or above the library reference; readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Point labels clear of the curve, asymptotes and tick labels; formula
+          block clear of everything
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 px curve, 16 px markers, hollow ring clearly distinct from filled
+          ends
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: One hue plus muted ink; filled vs hollow by shape, not color
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot area fills the landscape canvas; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Axis names with units beside the arrowheads
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Curve in #009E73, asymptotes in the Imprint muted anchor, correct
+          backgrounds in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Clear hierarchy title > subtitle > formula > labels; italic muted
+          asymptote equations set apart from the ink point labels
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Label sides chosen per point (jump ends toward their own piece, roots
+          on the free side), page-colored label backgrounds
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Subtitle explains the jump (second crew above 30 homes), making the
+          break the focal point of the profit story
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Function graph on a Cartesian plane with axes through the origin
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Arrowed axes crossing at origin with names, one 0; pieces separate
+          and run to the edge at x = 0; dashed labeled asymptotes incl. x = 0 on the
+          axis; roots, maximum, filled and hollow jump ends; formula with real minus
+          signs
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their computed values; y range keeps the maximum and jump
+          clearly visible
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; no legend needed, everything labeled directly
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two roots, a turning point, a jump with filled and hollow ends, a
+          vertical and an oblique asymptote
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Profit per home with a second crew, as in the spec's Applications;
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values target other functions; verified own values: roots
+          (60 ± √2000)/2 → 7.64, (60 + √800)/2 → 44.14, maximum (20, 20), jump ends
+          16.67 and 6.67 at x = 30, all computed in code and matching the render'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants → data → plot top to bottom; short helpers above first
+          use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports beyond the harness globals
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Closed-form roots and turning point; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation off, current API'
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Line series per segment, scatter with per-item itemStyle and label,
+          value axes with formatters
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: axisLine symbol arrows, convertToPixel for axis offsets and graphic
+          text placement
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-31aae1068e
+  rendered_at: '2026-12-24T14:46:27Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready
