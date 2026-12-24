@@ -332,6 +332,49 @@ function FamilyLabels() {
   );
 }
 
+// A handful of well-known materials named at their points: [material, side of the point the name sits on]
+const LANDMARKS: [string, "left" | "right" | "above" | "below"][] = [
+  ["Tungsten", "below"],
+  ["Aluminum Alloys", "right"],
+  ["CFRP", "left"],
+  ["Cork", "right"],
+  ["Natural Rubber", "left"],
+];
+const LANDMARK_GAP = 10; // px between a marker's centre and its name
+
+function MaterialLabels() {
+  const xScale = useXScale();
+  const yScale = useYScale();
+  return (
+    <g>
+      {LANDMARKS.map(([name, side]) => {
+        const row = known.find((d) => d[MATERIAL] === name);
+        if (!row) return null;
+        const x = xScale(row[DENSITY]);
+        const y = yScale(row[MODULUS]);
+        const anchor = side === "left" ? "end" : side === "right" ? "start" : "middle";
+        const dx = side === "left" ? -LANDMARK_GAP : side === "right" ? LANDMARK_GAP : 0;
+        const dy = side === "above" ? -LANDMARK_GAP - 8 : side === "below" ? LANDMARK_GAP + 12 : 5;
+        return (
+          <text
+            key={`material-${name}`}
+            x={x + dx}
+            y={y + dy}
+            textAnchor={anchor}
+            fontSize={14}
+            fill={t.inkSoft}
+            stroke={t.pageBg}
+            strokeWidth={4}
+            paintOrder="stroke"
+          >
+            {name}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   return (
@@ -404,6 +447,7 @@ export default function Chart() {
           <GuideLines />
           <ScatterPlot />
           <FamilyLabels />
+          <MaterialLabels />
           <ChartsXAxis axisId="density" />
           <ChartsYAxis axisId="modulus" />
         </ChartsSurface>
