@@ -1,7 +1,7 @@
 // anyplot.ai
 // facet-grid: Faceted Grid Plot
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-24
+// Quality: 86/100 | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -92,7 +92,7 @@ sexes.forEach((sex, r) => {
       min: xMin,
       max: xMax,
       interval: X_STEP * 2,
-      axisLabel: { show: r === sexes.length - 1, color: t.inkSoft, fontSize: 13 },
+      axisLabel: { show: r === sexes.length - 1, color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
       splitLine: { show: true, lineStyle: { color: t.grid } },
@@ -106,7 +106,7 @@ sexes.forEach((sex, r) => {
       axisLabel: {
         show: c === 0,
         color: t.inkSoft,
-        fontSize: 13,
+        fontSize: 14,
         formatter: (v) => `${v / 1000}k`,
       },
       axisLine: { lineStyle: { color: t.inkSoft } },
@@ -164,14 +164,14 @@ graphic.push({
   type: "text",
   x: (gridLeft + gridRight) / 2,
   y: 872,
-  style: { text: BILL, fill: t.ink, font: "14px sans-serif", align: "center", verticalAlign: "middle" },
+  style: { text: BILL, fill: t.ink, font: "16px sans-serif", align: "center", verticalAlign: "middle" },
 });
 graphic.push({
   type: "text",
   x: 30,
   y: (gridTop + gridBottom) / 2,
   rotation: Math.PI / 2,
-  style: { text: MASS, fill: t.ink, font: "14px sans-serif", align: "center", verticalAlign: "middle" },
+  style: { text: MASS, fill: t.ink, font: "16px sans-serif", align: "center", verticalAlign: "middle" },
 });
 
 const chart = echarts.init(document.getElementById("container"));
