@@ -1,7 +1,7 @@
 # anyplot.ai
 # profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 85/100 | Updated: 2026-12-24
+# Quality: 86/100 | Updated: 2026-12-24
 
 using CairoMakie
 using Colors
@@ -127,6 +127,7 @@ limits!(ax, first(SCALE_POINTS) - 0.3, last(SCALE_POINTS) + 0.3, 0.4, n_rows + 1
 # Neutral middle of the scale: the dashes end below the label, which sits above their end
 lines!(ax, [NEUTRAL, NEUTRAL], [0.4, n_rows + 0.45]; color = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.6),
     linewidth = 1.5, linestyle = :dash)
+poly!(ax, Rect2f(NEUTRAL - 0.26, n_rows + 0.47, 0.52, 0.5); color = PAGE_BG)  # page-colored patch keeps the x grid line off the label
 text!(ax, NEUTRAL, n_rows + 0.5; text = "neutral", align = (:center, :bottom),
     fontsize = 13, color = INK_SOFT, font = :italic)
 
