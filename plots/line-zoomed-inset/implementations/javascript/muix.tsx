@@ -106,9 +106,6 @@ function ZoomInset() {
   return (
     <g>
       <rect x={fx0} y={fy0} width={fx1 - fx0} height={fy1 - fy0} fill="none" stroke={MUTED} strokeWidth={1.6} />
-      {corners.map(([x1, y1, x2, y2], i) => (
-        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={MUTED} strokeWidth={1.3} />
-      ))}
       <foreignObject x={boxX - INSET_Y_BAND} y={boxTop - 10} width={boxW + INSET_Y_BAND + 10} height={boxH + INSET_X_BAND + 10}>
         <div style={{ background: t.elevatedBg, width: "100%", height: "100%" }}>
           <LineChart
@@ -125,6 +122,10 @@ function ZoomInset() {
           />
         </div>
       </foreignObject>
+      {/* drawn after the panel so each connector ends on its inset corner */}
+      {corners.map(([x1, y1, x2, y2], i) => (
+        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={MUTED} strokeWidth={1.3} />
+      ))}
       <rect x={boxX} y={boxTop} width={boxW} height={boxH} fill="none" stroke={MUTED} strokeWidth={1.6} />
     </g>
   );
