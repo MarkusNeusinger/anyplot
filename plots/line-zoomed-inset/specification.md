@@ -9,24 +9,26 @@ A main line plot contains a smaller plot that magnifies one marked region of it.
 - Comparing the last epochs of several training runs whose accuracy curves look identical at full scale
 - Showing the short ringing of an electrical signal right after a voltage step
 - Showing a small peak beside a much larger one in a spectrum or a chromatogram
-- Showing the first minutes after a power plant trips, within a few hours of grid frequency readings
+- Showing how the frequency of one power grid drops and settles right after a power plant trips, within a much longer record
 
 ## Data
 
 - `x` (numeric or datetime) - position on the horizontal axis, for example 172 (epoch)
 - `y` (numeric) - the measured value, for example 0.871 (accuracy)
 - `series` (categorical, optional) - the line a row belongs to, for example "Model A"
-- Size: 1 to 4 series with 200 to 2000 rows each, at least 30 rows of each series inside the window
+- Size: 1 to 4 series with 200 to 2000 rows each; each series that passes through the window has at least 30 rows in the window's x range
 - Example: the validation accuracy of three models over 200 epochs that rise together and level off near 0.88, with the window on epochs 170 to 200 and accuracy 0.86 to 0.90, where the inset shows which model ends on top
-- The magnified window is four constants of the plot, its start and end on x and its start and end on y (170 to 200 and 0.86 to 0.90 in the example), not a column
+- The magnified window has a start and an end on x and on y (170 to 200 and 0.86 to 0.90 in the example), set by hand or computed from the rows; the data has no column for them
 
 ## Notes
 
 - The inset draws the same rows as the main plot in the same colors and line styles, and its axis limits equal the four sides of the frame exactly
-- The inset is larger than the frame in width and in height, and shows something that cannot be read in the main plot, such as the order of the lines or a ripple
+- The inset is larger than the frame in width and in height and makes clear something that is lost or hard to make out at full scale, such as the order of nearly identical lines, the place where they cross, the size of a small gap, or the shape and timing of a ripple
+- If the frame already shows that detail as clearly as the inset does, the window is badly chosen
 - A line that passes through the window runs from edge to edge of the inset and is cut off at the inset's border: the rows just outside the window are drawn and clipped, so the line does not stop short at the last row inside the window
 - The frame is a closed, unfilled rectangle with all four sides visible, also where the window reaches the end of the data: the main axis then leaves a small margin beyond the window, so that side of the frame stands clear of the axis line
-- Two connector lines run from two corners of the frame to the matching two corners of the inset (for example the frame's upper left to the inset's upper left), picked so that they touch both rectangles, run through neither and do not cross each other; they may cross a data line or a gridline, but no text
+- Two connector lines join corners of the same name, such as the frame's upper left to the inset's upper left, also when the inset lies above or below the frame; the two pairs are picked so that the lines reach the frame and the border of the inset, run through neither and do not cross each other
+- The connectors may cross a data line or a gridline, but no text
 - Frame, connectors and the border of the inset share one neutral tone that no data line has, either the `neutral` or the `muted` anchor; the connectors are thinner than the data lines
 - The inset and its tick labels lie inside the main plot in an empty part and cover no data line, tick label or legend; the inset has an opaque background in the page or the elevated color, so the gridlines of the main plot do not show through it, and its own gridlines are optional
 - If the data leaves no empty part large enough, the range of the main y axis is extended until the inset fits; this extra room belongs to the plot type, and impossible values in it, such as an accuracy of 1.4, get no tick label
@@ -40,9 +42,9 @@ A main line plot contains a smaller plot that magnifies one marked region of it.
 
 ## What a good version looks like
 
-- A good version shows: a closed frame around the window, two connectors from its corners to the matching inset corners, and the inset border, all in one neutral tone that no data line has.
+- A good version shows: a closed frame around the window, two connectors from its corners to the inset corners of the same name, and the inset border, all in one neutral tone that no data line has.
 - A good version shows: an inset larger than the frame on both axes whose limits equal the frame's sides, with every line in the window running edge to edge, in the main plot's colors and styles.
-- A good version shows: a detail in the inset that the main plot cannot show, such as which line ends on top or the shape of a ripple, read off its own tick labels.
+- A good version shows: a detail in the inset that is lost or hard to make out in the main plot, such as which line ends on top or the shape and timing of a ripple, read off its own tick labels.
 - A good version shows: the inset in an empty part of the main plot on an opaque background, covering no data line, tick label or legend.
-- Expected, not a defect: extra empty room above or below the data in the main plot, and connectors that cross a data line or a gridline.
+- Expected, not a defect: extra empty room above or below the data in the main plot, connectors that cross a data line or a gridline, and the gap of a dashed line at the inset's border.
 - A good version shows: where the main y range is extended to make room, the inset sits in that room and the data keeps a readable height below or above it.
