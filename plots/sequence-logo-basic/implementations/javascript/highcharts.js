@@ -49,8 +49,8 @@ const stacks = positions.map((pos) => {
 const DNA_COLOR = { A: t.palette[0], C: t.palette[2], G: t.palette[3], T: t.palette[4] };
 const LETTER_COLOR = Object.fromEntries(alphabet.map((l, i) => [l, DNA_COLOR[l] ?? t.palette[i % t.palette.length]]));
 
-// Each letter is a stacked-column segment whose data label is an SVG glyph
-// stretched (viewBox + preserveAspectRatio="none") over the segment's ink box,
+// Each letter is a stacked-column segment whose data label is an HTML glyph
+// scaled (CSS transform) from its measured ink box to the segment's box,
 // so a letter's drawn height is its value in bits.
 const INK_PX = 100;
 const inkCtx = document.createElement("canvas").getContext("2d");
@@ -58,9 +58,10 @@ inkCtx.font = `700 ${INK_PX}px Arial, Helvetica, sans-serif`;
 
 function glyphLabel() {
   const { letter, ink: fill } = this.point.options;
-  const yAxis = this.series.yAxis;
   const width = this.series.columnMetrics.width;
-  const height = yAxis.toPixels(0) - yAxis.toPixels(this.y);
+  // The column's own drawn box: Highcharts snaps each stacked segment to whole
+  // pixels, so the glyph takes that height to meet its neighbours exactly.
+  const height = this.point.shapeArgs.height;
   if (!letter || height < 1) return "";
   const ink = inkCtx.measureText(letter);
   const inkWidth = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
@@ -135,7 +136,8 @@ Highcharts.chart("container", {
         allowOverlap: true,
         padding: 0,
         distance: 0,
-        verticalAlign: "middle",
+        verticalAlign: "top",
+        style: { fontSize: "0px" },
         align: "center",
         formatter: glyphLabel,
       },
