@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: sequence-logo-basic
 created: '2026-08-26T11:31:45Z'
-updated: '2026-12-14T17:44:50Z'
+updated: '2026-12-24T13:29:38Z'
 generated_by: claude-sonnet
-workflow_run: 49350196511
+workflow_run: 51593904985
 issue: 4421
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/javascript/echarts/plot-dark.png
@@ -15,35 +15,33 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-
 quality_score: 85
 review:
   strengths:
-  - 'True scaled glyphs: a custom renderItem stretches each letter with per-letter
-    Arial-Bold width ratios and the cap-height ratio, and the cap-centre offset now
-    lands every glyph on its cell, so stack tops read the computed information content
-    (C1, C3)'
+  - 'True scaled glyphs: each letter is a bold capital path that ECharts stretches
+    into its stack cell with layout ''cover'', so a letter''s drawn height is its
+    value and the letters of a stack meet without gap or overlap (C3)'
   - Information content computed as log2(alphabet) minus Shannon entropy, letters
-    sorted ascending so the most frequent sits on top (C2)
+    sorted ascending so the most frequent sits on top (C1, C2)
   - 'Standard DNA colors mapped onto Imprint members (A green #009E73, C blue, G ochre,
-    T red), constant per letter and identical across themes (C4)'
-  - 'Density-adaptive rendering: color slivers for near-empty columns and a scale-compensated
-    1 px ink edge on small glyphs keep low stacks honest and readable in both themes'
+    T red), constant per letter and identical across themes, as plain flat fills with
+    no edge (C4)'
   - Idiomatic ECharts custom series (api.coord, api.size, clip) with an item tooltip
     giving position, letter and frequency in the HTML
-  - Theme tokens threaded through title, axis names, ticks, axis lines and grid; both
+  - Theme tokens threaded through title, axis names, ticks, axis line and grid; both
     renders read cleanly
   weaknesses:
-  - 'Suggestion: the dominant glyphs end about 0.03 bits above their cell bottoms
-    (pos 8 T base at ~0.216 vs the cell''s 0.186), leaving a hairline gap over the
-    small letters; a slightly larger cap-height compensation would close it.'
+  - 'Suggestion: the spec''s example data has one or two nearly invariant positions
+    (about 0.95) whose stacks come close to 2 bits; the conserved core here peaks
+    at 0.88 (1.28 bits).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold title 'sequence-logo-basic · javascript · echarts · anyplot.ai' centered at top; x axis 'Position' with 1-12, y axis 'Information content (bits)' 0-2 in 0.5 steps; subtle horizontal grid, soft-ink axis line. All text dark and readable.
-      Data: 12 stacks of stretched letter glyphs. Tall CACGTG core at positions 4-9 (C blue, A green #009E73, G ochre, T red) over small ink-edged letters; position 3 a mid stack topped by C (~0.32 bits); positions 1, 2, 10, 11, 12 thin color slivers. Stack tops sit on the computed information content (pos 6 C ~1.29, pos 8 T ~1.03, pos 5 A ~0.96 bits); the dominant glyphs now meet the small letters below with only a hairline gap.
+      Data: 12 stacks of stretched bold letter paths. CACGTG core at positions 4-9 (C blue, A green #009E73, G ochre, T red) rising to ~1.15-1.28 bits over small flattened letters; position 3 a mid stack topped by C (~0.32 bits); positions 2, 10 and 11 show very flat letters, 1 and 12 nearly empty. Letters are plain flat fills with no outline, and each letter meets the one below without gap or overlap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis names and ticks in light ink, grid subtle; no dark-on-dark text.
-      Data: letter colors identical to the light render; small glyphs carry a light ink edge that keeps the red and ochre letters readable on the dark surface. Same layout and glyph placement.
+      Data: letter colors identical to the light render; same layout and glyph placement; red and ochre letters stay distinct on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,33 +53,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks 14; all chrome readable in both themes
+        comment: Title 22, axis names 16, ticks 14 (library prompt sizes); all chrome
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; stacked glyphs abut without hiding each other
+        comment: No text collisions; letters of each stack abut without overlapping
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Core glyphs dominate; small glyphs carry a 1 px ink edge; near-empty
-          columns become slivers, which C6 permits
+        comment: Core glyphs dominate; low stacks are short flattened letters, which
+          C6 permits
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Letter shape is redundant with color, so the encoding is CVD-safe
+        comment: Letter shape is redundant with color, so the encoding does not rely
+          on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas gate passed; plot fills the canvas; headroom to
-          the 2-bit maximum is permitted (C6)
+        comment: 3200x1800, canvas gate passed; logo spans the plot width; headroom
+          to 2 bits is permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,9 +95,10 @@ review:
         max: 2
         passed: true
         comment: 'Semantic DNA exception on Imprint members (A #009E73, C blue, G
-          ochre, T red); correct backgrounds; identical letter colors in both themes'
+          ochre, T red); #FAF8F1 / #1A1A17 backgrounds; letter colors identical across
+          themes'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -105,22 +106,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Clean style-guide baseline; per-letter glyph metrics serve the required
-          stretching (C3), not beyond it
+        comment: Clean style-guide baseline; the bold path glyphs serve the required
+          stretching (C3), nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Density-adaptive rendering beyond the baseline: color slivers below
-          8 px and a scale-compensated 1 px ink edge below 24 px'
+        comment: Spine, tick and grid rules met (no ticks, y grid only); nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The data is shown; no hierarchy chosen beyond what the encoding itself
-          gives
+        comment: Data displayed; no hierarchy chosen beyond what the encoding gives
     spec_compliance:
       score: 15
       max: 15
@@ -136,22 +135,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Stacks per position (C1), most frequent on top (C2), stretched glyphs
-          (C3), DNA colors (C4), logo alone (C5)
+        comment: 'C1 stacks on the zero line, C2 most frequent on top, C3 plain flat-color
+          capitals stretched to their cells with no edge and no gap, C4 DNA colors,
+          C5 logo alone: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stack tops land on the computed IC (pos 6 C tops at ~1.29 vs 1.280,
-          pos 8 T at ~1.03 vs 1.035, pos 5 A at ~0.96 vs 0.962); y axis from zero,
-          marks placed by construction
+        comment: Path layout 'cover' fills each cell exactly; stack tops land on the
+          computed IC (pos 6 ~1.28, pos 4 ~1.15, pos 5 ~0.96 bits); y axis from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed, the letters label themselves (N/A)
+        comment: Mandated title; DNA letters label themselves, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -161,21 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Conserved core, a partly conserved position and degenerate flanks
+        comment: Conserved core, a partly conserved position (3) and degenerate flanks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CACGTG E-box transcription-factor binding motif, neutral and plausible
+        comment: CACGTG E-box transcription-factor motif, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '12 positions, frequencies sum to 1, axis 0-2 bits from log2(4);
-          no Check values in the spec. IC checked from entropy: pos 6 = 1.280, pos
-          8 = 1.035, pos 5 = 0.962 bits'
+        comment: 'No Check values in the spec; frequencies sum to 1; IC recomputed
+          from entropy: pos 4 = 1.152, pos 5 = 0.962, pos 6 = 1.280 bits, matching
+          the render; axis 0-2 = log2(4)'
     code_quality:
       score: 10
       max: 10
@@ -185,14 +184,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; renderItem is the ECharts callback the library asks
-          for
+        comment: Reads top to bottom; renderItem is the ECharts callback the library
+          asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,7 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Entropy and stacking short and clear; no fake UI
+        comment: Entropy and stacking short; four letter paths replace the old font-metric
+          constants
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,7 +212,7 @@ review:
         passed: true
         comment: Mount-node contract, animation false, no devicePixelRatio
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -224,25 +224,24 @@ review:
           category/value axes, clip, item tooltip
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: renderItem returns text graphic elements with scaleX/scaleY transforms,
-          ECharts' custom-series element model
+        comment: renderItem returns path elements with pathData and layout 'cover',
+          ECharts' own way of stretching a shape into a rect
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:41:38Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-31aae1068e
+  rendered_at: '2026-12-24T13:25:55Z'
 impl_tags:
   dependencies: []
   techniques:
+  - patches
   - hover-tooltips
   - html-export
-  - patches
   patterns:
   - iteration-over-groups
   dataprep:
-  - normalization
   - cumulative-sum
   styling:
-  - edge-highlighting
+  - grid-styling
