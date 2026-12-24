@@ -1,0 +1,254 @@
+library: makie
+language: julia
+specification_id: sequence-diagram-uml
+created: '2026-12-24T11:01:26Z'
+updated: '2026-12-24T11:05:00Z'
+generated_by: claude-opus
+workflow_run: 51569854213
+issue: 22975
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 85
+review:
+  strengths:
+  - 'Bars, arrows, loops and labels are all derived by one call-stack walk over the
+    data: 8 activation bars for the 8 non-reply rows (starter without a bar) and 12
+    messages, with the Price engine bar (steps 2-4) inside the Basket service bar
+    (steps 1-12)'
+  - Makie.boundingbox(t, :pixel) measures each rendered message text so its page-colored
+    patch interrupts exactly the lifelines behind it, with translate! lifting the
+    text above the patch
+  - Nested self-call bars are offset half a bar width and stroked in the page color,
+    so both levels stay visible in both themes
+  - Message kinds are told by line style and arrowhead alone in one theme ink, explained
+    by a compact key with an activation swatch in the right margin
+  - Coherent self-checkout scenario whose numbers agree with each other (48.90 total,
+    5% discount gives 46.46, 46 loyalty points)
+  weaknesses:
+  - 'Suggestion: draw the diagram inside an Axis with hidedecorations!/hidespines!
+    instead of the bare fig.scene, so figure-unit coordinates and the layout follow
+    Makie''s usual layout system.'
+  - 'Suggestion: the band below the last step and under the key is somewhat empty;
+    a slightly larger step gap would use the canvas height more fully.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: bold centered title "Self-checkout Sale · sequence-diagram-uml · julia · makie · anyplot.ai" in dark ink; six name boxes (Checkout kiosk, Basket service, Price engine, Loyalty program, Card gateway, Receipt printer) with elevated fill, dark border and bold dark text; dashed soft-ink lifelines; no axes, ticks or grid. Framed key "Message kind" at the right with call/asynchronous/reply samples and a green activation swatch. All text dark and readable.
+      Data: 12 messages at even heights, numbered "1: pay for basket" to "12: sale complete"; calls solid with filled heads, async (10, 11) solid with open heads, replies dashed with open heads. Activation bars all brand green #009E73: long Basket service bar 1-12, Price engine 2-4 with a nested self-call bar (step 3) offset right with a page-colored edge, Loyalty 5-6, Card gateway 7-8, nested Basket self-call bar at step 9, short async bars on Receipt printer (10) and Loyalty program (11). Lifelines interrupted behind texts that cross them.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, box names, message texts and key text in light ink #F0EFE8; name boxes and key on the elevated #242420 fill with light borders; lifelines light soft ink. No dark-on-dark text anywhere.
+      Data: identical layout; the activation bars keep the same #009E73 as the light render, nested bars now edged in the dark page color; arrows and heads in light ink.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (labels 15, names 16 bold, title 20 at fontsize-14
+          base); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with arrows, bars or boxes; lifelines interrupted
+          behind texts
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, arrows, heads and dashed lifelines clearly visible; key glyphs
+          match the marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Kinds told by line style and arrowhead, not color; strong ink contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Six evenly spaced lifelines and the key fill the 3200x1800 canvas;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); readable participant names and
+          message texts
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'All bars #009E73; backgrounds #FAF8F1 / #1A1A17; ink chrome flips
+          correctly'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Elevated name-box and key fill, bold participant names over regular
+          message text: a clear typographic hierarchy beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Text patches measured from the rendered bounding boxes so lifeline
+          gaps fit each label exactly; key framed and aligned beside the last participant
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct UML sequence diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Name boxes, dashed lifelines, three arrow styles with key, activation
+          bars, nested offset self-call bars, async short bars, lifeline interruptions,
+          step-numbered horizontal texts: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Steps evenly spaced in order; participants in first-appearance order;
+          arrows end at bar edges with heads visible
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; key names the three
+          kinds and the bar
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 participants, 12 messages, all three kinds, two self calls, nested
+          calls
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible neutral self-checkout sale with consistent amounts
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 8 bars = 8 non-reply rows (starter without bar), 12 messages;
+          Price engine bar (2-4) within Basket service bar (1-12); all derived from
+          the data walk, not hard-coded'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports, data, plot, save top to bottom; only short helpers (arrow_head,
+          bar_x, edge)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors, DataFrames all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Compact call-stack walk; hand-built heads justified since arrows2d!
+          has no linestyle or open heads
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-$(THEME).png at px_per_unit=2; current API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Makie poly!/lines!/text! primitives on the figure scene; default
+          level
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Makie.boundingbox(t, :pixel) on the rendered text plus translate!
+          for z-order to size the lifeline-interrupting patches
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-24T11:02:14Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
+  patterns:
+  - data-generation
+  - explicit-figure
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready

@@ -1,0 +1,261 @@
+library: letsplot
+language: python
+specification_id: sequence-diagram-uml
+created: '2026-12-24T10:53:57Z'
+updated: '2026-12-24T11:04:19Z'
+generated_by: claude-opus
+workflow_run: 51568885135
+issue: 22975
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/letsplot/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'Every UML rule of the spec holds in both renders: calls solid with filled heads,
+    the async message solid with an open two-stroke head, replies dashed with open
+    heads, all in the theme ink, named by a small key in the lower-right corner outside
+    the lifelines'
+  - 'Activation bars are derived from the data through a per-participant call stack,
+    so the check values fall out of the computation: 8 bars for the 8 non-reply rows
+    (Guest app, the starter, without a bar), Card network 7–8 inside Payment gateway
+    5–9 inside Booking API 1–13'
+  - Both self calls are rectangular loops leaving the running bar's right edge and
+    ending with a filled head on a nested bar offset half a bar width to the right,
+    outlined in the page color and ending before the next step
+  - Arrows start and end at the facing bar edges (or the bare lifeline for Guest app),
+    so no arrowhead hides under a bar; page-colored patches interrupt the lifelines
+    behind message texts such as 'charge deposit' and 'send voucher'
+  - 'One Imprint color per participant in canonical order, repeated as the name-box
+    border, while lifelines, arrows and texts stay in the ink; chrome flips cleanly
+    between #FAF8F1 and #1A1A17'
+  - Native lets-plot layer_tooltips show each message text on hover in the HTML export
+  weaknesses:
+  - 'VQ-01 (both): participant names in the boxes print at about 8.8 px (name_px computed
+    from the box width), below the 10 px reference for annotation text, and read smaller
+    than the 10 px message texts → about 10 px (+1.2 px), widening the boxes or the
+    lifeline gap so the longest name (''Payment gateway'') still fits. Likely cause:
+    name_px = min(10.0, (0.92 * ppu_x - 14) / (0.68 * longest)) with box width 0.92
+    of the lifeline gap.'
+  - 'Suggestion: the label of the call after a self call (''hold room'', ''authorize'')
+    sits tight under the loop text (''check dates'', ''fraud screen''); a little more
+    vertical air between loop label and next message label would read calmer.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: title "Hotel Booking with Deposit · sequence-diagram-uml · python · letsplot · anyplot.ai" centered at top in dark ink, about 67 % of the width; six name boxes (Guest app, Booking API, Room inventory, Payment gateway, Card network, Mail service) with near-white fill and colored borders, bold dark names; no axes, ticks or grid; key "Message kinds" with call / async message / reply samples at the lower right, outside the lifelines. All text dark and readable.
+      Data: dashed grey lifelines; 13 messages at evenly spaced heights: solid filled-head calls, dashed open-head replies, one solid open-head async ('send voucher'); two self-call loops ('check dates', 'fraud screen') ending on small nested bars offset right with a light page-colored edge; activation bars in Imprint order per participant (purple Booking API 1-13, blue Room inventory twice, ochre Payment gateway, red Card network, cyan Mail service short bar); Guest app (green, first Imprint color on its box border) has no bar. Lifelines are interrupted behind message texts.
+      Legibility verdict: PASS (participant names slightly small at about 8.8 px)
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, names, message texts and key in light ink, all readable; name boxes with dark elevated fill and the same colored borders; no dark-on-dark text.
+      Data: bar and border colors identical to the light render; arrows, loops and lifelines flip to light ink; nested bars now carry a dark page-colored edge, still visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 7
+        max: 8
+        passed: true
+        comment: All text readable in both themes; participant names at about 8.8
+          px sit below the 10 px annotation reference (defect line)
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text on bars or boxes; labels clear of each other and of arrows
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, arrowheads, loops and key samples clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Message kind told by line style and arrowhead only; colors only identify
+          participants, repeated on the boxes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagram fills the landscape canvas; key in the free lower-right corner;
+          nothing clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); descriptive title prefix, readable
+          participant names
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint colors per participant in canonical order starting at #009E73;
+          backgrounds #FAF8F1 / #1A1A17; ink for lines and text'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Elevated name-box fill with participant-colored borders, bold names
+          and a titled key give a clear typographic hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Name text sized from the box width, label patches sized from the
+          text length, consistent label-to-arrow spacing
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Displays the run faithfully; no hierarchy chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: UML sequence diagram with lifelines, messages and activation bars;
+          no frames or extra layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: order of first appearance,
+          even steps, three arrow styles with key, call-stack bars, async short bar,
+          self-call loops with offset nested bars, arrows at bar edges, lifeline interruptions
+          behind text'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every message at its own evenly spaced step; bars span arrival to
+          reply
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title with descriptive prefix; key names the three kinds
+          with samples
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 6 participants, 13 messages, all three kinds, two self calls including
+          one inside a nested call
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible, neutral hotel booking with deposit
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values verified in render and code: 8 bars for 8 non-reply
+          rows, starter without bar; Card network 7-8 within Payment gateway 5-9 within
+          Booking API 1-13, all computed by the stack'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear flow; only the short bar_edge helper above its use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for the layout
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered grammar with one data frame per layer, identity scales for
+          precomputed colors, scale_y_reverse for time downward, arrow() heads on
+          geom_segment, theme_void
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips('@msg') shows message texts on hover in the HTML export
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-24T11:00:59Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - html-export
+  - hover-tooltips
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
