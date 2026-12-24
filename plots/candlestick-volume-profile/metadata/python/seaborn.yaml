@@ -1,0 +1,255 @@
+library: seaborn
+language: python
+specification_id: candlestick-volume-profile
+created: '2026-12-24T18:13:42Z'
+updated: '2026-12-24T18:16:58Z'
+generated_by: claude-opus
+workflow_run: 51641063056
+issue: 22979
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 85
+review:
+  strengths:
+  - Volume profile drawn with sns.histplot(y=Price, weights=Volume, bins=edges) on
+    a sharey strip, so every bar covers exactly its bin's price range and reads straight
+    across to the candles
+  - 'Binning follows the spec precisely: each day''s volume spread evenly over low–high
+    by overlap, flat days into the upper bin, POC tie-break toward the range middle,
+    value area grown by the larger neighbour with the above-tie rule; the legend states
+    the resulting share (70.2 %)'
+  - 'Point of control clearly emphasised: opaque bar with an ink outline, a dashed
+    line across candles and profile, and a bold ''POC 46.26 USD'' label in the right
+    margin clear of candles and bars'
+  - 'Theme tokens threaded through sns.set_theme rc: both renders are theme-correct,
+    with brand green up days, matte red down days and Imprint blue for the profile'
+  - Data story has a clear arc (rally, long sideways stretch, sharp jump on heavy
+    volume, slow fade) that produces a meaningful two-peak profile with thin bins
+    where the price moved quickly
+  weaknesses:
+  - 'Suggestion: the outside-value-area bars at alpha 0.4 read quite dim on the dark
+    background; a slightly higher alpha in dark mode would keep the contrast step
+    while lifting them off the page.'
+  - 'Suggestion: faint light seams appear between adjacent profile bars (antialiasing
+    of separate histplot layers); drawing all zones in one histplot call with a per-bar
+    alpha would remove them.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across figure and both axes.
+      Chrome: left-aligned title "Harbourline Hotels Share · candlestick-volume-profile · python · seaborn · anyplot.ai" in dark ink; y-axis "Share price (USD)" 41–54, x-axis "Trading day" with monthly ticks Mar–Jul 2026; right strip "Volume (million shares)" ticks 0–15; subtle horizontal grid on the price panel, vertical grid on the profile; bottom legend row (Up day, Down day, Value area · 70.2 % of volume, Outside value area, Point of control). All text dark and readable.
+      Data: 96 candles, up days #009E73, down days #AE3030; 30-bin horizontal volume profile in Imprint blue #4467A3 in its own strip sharing the price axis, value-area bars (about 43.2–48.9) stronger than the pale outside bars; POC bar at 46.26 opaque with an ink outline; dashed ink POC line across both panels with bold "POC 46.26 USD" label in the right margin.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and legend in light ink; grid lines subtle grey; no dark-on-dark text.
+      Data: candle colors (#009E73 / #AE3030) and profile blue identical to the light render; outside-value-area bars dimmer on the dark page but visible; POC bar outlined and POC line/label in light ink.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 10, labels 10, ticks 8); all text readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: POC label sits in the right margin clear of bars; legend row clear
+          of axes
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 96 candles readable with thin wicks; profile bars and legend swatches
+          visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Up/down green and red differ in lightness; legend names them
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, balanced panels, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Share price (USD), Trading day, Volume (million shares)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint green/red/blue, theme backgrounds correct in both renders
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Left-aligned title, bold margin POC label and a single ordered legend
+          row beneath both panels: deliberate typographic hierarchy beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Near-zero gap between panels with the profile's left spine removed
+          so it reads as one price axis; grid direction chosen per panel
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: POC and value-area emphasis are what the Notes prescribe; no further
+          focal point chosen
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Candlesticks with a volume-by-price strip sharing the price axis
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: equal bins low-to-high,
+          common zero edge, value area stronger, POC outlined with labelled line,
+          share stated, volume axis'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Bars exactly on bin edges via bins=edges; price axis fits candles,
+          does not start at zero
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title with descriptive prefix; legend names up/down, value
+          area with share, outside, POC
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Rising, sideways, sharp move and fade; two-peak profile with thin
+          bins through the jump
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented hotel-group share, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: '96 days, 30 bins, 1-5M shares/day plausible. Checked in code: overlap
+          spread, flat-day upper-bin rule, POC tie-break, value-area growth with above-tie
+          rule reproduce the spec''s check values (bins 10..20 -> POC bin 4, VA bins
+          3-5 = 70 %)'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear script, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Vectorised bin overlap matrix; no hand-roll of an available call
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at 3200x1800
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: sns.histplot with y=, weights= and explicit bins=edges for a horizontal
+          weighted histogram; sns.set_theme rc and sns.despine per axis
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-24T18:14:10Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-legend
+  - annotations
+  - subplots
+  - shared-axes
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - binning
+  - aggregation
+  styling:
+  - alpha-blending
+  - minimal-chrome
