@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 funnel-basic: Basic Funnel Chart
-Library: plotly 7.1.0 | Python 3.14.9
-Quality: pending | Updated: 2026-11-02
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-24
 """
 
 import os
