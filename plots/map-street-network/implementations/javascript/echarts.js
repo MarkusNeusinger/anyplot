@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-street-network: City Street Network Map by Road Class
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-24
+// Quality: 89/100 | Created: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -246,6 +246,9 @@ chart.setOption({
     itemWidth: 34,
     itemHeight: 14,
     itemGap: 22,
+    // no outline on the key icons: a stroke would make each bar thicker than its road class
+    itemStyle: { borderWidth: 0 },
+    lineStyle: { width: 0 },
     textStyle: { color: t.inkSoft, fontSize: 15 },
   },
   graphic: [
