@@ -1,0 +1,253 @@
+library: matplotlib
+language: python
+specification_id: bar-broken-axis
+created: '2026-12-24T22:33:33Z'
+updated: '2026-12-24T22:36:59Z'
+generated_by: claude-opus
+workflow_run: 51678591531
+issue: 22982
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - The two parts of the axis come from plt.subplots with height_ratios set to the
+    value span of each part, so both parts share one length per unit and one tick
+    step (MultipleLocator(step)) exactly as the spec asks
+  - 'Gap limits are derived from the data: the widest gap between the sorted values
+    sets them, MaxNLocator.tick_values picks the shared step, and the limits round
+    to whole ticks clearly inside the gap (12 and 138 here)'
+  - 'Break marks use the matplotlib gallery idiom: a custom slash path marker drawn
+    in axes coordinates on the axis line and in data coordinates at both cut ends
+    of the Medicine bar, in a neutral INK_SOFT tone no bar has, with the background
+    showing through the cut'
+  - Gridlines stop at the gap, tick labels 12 and 138 sit clear of each other, and
+    every bar carries its value label, the cut bar's above its upper piece
+  - Title and the italic muted skip note 'Axis skips 12 to 138' are centred over the
+    plot area rather than the figure, and the faculty names wrap via textwrap ('Computer
+    Science' on two lines)
+  - 'Theme tokens thread through every chrome element; both renders read cleanly with
+    the identical #009E73 bars'
+  weaknesses:
+  - 'Suggestion: the cut Medicine bar could take an accent color (the spec allows
+    it without a legend) to repeat what the break marks say.'
+  - 'Suggestion: the bar slashes could run with a gentle slope across the full bar
+    width so the cut reads at a glance from further away.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the figure and both axes.
+      Chrome: title "bar-broken-axis · python · matplotlib · anyplot.ai" in dark ink, centred over the plot area; italic muted subtitle "Axis skips 12 to 138"; y label "Third-party research funding (million EUR)" and x label "Faculty" in dark ink; tick labels 0–12 (step 2) on the lower part and 138–144 on the upper part in dark grey; faint gridlines stop at the gap. All readable.
+      Data: eight #009E73 bars (Philosophy 0.8 … Biology 6.2), Medicine 142.6 cut: lower piece to 12, upper piece from 138, background visible between. Two dark-grey slashes interrupt the left axis line at the gap, and the same slashes sit at both cut ends of the Medicine bar. Every bar has its value label; 142.6 above the upper piece. The lower part takes about 60 % of the axis height.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis labels and ticks flip to light ink / light grey; axis line and slashes in light grey; gridlines subtle. No dark-on-dark text anywhere.
+      Data: bar color #009E73 identical to the light render; layout, labels and break marks identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes at the library prompt's references (12/10/8 pt); all
+          text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; 12 and 138 tick labels clear of each other, skip note
+          touches no bar
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, labels and slashes clearly visible in both themes; single series,
+          no legend needed
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: One color plus neutral marks; good contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed; plot fills the canvas with balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive labels with unit (million EUR)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Bars #009E73, Imprint position 1; backgrounds correct in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Italic muted skip note as a subtitle layer under the title, both
+          centred over the plot area instead of the figure
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Zero-length ticks with padded labels and a figure-level supylabel
+          spanning both parts
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Data displayed as the spec prescribes; no hierarchy chosen beyond
+          the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Vertical broken-axis bar chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Equal scale and step on both parts, lower part from zero over half
+          the height, axis slashes, matching slashes on the cut bar, gridlines stop
+          at gap, value labels on every bar, skip text present; zero-label rule not
+          triggered (no zero value)
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Bars at their values, axis from zero, upper part to 145.6 leaves
+          room for the 142.6 label
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; single series, legend N/A
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Eight categories, one outlier crossing the gap, small values well
+          spread over the lower part
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Third-party research funding by university faculty, Medicine far
+          ahead: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'The 60/920 check value applies to the example data, not this configuration;
+          checked the analogue: limits 12 and 138 computed from the widest gap 9.1→142.6,
+          cut bar 12 + 4.6 units in the render'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat zones, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity, no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png, no bbox_inches tight, current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Gallery broken-axis idiom: subplots with sharex and height_ratios
+          per value span, transAxes markers on the spines'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Custom vertex-list marker for the slashes and MaxNLocator.tick_values
+          to derive the shared step
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-24T22:34:00Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - subplots
+  - annotations
+  - manual-ticks
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - grid-styling
