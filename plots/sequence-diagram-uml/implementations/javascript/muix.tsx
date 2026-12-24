@@ -37,7 +37,7 @@ const data = [
   { [STEP]: 8, [SENDER]: "Camera", [RECEIVER]: "Camera", [MESSAGE]: "read out CCD", [KIND]: "call", [REPLY_TO]: null },
   { [STEP]: 9, [SENDER]: "Camera", [RECEIVER]: "Scheduler", [MESSAGE]: "frames ready", [KIND]: "reply", [REPLY_TO]: 7 },
   { [STEP]: 10, [SENDER]: "Scheduler", [RECEIVER]: "Data archive", [MESSAGE]: "store frames", [KIND]: "async", [REPLY_TO]: null },
-  { [STEP]: 11, [SENDER]: "Scheduler", [RECEIVER]: "Alert broker", [MESSAGE]: "follow-up scheduled", [KIND]: "reply", [REPLY_TO]: 1 },
+  { [STEP]: 11, [SENDER]: "Scheduler", [RECEIVER]: "Alert broker", [MESSAGE]: "follow-up complete", [KIND]: "reply", [REPLY_TO]: 1 },
 ];
 
 // Plot: reads only data and the constants above
