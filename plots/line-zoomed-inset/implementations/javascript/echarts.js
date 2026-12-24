@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-24
+// Quality: 86/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const FRAME_TONE = t.theme === "light" ? "#6B6A63" : "#A8A79F"; // Imprint "muted" anchor
