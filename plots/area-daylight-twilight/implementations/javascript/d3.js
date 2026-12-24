@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-daylight-twilight: Daylight and Twilight Chart over the Year
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: pending | Created: 2026-12-23
+// Quality: 88/100 | Updated: 2026-12-24
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 const margin = { top: 138, right: 40, bottom: 74, left: 96 };
