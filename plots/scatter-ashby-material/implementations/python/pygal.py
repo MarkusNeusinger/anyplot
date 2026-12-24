@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 81/100 | Updated: 2026-12-24
+Quality: 80/100 | Updated: 2026-12-24
 """
 
 import math
