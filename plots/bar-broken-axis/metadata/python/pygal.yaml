@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: bar-broken-axis
 created: '2026-12-24T22:54:46Z'
-updated: '2026-12-24T22:58:34Z'
+updated: '2026-12-24T23:04:10Z'
 generated_by: claude-opus
 workflow_run: 51681033698
 issue: 22982
@@ -15,46 +15,43 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broke
 quality_score: 86
 review:
   strengths:
-  - 'The broken axis is drawn as a pygal StackedBar: a lower piece, a transparent
-    gap piece and an upper piece per bar. This is the floating-bar form the library
-    prompt names, so pygal draws every bar and the background shows through the cut.'
-  - 'The break position is computed from the widest jump between the sorted values,
-    with ticks of one step on both sides: 0–500 below and 2,800–2,900 above at the
-    same 100 per tick, and the lower part takes well over half the height.'
-  - 'Per-value formatters with print_values and print_zeroes put one label on each
-    bar: 2,860 above the upper piece of the cut bar, nothing on its lower piece, and
-    a 0 on the baseline for Seal Tours.'
-  - The axis slashes and the bar slashes use the same neutral ink, a tone no bar has,
-    so the break reads as one mark. Tick labels are shifted clear of the axis slashes
-    and set in one tone.
-  - The skip text 'Axis skips 500 to 2,800 visitors' is a muted subtitle that touches
-    no bar or label.
-  - 'Theme tokens are applied throughout: warm off-white and near-black pages, a faint
-    RULE grid, brand green #009E73 identical in both renders, and all text readable
-    in both themes.'
+  - 'The cut is built the pygal way the library prompt names for floating bars: a
+    StackedBar whose middle series is a transparent gap ({''value'': gap, ''color'':
+    ''transparent''}), so pygal itself draws both pieces of the Aquarium bar with
+    the same width, color and position and the page shows through the cut'
+  - 'Both axis parts share one scale (about 1.18 px per visitor below and above the
+    gap) and one tick step of 100, the lower part from 0 to 500 takes far more than
+    half the height, and the gap carries no units: the cut bar is 500 + 60 = 560 units
+    long, which the render shows'
+  - The break limits are computed from the widest gap of the sorted values and rounded
+    to whole ticks (500 and 2,800), with 380 and 2,860 clearly outside the skipped
+    range
+  - Per-value dict formatters put each bar's value at its top, hide the label on the
+    lower piece of the cut bar so 2,860 stands above its upper piece only, and print_zeroes
+    keeps the 0 of Seal Tours on the baseline
+  - The skip text 'Axis skips 500 to 2,800 visitors' is a muted subtitle well clear
+    of every bar and label, and the axis slashes and both bar slashes use one neutral
+    ink that no bar has
+  - 'Theme tokens run through pygal''s Style for every chrome element; both renders
+    are fully readable and the bars keep #009E73 in both themes'
   weaknesses:
-  - 'VQ-02 (both): the value labels sit directly on the bar tops; the baseline of
-    ''140'', ''260'', ''380'' and ''2,860'' touches the bar edge with no clearance
-    → leave about 8–12 px between each label and its bar top. Likely cause: print_values_position="top"
-    anchors the text on the bar edge with no offset (a value_label offset, or a small
-    margin in the formatter''s placement through the existing XML filter).'
-  - 'Suggestion: the empty band between the subtitle and the 2,900 tick (about 100
-    px) could be tightened by lowering margin_top a little so the plot area grows.'
+  - 'Suggestion: draw the axis slashes in the same INK_SOFT tone as the axis line
+    so the two halves of the broken axis read as one element'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas and the plot area.
-      Chrome: The title "October Visitor Counts · bar-broken-axis · python · pygal · anyplot.ai" is in dark ink at the top, with the muted subtitle "Axis skips 500 to 2,800 visitors" below it. The y-axis title "Average daily visitors" and the x-axis title "Attraction" are in dark ink. Y ticks run 0–500 in steps of 100 below the gap and 2,800 and 2,900 above it, in soft dark grey. Eight horizontal attraction names stand under the bars. Faint dotted grid lines appear at the ticks and none inside the gap. All text is readable.
-      Data: Eight bars in brand green #009E73. Aquarium (2,860) is cut: a lower piece to 500, a page-colored gap, and an upper piece from 2,800 to 2,860. Two gently sloped near-black slashes mark the cut ends, and matching slashes interrupt the y-axis line at 500 and 2,800. Every bar has its value label at its top, and Seal Tours shows 0 on the baseline.
+      Background: warm off-white #FAF8F1 over the whole canvas, 3200x1800.
+      Chrome: title "October Visitor Counts · bar-broken-axis · python · pygal · anyplot.ai" in dark ink across about 83 % of the width; a muted grey subtitle "Axis skips 500 to 2,800 visitors" below it; y-axis title "Average daily visitors", x-axis title "Attraction"; y ticks 0-500 in steps of 100 below the gap and 2,800, 2,900 above it, with no tick inside the gap and 500 / 2,800 clearly apart; horizontal category names Lighthouse ... Windmill. Faint dotted grid at each tick, nothing in the gap. All text readable.
+      Data: eight #009E73 bars; Aquarium (2,860) is cut: a lower piece up to 500, a gap of page background, an upper piece from 2,800 to 2,860, each cut end crossed by a gently sloped dark slash; matching slash pairs interrupt the y-axis line at the gap. Value labels on every bar, a 0 on the baseline for Seal Tours.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: The title and axis titles are in light ink, the tick and category labels in light grey, and the subtitle in muted light grey. The grid is faint. There is no dark-on-dark text, and all text is readable.
-      Data: The same brand green #009E73 bars, identical to the light render. The bar slashes and axis slashes flip to near-white ink, still a neutral tone no bar has. The gap in the Aquarium bar shows the dark page. The value labels are in light ink.
+      Chrome: title and axis titles in light ink, ticks and category names in light grey, subtitle in muted grey; no dark-on-dark text. Grid subtle but visible.
+      Data: bars in the same #009E73 as the light render; the slashes on the axis and on the Aquarium bar flip to near-white ink; value labels in light ink on every bar, 0 on the baseline for Seal Tours.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,47 +59,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title 66, ticks and values 44. Readable in both
-          themes.'
+        comment: Explicit sizes (title 66 scaled, ticks/values 44); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Value labels touch their bar tops with no clearance (defect line).
+        comment: No collisions; tick labels moved clear of the axis slashes, value
+          labels clear of bar tops
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wide bars and clearly visible slashes in both themes. N/A legend.
+        comment: Eight wide bars, slashes 6 px in full ink, visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: A single hue; the neutral slashes contrast strongly with it.
+        comment: Single hue, value labels carry the data; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot fills the canvas well, the title is about 83% of the width
-          (expected), and nothing is clipped.
+        comment: Chart fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Average daily visitors'' and ''Attraction'' are descriptive.'
+        comment: '''Average daily visitors'' / ''Attraction'' — reader text with the
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'All bars #009E73, theme-correct backgrounds and chrome.'
+        comment: 'All bars #009E73, neutral ink slashes, correct backgrounds in both
+          themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,23 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Considered hierarchy: the skip text is a muted subtitle under the
-          title, and the tick labels are unified into one tone.'
+        comment: 'Clear hierarchy: dark title, muted subtitle carrying the skip text,
+          single-tone tick labels (major/minor distinction removed)'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: The axis edge is redrawn in two parts, tick labels are offset clear
-          of the slashes, the slashes run slightly past the bar edges with round caps,
-          and the grid is faint.
+        comment: Tick labels shifted clear of the axis slashes, value labels given
+          a fixed clearance above the bar tops, pygal's unbroken axis edge replaced
+          by two segments
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The data is displayed as the Notes prescribe; there is no focal point
-          beyond them.
+        passed: false
+        comment: Data displayed as the spec prescribes; no focal hierarchy beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A vertical broken-axis bar chart.
+        comment: Vertical broken-axis bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Every required feature is present: equal-scale parts, lower part
-          over half the height, axis and bar slashes in one neutral tone, a visible
-          gap, value labels, a 0 label, the skip text, tick labels clear of the gap.'
+        comment: Axis slashes, bar slashes at the same height, background in the cut,
+          labels on every bar, 0 on baseline, skip text, no tick in the gap, horizontal
+          names — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Starts at zero; marks at their values; the upper piece runs 2,800→2,860.
+        comment: Lower part from 0, equal px per unit both sides (~1.18), equal tick
+          step 100, gap without units
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'The title format is correct with a descriptive prefix. Legend N/A:
-          a single series, and the cut needs no key.'
+        comment: Title format correct with descriptive prefix; single series, legend
+          N/A
     data_quality:
       score: 15
       max: 15
@@ -167,23 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: One extreme outlier, a zero category, and a spread of small values.
+        comment: One outlier crossing the gap, a zero category, varied small values
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily visitors at coastal-town attractions, with one aquarium far
-          above the rest. Neutral.
+        comment: Daily visitors at small coastal attractions, one outlier aquarium
+          — an application the spec names, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: the limits are computed from the widest jump (380→2,860)
-          as 500 and 2,800; the cut bar is 500+60=560 units long; no value ends inside
-          the gap or at its edge. The spec''s 60/920 check values belong to the example
-          configuration and do not apply.'
+        comment: 'Check values apply to the 60/920 configuration, not this one; checked
+          the analogue: limits 500 and 2,800 computed from the 380→2,860 gap, cut
+          bar 500 + 60 = 560 units, drawn ~589 px + ~71 px at equal scale'
     code_quality:
       score: 10
       max: 10
@@ -193,32 +193,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom. add_breaks is the callback pygal's add_xml_filter
-          calls, so CQ-01 does not score it.
+        comment: Top to bottom; add_breaks is the callback pygal's add_xml_filter
+          calls, not scored by CQ-01
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No hand-rolled algorithm that an available call replaces.
+        comment: No fake UI; break geometry derived from the rendered rects
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with the current pygal 3 API.
+        comment: plot-{THEME}.png and .html, current pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -228,28 +228,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: StackedBar with a transparent offset piece, per-value dicts with
-          color and formatter, and y_labels dicts that relabel the stacked positions.
+        comment: StackedBar with a transparent offset series — the library prompt's
+          floating-bar idiom — plus explicit y_labels dicts for the two-part axis
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Uses print_values with print_zeroes and per-value formatters to control
-          each label, and add_xml_filter for the break marks.
-  verdict: REJECTED
+        passed: false
+        comment: Per-value dict formatters and print_zeroes control the value labels;
+          add_xml_filter for the break marks
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
-  rendered_at: '2026-12-24T22:55:17Z'
+  rendered_at: '2026-12-24T23:00:40Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - annotations
-  - layer-composition
-  - html-export
+  - broken-axis
+  - value-labels
+  - custom-tick-labels
+  - svg-post-processing
   patterns:
   - data-generation
-  dataprep: []
+  - columns-config
+  dataprep:
+  - gap-detection
   styling:
-  - grid-styling
+  - minimal-chrome
+  - theme-tokens
