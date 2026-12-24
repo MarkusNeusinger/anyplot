@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -29,6 +29,9 @@ SEED = 7  # fixed seed so the layout is reproducible
 CIRCLE_SIDES = 240  # the bounding circle as a many-sided polygon
 LABEL_FONT = 36  # item name inside a cell
 VALUE_FONT = 34  # share line below the name (also pygal's line step between the two)
+LEGEND_FONT = 44
+LEGEND_COLUMNS = 4  # departments per legend row below the circle
+MARGIN = 30
 
 
 def clip(poly, normal, offset):
@@ -156,7 +159,7 @@ custom_style = Style(
     title_font_size=round(66 * min(1, 67 / len(title))),
     label_font_size=44,
     major_label_font_size=44,
-    legend_font_size=44,
+    legend_font_size=LEGEND_FONT,
     value_font_size=VALUE_FONT,
     value_label_font_size=LABEL_FONT,
     opacity="1",
@@ -177,10 +180,12 @@ chart = pygal.XY(
     show_x_guides=False,
     show_y_guides=False,
     legend_box_size=40,
+    legend_at_bottom=True,  # a full-width plot box lets the circle fill the square canvas
+    legend_at_bottom_columns=LEGEND_COLUMNS,
     truncate_legend=-1,
     print_labels=True,
     print_values=True,
-    margin=30,
+    margin=MARGIN,
     css=["file://style.css", "file://graph.css", f"inline:.text-overlay text {{ text-anchor: middle; }} {border_css}"],
 )
 
@@ -199,6 +204,12 @@ for region in department_cells:
 chart.add(None, program_rings, show_dots=False, allow_interruptions=True, stroke_style={"width": 5})
 chart.add(None, department_rings, show_dots=False, allow_interruptions=True, stroke_style={"width": 18})
 chart.add(None, [tuple(p) for p in np.vstack([circle, circle[:1]])], show_dots=False, stroke_style={"width": 3})
+
+# pygal reserves a bottom legend row per LEGEND_COLUMNS series, the untitled border and label series included;
+# hand the rows only the departments need back to the plot box
+reserved_rows = len(chart.raw_series) // LEGEND_COLUMNS
+legend_rows = -(-len(departments) // LEGEND_COLUMNS)
+chart.margin_bottom = MARGIN - 1.5 * LEGEND_FONT * (reserved_rows - legend_rows)
 
 # Keep the circle round: measure the plot box pygal leaves, then give both axes the same pixels per unit
 plot_rect = chart.render(is_unicode=True).split('class="plot"><rect', 1)[1].split("/>", 1)[0]
