@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -252,7 +252,7 @@ fig.update_layout(
         title=dict(text=QUANTITY, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         range=[0, q_max * 1.02],
-        gridcolor=GRID,
+        showgrid=False,
         linecolor=INK_SOFT,
         zeroline=False,
         showline=True,
