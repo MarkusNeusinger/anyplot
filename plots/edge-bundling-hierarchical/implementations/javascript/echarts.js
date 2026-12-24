@@ -1,7 +1,7 @@
 // anyplot.ai
 // edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-24
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Created: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
