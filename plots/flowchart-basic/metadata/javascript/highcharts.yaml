@@ -1,0 +1,253 @@
+library: highcharts
+language: javascript
+specification_id: flowchart-basic
+created: '2026-12-24T16:05:50Z'
+updated: '2026-12-24T16:09:18Z'
+generated_by: claude-opus
+workflow_run: 51620005912
+issue: 22978
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/javascript/highcharts/plot-dark.html
+quality_score: 85
+review:
+  strengths:
+  - 'The whole diagram is built from Highcharts series: the shapes are scatter points
+    with marker symbols registered on Highcharts.SVGRenderer.prototype.symbols (stadium,
+    rectangle, diamond, arrowheads), and the arrows are one line series with null
+    breaks, so the library draws every mark from data.'
+  - The main path S1–S8 sits on one center line with even 230 px center spacing, and
+    both loops (Wait two more hours → Starter bubbly?, Bake five more minutes → Crust
+    deep brown?) run on their own track outside the shapes and join above the earlier
+    step with a junction dot.
+  - Exit answers stand right beside their corners in bold italic, set apart from the
+    step text in the shapes. The main-path 'yes' always leaves at the bottom corner,
+    and the side branch rejoins at the left side of 'Let the dough rise' with its
+    own arrowhead.
+  - Every step type has one color and one size per type, using tinted fills (Highcharts.color().setOpacity(0.2))
+    with full-strength outlines from the Imprint palette. Text is ink-colored and
+    readable in both themes.
+  - 'The 13 drawn arrows match the spec''s rule: 1 start, 6 process steps and 3 decisions
+    with two answers each.'
+  weaknesses:
+  - 'Suggestion: the short labels "Let the dough rise" and "Bake day begins" wrap
+    onto two lines though their shapes are wide enough for one; a slightly larger
+    WRAP threshold would keep them on one line.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: the bold dark title 'flowchart-basic · javascript · highcharts · anyplot.ai' at the top center; the shape texts are dark ink at 16 px, and the bold italic yes/no exit answers are dark. All are readable.
+      Data: 11 steps on a 2400×2400 canvas. A green (#009E73) stadium 'Bake day begins' at the top, blue diamonds for the three decisions, purple rectangles for six process steps and an amber stadium 'Loaf ready to cool' at the bottom, all with light tinted fills. The main path runs straight down the center. The 'Wait two more hours' and 'Bake five more minutes' branches sit in the right column and loop back on an outer track, entering above their decision with a junction dot. 'Proof in the oven with the light on' sits in the left column and rejoins at the left side of 'Let the dough rise'. Arrows are grey-ink orthogonal lines with filled triangle heads.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title, shape texts and exit answers are light ink. There is no dark-on-dark text, and the arrows are light grey and clearly visible.
+      Data: the outline colors (green, purple, blue, amber) are identical to the light render; the tinted fills are darker over the dark page, as expected for translucent fills. Layout is identical.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Shape texts at 16 px, exit answers at 15 px bold italic, title at
+          22 px; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text touches a line or another text; exit answers clear of their
+          arrows
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 2.5 px outlines, 2 px arrows and 13 px arrowheads clearly visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Types told apart by shape as well as color; yes/no by words
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas fits the tall diagram; main path spans the height,
+          side columns use the width
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); texts are reader-facing
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Start #009E73 first, then Imprint positions per type; correct theme
+          backgrounds'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Tinted fills with full-strength outlines, and bold italic exit answers
+          in a type hierarchy distinct from the step text
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Lines stop under their arrowheads, junction dots at the loop joins,
+          and loop tracks set outside the side boxes
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Process shown clearly; no hierarchy chosen beyond what the spec prescribes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Flowchart with stadium/rectangle/diamond shapes; no unasked layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: one center line, even
+          spacing, corner exits with answers, main exit at the bottom, loop tracks,
+          joins with arrowhead or dot'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Steps placed by the row/column of the data
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct; no legend needed per spec
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 decisions, a branch that rejoins the main path, and two loops;
+          8 steps on the main path
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Sourdough bake day: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked the arrow count: 1 start + 6 process + 3×2 decision exits
+          = 13 arrows drawn; 11 steps within the 9–14 range'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom constants → data → layout → chart; only short helpers
+          (side, reaches)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the harness globals only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout computation is needed (Highcharts has no flowchart layout);
+          fallback placement serves the spec's optional row/column
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container with animation disabled; harness saves the
+          outputs'
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Series and dataLabels config is idiomatic, but positions are hand-computed
+          pixels on hidden axes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Custom marker symbols registered on Highcharts.SVGRenderer.prototype.symbols,
+          plus Highcharts.color().setOpacity for the tints
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-24T16:06:21Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
