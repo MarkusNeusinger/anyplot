@@ -1,7 +1,7 @@
 """ anyplot.ai
 funnel-basic: Basic Funnel Chart
-Library: plotnine 0.15.8 | Python 3.14.9
-Quality: 85/100 | Updated: 2026-11-03
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-24
 """
 
 # Script filename "plotnine.py" shadows the plotnine package on sys.path.
@@ -39,16 +39,19 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-LIGHT_FILLS = {"#C475FD", "#2ABCCD", "#99B314"}  # light Imprint hues that need dark text
+LIGHT_FILLS = {"#009E73", "#C475FD", "#BD8233", "#2ABCCD", "#99B314"}  # Imprint hues that need dark text
 GAP = 0.06  # vertical gap between segments
 
 # Columns: set these to your table's column names
 STAGE = "Stage"  # role: stage
-VALUE = "Customers"  # role: value
+VALUE = "Learners"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("funnel.csv")
 df = pd.DataFrame(
-    {STAGE: ["Awareness", "Interest", "Consideration", "Intent", "Purchase"], VALUE: [1000, 600, 400, 200, 100]}
+    {
+        STAGE: ["Enrolled", "Started lesson one", "Reached halfway", "Sat the exam", "Passed"],
+        VALUE: [8400, 4100, 2900, 2000, 1500],
+    }
 )
 
 # Plot: reads only df and the constants above
@@ -84,11 +87,11 @@ df_labels = pd.DataFrame(labels)
 plot = (
     ggplot(df_poly, aes(x=X, y=Y, fill=FILL, group=STAGE))
     + geom_polygon(color=PAGE_BG, size=1)
-    + geom_text(aes(x=X, y=Y, label=LABEL, color=TEXT), data=df_labels, size=7, fontweight="bold", inherit_aes=False)
+    + geom_text(aes(x=X, y=Y, label=LABEL, color=TEXT), data=df_labels, size=8, fontweight="bold", inherit_aes=False)
     + scale_fill_identity()
     + scale_color_identity()
     + scale_y_reverse()
-    + labs(title="funnel-basic · python · plotnine · anyplot.ai", x="", y="")
+    + labs(title="Online Learners · funnel-basic · python · plotnine · anyplot.ai", x="", y="")
     + theme_void()
     + theme(
         figure_size=(8, 4.5),
