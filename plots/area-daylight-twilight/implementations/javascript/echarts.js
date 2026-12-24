@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-daylight-twilight: Daylight and Twilight Chart over the Year
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-23
+// Quality: 87/100 | Updated: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -102,8 +102,8 @@ const SEGMENTS = [
   "Civil twilight", "Nautical twilight", "Astronomical twilight", "Night",
 ];
 const rows = data.filter((d) => d[DATE] != null).sort((a, b) => (a[DATE] < b[DATE] ? -1 : 1));
-const heights = SEGMENTS.map(() => []);
-rows.forEach((d, i) => {
+// Borders of each day, bottom to top: 13 values from 0 to 24
+const days = rows.map((d, i) => {
   const prev = i > 0 ? rows[i - 1] : null;
   const carry = [CIVIL_DUSK, NAUTICAL_DUSK, ASTRONOMICAL_DUSK].map((c) => (prev ? afterMidnight(hoursOf(prev[c])) : null) ?? 0);
   const morning = [ASTRONOMICAL_DAWN, NAUTICAL_DAWN, CIVIL_DAWN, SUNRISE].map((c) => hoursOf(d[c]));
@@ -116,15 +116,68 @@ rows.forEach((d, i) => {
   [...carry, ...morning].forEach((v) => borders.push(Math.max(borders[borders.length - 1], v ?? borders[borders.length - 1])));
   evening.forEach((v) => borders.push(Math.min(24, Math.max(borders[borders.length - 1], v))));
   borders.push(24);
-  const x = new Date(d[DATE]).getTime();
-  SEGMENTS.forEach((_, s) => heights[s].push([x, borders[s + 1] - borders[s]]));
+  return { x: new Date(d[DATE]).getTime(), borders };
 });
+const heightsOf = (borders) => SEGMENTS.map((_, s) => borders[s + 1] - borders[s]);
+// Where a band stops or starts between two days, its height folds into the nearest band above (else below) that has height on both days, so the end is one clean edge
+const withoutBands = (heights, edge) => {
+  const out = [...heights];
+  edge.forEach((isEdge, s) => {
+    if (!isEdge) return;
+    const stays = (k) => !edge[k] && heights[k] > 0;
+    const keep = edge.findIndex((_, k) => k > s && stays(k));
+    const target = keep >= 0 ? keep : edge.findLastIndex((_, k) => k < s && stays(k));
+    if (target >= 0) out[target] += out[s];
+    out[s] = 0;
+  });
+  return out;
+};
+const EDGE_MS = 36e5;
+const points = [];
+days.forEach((day, i) => {
+  if (i > 0) {
+    const prevHeights = heightsOf(days[i - 1].borders);
+    const heights = heightsOf(day.borders);
+    const edge = heights.map((h, s) => h > 0 !== prevHeights[s] > 0);
+    if (edge.some(Boolean)) {
+      points.push({ x: days[i - 1].x + EDGE_MS, heights: withoutBands(prevHeights, edge) });
+      points.push({ x: day.x - EDGE_MS, heights: withoutBands(heights, edge) });
+    }
+  }
+  points.push({ x: day.x, heights: heightsOf(day.borders) });
+});
+const heights = SEGMENTS.map((_, s) => points.map((p) => [p.x, p.heights[s]]));
+
+const clock = (h) => {
+  const m = Math.round(h * 60);
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+const hidden = new Set();
+const legendData = () => BANDS.map((name) => ({
+  name,
+  itemStyle: { color: hidden.has(name) ? "transparent" : bandColor[name], borderColor: t.inkSoft, borderWidth: 0.6 },
+  textStyle: { color: t.ink, fontSize: 15, opacity: hidden.has(name) ? 0.45 : 1 },
+}));
+// The tooltip names the band under the pointer, so it reads the pointer height from the page
+const container = document.getElementById("container");
+let pointerY = 0;
+container.addEventListener("mousemove", (e) => { pointerY = e.clientY - container.getBoundingClientRect().top; }, true);
+const tooltipFor = (params) => {
+  const i = Math.min(days.length - 1, Math.max(0, Math.round((params[0].axisValue - days[0].x) / 864e5)));
+  const { borders } = days[i];
+  const hour = chart.convertFromPixel({ yAxisIndex: 0 }, pointerY);
+  const under = SEGMENTS.findIndex((_, s) => borders[s + 1] > borders[s] && hour >= borders[s] && hour < borders[s + 1]);
+  const name = SEGMENTS[under >= 0 ? under : SEGMENTS.length - 1];
+  const spans = SEGMENTS.flatMap((n, s) => (n === name && borders[s + 1] > borders[s] ? [`${clock(borders[s])}–${clock(borders[s + 1])}`] : []));
+  const date = new Date(days[i].x).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+  return `<b>${date}</b><br/><span style="display:inline-block;width:10px;height:10px;background:${bandColor[name]};border:1px solid ${t.inkSoft};margin-right:6px"></span>${name}<br/>${hidden.has(name) ? "hidden" : spans.join(", ")}`;
+};
 
 const title = `Oslo ${rows[0][DATE].slice(0, 4)} · Europe/Oslo · area-daylight-twilight · javascript · echarts · anyplot.ai`;
-const firstDay = new Date(rows[0][DATE]).getTime();
-const lastDay = new Date(rows[rows.length - 1][DATE]).getTime();
+const firstDay = days[0].x;
+const lastDay = days[days.length - 1].x;
 
-const chart = echarts.init(document.getElementById("container"));
+const chart = echarts.init(container);
 chart.setOption({
   animation: false,
   useUTC: true,
@@ -132,11 +185,17 @@ chart.setOption({
   textStyle: { color: t.inkSoft },
   title: { text: title, left: "center", top: 18, textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 } },
   legend: {
-    data: BANDS.map((name) => ({ name, itemStyle: { color: bandColor[name], borderColor: t.inkSoft, borderWidth: 0.6 } })),
+    data: legendData(),
     top: 58, icon: "rect", itemWidth: 28, itemHeight: 16, itemGap: 28,
     textStyle: { color: t.ink, fontSize: 15 },
   },
-  tooltip: { trigger: "axis" },
+  tooltip: {
+    trigger: "axis",
+    axisPointer: { type: "line", lineStyle: { color: t.inkSoft } },
+    backgroundColor: t.elevatedBg, borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 15 },
+    formatter: tooltipFor,
+  },
   grid: { left: 96, right: 48, top: 104, bottom: 72 },
   xAxis: {
     type: "time", min: firstDay, max: lastDay, name: DATE, nameLocation: "middle", nameGap: 40,
@@ -144,7 +203,7 @@ chart.setOption({
     minInterval: 28 * 864e5, maxInterval: 31 * 864e5,
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{MMM}" },
     axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
+    axisTick: { show: true, length: 10, lineStyle: { color: t.inkSoft, width: 2 } },
     splitLine: { show: false },
   },
   yAxis: {
@@ -156,6 +215,7 @@ chart.setOption({
   },
   series: SEGMENTS.map((name, s) => ({
     type: "line",
+    id: `segment-${s}`,
     name,
     stack: "day",
     data: heights[s],
@@ -165,4 +225,12 @@ chart.setOption({
     itemStyle: { color: bandColor[name] },
     emphasis: { disabled: true },
   })),
+});
+// Hiding a band keeps every other band at its clock times: the legend never removes a series, it only clears the area
+chart.on("legendselectchanged", (e) => {
+  if (hidden.has(e.name)) hidden.delete(e.name); else hidden.add(e.name);
+  chart.setOption({
+    legend: { selected: Object.fromEntries(BANDS.map((name) => [name, true])), data: legendData() },
+    series: SEGMENTS.map((name, s) => ({ id: `segment-${s}`, areaStyle: { opacity: hidden.has(name) ? 0 : 1 } })),
+  });
 });

@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-daylight-twilight: Daylight and Twilight Chart over the Year
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-23
+// Quality: 89/100 | Updated: 2026-12-24
 //# anyplot-orientation: landscape
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
@@ -118,10 +118,40 @@ const lum = (c: string) => [1, 3, 5].reduce((s, k, j) => s + [0.2126, 0.7152, 0.
 const lightLow = lum(t.seqFields[0][1]) > lum(t.seqFields[t.seqFields.length - 1][1]);
 const step = (b: number) => rampAt(t.seqFields, lightLow ? 1 - b / LEVELS.length : b / LEVELS.length);
 
-const series = [
-  { id: "night", label: "Night", data: rows.map(() => DAY_HOURS), area: true, color: step(0), labelMarkType: "square", valueFormatter: () => null },
+// The part of an evening band past midnight continues at 00:00 of the next date
+const tailOf = (i: number, k: number) => (i > 0 ? Math.max(0, intervals[i - 1][k][1] - DAY_HOURS) : 0);
+
+// What a reader sees on one date: paint the night, then each level's band and tail in order, and keep the topmost paint per stretch
+const visibleOn = (d: number) => {
+  const paints = [{ id: "night", a: 0, b: DAY_HOURS }];
+  LEVELS.forEach((_, k) => {
+    const [s, e] = intervals[d][k];
+    if (Math.min(e, DAY_HOURS) > s) paints.push({ id: `band-${k}`, a: s, b: Math.min(e, DAY_HOURS) });
+    if (tailOf(d, k) > 0) paints.push({ id: `band-${k}`, a: 0, b: tailOf(d, k) });
+  });
+  const cuts = [...new Set(paints.flatMap((p) => [p.a, p.b]))].sort((x, y) => x - y);
+  const seen = new Map<string, number[][]>();
+  cuts.slice(1).forEach((end, j) => {
+    const start = cuts[j];
+    const top = paints.filter((p) => p.a <= start && end <= p.b).pop();
+    if (!top) return;
+    const parts = seen.get(top.id) ?? [];
+    const last = parts[parts.length - 1];
+    if (last && last[1] === start) last[1] = end;
+    else parts.push([start, end]);
+    seen.set(top.id, parts);
+  });
+  const clock = (h: number) => (h >= DAY_HOURS ? "24:00" : hhmm(h));
+  return new Map(
+    [...seen].map(([id, parts]) => [id, parts.filter(([a, b]) => b - a >= 1 / 60).map(([a, b]) => `${clock(a)}–${clock(b)}`).join(", ") || null] as const),
+  );
+};
+const visible = rows.map((_, d) => visibleOn(d));
+
+const defs = [
+  { id: "night", label: "Night", data: rows.map(() => DAY_HOURS), area: true, color: step(0), labelMarkType: "square" },
   ...LEVELS.flatMap((lv, k) => [
-    { id: `base-${k}`, stack: `level-${k}`, data: intervals.map((iv) => iv[k][0]), color: "transparent", valueFormatter: () => null },
+    { id: `base-${k}`, stack: `level-${k}`, data: intervals.map((iv) => iv[k][0]), color: "transparent" },
     {
       id: `band-${k}`,
       stack: `level-${k}`,
@@ -130,13 +160,27 @@ const series = [
       area: true,
       color: step(k + 1),
       labelMarkType: "square",
-      valueFormatter: (_v: number, { dataIndex }: { dataIndex: number }) =>
-        intervals[dataIndex][k][1] > intervals[dataIndex][k][0] ? `${hhmm(intervals[dataIndex][k][0])}–${hhmm(intervals[dataIndex][k][1])}` : null,
+      edge: true,
     },
-    // the part of an evening band past midnight continues at 00:00 of the next date
-    { id: `tail-${k}`, data: intervals.map((_, i) => Math.max(0, intervals[Math.max(0, i - 1)][k][1] - DAY_HOURS)), area: true, color: step(k + 1), valueFormatter: () => null },
+    { id: `tail-${k}`, data: intervals.map((_, i) => tailOf(i, k)), area: true, color: step(k + 1), edge: true },
   ]),
-].map((s) => ({ showMark: false, curve: "linear", ...s }));
+];
+
+// A band that starts or stops occurring between two dates holds its old value up to the new date, so it ends in one vertical edge there, not in a slanted sliver
+const flips = (s: { data: number[]; edge?: boolean }, i: number) => !!s.edge && s.data[i] > 0 !== s.data[i + 1] > 0;
+const MINUTE = 60000;
+const columns = rows.flatMap((_, i) => [
+  { day: i, to: i, x: dates[i] },
+  ...(i < rows.length - 1 && defs.some((s) => flips(s, i)) ? [{ day: i, to: i + 1, x: new Date(+dates[i + 1] - MINUTE) }] : []),
+]);
+
+const series = defs.map(({ edge, ...s }, n) => ({
+  showMark: false,
+  curve: "linear",
+  ...s,
+  data: columns.map((c) => defs[n].data[c.to !== c.day && !flips(defs[n], c.day) ? c.to : c.day]),
+  valueFormatter: s.label ? (_v: number, { dataIndex }: { dataIndex: number }) => visible[columns[dataIndex].day].get(s.id) ?? null : () => null,
+}));
 
 const monthStarts = dates.filter((d) => d.getUTCDate() === 1);
 const year = rows[0][DATE].slice(0, 4);
@@ -161,7 +205,7 @@ export default function Chart() {
         series={series}
         xAxis={[
           {
-            data: dates,
+            data: columns.map((c) => c.x),
             scaleType: "utc",
             min: dates[0],
             max: dates[dates.length - 1],
