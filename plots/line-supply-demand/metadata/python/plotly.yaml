@@ -2,7 +2,7 @@ library: plotly
 language: python
 specification_id: line-supply-demand
 created: '2026-12-24T12:41:07Z'
-updated: '2026-12-24T12:45:15Z'
+updated: '2026-12-24T12:51:19Z'
 generated_by: claude-opus
 workflow_run: 51586299826
 issue: 22976
@@ -12,48 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 90
 review:
   strengths:
-  - 'The equilibrium is computed from the drawn curves by linear interpolation (crossing()),
-    and both surpluses by np.trapezoid over the same segment: 41.3 thousand L/month
-    at 16.33 $/L, consumer surplus 371 and producer surplus 213 thousand $ per month,
-    all matching a hand computation from the curve formulas'
-  - Both surplus fills are go.Scatter fill='toself' polygons built on the same q segment
-    and the same equilibrium price, so they meet exactly along the dashed price guide
-    and stop at the equilibrium quantity
-  - Original and shifted equilibrium are told apart by a filled versus a hollow ring
-    marker, and the shifted supply keeps the supply purple as a dashed, translucent
-    line with its own end label and labelled equilibrium
-  - Direct end labels in each curve's color replace a legend, and the producer-surplus
-    label sits below the supply curve with a leader line into its triangle, clear
-    of the dashed shifted curve that crosses it
-  - Per-trace hovertemplates carry the quantity and price units, fills skip hover,
-    and the hover label is themed with ELEVATED_BG and INK for the HTML view
-  - 'Chrome is threaded through theme tokens in both renders: the equilibrium marker
-    and guides flip between INK and the page color, the surplus fills keep their Imprint
-    hue at 0.28 alpha on both backgrounds'
+  - Equilibrium is computed from the drawn curves by interpolated crossing (crossing(),
+    lines 38-47) and lands at 41.3 thousand L/month and 16.33 $/L, which matches the
+    analytic root of 36 - 0.6Q + 0.003Q^2 = 6 + 0.25Q
+  - Surplus sizes are integrated with np.trapezoid over the same segment that is shaded,
+    and they come out at 371 and 213 thousand $ per month, matching the closed-form
+    areas; the unit follows from the two axes
+  - 'Clear hierarchy: the original equilibrium is a filled ink marker and the shifted
+    one a hollow ring, the shifted supply is dashed at reduced opacity, and the bold
+    names sit above regular-weight values'
+  - Every curve is named in its own color at its right end, and the right margin is
+    sized so the longest label 'Supply after plant outage' fits within the canvas
+  - 'Native plotly idioms: fill=''toself'' polygons for the surplus areas, arrow annotations
+    as leader lines, and per-trace hovertemplates with units plus a themed hoverlabel
+    for the HTML view'
+  - 'Theme tokens reach every element: in dark mode the guides, equilibrium marker,
+    annotations and arrows all switch to light ink, while the Imprint data colors
+    stay identical'
   weaknesses:
-  - 'DE-02 (both): vertical gridlines at every 10 thousand L/month are drawn on a
-    line chart, where the style guide asks for a y-axis grid only, and they cross
-    both surplus fills → keep the horizontal grid, drop the vertical one. Likely cause:
-    xaxis gridcolor=GRID without showgrid=False.'
-  - 'Suggestion: the ''Supply after plant outage'' end label reaches to about 25 px
-    from the right canvas edge; a slightly wider right margin would give it the same
-    breathing room as the title.'
-  - 'Suggestion: the ''Equilibrium'' value block repeats the 41.3 and 16.33 written
-    at the guide ends; one of the two would be enough.'
+  - 'Suggestion: the leader line of the ''New equilibrium'' callout ends at the hollow
+    marker''s center, drawn across its ring; ending it at the ring''s edge (a standoff)
+    would leave the marker clean.'
+  - 'Suggestion: the axis titles spell out ''thousand liters per month'' and ''dollars
+    per liter'' while the annotations use ''thousand L/month'' and ''$/L''; one notation
+    throughout would read more uniformly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across paper and plot area.
-      Chrome: title "Liquid Helium Market · line-supply-demand · python · plotly · anyplot.ai" centred in near-black, about 60 % of the width; axis titles "Quantity (thousand liters per month)" and "Price (dollars per liter)" in INK, tick labels 0–60 and 0–35 in INK_SOFT; left and bottom axis lines only; subtle grid on both axes. All text readable.
-      Data: falling, gently curved Demand in #009E73 from 36 down to about 10.8 and rising straight Supply in #C475FD from 6 to 21, each named in bold at its right end; a dashed, lighter purple "Supply after plant outage" from 12 to 27, named at its end. Consumer surplus in translucent green between demand and the 16.33 price guide, producer surplus in translucent purple between the guide and supply, both from quantity 0 to 41.3 and meeting along the dashed black price guide. Filled black equilibrium marker on the crossing at 41.3 / 16.33, dashed guides down to the quantity axis and left to the price axis, labelled "16.33" and "41.3" at their ends plus an "Equilibrium 41.3 thousand L/month 16.33 $/L" block. "Consumer surplus 371 thousand $ per month" inside its area; "Producer surplus 213 thousand $ per month" below the supply line with a leader arrow into its triangle. Hollow ring marker at the shifted crossing with "New equilibrium 31.8 thousand L/month at 19.95 $/L" and a leader line.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: the title "Liquid Helium Market · line-supply-demand · python · plotly · anyplot.ai" is centered in dark ink. The axis titles "Quantity (thousand liters per month)" and "Price (dollars per liter)" are dark, the tick labels soft dark grey, and both axes start at 0. Subtle horizontal grid only. All text is readable.
+      Data: the falling demand curve (#009E73) runs from 36 to about 10.8 and the rising supply (#C475FD) from 6 to 21. The dashed, lighter "Supply after plant outage" runs from 12 to 27. Consumer surplus is a translucent green triangle above 16.33 and producer surplus a translucent purple area below it, both from the price axis to 41.3, meeting along the dashed price guide. A filled black equilibrium marker sits on the crossing, with dashed guides to both axes, the values 16.33 and 41.3 at the guide ends, and the label "Equilibrium 41.3 thousand L/month 16.33 $/L". A hollow ring marks the new equilibrium at 31.8 / 19.95 with a leader-line callout. "Consumer surplus 371 thousand $ per month" sits inside its area; "Producer surplus 213 thousand $ per month" sits below the supply curve with an arrow into the purple area. The curve names are written in their colors at the right ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and annotations in light INK, tick labels in light grey INK_SOFT; grid lines subtle light; no dark-on-dark text anywhere.
-      Data: Demand #009E73 and Supply #C475FD identical to the light render; the dashed shifted supply in the same purple at reduced opacity; surplus fills keep their hues at the same alpha and read as deep green and deep violet with light labels on top. Equilibrium marker and both guides flip to light ink; the shifted-equilibrium ring stays visible with a light outline. Layout and all labels identical to the light render.
+      Chrome: the title, axis titles, tick labels and all annotations are in light ink (#F0EFE8 / #B8B7B0). No dark-on-dark text anywhere. Grid lines are subtle but visible.
+      Data: the green demand and purple supply curves are identical to the light render. The surplus fills read as dark green and dark purple on the near-black page. The guides and the equilibrium marker flip to light ink, and the hollow new-equilibrium ring uses a light outline. Brand green is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,37 +61,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the library reference (title ~15, axis titles 12,
-          ticks 10, annotations 13-14); all text readable in both themes, labels on
-          the fills read in INK
+        comment: Explicit sizes (title scaled to its length, axis titles 12, ticks
+          10, annotations 12-14 px); everything is readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or lines; the producer-surplus label sits
-          below the supply line with a leader, guide-end values clear the guides
+        comment: No text collides with text or data; a shifted curve and guides crossing
+          the shaded areas are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick 4.5 px curves, dashed shifted curve at 3.5 px, prominent equilibrium
-          markers, fills visible at 0.28 alpha on both backgrounds
+        comment: Thick lines, a prominent equilibrium marker and a ring marker; the
+          fills are translucent but clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs violet is CVD-safe; buyers and sellers also separated by
-          position above/below the price guide
+        comment: Green and purple are distinguishable for colour-vision deficiencies;
+          the shifted curve is also told apart by its dash
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800; plot fills the canvas with a right margin sized
-          for the end labels; nothing cut off
+        comment: Canvas gate passed (3200x1800). The right margin is sized for the
+          end labels and nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,36 +102,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Demand #009E73, Supply #C475FD (Imprint 1 and 2), surpluses in their
-          curve''s hue, neutral ink for marker and guides; backgrounds correct in
-          both themes'
+        comment: 'Demand #009E73 and supply #C475FD (Imprint 1 and 2), surplus fills
+          in matching hues, theme backgrounds correct'
     design_excellence:
-      score: 10
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: 'Typographic hierarchy decided for this chart: bold names over regular
-          values in every annotation, a filled original against a hollow shifted equilibrium
-          marker, end labels in the curves'' own colors'
+        comment: 'Typographic hierarchy beyond the baseline: bold names over regular
+          values, secondary callout in soft ink, title font scaled to length'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: true
-        comment: Considered label placement (leader into the producer triangle clear
-          of the dashed shift, values at the guide ends) offset by vertical gridlines
-          on a line chart (defect line)
+        comment: Grid on the y axis only and ticks removed; the right margin is sized
+          exactly for the end labels; the producer label is moved off the narrow triangle
+          onto a leader line
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: A plant-outage story with the hollow new equilibrium subordinated
-          to the filled original; mostly the hierarchy the Notes prescribe
+        comment: 'Original vs new equilibrium told apart by a filled vs hollow marker,
+          and the shifted supply is de-emphasised with lower opacity: a self-chosen
+          focal hierarchy'
     spec_compliance:
       score: 15
       max: 15
@@ -146,31 +140,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Supply and demand diagram with equilibrium and both surplus areas,
-          plus the optional shifted curve
+        comment: Correct supply-demand diagram with an optional shifted curve
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A good version shows bullets met: guides end at both
-          axes, values with units, areas meet along the guide, names and money values,
-          end labels, shifted curve dashed with its own marked equilibrium and no
-          shading'
+        comment: 'All Notes and good-version bullets met: axes from zero with units,
+          a single crossing, computed equilibrium marker, dashed guides ending at
+          both axes, values with units, both surpluses named with money values, end
+          labels, shifted curve dashed and lighter with its own marker and values,
+          no shading for the shift'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price on y, quantity on x, both from zero; marker exactly on the
-          interpolated crossing; no smoothing
+        comment: Quantity on x, price on y, both from 0; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title with descriptive prefix in the mandated format; every curve
-          directly labelled, legend not needed
+        comment: Title format correct with a descriptive prefix; direct end labels
+          replace the legend
     data_quality:
       score: 15
       max: 15
@@ -180,25 +173,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curved demand, straight supply, single crossing, both surpluses,
-          and a shifted curve with its own equilibrium; 121 rows per curve from quantity
-          0
+        comment: Shows the falling demand (gently curved), the rising supply, the
+          equilibrium, both surpluses and a supply shift with its new equilibrium
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Liquid helium for university cryogenics labs with a gas-plant outage;
-          plausible and neutral
+        comment: 'Liquid helium sold to university cryogenics labs, with a gas-plant
+          outage: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values (P = 100 - 2Q) do not apply to this configuration;
-          checked by hand instead: crossing 41.3 / 16.33, CS 371, PS 213, shifted
-          crossing 31.8 / 19.95, all computed in code and matching the render; demand
-          falls over the whole range (slope -0.24 at Q = 60)'
+        comment: 'Check values (sugar beet 30/40/900/450) do not apply to this configuration.
+          Recomputed instead: crossing Q=41.32, P=16.33; CS = integral of (demand
+          - 16.33) = 371; PS = 0.5*10.33*41.32 = 213; shifted crossing 31.8 / 19.95.
+          All match the render. 121 rows per curve, from Q=0'
     code_quality:
       score: 10
       max: 10
@@ -208,33 +200,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, two short helpers above first use, data, plot, style,
-          save; no main or classes
+        comment: Top to bottom; only two short helpers (rgba, crossing) above their
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic formulas
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.graph_objects all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.trapezoid and np.interp for areas and segments; crossing interpolation
-          has no library call to replace it
+        comment: np.trapezoid and np.interp are used; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png and .html at 800x450 scale 4
     library_mastery:
       score: 6
       max: 10
@@ -244,24 +235,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter fill='toself' for the surplus polygons, add_annotation
-          with ax/ay leader arrows, hoverinfo='skip' on decorative traces
+        comment: graph_objects Scatter traces with fill='toself', arrow annotations
+          and update_layout axis dicts
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Unit-carrying hovertemplates per trace and a themed hoverlabel for
-          the HTML view
-  verdict: REJECTED
+        passed: false
+        comment: Per-trace hovertemplates with units and a themed hoverlabel for the
+          interactive HTML
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-24T12:41:53Z'
+  rendered_at: '2026-12-24T12:47:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -272,3 +263,5 @@ impl_tags:
   - interpolation
   styling:
   - alpha-blending
+  - grid-styling
+  - publication-ready
