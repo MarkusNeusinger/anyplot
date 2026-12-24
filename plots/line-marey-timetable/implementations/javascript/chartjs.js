@@ -130,6 +130,15 @@ new Chart(canvas, {
       legend: {
         position: "top",
         align: "end",
+        onClick: (e, item, legend) => {
+          const chart = legend.chart;
+          const show = !chart.isDatasetVisible(item.datasetIndex);
+          const clicked = chart.data.datasets[item.datasetIndex].label;
+          chart.data.datasets.forEach((ds, i) => {
+            if (ds.label === clicked) chart.setDatasetVisibility(i, show);
+          });
+          chart.update();
+        },
         labels: {
           color: t.ink,
           font: { size: 16 },
