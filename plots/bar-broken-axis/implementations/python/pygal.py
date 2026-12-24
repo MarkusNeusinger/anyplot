@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -67,9 +67,7 @@ gap = GAP_SHARE * low_limit
 # Each bar is a stack: the lower piece, a transparent gap, the upper piece
 cut = values > low_limit
 lower_piece = [
-    {"value": float(min(v, low_limit)), "formatter": lambda _, v=v, c=c: "" if c else f"{v:,.0f}"}
-    if np.isfinite(v)
-    else None
+    {"value": float(min(v, low_limit)), "formatter": lambda _, v=v: f"{v:,.0f}"} if np.isfinite(v) else None
     for v, c in zip(values, cut, strict=True)
 ]
 gap_piece = [{"value": gap if c else 0.0, "color": "transparent", "formatter": lambda _: ""} for c in cut]
@@ -133,9 +131,10 @@ chart = pygal.StackedBar(
     truncate_label=-1,
 )
 chart.x_labels = df[ATTRACTION].astype(str).tolist()
-chart.add("Lower piece", lower_piece)
-chart.add("Gap", gap_piece)
-chart.add("Upper piece", upper_piece)
+# Unnamed series: a hover text carries the attraction and its full value, never a piece name
+chart.add("", lower_piece)
+chart.add("", gap_piece)
+chart.add("", upper_piece)
 
 
 # Break marks: two parallel slashes on the axis and on every cut bar, plus the skip note
@@ -145,6 +144,29 @@ def add_breaks(root):
     for value_label in root.iter("text"):
         if "value" in value_label.get("class", "").split():
             value_label.set("y", str(float(value_label.get("y")) - LABEL_CLEARANCE))
+    # The cut bar's full value is printed once, above its upper piece: drop the lower piece's printed copy
+    series = {n: g for g in plot.iter("g") for n in range(3) if f"serie-{n}" in g.get("class", "").split()}
+    cut_centres = {
+        round(float(r.get("x")) + float(r.get("width")) / 2)
+        for r in series[2].iter("rect")
+        if float(r.get("height")) > 1
+    }
+    overlay = next(g for g in root.iter("g") if "text-overlay" in g.get("class", "").split())
+    for g in overlay.iter("g"):
+        if "serie-0" in g.get("class", "").split():
+            for t in g.iter("text"):
+                if round(float(t.get("x"))) in cut_centres:
+                    t.text = ""
+    # The gap answers no hover; the tick hover text repeats the tick's printed number
+    for g in plot.iter("g"):
+        if "serie-1" in g.get("class", "").split():
+            for r in g.iter("rect"):
+                r.set("class", "rect")
+    for g in root.iter("g"):
+        if "guides" in g.get("class", "").split():
+            label, title = g.find("text"), g.find("title")
+            if label is not None and title is not None:
+                title.text = label.text
     gap_bars = [r for g in plot.iter("g") if "serie-1" in g.get("class", "").split() for r in g.iter("rect")]
     tall = [r for r in gap_bars if float(r.get("height")) > 1]
     y_axis = next(g for g in plot.iter("g") if "y" in g.get("class", "").split())
