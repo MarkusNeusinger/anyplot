@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-24
@@ -64,8 +64,6 @@ spending = 2800 + 45 * (age - 46) + rng.normal(0, 480, len(age))
 df = pd.DataFrame({AGE: age, SPENDING: spending})
 
 # Plot: reads only df and the constants above
-_valid = df[[AGE, SPENDING]].dropna()
-MAX_COUNT = np.histogram2d(_valid[AGE], _valid[SPENDING], bins=N_BINS)[0].max()
 g = sns.JointGrid(data=df, x=AGE, y=SPENDING, height=4.5, ratio=5, space=0.15)
 g.figure.set_size_inches(8, 4.5)
 g.figure.set_dpi(400)
@@ -84,7 +82,7 @@ sns.histplot(
     y=SPENDING,
     bins=N_BINS,
     cmap=imprint_seq,
-    norm=PowerNorm(gamma=0.5, vmin=0, vmax=MAX_COUNT),
+    norm=PowerNorm(gamma=0.5, vmin=0),
     vmin=None,
     vmax=None,
     cbar=True,
