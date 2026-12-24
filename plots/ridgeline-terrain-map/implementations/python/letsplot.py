@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-terrain-map: Ridge Map of Terrain from Stacked Elevation Profiles
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -56,12 +56,13 @@ terrain = sum(
 )
 terrain += 420 * np.exp(-((((grid_e - 40) / 32) ** 2 + ((grid_n - 18) / 13) ** 2) ** 2))
 terrain += 700 * gaussian_filter(rng.normal(size=terrain.shape), sigma=4)
-terrain -= 260 * np.exp(-(((grid_e - 46) / 3.5) ** 2 + ((grid_n - 11) / 1.6) ** 2))  # reservoir basin
+terrain -= 260 * np.exp(-(((grid_e - 46) / 3.5) ** 2 + ((grid_n - 11) / 1.6) ** 2))  # hollow for the lake
 terrain -= 170
+terrain -= 1500 * np.clip((grid_n - 28) / 8, 0, 1) ** 2  # the land sinks into open sea along the northern edge
 basin = ((grid_e - 46) / 4.0) ** 2 + ((grid_n - 11) / 2.0) ** 2
-rim = (basin > 1.0) & (basin < 1.6)
-reservoir_level = np.median(terrain[rim])  # the dam holds the water at the rim's median height
-terrain[(basin <= 1.0) & (terrain < reservoir_level)] = reservoir_level
+rim = (basin > 1.0) & (basin < 1.8)
+lake_level = terrain[rim].min()  # the water stands at the lowest point of the shore, so the shore is never lower
+terrain[basin <= 1.0] = lake_level
 elevation = np.where(terrain > 0, terrain, np.nan)
 df = pd.DataFrame({EAST: grid_e.ravel(), NORTH: grid_n.ravel(), ELEVATION: elevation.ravel()})
 
@@ -89,13 +90,13 @@ for _, profile in profiles.groupby(NORTH, sort=False):
         size=0,
         tooltips="none",
     )
-    plot += geom_line(aes(x=EAST, y="ridge", group="run"), data=profile, color=BRAND, size=0.55, tooltips="none")
+    plot += geom_line(aes(x=EAST, y="ridge", group="run"), data=profile, color=BRAND, size=0.3, tooltips="none")
 
 # Style
 title = "ridgeline-terrain-map · python · letsplot · anyplot.ai"
 plot += labs(
     title=title,
-    subtitle="An invented island with a hydropower reservoir, computed from Gaussian peaks and smooth noise",
+    subtitle="An invented island with a lake, computed from Gaussian peaks and smooth noise",
     caption=f"Vertical exaggeration {exaggeration:g}×: 1 km of height is drawn {exaggeration:g} times "
     "as long as 1 km from west to east",
 )
