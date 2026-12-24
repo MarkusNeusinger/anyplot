@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -227,7 +227,7 @@ labels_df = pd.DataFrame(label_rows, columns=["x", "y", "text", "ink"])
 outline_df = pd.DataFrame(np.vstack([circle, circle[:1]]), columns=["x", "y"])
 
 title = "Research Funding by Faculty · treemap-voronoi · python · letsplot · anyplot.ai"
-title_size = max(11, round(16 * 67 / len(title))) if len(title) > 67 else 16
+title_size = max(10, round(14 * 67 / len(title))) if len(title) > 67 else 14
 
 plot = (
     ggplot()
@@ -261,7 +261,7 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid=element_blank(),
         axis=element_blank(),
-        plot_title=element_text(color=INK, size=title_size),
+        plot_title=element_text(color=INK, size=title_size, hjust=0.5),
         legend_position="bottom",
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_text=element_text(color=INK_SOFT, size=10),
