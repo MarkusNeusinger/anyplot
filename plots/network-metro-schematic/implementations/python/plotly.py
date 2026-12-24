@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -241,16 +241,23 @@ candidates = [
     ("top right", 1, 1),
     ("bottom left", -1, -1),
 ]
-placed_boxes, positions = {}, {}
+placed_boxes, positions, label_text = {}, {}, {}
 label_order = list(station_table.sort_values("interchange", ascending=False, kind="stable").index)
 for name in label_order * 2:  # second pass re-places each name with every other name known
     placed_boxes.pop(name, None)
     sx0, sy0, size = station_table.loc[name, [X, Y, "size"]]
-    w = len(name) * STATION_FONT * 0.52 / px_per_unit
-    h = STATION_FONT * 1.25 / px_per_unit
     r = (size / 2 + 2) / px_per_unit
+    # A multi-word name may also wrap onto two lines at its most central space, for a narrower box
+    variants = [[name]]
+    spaces = [i for i, ch in enumerate(name) if ch == " "]
+    if spaces:
+        cut = min(spaces, key=lambda i: abs(i - len(name) / 2))
+        variants.append([name[:cut], name[cut + 1 :]])
     best = None
-    for rank, (pos, dx, dy) in enumerate(candidates):
+    options = [(parts, rank + 10 * (len(parts) > 1), c) for parts in variants for rank, c in enumerate(candidates)]
+    for parts, rank, (pos, dx, dy) in options:
+        w = max(map(len, parts)) * STATION_FONT * 0.52 / px_per_unit
+        h = len(parts) * STATION_FONT * 1.25 / px_per_unit
         cx = sx0 + dx * (r + w / 2)
         cy = sy0 + dy * (r + h / 2)
         box = (cx - w / 2 - stroke_pad, cx + w / 2 + stroke_pad, cy - h / 2 - stroke_pad, cy + h / 2 + stroke_pad)
@@ -267,18 +274,22 @@ for name in label_order * 2:  # second pass re-places each name with every other
             & (station_table[Y] < box[3])
         ).sum()
         outside = box[0] < x_range[0] or box[1] > x_range[1] or box[2] < y_range[0] or box[3] > y_range[1]
-        score = inside.sum() * 100 + clash * 400 + markers * 400 + outside * 1000 + rank
+        # A name whose box centre sits nearer another station reads as that station's name
+        own = np.hypot(cx - sx0, cy - sy0)
+        nearer = (np.hypot(station_table[X] - cx, station_table[Y] - cy) < own).sum()
+        score = inside.sum() * 100 + clash * 400 + markers * 400 + nearer * 600 + outside * 1000 + rank
         if best is None or score < best[0]:
-            best = (score, pos, box)
+            best = (score, pos, box, "<br>".join(parts))
     positions[name] = best[1]
     placed_boxes[name] = best[2]
+    label_text[name] = best[3]
 
 fig.add_trace(
     go.Scatter(
         x=station_table[X],
         y=station_table[Y],
         mode="markers+text",
-        text=station_table.index,
+        text=[label_text[name] for name in station_table.index],
         textposition=[positions[name] for name in station_table.index],
         textfont={"size": STATION_FONT, "color": INK},
         marker={"size": station_table["size"] + 4, "color": "rgba(0,0,0,0)", "line": {"width": 0}},
