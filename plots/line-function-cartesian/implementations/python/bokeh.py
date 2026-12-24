@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -127,7 +127,7 @@ else:
     slant_text = "y = " + poly_text([slant[0], slant[1]])
 
 # Canvas geometry: the axes sit inside the frame, so only the title needs a border
-ML, MR, MT, MB = 70, 70, 140, 60
+ML, MR, MT, MB = 70, 70, 210, 60
 FW, FH = 3200 - ML - MR, 1800 - MT - MB
 TICK_PT, LABEL_PT, FORMULA_PT = 34, 32, 42
 
@@ -201,12 +201,17 @@ obstacles["markers"] = key_px
 x_ticks, y_ticks = nice_ticks(xr0, xr1), nice_ticks(yr0, yr1)
 tick_h = TICK_PT * 1.333 * 1.2
 x_overrides, y_overrides = {}, {}
+moved_labels = []
+moved_ticks = []  # ticks whose label the curve would touch: (value, box, candidate shifts)
 for t in x_ticks:
     w = text_box(fmt(t), TICK_PT)[0]
     tx = to_px(t, 0)[0]
     box = (tx - w / 2, oy - 14 - tick_h, tx + w / 2, oy - 14)
-    if any(abs(t - a) < 1e-9 for a in vert) or clearance(box, obstacles["curve"]) < 4:
+    if any(abs(t - a) < 1e-9 for a in vert):
         x_overrides[t] = ""
+    elif clearance(box, obstacles["curve"]) < 4:
+        x_overrides[t] = ""
+        moved_ticks.append((t, box, [(-d, 0) for d in range(10, 140, 10)] + [(d, 0) for d in range(10, 140, 10)]))
     else:
         obstacles[f"xtick{t}"] = box_points(*box)
 for t in y_ticks:
@@ -214,10 +219,22 @@ for t in y_ticks:
     ty = to_px(0, t)[1]
     box = (ox - 16 - w, ty - tick_h / 2, ox - 16, ty + tick_h / 2)
     on_slant = slant is not None and slant[0] == 0 and abs(t - slant[1]) < 1e-9
-    if on_slant or clearance(box, obstacles["curve"]) < 4:
+    if on_slant:
         y_overrides[t] = ""
+    elif clearance(box, obstacles["curve"]) < 4:
+        y_overrides[t] = ""
+        moved_ticks.append((t, box, [(-dx, -dy) for dy in range(0, 90, 10) for dx in range(0, 110, 10)]))
     else:
         obstacles[f"ytick{t}"] = box_points(*box)
+for t, (x0, b, r, tp), shifts in moved_ticks:
+    # The label stays beside its axis, shifted the least that clears the curve and the markers
+    near = np.vstack([obstacles["curve"], key_px])
+    shifts = sorted(shifts, key=lambda d: np.hypot(*d))
+    pick = next((d for d in shifts if clearance((x0 + d[0], b + d[1], r + d[0], tp + d[1]), near) >= 26), None)
+    if pick is not None:
+        box = (x0 + pick[0], b + pick[1], r + pick[0], tp + pick[1])
+        obstacles[f"movedtick{t}"] = box_points(*box)
+        moved_labels.append((t, box))
 obstacles["names"] = np.vstack(
     [box_points(FW - 70, oy + 20, FW - 10, oy + 90), box_points(ox + 20, FH - 80, ox + 80, FH - 10)]
 )
@@ -253,7 +270,7 @@ for _, rows in df.groupby(SEGMENT, sort=False):
 # Key points: filled markers, a hollow ring only for the open end of a jump
 is_open = key[POINT].str.contains("open end")
 filled = p.scatter(
-    x=X, y=Y, source=ColumnDataSource(key[~is_open]), size=30, fill_color=BRAND, line_color=PAGE_BG, line_width=4
+    x=X, y=Y, source=ColumnDataSource(key[~is_open]), size=30, fill_color=BRAND, line_color=None, level="overlay"
 )
 p.scatter(x=X, y=Y, source=ColumnDataSource(key[is_open]), size=30, fill_color=PAGE_BG, line_color=BRAND, line_width=6)
 p.add_tools(
@@ -294,12 +311,20 @@ for (mx, my), (_, row) in zip(key_px, key.iterrows(), strict=True):
                 if any(side(box[0] + w / 2, box[1] + h / 2, a) * side(mx, my, a) < 0 for a in asym_lines):
                     continue  # the leader would cross an asymptote
                 penalty = 2 * layout.count("\n") + 4 * (pt < LABEL_PT)
+                # the leader runs from the marker to the text and must stay clear of the moved tick labels
+                tight_right = box[0] + (box[2] - box[0]) * 0.5 / 0.56
+                end = np.array([np.clip(mx, box[0], min(box[2], tight_right) + 4), np.clip(my, box[1], box[3])])
+                leader = np.linspace([mx, my], end, 24)
+                moved = [v for k, v in obstacles.items() if k.startswith("movedtick")]
+                if moved and np.min(np.hypot(*(np.vstack(moved)[:, None, :] - leader[None]).transpose(2, 0, 1))) < 14:
+                    penalty += 40
                 score = min(clearance(box, pts), 26) - r / 1000 - penalty
                 if best is None or score > best[0]:
                     best = (score, box, r, layout, pt)
     _, (bl, b, rr, t), radius, text, label_pt = best
     if radius > 36:
-        lx, ly = to_data(np.clip(mx, bl, rr), np.clip(my, b, t))
+        tight_right = bl + (rr - bl) * 0.5 / 0.56  # the drawn text is narrower than its clearance box
+        lx, ly = to_data(np.clip(mx, bl, min(rr, tight_right) + 4), np.clip(my, b, t))
         p.segment(x0=row[X], y0=row[Y], x1=lx, y1=ly, line_color=INK_MUTED, line_width=2.5)
     lx, ly = to_data(bl, b)
     p.add_layout(
@@ -314,6 +339,20 @@ for (mx, my), (_, row) in zip(key_px, key.iterrows(), strict=True):
         )
     )
     obstacles[f"label{mx},{my}"] = box_points(bl, b, rr, t)
+
+for t, box in moved_labels:
+    lx, ly = to_data(box[0], box[1])
+    p.add_layout(
+        Label(
+            x=lx,
+            y=ly,
+            text=fmt(t),
+            text_color=INK_SOFT,
+            text_font_size=f"{TICK_PT}pt",
+            text_align="left",
+            text_baseline="bottom",
+        )
+    )
 
 # Asymptote labels: each equation beside its own line, preferring the top or the right end
 asymptotes = [(f"x = {fmt(a)}", a) for a in vert]
