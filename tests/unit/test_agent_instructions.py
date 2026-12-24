@@ -554,7 +554,6 @@ _AUDIT_MODELS = {"opus", "fable"}
 # Top-level directories that deliberately have no auditor, each with its reason.
 _UNAUDITED_TOP_LEVEL = {
     ".agents": "a link to `.claude/skills/`, which the agentic-auditor reads",
-    ".design-sync": "sync scaffolding that leaves the repository after 2026-12-14",
     "changelog.d": "changelog fragments, which the changelog job checks",
 }
 
