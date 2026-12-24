@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
-Library: plotly | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 89/100 | Created: 2026-12-24
 """
 
 import math
