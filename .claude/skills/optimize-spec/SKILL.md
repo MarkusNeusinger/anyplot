@@ -142,7 +142,12 @@ How a sentence is written:
 
 1. After the merge, run `optimize_spec.js` with
    `{step: "requests", spec, dir, repo, worktree, libraries}`; `worktree`
-   can be the updated main checkout.
+   can be the updated main checkout. For a second attempt, first collect
+   into a new directory and use that one as `$DIR` from here on, because
+   step 3 skips a library that the old directory's `regenerations.txt`
+   already lists. Quote the gate's record of the refused attempt in the
+   new `result.json`: the generator starts from the live code and knows
+   nothing about that attempt.
 2. Read every request, correct it, and save it as
    `$DIR/requests/<library>.txt`.
 3. From the repository root, in the background:
@@ -179,5 +184,13 @@ How a sentence is written:
   had merged with 78 to 89 points.
 - **One regression keeps the old picture.** Ask for the most serious
   results only; a long request gives the gate more to refuse.
+- **Text on the picture is where a new version fails.** A request for a
+  new legend title cost one picture the words that explained its line
+  widths, and the gate and the review passed it. Of 15 new Ashby charts,
+  five were refused, four of them because a label sat on a line. Only one
+  of the four was new text; the other three were labels that moved points
+  and regions had run into. One chart that merged names materials beside
+  other materials' points. All seven treemap requests that were tried out
+  first led to a merge.
 - **Read the site's own rules about a page before you read it.** When a
   site refuses automated reading, use another source.
