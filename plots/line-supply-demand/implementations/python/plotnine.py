@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -82,6 +82,25 @@ def crossing(a, b):
     return qx, float(np.interp(qx, x, pair[a].to_numpy(dtype=float)))
 
 
+def clear_spot(qx, px, label, size, side):
+    """Nearest text position on `side` (+1 right, -1 left) of a crossing whose estimated box no curve enters."""
+    lines = label.split("\n")
+    w = max(map(len, lines)) * size * 0.62 * x_per_pt
+    h = len(lines) * size * 1.25 * y_per_pt
+    for dx in np.arange(1.0, 15.0, 0.25) * x_pad:
+        x0, x1 = sorted((qx + side * dx, qx + side * (dx + w)))
+        if x0 < 0 or x1 > x_lim:
+            continue
+        box_q = np.linspace(x0, x1, 25)
+        heights = [np.interp(box_q, wide[c].dropna().index, wide[c].dropna()) for c in curves]
+        for dy in (0.0, -0.5, 0.5, -1.0, 1.0):
+            yc = px + dy * h
+            lo, hi = yc - h / 2 - y_pad * 0.4, yc + h / 2 + y_pad * 0.4
+            if lo > 0 and hi < y_lim and all(((hy < lo) | (hy > hi)).all() for hy in heights):
+                return qx + side * dx, yc
+    return qx + side * x_pad * 1.5, px + y_pad + h / 2
+
+
 # A falling curve is demand, a rising one supply; the first of each kind is the original
 slope = {c: np.polyfit(wide[c].dropna().index, wide[c].dropna(), 1)[0] if wide[c].count() > 1 else 0.0 for c in curves}
 demand = next((c for c in curves if slope[c] < 0), None)
@@ -96,6 +115,9 @@ linetypes = ["solid" if c in (demand, supply) else "dashed" for c in curves]
 q_max, p_max = np.nanmax(q), np.nanmax(wide.to_numpy())
 ends = df.loc[df.dropna(subset=[CURVE, QUANTITY, PRICE]).groupby(CURVE, sort=False)[QUANTITY].idxmax()]
 x_pad, y_pad = q_max * 0.012, p_max * 0.025
+x_lim, y_lim = q_max * 1.3, p_max * 1.08
+# Data units per text point, from the panel's approximate size on the 8 × 4.5 in canvas
+x_per_pt, y_per_pt = x_lim / (8 * 72 * 0.92), y_lim / (4.5 * 72 * 0.83)
 
 plot = ggplot(df, aes(x=QUANTITY, y=PRICE, color=CURVE, linetype=CURVE))
 
@@ -138,19 +160,13 @@ if equilibrium is not None:
 plot = plot + geom_line(size=1.4)
 
 if equilibrium is not None:
+    eq_label = f"Equilibrium\n{q_eq:.1f}{QUANTITY_UNIT} at {PRICE_UNIT}{p_eq:.2f}"
+    eq_x, eq_y = clear_spot(q_eq, p_eq, eq_label, 8.5, side=1)
     plot = plot + [
         annotate("point", x=q_eq, y=p_eq, color=PAGE_BG, fill=INK, size=4.5, stroke=1.0),
-        # Equilibrium values beside the marker and at the ends of the guides
+        # Equilibrium values in the open wedge right of the marker and at the ends of the guides
         annotate(
-            "text",
-            x=q_eq + x_pad * 1.5,
-            y=p_eq + y_pad,
-            label=f"Equilibrium\n{q_eq:.1f}{QUANTITY_UNIT} at {PRICE_UNIT}{p_eq:.2f}",
-            ha="left",
-            va="bottom",
-            size=8.5,
-            color=INK,
-            fontweight="bold",
+            "text", x=eq_x, y=eq_y, label=eq_label, ha="left", va="center", size=8.5, color=INK, fontweight="bold"
         ),
         annotate(
             "text",
@@ -206,6 +222,12 @@ if equilibrium is not None:
                 shift_rows.append((c, *hit))
     shift_eq = pd.DataFrame(shift_rows, columns=[CURVE, QUANTITY, PRICE])
     shift_eq["label"] = [f"{qx:.1f}{QUANTITY_UNIT} at {PRICE_UNIT}{px:.2f}" for _, qx, px in shift_rows]
+    spots = [
+        clear_spot(qx, px, text, 8, side=-1)
+        for qx, px, text in zip(shift_eq[QUANTITY], shift_eq[PRICE], shift_eq["label"], strict=True)
+    ]
+    shift_eq["label_x"] = [x for x, _ in spots]
+    shift_eq["label_y"] = [y for _, y in spots]
     if len(shift_eq):
         plot = plot + [
             geom_segment(
@@ -226,12 +248,10 @@ if equilibrium is not None:
                 inherit_aes=False,
             ),
             geom_text(
-                aes(x=QUANTITY, y=PRICE, label="label"),
+                aes(x="label_x", y="label_y", label="label"),
                 data=shift_eq,
                 ha="right",
-                va="bottom",
-                nudge_x=-x_pad * 1.5,
-                nudge_y=y_pad * 0.6,
+                va="center",
                 size=8,
                 color=INK,
                 inherit_aes=False,
