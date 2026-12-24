@@ -2,7 +2,7 @@ library: d3
 language: javascript
 specification_id: sequence-diagram-uml
 created: '2026-12-24T11:04:59Z'
-updated: '2026-12-24T11:08:16Z'
+updated: '2026-12-24T11:12:57Z'
 generated_by: claude-opus
 workflow_run: 51570796666
 issue: 22975
@@ -12,48 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Activation bars come from the data through a call-stack walk (lines 66-92); the
-    check values hold: 11 rows give 11 arrows and 8 bars (7 non-reply rows plus the
-    starter bar), and Exam office (7-8) sits inside Supervisor (5-9), which sits inside
+  - 'The call stack is computed from the data: one bar per non-reply row plus the
+    starter''s bar (7 + 1), and each reply closes its own call through reply_to, so
+    the Exam office bar (steps 7-8) sits within Supervisor (5-9), which sits within
     Thesis portal (1-11)'
-  - Arrows end exactly at the facing edge of the innermost running bar through edgeAt();
-    no arrowhead is hidden under a bar, and long arrows (request sign-off, deposit
-    copy) pass over the lifelines between their ends
-  - 'Uses idiomatic d3 throughout: d3.scalePoint for evenly spaced lifelines, d3.scaleOrdinal
-    over t.palette for one Imprint color per participant that the box border repeats,
-    and data joins for lifelines, boxes, bars, labels and arrows'
-  - SVG marker defs draw a filled head for calls and a two-stroke open head for async
-    messages and replies, and the centered key below the diagram reuses the same lineStyle
-    helper
-  - Message labels get page-colored patches sized by getBBox, so the lifelines are
-    cut behind words such as 'request sign-off' and 'deposit copy'
-  - Self calls draw as rectangular loops onto a nested bar that is offset by half
-    a bar width and edged in the page color, so both levels stay visible in both themes
+  - Arrow ends are computed by edgeAt() from the innermost running bar, so every arrowhead
+    touches a bar edge and stays fully visible, including the nested self-call bars
+    offset by half a bar width with a page-colored edge
+  - Message labels get a page-colored patch sized by getBBox(), which interrupts the
+    lifelines they cross (request sign-off over Similarity check, deposit copy over
+    Supervisor and Exam office)
+  - 'Idiomatic d3: scalePoint for evenly spaced lifelines, data joins for lifelines,
+    bars and arrows, and reusable SVG markers (filled head for calls, two-stroke open
+    head for async and replies)'
+  - Name boxes are sized to their measured text with getComputedTextLength() and repeat
+    each participant's Imprint color as a border; lines, arrows and labels stay in
+    the theme ink in both renders
   weaknesses:
-  - 'CQ-04 (code): the name-box width is stored as a DOM expando `this.__w` (line
-    132) and read back through `n[i].parentNode.querySelector("text").__w` twice (lines
-    134-135) → insert the rect inside the same `boxText.each` with `this.getBBox()`,
-    as the label patches do on lines 160-166. Likely cause: the box was sized in a
-    second pass over the selection.'
-  - 'Suggestion: a step number in front of each message text (''3: scan for overlap''),
-    which the Notes allow, would make the order easier to read in the long middle
-    section.'
-  - 'Suggestion: an end-of-life copy of the name boxes at the lifeline foot, which
-    the Notes allow, would label the participants near the key.'
+  - 'Suggestion: the short self-call bars could run a little longer so the nested
+    level is easier to see next to its loop'
+  - 'Suggestion: the key could sit a little closer to the lifeline ends so the diagram
+    and its key read as one block'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, about #FAF8F1, with no axes, ticks or grid.
-      Chrome: the title "Thesis Submission · sequence-diagram-uml · javascript · d3 · anyplot.ai" is centered in bold dark ink and spans about 45 % of the width. Six name boxes (Student, Thesis portal, Similarity check, Supervisor, Exam office, Library archive) have bold dark labels and rounded borders in their participant's color. A centered key below the diagram reads "call (sender waits)", "asynchronous message" and "reply" in soft ink. All text is readable.
-      Data: dashed soft-ink lifelines are evenly spaced. Activation bars use one Imprint color per participant in canonical order: Student green #009E73 (step 1 to 11), Thesis portal purple, Similarity check blue, Supervisor ochre, Exam office red, Library archive cyan. Self calls on Thesis portal ("validate file format") and on Supervisor ("read final draft") are rectangular loops onto small nested bars, offset to the right and edged in the page color. Calls are solid lines with filled heads, the async "deposit copy" is a solid line with an open head, and replies are dashed lines with open heads, all in ink. Message texts sit above their arrows, and lifelines are cut behind them.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: centered bold title "Thesis Submission · sequence-diagram-uml · javascript · d3 · anyplot.ai" in dark ink. There are six name boxes with Imprint-colored borders: Student, Thesis portal, Similarity check, Supervisor, Exam office and Library archive. Message labels in ink sit above their arrows. The key below the diagram shows call, asynchronous message and reply. All text is readable.
+      Data: dashed lifelines; activation bars in Imprint order (Student #009E73 green from step 1 to 11, Thesis portal violet, Similarity check blue, Supervisor ochre, Exam office red, Library archive cyan). The two self-call loops (validate file format, read final draft) end on offset nested bars. Calls are solid with filled heads, replies dashed with open heads, and the async deposit copy is solid with an open head that ends on a short cyan bar. Long arrows cross the lifelines, and the lifelines are interrupted behind the labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, about #1A1A17.
-      Chrome: the title, box labels and message texts are light ink, the key text is soft light ink, and the box fills are the elevated dark surface. No text is dark on dark.
-      Data: the bar and box-border colors match the light render exactly. Arrows, arrowheads and lifelines flip to light ink. The nested self-call bars keep a dark page-color edge, so both bar levels stay visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, name-box texts, message labels and arrows in light ink; box fills are the elevated dark surface. The key text is light gray and readable. There is no dark-on-dark text.
+      Data: the bar and box-border colors are identical to the light render. Nested bars have a dark page-colored edge, and arrows and arrowheads are light ink. Brand green is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,50 +58,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set in px (20-22 title, 18 boxes, 17 messages, 16 key); readable
-          in both themes
+        comment: Explicit px sizes (title ~20, boxes 18 bold, labels 17, key 16) within
+          the d3 range; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, bars or boxes; patches cut lifelines
-          behind labels
+        comment: No text collides with text, bars or boxes; labels sit above arrows
+          or right of loops
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, nested bars, arrowheads and key samples are clearly visible
+        comment: Bars, arrowheads, dashed lifelines and key samples clearly visible
           in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Message kind is told by line style and arrowhead; color only names
-          participants
+        comment: Message kind is told by line style and arrowhead alone; color only
+          identifies participants
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The diagram fills the landscape canvas, with the key centered below
-          and nothing cut off
+        comment: Diagram fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (the spec forbids them); participant names and the key
-          text are for readers
+        comment: 'N/A: no axes by spec; title and participant names are readable text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order with #009E73 first; theme backgrounds
-          correct; ink arrows'
+        comment: 'One Imprint color per participant in canonical order starting with
+          #009E73, repeated on the box borders; ink for lines and text; correct backgrounds
+          in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -118,21 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear typographic hierarchy: bold title, semibold box names, regular
-          messages, soft-ink key; elevated box fill with colored borders'
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold box names
+          on elevated fills, softer-ink dashed lifelines and key text against full-ink
+          arrows'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Bars padded 5 px past their arrows; key items spaced by measured
-          text width and centered under the diagram
+        comment: Name boxes sized to their measured text, and a key centered and measured
+          from its own text widths
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Shows the data; no focal point chosen beyond the Notes
+        comment: Shows the run as the spec asks, with no extra hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -142,27 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: UML sequence diagram, with no frames or create/destroy marks
+        comment: UML sequence diagram with lifelines, messages and activation bars;
+          no frames or extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: arrow kinds, key, nested
-          offset bars, self-call loops, async short bar, lifeline patches'
+        comment: 'All Notes and A-good-version bullets met: ordered boxes, even steps,
+          three line kinds with a key outside the lifelines, nested offset bars, self-call
+          loops, async short bar, lifeline patches behind text'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Steps evenly spaced; participants ordered by first appearance; arrows
-          touch the bar edges
+        comment: Evenly spaced steps in order; arrows end at bar edges; nothing displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with a descriptive prefix; the key names all
+        comment: Title with descriptive prefix in the mandated format; key names all
           three kinds
     data_quality:
       score: 15
@@ -173,23 +168,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Calls, async, replies, two self calls, three levels of nesting
+        comment: 6 participants, 11 messages, all three kinds, two self calls and
+          nested calls three levels deep
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A plausible, neutral thesis-submission workflow
+        comment: Plausible, neutral thesis-submission workflow with specific, meaningful
+          message texts
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '6 participants, 11 messages. Check values: 11 arrows and 8 bars
-          (7 non-reply rows plus the starter), computed by the stack walk; Exam (7-8)
-          lies within Supervisor (5-9), which lies within Thesis portal (1-11)'
+        comment: 'Check values verified: 11 arrows; 7 bars for the non-reply rows
+          plus the starter''s bar, computed by the stack walk; Exam office (7-8) lies
+          within Supervisor (5-9), which lies within Thesis portal (1-11)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,32 +194,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, with short helpers only
+        comment: Top-down constants, data, plot; only short helpers (runningAt, addBar,
+          edgeAt, lineStyle)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic inline data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; d3 global
+        comment: Uses only the harness's global d3
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: The box width goes through a DOM expando and querySelector (lines
-          132-135) (defect line)
+        comment: Compact stack walk; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, sized from ANYPLOT_SIZE, with no animation'
+        comment: 'Renders into #container; harness saves plot-{theme}.png/html; no
+          animation'
     library_mastery:
       score: 6
       max: 10
@@ -232,28 +230,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: scalePoint, scaleOrdinal and data joins for every layer, and d3.sort
-          for the bar z-order
+        comment: scalePoint/scaleLinear, selection data joins, d3.sort, the d3.max-driven
+          layout
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: SVG marker defs for UML arrowheads, and getBBox-driven patches drawn
-          in the d3 selection flow
-  verdict: REJECTED
+        comment: SVG marker defs for the two arrowhead styles, and getBBox()/getComputedTextLength()
+          for measured patches and boxes
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-24T11:05:27Z'
+  rendered_at: '2026-12-24T11:10:06Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-markers
   - annotations
   - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - call-stack-nesting
   styling:
   - publication-ready
   - minimal-chrome
