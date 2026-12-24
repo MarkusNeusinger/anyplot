@@ -1349,6 +1349,13 @@ HELD_DISPATCHERS = [
     pytest.param(
         "f = pd.Series.transform\nf(df['a'], how, 1)\n", {"banned-attribute"}, id="held transform, two arguments"
     ),
+    pytest.param(
+        "f, g = df.transform, 1\nf(how, 1)\n", {"banned-attribute"}, id="held transform in a pair, two arguments"
+    ),
+    pytest.param("f, g = df.transform, 1\nx = [f]\n", {"banned-attribute"}, id="held transform in a pair, passed on"),
+    pytest.param("f, f = df.transform, 1\nf(how)\n", {"banned-attribute"}, id="a pair that binds one name twice"),
+    pytest.param("f, *g = df.transform, 1, 2\nf(how)\n", {"banned-attribute"}, id="a pair with a star"),
+    pytest.param("f, g = df.agg, 1\nf(how)\n", {"banned-attribute"}, id="held agg in a pair"),
     pytest.param("named = pd.NamedAgg('a', 'mean')\nnamed.aggfunc = how\n", {"banned-attribute"}, id="written later"),
 ]
 AMBIGUOUS_TABLES = [
@@ -1443,6 +1450,7 @@ FUNCTIONS = [
     "x = pd.crosstab(df['a'], df['b'], values=df['v'], aggfunc='sum', normalize='index')\n",
     "p = ax.transData.transform([(0, 1)])\n",
     "to_px = ax.transData.transform\np = to_px((0, 1))\n",
+    "to_px, to_data = ax.transData.transform, ax.transData.inverted().transform\np = to_data(to_px((0, 1)))\n",
     "from sklearn.decomposition import PCA\nx = PCA(n_components=2).fit(df).transform(df)\n",
     "from sklearn.ensemble import AdaBoostClassifier\nfrom sklearn.svm import SVC\n"
     "base = SVC().fit(df, df)\nmodel = AdaBoostClassifier(estimator=base)\n",

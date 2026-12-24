@@ -2562,6 +2562,19 @@ def _single_name_target(node: ast.AST) -> ast.Name | None:
     return None
 
 
+def _unpacked_name_target(node: ast.AST | None, values: ast.Tuple, element: ast.expr) -> ast.Name | None:
+    """The `b` that `a, b = x, y` binds to its element `y`, else None."""
+    if not isinstance(node, ast.Assign) or node.value is not values or len(node.targets) != 1:
+        return None
+    names = node.targets[0]
+    if not isinstance(names, ast.Tuple | ast.List) or len(names.elts) != len(values.elts):
+        return None
+    if any(isinstance(item, ast.Starred) for item in (*names.elts, *values.elts)):
+        return None
+    name = names.elts[values.elts.index(element)]
+    return name if isinstance(name, ast.Name) else None
+
+
 def _is_plain_call(node: ast.AST | None, func: ast.AST | None) -> bool:
     """Whether `node` calls `func` with exactly one positional argument and nothing else."""
     return (
@@ -3435,10 +3448,14 @@ class _Scan:
                 self.add("banned-call", f"'{key.value}' is given as a keyword, not through **", key)
 
     def _is_point_transform(self, attribute: ast.Attribute) -> bool:
-        """`to_px = ax.transData.transform`: a name of its own that is only called, each time with one plain argument,
-        as `_check_dispatch` lets a direct `.transform(points)` pass."""
+        """`to_px = ax.transData.transform`, alone or in `to_px, to_data = a.transform, b.transform`: a name of its own
+        that is only called, each time with one plain argument, as `_check_dispatch` lets a direct
+        `.transform(points)` pass."""
         parent = self.parents.get(attribute)
-        target = _single_name_target(parent) if isinstance(parent, ast.Assign | ast.AnnAssign) else None
+        if isinstance(parent, ast.Tuple):
+            target = _unpacked_name_target(self.parents.get(parent), parent, attribute)
+        else:
+            target = _single_name_target(parent) if isinstance(parent, ast.Assign | ast.AnnAssign) else None
         if target is None or len(self._binding_nodes(target.id)) != 1:
             return False
         return all(_is_plain_call(self.parents.get(name), name) for name in self.loads.get(target.id, []))
