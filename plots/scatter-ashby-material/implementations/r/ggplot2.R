@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-ashby-material: Ashby Material Selection Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-12-07
+#' Quality: 87/100 | Updated: 2026-12-24
 
 library(ggplot2)
 library(dplyr)
@@ -24,6 +24,8 @@ IMPRINT_PALETTE <- c(
 
 # Constants
 STIFFNESS_RATIO <- 3e-5  # E/rho guide: modulus (GPa) = ratio * density (kg/m^3)
+HULL_MARGIN_X   <- 0.05  # region margin around its points, in decades of density
+HULL_MARGIN_Y   <- 0.20  # region margin around its points, in decades of modulus
 
 # Columns: set these to your table's column names
 MATERIAL <- "Material"            # role: material
@@ -36,60 +38,78 @@ df <- tibble::tibble(
   !!MATERIAL := c(
     "Aluminum alloy", "Mild steel", "Stainless steel", "Titanium alloy",
     "Copper alloy", "Magnesium alloy", "Nickel alloy", "Tungsten",
-    "Brass", "Zinc alloy",
+    "Brass", "Zinc alloy", "Lead",
     "Soda glass", "Borosilicate glass", "Alumina", "Silicon carbide",
     "Silicon nitride", "Zirconia", "Silica glass", "Dense graphite",
+    "Concrete", "Porcelain",
     "HDPE", "Polypropylene", "PMMA", "Nylon 66", "Epoxy resin",
-    "Polystyrene", "PVC", "Polycarbonate",
-    "CFRP (UD)", "GFRP", "Kevlar/epoxy", "Al/SiC composite",
-    "Oak (parallel grain)", "Bamboo",
-    "Natural rubber", "Silicone rubber", "Neoprene", "Polyurethane (soft)",
-    "PS foam", "Rigid PU foam", "Aluminum foam", "Cork"
+    "Polystyrene", "PVC", "Polycarbonate", "PTFE", "PET",
+    "CFRP (UD)", "CFRP (quasi-isotropic)", "GFRP", "Kevlar/epoxy",
+    "Al/SiC composite", "Boron/epoxy", "Glass-filled nylon", "GFRP (woven)",
+    "Natural rubber", "Butyl rubber", "EPDM", "SBR", "Nitrile rubber",
+    "Silicone rubber", "Neoprene", "Polyurethane (soft)", "Fluoroelastomer",
+    "PS foam", "Rigid PU foam", "PVC foam", "Aluminum foam", "Phenolic foam",
+    "PE foam", "Flexible PU foam", "Glass foam",
+    "Oak", "Bamboo", "Balsa", "Pine", "Cork", "Spruce", "Plywood", "Ash", "Beech"
   ),
   !!FAMILY := c(
-    rep("Metals", 10),
-    rep("Ceramics", 8),
-    rep("Polymers", 8),
-    rep("Composites", 6),
-    rep("Elastomers", 4),
-    rep("Foams", 4)
+    rep("Metals", 11),
+    rep("Ceramics", 10),
+    rep("Polymers", 10),
+    rep("Composites", 8),
+    rep("Elastomers", 9),
+    rep("Foams", 8),
+    rep("Natural Materials", 9)
   ),
   !!DENSITY := c(
-    2700, 7850, 7900, 4500, 8900, 1770, 8900, 19300, 8500, 6600,
-    2500, 2230, 3900, 3200, 3200, 5700, 2200, 1800,
-    960, 900, 1200, 1140, 1250, 1050, 1400, 1200,
-    1600, 2000, 1400, 2900, 600, 800,
-    920, 1200, 1230, 1100,
-    50, 100, 400, 120
+    2700, 7850, 7900, 4500, 8900, 1770, 8900, 19300, 8500, 6600, 11340,
+    2500, 2230, 3900, 3200, 3200, 5700, 2200, 1800, 2400, 2400,
+    960, 900, 1200, 1140, 1250, 1050, 1400, 1200, 2200, 1380,
+    1600, 1550, 2000, 1400, 2900, 2000, 1400, 1800,
+    920, 920, 860, 940, 1000, 1200, 1230, 1100, 1800,
+    50, 100, 100, 400, 60, 40, 40, 140,
+    600, 800, 150, 500, 180, 450, 600, 700, 700
   ),
   !!MODULUS := c(
-    70, 210, 200, 116, 120, 45, 214, 411, 100, 83,
-    70, 64, 380, 420, 310, 200, 73, 27,
-    0.9, 1.5, 3.2, 2.8, 3.5, 3.2, 3.0, 2.4,
-    150, 35, 80, 180, 12, 20,
-    0.05, 0.007, 0.004, 0.02,
-    0.007, 0.003, 0.5, 0.02
+    70, 210, 200, 116, 120, 45, 214, 411, 100, 83, 16,
+    70, 64, 380, 420, 310, 200, 73, 27, 30, 70,
+    0.9, 1.5, 3.2, 2.8, 3.5, 3.2, 3.0, 2.4, 0.5, 2.8,
+    150, 50, 35, 80, 180, 210, 8, 20,
+    0.002, 0.0015, 0.003, 0.003, 0.005, 0.005, 0.004, 0.02, 0.01,
+    0.007, 0.03, 0.08, 0.5, 0.02, 0.005, 0.0005, 0.2,
+    12, 20, 4, 9, 0.03, 10, 8, 12, 14
   )
 )
 
 # Plot
 df <- df |> mutate(across(all_of(FAMILY), \(v) factor(v, levels = unique(v))))
 
-# Convex hulls computed on log-scale for accurate enclosure
+# Regions: convex hull of a small ellipse around every point (log scale), so each outline clears its points
+ring <- seq(0, 2 * pi, length.out = 25)[-25]
 hull_data <- df |>
   filter(is.finite(.data[[DENSITY]]), is.finite(.data[[MODULUS]])) |>
   group_by(.data[[FAMILY]]) |>
-  slice(chull(log10(.data[[DENSITY]]), log10(.data[[MODULUS]]))) |>
-  ungroup()
+  reframe({
+    lx <- log10(.data[[DENSITY]])
+    ly <- log10(.data[[MODULUS]])
+    px <- as.vector(outer(lx, HULL_MARGIN_X * cos(ring), "+"))
+    py <- as.vector(outer(ly, HULL_MARGIN_Y * sin(ring), "+"))
+    idx <- chull(px, py)
+    tibble::tibble(
+      !!DENSITY := 10^px[idx],
+      !!MODULUS := 10^py[idx]
+    )
+  })
 
-# Family labels sit just above each region's top edge, at the family's geometric mean density
-label_data <- df |>
-  filter(is.finite(.data[[DENSITY]]), is.finite(.data[[MODULUS]])) |>
+# Family labels sit just above each region's top vertex
+label_data <- hull_data |>
   group_by(.data[[FAMILY]]) |>
-  summarise(
-    label_x = 10^mean(log10(.data[[DENSITY]])),
-    label_y = max(.data[[MODULUS]]) * 1.25,
-    .groups = "drop"
+  slice_max(.data[[MODULUS]], n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  transmute(
+    !!FAMILY := .data[[FAMILY]],
+    label_x = .data[[DENSITY]],
+    label_y = .data[[MODULUS]] * 1.12
   )
 
 # Guide line: E/rho = constant (slope 1 on log-log), spanning the data's density range
@@ -153,7 +173,7 @@ p <- ggplot(df, aes(x = .data[[DENSITY]], y = .data[[MODULUS]])) +
     size          = 3.1,
     fontface      = "bold",
     vjust         = 0,
-    label.size    = 0.2,
+    linewidth     = 0.2,
     label.padding = unit(0.15, "lines"),
     show.legend   = FALSE
   ) +
@@ -164,7 +184,7 @@ p <- ggplot(df, aes(x = .data[[DENSITY]], y = .data[[MODULUS]])) +
   ) +
   scale_y_log10(
     breaks = decade_breaks,
-    labels = scales::label_comma(accuracy = 0.001, drop0trailing = TRUE),
+    labels = scales::label_comma(accuracy = 0.0001, drop0trailing = TRUE),
     expand = expansion(mult = c(0.08, 0.12))
   ) +
   scale_color_manual(values = family_colors) +
