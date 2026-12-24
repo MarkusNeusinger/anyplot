@@ -1,7 +1,7 @@
 """anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-24
+Quality: pending | Created: 2026-12-24
 """
 
 import os
