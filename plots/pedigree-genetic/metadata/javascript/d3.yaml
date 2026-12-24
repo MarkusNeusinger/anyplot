@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: pedigree-genetic
 created: '2026-12-23T23:44:34Z'
-updated: '2026-12-23T23:48:09Z'
-generated_by: claude-opus
-workflow_run: 51465351067
+updated: '2026-12-24T23:45:13Z'
+generated_by: claude-sonnet
+workflow_run: 51687737726
 issue: 22898
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,43 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pedigree-genetic/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Complete standard pedigree notation: squares, circles and a rotated-square diamond
-    at one common size, green fill for affected, diagonal slash for deceased and a
-    marker-end arrow on the proband IV-1, all readable in both themes'
-  - 'Right-angled connector geometry is correct throughout: mating line between partners,
-    a drop from its midpoint to one sibship line, and a short drop to each child,
-    with males on the left and siblings in ID order'
-  - 'The family is a consistent autosomal dominant pedigree: every affected child
-    has an affected parent and the unaffected × unaffected couples are absent, so
-    the pattern can be read down four rows'
-  - 'Clear visual hierarchy: connectors in the soft ink token at 2.5 px sit behind
-    symbols outlined in full ink, bold Roman numerals anchor each row, and the key
-    sits in an elevated, rounded panel titled ''Key'''
+    at one common size, #009E73 fill for affected, a diagonal slash for deceased and
+    a marker-end arrow on proband IV-1, all readable in both themes'
+  - 'Right-angled connector geometry throughout: mating line between partners, a drop
+    from its midpoint to one sibship line and a short drop to each child, males on
+    the left and siblings in ID order'
+  - 'A consistent autosomal dominant family: every affected child has an affected
+    parent, so the trait can be followed down four rows'
   - 'Idiomatic D3: a data join over the placed people builds each symbol group, d3.symbol
     generates the shapes, d3.scalePoint spaces the generations and an SVG marker definition
     draws the arrowhead'
-  - The legend is built from the markings actually in use (sexes present, deceased
-    and proband only when given), and the layout is derived from parent links rather
-    than hard-coded positions
+  - The key is built from the markings actually in use and names the trait ('Affected
+    (merle)'); the layout is derived from parent links rather than hard-coded positions
   weaknesses:
-  - 'Suggestion: the connector drop into a deceased symbol (II-3, III-8) meets the
-    slash near the top corner; a slightly shorter slash would keep the junction cleaner.'
   - 'Suggestion: the mandated title fills about 42 % of the width; a slightly larger
     size would balance it against the bold generation numerals.'
+  - 'Suggestion: the connector drop into a deceased symbol (II-3, III-8) meets the
+    symbol close to its slash; a slightly shorter slash would keep the junction cleaner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; the key panel uses the slightly elevated surface with a subtle grid-colored border.
-      Chrome: title "Sled-Dog Breeding Line · pedigree-genetic · javascript · d3 · anyplot.ai" in dark bold ink at top centre; bold Roman numerals I–IV at the left of each row; Arabic position numbers in soft ink under every symbol; legend labels in dark ink. All text readable.
-      Data: 22 individuals in four rows. Affected individuals filled #009E73 (I-1, II-2, II-4, III-3, III-5, III-8, IV-1, IV-3, IV-5); unaffected open with page-colored fill and dark outline. Squares = males, circles = females, III-8 a diamond (unknown sex). Diagonal slashes through I-1, I-2, II-3, III-8. Dark arrow from lower left points at IV-1 (proband). Connectors in grey soft ink, all right angles: mating lines, midpoint drops, sibship lines, short child drops. Key lists Male, Female, Unknown sex, Affected, Not affected, Deceased, Proband.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas; the key panel on the elevated surface with a subtle border.
+      Chrome: title "Sled-Dog Breeding Line · pedigree-genetic · javascript · d3 · anyplot.ai" in dark bold ink, top centre; bold Roman numerals I-IV at the left of each row; Arabic position numbers in soft ink under every symbol; key labels in dark ink (Male, Female, Unknown sex, Affected (merle), Not affected, Deceased, Proband). All text readable.
+      Data: 22 individuals in four rows; affected filled #009E73 (I-1, II-2, II-4, III-3, III-5, III-8, IV-1, IV-3, IV-5), unaffected open; squares males, circles females, III-8 a diamond; slashes through I-1, I-2, II-3, III-8; dark arrow from the lower left at IV-1; grey right-angled connectors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; key panel on the elevated dark surface with a subtle border.
-      Chrome: title, Roman numerals and legend labels in light ink; position numbers in light soft ink; no dark-on-dark text anywhere. Symbol outlines, slashes and the proband arrow flip to light ink and stay clearly visible.
-      Data: identical layout and identical #009E73 fill for affected individuals as in the light render; unaffected symbols filled with the dark page color and outlined in light ink; connectors in light grey.
+      Background: warm near-black #1A1A17; key panel on the elevated dark surface.
+      Chrome: title, numerals, key labels in light ink; position numbers in light soft ink; no dark-on-dark text. Outlines, slashes and the proband arrow flip to light ink and stay visible.
+      Data: identical layout and identical #009E73 fill as the light render; open symbols filled with the dark page color and outlined in light ink; connectors light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,51 +55,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title ~20px, numerals 22px bold, labels 16-17px)
-          inside the d3 guide's 14-22px range; readable in both themes
+        comment: 'Explicit px sizes: title about 20 px bold, Roman numerals 22 px
+          bold, key labels 17 px, person numbers 16 px; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with symbols, lines or the key
+        comment: No text collides with symbols, connectors or the key; 'Affected (merle)'
+          fits inside the key panel
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Symbols at 44px with 2.5px outlines, connectors 2.5px; legend glyphs
-          match the marks in both themes
+        comment: Symbols about 44 px with 2.5 px ink outlines, connectors 2.5 px;
+          key samples match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single accent fill vs open symbols; filled/open distinction does
-          not rely on hue
+        comment: Affected vs not affected is filled vs open, not a hue contrast; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Pedigree spans the plot area with the key at right; nothing cut off;
-          canvas gate passed
+        comment: The pedigree spans the plot area with the key at the right; nothing
+          cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; generation numerals and position numbers label the rows
-          as the spec requires
+        comment: No axes; Roman numerals and position numbers label rows and people
+          as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Affected fill #009E73 in both themes; backgrounds #FAF8F1/#1A1A17;
+        comment: 'Affected fill #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17;
           chrome from theme tokens'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,23 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold Roman numerals, soft-ink
-          connectors behind full-ink outlines, elevated rounded key panel with a ''Key''
-          heading'
+        comment: 'Typographic hierarchy beyond the baseline: bold Roman numerals,
+          soft-ink connectors behind full-ink outlines, an elevated rounded key panel
+          headed ''Key'''
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Connector weight and color chosen below the symbol outlines, legend
-          slash/arrow scaled to the glyphs, generous even row spacing
+        comment: Connector weight and tone set below the symbol outlines; the legend
+          slash and arrow scaled to their samples
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Shows the data as the spec asks; no hierarchy chosen beyond the spec's
-          notation
+        comment: Shows the family in standard notation; no hierarchy chosen beyond
+          the spec's notation
     spec_compliance:
       score: 15
       max: 15
@@ -144,22 +139,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: Roman numerals,
-          ascending position numbers, shapes, fill, slash, proband arrow, right-angled
-          mating/sibship lines, male left, birth order, full key'
+        comment: 'All Notes and ''A good version shows'' bullets met: shapes, fill,
+          slash, proband arrow, right-angled mating/sibship lines, male left, birth
+          order, Roman numerals, numbers rising left to right, the trait named in
+          the key (''Affected (merle)'')'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; each child sits under its couple's sibship
+        comment: Layout-positioned type; every child hangs from its couple's sibship
           line, generations in rows
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title prefix + mandated format; key explains every marking in use
+        comment: Descriptive prefix plus the mandated title; the key explains every
+          marking in use
     data_quality:
       score: 15
       max: 15
@@ -169,21 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three sexes, affected/unaffected, deceased and proband all exhibited;
-          married-in partners shown
+        comment: All three sexes, affected and unaffected, deceased, proband and married-in
+          partners shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented sled-dog breeding line, an application the spec names; neutral
+        comment: Invented sled-dog breeding line tracing merle, an application the
+          spec names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: '22 individuals in 4 generations (spec 15-25, 3-4); checked dominant
-          consistency: every affected child has an affected parent'
+          consistency: every affected child (II-2, II-4, III-3, III-5, III-8, IV-1,
+          IV-3, IV-5) has an affected parent'
     code_quality:
       score: 10
       max: 10
@@ -193,13 +192,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom zones; only short helpers (unitOf, symbol, arrow)
+        comment: Constants, data, layout and drawing top to bottom; only short helpers
+          (unitOf, symbol, arrow)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -218,7 +218,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed, D3 7 API, no animation
+        comment: Mount-node contract, D3 7 API, no animation
     library_mastery:
       score: 6
       max: 10
@@ -228,29 +228,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Data join over people, d3.symbol generator, d3.scalePoint for rows,
-          SVG marker defs for the arrowhead
+        comment: Data join over the placed people, d3.symbol generator, d3.scalePoint
+          for generation rows, selection.call for the arrow helper
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: SVG marker-end arrowhead and d3.symbol shapes rotated per sex are
-          D3/SVG-native touches
+        comment: SVG marker-end arrowhead from defs and d3.symbol shapes rotated into
+          a diamond are D3/SVG-native touches
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-23T23:45:04Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-24T23:41:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
-  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - hierarchical
   styling:
-  - minimal-chrome
   - publication-ready
+  - minimal-chrome

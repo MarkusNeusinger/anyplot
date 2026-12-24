@@ -1,7 +1,7 @@
 // anyplot.ai
 // pedigree-genetic: Pedigree Chart for Genetic Inheritance
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-23
+// Quality: 86/100 | Updated: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -23,6 +23,7 @@ const SEX = "Sex";  // role: sex
 const AFFECTED = "Affected";  // role: affected
 const DECEASED = "Deceased";  // role: deceased
 const PROBAND = "Proband";  // role: proband
+const TRAIT = "merle";  // the dominant trait the filled symbols carry, named in the key
 
 // Data: replace this block with your own records, one object per row
 // An invented sled-dog breeding line tracing a dominant trait over four generations
@@ -197,7 +198,7 @@ svg.append("g").selectAll("text").data(genRows).join("text")
 const usedSexes = Object.keys(SEX_LABELS).filter((s) => placed.some((p) => p.sex === s));
 const legendItems = [
   ...usedSexes.map((s) => ({ label: SEX_LABELS[s], sex: s, fill: t.pageBg })),
-  { label: AFFECTED, sex: LEGEND_SEX, fill: t.palette[0] },
+  { label: `${AFFECTED} (${TRAIT})`, sex: LEGEND_SEX, fill: t.palette[0] },
   { label: `Not ${AFFECTED.toLowerCase()}`, sex: LEGEND_SEX, fill: t.pageBg },
   ...(placed.some((p) => p.deceased) ? [{ label: DECEASED, sex: LEGEND_SEX, fill: t.pageBg, slash: true }] : []),
   ...(placed.some((p) => p.proband) ? [{ label: PROBAND, sex: LEGEND_SEX, fill: t.palette[0], arrow: true }] : []),
