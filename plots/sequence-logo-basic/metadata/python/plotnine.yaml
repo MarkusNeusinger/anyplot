@@ -2,42 +2,46 @@ library: plotnine
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:27:13Z'
-updated: '2026-11-30T17:42:45Z'
+updated: '2026-12-24T13:35:19Z'
 generated_by: claude-sonnet
-workflow_run: 46474988217
+workflow_run: 51594737779
 issue: 4421
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Letters are real glyph outlines from TextPath, normalised and stretched so each
-    glyph exactly fills its frequency-times-IC cell, as the spec asks
+  - Letters are real DejaVu Sans Bold glyph outlines, each Bezier segment sampled
+    at 40 points and stretched so every glyph exactly fills its frequency-times-IC
+    cell; C and G keep smooth round outlines
   - Information content computed directly from the tidy frame with a pandas groupby
     entropy; stacks ordered most frequent on top
   - One geom_polygon layer with the group aesthetic draws all glyph rings, and the
     fill mapping yields the Nucleotide legend for free
+  - Y ticks every 0.5 bits are derived from the tallest stack, so labelled ticks span
+    the whole data range
   - DNA semantic colors mapped onto Imprint members, identical across themes, with
     fully theme-adaptive chrome
   weaknesses:
-  - 'Suggestion: the glyph outlines come from TextPath.to_polygons() with coarse curve
-    flattening, so the large C and G show visible facets; a finer flattening (for
-    example path.interpolated or to_polygons with a smaller width/height) would give
-    smoother letterforms.'
+  - 'Suggestion: C5 notes that DNA letters name their own colors; the Nucleotide legend
+    could be dropped to give the logo the full width.'
+  - 'Suggestion: the spec''s example motif has one or two nearly invariant positions
+    (about 0.95 or more, close to 2 bits); a core position at that level would show
+    the full range of the bit axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: bold centred title 'sequence-logo-basic · python · plotnine · anyplot.ai', axis titles 'Position' and 'Information content (bits)', ticks 1-10 and 0.0/0.5/1.0 in dark ink; legend 'Nucleotide' A/C/G/T on an elevated panel; all readable
-      Data: ten stacks of filled glyph polygons stretched to their cells: C (blue #4467A3) tops position 1, A (green #009E73) position 2, G (ochre #BD8233) position 3, T (red #AE3030) position 4, position 5 empty, A tallest at position 8 (~1.38 bits); minority letters shrink to thin glyphs at the bottom of each stack; letter holes in page color
+      Chrome: bold centred title 'sequence-logo-basic · python · plotnine · anyplot.ai', axis titles 'Position' and 'Information content (bits)', x ticks 1-10 and y ticks 0.0/0.5/1.0/1.5 in dark ink; legend 'Nucleotide' A/C/G/T on an elevated panel at right; all readable
+      Data: ten stacks of filled glyph polygons on the zero line: C (blue #4467A3) tops position 1, A (green #009E73) position 2, G (ochre #BD8233) position 3 (~1.15 bits), T (red #AE3030) positions 4 and 7 (~1.15 bits), position 5 empty, A tallest at position 8 (~1.38 bits), G position 9, C position 10; C and G have smooth round outlines; minority letters shrink to thin glyphs at each stack's base; letter holes in page color
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, axis titles and ticks in light ink, legend text light on the #242420 panel; no dark-on-dark text
+      Chrome: title, axis titles and ticks in light ink, legend text light on the #242420 panel; grid subtle; no dark-on-dark text
       Data: glyph colors identical to the light render; letter holes take the dark page color
       Legibility verdict: PASS
   criteria_checklist:
@@ -50,22 +54,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 12, axis titles 10, ticks 8, legend
-          9/8); all chrome readable in both themes
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks 8, legend
+          9/8 pt); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; adjacent glyph stacks keep a clear gap (GLYPH_WIDTH
-          0.8)
+        comment: No text collisions; GLYPH_WIDTH 0.8 leaves an even gap between neighbouring
+          stacks; letters within a stack meet without overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dominant glyphs prominent; tiny letters at poorly conserved positions
-          are permitted by the spec; legend swatches match the glyph fills
+        comment: Dominant glyphs prominent; tiny minority letters at weak positions
+          are permitted (C6); legend swatches match the glyph fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Logo fills the panel; legend sits close at right; balanced margins;
-          canvas gate passed
+        comment: Logo fills the panel, legend sits close at the right, balanced margins;
+          canvas gate passed (3200x1800)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,10 +96,10 @@ review:
         max: 2
         passed: true
         comment: 'DNA semantic exception within Imprint: A #009E73, C #4467A3, G #BD8233,
-          T #AE3030, identical in both themes; backgrounds #FAF8F1/#1A1A17; chrome
+          T #AE3030, identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome
           theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -103,22 +107,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline with bold DejaVu glyphs; nothing decided beyond
-          it
+        comment: Style-guide baseline with bold DejaVu glyphs; nothing typographic
+          decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: y expand=(0,0,0.05,0) so letters sit directly on
-          the baseline, x grid and minor breaks removed for integer positions, glyph
-          width chosen to leave even gaps between stacks'
+        comment: 'Beyond baseline: y expand so letters stand directly on the zero
+          line, x grid and minor breaks removed for integer positions, glyph width
+          leaving even gaps, y ticks every 0.5 bits fitted to the tallest stack, Bezier
+          segments sampled finely so C and G have round outlines'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data shown faithfully; no hierarchy chosen beyond the spec
+        comment: Data shown faithfully; no hierarchy chosen beyond what the spec prescribes
     spec_compliance:
       score: 15
       max: 15
@@ -128,22 +133,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A true sequence logo with no added layers
+        comment: A true sequence logo; no reference lines, bands, callouts or companion
+          panels
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stacks sorted by frequency (most frequent on top), heights scaled
-          by IC, glyphs stretched to fill their cells (C3), DNA colors, both axis
-          labels; all characteristic bullets met
+        comment: Stacks ordered most frequent on top (C2), heights scaled by IC in
+          bits (C1), glyphs stretched to fill their cells (C3), DNA color scheme (C4),
+          both axis labels; all A good version shows bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Position on x, bits on y from zero; stacks built by construction;
-          ticks 0/0.5/1.0 readable
+        comment: Position on x, bits on y from zero; labelled ticks 0, 0.5, 1.0, 1.5
+          span the whole data range up to 1.38 bits
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Range from 0 bits (position 5, uniform) to 1.38 bits (position 8),
-          with mixed stacks in between
+        comment: Range from 0 bits (position 5, uniform, empty column) to 1.38 bits
+          (position 8), with mixed stacks between
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +179,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: IC = 2 - H; position 8 (0.90/0.02/0.05/0.03) gives 1.38
-          bits, matching the stack top; position 5 gives 0 bits, an empty column;
-          frequencies sum to 1 per position'
+          bits, positions 3 and 7 (0.85 + 3x0.05) give 1.15 bits, position 5 gives
+          0 bits; matches the stack tops read off the axis; frequencies sum to 1'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; loops at top level, no functions or classes
+        comment: Top to bottom, Imports -> Data -> Plot -> Save; loops at top level,
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,15 +203,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used; matplotlib only for the non-plotting TextPath/FontProperties
-          utilities
+        comment: All imports used; matplotlib only for the TextPath/FontProperties
+          glyph-outline utilities
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Entropy via pandas groupby; outline extraction needed because plotnine
-          has no glyph geom
+        comment: Entropy via pandas groupby; Bezier sampling of the glyph path is
+          the needed step because plotnine has no glyph geom
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,8 +228,8 @@ review:
         max: 5
         passed: true
         comment: One geom_polygon layer draws every glyph ring from a long tidy frame
-          through the group aesthetic, with the fill mapping producing the legend
-          automatically; scale_fill_manual with data-order limits
+          through the group aesthetic, fill mapping yields the legend automatically;
+          scale_fill_manual with data-order limits
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,20 +238,18 @@ review:
         comment: Generic grammar usage; nothing distinctive to plotnine
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T17:38:41Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-24T13:31:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - patches
+  - manual-ticks
   patterns:
-  - data-generation
   - iteration-over-groups
-  - groupby-aggregation
   dataprep:
-  - normalization
+  - groupby-aggregation
   - cumulative-sum
   styling:
-  - minimal-chrome
+  - publication-ready
   - grid-styling

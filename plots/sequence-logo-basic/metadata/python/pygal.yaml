@@ -12,38 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 80
 review:
   strengths:
   - 'Per-position frequency order via one StackedBar series per frequency rank with
     per-value color dicts: most frequent letter on top at every position'
   - Information content computed from Shannon entropy; stack heights equal IC exactly
-  - Standard DNA colors (A green, C blue, G ochre, T red) on Imprint members, identical
-    in both themes, with a legend keying each letter
+  - Standard DNA colors on Imprint members, consistent in both themes
   - Theme-correct chrome in both renders, INK_MUTED grid visible on the dark page
   - Per-value tooltip labels (position, letter, frequency, IC) in the interactive
     HTML
   weaknesses:
-  - 'SC-02 (both): letters are plain monospace text at one 48 px size centred on colored
-    bars, not glyphs stretched to fill their segment height (C3) → each letter scaled
-    to its segment''s height. Likely cause: print_values with value_font_size standing
-    in for glyphs.'
+  - 'SC-02 (both): letters are monospace text at one 48 px size centred on colored
+    bars, and only 7 of 40 segments carry a letter, instead of capital glyphs stretched
+    to fill each segment (C3) → every segment drawn as its letter, scaled to the segment''s
+    height and width. Likely cause: print_values with value_font_size standing in
+    for glyphs.'
   - 'SC-03 (both): y ticks read 0, 0.3, 0.6, 0.9, 1.3, so the last step is 0.4 against
-    0.3 below → evenly stepped ticks (e.g. 0–1.2 by 0.3, or explicit y_labels). Likely
-    cause: range=(0, y_max) with y_max=1.3 and y_labels_major_count=5.'
-  - 'Suggestion: lift the letters above the bar look, e.g. a heavier sans letter face,
-    so the stack reads more like a logo.'
+    0.3 below → evenly stepped round ticks (e.g. 0-1.5 by 0.5 via explicit y_labels).
+    Likely cause: range=(0, y_max) with y_max=1.3 and y_labels_major_count=5.'
+  - 'Suggestion: drop the legend; DNA letters name their own colors once they are
+    drawn as letters.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'sequence-logo-basic · python · pygal · anyplot.ai', y title 'Information content (bits)', x title 'Position', ticks 0/0.3/0.6/0.9/1.3 and 1-10, legend A, C, G, T at the bottom; subtle grey dashed grid. All readable.
-      Data: ten stacked bars, most frequent letter on top per position (T at 2 and 4, A at 3 and 5-7, G at 8); A #009E73, C #4467A3, G #BD8233, T #AE3030; white monospace letters on the large segments; columns 1, 9, 10 nearly empty.
+      Chrome: title 'sequence-logo-basic · python · pygal · anyplot.ai', y title 'Information content (bits)', x title 'Position', y ticks 0/0.3/0.6/0.9/1.3, x ticks 1-10, legend A, C, G, T at the bottom; dashed muted grid. All readable.
+      Data: ten stacked bars with rounded corners, most frequent letter on top per position (T at 2 and 4, A at 3 and 5-7, G at 8); A #009E73, C #4467A3, G #BD8233, T #AE3030; white monospace letters only on the 7 large segments; columns 1, 9, 10 nearly empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink; grid in INK_MUTED, visible. No dark-on-dark text.
-      Data: identical letter colors and stacks as the light render; white letters readable on their fills.
+      Chrome: title, axis titles, ticks and legend in light ink; INK_MUTED grid visible. No dark-on-dark text.
+      Data: identical stacks and letter colors as the light render; white letters readable on their fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, ticks/legend 48, letters 48 monospace; all readable in
-          both themes, white letters on the fills
+        comment: Title 66, ticks and legend 48, letters 48 monospace; readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -93,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Standard DNA colors on Imprint members (semantic exception), INK_MUTED
-          grid, theme-correct backgrounds in both renders
+        comment: Standard DNA colors on Imprint members at fill opacity 0.92, close
+          to identical across themes; theme-correct chrome
     design_excellence:
       score: 8
       max: 20
@@ -104,7 +104,7 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -126,22 +126,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked logo per position, no excluded layers
+        comment: Stacked per-position logo layout, no excluded layers
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: 'C1, C2, C4, C5 met (per-position frequency order via rank series);
-          C3 missed: letters are plain text at one font size on colored bars (defect
-          line)'
+        comment: 'C1, C2, C4, C5 met; C3 missed: letters are monospace text of one
+          size on colored bars, and only 7 of 40 segments carry a letter (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Stack heights equal IC and shares equal frequency; y ticks 0, 0.3,
-          0.6, 0.9, 1.3 step unevenly (defect line)
+        comment: Stack heights equal IC; y ticks 0, 0.3, 0.6, 0.9, 1.3 step unevenly
+          (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -157,20 +156,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Conserved core and degenerate flanks shown
+        comment: Conserved core, a G-dominated position and degenerate flanks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: TATA-box promoter motif, real and neutral
+        comment: TATA-box promoter element, real and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked IC at position 2: 2 − H(0.85,0.05×3) = 1.15 bits, read on
-          the axis; computed, not placed'
+        comment: 'Checked: position 2 IC = 1.15 bits, read on the axis; computed from
+          entropy'
     code_quality:
       score: 10
       max: 10
@@ -180,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the formatter lambda is passed to the API
+        comment: Top to bottom; formatter lambdas are passed to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,26 +205,35 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: StackedBar fed one series per frequency rank with per-value color
-          dicts, so pygal draws a per-position order it has no option for
+        comment: StackedBar with per-value dicts; the legend comes from empty placeholder
+          series, nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-value formatter and tooltip labels in the HTML
+        comment: Per-value label and formatter dicts give pygal tooltips with position,
+          letter, frequency and IC in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
   rendered_at: '2026-12-04T20:03:13Z'
+  last_kept:
+    pr: 23547
+    code: regression
+    note: '#23547 was kept because the review found it worse than the live version
+      here: Letter colors now render at 0.8 stroke opacity, so they are lightened
+      on the light page and darkened on the dark page instead of the exact DNA hexes
+      shown alike in both themes (all letters, both rende. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
