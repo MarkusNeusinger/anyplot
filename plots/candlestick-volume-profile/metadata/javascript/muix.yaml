@@ -1,0 +1,255 @@
+library: muix
+language: javascript
+specification_id: candlestick-volume-profile
+created: '2026-12-24T18:56:20Z'
+updated: '2026-12-24T18:59:34Z'
+generated_by: claude-opus
+workflow_run: 51647183296
+issue: 22979
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume-profile/javascript/muix/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - Volume profile in its own strip beside the candles, sharing the exact price range
+    (same min/max and margins), so each bar reads straight across to the candles and
+    none covers them
+  - 'Binning, point of control and value area follow the spec''s rules in code: evenly
+    spread daily volume split by overlap, edge prices to the upper bin, POC tie by
+    distance to the range middle then lower bin, value-area growth by the larger neighbour
+    with the closer-then-above tie rule; the legend states the share (71.2 % of volume)'
+  - Three tones of one Imprint blue (POC strongest, value area, outside paler) keep
+    the histogram distinct from the green/red candles in both themes, with the outside
+    alpha tuned per theme
+  - POC label 'POC 47.75 USD' placed in the right margin as the single tick of a right
+    price axis (tickInterval=[pocPrice]), clear of candles and bars, with a dashed
+    ChartsReferenceLine across both panels
+  - 'Composable MUI X API used well: two ChartsDataProvider panels, stacked bar series
+    for candles with a transparent low base, ChartsClipPath, ChartsGrid, band axis
+    with reverse for the bins, item tooltips with price-range formatter in the HTML'
+  - Volume scale readable from a small bottom axis (5.0M–25.0M) and an informative
+    subtitle naming the period and the bin count
+  weaknesses:
+  - 'Suggestion: the outside-value-area bars in the dark render (alpha 5C on #1A1A17)
+    sit close to the background; a slightly higher alpha would separate them more
+    while keeping the tonal step to the value area'
+  - 'Suggestion: optional dotted lines at the value-area edges across the candles
+    would let the value area be read against the price action'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold title "candlestick-volume-profile · javascript · muix · anyplot.ai" with a grey subtitle; left axis "Price (USD)" ticks 40–58, bottom axis "Trading day" Mar 4 – Jun 24, right strip axis "Volume at price (shares)" 5.0M–25.0M; subtle horizontal grid on candles, vertical grid on the profile; all dark text clearly readable.
+      Data: 84 daily candles, up days Imprint green #009E73, down days matte red, thin centered wicks; a climb, a sideways range around 46–49, a sharp breakout in mid-May, a range at 54–57. Right strip: 30 horizontal blue bars, POC bin (47.5–48) in the strongest blue, value area (about 45.9–54) medium blue, outside bars pale blue; dashed POC line runs across the candles and the profile, labeled "POC 47.75 USD" in bold in the right margin. Legends: Up/Down day under the candles; Point of control / Value area (71.2 % of volume) / Outside value area under the profile.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and legend text in light ink, all readable; grid subtle; no dark-on-dark text. POC label in light bold ink.
+      Data: candle green and red identical to the light render; profile in the same blue with alpha steps (outside bars a darker translucent blue, still visible), dashed POC line in light ink.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (22/15/16/14 px), all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; POC label sits in the margin clear of bars
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 84 candles with visible bodies and wicks, 30 bars incl. small bins
+          visible, legend swatches match
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Up/down also told apart by body position; profile blue distinct from
+          both
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Two panels fill the landscape canvas, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Price (USD), Trading day, Volume at price (shares)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint green/red for candles, Imprint blue for profile, correct
+          theme backgrounds
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Title/subtitle hierarchy, bold POC margin label, three-tone profile
+          with per-theme alpha
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Panels aligned to identical price range and margins; grid direction
+          chosen per panel; thin scaled wicks
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Data scenario built so the sideways range forms the POC and the breakout
+          leaves a thin zone; subtitle frames it
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Candlesticks with volume-by-price profile in a strip of its own
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Legends for up/down, value area share, POC stands out, POC line with
+          price and unit, volume axis
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Bins aligned to the shared price range, common zero edge, price axis
+          fitted not from zero
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; readable legend entries
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Rising and falling days, sideways range, sharp move with thin bins
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented lab-instrument share, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked in code: the 99–105 grid day gives 250/500/250 by overlap;
+          10,20,50,100,60,40,20 yields POC bin 4 and VA bins 3–5 = 210/300 (stops
+          at first range >= 70 %); edge prices go to the upper bin'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Data → computation → component; seeded generator and small helpers
+          only
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for the binning rules
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, skipAnimation, current x-charts API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Composition API (ChartsDataProvider/Surface/Wrapper), stacked bar
+          series, band axis with reverse
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: tickInterval array to place the POC label as an axis tick, ChartsReferenceLine,
+          ChartsClipPath, item tooltips
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-24T18:56:52Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - subplots
+  - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  dataprep:
+  - binning
+  - time-series
+  styling:
+  - alpha-blending
+  - publication-ready
