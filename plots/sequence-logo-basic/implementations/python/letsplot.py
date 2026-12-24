@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -107,7 +107,7 @@ for row in df.dropna(subset=[POSITION, FREQUENCY, "ymin", "bits"]).to_dict("reco
     outer, holes = outlines.get(row[LETTER], (BOX, []))
     left = row[POSITION] - COLUMN_FILL / 2
     key = f"{row[POSITION]}-{row[LETTER]}"
-    meta = {LETTER: row[LETTER], "freq_text": row["freq_text"], "info_text": row["info_text"]}
+    meta = {"letter": row[LETTER], "freq_text": row["freq_text"], "info_text": row["info_text"]}
     for ring_xy, target, tag in [(outer, glyph_rows, "o")] + [(h, hole_rows, f"h{i}") for i, h in enumerate(holes)]:
         for ux, uy in ring_xy:
             target.append({"x": left + COLUMN_FILL * ux, "y": row["ymin"] + row["bits"] * uy, "grp": key + tag, **meta})
@@ -122,12 +122,12 @@ plot = (
     ggplot()
     # Each letter is a glyph polygon stretched to fill its frequency share of the stack
     + geom_polygon(
-        aes(x="x", y="y", group="grp", fill=LETTER),
+        aes(x="x", y="y", group="grp", fill="letter"),
         data=glyphs,
         color=PAGE_BG,
         size=0.1,
         tooltips=layer_tooltips()
-        .title(f"@{LETTER}")
+        .title("@letter")
         .line("Frequency: @freq_text")
         .line("Position information: @info_text"),
     )
@@ -137,8 +137,8 @@ plot = (
     + scale_x_continuous(
         breaks=sorted(df[POSITION].unique()), limits=[df[POSITION].min() - 0.6, df[POSITION].max() + 0.6]
     )
-    + scale_y_continuous(limits=[0, top * 1.1])
-    + labs(x=POSITION, y="Information content (bits)", title=title)
+    + scale_y_continuous(limits=[0, top * 1.1], expand=[0, 0])
+    + labs(x=POSITION, y="Information content (bits)", title=title, fill=LETTER)
     + theme_minimal()
     + theme(
         plot_title=element_text(size=title_size, face="bold", color=INK),
