@@ -1,8 +1,11 @@
 """The SECURITY profiles of plotly and bokeh (PB-2a, 2026-10-31): their import surfaces, their bans and the pinned
 figure save that `_lift_figure_save` takes out of the scan (`agents/anyplot/code/validate.py`, `code/figure.py`)."""
 
+import weakref
+
 import pytest
 
+from agents.anyplot.code import validate
 from agents.anyplot.code.validate import validate_adaptation, validate_security
 
 from .test_validate import BOKEH_HEADER, PLOTLY_FOOTER, PLOTLY_HEADER, bokeh_plot, plotly_plot
@@ -21,6 +24,24 @@ def test_the_minimal_files_pass_both_profiles(library: str, build) -> None:
     assert validate_security(build(), library=library) == []
     working = build().replace('df = pd.DataFrame({"a": [1, 2, 3]})', "df = load_user_data()")
     assert validate_adaptation(working, original_palette=[]) == []
+
+
+@pytest.mark.parametrize(("library", "build"), [("plotly", plotly_plot), ("bokeh", bokeh_plot)])
+def test_the_first_scan_is_gone_before_the_second_is_built(monkeypatch, library: str, build) -> None:
+    """Lifting the save takes two scans, and a full-size file's index takes hundreds of megabytes: two of them at once
+    would come close to the memory of the service."""
+    scans: list[weakref.ref] = []
+    alive: list[int] = []
+    build_index = validate._Scan.__init__
+
+    def counted(scan, *args, **kwargs) -> None:
+        alive.append(sum(ref() is not None for ref in scans))
+        scans.append(weakref.ref(scan))
+        build_index(scan, *args, **kwargs)
+
+    monkeypatch.setattr(validate._Scan, "__init__", counted)
+    assert validate_security(build(), library=library) == []
+    assert alive == [0, 0]
 
 
 PLOTLY_ROUTES = [

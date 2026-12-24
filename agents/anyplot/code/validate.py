@@ -2169,7 +2169,10 @@ def _security_findings(code: str, library: str, *, original: bool) -> list[Findi
     rule = save_rule(library)
     figure_findings: list[Finding] = []
     if rule.figure is not None:
-        scan, figure_findings = _lift_figure_save(scan, rule.figure)
+        tree, figure_findings = _lift_figure_save(scan, rule.figure)
+        if tree is not scan.tree:
+            del scan  # its index goes before the second one is built: two of them double the peak memory
+            scan = _Scan(tree)
     scan.security(library, COMMON_IMPORTS | SHARED_SCIENCE_IMPORTS | library_imports, rule, original=original)
     scan.findings.extend(figure_findings)
     return scan.result()
@@ -2183,10 +2186,10 @@ FIGURE_SAVE_FORMS: dict[FigureKind, str] = {
 """The pinned figure save of each figure library (`code/figure.py`), as the missing-save finding names it."""
 
 
-def _lift_figure_save(full: "_Scan", kind: FigureKind) -> tuple["_Scan", list[Finding]]:
-    """The scan without plotly's or bokeh's pinned figure save (module docstring, "The figure save"), and the findings
-    about it: none found, more than one, a plot that is a module, and for bokeh the names its
-    statement reads (`json`, `json_item`, `open`) bound anywhere else.
+def _lift_figure_save(full: "_Scan", kind: FigureKind) -> tuple[ast.Module, list[Finding]]:
+    """The scanned tree without plotly's or bokeh's pinned figure save (module docstring, "The figure save"), or the
+    tree itself where it has none, and the findings about the save: none found, more than one, a plot that is a module,
+    and for bokeh the names its statement reads (`json`, `json_item`, `open`) bound anywhere else.
 
     The statement is exactly the pinned shape (`figure.match_figure_save`) with one name free, so lifting it hides
     nothing the rules would judge: its `open`, `json.dump` and `write_json` are refused everywhere else in the file.
@@ -2199,7 +2202,7 @@ def _lift_figure_save(full: "_Scan", kind: FigureKind) -> tuple["_Scan", list[Fi
         findings.append(
             Finding("savefig-target", f"no save of the figure found: end with {FIGURE_SAVE_FORMS[kind]}", None)
         )
-        return full, findings
+        return tree, findings
     for stmt, _ in saves[1:]:
         findings.append(
             Finding("savefig-target", "the figure is saved once, by the last module-level statement", stmt.lineno)
@@ -2239,7 +2242,7 @@ def _lift_figure_save(full: "_Scan", kind: FigureKind) -> tuple["_Scan", list[Fi
                 message = f"'{name}' is read by the figure save and bound only by its import"
                 findings.append(Finding("savefig-target", message, full._line(node)))
     body = [stmt for stmt in tree.body if id(stmt) not in lifted]
-    return _Scan(ast.Module(body=body, type_ignores=tree.type_ignores)), findings
+    return ast.Module(body=body, type_ignores=tree.type_ignores), findings
 
 
 def validate_adaptation(code: str, *, original_palette: list[str]) -> list[Finding]:
@@ -2719,7 +2722,8 @@ class _Scan:
         self.aliases: dict[str, str] = {}
         self.import_paths: defaultdict[str, set[str]] = defaultdict(set)
         """Name → every path an import binds it to; `aliases` keeps the last binding alone."""
-        self._collect_aliases()
+        if self.levels <= MAX_NESTING:  # `_parse` refuses a deeper tree, so no rule reads its aliases
+            self._collect_aliases()
 
     # -- shared --------------------------------------------------------------------------
 
@@ -2770,8 +2774,9 @@ class _Scan:
                 continue
             for alias in from_node.names:
                 if alias.name != "*":
-                    self.import_paths[alias.asname or alias.name].add(f"{from_node.module}.{alias.name}")
-                    self.aliases[alias.asname or alias.name] = f"{from_node.module}.{alias.name}"
+                    origin = f"{from_node.module}.{alias.name}"
+                    self.import_paths[alias.asname or alias.name].add(origin)
+                    self.aliases[alias.asname or alias.name] = origin
         assignments: list[ast.Assign | ast.AnnAssign] = [*self.of(ast.Assign), *self.of(ast.AnnAssign)]
         for assign in sorted(assignments, key=lambda n: n.lineno):
             target = _single_name_target(assign)
