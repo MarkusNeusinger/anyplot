@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: line-supply-demand
 created: '2026-12-24T12:56:31Z'
-updated: '2026-12-24T13:00:11Z'
-generated_by: claude-opus
-workflow_run: 51588268270
+updated: '2026-12-24T13:56:26Z'
+generated_by: claude-sonnet
+workflow_run: 51597987520
 issue: 22976
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,40 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - Equilibrium found as the interpolated crossing of the drawn curves (crossing(),
-    lines 65-77); the marker sits on it at 30.7 thousand tonnes and 39.8 $/t, which
-    I recomputed from the curve formulas
-  - Both surplus areas come from np.trapezoid over the drawn rows and are closed along
-    the price guide. The $804k and $475k per month labels match the analytical integrals
-    (803.7 and 474.8)
-  - 'Every spec element is drawn: dashed guides that end at both axes, the equilibrium
-    price and quantity with units, curve names at their ends, and a dashed shifted
-    supply in the supply color with its own marker and no shading'
-  - pygal.XY with per-series stroke_style (width, dasharray) and fill=True draws curves,
-    fills, guides and markers as pygal series. Theme tokens flow through Style, so
-    both renders read cleanly
-  - The interactive HTML export keeps pygal's hover tooltips on every point
+    lines 65-77); the marker sits at 30.7 thousand tonnes and 39.8 $/t, matching the
+    curve formulas (30.67, 39.81)
+  - Both surplus areas computed with np.trapezoid over the drawn rows and closed along
+    the price guide; $804k and $475k per month match the integrals (804.0, 474.6)
+  - Every label block sits between the 25-unit price gridlines and clear of curves
+    and guides, in both themes
+  - Solid original equilibrium against a hollow, named and leader-tied new equilibrium
+    separates the two markets at a glance
+  - pygal.XY draws curves, fills, guides and markers as pygal series with per-series
+    stroke_style; theme tokens flow through Style so both renders read cleanly
+  - Interactive HTML keeps pygal's hover tooltips on every point
   weaknesses:
-  - 'Suggestion: the shifted equilibrium''s label (''19.6 thousand tonnes per month
-    / at 57.6 dollars per tonne'') floats about 15 price units above its marker; placing
-    it right beside the marker would tie it to the point more clearly.'
-  - 'Suggestion: ''Price 39.8 dollars per tonne'' sits just above ''Producer surplus'',
-    so the three lines read as one block; a little more space would separate the guide
-    label from the area name.'
+  - 'Suggestion: ''Price 39.8 dollars per tonne'' ends close to the demand curve near
+    q=29; starting it a little further left would give it more air.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas and the plot area.
-      Chrome: title "line-supply-demand · python · pygal · anyplot.ai" centred at the top. Axis titles "Quantity (thousand tonnes per month)" and "Price (dollars per tonne)". Tick labels 0-60 and 0-120 in dark ink; dotted horizontal grid only, subtle. All readable.
-      Data: green (#009E73) falling demand curve and purple (#C475FD) rising supply curve that cross once at about (30.7, 39.8). Black equilibrium dot with dashed guides down to the quantity axis and left to the price axis. Translucent green consumer-surplus area above the price guide and purple producer-surplus area below it, meeting along the guide. Labels inside them: "Consumer surplus $804k per month" and "Producer surplus $475k per month". A dashed purple "Supply after a rainy summer" curve with a second black dot at its crossing with demand (19.6 thousand tonnes, 57.6 $/t). The curves are named Demand (start), Supply (end) and Supply after a rainy summer (end). No legend.
+      Chrome: title "Sea Salt Market · line-supply-demand · python · pygal · anyplot.ai" at the top; axis titles "Quantity (thousand tonnes per month)" and "Price (dollars per tonne)"; ticks 0-60 (step 10) and 0-125 (step 25) in dark ink; subtle dotted horizontal grid only. All readable.
+      Data: green #009E73 falling demand and purple #C475FD rising supply crossing once at (30.7, 39.8), marked by a solid black dot labelled "Equilibrium" right above it, with dashed guides ending at both axes and labels "Price 39.8 dollars per tonne" and "Quantity 30.7 thousand tonnes per month". Translucent green consumer surplus ("$804k per month") and purple producer surplus ("$475k per month") meet along the price guide. Dashed purple "Supply after a rainy summer" crosses demand at a hollow dot (ink ring, page core) tied by a short leader to "New equilibrium / 19.6 thousand tonnes per month / at 57.6 dollars per tonne". Curves named at their ends (Demand at start, Supply and the shifted curve at the end). No text touches a curve or gridline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink, grid subtle; no dark-on-dark text.
-      Data: the same green and purple curves and fills as in the light render (the fills read darker against the near-black page), and the equilibrium dots and guides switch to light ink. All annotation text is light and readable on both fills.
+      Chrome: title, axis titles and tick labels in light ink; grid subtle; no dark-on-dark text.
+      Data: green and purple curves and fills identical in hue to the light render (fills read darker on the near-black page); equilibrium dot, ring, leader and guides switch to light ink. All annotation text light and readable on both fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,49 +52,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly at the style-guide sizes; all text readable
-          in both themes, including on the fills
+        comment: Font sizes set explicitly at the style-guide sizes (66/44/42); all
+          text readable in both themes, including the labels on both translucent fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with curves
+        comment: 'No text touches another text, a curve, a guide or a gridline: every
+          label block sits between the 25-unit price gridlines and Supply stands clear
+          above its curve end'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick curves, large equilibrium dots, visible translucent fills in
-          both themes
+        comment: 9 px curves, 7 px dashed shifted curve, 4 px guides, large solid
+          and hollow equilibrium dots, visible translucent fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and purple are CVD-safe; dashed style also separates the shifted
-          curve
+        comment: Green and purple are CVD-safe; the shifted curve is also separated
+          by its dash
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800, plot fills it, balanced axis titles, nothing overflows
+        comment: 3200x1800, the plot uses the canvas, balanced axis titles, nothing
+          overflows or is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles name their units
+        comment: Quantity (thousand tonnes per month) and Price (dollars per tonne)
+          name their units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Demand #009E73, supply #C475FD; surpluses follow their curves; theme
-          backgrounds correct'
+        comment: 'Demand #009E73, supply #C475FD, surpluses in their curves'' colors;
+          #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -108,20 +107,23 @@ review:
         max: 8
         passed: true
         comment: Direct labels instead of a legend, one ink for all annotation text
-          on both fills, clear hierarchy of curve vs guide weights (9/7/4 px)
+          on both fills, a deliberate 9/7/4/3 px weight hierarchy for curves, shifted
+          curve, guides and leader
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Vertical guides off and a coarse 25-unit price grid chosen so every
+          label block sits in a gap between gridlines; labels placed inside their
+          areas
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Vertical guides switched off so only the price grid supports reading
-          values; labels placed inside their areas
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Shows what the spec asks for; no further focal point chosen
+        comment: Solid original equilibrium against a hollow, leader-tied new equilibrium
+          makes the original market the focal point and the shift a secondary reading
     spec_compliance:
       score: 15
       max: 15
@@ -137,23 +139,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: marker on crossing,
-          guides ending at axes, P and Q with units, areas in curve colors meeting
-          along the guide, money values, end labels, shifted curve dashed with own
-          marker and no shading'
+        comment: 'C1-C5 all met: marker on the interpolated crossing, dashed guides
+          ending at both axes, P and Q with units, areas in curve colors meeting along
+          the guide, money values, end labels, dashed shifted supply with its own
+          marker and values and no shading'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes from zero, price vertical, marks at their data values
+        comment: Price vertical, both axes from zero, marks at their data values,
+          readable 0-125 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed since every curve and area is labelled
-          directly
+        comment: Title 'Sea Salt Market · line-supply-demand · python · pygal · anyplot.ai';
+          no legend needed, every curve and area labelled directly
     data_quality:
       score: 15
       max: 15
@@ -163,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gently curved demand and supply, single crossing, both surpluses,
-          optional shifted supply with its equilibrium
+        comment: Gently curved demand and supply, one crossing, both surpluses, optional
+          shifted supply with its equilibrium
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,10 +180,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Recomputed crossing Q=30.68, P=39.82; CS=803.7, PS=474.8 analytically,
-          matching the rendered 804/475 ($k per month); shifted crossing 19.6/57.6
-          matches the render. The spec's check values apply only to its linear example,
-          which this configuration does not use
+        comment: 'Recomputed from the curve formulas: crossing Q=30.67, P=39.81, CS=804.0,
+          PS=474.6 ($k per month), shifted crossing 19.56/57.56; render shows 30.7,
+          39.8, $804k, $475k, 19.6, 57.6. The spec''s check values belong to its linear
+          example, which this configuration does not use'
     code_quality:
       score: 10
       max: 10
@@ -209,13 +212,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.trapezoid for areas; no fake UI
+        comment: np.trapezoid for the areas, interpolated crossing; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -225,31 +228,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with per-series fill, stroke_style and dots_size options
-          in chart.add, and xrange/range for the axes
+        comment: pygal.XY with per-series fill, stroke, dots_size and stroke_style
+          options in chart.add, xrange/range for the axes, Style carrying all theme
+          tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-series SVG stroke_style dasharray for the guides and shifted
-          curve, print_labels value labels as in-chart annotations
+        passed: true
+        comment: Per-series SVG stroke_style dasharray for guides and shifted curve,
+          print_labels value dicts as in-chart annotations, interactive HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-24T12:57:00Z'
+  rendered_at: '2026-12-24T13:52:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - area-fill
+  - reference-lines
   - html-export
-  - hover-tooltips
   patterns:
   - data-generation
   - long-to-wide
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
+  - numerical-integration
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
