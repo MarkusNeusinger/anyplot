@@ -1,0 +1,153 @@
+---
+name: optimize-spec
+description: Take one published spec and make it better as a whole — look at its text, the code, the renders and the scores of all libraries, compare them with real sources of the field on the web, sort every finding by its cause (spec, implementation, rubric), show the owner one list and stop; after his yes change the spec text first and then regenerate only the pictures he picked. Use when the owner asks to optimize or improve one spec, to look closely at a much-shared or important plot type, or whether a spec and its implementations could be better. One spec per call, never the whole catalogue.
+---
+
+# Optimize one spec
+
+One spec goes in, one list for the owner comes out. After his yes, the
+spec text changes first and the pictures second, because a regeneration
+reads the text and is graded against it.
+
+| Task | Skill |
+|---|---|
+| One published spec, text and all its pictures | this one |
+| A new spec right after its first full run | `/babysit-pipeline`, section 6 |
+| Many specs, picked by votes, scores or staleness | `/audit-catalogue` |
+
+The scripts of the check (`check_spec.py`, `check_spec.js`) live in
+`.claude/skills/audit-catalogue/`; this skill calls them there.
+
+## Rules
+
+- **Two stops for the owner.** He picks from the list (step 4), and he
+  gives the word for the merge and the regenerations (steps 5 and 6),
+  each named: which pull request, which pictures. A second attempt at the
+  same picture is a new question.
+- **Read-only until the first stop.** No dispatch, no pull request, no
+  comment. Everything goes into `DIR`, outside every checkout.
+- **Pictures only through the pipeline.** Never edit a file under
+  `implementations/` or `metadata/`, never merge an implementation pull
+  request.
+- **Sources stay few.** The look at real sources is a fixed step, but
+  the pages you read don't go into the spec. A source is linked when a
+  sentence of the spec rests on it: the original paper, standard or book
+  first, a second one only when it adds something of its own. Most specs
+  need none. The place is the `sources` block in `specification.yaml`
+  (`docs/reference/repository.md`, "The sources block").
+- **No topic lists.** Different examples per library come from
+  `core/example_field.py`, not from a list in the spec.
+
+## 1 · Collect
+
+```bash
+DIR=~/anyplot-audit/optimize/$(date -u +%F)-<spec>
+git fetch origin main
+uv run --extra agents python .claude/skills/audit-catalogue/check_spec.py <spec> --out "$DIR"
+curl -s -o "$DIR/preview.png" "https://api.anyplot.ai/og/<spec>.png"
+```
+
+Look at `sheet-light.png` and `sheet-dark.png` yourself before any agent
+runs: do all libraries show the same kind of chart, which one falls out,
+do several copy the same example? Look at `preview.png` at 400 pixels
+wide, the size at which a shared link shows it.
+
+## 2 · Check and compare
+
+Start both with the Workflow tool in one message; they don't depend on
+each other. `scriptPath` is absolute.
+
+| Script | `args` | Answers |
+|---|---|---|
+| `.claude/skills/audit-catalogue/check_spec.js` | `{spec, dir, note}` | What is wrong today: five agents, about 5 to 15 minutes |
+| `.claude/skills/optimize-spec/optimize_spec.js` | `{step: "expert", spec, dir, repo, who}` | What a reader from the field misses, against real sources: two agents |
+
+- `note` says that the spec is published and not new, and names an
+  exception the reviewers need.
+- `who` is the profession that uses the chart, such as "a molecular
+  biologist who publishes sequence logos".
+- Save the results as `$DIR/result.json` and `$DIR/expert.json`. With
+  `complete: false`, resume the run before you read anything into it.
+
+Recompute one or two of the confirmed numbers yourself.
+
+## 3 · Sort by cause
+
+| Cause | How you know it | Where it goes |
+|---|---|---|
+| Implementation | The finding breaks a spec line or a rubric item | One targeted regeneration |
+| Spec | `rule: none`, or several libraries read a sentence differently | A sentence in the spec, then the regeneration |
+| Same cause in several specs | A `grep` finds the pattern elsewhere | One rule in `prompts/`, in its own pull request, not a sentence per spec |
+| Rubric | The review named the defect and scored it as fine | The next retest round (`docs/workflows/review-retest.md`) |
+| Taste | Only nicer, no reader is misled | Nowhere |
+
+Without a written rule a regeneration can't win: the gate sees no
+improvement and keeps the old picture.
+
+## 4 · Show the list, then stop
+
+Give the owner one short list in plain words: how good the set is, which
+pictures are wrong and why, what the text should say, which source would
+be linked, and what you recommend. Say how many pictures you would
+regenerate and how long it takes, about 10 minutes each when run one
+minute apart. No change is a valid result.
+
+## 5 · The spec first
+
+1. Make a worktree and a branch `spec/<slug>`, and edit
+   `plots/<spec>/specification.md` with the Edit tool.
+2. Run the lint, `contract` and `style`:
+   `uv run python automation/scripts/spec_characteristics_lint.py contract plots/<spec>/specification.md`.
+3. Let an agent that did not write the sentences hold them against all
+   pictures: `optimize_spec.js` with
+   `{step: "sentences", spec, dir, repo, worktree}`. Work its answer in.
+   This is the step that pays most: in the first two rounds it stopped
+   sentences that would have marked down six good funnels and the
+   cleanest arrows of a pedigree chart.
+4. Open the pull request with `/open-pr`. It merges on the owner's word,
+   and only while no implementation pull request of that spec is open.
+
+How a sentence is written:
+
+- It describes what the reader sees, not how to draw it, and it is soft:
+  "stays clear of", not a number of pixels.
+- It is conditional where the case may not occur: "where the lines have
+  hover text, it names the trip". Static libraries lose nothing by it.
+- It has one meaning and one rule. Two rules in one bullet are graded as
+  one.
+- It holds in both themes. A ramp turns around between light and dark, so
+  "the strong end of the scale" works and "the dark end" doesn't.
+- It names no colormap. The style guide holds the ramps.
+- What looks odd but is right goes into "Expected, not a defect".
+
+## 6 · Then the pictures he picked
+
+1. After the merge, run `optimize_spec.js` with
+   `{step: "requests", spec, dir, repo, worktree, libraries}`; `worktree`
+   can be the updated main checkout.
+2. Read every request, correct it, and save it as
+   `$DIR/requests/<library>.txt`.
+3. From the repository root, in the background:
+   `.claude/skills/optimize-spec/regenerate.sh "$DIR" <spec> <library>...`.
+   Start before 01:15 UTC or after `daily-regen` (02:17 UTC, about 45
+   minutes), so that the two don't share a usage window.
+4. Look at every result in both themes, with a cache-buster on the
+   image address. `regen:kept` means that nothing changed: read the
+   gate's notice in the review log, then report it. Test hover text and
+   legend clicks in a headless browser when the request was about them.
+5. Run `scripts/site-smoke.mjs` on `/<spec>` and two of its libraries,
+   and report: what was wrong, what changed, what stayed and why.
+
+## Gotchas
+
+- **A regeneration keeps the old subject.** A new example in the spec
+  changes no live picture. When all libraries show the same copied
+  numbers, the request itself has to say what the data shall be.
+- **A good score proves nothing.** Each review sees one library. In the
+  first round (five specs, 75 pictures), the ten pictures with a serious
+  defect, such as a funnel stage drawn two and a half times too wide,
+  had merged with 78 to 89 points.
+- **One regression keeps the old picture.** Ask for the most serious
+  results only; a long request gives the gate more to refuse.
+- **Read the site's own rules about a page before you read it.** When a
+  site refuses automated reading, use another source.
