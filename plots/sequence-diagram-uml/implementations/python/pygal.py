@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -48,17 +48,15 @@ df = pd.DataFrame(
     [
         (1, "Phone app", "Garden hub", "start watering", "call", None),
         (2, "Garden hub", "Garden hub", "load bed plan", "call", None),
-        (3, "Garden hub", "Weather feed", "get rain forecast", "call", None),
-        (4, "Weather feed", "Garden hub", "no rain tonight", "reply", 3),
-        (5, "Garden hub", "Soil sensor", "read moisture", "call", None),
-        (6, "Soil sensor", "Garden hub", "moisture 18 %", "reply", 5),
-        (7, "Garden hub", "Water valve", "open bed 2", "call", None),
+        (3, "Garden hub", "Soil sensor", "read moisture", "call", None),
+        (4, "Soil sensor", "Garden hub", "moisture 18 %", "reply", 3),
+        (5, "Garden hub", "Water valve", "open bed 2", "call", None),
+        (6, "Water valve", "Pump", "start pump", "call", None),
+        (7, "Pump", "Water valve", "pump running", "reply", 6),
         (8, "Water valve", "Water valve", "check pressure", "call", None),
-        (9, "Water valve", "Pump", "start pump", "call", None),
-        (10, "Pump", "Water valve", "pump running", "reply", 9),
-        (11, "Water valve", "Garden hub", "valve open", "reply", 7),
-        (12, "Garden hub", "Pump", "log run start", "async", None),
-        (13, "Garden hub", "Phone app", "watering started", "reply", 1),
+        (9, "Water valve", "Garden hub", "valve open", "reply", 5),
+        (10, "Garden hub", "Watering log", "log run start", "async", None),
+        (11, "Garden hub", "Phone app", "watering started", "reply", 1),
     ],
     columns=[STEP, SENDER, RECEIVER, MESSAGE, KIND, REPLY_TO],
 )
