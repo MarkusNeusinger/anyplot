@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -195,10 +195,13 @@ for g, (group, items) in enumerate(budget.groupby(COST_AREA, sort=False)):
         grid = grid[cell_path.contains_points(grid)]
         anchors = np.vstack([centroid, grid[np.argsort(np.linalg.norm(grid - centroid, axis=1))]])
         names = [textwrap.fill(str(item[COMPONENT]), width, break_long_words=False) for width in (99, 12, 9, 7)]
-        names.append(textwrap.fill(str(item[COMPONENT]), 7))  # last resort: break a long word
+        # whole words first at 8 pt, then at 7 pt; breaking inside a word, with a hyphen, is the last resort
+        tries = [(name, size) for size in (8, 7) for name in dict.fromkeys(names)]
+        tries.append((textwrap.fill(str(item[COMPONENT]), 7, break_long_words=True).replace("\n", "-\n", 1), 7))
         text = ax.text(*centroid, "", ha="center", va="center", fontsize=8, color=label_ink(fill), linespacing=1.15)
         placed = False
-        for name in dict.fromkeys(names):
+        for name, size in tries:
+            text.set_fontsize(size)
             text.set_text(f"{name}\n{share}")
             for anchor in anchors:
                 text.set_position(anchor)
