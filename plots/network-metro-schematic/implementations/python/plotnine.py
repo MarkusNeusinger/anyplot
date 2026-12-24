@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -222,6 +222,7 @@ keep_out = [(name, st["sx"], st["sy"], reach.get(name, stroke) + 0.3 * step) for
 crowding = stations["n_lines"] * 10 + [len(incident.get(name, [])) for name in stations.index]
 for name, st in stations.loc[crowding.sort_values(ascending=False, kind="stable").index].iterrows():
     r = reach.get(name, 1.1 * stroke) + 0.18 * step
+    is_hub = st["n_lines"] > 1
     w = TextPath((0, 0), name, size=LABEL_PT).get_extents().width / unit_pt
     best = None
     for rank, (dx, dy) in enumerate(LABEL_DIRECTIONS):
@@ -260,6 +261,7 @@ for name, st in stations.loc[crowding.sort_values(ascending=False, kind="stable"
             "label": name,
             "ha": {1: "left", -1: "right", 0: "center"}[dx],
             "va": {1: "bottom", -1: "top", 0: "center"}[dy],
+            "kind": "interchange" if is_hub else "stop",
         }
     )
 labels = pd.DataFrame(label_rows)
@@ -286,7 +288,19 @@ plot = (
         show_legend=False,
     )
     + geom_polygon(capsule_df, aes(x="cx", y="cy", group="station"), fill=PAGE_BG, color=INK, size=0.75)
-    + geom_text(labels, aes(x="lx", y="ly", label="label", ha="ha", va="va"), size=LABEL_PT, color=INK_SOFT)
+    # Interchanges are where workstreams meet, so their names carry the strongest ink
+    + geom_text(
+        labels[labels["kind"] == "stop"],
+        aes(x="lx", y="ly", label="label", ha="ha", va="va"),
+        size=LABEL_PT,
+        color=INK_SOFT,
+    )
+    + geom_text(
+        labels[labels["kind"] == "interchange"],
+        aes(x="lx", y="ly", label="label", ha="ha", va="va"),
+        size=LABEL_PT,
+        color=INK,
+    )
     + scale_color_manual(values=IMPRINT_PALETTE, limits=lines, name=LINE)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=lines, guide=None)
     + guides(color=guide_legend(override_aes={"size": line_size}))
