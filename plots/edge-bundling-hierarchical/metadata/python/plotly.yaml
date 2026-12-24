@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: edge-bundling-hierarchical
 created: '2026-12-24T06:33:28Z'
-updated: '2026-12-24T06:37:43Z'
-generated_by: claude-opus
-workflow_run: 51526319083
+updated: '2026-12-24T07:39:37Z'
+generated_by: claude-sonnet
+workflow_run: 51536532717
 issue: 22902
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,49 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/edge-bund
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - 'Clamped cubic B-splines from scipy.interpolate.BSpline through the leaf, group,
-    center, group, leaf control points, with the 0.85 bundling strength applied as
-    a pull toward the chord: inter-group links merge into readable bundles (Life Sciences–Medicine,
-    Computer Science–Mathematics, Physics–Chemistry) and intra-group links stay as
-    short arcs near their group'
+  - 'Clamped cubic B-splines from scipy.interpolate.BSpline through leaf, group, center,
+    group, leaf with the 0.85 bundling strength as a pull toward the chord: inter-group
+    links merge into readable bundles (Life Sciences–Medicine, Computer Science–Mathematics,
+    Physics–Chemistry) and intra-group links stay as short arcs near their group'
   - Leaves grouped on the circle with a clear gap between faculties, color-matched
-    group arcs and leaf dots outlined in the page color, and every leaf name placed
-    radially outside the circle with its offset computed from the label length so
-    nothing collides with the arcs
-  - legendgroup ties each faculty's arc to all its links, so clicking a legend entry
-    in the HTML toggles that faculty's whole bundle; hovertemplate shows source →
-    target and joint papers per link
-  - Plausible invented co-authorship scenario (43 labs, 7 faculties, 151 links, weights
-    1–7 joint papers) whose affinity table produces strong and weak faculty pairs,
-    so the bundles carry a story
+    group arcs and page-outlined leaf dots, every leaf name radial outside the circle
+  - legendgroup ties each faculty's arc to all its links, so a legend click toggles
+    that faculty's whole bundle in the HTML; hovertemplate shows source → target and
+    joint papers per link
+  - Plausible invented co-authorship scenario (43 labs, 7 faculties, 151 links, 1–7
+    joint papers) whose affinity table produces strong and weak faculty pairs
   - 'Both themes correct: Imprint positions 1–7 identical across renders, chrome flips
-    cleanly via INK / INK_SOFT tokens, no clipping'
+    via INK / INK_SOFT tokens, no clipping'
   weaknesses:
+  - 'VQ-05 (both): the two-row ''Faculty'' legend sits in the top margin under the
+    title (t=125), so the circle with its leaf names fills only about the lower three
+    quarters of the square canvas → keep the top margin for the title (the plotly
+    prompt: the top margin holds the title and nothing else) and place the legend
+    inside the plot area beside the circle, for example a vertical legend in the upper
+    left corner, letting the circle grow by roughly 15 %. Likely cause: legend y=1.0,
+    yanchor=''bottom'' with MARGIN_TOP=125.'
   - 'Suggestion: name each faculty at its arc as well, so the reader need not travel
-    to the two-row legend at the top to identify bundles.'
-  - 'Suggestion: in the dark render the #4467A3 Earth Sciences links at alpha 0.4
-    read dimmer than the other groups; a slightly higher link alpha in the dark theme
-    would even them out.'
-  - 'Suggestion: line up the ''Faculty'' legend title with the legend''s first row
-    for a tidier header.'
+    to the legend to identify bundles.'
+  - 'Suggestion: the 33-line GLYPH_WIDTH table is long for a label-length estimate;
+    a coarser per-class width would read lighter.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title "edge-bundling-hierarchical · python · plotly · anyplot.ai" centered in dark ink, grey subtitle explaining the scenario and encodings, horizontal legend "Faculty" with seven entries in two rows; all text readable.
-      Data: 43 leaf dots on a circle in 7 groups with gaps, each group with a thick colored arc (Physics #009E73 first, then Chemistry #C475FD, Earth Sciences #4467A3, Mathematics #BD8233, Life Sciences #AE3030, Medicine #2ABCCD, Computer Science #954477); leaf names radial outside the circle; 151 translucent B-spline links colored by source faculty, varying widths by joint papers, bundling through the center, intra-group links as short arcs.
+      Chrome: title "edge-bundling-hierarchical · python · plotly · anyplot.ai" centered in dark ink with a clear margin to the top edge, grey subtitle (43 labs, 7 faculties, 151 links, width = joint papers), horizontal two-row legend titled "Faculty" with seven line samples; all text readable.
+      Data: 43 leaf dots on a circle in 7 groups separated by gaps, each with a thick round colored arc (Physics #009E73 first, then Chemistry #C475FD, Earth Sciences #4467A3, Mathematics #BD8233, Life Sciences #AE3030, Medicine #2ABCCD, Computer Science #954477); leaf names radial outside the circle, each starting at the same small gap; 151 smooth translucent B-spline links colored by source faculty with weight-scaled widths, bundling through the center, intra-group links as short arcs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and legend title in light ink, subtitle, leaf names and legend entries in light grey; no dark-on-dark text.
-      Data: identical categorical colors and geometry as the light render; links translucent over the dark surface, Earth Sciences blue links somewhat dimmer but visible.
+      Data: identical categorical colors and geometry to the light render; translucent links read well on the dark surface, Earth Sciences blue links a little dimmer but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -69,41 +69,45 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; link overlap near the center is permitted by
-          the spec
+        comment: No text collisions; every leaf name starts at the same small gap
+          outside its arc; link overlap near the center is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin translucent links with weight-scaled widths, prominent leaf
-          dots and arcs; legend glyphs match the arcs
+        comment: Thin translucent links with weight-scaled widths, prominent page-outlined
+          leaf dots and thick group arcs; legend line samples match the arcs in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical palette, group also identified by position on
-          the circle
+        comment: Imprint categorical palette; each group is also identified by its
+          position on the circle
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square canvas well used; labels fully inside the canvas
+        passed: false
+        comment: Title has clear top margin and nothing is cut off, but the two-row
+          legend in the top margin pushes the circle into the lower three quarters
+          of the canvas (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; legend title 'Faculty' and descriptive subtitle
+        comment: N/A axes (hidden); legend title 'Faculty' and a descriptive subtitle
+          with units of the width encoding
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group #009E73, Imprint order, correct backgrounds in both
-          themes'
+        comment: 'Groups in Imprint order starting with #009E73; backgrounds #FAF8F1
+          / #1A1A17; identical categorical colors in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -113,21 +117,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Subtitle hierarchy in INK_SOFT, color-matched arcs and page-outlined
-          leaf dots beyond the baseline
+        comment: 'Beyond baseline: subtitle hierarchy in INK_SOFT at 9 px under the
+          title, color-matched group arcs and leaf dots outlined in the page color'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Label offsets computed from label length, group gaps and arcs set
-          just outside the leaves
+        comment: 'Beyond baseline: every leaf name starts at one fixed gap outside
+          the circle (label length estimated from glyph widths), group gaps and arcs
+          set just outside the leaves'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no focal point chosen beyond the Notes
+        comment: Data displayed; the affinity structure gives strong and weak bundles
+          but no focal point is chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +143,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical edge bundling
+        comment: 'Hierarchical edge bundling: leaves on a circle, links as bundled
+          B-splines'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Group gaps, radial leaf names, groups in legend, B-spline leaf-group-center-group-leaf,
-          beta 0.85, source-group color, alpha, width by weight, intra-group short
-          curves
+        comment: Group gaps, radial leaf names outside the circle, groups in a legend
+          and colored arcs, leaf-group-center-group-leaf B-splines, beta 0.85, source-group
+          color, alpha 0.4, width by weight, intra-group links steered by their group
+          only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Clamped splines start and end on their leaves
+        comment: Clamped splines start and end exactly on their leaves; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries are faculty names
+        comment: Mandated title format; legend title 'Faculty' with faculty names
+          as entries
     data_quality:
       score: 15
       max: 15
@@ -167,19 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong and weak bundles, intra-group links, weight variation
+        comment: Strong and weak inter-group bundles, intra-group short arcs, weight
+          variation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented university co-authorship network, neutral
+        comment: Invented university co-authorship network with plausible lab and
+          faculty names, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 43 leaves, 7 groups, 151 links inside the spec ranges; weights 1+Poisson(1.6)
+        comment: 'Checked: 43 leaves, 7 groups, 151 links (all within 30-80 / 5-8
+          / 80-300); weights 1+Poisson(1.6) joint papers'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom zones; two short helpers above first use
+        comment: Top-to-bottom zones; two short helpers (hex_to_rgba, bspline_path)
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +220,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy BSpline for the curves; no fake UI
+        comment: scipy.interpolate.BSpline for the curves; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,33 +236,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: graph_objects Scatter traces with legendgroup and hovertemplate,
-          scaleanchor for a round circle
+        comment: graph_objects Scatter traces with legendgroup, hovertemplate, scaleanchor/scaleratio
+          for a round circle, annotations with textangle for radial labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: legendgroup lets a legend click toggle a faculty's whole bundle in
-          the HTML
+        comment: legendgroup ties each faculty's arc to all its links so a legend
+          click toggles the faculty's whole bundle in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-24T06:34:19Z'
+  rendered_at: '2026-12-24T07:35:32Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - bezier-curves
-  - custom-legend
   - annotations
   - hover-tooltips
-  - polar-layout
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - spline-interpolation
+  - interpolation
   styling:
   - alpha-blending
   - minimal-chrome
