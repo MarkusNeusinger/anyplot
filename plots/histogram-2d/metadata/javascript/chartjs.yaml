@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: histogram-2d
 created: '2026-09-05T03:44:59Z'
-updated: '2026-12-16T12:51:20Z'
+updated: '2026-12-24T12:12:30Z'
 generated_by: claude-sonnet
-workflow_run: 49799433374
+workflow_run: 51581565778
 issue: 2012
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,27 +12,27 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
   - 'Chart.js draws every bin itself: one bar dataset of floating bars ({x, y: [lo,
     hi]}) on a linear x scale, barPercentage and categoryPercentage 1, per-element
     backgroundColor from the theme''s imprint_seq field stops'
-  - Log color scale with a color bar ticked at 1, 3, 10, 30, 100 and titled 'Point
-    count (log scale)', so bin counts can be read off
+  - Log color scale with a color bar ticked at plain counts 1, 3, 10, 30, 100 and
+    titled 'Point count (log scale)', so bin counts can be read off
   - Round bin widths make bin edges coincide with the integer axis ticks on both axes
-  - Low-count bins remain distinguishable from the page in both themes (mint on light,
-    olive on dark)
-  - 'Real, neutral scenario: correlated S&P 500 / Nasdaq-100 daily returns from a
-    seeded LCG, with column constants and one Data block'
+  - Single-count bins remain distinguishable from the page in both themes (mint on
+    light, olive on dark); empty bins stay blank
+  - 'Neutral finance scenario: correlated daily returns of a broad and a technology
+    equity index from a seeded LCG, with column constants and one Data block'
   weaknesses:
   - 'Suggestion: enable the tooltip in the HTML view with the bin''s range and count,
     so exact counts can be read on hover.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1.
-      Chrome: bold title 'histogram-2d · javascript · chartjs · anyplot.ai'; axis titles 'S&P 500 Daily Return (%)' / 'Nasdaq-100 Daily Return (%)' in dark ink; x ticks -4..4 by 1, y ticks -4..6 by 2; no grid. Color bar on the right with ticks 1, 3, 10, 30, 100 and rotated title 'Point count (log scale)'. All text readable.
-      Data: about 18x23 grid of 0.5-wide rectangular bins forming a tilted ellipse along the diagonal; imprint_seq light field stops run from mint at single-count fringe bins through green and teal-blue to dark violet at the core. Fringe empty bins left blank.
+      Chrome: bold title 'histogram-2d · javascript · chartjs · anyplot.ai'; axis titles 'Broad Index Daily Return (%)' / 'Technology Index Daily Return (%)' in dark ink; x ticks -4..4 by 1, y ticks -4..6 by 2; no grid. Color bar on the right with ticks 1, 3, 10, 30, 100 and rotated title 'Point count (log scale)'. All text readable.
+      Data: about 18x23 grid of 0.5-wide rectangular bins forming a tilted ellipse along the diagonal; imprint_seq light field stops run from mint at single-count fringe bins through green and teal-blue to dark violet at the core. Empty bins left blank.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -51,20 +51,20 @@ review:
         max: 8
         passed: true
         comment: Title 24px, axis titles 18px, ticks 16px, color-bar ticks 14px and
-          title 16px, all theme tokens; readable in both renders
+          title 16px, all from theme tokens; readable in both renders
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; color bar sits in reserved right padding
+        comment: No collisions; the color bar sits in the reserved right padding
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bins tile cleanly; lowest-count bins (mint on light, olive on dark)
-          stand apart from both pages
+        comment: Bins tile without gaps; single-count bins (mint on light, olive on
+          dark) stand apart from both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,33 +83,32 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Axis titles name the indices with units (%); color bar titled 'Point
-          count (log scale)'
+        comment: Axis titles name the broad / technology index daily returns with
+          unit (%); color bar titled 'Point count (log scale)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq field stops via t.seqFields, light and dark stops per
-          theme; backgrounds correct
+        comment: 'imprint_seq field stops via t.seqFields, light and dark stops per
+          theme, sparse end nearest the page; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: bin widths chosen as round values so bin edges
-          coincide with the integer ticks, gridless field, color bar flush with the
-          plot area with tick marks at log-spaced round counts'
+        passed: false
+        comment: 'Beyond baseline: round bin widths chosen so bin edges coincide with
+          the integer axis ticks, gridless field, color bar flush with the plot area'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,21 +131,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Color bar, perceptually uniform sequential ramp, log color scale
-          labelled as such (C1-C3 met; C4 optional marginals not drawn)
+        comment: Color bar, sequential Imprint field ramp, log color scale with plain-count
+          ticks, empty bins blank (C1-C4 met; optional marginals C5 not drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes span the bin grid exactly; round integer ticks; color bar ticks
-          1, 3, 10, 30, 100 on the log scale
+        comment: Axes span the bin grid exactly; round integer ticks at true positions;
+          color-bar ticks 1, 3, 10, 30, 100 at their log positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; single series, legend correctly hidden
+        comment: Title format correct; single series, legend correctly hidden; color
+          bar is the key
     data_quality:
       score: 15
       max: 15
@@ -156,22 +156,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6000 correlated points show tilt, dense core, gradient and sparse
-          tails
+        comment: 6000 correlated points show tilt, dense core, gradient flanks and
+          sparse tails
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'S&P 500 vs Nasdaq-100 daily returns: real, neutral, comprehensible'
+        comment: 'Daily returns of a broad and a technology equity index: real-world,
+          neutral, comprehensible finance scenario without real brand names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: daily SDs 1.1% and 1.4%, correlation 0.8, extremes about
-          ±5% — plausible for equity indices; densest bin about 240 of 6000 (100 tick
-          at ~84% of the log bar), consistent with 0.5-wide bins at the core'
+        comment: 'Checked: daily SDs 1.1% and 1.4%, correlation 0.8 (line 26), extremes
+          about ±5% read off the axes — plausible for equity indices; densest bin
+          above the 100 tick, consistent with 0.5-wide bins at the core of 6000 points'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +183,7 @@ review:
         max: 3
         passed: true
         comment: Reads top to bottom; seeded LCG, rampAt and niceWidth are short helpers;
-          color-bar plugin is what Chart.js asks for
+          the color-bar plugin is what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Written-out binning is expected (no Chart.js statistics helpers);
+        comment: Written-out binning is expected (Chart.js has no statistics helpers);
           no fake UI
       - id: CQ-05
         name: Output & API
@@ -209,39 +210,34 @@ review:
         passed: true
         comment: 'Mounts in #container, animation disabled, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Chart.js draws every bin as a bar element of one dataset; per-element
           backgroundColor array, barPercentage/categoryPercentage 1 to tile
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: 'Chart.js floating bars ({x, y: [lo, hi]}) on a linear x scale turn
           the bar type into a heatmap grid'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T12:47:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-45ebafc838
+  rendered_at: '2026-12-24T12:09:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-plugin
-  - floating-bars
   patterns:
   - data-generation
-  - seeded-lcg
   dataprep:
   - binning
-  - log-transform
   styling:
-  - theme-adaptive
-  - minimal-chrome
+  - custom-colormap
