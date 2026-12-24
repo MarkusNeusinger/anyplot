@@ -1,0 +1,252 @@
+library: seaborn
+language: python
+specification_id: bar-broken-axis
+created: '2026-12-24T22:36:21Z'
+updated: '2026-12-24T22:45:15Z'
+generated_by: claude-opus
+workflow_run: 51679019412
+issue: 22982
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 85
+review:
+  strengths:
+  - Limits are computed from the widest gap in the sorted values and rounded to the
+    tick step (60 / 1,180), with both parts sharing one step of 20 and height ratios
+    set to the data spans, so the scale per unit is identical above and below the
+    gap
+  - The lower part takes about 60 % of the axis height; the two outliers (1,192 and
+    1,208) both cross the gap and their 16-unit difference reads plainly in the upper
+    part
+  - One neutral slash marker (INK, a tone no bar has) is reused for the axis break
+    and for both ends of every cut bar; the background shows through the gap and gridlines
+    stop at it
+  - Every bar carries a bold value label, Lighting shows 0 on the baseline, and the
+    italic INK_SOFT subtitle 'Axis skips 60 to 1,180 units' names the skipped range
+    without touching any mark
+  - 'Idiomatic seaborn: sns.barplot with data=df, order= and errorbar=None drawn into
+    two sharex axes, sns.despine per panel, theme tokens threaded through sns.set_theme
+    rc; long department names wrap onto two lines'
+  weaknesses:
+  - 'Suggestion: the empty band between the suptitle and the skip subtitle could be
+    tightened so the chart takes a little more of the canvas height.'
+  - 'Suggestion: the y-axis title sits far left of the tick labels (fig.supylabel
+    at x=0.012); moving it closer would tie it to the axis.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and both axes.
+      Chrome: title "Distribution Center Backorders · bar-broken-axis · python · seaborn · anyplot.ai" in dark ink at ~70 % width; italic soft-grey subtitle "Axis skips 60 to 1,180 units"; y-axis title "Open backorders (units)", x-axis title "Department"; tick labels 0–60 (step 20) below the gap and 1,180–1,220 (step 20) above; department names horizontal, "Seasonal Decor" and "Kitchen & Bath" wrapped onto two lines. All readable.
+      Data: nine #009E73 bars with bold dark value labels (14, 32, 0, 26, 1,192, 47, 9, 1,208, 21); Electrical and Seasonal Decor cut with dark parallel slashes at both cut ends matching the two slashes on the left axis line; background visible in the gap; gridlines stop at the gap.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and ticks in light/soft-light ink; no dark-on-dark text; gridlines subtle grey.
+      Data: bars identical #009E73 as in light; value labels and break slashes flip to light ink, staying neutral and distinct from the bars.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title ~10, labels 10, ticks 8, values 8 bold); readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; slash marks clear of tick text via pad=12; last label
+          below (60) and first above (1,180) well apart
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, slashes and labels clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single hue plus neutral marks; no color-only signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800, chart fills the canvas, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Open backorders (units)'' and ''Department'' descriptive with
+          units'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'All bars #009E73, neutral INK break marks, correct backgrounds in
+          both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold value labels, italic
+          soft-ink skip subtitle aligned left above the plot, title size scaled to
+          its length'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Tick padding chosen to keep the axis slash clear of tick text, tick
+          marks removed, panel heights tied to data spans
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed as the spec prescribes; no own focal choice beyond
+          the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Vertical broken-axis bar chart with one gap
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Equal scale and step, lower part >= half, axis and bar slashes,
+          empty gap, value labels incl. 0, skip text, wrapped names: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Lower part from zero, bars at their values, limits clearly outside
+          all values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; single series, no legend
+          needed (N/A)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Two outliers within half the lower range of each other, a zero category,
+          wrapped long names
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Distribution center backorders by department, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values are stated for limits 60/920, which this data does
+          not use; checked instead: 1,208 bar = 60 + 28 units, upper part 1,180-1,220
+          with the same 20-unit step, ratio 40:60 in panel heights'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; one short nice_step helper above its use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; one marker dict reused for all slashes
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png, current API, no bbox_inches
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: sns.barplot with data=df, order=, errorbar=None, saturation=1 into
+          shared axes; sns.despine per panel with bottom=True on the upper
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-24T22:42:28Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - broken-axis
+  - subplots
+  - annotations
+  - custom-markers
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
