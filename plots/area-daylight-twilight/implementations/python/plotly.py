@@ -1,13 +1,14 @@
 """ anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-24
+Quality: 89/100 | Updated: 2026-12-24
 """
 
 import os
 
 import numpy as np
 import pandas as pd
+import plotly.colors
 import plotly.graph_objects as go
 
 
@@ -20,28 +21,17 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.18)" if THEME == "light" else "rgba(240,239,232,0.18)"
 
-# Imprint palette (categorical; the bands below use the sequential fields ramp instead)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Imprint sequential ramp for fields: the bands fill the whole plot
 SEQ_FIELDS = (
-    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
     if THEME == "light"
-    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
 )
 
 # Constants
 BAND_NAMES = ["Night", "Astronomical twilight", "Nautical twilight", "Civil twilight", "Daylight"]
 BAND_DEPTHS = ["sun > 18° below", "18° – 12° below", "12° – 6° below", "6° – 0.8° below", "sun up"]
 DAY_HOURS = 24
-
-
-def ramp_color(stops, t):
-    """Blend the (position, hex) stops linearly in sRGB at position t."""
-    pos = [p for p, _ in stops]
-    rgb = np.array([[int(h[i : i + 2], 16) for i in (1, 3, 5)] for _, h in stops])
-    r, g, b = (round(float(np.interp(t, pos, rgb[:, k]))) for k in range(3))
-    return f"#{r:02X}{g:02X}{b:02X}"
 
 
 def hhmm(hours):
@@ -110,7 +100,7 @@ pairs = [(ASTRO_DAWN, ASTRO_DUSK), (NAUTICAL_DAWN, NAUTICAL_DUSK), (CIVIL_DAWN, 
 
 # Steps of one ramp: night at the dark end, daylight at the light end, in both themes
 steps = np.linspace(1, 0, len(BAND_NAMES)) if THEME == "light" else np.linspace(0, 1, len(BAND_NAMES))
-band_colors = [ramp_color(SEQ_FIELDS, t) for t in steps]
+band_colors = plotly.colors.sample_colorscale(SEQ_FIELDS, list(steps), colortype="rgb")
 
 # Unroll each border: a dusk before noon fell after midnight, a dawn after noon before it
 unrolled = []
@@ -186,14 +176,16 @@ for level, (lower, upper, whole_day) in enumerate(regions, start=1):
         hover_text = [
             f"{d:%d %b %Y}<br>{name}: "
             + (
-                "all day"
-                if whole
+                "none"
+                if inner_whole
+                else span(idk, idw)
+                if whole and not np.isnan([idw, idk]).any()
                 else f"morning {span(od, idw)}, evening {span(idk, odk)}"
-                if not np.isnan([od, idw, idk, odk]).any()
+                if not whole and not np.isnan([od, idw, idk, odk]).any()
                 else "none"
             )
-            for d, whole, od, idw, idk, odk in zip(
-                dates, whole_day, outer_dawn, inner_dawn, inner_dusk, outer_dusk, strict=True
+            for d, whole, inner_whole, od, idw, idk, odk in zip(
+                dates, whole_day, regions[level][2], outer_dawn, inner_dawn, inner_dusk, outer_dusk, strict=True
             )
         ]
     else:
