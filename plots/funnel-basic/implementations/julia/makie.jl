@@ -1,7 +1,7 @@
 # anyplot.ai
 # funnel-basic: Basic Funnel Chart
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-12-08
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 84/100 | Updated: 2026-12-24
 
 using CairoMakie
 using Colors
