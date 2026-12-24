@@ -37,18 +37,11 @@ n = length(values)
 percentages = round.(Int, values ./ values[1] .* 100)
 value_display = [replace(string(v), r"(?<=\d)(?=(\d{3})+$)" => ",") for v in values]
 
-# Each trapezoid tapers from the boundary above it to the boundary below it,
-# so adjacent stages share an edge; the width at each stage's centre is its
-# value as a linear share of the first stage.
+# Each segment's upper edge is its value as a linear share of the first stage;
+# its sides run down to the width of the next stage (the last one stays straight).
 max_half_width = 5.0
 normalized = values ./ values[1]
-boundaries = Vector{Float64}(undef, n + 1)
-boundaries[1] = normalized[1]
-for i in 2:n
-    boundaries[i] = (normalized[i - 1] + normalized[i]) / 2
-end
-boundaries[n + 1] = normalized[n]
-half_widths = boundaries .* max_half_width
+half_widths = vcat(normalized, normalized[end]) .* max_half_width
 
 fig = Figure(
     size            = (1600, 900),
