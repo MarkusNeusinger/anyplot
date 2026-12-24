@@ -316,3 +316,6 @@ block, not merged into it, as the script skeleton shows.
 - No `import`/`require` and no `<script src=…>` — `Chart` is already a global.
 - Tooltips/hover are interactive-only and never appear in the static PNG; that is
   expected. Do not try to force a tooltip open for the screenshot.
+- Under the pointer a point takes `pointHoverRadius`, 4 by default, so a larger
+  marker shrinks on the HTML page. Set it to at least `pointRadius`. A `bubble`
+  chart adds the value to each `r` instead: leave it out there.

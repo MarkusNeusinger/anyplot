@@ -10,6 +10,14 @@ updated: null
 issue: 22902
 suggested: MarkusNeusinger
 
+# Where the idea came from, and the literature the values follow
+sources:
+  data: invented
+  references:
+    - title: "D. Holten, Hierarchical Edge Bundles: Visualization of Adjacency Relations in Hierarchical Data, IEEE Transactions on Visualization and Computer Graphics 12, 741 (2006)"
+      url: "https://doi.org/10.1109/TVCG.2006.147"
+      doi: "10.1109/TVCG.2006.147"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

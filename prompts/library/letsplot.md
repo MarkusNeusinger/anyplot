@@ -112,6 +112,8 @@ ggsave(plot, f'plot-{THEME}.png', scale=4)
 ggsave(plot, f'plot-{THEME}.html')
 ```
 
+On the HTML page most geoms open a tooltip of their own with bare numbers (`geom_text` and `geom_segment` open none). `tooltips='none'` silences a helper layer such as a fill or a guide line. In the layer that carries the data you can name the values: `tooltips=layer_tooltips().title(f'@{{{SCHOOL}}}').line(f'@|@{{{EXAM_SCORE}}}')` shows the group, then the column name and its value.
+
 ## Aesthetics
 
 ```python
