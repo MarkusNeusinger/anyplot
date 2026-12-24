@@ -41,7 +41,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants: label directions in order of preference (N, S, E, W, then the diagonals)
 LABEL_DIRECTIONS = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)]
-LABEL_PT = 7.5  # station name size in points
+LABEL_PT = 8.5  # station name size in points
+# Names pinned to one side of their station; stacked names wrap onto one line per word
+FIXED_DIRECTION = {"Schema Freeze": (-1, 1), "Contract Tests": (0, -1), "API v3 Beta": (0, -1)}
+STACKED = {"Schema Freeze", "Contract Tests", "API v3 Beta"}
 
 # Columns: set these to your table's column names
 LINE = "Workstream"  # role: line
@@ -216,16 +219,17 @@ for _, grp in track.groupby(LINE, sort=False):
         samples.append(p + np.linspace(0, 1, n)[:, None] * (q - p))
 samples.append(stations[["sx", "sy"]].to_numpy())
 samples = np.vstack(samples)
-text_h = 1.1 * LABEL_PT / unit_pt
 placed, label_rows = [], []
 keep_out = [(name, st["sx"], st["sy"], reach.get(name, stroke) + 0.3 * step) for name, st in stations.iterrows()]
 crowding = stations["n_lines"] * 10 + [len(incident.get(name, [])) for name in stations.index]
 for name, st in stations.loc[crowding.sort_values(ascending=False, kind="stable").index].iterrows():
     r = reach.get(name, 1.1 * stroke) + 0.18 * step
     is_hub = st["n_lines"] > 1
-    w = TextPath((0, 0), name, size=LABEL_PT).get_extents().width / unit_pt
+    parts = name.split(" ", 1) if name in STACKED else [name]
+    w = max(TextPath((0, 0), part, size=LABEL_PT).get_extents().width for part in parts) / unit_pt
+    text_h = 1.1 * LABEL_PT * len(parts) / unit_pt
     best = None
-    for rank, (dx, dy) in enumerate(LABEL_DIRECTIONS):
+    for rank, (dx, dy) in enumerate([FIXED_DIRECTION[name]] if name in FIXED_DIRECTION else LABEL_DIRECTIONS):
         ax_, ay_ = st["sx"] + r * dx / np.hypot(dx, dy), st["sy"] + r * dy / np.hypot(dx, dy)
         x0 = ax_ - w * {1: 0.0, -1: 1.0, 0: 0.5}[dx]
         y0 = ay_ - text_h * {1: 0.0, -1: 1.0, 0: 0.5}[dy]
@@ -258,7 +262,7 @@ for name, st in stations.loc[crowding.sort_values(ascending=False, kind="stable"
         {
             "lx": ax_,
             "ly": ay_,
-            "label": name,
+            "label": "\n".join(parts),
             "ha": {1: "left", -1: "right", 0: "center"}[dx],
             "va": {1: "bottom", -1: "top", 0: "center"}[dy],
             "kind": "interchange" if is_hub else "stop",
