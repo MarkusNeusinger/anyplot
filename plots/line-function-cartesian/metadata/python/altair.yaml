@@ -1,0 +1,257 @@
+library: altair
+language: python
+specification_id: line-function-cartesian
+created: '2026-12-24T14:20:11Z'
+updated: '2026-12-24T14:24:45Z'
+generated_by: claude-opus
+workflow_run: 51601930501
+issue: 22977
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/altair/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'Every key point is computed from the formula, not typed in: the hunting-branch
+    roots come from the quadratic formula, the vertex from K/2, and the jump ends
+    from the two branch values at the threshold. The values check out: maximum (500,
+    40), open end (400, 96), filled end (400, 36), root (816.23, 0).'
+  - 'The jump follows the textbook convention exactly: a ring with a page-colored
+    center marks the open end that does not belong to the graph, a filled circle marks
+    the end that does, both at N = 400, and the two segments are separate lines through
+    the `detail` encoding.'
+  - The axes are built as Altair layers through the origin (`mark_rule` axis lines,
+    `triangle-right`/`triangle-up` arrowheads, names beside the arrows), and there
+    is no box frame or edge axis title.
+  - 'Tick labels avoid collisions: there is no 0 at the origin, the 800 tick next
+    to the root is dropped, and the code can flip x-tick labels above the axis where
+    the curve would cross them.'
+  - Coinciding points share one marker and one label, "root and y-intercept (0, 0)".
+    Coordinates follow the rounding rule, and real minus signs are used throughout.
+  - 'The ecology scenario is real-world and neutral: logistic deer-herd growth with
+    a threshold harvest. Each axis is named with its unit.'
+  - Library-native tooltips give the point name and coordinates of every key marker
+    in the HTML output.
+  weaknesses:
+  - 'Suggestion: place the piecewise formula next to its own piece (the spec allows
+    one formula per piece) so each line sits closer to the curve it describes.'
+  - 'Suggestion: move the ''root and y-intercept (0, 0)'' label up a little toward
+    its marker; it currently sits about 30 px below the axis.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, with no frame.
+      Chrome: the bold title "Deer Herd under Threshold Hunting · line-function-cartesian · python · altair · anyplot.ai" is centered at the top and spans about 62 % of the width. The axis lines are dark grey and cross at the origin, with arrowheads on the right end of the x axis and the top of the y axis. The axis names "Net change ΔN (deer per year)" (beside the y arrow) and "Herd size N (deer)" (below the x arrow) are dark ink. Tick labels 200/400/600/1000 sit under the x axis and −80…80 left of the y axis, with no 0 at the origin. The italic formula, two lines in soft ink, sits in the upper right. All text is readable.
+      Data: one #009E73 curve in two pieces. Piece 1 is the logistic rise from (0, 0) to a hollow ring at (400, 96). Piece 2 starts at a filled circle at (400, 36), peaks at the filled maximum (500, 40), crosses at root (816.23, 0) and falls to about −81 at N = 1050. Key markers are filled green with a thin page-colored outline, and each label is placed off the curve.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, with no pure black.
+      Chrome: the title, axis names and point labels are light ink (#F0EFE8). The axis lines, arrowheads, tick labels and formula are light grey (#B8B7B0). There is no dark-on-dark text, and everything reads clearly.
+      Data: the curve and markers are the same #009E73 as in the light render. The hollow ring's center is the dark page color, and the marker outlines are dark page color. The layout is identical to the light render.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit font sizes (title 12, names 13, labels 12, ticks 11 at scale
+          4); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches the curve, markers, ticks or formula
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 3.5 px curve, large markers, clear hollow ring
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single hue on a high-contrast surface; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Drawing fills the 3200x1800 canvas; nothing clipped or overflowing
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Axis names carry units (deer, deer per year)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Curve #009E73; correct page backgrounds and theme chrome in both
+          renders'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear type hierarchy chosen beyond the baseline: bold title, upright
+          ink labels, italic soft-ink formula, soft-ink ticks and axes'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored outlines lift the markers off the curve, and tick labels
+          are pruned where the root sits
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: 'The chosen scenario makes the jump meaningful: the harvest drop
+          at the threshold reads as the visual focus between the ring and the filled
+          end'
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Textbook function graph with origin axes and arrowheads
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Axes with arrows and names, separate segments, filled and hollow
+          jump circles, labeled root/maximum/y-intercept, formula with real minus
+          signs; no asymptote exists for this function, which the spec allows (break
+          is a jump)
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at computed values; axes show all data; readable ticks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with descriptive prefix; no legend needed (N/A)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Has roots, a turning point, a y-intercept and a jump break
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Logistic deer-herd growth with a threshold harvest is plausible and
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked against the formula: maximum (500, 40), open end (400, 96),
+          filled end (400, 36), root 500(1+sqrt(0.4)) = 816.23. The spec''s Check
+          values target other functions and do not apply'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; short helpers fmt, nice_step, growth only
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Complexity serves required label/tick placement; PIL step is library-prompt
+          mandated
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered composition, detail encoding to split segments, Shape scale=None
+          for arrowheads
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Vega-Lite tooltips on key points in the HTML output
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T14:21:53Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - annotations
+  - custom-axes
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready
