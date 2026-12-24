@@ -1,7 +1,7 @@
 # anyplot.ai
 # sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2026-12-24
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 85/100 | Created: 2026-12-24
 
 using CairoMakie
 using Colors
