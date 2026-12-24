@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -32,8 +32,11 @@ GAP_SHARE = 0.35  # the gap before each group, as a share of one group's leaf sl
 LINK_ALPHA = 0.38
 CURVE_SAMPLES = 40
 ARC_RADIUS = 1.035  # the group arcs ring the leaves just outside them
-VIEW_RADIUS = 1.86  # room outside the circle for the leaf names
+VIEW_RADIUS = 1.62  # room outside the circle for the leaf names
 PLOT_ASPECT = 1906 / 2254  # width / height of pygal's plot area on this canvas, so the circle stays round
+# the legend column takes the left 464 px, so the circle's center sits at this share of the plot width
+# times two, putting it in the middle of the 2400 px canvas rather than of the plot area
+CENTER_SHARE = 2 * (1200 - 464) / 1906
 
 
 def to_rgba(hex_color, alpha):
@@ -216,7 +219,7 @@ chart = pygal.XY(
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    xrange=(-VIEW_RADIUS * PLOT_ASPECT, VIEW_RADIUS * PLOT_ASPECT),
+    xrange=(-VIEW_RADIUS * PLOT_ASPECT * CENTER_SHARE, VIEW_RADIUS * PLOT_ASPECT * (2 - CENTER_SHARE)),
     range=(-VIEW_RADIUS, VIEW_RADIUS),
     allow_interruptions=True,
     print_labels=True,
