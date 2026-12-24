@@ -1,0 +1,256 @@
+library: echarts
+language: javascript
+specification_id: line-supply-demand
+created: '2026-12-24T13:13:58Z'
+updated: '2026-12-24T13:23:16Z'
+generated_by: claude-opus
+workflow_run: 51591700374
+issue: 22976
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/javascript/echarts/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Equilibrium, both surplus areas and the shifted equilibrium are computed from
+    the drawn rows (interpolated crossing, shoelace area over the curve points); verified
+    independently: Q* 26.1, P* 55.3, consumer surplus 785, producer surplus 645 thousand
+    dollars per semester, shifted equilibrium 29.4 / 64.2 — all match the render'
+  - 'Native ECharts idioms: endLabel names each curve at its right end, a custom series
+    renderItem polygon draws the surplus areas in the curve colors, rich-text labels
+    give each area a bold name over its value'
+  - 'Clear hierarchy: the original equilibrium uses a solid ink marker with a page-colored
+    halo and bold label, while the shifted equilibrium is a hollow green marker with
+    a softer inkSoft label and leader line (labelLayout + labelLine)'
+  - Theme tokens threaded through every element; both renders fully legible, fills
+    translucent and text in ink reads on both fills
+  - Data block with column-name constants and a plausible campus used-textbook scenario
+    with gently curved demand and supply
+  weaknesses:
+  - 'Suggestion: the mandated title is scaled down to about 17 px so it spans only
+    about 43 % of the width; the 22 px reference size would give the title more presence.'
+  - 'Suggestion: the ''Equilibrium'' name sits about 50 px below and right of its
+    marker; placing it closer would tie it more visibly to the crossing.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: title "Campus Used Textbook Market · line-supply-demand · javascript · echarts · anyplot.ai" centered in dark ink; axis titles "Quantity (thousand textbooks per semester)" and "Price (dollars per textbook)"; ticks 0–40 and 0–150 in soft ink; subtle horizontal grid only; left and bottom axis lines. All readable.
+      Data: Demand solid #009E73 falling from 120 to 32, Supply solid purple (second Imprint color) rising from 15 to 99, a dashed green "Demand after enrollment rise" curve; each named at its right end in its own color. Consumer surplus a translucent green area above the dashed P* guide, producer surplus a translucent purple area below it, both from the price axis to Q* and meeting on the guide, labelled "Consumer surplus 785 thousand dollars per semester" and "Producer surplus 645 thousand dollars per semester". Dark ink equilibrium marker with halo at (26.1, 55.3), dashed guides to both axes ending there, "P* = 55.3 dollars per textbook" and "Q* = 26.1 thousand textbooks per semester" written at the guide ends, "Equilibrium" label beside the marker. Hollow green marker at the new equilibrium (29.4, 64.2) with a leader line to a three-line soft-ink label.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink, grid subtle dark gray; no dark-on-dark text.
+      Data: identical categorical colors (#009E73 demand, same purple supply); the fills read as deep green and deep purple with light text on top; the equilibrium marker flips to a light ink fill; the dashed guides are light. All labels readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All font sizes set explicitly (15–17 px labels); everything readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; labels carry page-colored backgrounds where they
+          sit near lines
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 px curves, translucent fills, prominent equilibrium markers
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs purple is CVD-safe, plus end labels and dashing
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the canvas, right margin sized for the end labels, nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Both axis titles carry units
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Demand #009E73, supply second Imprint color, fills in matching colors,
+          correct backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold area names over regular
+          values via rich text, bold colored end labels, softer inkSoft secondary
+          label for the shifted equilibrium'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored halo around the equilibrium marker, label backgrounds
+          to keep text off lines, vertical grid removed, right margin sized for end
+          labels
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Original equilibrium emphasised (solid ink marker, bold label) over
+          the shifted one (hollow marker, muted label with leader line)
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Supply and demand diagram with surplus areas and an optional shifted
+          curve, as the spec allows
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: axes from zero with units,
+          single crossing, marker on computed crossing, dashed guides ending at axes,
+          P*/Q* with units, both areas named with money values, end labels, shifted
+          curve dashed in original color with own marker and values and no shading'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Price vertical, quantity horizontal, both from 0; marks at their
+          values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the required format with a descriptive prefix; curves named
+          directly at their ends
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Both curves, equilibrium, both surpluses and a shifted curve with
+          its new equilibrium
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Campus used-textbook market with an enrollment rise; plausible and
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values (P=100−2Q, P=10+Q) do not apply to this configuration;
+          recomputed instead: crossing 26.1 / 55.3, CS 785, PS 645, shifted crossing
+          29.4 / 64.2 — all match the render and fall out of the computation'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers (crossing, polygonStats) above first
+          use, renderItem inline
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic formulas
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports beyond the harness tokens
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Shoelace area/centroid is needed (ECharts computes no areas); no
+          dead code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation disabled, current ECharts 6 API'
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Series-based option object with value axes, endLabel for direct curve
+          naming, custom series for the area polygons
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: ECharts-specific endLabel, rich-text label styles, labelLayout with
+          labelLine leader for the shifted equilibrium
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-31aae1068e
+  rendered_at: '2026-12-24T13:20:06Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - interpolation
+  styling:
+  - alpha-blending
+  - publication-ready
