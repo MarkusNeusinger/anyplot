@@ -1,0 +1,251 @@
+library: plotly
+language: python
+specification_id: line-zoomed-inset
+created: '2026-12-24T20:59:37Z'
+updated: '2026-12-24T21:03:25Z'
+generated_by: claude-opus
+workflow_run: 51665305122
+issue: 22981
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/plotly/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'Inset built the plotly way: a second axis pair (xaxis2/yaxis2) placed by domain
+    inside the main plot area and anchored to each other, with ranges equal to the
+    frame''s four sides, so all three lines run edge to edge and are clipped at the
+    inset border'
+  - The frame is drawn in data units and the connectors in paper units mapped from
+    the frame, so frame, connectors and inset border line up exactly in the Imprint
+    muted anchor; the connectors (1 px) are thinner than the data lines (2.5 px)
+  - 'Connectors run from the frame''s lower corners to the inset''s upper corners:
+    they don''t cross, run through neither rectangle and touch no text, and the inset
+    tick labels stay on the left and bottom, clear of them'
+  - 'The inset shows what the main plot hides: ARC ends on top at about 0.915, LRU
+    at about 0.910 and LFU at about 0.903, read off ticks with three decimals'
+  - Dash styles (solid/dash/dot) back up the Imprint colors, so the series stay distinct
+    in the inset and under CVD; the legend in the empty upper left serves both plots
+  - Opaque elevated-color inset card on the inset axes covers the main plot beneath;
+    theme tokens are carried through every element in both renders
+  weaknesses:
+  - 'Suggestion: an optional magnification note naming its axis (for example ''x ×9.5'')
+    at a corner of the inset would put a number on the zoom.'
+  - 'Suggestion: a filled paper-referenced rect shape with layer=''below'' would give
+    the inset its opaque card without the clipped fill trace on the inset axes.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1; the inset card is the slightly brighter elevated color.
+      Chrome: centered title "line-zoomed-inset · python · plotly · anyplot.ai", axis titles "Requests served (millions)" and "Cache hit ratio", tick labels 0–500 and 0.40–0.90 in dark ink; left and bottom axis lines only, no main grid. Legend "Eviction policy" (LRU, LFU, ARC) in a framed box at the upper left. All readable.
+      Data: three saturating curves from 0.42 rising to about 0.91: LRU solid #009E73, LFU dashed lavender #C475FD, ARC dotted blue #4467A3. A muted grey frame marks requests 420–480 at about 0.90–0.92; two thin grey connectors run from its lower corners to the upper corners of a large inset in the empty lower right (ticks 420–480 and 0.900–0.920). In the inset ARC sits on top (~0.915), LRU in the middle (~0.910) and LFU at the bottom (~0.903), every line running edge to edge.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; the inset card is the elevated #242420.
+      Chrome: title, axis titles, tick labels and legend text in light ink, the axis lines, frame, connectors and inset border in the light muted grey; no dark-on-dark text.
+      Data: the same three Imprint colors and dash styles as the light render; the layout is the same.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Fonts set explicitly (16/12/10); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the inset and its tick labels clear of the data,
+          the legend and the main ticks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 2.5 px lines with distinct dashes; legend glyphs match the lines
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Dash styles back up color; no red-green pairing
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 3200x1800; the plot fills the canvas, inset in the empty lower right
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units (millions, ratio)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-3, first #009E73; muted anchor for frame/connectors/border;
+          correct backgrounds in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Dash styles back up color, an elevated inset card and a quiet muted
+          tone for the zoom guides go beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Main grid deliberately off so the inset stays clean; three-decimal
+          inset ticks chosen to separate neighbors; inset sized and placed in the
+          empty region
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The data is chosen so LFU's lag shows at full scale while the ARC/LRU
+          order shows only in the inset, which makes the zoom pay off
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Line plot with a framed window, two connectors and a zoomed inset
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Closed frame, matching corner connectors, inset larger than the
+          frame with limits equal to its sides, lines edge to edge, opaque background,
+          own tick labels, no inset titles, one legend: all Notes and good-version
+          bullets met'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Axes fitted to the data with small margins; marks at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; legend 'Eviction policy' with readable entries
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Three series that look nearly identical at full scale; 49 rows per
+          series inside the window
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Cache hit ratios of LRU/LFU/ARC eviction policies: plausible and
+          neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Hit ratios from 0.42 warming to about 0.91 are realistic; the spec's
+          Check values configuration (window 160-190) does not apply to this window,
+          and no magnification factor is printed
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, numpy, pandas, plotly.graph_objects all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html, current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: graph_objects with axis domains and anchors (xaxis2/yaxis2) for the
+          inset, the plotly-native way to nest a subplot
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Mixed xref/yref systems (data-unit frame, paper-unit connectors and
+          border) tie the shapes to the axis domains; hover and zoom in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-24T21:00:18Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - inset-axes
+  - patches
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
