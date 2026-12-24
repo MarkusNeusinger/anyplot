@@ -1,7 +1,7 @@
 """anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-24
+Quality: pending | Updated: 2026-12-24
 """
 
 import os
