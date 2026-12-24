@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 83/100 | Created: 2026-12-24
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import os
@@ -224,21 +224,31 @@ for name, stops in stations.items():
     other_symbols = [o for n, o in symbol_outlines.items() if n != name]
     other_symbols = np.vstack(other_symbols) if other_symbols else np.empty((0, 2))
     candidates[name] = []
-    for (dx, dy), extra in [(d, e) for e in (0.0, 0.45) for d in directions]:
+    # an interchange name may also break onto two lines, at a small cost, when one line does not fit beside its symbol
+    variants = [(name, width, 1, 0.0)]
+    if name in interchanges and " " in name:
+        words = name.split(" ", 1)
+        variants.append(("\n".join(words), max(len(w) for w in words) * CHAR_WIDTH, 2, 0.5))
+    for (text, text_width, text_lines, wrap_cost), ((dx, dy), extra) in [
+        (v, (d, e)) for v in variants for e in (0.0, 0.45) for d in directions
+    ]:
         anchor = center + np.array([dx, dy]) / np.hypot(dx, dy) * (reach + extra)
-        x0 = anchor[0] - (width if dx < 0 else 0 if dx > 0 else width / 2)
-        y0 = anchor[1] - (LABEL_HEIGHT if dy < 0 else 0 if dy > 0 else LABEL_HEIGHT / 2)
-        box = (x0, y0, x0 + width, y0 + LABEL_HEIGHT)
+        text_height = LABEL_HEIGHT * text_lines
+        x0 = anchor[0] - (text_width if dx < 0 else 0 if dx > 0 else text_width / 2)
+        y0 = anchor[1] - (text_height if dy < 0 else 0 if dy > 0 else text_height / 2)
+        box = (x0, y0, x0 + text_width, y0 + text_height)
         fixed = min(
             rect_distance(stroke_cloud, *box), rect_distance(others, *box) - 0.1, rect_distance(other_symbols, *box)
         )
-        bonus = (0.05 if dy == 0 else 0) - extra
-        candidates[name].append((fixed, bonus, anchor, dx, dy, box))
+        # a name must sit nearer its own station than any other station, or it reads as that station's second name
+        own_gap = rect_distance(center[None], *box)
+        bonus = (0.05 if dy == 0 else 0) - extra - wrap_cost - (4 if rect_distance(others, *box) < own_gap - 0.1 else 0)
+        candidates[name].append((fixed, bonus, anchor, dx, dy, box, text))
 
 
 def label_score(option, boxes):
     """Clearance of a name's spot, capped, minus heavy costs for touching a stroke and for overlapping names."""
-    fixed, bonus, *_, box = option
+    fixed, bonus, _, _, _, box, _ = option
     gaps = [np.hypot(max(b[0] - box[2], box[0] - b[2], 0), max(b[1] - box[3], box[1] - b[3], 0)) for b in boxes]
     overlap = sum(
         max(min(b[2], box[2]) - max(b[0], box[0]), 0) * max(min(b[3], box[3]) - max(b[1], box[1]), 0) for b in boxes
@@ -254,14 +264,14 @@ for _ in range(6):
         chosen[name] = max(options, key=lambda c: label_score(c, boxes))
 
 placed_boxes, label_rows, tick_rows = [], [], []
-for name, (_, _, anchor, dx, dy, box) in chosen.items():
+for name, (_, _, anchor, dx, dy, box, text) in chosen.items():
     stops = stations[name]
     placed_boxes.append(box)
     label_rows.append(
         {
             "lx": anchor[0],
             "ly": anchor[1],
-            "label": name,
+            "label": text,
             "hjust": 1.0 if dx < 0 else 0.0 if dx > 0 else 0.5,
             "vjust": 1.0 if dy < 0 else 0.0 if dy > 0 else 0.5,
         }
