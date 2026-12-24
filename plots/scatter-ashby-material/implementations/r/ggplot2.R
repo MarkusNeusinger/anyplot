@@ -36,61 +36,81 @@ df <- tibble::tibble(
   !!MATERIAL := c(
     "Aluminum alloy", "Mild steel", "Stainless steel", "Titanium alloy",
     "Copper alloy", "Magnesium alloy", "Nickel alloy", "Tungsten",
-    "Brass", "Zinc alloy",
+    "Brass", "Zinc alloy", "Lead",
     "Soda glass", "Borosilicate glass", "Alumina", "Silicon carbide",
     "Silicon nitride", "Zirconia", "Silica glass", "Dense graphite",
     "HDPE", "Polypropylene", "PMMA", "Nylon 66", "Epoxy resin",
-    "Polystyrene", "PVC", "Polycarbonate",
-    "CFRP (UD)", "GFRP", "Kevlar/epoxy", "Al/SiC composite",
-    "Oak (parallel grain)", "Bamboo",
+    "Polystyrene", "PVC", "Polycarbonate", "ABS", "PTFE",
+    "CFRP (UD)", "CFRP (woven)", "GFRP", "Kevlar/epoxy", "Al/SiC composite",
+    "Boron/epoxy", "Concrete", "Glass/polyester",
+    "Oak (parallel grain)", "Bamboo", "Pine", "Balsa", "Cork",
+    "Plywood", "Beech", "Spruce",
     "Natural rubber", "Silicone rubber", "Neoprene", "Polyurethane (soft)",
-    "PS foam", "Rigid PU foam", "Aluminum foam", "Cork"
+    "Butyl rubber", "EPDM rubber", "Nitrile rubber", "SBR rubber",
+    "PS foam", "Rigid PU foam", "Aluminum foam", "PE foam",
+    "PVC foam", "Phenolic foam", "Glass foam", "Polyimide foam"
   ),
   !!FAMILY := c(
-    rep("Metals", 10),
+    rep("Metals", 11),
     rep("Ceramics", 8),
-    rep("Polymers", 8),
-    rep("Composites", 6),
-    rep("Elastomers", 4),
-    rep("Foams", 4)
+    rep("Polymers", 10),
+    rep("Composites", 8),
+    rep("Natural Materials", 8),
+    rep("Elastomers", 8),
+    rep("Foams", 8)
   ),
   !!DENSITY := c(
-    2700, 7850, 7900, 4500, 8900, 1770, 8900, 19300, 8500, 6600,
+    2700, 7850, 7900, 4500, 8900, 1770, 8900, 19300, 8500, 6600, 11340,
     2500, 2230, 3900, 3200, 3200, 5700, 2200, 1800,
-    960, 900, 1200, 1140, 1250, 1050, 1400, 1200,
-    1600, 2000, 1400, 2900, 600, 800,
-    920, 1200, 1230, 1100,
-    50, 100, 400, 120
+    960, 900, 1200, 1140, 1250, 1050, 1400, 1200, 1050, 2200,
+    1600, 1550, 2000, 1400, 2900, 2000, 2400, 1800,
+    700, 700, 500, 150, 180, 600, 720, 450,
+    920, 1200, 1230, 1100, 920, 860, 1000, 940,
+    50, 100, 400, 35, 100, 60, 130, 40
   ),
   !!MODULUS := c(
-    70, 210, 200, 116, 120, 45, 214, 411, 100, 83,
+    70, 210, 200, 116, 120, 45, 214, 411, 100, 83, 16,
     70, 64, 380, 420, 310, 200, 73, 27,
-    0.9, 1.5, 3.2, 2.8, 3.5, 3.2, 3.0, 2.4,
-    150, 35, 80, 180, 12, 20,
-    0.05, 0.007, 0.004, 0.02,
-    0.007, 0.003, 0.5, 0.02
+    0.9, 1.5, 3.2, 2.8, 3.5, 3.2, 3.0, 2.4, 2.3, 0.5,
+    150, 60, 35, 80, 180, 200, 30, 20,
+    12, 20, 9, 4, 0.03, 8, 14, 10,
+    0.002, 0.007, 0.004, 0.02, 0.001, 0.005, 0.004, 0.003,
+    0.007, 0.03, 0.5, 0.01, 0.08, 0.03, 0.25, 0.02
   )
 )
 
 # Plot
 df <- df |> mutate(across(all_of(FAMILY), \(v) factor(v, levels = unique(v))))
 
-# Convex hulls computed on log-scale for accurate enclosure
+# Regions: convex hull of each family's points, padded by a small margin (in decades) all around
+PAD_X <- 0.07
+PAD_Y <- 0.2
+ring <- seq(0, 2 * pi, length.out = 17)[-17]
 hull_data <- df |>
   filter(is.finite(.data[[DENSITY]]), is.finite(.data[[MODULUS]])) |>
   group_by(.data[[FAMILY]]) |>
-  slice(chull(log10(.data[[DENSITY]]), log10(.data[[MODULUS]]))) |>
-  ungroup()
-
-# Family labels sit just above each region's top edge, at the family's geometric mean density
-label_data <- df |>
-  filter(is.finite(.data[[DENSITY]]), is.finite(.data[[MODULUS]])) |>
+  reframe(
+    lx = rep(log10(.data[[DENSITY]]), each = length(ring)) + PAD_X * cos(ring),
+    ly = rep(log10(.data[[MODULUS]]), each = length(ring)) + PAD_Y * sin(ring)
+  ) |>
   group_by(.data[[FAMILY]]) |>
-  summarise(
-    label_x = 10^mean(log10(.data[[DENSITY]])),
-    label_y = max(.data[[MODULUS]]) * 1.25,
-    .groups = "drop"
-  )
+  slice(chull(lx, ly)) |>
+  ungroup() |>
+  mutate(!!DENSITY := 10^lx, !!MODULUS := 10^ly)
+
+# Family labels: placed by hand in open space beside their own region (density, modulus)
+label_data <- tibble::tribble(
+  ~family,             ~label_x, ~label_y,
+  "Metals",              12000,   1500,
+  "Ceramics",             3500,   2000,
+  "Polymers",             5000,    1.5,
+  "Composites",            450,    150,
+  "Natural Materials",      45,     12,
+  "Elastomers",            220,  0.0007,
+  "Foams",                  25,   0.15
+)
+names(label_data)[1] <- FAMILY
+label_data[[FAMILY]] <- factor(label_data[[FAMILY]], levels = levels(df[[FAMILY]]))
 
 # Guide line: E/rho = constant (slope 1 on log-log), spanning the data's density range
 guide_df <- data.frame(density = range(df[[DENSITY]]) * c(0.8, 1.15))
@@ -149,11 +169,12 @@ p <- ggplot(df, aes(x = .data[[DENSITY]], y = .data[[MODULUS]])) +
   geom_label(
     data          = label_data,
     aes(x = label_x, y = label_y, label = .data[[FAMILY]], color = .data[[FAMILY]]),
+    inherit.aes = FALSE,
     fill          = ELEVATED_BG,
     size          = 3.1,
     fontface      = "bold",
     vjust         = 0,
-    label.size    = 0.2,
+    linewidth     = 0.2,
     label.padding = unit(0.15, "lines"),
     show.legend   = FALSE
   ) +
