@@ -1,7 +1,7 @@
 // anyplot.ai
 // ridgeline-terrain-map: Ridge Map of Terrain from Stacked Elevation Profiles
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: pending | Created: 2026-12-24
+// Quality: 88/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const BRAND = t.palette[0]; // Imprint palette position 1 — one line color for every profile
