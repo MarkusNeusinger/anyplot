@@ -1,7 +1,7 @@
 """ anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-24
+Quality: 85/100 | Created: 2026-12-24
 """
 
 import os
@@ -109,22 +109,25 @@ shown = np.where(profile > 0, profile, np.nan)  # an empty bin keeps its slot wi
 
 fig = make_subplots(rows=1, cols=2, shared_yaxes=True, column_widths=[0.70, 0.30], horizontal_spacing=0.012)
 
-fig.add_trace(
-    go.Candlestick(
-        x=df[DATE],
-        open=df[OPEN],
-        high=df[HIGH],
-        low=df[LOW],
-        close=df[CLOSE],
-        name="Daily candles",
-        increasing={"line": {"color": UP_COLOR, "width": 1.6}, "fillcolor": UP_COLOR},
-        decreasing={"line": {"color": DOWN_COLOR, "width": 1.6}, "fillcolor": DOWN_COLOR},
-        whiskerwidth=0,
-        showlegend=False,
-    ),
-    row=1,
-    col=1,
-)
+# Two traces so a day that closes at its open takes the up color (plotly draws it as a down day)
+is_up = df[CLOSE] >= df[OPEN]
+for side, color in [(df[is_up], UP_COLOR), (df[~is_up], DOWN_COLOR)]:
+    style = {"line": {"color": color, "width": 1.6}, "fillcolor": color}
+    fig.add_trace(
+        go.Candlestick(
+            x=side[DATE],
+            open=side[OPEN],
+            high=side[HIGH],
+            low=side[LOW],
+            close=side[CLOSE],
+            increasing=style,
+            decreasing=style,
+            whiskerwidth=0,
+            showlegend=False,
+        ),
+        row=1,
+        col=1,
+    )
 # Legend entries for up and down days (the candlestick trace has one mixed legend item)
 for label, color in [("Up day (close ≥ open)", UP_COLOR), ("Down day", DOWN_COLOR)]:
     fig.add_trace(
@@ -227,6 +230,7 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     title={"text": title, "font": {"size": title_size, "color": INK}, "x": 0.5, "xanchor": "center", "y": 0.97},
+    barmode="overlay",
     bargap=0,
     showlegend=True,
     legend={
