@@ -1,0 +1,241 @@
+library: echarts
+language: javascript
+specification_id: bar-broken-axis
+created: '2026-12-24T23:12:56Z'
+updated: '2026-12-24T23:16:11Z'
+generated_by: claude-opus
+workflow_run: 51683859493
+issue: 22982
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/echarts/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Two ECharts grids with linked category axes and identical px-per-unit (both parts
+    10-unit ticks at the same spacing), with the lower part from zero taking about
+    two thirds of the height, exactly as the spec's scale rule requires
+  - Break marks drawn by custom series whose renderItem uses params.coordSys, api.coord
+    and api.size, so the axis slashes and the full-width bar slashes sit at the gap
+    edges for any data, in the neutral inkSoft tone that no bar uses
+  - Skipped range computed from the widest gap between the sorted values and rounded
+    to whole ticks inside it (40 to 400 here); the italic subtitle 'Axis skips 40
+    to 400 hours' is built from those limits
+  - Every bar labelled, including the 0 on the baseline for T-05 and the 412 above
+    the upper piece of the cut bar; the lower piece's label is suppressed
+  - Gridlines and tick labels stop at the gap; the background shows through the cut,
+    and both pieces of the bar keep the same width, color and position
+  weaknesses:
+  - 'Suggestion: the left axis slashes sit right next to the ''400'' and ''40'' tick
+    labels; a few px more axisLabel margin would give them a little room.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: centered bold title "Turbine Downtime, Q3 · bar-broken-axis · javascript · echarts · anyplot.ai", italic subtitle "Axis skips 40 to 400 hours", y-axis name "Unplanned downtime (hours)" at the top left, x-axis name "Wind turbine", horizontal turbine names T-01 to T-08. Tick labels 0-40 below the gap and 400-420 above it, none inside. All text is dark and readable.
+      Data: eight bars in #009E73 with bold dark value labels (14, 22, 8, 31, 0, 412, 19, 26). T-05 shows 0 on the baseline. T-06 is cut: the lower piece is full height to 40 and the upper piece runs 400-412, with the background visible in the ~34 px gap. Two gently sloped neutral slashes span the bar width at the cut ends, and short slashes interrupt the axis line at the same heights. Gridlines stop at the gap.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis names, tick labels and value labels are all light on dark; no dark-on-dark text. Gridlines are subtle dark grey, and the axis line and slashes are light grey.
+      Data: bars are the same #009E73 as in the light render; only the chrome flips. The cut, slashes and labels are identical in position.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 20, labels 14-16); all text readable in both
+          themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the cut bar's label clears the top
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, slashes and labels clearly visible
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single hue with neutral marks; good contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The plot fills the canvas well, balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Unplanned downtime (hours)'', ''Wind turbine'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: '#009E73 bars, neutral inkSoft slashes, correct theme backgrounds'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Italic subtitle under the bold title, and bold value labels form
+          a clear type hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Gridlines stop cleanly at the gap, the bar slashes have a gentle
+          slope across the width, and the axis name sits at the top-left end instead
+          of rotated
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data shown as the spec prescribes; no extra hierarchy chosen
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Vertical broken-axis bar chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Equal scale and step, lower part about 2/3 of the height, axis and
+          bar slashes, real gap, all labels incl. 0, skip text: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Lower axis from 0; bars at their values; nothing ends in the gap
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with prefix; single series, so no legend is
+          needed (N/A)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: One outlier, a zero category, and a varied lower range
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Wind turbine downtime: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Limits 40/400 differ from the spec''s 60/920 example, so the listed
+          check value does not apply; checked the equivalent: the 412 bar is 40+12=52
+          units (lower 0-40 plus upper 400-412) at equal px per unit on both parts'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear Data -> Plot; slashItem is a renderItem helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Concise limit and step computation
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation off, current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Multiple grids with axis indices for the two parts
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Custom series renderItem with api.coord/api.size and clip:false for
+          the break marks
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-24T23:13:25Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - subplots
+  - manual-ticks
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - grid-styling
