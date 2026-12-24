@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-daylight-twilight: Daylight and Twilight Chart over the Year
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-23
+// Quality: 84/100 | Updated: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -33,7 +33,7 @@ const NAUTICAL_DUSK = "Nautical dusk";  // role: nautical_dusk
 const ASTRO_DUSK = "Astronomical dusk";  // role: astronomical_dusk
 
 // Data: replace this block with your own records, one object per row
-// Sun times for a film crew's location shoots, from the sunrise equation (NOAA approximation)
+// Sun times for a film crew's location shoots, from the sunrise equation (NOAA solar position, event times iterated)
 const latitude = 55.95 * (Math.PI / 180);
 const longitude = -3.19;
 const year = 2025;
@@ -43,24 +43,45 @@ const lastSunday = (month) => {
 };
 const summerStart = lastSunday(2);  // British Summer Time, UTC+1
 const summerEnd = lastSunday(9);
-const halfArc = (depression, decl) => {
-  const c = (Math.sin(-depression * (Math.PI / 180)) - Math.sin(latitude) * Math.sin(decl)) / (Math.cos(latitude) * Math.cos(decl));
-  return Math.abs(c) > 1 ? null : Math.acos(c) * (12 / Math.PI);
+const rad = Math.PI / 180;
+// NOAA solar position (Meeus series) at a UTC time: declination in radians, equation of time in minutes
+const sunAt = (ms) => {
+  const T = (ms / 864e5 + 2440587.5 - 2451545) / 36525;
+  const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360;
+  const M = (357.52911 + T * (35999.05029 - 0.0001537 * T)) * rad;
+  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const C = Math.sin(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M) * (0.019993 - 0.000101 * T) + Math.sin(3 * M) * 0.000289;
+  const omega = (125.04 - 1934.136 * T) * rad;
+  const lambda = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega)) * rad;
+  const eps = (23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(omega)) * rad;
+  const y = Math.tan(eps / 2) ** 2;
+  const eq = y * Math.sin(2 * L0 * rad) - 2 * e * Math.sin(M) + 4 * e * y * Math.sin(M) * Math.cos(2 * L0 * rad)
+    - 0.5 * y * y * Math.sin(4 * L0 * rad) - 1.25 * e * e * Math.sin(2 * M);
+  return { decl: Math.asin(Math.sin(eps) * Math.sin(lambda)), eqTime: 4 * eq / rad };
 };
-const clock = (hours) => {
-  if (hours == null) return null;
-  const minutes = ((Math.round(hours * 60) % 1440) + 1440) % 1440;
+// UTC minutes after midnight of the day when the sun crosses `depression` degrees below the horizon; side -1 morning, +1 evening.
+// The sun's position is re-read at the event time itself, so the declination drift during the day is included.
+const eventMinutes = (day, depression, side) => {
+  let minutes = 720 - 4 * longitude + side * 360;
+  for (let k = 0; k < 4; k++) {
+    const { decl, eqTime } = sunAt(day + minutes * 6e4);
+    const c = (Math.sin(-depression * rad) - Math.sin(latitude) * Math.sin(decl)) / (Math.cos(latitude) * Math.cos(decl));
+    if (Math.abs(c) > 1) return null;
+    minutes = 720 - 4 * longitude - eqTime + side * 4 * Math.acos(c) / rad;
+  }
+  return minutes;
+};
+const clock = (rawMinutes) => {
+  if (rawMinutes == null) return null;
+  const minutes = ((Math.round(rawMinutes) % 1440) + 1440) % 1440;
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 };
 const data = Array.from({ length: 365 }, (_, i) => {
   const day = Date.UTC(year, 0, 1 + i);
-  const g = (2 * Math.PI * i) / 365;
-  const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
-  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
-  const noon = 12 - longitude / 15 - eqTime / 60 + (day >= summerStart && day < summerEnd ? 1 : 0);
+  const offset = day >= summerStart && day < summerEnd ? 60 : 0;
   const at = (depression, side) => {
-    const arc = halfArc(depression, decl);
-    return arc == null ? null : clock(noon + side * arc);
+    const minutes = eventMinutes(day, depression, side);
+    return minutes == null ? null : clock(minutes + offset);
   };
   return {
     [DATE]: new Date(day).toISOString().slice(0, 10),

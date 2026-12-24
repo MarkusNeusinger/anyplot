@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: area-daylight-twilight
 created: '2026-12-23T16:04:34Z'
-updated: '2026-12-23T16:15:18Z'
-generated_by: claude-opus
-workflow_run: 51375680037
+updated: '2026-12-24T17:50:14Z'
+generated_by: claude-sonnet
+workflow_run: 51636558741
 issue: 22879
 language_version: 22.24.0
 library_version: 6.1.0
@@ -15,34 +15,32 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-dayl
 quality_score: 87
 review:
   strengths:
-  - 'Correct sun model: NOAA solar position formulas with refined hour angles give
-    Oslo sunrise 03:54 / sunset 22:44 on 21 June and 09:18 / 15:12 on 21 December,
-    and the high-latitude cases come out right (astronomical night vanishes from 21
-    April to 21 August, nautical night around midsummer)'
+  - 'Correct sun model: NOAA solar position formulas match the spec''s Zurich check
+    values to within a minute and give Oslo''s white-night period (astronomical night
+    gone from about 21 April to 21 August)'
   - 'Twelve stacked line-area series (stack: ''day'') fill 00:00-24:00 with no gaps;
-    a dusk after midnight is carried to 00:00 of the next date and a missing event
-    gives its band zero height instead of a border at zero'
-  - Five steps of the theme's imprint_seq fields ramp, night at the dark end and daylight
-    at the light end in both themes, with the ramp direction derived from the tokens
-  - ECharts legend shares one name across the morning and evening segments, so five
-    legend entries with outlined swatches name and toggle all twelve areas
-  - Choosing Oslo makes the white-night period and both daylight saving jumps clearly
-    visible, and the title names place and time zone
+    a dusk after midnight continues from 00:00 of the next date and a missing event
+    gives its band zero height'
+  - Five steps of the theme's imprint_seq fields ramp with night at the dark end and
+    daylight at the light end in both themes, the direction derived from the tokens
+  - Bands that stop or start close in one clean vertical end, and month starts carry
+    tick marks
+  - Hover names the date, the band under the pointer and its clock-time spans; a legend
+    click hides a band without moving the others (setOption merge by series id)
   weaknesses:
-  - 'Suggestion: the axis tooltip lists the twelve stacked segment heights as decimal
-    hours; a tooltip formatter showing the clock times of the borders (dawn, sunrise,
-    sunset, dusk) would make the HTML hover readable.'
+  - 'Suggestion: read the pointer height from chart.getZr().on(''mousemove'') rather
+    than a capture listener on the container element.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title "Oslo 2025 · Europe/Oslo · area-daylight-twilight · javascript · echarts · anyplot.ai" centered in dark ink; five-entry legend below it; y-axis "Local clock time (CET / CEST)" with hourly ticks 00:00-24:00; x-axis "Date" with month labels Jan-Dec. All text readable.
-      Data: full-bleed nested bands — night dark violet, astronomical twilight deep blue, nautical twilight teal, civil twilight brand-green, daylight pale mint. Daylight saving steps at end of March and end of October in every border; astronomical night disappears from late April to late August, nautical night around midsummer; summer slivers of twilight at the bottom edge where dusk falls after midnight.
+      Chrome: title "Oslo 2025 · Europe/Oslo · area-daylight-twilight · javascript · echarts · anyplot.ai" centered in dark ink; five-entry legend with outlined swatches; y-axis "Local clock time (CET / CEST)" with hourly ticks 00:00-24:00; x-axis "Date" with Jan-Dec labels and a tick mark at each month start. All text readable.
+      Data: full-bleed nested bands - night dark violet, astronomical twilight deep blue, nautical teal, civil twilight green, daylight pale mint. DST steps at end of March and end of October in every border; night vanishes from about 21 April to 21 August, astronomical twilight from about 11 May to 1 August, each closing in a clean vertical edge at the bottom; a civil-twilight sliver at the bottom edge around midsummer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text, axis titles and tick labels in light ink, all readable; no dark-on-dark text.
-      Data: same layout, bands colored with the dark fields ramp — night dark olive, astronomical twilight dark green, nautical twilight brand green, civil twilight light teal, daylight pale blue — so night is still the dark end and daylight the light end (ordered steps take the theme's own stops, as intended).
+      Chrome: title, legend text, axis titles and tick labels in light ink, all readable; month tick marks visible; no dark-on-dark text.
+      Data: same layout with the dark fields ramp - night dark olive, astronomical dark green, nautical brand green, civil light teal, daylight pale blue - night still the dark end and daylight the light end (ordered steps use the theme's own stops).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,33 +52,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks 14, legend 15); readable
-          in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, legend 15); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; title, legend and axes are clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five bands and legend swatches clearly visible in both themes
+        comment: All five bands and the outlined legend swatches clearly visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Bands differ in lightness step by step; neighbours distinguishable
-          in both themes
+        comment: Bands step monotonically in lightness; neighbouring steps read as
+          distinct colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, balanced margins, nothing cut off
+        comment: Plot fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,8 +92,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ordered steps of imprint_seq fields with theme stops; correct page
-          backgrounds
+        comment: Five ordered steps of the imprint_seq fields ramp with the theme's
+          own stops, night dark and daylight light in both themes; page backgrounds
+          correct
     design_excellence:
       score: 11
       max: 20
@@ -102,23 +103,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Outlined legend swatches and a clean full-bleed composition without
-          grid, axis ticks suppressed on the time axis
+        passed: false
+        comment: 'Beyond baseline: a title/legend/axis hierarchy in ink vs inkSoft
+          with legend swatches outlined so the light daylight step stays visible on
+          the page'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Grid omitted entirely so the band borders are the only lines; hour
-          labels zero-padded
+        passed: false
+        comment: Full-bleed bands with no grid, since the band borders themselves
+          carry the reading, and generous legend spacing
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Oslo chosen so the vanishing astronomical and nautical night of the
-          white-night season becomes the focal shape
+        passed: false
+        comment: Oslo chosen so the white-night period (astronomical and nautical
+          night disappearing) becomes the visual focus beside the DST steps
     spec_compliance:
       score: 15
       max: 15
@@ -128,28 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested filled bands over day of year vs clock time
+        comment: Correct nested-band area chart over the year
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Month ticks, 00:00-24:00 hourly axis, five bands, ramp ordering,
-          legend, place + time zone in title, DST jumps, after-midnight carry, absent
-          night left out
+        comment: 'All Notes and ''A good version shows'' bullets met: month starts
+          marked by ticks, bands close in clean vertical ends, hover names date, band
+          and clock times, legend click keeps clock times'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Borders at their computed times, y exactly 0-24, x covers the full
-          year
+        comment: Days on x, 00:00-24:00 on y with hour ticks; bands at their computed
+          times, dusk after midnight carried to 00:00 of the next date
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format with descriptive prefix; legend names all five bands
+        comment: Title in required format with place and time zone prefix; legend
+          names all five bands
     data_quality:
       score: 15
       max: 15
@@ -159,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows DST steps, after-midnight dusk, absent astronomical and nautical
-          night
+        comment: 'Shows all aspects: DST steps, dusk after midnight slivers, bands
+          vanishing at high latitude'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Oslo 2025, Europe/Oslo, real sun geometry
+        comment: Real place (Oslo) with solar events computed from NOAA formulas
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Zurich check values do not apply (Oslo chosen); checked Oslo 21 Jun
-          sunrise 03:54 / sunset 22:44 and 21 Dec 09:18 / 15:12 against known values,
-          and astronomical night ending 21 Apr / resuming 21 Aug
+        comment: 'Check values: the same formula at Zurich gives sunrise 06:27 on
+          21 Mar (spec 06:26, within a minute) and sunset 21:26 on 21 Jun (exact);
+          Oslo 21 Jun sunrise 03:54 / sunset 22:44 plausible'
     code_quality:
       score: 10
       max: 10
@@ -184,25 +187,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, data block, plot block; small helpers above first use
+        comment: Reads top to bottom; only short helpers above first use and library
+          callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic computation
+        comment: Deterministic computation, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; uses harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; rampAt is the library prompt's helper
+        comment: Complexity proportional to the band-edge handling the spec requires
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,31 +221,35 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Native stacked line areas (stack), time axis with useUTC and {MMM}
-          formatter, legend data with per-item itemStyle
+        passed: false
+        comment: Native stacked line areas (stack), time axis with useUTC and {MMM},
+          per-item legend styling, setOption merge by series id on legendselectchanged
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Legend name shared by two series so one entry toggles both morning
-          and evening segments
+        comment: One legend name shared by the morning and evening segments so five
+          entries control twelve areas; legendselectchanged re-merges so hiding keeps
+          the stack
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
-  rendered_at: '2026-12-23T16:11:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-24T17:46:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - stacked-area
+  - layer-composition
   - custom-legend
-  - time-axis
+  - hover-tooltips
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
+  - interpolation
   styling:
-  - sequential-colormap
   - minimal-chrome
+  - edge-highlighting
