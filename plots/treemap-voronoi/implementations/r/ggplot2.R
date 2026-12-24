@@ -23,9 +23,12 @@ LAYOUT_SEED   <- 42      # fixed seed for the initial site positions, so the lay
 AREA_TOL      <- 0.005   # stop when the absolute area errors add up to 0.5 % of the divided area
 MAX_ITER      <- 600
 CIRCLE_SIDES  <- 240
-LABEL_SHARE   <- 0.022   # cells holding at least this share of the whole circle get a label
+LABEL_SHARE   <- 0.04  # cells holding at least this share of the whole circle get a label
 MM_PER_UNIT   <- 50      # the unit circle's radius on the 6 in canvas, in mm
-LABEL_HALF    <- 0.1     # half the height of a three-line label, in circle units
+LABEL_MIN_MM  <- 2.5     # smallest cell label text size, in mm (about 7 pt)
+LABEL_MAX_MM  <- 3.2     # largest cell label text size, in mm
+LABEL_LINEHEIGHT <- 0.9
+GLYPH_EM      <- 0.6   # average width of a bold label glyph, in em
 BORDER_ALLOWANCE <- 0.025  # room a thick group border takes from each side of a cell, in circle units
 LABEL_INK_DARK  <- "#1A1A17"
 LABEL_INK_LIGHT <- "#F0EFE8"
@@ -186,39 +189,50 @@ legend_fill <- IMPRINT_PALETTE[group_totals$group_id]
 item_polys <- item_polys |> left_join(cells_df |> select(cell_id, fill), by = "cell_id")
 
 # Labels: name and share inside the larger cells, ink chosen by the fill's luminance
-cell_centers <- item_polys |>
-  group_by(cell_id) |>
-  summarise(cx = poly_centroid(cbind(x, y))[1], cy = poly_centroid(cbind(x, y))[2],
-            cell_area = poly_area(cbind(x, y)), .groups = "drop")
-# Narrowest width of a cell at the top, middle and bottom of a label centred on cy, so the label fits the cell
-band_width <- function(poly, cy, half) {
-  min(vapply(cy + c(-half, 0, half), function(y) {
-    strip <- clip_half(clip_half(poly, c(0, 1), y + 0.005), c(0, -1), -(y - 0.005))
-    if (nrow(strip) < 3) 0 else diff(range(strip[, 1]))
-  }, numeric(1)))
+# Largest text size (mm) at which a label box fits the cell, kept clear of the borders, and where it sits.
+# A box of half extents (kw, kh) * size around a centre fits a convex cell when every corner stays at least
+# BORDER_ALLOWANCE inside every edge; that bound is linear in the size, so each candidate centre has a closed form.
+fit_label <- function(poly, widest, n_lines) {
+  kw <- GLYPH_EM * widest / 2 / MM_PER_UNIT
+  kh <- (1 + LABEL_LINEHEIGHT * (n_lines - 1)) / 2 / MM_PER_UNIT
+  nxt <- c(seq_len(nrow(poly))[-1], 1)
+  edge <- poly[nxt, , drop = FALSE] - poly
+  normal <- cbind(-edge[, 2], edge[, 1]) / sqrt(rowSums(edge^2))
+  if (sum(normal * (poly_centroid(poly) - poly)) < 0) normal <- -normal
+  reach <- kw * abs(normal[, 1]) + kh * abs(normal[, 2])
+  box <- apply(poly, 2, range)
+  grid <- as.matrix(expand.grid(seq(box[1, 1], box[2, 1], length.out = 25), seq(box[1, 2], box[2, 2], length.out = 25)))
+  size <- apply(grid, 1, function(p) min((rowSums(normal * sweep(-poly, 2, p, "+")) - BORDER_ALLOWANCE) / reach))
+  best <- which.max(size)
+  list(size = unname(size[best]), cx = unname(grid[best, 1]), cy = unname(grid[best, 2]))
 }
-cell_widths <- item_polys |>
+# Long names may break at a space into two lines; a cell takes whichever layout lets its label run larger
+wrap_name <- function(s) paste(strwrap(s, max(9, ceiling(nchar(s) / 2) + 1)), collapse = "\n")
+best_label <- function(poly, service, share) {
+  pct <- sprintf("%.1f%%", 100 * share)
+  fits <- lapply(unique(c(service, wrap_name(service))), function(nm) {
+    lines <- c(strsplit(nm, "\n")[[1]], pct)
+    c(fit_label(poly, max(nchar(lines)), length(lines)), label = paste(nm, pct, sep = "\n"))
+  })
+  fits[[which.max(vapply(fits, `[[`, numeric(1), "size"))]]
+}
+cell_shapes <- item_polys |>
   group_by(cell_id) |>
-  summarise(poly = list(cbind(x, y)), .groups = "drop") |>
-  left_join(cell_centers, by = "cell_id") |>
-  mutate(band = vapply(seq_along(poly), function(k) band_width(poly[[k]], cy[k], LABEL_HALF), numeric(1))) |>
-  select(cell_id, band)
+  summarise(poly = list(cbind(x, y)), .groups = "drop")
 labels_df <- cells_df |>
-  left_join(cell_centers, by = "cell_id") |>
-  left_join(cell_widths, by = "cell_id") |>
+  left_join(cell_shapes, by = "cell_id") |>
   mutate(share = .data[[SPEND]] / grand_total) |>
-  filter(share >= LABEL_SHARE, !is.na(.data[[SERVICE]])) |>
+  filter(share >= LABEL_SHARE, !is.na(.data[[SERVICE]]))
+fits <- bind_rows(Map(best_label, labels_df$poly, labels_df[[SERVICE]], labels_df$share))
+labels_df <- bind_cols(labels_df, fits) |>
   mutate(
-    # long names break at a space into two lines, so the widest line sets the size
-    name = vapply(.data[[SERVICE]], function(s) paste(strwrap(s, max(9, ceiling(nchar(s) / 2) + 1)), collapse = "\n"),
-                  character(1)),
-    widest = vapply(strsplit(name, "\n"), function(l) max(nchar(l)), numeric(1)),
-    label = sprintf("%s\n%.1f%%", name, 100 * share),
-    ink = ifelse(fill_lum(fill) < 0.2, LABEL_INK_LIGHT, LABEL_INK_DARK),
-    # band width in mm over the widest line's width per mm of text size (bold glyphs run about 0.65 em)
-    text_size = pmin(3.2, 0.95 * (band - 2 * BORDER_ALLOWANCE) * MM_PER_UNIT / (0.65 * widest))
-  ) |>
-  filter(text_size >= 1.8)
+    text_size = pmin(LABEL_MAX_MM, size),
+    ink = ifelse(fill_lum(fill) < 0.2, LABEL_INK_LIGHT, LABEL_INK_DARK)
+  )
+# A cell too small for a readable label stays unlabeled, and so does every cell with a smaller share,
+# so a labeled cell is never smaller than an unlabeled one
+too_small <- labels_df$share[labels_df$text_size < LABEL_MIN_MM]
+labels_df <- labels_df |> filter(share > max(c(too_small, 0)))
 
 legend_labels <- sprintf("%s  %.0f%%", group_totals$group, 100 * group_totals$total / grand_total)
 plot_title <- "treemap-voronoi · r · ggplot2 · anyplot.ai"
@@ -232,7 +246,7 @@ p <- ggplot() +
   geom_polygon(data = data.frame(x = circle[, 1], y = circle[, 2]), aes(x = x, y = y),
                fill = NA, color = INK_SOFT, linewidth = 0.5) +
   geom_text(data = labels_df, aes(x = cx, y = cy, label = label, color = ink, size = text_size),
-            lineheight = 0.9, fontface = "bold") +
+            lineheight = LABEL_LINEHEIGHT, fontface = "bold") +
   scale_fill_identity(guide = "legend", breaks = legend_fill, labels = legend_labels, name = SERVICE_AREA) +
   scale_color_identity() +
   scale_size_identity() +
