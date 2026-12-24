@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: altair 6.3.0 | Python 3.14.11
-Quality: pending | Created: 2026-12-24
+Quality: 86/100 | Created: 2026-12-24
 """
 
 import os
