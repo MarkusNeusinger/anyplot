@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-24
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import os
@@ -21,7 +21,6 @@ from selenium.webdriver.chrome.options import Options
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -108,15 +107,16 @@ p = figure(
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
-    min_border_top=110,
+    min_border_top=150,
     min_border_right=60,
 )
 
 # Curves, each named at its right end
+curve_renderers = []
 for c in curves:
     rows = df[df[CURVE] == c].dropna(subset=[QUANTITY, PRICE]).sort_values(QUANTITY)
     dashed = c in shifted
-    p.line(
+    line = p.line(
         x=QUANTITY,
         y=PRICE,
         source=ColumnDataSource(rows),
@@ -126,6 +126,7 @@ for c in curves:
         line_alpha=0.75 if dashed else 1.0,
         name=str(c),
     )
+    curve_renderers.append(line)
     end = rows.iloc[-1]
     p.add_layout(
         Label(
@@ -211,9 +212,12 @@ if equilibrium is not None:
         if point is None:
             continue
         q_new, p_new = point
-        p.scatter(x=[q_new], y=[p_new], size=30, fill_color=PAGE_BG, line_color=role_color[c], line_width=6)
         label_x, label_y = q_new + 0.03 * q_max, p_new + 0.17 * p_max
+        # The leader runs to the ring's center and the ring's page-colored fill, drawn after it, hides that part
         p.line(x=[q_new, label_x], y=[p_new, label_y], line_color=role_color[c], line_width=3)
+        p.scatter(
+            x=[q_new], y=[p_new], size=30, fill_color=PAGE_BG, fill_alpha=1.0, line_color=role_color[c], line_width=6
+        )
         p.add_layout(
             Label(
                 x=label_x,
@@ -228,7 +232,11 @@ if equilibrium is not None:
             )
         )
 
-p.add_tools(HoverTool(tooltips=[(CURVE, "$name"), (QUANTITY, "$x{0.0}"), (PRICE, "$y{0.00}")], mode="mouse"))
+p.add_tools(
+    HoverTool(
+        tooltips=[(CURVE, "$name"), (QUANTITY, "$x{0.0}"), (PRICE, "$y{0.00}")], renderers=curve_renderers, mode="mouse"
+    )
+)
 
 # Style
 p.title.text_font_size = title_size
