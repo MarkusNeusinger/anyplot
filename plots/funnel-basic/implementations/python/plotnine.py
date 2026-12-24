@@ -1,7 +1,7 @@
 """anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: plotnine 0.15.8 | Python 3.14.9
-Quality: 85/100 | Updated: 2026-11-03
+Quality: pending | Updated: 2026-11-03
 """
 
 # Script filename "plotnine.py" shadows the plotnine package on sys.path.
