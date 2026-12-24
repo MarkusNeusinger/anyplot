@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T14:58:15Z'
-updated: '2026-12-24T16:43:31Z'
+updated: '2026-12-24T16:50:13Z'
 generated_by: claude-sonnet
 adopted_from: adopt/round1-corrected-drafts (f3112d5f7d3ceee0f5bedebf8310cde1e72b0f30)
 workflow_run: 51626579056
@@ -13,53 +13,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - Every material sits at realistic handbook values on true log-log axes (steel ~7,850
-    kg/m³ / 200 GPa, aluminium 2,700 / 69, cork 180 / 0.03, tungsten 19,300 / 411),
-    so the seven families keep their textbook place, spread and tilt
-  - 'Family names double as the color key: bold labels in each family''s Imprint color
-    with a page-colored halo (paint-order stroke), legend switched off as the spec
-    asks'
-  - 'Clear three-level text hierarchy: bold colored family names, smaller ink landmark
-    names (Tungsten, CFRP, PTFE, Balsa, Cork), italic muted labels for the two parallel
-    E/ρ guide lines'
-  - pygal draws the data through chart.add on a logarithmic XY with xrange/range,
-    decade ticks with x_labels_major/y_labels_major and minor labels hidden, and per-point
-    label dicts that give each material a formatted HTML tooltip
-  - 'Both themes are threaded through Style tokens: warm backgrounds, readable ink
-    text, muted grid; categorical colors are identical in both renders'
+  - Data enters through pygal.XY with logarithmic=True, x_labels_major/y_labels_major
+    giving labelled 1 and 3 steps per decade, and per-point label dicts that drive
+    pygal's native tooltips in the HTML
+  - Real handbook values place known materials where expected (steel 7,850/200, aluminium
+    2,700/69, cork 180/0.03, CFRP 1,550/140), with woods, bamboo and cork in Natural
+    Materials
+  - Family regions are convex hulls of a fixed 26 px ring around every point, so every
+    point sits a uniform margin inside its region and even narrow families read as
+    areas; fills at 0.14 keep points and overlapping neighbours visible in both themes
+  - Family names are bold, in their family colour with a page-coloured halo, and serve
+    as the colour key with the legend turned off; landmark names are smaller ink text,
+    clearly subordinate
+  - Optional E/ρ guide lines are straight, parallel, dashed and muted, each labelled
+    with index and unit below its start without being crossed
+  - 'All eight Imprint positions in canonical order with Metals on #009E73; theme
+    tokens thread through background, ink and guides in both renders'
   weaknesses:
-  - 'SC-02 (both): the hull padding is applied radially from each hull''s centroid,
-    so points on long edges sit on the outline with no margin (Polystyrene foam on
-    the upper Foams edge, Cortical bone at the upper right corner of Natural Materials,
-    the topmost Ceramics points) → every point at least about 15 px inside its region''s
-    outline. Likely cause: `outline = verts + dirs / norms * 22` offsets vertices
-    along the centroid direction instead of buffering the hull by a fixed distance
-    (e.g. offset each edge along its normal, or hull a ring of points around every
-    dot).'
-  - 'VQ-02 (both): the ''Natural Materials'' label''s right end (''ials'') sits on
-    its own region''s upper outline near 1,000 kg/m³ → clear it by at least 10 px.
-    Likely cause: the UPPER_LEFT_LABELS spot only lifts the label 70 px above the
-    midpoint of the left-to-top edge, which the long text runs past.'
-  - 'DQ-03 (code): every handbook value is multiplied by rng.normal(1.0, 0.03), so
-    steel shows ~203 GPa and cork ~0.031 GPa in the tooltips instead of the rounded
-    handbook values the spec''s Notes ask for → plot the catalogue values unchanged.
-    Likely cause: the `jitter` array applied to DENSITY and MODULUS.'
-  - 'Suggestion: anchor the Foams and Polymers labels a little closer to their regions
-    so each reads as tied to its region at a glance.'
+  - 'VQ-02 (both): the ''Tungsten'' landmark label starts on the Metals outline and
+    runs across it at the right edge of the region → place it clear of the outline
+    (e.g. left of the point or above the region). Likely cause: every landmark is
+    placed at a fixed +20 px right offset (px + 20) regardless of the region outline.'
+  - 'SC-02 (both): the ''Polymers'' family label floats about 190 px right of its
+    region, directly under the ''Ceramics'' label and closer to the Ceramics region
+    than to its own polygon, so its tie to the polymer region is weak → place it on
+    or right beside the polymer hull (e.g. below it, where there is free space above
+    PTFE''s guide line). Likely cause: RIGHT_LABELS puts the spot at outline max x
+    (PTFE''s vertex) + 15 at the median y, far from the hull edge at that height.'
+  - 'DQ-03 (code): Zinc is entered with E = 50 GPa; the handbook value is about 108
+    GPa (−58 GPa), so the point sits below the Metals cluster and stretches the hull
+    downward → about 7,140 kg/m³ and 108 GPa. Likely cause: the Zinc row of the catalogue.'
+  - 'Suggestion: the HTML output is rendered before the family hulls, family labels
+    and guide lines are added, so the interactive view shows only coloured dots; rendering
+    the regions natively (e.g. a closed XY series per family with fill) would carry
+    them into the HTML too.'
+  - 'Suggestion: the overlay text uses Helvetica while pygal''s axis titles and ticks
+    use the monospace default; one font family throughout would make the typography
+    read as one system.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the whole canvas, 3200x1800 landscape.
-      Chrome: title "scatter-ashby-material · python · pygal · anyplot.ai" in dark monospace, centered, ~65% width; axis titles "Density (kg/m³)" and "Young's Modulus (GPa)"; log ticks 30–10,000 (x) and 0.001–1,000 (y) at 1 and 3 per decade; dashed muted grid. All text dark and readable.
-      Data: 69 small dots in seven families inside translucent convex-hull envelopes: Metals #009E73 (upper right), Ceramics #C475FD, Polymers #4467A3, Composites #BD8233, Elastomers #AE3030 (bottom), Foams #2ABCCD (lower left, elongated), Natural Materials #954477 (large tilted region). Bold family labels in their own colors, landmark names Tungsten, CFRP, PTFE, Balsa, Cork in small ink, two parallel dashed E/ρ guide lines labeled in italic muted text at their left ends. Some points sit right on their hull outline; the 'Natural Materials' label touches its region's upper edge.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "scatter-ashby-material · python · pygal · anyplot.ai" centred, dark ink; axis titles "Density (kg/m³)" and "Young's Modulus (GPa)" with units; log-log ticks at 30/100/300/1,000/3,000/10,000 and 0.001…1,000 in 1–3 steps; dashed muted grid. All readable.
+      Data: ~70 small dots in seven families, each wrapped in a translucent convex hull with a coloured outline: Metals #009E73 (upper right), Ceramics #C475FD (top), Polymers #4467A3, Composites #BD8233, Elastomers #AE3030 (bottom), Foams #2ABCCD (lower left, long tilted band), Natural Materials #954477 (large tilted region). Bold family labels in family colours; landmark names Cork, Balsa, CFRP, PTFE, Tungsten in small ink text; two dashed E/ρ guide lines (0.01 and 0.0001 GPa·m³/kg) with italic labels. 'Tungsten' label runs across the Metals outline; 'Polymers' label floats right of its region under 'Ceramics'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink, all readable; grid muted and visible; no dark-on-dark text.
-      Data: family colors identical to the light render; hull fills read as darker tints; family labels keep their halos; Polymers and Natural Materials labels are dimmer but legible; landmark names in light ink; guide-line labels muted grey and readable.
+      Chrome: title, axis titles and tick labels in light ink, clearly readable; grid dashed and subtle but visible. No dark-on-dark text; family labels carry a dark halo and stay readable (Polymers blue and Natural Materials plum are the lowest-contrast but legible).
+      Data: identical family colours and positions to the light render; hull fills read as darker tints, outlines and dots remain visible; landmark names in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,73 +75,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; title, ticks, axis titles, family and landmark labels
-          readable in both themes
+        comment: All text sized explicitly (66/44/36) and readable in both themes;
+          halos keep overlay text legible
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: false
-        comment: '''Natural Materials'' label touches its own region''s outline (defect
-          line); everything else clear'
+        passed: true
+        comment: '''Tungsten'' label runs across the Metals outline (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Small dots with translucent regions as the spec asks; visible in
-          both themes
+        comment: Small dots with translucent regions; points and overlapping regions
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Seven distinct Imprint hues, family names as direct labels, no red-green
-          only signal
+        comment: Imprint colours, CVD-safe; families also identified by direct labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; every region and label inside the
-          frame
+        comment: Plot fills the 3200×1800 canvas; every region inside the frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Density (kg/m³) and Young's Modulus (GPa)
+        comment: Density (kg/m³), Young's Modulus (GPa)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First family #009E73, Imprint order, correct backgrounds in both
-          themes'
+        comment: 'Imprint in canonical order, Metals #009E73 first; correct theme
+          backgrounds'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Three-level typographic hierarchy (bold colored family names, ink
-          landmarks, italic muted guide labels) with page-colored halos
+        passed: true
+        comment: Family-coloured bold labels with page-coloured halos, muted italic
+          guide labels; mixed monospace/Helvetica typography holds it back
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Halo strokes keep labels readable over grid and fills; padded rounded-join
-          hull outlines at low fill opacity
+        passed: true
+        comment: Uniform 26 px hull margin, label placement that tests candidate spots
+          against every region, low-opacity fills with stronger outlines
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data shown as the spec asks; no hierarchy chosen beyond the Notes
+        passed: true
+        comment: E/ρ guide lines give the selection reading across families; landmark
+          materials anchor the scale
     spec_compliance:
       score: 14
       max: 15
@@ -152,16 +154,15 @@ review:
         name: Required Features
         score: 3
         max: 4
-        passed: false
-        comment: All Notes bullets met; the 'small margin' of the region bullet is
-          missed where points sit on the outline (defect line)
+        passed: true
+        comment: Polymers label detached from its region, under the Ceramics label
+          (defect line); all other Notes and good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at data values, log axes fitted with room, readable 1/3-per-decade
-          ticks
+        comment: Points at their data values; decade ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,22 +178,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven families of very different extent, overlap, landmarks and optional
-          E/ρ guides
+        comment: Seven families of different extent and tilt, overlaps, landmarks,
+          guide lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real engineering materials
+        comment: Real materials at handbook values
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
-        passed: false
-        comment: 'Checked steel ~200 GPa, aluminium ~69, cork ~0.03, tungsten ~411
-          on the axes: correct, but every value is perturbed by 3% noise instead of
-          the rounded handbook value (defect line)'
+        passed: true
+        comment: Checked steel 7,850/200, aluminium 2,700/69, cork 180/0.03 (match);
+          Zinc at 50 GPa vs ~108 (defect line)
     code_quality:
       score: 10
       max: 10
@@ -202,13 +202,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions besides formatter lambdas
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded rng
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,13 +220,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Post-processing is long but has no named shorter form
+        comment: ConvexHull for envelopes; pixel mapping fitted from rendered circles
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via cairosvg and plot-{THEME}.html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -235,28 +235,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with logarithmic=True, xrange/range, x_labels_major/y_labels_major,
-          Style tokens
+        passed: true
+        comment: pygal.XY logarithmic with xrange/range, x_labels_major/y_labels_major,
+          Style tokens, dict values with labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point label dicts give formatted HTML tooltips per material
-  verdict: REJECTED
+        comment: Per-point label dicts feed pygal's native JS tooltips in the HTML
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
-  rendered_at: '2026-12-24T16:40:10Z'
+  rendered_at: '2026-12-24T16:46:48Z'
 impl_tags:
   dependencies:
   - scipy
+  - cairosvg
   techniques:
   - annotations
-  - manual-ticks
-  - hover-tooltips
+  - convex-hull
+  - log-scale
+  - reference-lines
+  - svg-post-processing
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
