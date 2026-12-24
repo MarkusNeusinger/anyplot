@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-supply-demand: Supply and Demand Diagram with Market Equilibrium and Surplus Areas
-Library: bokeh | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-24
 """
 
 import os
