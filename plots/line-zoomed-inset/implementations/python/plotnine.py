@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -127,7 +127,7 @@ y_ticks["label_at"] = i_x1 + 1.6 * tick_len * x_span / y_span
 
 frame = pd.DataFrame({"xmin": [w_x0], "xmax": [w_x1], "ymin": [w_y0], "ymax": [w_y1]})
 inset_box = pd.DataFrame({"xmin": [i_x0], "xmax": [i_x1], "ymin": [i_y0], "ymax": [i_y1]})
-connectors = pd.DataFrame({"x": [w_x0, w_x1], "y": [w_y0, w_y0], "xend": [i_x0, i_x1], "yend": [i_y1, i_y1]})
+connectors = pd.DataFrame({"x": [w_x0, w_x1], "y": [w_y1, w_y1], "xend": [i_x0, i_x1], "yend": [i_y1, i_y1]})
 
 title = "Canopy Greenness by Habitat · line-zoomed-inset · python · plotnine · anyplot.ai"
 title_size = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
@@ -173,15 +173,15 @@ plot = (
         aes(x="x", xend="x", y="grid_lo", yend="tick_end"), data=x_ticks, inherit_aes=False, color=INK_MUTED, size=0.4
     )
     + geom_text(
-        aes(x="x", y="label_at", label="label"), data=x_ticks, inherit_aes=False, va="top", size=7, color=INK_SOFT
+        aes(x="x", y="label_at", label="label"), data=x_ticks, inherit_aes=False, va="top", size=8, color=INK_SOFT
     )
     + geom_segment(
         aes(x="grid_hi", xend="tick_end", y="y", yend="y"), data=y_ticks, inherit_aes=False, color=INK_MUTED, size=0.4
     )
     + geom_text(
-        aes(x="label_at", y="y", label="label"), data=y_ticks, inherit_aes=False, ha="left", size=7, color=INK_SOFT
+        aes(x="label_at", y="y", label="label"), data=y_ticks, inherit_aes=False, ha="left", size=8, color=INK_SOFT
     )
-    # frame around the window and the two connectors to the inset's top corners
+    # frame around the window and the two connectors joining its top corners to the inset's top corners
     + geom_rect(
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
         data=frame,
