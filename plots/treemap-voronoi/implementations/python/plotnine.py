@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-24
+Quality: 88/100 | Created: 2026-12-24
 """
 
 import os
