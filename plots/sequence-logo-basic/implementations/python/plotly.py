@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-30
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 78/100 | Updated: 2026-12-24
 """
 
 import os
