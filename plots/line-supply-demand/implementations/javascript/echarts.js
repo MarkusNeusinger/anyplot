@@ -175,7 +175,8 @@ if (eq) {
     label: {
       show: true,
       position: "right",
-      distance: 14,
+      distance: 10,
+      offset: [0, 48],
       formatter: "Equilibrium",
       color: t.ink,
       fontSize: 16,
