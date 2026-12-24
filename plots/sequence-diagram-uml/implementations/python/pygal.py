@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
-Library: pygal | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Created: 2026-12-24
 """
 
 import os
