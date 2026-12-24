@@ -1,7 +1,7 @@
 // anyplot.ai
 // dot-stacked: Stacked Dot Plot (Wilkinson Dot Plot) for Small Samples
-// Library: chartjs | JavaScript
-// Quality: pending | Created: 2026-12-24
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
