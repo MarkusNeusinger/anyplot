@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-24
@@ -56,15 +56,11 @@ LABEL_AT = {
 }
 # Landmark names: offset from the point in decades (x, y) ; a positive x offset puts the text right of the point, otherwise left of it
 LANDMARK_NUDGES = {
-    "Steel": (0.04, 0.1),
-    "Titanium": (0.05, -0.2),
-    "Aluminum": (0.09, -0.3),
-    "Alumina": (0.17, 0.22),
-    "CFRP": (-0.05, 0.0),
-    "HDPE": (0.04, -0.2),
-    "PMMA": (-0.2, 0.0),
+    "Lead": (-0.04, 0.05),
+    "Gold": (-0.04, 0.0),
+    "HDPE": (0.05, -0.14),
     "Natural rubber": (-0.12, 0.0),
-    "Balsa": (-0.04, 0.2),
+    "Balsa": (0.04, 0.08),
     "Cork": (0.04, -0.2),
     "EPS foam": (-0.04, 0.0),
 }
@@ -81,7 +77,7 @@ LANDMARK = "Landmark"  # role: landmark
 
 # Data — typical handbook values: density (kg/m³) and Young's modulus (GPa) of real materials
 materials = [
-    ("Steel", "Metals", 7850, 210, True),
+    ("Steel", "Metals", 7850, 210, False),
     ("Stainless steel", "Metals", 8000, 193, False),
     ("Cast iron", "Metals", 7200, 110, False),
     ("Nickel", "Metals", 8900, 200, False),
@@ -89,15 +85,15 @@ materials = [
     ("Brass", "Metals", 8500, 100, False),
     ("Zinc", "Metals", 7140, 105, False),
     ("Tin", "Metals", 7300, 50, False),
-    ("Lead", "Metals", 11340, 16, False),
+    ("Lead", "Metals", 11340, 16, True),
     ("Silver", "Metals", 10490, 83, False),
-    ("Gold", "Metals", 19300, 79, False),
+    ("Gold", "Metals", 19300, 79, True),
     ("Molybdenum", "Metals", 10200, 330, False),
     ("Tungsten", "Metals", 19250, 411, False),
-    ("Titanium", "Metals", 4500, 116, True),
-    ("Aluminum", "Metals", 2700, 70, True),
+    ("Titanium", "Metals", 4500, 116, False),
+    ("Aluminum", "Metals", 2700, 70, False),
     ("Magnesium", "Metals", 1740, 45, False),
-    ("Alumina", "Ceramics", 3900, 370, True),
+    ("Alumina", "Ceramics", 3900, 370, False),
     ("Silicon carbide", "Ceramics", 3200, 410, False),
     ("Silicon nitride", "Ceramics", 3200, 300, False),
     ("Zirconia", "Ceramics", 6000, 205, False),
@@ -111,14 +107,14 @@ materials = [
     ("Polypropylene", "Polymers", 900, 1.5, False),
     ("PVC", "Polymers", 1400, 3.0, False),
     ("Polystyrene", "Polymers", 1050, 3.2, False),
-    ("PMMA", "Polymers", 1190, 3.1, True),
+    ("PMMA", "Polymers", 1190, 3.1, False),
     ("Nylon 6,6", "Polymers", 1140, 2.9, False),
     ("PET", "Polymers", 1380, 2.8, False),
     ("Polycarbonate", "Polymers", 1200, 2.4, False),
     ("PTFE", "Polymers", 2170, 0.5, False),
     ("PEEK", "Polymers", 1300, 3.9, False),
     ("Epoxy", "Polymers", 1200, 3.0, False),
-    ("CFRP", "Composites", 1550, 70, True),
+    ("CFRP", "Composites", 1550, 70, False),
     ("CFRP, unidirectional", "Composites", 1600, 135, False),
     ("GFRP", "Composites", 1900, 25, False),
     ("Glass-epoxy", "Composites", 1850, 20, False),
