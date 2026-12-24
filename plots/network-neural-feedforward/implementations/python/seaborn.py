@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-neural-feedforward: Neural Network Architecture Diagram with Fully Connected Layers
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-23
@@ -35,7 +35,9 @@ sns.set_theme(
 
 # Constants
 MAX_DRAWN = 8  # a layer with more units shows its first and last circles around an ellipsis
-EDGE_DRAWN = 3  # circles drawn above and below the ellipsis
+EDGE_DRAWN = (
+    MAX_DRAWN // 2
+)  # circles above and below the ellipsis: a shortened layer (2 * EDGE_DRAWN + 1 slots) is never shorter than a fully drawn one
 
 # Columns: set these to your table's column names
 LAYER_ORDER = "Layer order"  # role: layer_order
