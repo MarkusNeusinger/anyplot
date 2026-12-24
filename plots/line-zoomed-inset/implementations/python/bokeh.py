@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
-Library: bokeh | Python 3.14
-Quality: pending | Created: 2026-12-24
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 85/100 | Created: 2026-12-24
 """
 
 import math
