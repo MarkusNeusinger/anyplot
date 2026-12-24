@@ -78,6 +78,8 @@ for line in table.columns:
 
 The file follows the six zones of `prompts/adaptable-code.md`: the block still ends in a tidy `df`. pygal takes plain Python lists, never a DataFrame, so build them from `df` below the block with `.tolist()`: `df[SALES].tolist()` for one series, a `pivot_table(..., sort=False)` per group as above, and `list(zip(df[STUDY_HOURS], df[EXAM_SCORE]))` for the `(x, y)` points of an XY chart. pygal never titles an axis from a column name, so pass `x_title=QUARTER, y_title=SALES` from the constants. The palette goes in whole through `Style(colors=IMPRINT_PALETTE)`; pygal hands out the first n in order.
 
+An XY tooltip prints raw floats, for example `1.791759469: 8.735338985`. Pass `x_value_formatter` and `value_formatter` on the chart, or `formatter=lambda v: ...` in `add` (it gets the whole point), with the precision and unit of the axes.
+
 ## Save
 
 ```python

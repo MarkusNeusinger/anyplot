@@ -295,5 +295,10 @@ block, as the script skeleton shows.
   — the mount is pre-sized and the page already renders at 2×.
 - No `import`/`require`, no `<script src=…>` — `echarts` is already a global.
 - Initialize exactly one chart on `#container`.
+- **A `scatter` series draws its symbols and their labels at 80 % opacity by
+  default**, so `#009E73` shows as `#32B08C` and a line shines through the
+  marker. Set `itemStyle: { opacity: 1 }` where the marker has to show its exact
+  color or a page-colored center; choose a lower value only for points that
+  overlap.
 - Toolbox/dataZoom/tooltip are interactive-only and won't appear in the static
   PNG; that's expected — don't try to force them open for the screenshot.
