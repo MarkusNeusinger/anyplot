@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -20,14 +20,16 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1, the one curve colour
 
-# Constants: the formula of the example, an oral dose followed by an IV bolus
-# (one-compartment model, first-order absorption and elimination)
+# Constants: the formula of the example, an oral dose followed, from the loading
+# injection at 6 h, by an infusion (one-compartment model, first-order absorption and elimination)
 ORAL_LEVEL = 15.0  # mg/L, F·D·ka / (V·(ka − ke)) for 500 mg into 40 L
 KA = 1.2  # absorption rate (1/h)
 KE = 0.2  # elimination rate (1/h)
-BOLUS_LEVEL = 3.0  # mg/L, a 120 mg IV bolus into 40 L
-BOLUS_TIME = 6.0  # h
-LIMIT_LEVEL = 0.0  # C → 0 as t → ∞: the horizontal asymptote lies on the t axis
+BOLUS_TIME = 6.0  # h, the loading injection; the infusion starts here
+INFUSION_START = 6.0  # mg/L, the level at which the infusion begins
+LIMIT_LEVEL = 8.0  # mg/L, steady level the infusion approaches: the horizontal asymptote
+INFUSION_DROP = LIMIT_LEVEL - INFUSION_START  # mg/L, gap to the asymptote at the start
+NOTE = "6 h: loading injection, infusion starts"
 SUPERSCRIPT = str.maketrans("0123456789-.()t", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻·⁽⁾ᵗ")
 FONT_PX = 40  # size of the text drawn on the plane
 CHAR_PX = 0.56 * FONT_PX  # mean width of one character of DejaVu Sans
@@ -50,27 +52,27 @@ def fmt(v):
 FORMULAS = [
     f"C(t) = {fmt(ORAL_LEVEL)} (e{f'-{KE}t'.translate(SUPERSCRIPT)} − e{f'-{KA}t'.translate(SUPERSCRIPT)})"
     f"   for 0 ≤ t < {fmt(BOLUS_TIME)}",
-    f"C(t) = {fmt(ORAL_LEVEL)} (e{f'-{KE}t'.translate(SUPERSCRIPT)} − e{f'-{KA}t'.translate(SUPERSCRIPT)})"
-    f" + {fmt(BOLUS_LEVEL)} e{f'-{KE}(t-{fmt(BOLUS_TIME)})'.translate(SUPERSCRIPT)}   for t ≥ {fmt(BOLUS_TIME)}",
+    f"C(t) = {fmt(LIMIT_LEVEL)} − {fmt(INFUSION_DROP)} e{f'-{KE}(t-{fmt(BOLUS_TIME)})'.translate(SUPERSCRIPT)}"
+    f"   for t ≥ {fmt(BOLUS_TIME)}",
 ]
-ASYMPTOTE = f"C = {fmt(LIMIT_LEVEL)}"
+ASYMPTOTE = f"C = {fmt(LIMIT_LEVEL)}"  # equation of the dashed line
 # Names of the key points, as the point column writes them
 ROOT, OPEN_END, FILLED_END = "root", "open end", "filled end"
 
 # Columns: set these to your table's column names
 SEGMENT = "Segment"  # role: segment
-TIME = "t (h)"  # role: x
-CONC = "C (mg/L)"  # role: y
+TIME = "Time t (h)"  # role: x
+CONC = "Drug concentration C (mg/L)"  # role: y
 POINT = "Point"  # role: point
 
 # Data: replace this block with your own table, for example df = pd.read_csv("plasma_level.csv")
-t_end = 16.0
+t_end = 18.0
 t_root = brentq(oral, -0.5, 1.0)  # where the oral curve is zero
 t_max = np.log(KA / KE) / (KA - KE)  # where its derivative is zero
 pieces = [np.linspace(t_root, BOLUS_TIME, 400), np.linspace(BOLUS_TIME, t_end, 600)]
 rows = []
 for seg, t in enumerate(pieces, start=1):
-    c = oral(t) + (BOLUS_LEVEL * np.exp(-KE * (t - BOLUS_TIME)) if seg == 2 else 0.0)
+    c = oral(t) if seg == 1 else LIMIT_LEVEL - INFUSION_DROP * np.exp(-KE * (t - BOLUS_TIME))
     rows += [{SEGMENT: seg, TIME: ti, CONC: ci, POINT: ""} for ti, ci in zip(t, c, strict=True)]
 names = [ROOT] + (["y-intercept"] if np.isclose(t_root, 0.0) else [])
 rows[0][POINT] = " and ".join(names)
@@ -104,7 +106,7 @@ def text_at(x, y, text, dx=0, dy=0, ha="left"):
     return {"value": (float(x + px * ux), float(y + py * uy)), "label": text, "node": {"r": 0}}
 
 
-title = "Plasma Level after an IV Bolus · line-function-cartesian · python · pygal · anyplot.ai"
+title = "Oral Dose, Then an Infusion · line-function-cartesian · python · pygal · anyplot.ai"
 colors = []
 chart = pygal.XY(
     width=3200,
@@ -143,10 +145,21 @@ for v in y_ticks:
 chart.add("Ticks", tick_marks, show_dots=False)
 colors.append(INK)
 tick_labels = [text_at(v, 0.0, fmt(v), dy=-40, ha="center") for v in x_ticks]
-tick_labels += [text_at(0.0, v, fmt(v), dx=-24, ha="right") for v in y_ticks]
+# the asymptote's equation stands in for the tick label it would run through
+tick_labels += [text_at(0.0, v, fmt(v), dx=-24, ha="right") for v in y_ticks if not np.isclose(v, LIMIT_LEVEL)]
 tick_labels += [text_at(x_hi, 0.0, TIME, dx=-10, dy=-48, ha="right"), text_at(0.0, y_hi, CONC, dx=30, dy=-14)]
-tick_labels += [text_at(x_hi - 0.85 * x_step, 0.0, ASYMPTOTE, dy=40, ha="center")]
 chart.add("Axis text", tick_labels, stroke=False)
+colors.append(INK)
+
+# The horizontal asymptote: dashed, thinner and lighter than the curve, labelled at its right end
+chart.add(
+    "Asymptote",
+    [(x_lo, LIMIT_LEVEL), (x_hi, LIMIT_LEVEL)],
+    stroke_style={"width": 4, "dasharray": "28,22"},
+    show_dots=False,
+)
+colors.append(INK_MUTED)
+chart.add("Asymptote label", [text_at(x_hi - 0.85 * x_step, LIMIT_LEVEL, ASYMPTOTE, dy=40, ha="center")], stroke=False)
 colors.append(INK)
 
 # The curve: one line per segment, never joined across the jump
@@ -166,19 +179,26 @@ for _, row in keys.iterrows():
     x, y, name = float(row[TIME]), float(row[CONC]), str(row[POINT])
     coords = f"({fmt(x)}, {fmt(y)})"
     ring = OPEN_END in name
-    markers.append({"value": (x, y), "node": {"r": 16}})
+    hover = f"{name} {coords}" if name != FILLED_END and not ring else coords
+    markers.append({"value": (x, y), "label": hover, "node": {"r": 16}})
     if ring:
-        centres.append({"value": (x, y), "style": f"fill: {PAGE_BG}; stroke: {PAGE_BG}", "node": {"r": 10}})
+        centres.append(
+            {"value": (x, y), "label": hover, "style": f"fill: {PAGE_BG}; stroke: {PAGE_BG}", "node": {"r": 10}}
+        )
     if ring or FILLED_END in name:
         key_labels.append(text_at(x, y, coords, dx=34 if ring else -34, ha="left" if ring else "right"))
+        if ring:  # the note beside the jump, under the open end's coordinates
+            key_labels.append(text_at(x, y, NOTE, dx=34, dy=-80))
     elif ROOT in name:
         key_labels.append(text_at(x, y, f"{name} {coords}", dx=40, dy=-130))
     else:
         key_labels.append(text_at(x, y, f"{name} {coords}", dy=56, ha="center"))
 chart.add("Key points", markers, stroke=False)
 colors.append(BRAND)
+hover_only = [len(colors) - 1]  # these series' labels are hover text, never printed
 chart.add("Open ends", centres, stroke=False)  # page-coloured centres turn those markers into rings
 colors.append(PAGE_BG)
+hover_only.append(len(colors) - 1)
 chart.add("Point labels", key_labels, stroke=False)
 colors.append(INK)
 
@@ -207,7 +227,7 @@ chart.style = Style(
     major_guide_stroke_color=INK_MUTED,
     colors=tuple(colors),
     font_family="DejaVu Sans, sans-serif",
-    value_colors=(INK,) * len(colors),
+    value_colors=tuple("transparent" if i in hover_only else INK for i in range(len(colors))),
     title_font_size=round(66 * 67 / len(title)),
     label_font_size=44,
     major_label_font_size=44,
