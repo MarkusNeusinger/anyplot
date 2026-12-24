@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-24
@@ -35,12 +35,15 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 GUIDE_INDICES = (0.01, 0.0001)  # constant-E/rho guide lines (GPa per kg/m³)
 RIGHT_LABELS = ("Polymers",)  # families whose name sits to the right of their region
+LEFT_LABELS = ("Natural Materials",)  # families whose name sits to the left of their region
+GUIDE_LABEL_AT = {0.01: 0.04, 0.0001: 1.0}  # position of each guide label along its line (0 = start, 1 = end)
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
 FAMILY = "Family"  # role: family
 DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young's Modulus (GPa)"  # role: property_y
+LANDMARK = "Landmark"  # role: landmark
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
 rng = np.random.default_rng(42)
@@ -101,7 +104,7 @@ catalogue = [
     ("Foams", "Flexible PU foam", 25, 0.012),
     ("Foams", "Rigid PU foam", 80, 0.07),
     ("Foams", "PVC foam", 300, 1.0),
-    ("Foams", "Cork", 180, 0.03),
+    ("Natural Materials", "Cork", 180, 0.03),
     ("Foams", "Aluminium foam", 500, 3.5),
     ("Foams", "PE foam", 120, 0.03),
     ("Foams", "Syntactic foam", 600, 2.5),
@@ -121,6 +124,7 @@ df = pd.DataFrame(
         FAMILY: [row[0] for row in catalogue],
         DENSITY: [round(row[2] * jit[0], 1) for row, jit in zip(catalogue, jitter, strict=True)],
         MODULUS: [round(row[3] * jit[1], 5) for row, jit in zip(catalogue, jitter, strict=True)],
+        LANDMARK: [row[1] in ("Steel", "Aluminium", "CFRP", "Balsa", "Cork") for row in catalogue],
     }
 )
 
@@ -175,10 +179,7 @@ chart = pygal.XY(
     title="scatter-ashby-material · python · pygal · anyplot.ai",
     x_title=DENSITY,
     y_title=MODULUS,
-    show_legend=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=4,
-    legend_box_size=36,
+    show_legend=False,
     stroke=False,
     dots_size=10,
     show_x_guides=True,
@@ -268,6 +269,8 @@ for name, pts in zip(families, family_px, strict=True):
     ]
     if name in RIGHT_LABELS:  # beside the region, away from a neighbour's apex and label
         spots.insert(0, ("start", pts[:, 0].max() + 30, cy))
+    if name in LEFT_LABELS:  # beside the region on its open left side
+        spots.insert(0, ("end", pts[:, 0].min() - 25, cy))
     spots = [spot for spot in spots if y_lo + 30 < spot[2] < y_hi]
     free = [
         spot
@@ -287,6 +290,14 @@ for name, pts in zip(families, family_px, strict=True):
         f'stroke="{PAGE_BG}" stroke-width="8" paint-order="stroke">{name.replace("&", "&amp;").replace("<", "&lt;")}</text>'
     )
 
+# Landmark materials: names at their points, tick-label size, subordinate to the family names
+for name, (px, py) in zip(df.loc[df[LANDMARK], MATERIAL], all_px[df[LANDMARK].to_numpy()], strict=True):
+    overlay += (
+        f'<text x="{px + 22:.1f}" y="{py + 14:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="40" '
+        f'fill="{INK}" text-anchor="start" stroke="{PAGE_BG}" stroke-width="7" '
+        f'paint-order="stroke">{name}</text>'
+    )
+
 # Guide lines of constant E/rho: log E = log rho + log index, clipped to the data range
 for index in GUIDE_INDICES:
     shift = math.log10(index)
@@ -296,12 +307,17 @@ for index in GUIDE_INDICES:
         continue
     x1, x2 = np.polyval(x_fit, [start, end])
     y1, y2 = np.polyval(y_fit, [start + shift, end + shift])
+    t = GUIDE_LABEL_AT[index]
+    angle = math.degrees(math.atan2(y2 - y1, x2 - x1))
+    lx, ly = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
     overlay += (
         f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{INK_MUTED}" '
         f'stroke-width="3" stroke-dasharray="14,7" opacity="0.55"/>'
-        f'<text x="{x2 - 12:.1f}" y="{y2 - 14:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="36" '
-        f'font-style="italic" fill="{INK_MUTED}" text-anchor="end" stroke="{PAGE_BG}" stroke-width="6" '
-        f'paint-order="stroke">E/ρ = {index:g}</text>'
+        f'<text transform="translate({lx:.1f},{ly:.1f}) rotate({angle:.1f})" x="{-12 if t > 0.5 else 12}" y="-14" '
+        f'font-family="Helvetica, Arial, sans-serif" font-size="36" '
+        f'font-style="italic" fill="{INK_MUTED}" text-anchor="{"end" if t > 0.5 else "start"}" '
+        f'stroke="{PAGE_BG}" stroke-width="6" '
+        f'paint-order="stroke">E/ρ = {index:g} GPa·m³/kg</text>'
     )
 
 # Overlay shares the plot group's offset so pixel positions match the circles
