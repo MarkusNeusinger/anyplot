@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: treemap-voronoi
 created: '2026-12-24T08:31:22Z'
-updated: '2026-12-24T08:34:34Z'
-generated_by: claude-opus
-workflow_run: 51545266993
+updated: '2026-12-24T09:35:43Z'
+generated_by: claude-sonnet
+workflow_run: 51555634397
 issue: 22896
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,34 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-v
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'Polygons are drawn by Chart.js itself: each cell is a scatter dataset with showLine
-    and fill:''shape'', layered by dataset order'
-  - Iterative power-diagram layout computed top-down with a seeded generator; recomputed
-    area errors are 0.19% (groups) and at most 0.20% (items), well under the 1% target
-  - Label ink is picked per fill by WCAG contrast, so every cell label reads in both
-    themes
-  - Thick page-colored gaps separate groups from the thin item borders, and the legend
-    gives each sector its share
-  - HTML tooltip shows item, value and share while the group outlines are filtered
-    out
+  - 'Chart.js draws every polygon itself: each cell is a scatter dataset with showLine
+    and fill:''shape'', and dataset order layers item borders, page-colored group
+    gaps and the circle rim'
+  - Iterative power-diagram layout computed top-down from a seeded LCG with one half-plane
+    cut per other site; recomputed area errors are 0.19% at group level and 0.11-0.20%
+    inside each group, under the spec's 1%
+  - Cells are compact (bounding-box aspect 1.0-1.6 for all 23 cells), so no splinters
+    appear
+  - Label ink is chosen per fill by WCAG contrast, and fills that neither ink reads
+    well on are shifted along their own hue until one does, so Landfill methane, Cement
+    and every other labelled cell read cleanly in both themes
+  - A custom Chart.js interaction mode (Chart.Interaction.modes.cell) hit-tests the
+    polygon under the pointer, so the HTML tooltip names exactly the hovered cell
+    with its sector, value and share; group outlines are filtered out of it
+  - Legend built with generateLabels gives each sector its share of the total
   weaknesses:
-  - 'Suggestion: the five unlabeled small cells (e.g. Rail, Wastewater, Incineration)
-    could carry a short share-only label where one fits, so every cell gives at least
-    its percentage in the static PNG.'
+  - 'Suggestion: the six unlabeled small cells (Rail, Shipping, Farm machinery, Cooking
+    and hot water, Wastewater, Incineration) could carry a share-only label where
+    one fits, so every cell gives its percentage in the static PNG.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "GHG Emissions by Sector · treemap-voronoi · javascript · chartjs · anyplot.ai", softer subtitle naming the value (Mt CO2e per year, total 494), bottom legend with six sector swatches and shares; no axes or grid. All readable.
-      Data: a circle outlined in inkSoft, filled with convex polygons; Energy supply in #009E73 shades (Coal power 16.6% the largest central cell), Transport lavender, Industry blue, Buildings ochre, Agriculture matte red, Waste cyan. Thick page-colored gaps separate groups, thin light borders separate items. Large cells carry name and share in dark or light ink chosen per fill; five small cells unlabeled.
+      Chrome: bold dark title "GHG Emissions by Sector · treemap-voronoi · javascript · chartjs · anyplot.ai", softer subtitle "Cell area proportional to Emissions (Mt CO₂e per year) · total 494 · shares of the total in %", bottom legend with six sector swatches and shares (Energy supply 29.1% … Waste 3.6%); no axes, ticks or grid. All readable.
+      Data: a circle outlined in inkSoft, completely filled with 23 convex polygons in six contiguous group regions separated by thick page-colored gaps, thin light borders between items. Energy supply in #009E73 shades (Coal power 16.6% the largest central cell), Transport lavender, Industry blue, Buildings ochre, Agriculture matte red, Waste cyan. Large cells carry bold name plus share; Landfill methane now in light text on a darker teal, Cement and Gas power in dark text on slightly lighter shades. Six small cells are unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle and legend in light ink, all readable; circle outline light grey; no dark-on-dark text.
-      Data: identical group hues and shades and identical layout to the light render; group gaps and item borders now near-black. Cell label inks identical (chosen against the fill), readable.
+      Chrome: title, subtitle and legend in light ink, all readable; circle rim light grey; no dark-on-dark text.
+      Data: identical layout, group hues and shades to the light render; group gaps and item borders are now near-black. Cell label inks are identical (chosen against the fill) and readable on every labelled cell.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,62 +56,63 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 600-weight, subtitle, legend 16px, cell labels 13-17px with
-          ink chosen per fill by WCAG contrast; all readable in both themes
+        comment: Title, subtitle, 16px legend and 13-17px cell labels explicit; label
+          ink follows the fill and mid-tone fills are shifted until one ink reads,
+          so every cell label reads easily in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels fitted inside their cells by a chord test; no collisions
+        comment: Labels placed only where a chord fit test passes; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Cells, 7px group gaps and 1.5px item borders clearly visible; legend
-          swatches match group hues
+          swatches match the group hues
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct Imprint hue families; shades within a group separable
-          in both themes
+        comment: Six distinct Imprint hue families in separate regions named by the
+          legend; shades within each group separable in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, circle kept round via equal-aspect axes and fills
-          the canvas
+        comment: Square canvas; circle kept round via equal-aspect hidden axes and
+          fills the canvas between title and legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by spec; subtitle names the value and unit (Mt CO2e per year)
+        comment: No axes by spec (N/A); subtitle names the value with its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Groups use Imprint positions 1-6 in canonical order, first #009E73;
-          backgrounds #FAF8F1/#1A1A17'
+        comment: 'Groups take Imprint positions 1-6 in canonical order, first #009E73,
+          items in shades of their group hue; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Fill-aware label ink, two-line label fallback, group shares in legend,
-          quiet inkSoft circle outline
+        comment: Fill-aware label ink with contrast-driven shade adjustment, size-adaptive
+          labels with a two-line fallback, quiet inkSoft circle rim
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: Group borders drawn as page-colored gaps that read as separation
@@ -116,8 +122,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Legend orders sectors by share with percentages, giving a group-level
-          hierarchy beside the item labels
+        comment: Legend gives each sector's share, adding a group-level reading beside
+          the item labels
     spec_compliance:
       score: 15
       max: 15
@@ -127,21 +133,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Iterative power-diagram Voronoi treemap in a circle
+        comment: Iterative power-diagram Voronoi treemap in a 160-sided circle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Top-down hierarchy, seeded, half-plane cuts, thicker group borders,
-          shades per hue, legend, labels with shares, no axes
+        comment: Top-down, seeded, half-plane cuts, thicker group borders, shades
+          per hue, legend, name+share in large cells, no axes; all characteristic
+          bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Cell areas match values: computed absolute area error 0.19% at group
-          level and 0.11-0.20% inside each group'
+        comment: 'Cell areas match values: recomputed error 0.19% at group level,
+          0.11-0.20% inside each group; cells fill the circle exactly'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,7 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 groups, 23 items, 2-5 items per group, large and small cells
+        comment: 6 groups, 23 items, 3-5 per group, large and small cells at both
+          levels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Total 494 Mt CO2e with plausible sector shares; area error ≤1% checked
-          by recomputation
+        comment: Total 494 Mt CO2e with plausible sector shares; area-error target
+          checked by recomputation (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -182,8 +190,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down; geometry helpers above first use; the label plugin is a
-          Chart.js plugin
+        comment: Top to bottom; geometry and color helpers are math/layout helpers
+          above first use; label plugin and interaction mode are Chart.js extension
+          points
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,21 +204,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Geometry and color math have no library equivalent in Chart.js
+        comment: Geometry, contrast and hit-test math have no Chart.js equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, current Chart.js v4 API
+        comment: Mount-node contract, animation false, current Chart.js 4 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -221,25 +230,26 @@ review:
           draws and fills every polygon; dataset order layers borders
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Custom legend via generateLabels, tooltip filter/callbacks showing
-          item value and share in the HTML
+        passed: true
+        comment: Custom interaction mode registered on Chart.Interaction.modes for
+          polygon hit-testing, legend generateLabels, tooltip filter and callbacks
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-45ebafc838
-  rendered_at: '2026-12-24T08:31:53Z'
+  rendered_at: '2026-12-24T09:31:43Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - hover-tooltips
-  - html-export
-  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - hierarchical-data
   styling:
+  - publication-ready
   - edge-highlighting
