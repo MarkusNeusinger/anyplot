@@ -66,7 +66,7 @@ for (const part of parts) {
   g.append("g").selectAll("line").data(part.ticks).join("line")
     .attr("x1", 0).attr("x2", iw).attr("y1", part.scale).attr("y2", part.scale)
     .attr("stroke", t.grid).attr("stroke-width", 1);
-  const ax = g.append("g").call(d3.axisLeft(part.scale).tickValues(part.ticks).tickSize(0).tickPadding(12).tickFormat(fmt));
+  const ax = g.append("g").call(d3.axisLeft(part.scale).tickValues(part.ticks).tickSize(0).tickPadding(18).tickFormat(fmt));
   ax.select(".domain").remove();
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
   g.append("line").attr("x1", 0).attr("x2", 0).attr("y1", part.y0).attr("y2", part.y1)
