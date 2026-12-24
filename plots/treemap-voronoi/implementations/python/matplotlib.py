@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -29,7 +29,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 LAYOUT_SEED = 7  # fixed seed for the initial site positions, so the layout is reproducible
-ITERATIONS = 600  # weighted Lloyd steps per level
+ITERATIONS = 600  # upper bound on weighted Lloyd steps per level
+AREA_TOLERANCE = 0.01  # stop once every cell is within 1 % of its target area
 CIRCLE_SIDES = 180  # the bounding circle drawn as a many-sided polygon
 
 
@@ -46,14 +47,17 @@ def polygon_area_centroid(poly):
 def clip_halfplane(poly, normal, offset):
     """Keep the part of a convex polygon where normal · p <= offset."""
     dist = poly @ normal - offset
-    kept = []
-    for k in range(len(poly)):
-        p, q, dp, dq = poly[k], poly[(k + 1) % len(poly)], dist[k], dist[(k + 1) % len(poly)]
-        if dp <= 0:
-            kept.append(p)
-        if (dp <= 0) != (dq <= 0):
-            kept.append(p + (q - p) * dp / (dp - dq))
-    return np.array(kept)
+    inside = dist <= 0
+    if inside.all():
+        return poly
+    nxt, dnext = np.roll(poly, -1, axis=0), np.roll(dist, -1)
+    crossing = inside != np.roll(inside, -1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        cuts = poly + (nxt - poly) * (dist / (dist - dnext))[:, None]
+    # each vertex contributes itself when inside, then the edge's crossing point when the edge crosses the line
+    points = np.stack([poly, cuts], axis=1).reshape(-1, 2)
+    keep = np.stack([inside, crossing], axis=1).ravel()
+    return points[keep]
 
 
 def power_cells(sites, weights, region):
@@ -61,11 +65,17 @@ def power_cells(sites, weights, region):
     cells = []
     for i in range(len(sites)):
         cell = region
-        for j in range(len(sites)):
-            if j != i and len(cell) >= 3:
-                normal = 2 * (sites[j] - sites[i])
-                offset = sites[j] @ sites[j] - sites[i] @ sites[i] - weights[j] + weights[i]
-                cell = clip_halfplane(cell, normal, offset)
+        gaps = np.linalg.norm(sites - sites[i], axis=1)
+        # distance from site i to each bisector; a half-plane farther than the cell's farthest vertex cuts nothing
+        reach = (gaps**2 - weights + weights[i]) / (2 * np.maximum(gaps, 1e-12))
+        for j in np.argsort(reach):
+            if j == i:
+                continue
+            if len(cell) < 3 or reach[j] > np.linalg.norm(cell - sites[i], axis=1).max():
+                break
+            normal = 2 * (sites[j] - sites[i])
+            offset = sites[j] @ sites[j] - sites[i] @ sites[i] - weights[j] + weights[i]
+            cell = clip_halfplane(cell, normal, offset)
         cells.append(cell)
     return cells
 
@@ -83,13 +93,17 @@ def voronoi_treemap(region, values, rng):
     weights = np.full(len(targets), 1e-3 * region_area)
     for _ in range(ITERATIONS):
         cells = power_cells(sites, weights, region)
+        errors = np.ones(len(targets))
         for i, cell in enumerate(cells):
             if len(cell) >= 3:
                 area, centroid = polygon_area_centroid(cell)
+                errors[i] = abs(area - targets[i]) / targets[i]
                 sites[i] = centroid
                 weights[i] *= np.clip(targets[i] / max(area, 1e-12), 0.5, 2.0) ** 0.8
             else:
                 weights[i] *= 2.0
+        if errors.max() < AREA_TOLERANCE:
+            break
         gaps = np.linalg.norm(sites[:, None] - sites[None, :], axis=2) + np.diag(np.full(len(sites), np.inf))
         weights = np.clip(weights, 1e-9 * region_area, gaps.min(axis=1) ** 2)
     return power_cells(sites, weights, region)
@@ -174,7 +188,7 @@ for g, (group, items) in enumerate(budget.groupby(COST_AREA, sort=False)):
         share = f"{item[UNIT_COST] / total:.1%}"
         wrapped = textwrap.fill(str(item[COMPONENT]), 12)
         text = ax.text(*centroid, "", ha="center", va="center", color=label_ink(fill), linespacing=1.15)
-        for size, name in ((7, item[COMPONENT]), (6, item[COMPONENT]), (6, wrapped), (None, None)):
+        for size, name in ((8, item[COMPONENT]), (8, wrapped), (None, None)):
             if size is None:
                 text.remove()
                 break
