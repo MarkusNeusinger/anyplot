@@ -20,15 +20,15 @@ A scatter plot that encodes a third continuous variable using a colormap, allowi
 
 ## Notes
 
-- Use a perceptually uniform colormap (e.g., viridis) for accurate value interpretation
+- Use one continuous colormap: sequential, or diverging where the third variable has a meaningful midpoint
 - Colorbar should have clear labels indicating the mapped variable and its units
 - Points should have moderate size to ensure color visibility
-- Consider transparency if points overlap significantly
+- Where points overlap significantly, smaller markers or a thin page-colored edge keep them apart without changing their colors
 
 ## What a good version looks like
 
-- A good version shows: one point per observation at its exact (x, y) value, its fill colored by the third variable on one continuous, perceptually uniform colormap, as the Notes ask.
+- A good version shows: one point per observation at its exact (x, y) value, its fill colored by the third variable on one continuous colormap, as the Notes ask.
 - A good version shows: a color bar beside the plot labeled with the mapped variable and its units, as the Notes ask, with a range that covers every point's value.
 - A good version shows: markers large enough for their color to be read, as the Notes ask, and points at either end of the colormap still visible against the page in both themes, for instance through a thin outline.
-- A good version shows: transparency, if used where points overlap as the Notes suggest, mild enough that the colors still match the color bar, with no point moved off its values.
+- A good version shows: overlapping points kept apart, as the Notes ask, with every point's color still matching the color bar and no point moved off its values.
 - Expected, not a defect: a color pattern that is noisy rather than a smooth gradient, neighboring points of very different color, and a few extreme values at the ends of the color bar.

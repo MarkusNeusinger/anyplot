@@ -301,15 +301,18 @@ sources:                  # optional, see "The sources block" below
 `sources` names what a spec took from elsewhere. It has two relations, and only these
 two:
 
-- `inspired_by`: works that gave the idea for the plot.
-- `references`: literature that the spec's domain values follow.
+- `inspired_by`: works that gave the plot its idea or its look.
+- `references`: the original work behind a number, a formula, a field's convention, or a
+  named origin that the spec states.
 
 Code is never adopted from another work, so there is no relation for it, and every
 implementation stays under the MIT License. `data` says where the spec's example data
 comes from: `invented`, `computed` from a method, or `real` measurements.
 
-Every key is optional. A missing or empty block means that no source is known, which is
-the case for most specs; existing specs get their sources in later passes. The rules:
+Every key is optional, and most specs need no block. A source backs a claim, never a topic:
+take it away, and if no sentence of the spec loses its backing and no work loses its credit,
+it was no source. A common chart type that many pages describe equally well names none. The
+rules:
 
 - The block holds only `data`, `inspired_by`, and `references`.
 - An entry holds `title` and `url`, both required, and optionally `doi` and `isbn`.
@@ -322,9 +325,14 @@ the case for most specs; existing specs get their sources in later passes. The r
 How to choose and write an entry:
 
 - **Choose few.** Name the work that gave the idea, and the original source that the
-  values come from. Lecture notes, encyclopedias, and tutorials that only confirm a value
-  are no sources. When you drop one, first move any fact a generator needs from it into
-  the spec's Notes.
+  values come from. Usually that is one entry. A second one adds something of its own, such
+  as a post that explains the chart very well beside a paper that is hard to get or to
+  read. Lecture notes, encyclopedias, and tutorials that only confirm a value are no
+  sources. When you drop one, first move any fact a generator needs from it into the spec's
+  Notes.
+- **Keep links out of `specification.md`.** The generator and the review read that file, so it
+  states the fact in words. The site shows a link in the Notes as plain text; an entry of
+  this block can be clicked.
 - **Cite a work the way it cites itself.** A paper takes the form
   `Authors, Title, Journal Volume, Page (Year)` and a book `Authors, Title, Publisher
   (Year)`: the authors are part of the citation. A project, a tool, or a post takes its

@@ -10,6 +10,14 @@ updated: null
 issue: 22888
 suggested: MarkusNeusinger
 
+# The paper behind the filled profiles, the open sea and the strength of the height scale
+sources:
+  data: invented
+  references:
+    - title: "T. M. White, Cartographic Pleasures: Maps Inspired by Joy Division's Unknown Pleasures Album Art, Cartographic Perspectives 92, 65 (2019)"
+      url: "https://doi.org/10.14714/CP92.1536"
+      doi: "10.14714/CP92.1536"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

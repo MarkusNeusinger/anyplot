@@ -25,7 +25,7 @@ A periodic table of the elements rendered in its canonical layout — 18 groups 
 
 - Use the canonical layout: 18 groups × 7 periods, with the lanthanides (period 6) and actinides (period 7) pulled out into two rows offset below the main grid, leaving a gap at group 3 in those periods
 - Tiles are equal-sized squares with a small gap; the f-block rows are visually separated from the main body
-- Apply a sequential colormap for unipolar properties (e.g., viridis, plasma); a diverging map only if the property has a meaningful midpoint
+- Apply a sequential colormap for unipolar properties; a diverging map only if the property has a meaningful midpoint
 - Render the element symbol prominently and the atomic number in a corner (typically top-left); optionally add the property value in smaller text below the symbol
 - Ensure label text stays legible against the tile color — switch text between dark and light based on tile luminance
 - Elements with no value for the chosen property should be drawn as empty/greyed tiles rather than omitted, preserving the recognizable shape

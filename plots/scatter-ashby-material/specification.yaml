@@ -10,6 +10,13 @@ updated: null
 issue: 4677
 suggested: MarkusNeusinger
 
+# The paper that sets out the material property charts
+sources:
+  references:
+    - title: "M. F. Ashby, Overview No. 80: On the engineering properties of materials, Acta Metallurgica 37, 1273 (1989)"
+      url: "https://doi.org/10.1016/0001-6160(89)90158-2"
+      doi: "10.1016/0001-6160(89)90158-2"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
