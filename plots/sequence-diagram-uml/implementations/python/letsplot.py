@@ -1,7 +1,7 @@
 """ anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 85/100 | Created: 2026-12-24
+Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
@@ -47,7 +47,7 @@ CALL, ASYNC, REPLY = "call", "async", "reply"  # the three UML message kinds
 BAR_W = 0.1  # activation bar width, in lifeline gaps
 NEST_OFF = BAR_W / 2  # a nested bar sits half a bar width to the right
 LOOP_W = 0.22  # width of a self-call loop
-PANEL_W_PX, PANEL_H_PX = 780, 395  # approximate panel size at ggsize(800, 450)
+PANEL_W_PX, PANEL_H_PX = 780, 372  # approximate panel size at ggsize(800, 450), below the title and its gaps
 MSG_PX = 10  # message text height in px (geom_text size 5)
 
 # Columns: set these to your table's column names
@@ -87,8 +87,8 @@ for s, r in zip(msgs[SENDER], msgs[RECEIVER], strict=True):
 xpos = {p: float(i) for i, p in enumerate(participants)}
 pcolor = {p: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, p in enumerate(participants)}
 n_steps = len(msgs)
-x_lo, x_hi = -0.55, len(participants) - 1 + 1.35
-y_lo, y_hi = -1.05, n_steps + 0.9
+x_lo, x_hi = -0.5, len(participants) - 1 + 0.5
+y_lo, y_hi = -1.05, n_steps + 2.35
 ppu_x = PANEL_W_PX / (x_hi - x_lo)
 ppu_y = PANEL_H_PX / (y_hi - y_lo)
 
@@ -116,10 +116,10 @@ for y, (s, r, raw_kind, raw_text) in enumerate(
         x_far = max(x_out, x_in) + LOOP_W
         loops += [
             {"x": x_out, "y": y, "xend": x_far, "yend": y, "msg": text},
-            {"x": x_far, "y": y, "xend": x_far, "yend": y + 0.42, "msg": text},
+            {"x": x_far, "y": y, "xend": x_far, "yend": y + 0.38, "msg": text},
         ]
-        arrows.append({"x": x_far, "y": y + 0.42, "xend": x_in, "yend": y + 0.42, "style": CALL, "msg": text})
-        labels.append({"x": x_far + 0.05, "y": y + 0.21, "label": text, "hjust": 0.0})
+        arrows.append({"x": x_far, "y": y + 0.38, "xend": x_in, "yend": y + 0.38, "style": CALL, "msg": text})
+        labels.append({"x": x_far + 0.05, "y": y + 0.02, "label": text, "hjust": 0.0})
         continue
     toward = 1 if xpos[r] > xpos[s] else -1
     x0 = bar_edge(s, open_bars[s], toward)
@@ -139,7 +139,7 @@ for y, (s, r, raw_kind, raw_text) in enumerate(
             open_bars[r].append(bar)
         kind = ASYNC if kind == ASYNC else CALL
     arrows.append({"x": x0, "y": y, "xend": x1, "yend": y, "style": kind, "msg": text})
-    labels.append({"x": (x0 + x1) / 2, "y": y - 0.33, "label": text, "hjust": 0.5})
+    labels.append({"x": (x0 + x1) / 2, "y": y - 0.3, "label": text, "hjust": 0.5})
 
 for b in bars:  # a call left without a reply runs to the end of the diagram
     if b["y1"] is None:
@@ -171,26 +171,32 @@ boxes_df = pd.DataFrame(
         "xmax": [xpos[p] + 0.46 for p in participants],
     }
 )
-# Name text shrinks so the longest name keeps about 7 px of padding inside its box
-longest = max(len(str(p)) for p in participants)
-name_px = min(10.0, (0.92 * ppu_x - 14) / (0.68 * longest))
+# Names print as large as the message texts; the longest keeps about 7 px of padding inside its box
+name_px = MSG_PX
 lifelines_df = pd.DataFrame({"x": boxes_df["x"], "y": -0.25, "yend": n_steps + 0.75})
 
-# Key beside the last participant, at the foot of the diagram
-key_x = len(participants) - 1 + 0.32
+# Key below the diagram, centered, one row: title, then a sample and its label per kind
 key_rows = [(CALL, "call"), (ASYNC, "async message"), (REPLY, "reply")]
+key_y = n_steps + 1.75
+char_u = 0.56 * MSG_PX / ppu_x  # width of one text character, in lifeline gaps
+SAMPLE_W, SAMPLE_GAP, ITEM_GAP = 0.4, 0.08, 0.3
+title_w = len("Message kinds") * char_u * 1.1
+item_w = [SAMPLE_W + SAMPLE_GAP + len(lbl) * char_u for _, lbl in key_rows]
+key_total = title_w + ITEM_GAP + sum(item_w) + ITEM_GAP * (len(key_rows) - 1)
+key_x0 = (len(participants) - 1) / 2 - key_total / 2
+sample_x = []
+cursor = key_x0 + title_w + ITEM_GAP
+for w in item_w:
+    sample_x.append(cursor)
+    cursor += w + ITEM_GAP
 key_df = pd.DataFrame(
-    {
-        "style": [k for k, _ in key_rows],
-        "label": [lbl for _, lbl in key_rows],
-        "y": [n_steps - 2 + i * 0.85 for i in range(len(key_rows))],
-    }
+    {"style": [k for k, _ in key_rows], "label": [lbl for _, lbl in key_rows], "x": sample_x, "y": key_y}
 )
-key_df["x"], key_df["xend"] = key_x, key_x + 0.3
+key_df["xend"] = key_df["x"] + SAMPLE_W
 
 head_closed = arrow(angle=22, length=8, ends="last", type="closed")
 head_open = arrow(angle=28, length=8, ends="last", type="open")
-msg_tip = layer_tooltips().line("@msg")
+label_tip = layer_tooltips().line("@label")  # the one hover target of a message: its text patch
 
 title = "Hotel Booking with Deposit · sequence-diagram-uml · python · letsplot · anyplot.ai"
 title_size = max(11, round(16 * (67 / len(title) if len(title) > 67 else 1.0)))
@@ -213,7 +219,7 @@ plot = (
         fill=PAGE_BG,
         color=PAGE_BG,
         size=0,
-        tooltips="none",
+        tooltips=label_tip,
     )
     # activation bars, nested ones drawn last with a page-colored edge
     + geom_rect(
@@ -236,14 +242,14 @@ plot = (
         aes(x="x", label="p"), data=boxes_df, y=-0.6, color=INK, size=name_px / 2, fontface="bold", tooltips="none"
     )
     # self-call loops and messages by kind: line style and arrowhead tell the kind
-    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=loops_df, color=INK, size=0.8, tooltips=msg_tip)
+    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=loops_df, color=INK, size=0.8, tooltips="none")
     + geom_segment(
         aes(x="x", y="y", xend="xend", yend="yend"),
         data=arrows_df[arrows_df["style"] == CALL],
         color=INK,
         size=0.8,
         arrow=head_closed,
-        tooltips=msg_tip,
+        tooltips="none",
     )
     + geom_segment(
         aes(x="x", y="y", xend="xend", yend="yend"),
@@ -251,7 +257,7 @@ plot = (
         color=INK,
         size=0.8,
         arrow=head_open,
-        tooltips=msg_tip,
+        tooltips="none",
     )
     + geom_segment(
         aes(x="x", y="y", xend="xend", yend="yend"),
@@ -260,7 +266,7 @@ plot = (
         size=0.8,
         linetype="dashed",
         arrow=head_open,
-        tooltips=msg_tip,
+        tooltips="none",
     )
     + geom_text(
         aes(x="x", y="y", label="label", hjust="hjust"),
@@ -272,7 +278,7 @@ plot = (
     )
     # key
     + geom_text(
-        x=key_x, y=n_steps - 2.85, label="Message kinds", hjust=0, color=INK, size=5, fontface="bold", tooltips="none"
+        x=key_x0, y=key_y, label="Message kinds", hjust=0, color=INK, size=MSG_PX / 2, fontface="bold", tooltips="none"
     )
     + geom_segment(
         aes(x="x", y="y", xend="xend", yend="y"),
@@ -300,7 +306,13 @@ plot = (
         tooltips="none",
     )
     + geom_text(
-        aes(x="xend", y="y", label="label"), data=key_df, nudge_x=0.06, hjust=0, color=INK_SOFT, size=5, tooltips="none"
+        aes(x="xend", y="y", label="label"),
+        data=key_df,
+        nudge_x=SAMPLE_GAP,
+        hjust=0,
+        color=INK_SOFT,
+        size=MSG_PX / 2,
+        tooltips="none",
     )
     + scale_fill_identity()
     + scale_color_identity()
@@ -311,7 +323,7 @@ plot = (
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, size=0),
-        plot_title=element_text(color=INK, size=title_size, hjust=0.5),
+        plot_title=element_text(color=INK, size=title_size, hjust=0.5, margin=[14, 0, 16, 0]),
         legend_position="none",
     )
     + ggsize(800, 450)
