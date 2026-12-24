@@ -116,13 +116,13 @@ for (let u = -16; u <= 16; u++) {
 }
 
 // old town: bent lanes on irregular rings and spokes inside the ring road
-const SPOKES = 11;
-const rings = [0, 130, 250, 370];
+const SPOKES = 24;
+const rings = [0, 60, 120, 180, 240, 300, 360, 420];
 const node = rings.map((r) => Array.from({ length: SPOKES }, (_, k) => {
-  const a = (k / SPOKES) * 2 * Math.PI + jitter(0.18);
-  return r === 0 ? CENTER : [CENTER[0] + (r + jitter(25)) * Math.cos(a), CENTER[1] + (r + jitter(25)) * Math.sin(a)];
+  const a = (k / SPOKES) * 2 * Math.PI + jitter(0.07);
+  return r === 0 ? CENTER : [CENTER[0] + (r + jitter(9)) * Math.cos(a), CENTER[1] + (r + jitter(9)) * Math.sin(a)];
 }));
-const bent = (a, b) => [a, [(a[0] + b[0]) / 2 + jitter(22), (a[1] + b[1]) / 2 + jitter(22)], b];
+const bent = (a, b) => [a, [(a[0] + b[0]) / 2 + jitter(8), (a[1] + b[1]) / 2 + jitter(8)], b];
 for (let r = 1; r < rings.length; r++) {
   for (let k = 0; k < SPOKES; k++) {
     if (rand() > 0.12) features.push({ cls: r === 1 ? "tertiary" : "residential", pts: bent(node[r][k], node[r][(k + 1) % SPOKES]) });
@@ -256,6 +256,15 @@ const chart = new Chart(canvas, {
       },
       legend: {
         position: "bottom",
+        // one key entry stands for every dataset of its class, so Park switches all three parks together
+        onClick: (_e, item, legend) => {
+          const label = legend.chart.data.datasets[item.datasetIndex].label;
+          const show = !legend.chart.isDatasetVisible(item.datasetIndex);
+          legend.chart.data.datasets.forEach((ds, i) => {
+            if (ds.label === label) legend.chart.setDatasetVisibility(i, show);
+          });
+          legend.chart.update();
+        },
         labels: {
           color: t.inkSoft,
           font: { size: 15 },
