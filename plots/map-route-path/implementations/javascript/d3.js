@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-route-path: Route Path Map
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-24
+// Quality: pending | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
