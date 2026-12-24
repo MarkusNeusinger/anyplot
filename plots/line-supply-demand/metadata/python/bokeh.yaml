@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: line-supply-demand
 created: '2026-12-24T12:45:52Z'
-updated: '2026-12-24T12:50:00Z'
+updated: '2026-12-24T12:57:01Z'
 generated_by: claude-opus
 workflow_run: 51586786306
 issue: 22976
@@ -12,55 +12,51 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-supp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-supply-demand/python/bokeh/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Equilibrium (40, 24) and the shifted equilibrium (32, 28.8) are computed from
-    the drawn curves by linear interpolation in crossing(), never typed in, and the
-    surplus values (480 and 320 thousand dollars per month) come from np.trapezoid
-    over the same arrays; both match the closed-form values of the chosen curves
-  - Surplus areas drawn with two p.varea glyphs that share the equilibrium price as
-    their common edge, so they meet along the dashed price guide without gap or overlap
-    and stop exactly at the equilibrium quantity
-  - Curves are named directly at their right ends in their own colors; the shifted
-    supply keeps the supply color in a dashed, slightly lighter style with its own
-    hollow marker, leader line and price/quantity label, and no shading of its own
-  - Surplus labels sit inside their areas on a translucent page-colored plate, so
-    the INK text reads on both fills in both themes
-  - Chrome threads the theme tokens through title, axis titles, ticks, axis lines
-    and grid; both renders are fully legible
-  - Curve roles (demand/supply/shifted) and axis units are derived from the data and
-    column names, so the file adapts to a user's table; ColumnDataSource per curve
-    plus a HoverTool using $name gives curve-aware tooltips in the HTML
+  - The equilibrium is computed from the drawn rows with an interpolated crossing
+    (40 thousand records per month, 24 dollars per record), and both surplus sizes
+    come from np.trapezoid over the drawn curves (480 and 320 thousand dollars per
+    month). These match the analytic values of the chosen demand 48 − 0.6Q and supply
+    8 + 0.4Q
+  - The two surplus areas are native p.varea bands on level='underlay'. They run from
+    the price axis to the equilibrium quantity and meet exactly along the dashed price
+    guide, with translucent fills in the demand and supply Imprint colors
+  - The shifted supply curve is dashed and lighter in the supply color and named at
+    its end. It has its own hollow marker on the crossing with demand (32, 28.8),
+    with its price and quantity written and a leader line to them, and it has no shading
+    of its own
+  - 'Typographic hierarchy: curve names in bold and in their own color, area names
+    in bold ink, and the after-shift annotation in the softer ink so it stays secondary
+    to the original equilibrium'
+  - The producer-surplus label sits below the supply curve with a leader into its
+    area, so the shifted dashed curve never crosses the text; the consumer-surplus
+    label has a translucent page-colored backing
+  - HoverTool reports the curve name, quantity and price in the HTML output
+  - 'Both themes are threaded through the tokens: warm off-white and near-black backgrounds,
+    theme-correct ink, and identical Imprint data colors'
   weaknesses:
-  - 'VQ-02 (both): the dashed ''Supply after lacquer backlog'' line runs behind the
-    ''Producer surplus / 320 thousand dollars per month'' label (around Q 4–22, P
-    17–21), so the line shows through the plate under the first characters of the
-    value line → keep the label plate clear of every curve, e.g. place it lower in
-    the producer-surplus triangle where only the area fill lies beneath it. Likely
-    cause: the label y at the triangle centroid ((sup_area[0] + 2 * p_eq) / 3) without
-    checking the shifted curve''s path.'
-  - 'Suggestion: the ''After the shift'' label is set in regular INK_SOFT at 26 pt
-    while the main equilibrium label is INK at 28 pt; a bold first line on each would
-    tie the two equilibria together as a pair.'
-  - 'Suggestion: the x range extends to about 92 to make room for the end labels,
-    leaving an empty tick at 80 beyond the curves; ending the range just after the
-    longest end label would tighten the right side.'
+  - 'CQ-04 (code): the theme token ELEVATED_BG (line 24) is defined but never used,
+    so it is dead code → delete it. Likely cause: a leftover from a label-background
+    variant that now uses PAGE_BG.'
+  - 'Suggestion: the producer-surplus label hangs below the area it names; a label
+    inside the purple band (for example near quantity 8–15, below the dashed shifted
+    curve) would remove the need for the leader line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: bold near-black title "Vinyl LP Market · line-supply-demand · python · bokeh · anyplot.ai" spanning about 65 % of the width; italic axis titles "Quantity (thousand records per month)" and "Price (dollars per record)"; INK_SOFT ticks 0–80 and 0–50; subtle grid; all readable.
-      Data: demand in #009E73 falling from 48 to 6, supply in #C475FD rising from 8 to 36, dashed lighter purple "Supply after lacquer backlog" from 16 to 44, each named at its right end in its color. Translucent green consumer surplus above and purple producer surplus below the dashed price guide at 24, both from the price axis to Q = 40. Black equilibrium dot at (40, 24) with dashed guides to both axes and the label "Equilibrium / 24 dollars per record / 40 thousand records per month" at the foot of the vertical guide. Hollow purple marker at (32, 28.8) with a leader line to "After the shift / 28.8 dollars per record / 32 thousand records per month". Area labels "Consumer surplus 480 thousand dollars per month" and "Producer surplus 320 thousand dollars per month" on translucent plates; the dashed shifted supply passes behind the producer-surplus plate.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: the bold dark title "Vinyl LP Market · line-supply-demand · python · bokeh · anyplot.ai" spans about 70 % of the width. The italic axis titles "Quantity (thousand records per month)" and "Price (dollars per record)" are in dark ink, the tick labels are in soft gray ink, the grid on both axes is faint, and the left and bottom axis lines are visible. All text is readable.
+      Data: the green (#009E73) demand line falls from 48 to 6 and the purple (#C475FD) supply line rises from 8 to 36, both named in bold at their right ends. The dashed lighter purple "Supply after lacquer backlog" line is named at its end. A translucent green consumer-surplus triangle sits above the dashed price guide at 24 and a translucent purple producer-surplus area below it. Both run from the price axis to quantity 40 and meet along the guide. The black equilibrium dot sits at (40, 24), with dashed guides down to the x axis and left to the y axis, and the label "Equilibrium / 24 dollars per record / 40 thousand records per month" sits near the foot of the vertical guide. The hollow purple shifted-equilibrium marker sits at (32, 28.8) with a leader line to "After the shift / 28.8 dollars per record / 32 thousand records per month". "Consumer surplus / 480 thousand dollars per month" sits inside the green area on a translucent backing. "Producer surplus / 320 thousand dollars per month" sits below the supply curve, with a leader ending in a dot inside the purple area.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, grid subtle; no dark-on-dark text.
-      Data: identical curve colors (#009E73 demand, #C475FD supply and shifted supply); surplus fills darken against the page as expected for the translucent fill; equilibrium dot and guides switch to light ink; area labels in light ink on dark translucent plates; all labels readable.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: the title and axis titles are in light ink and the tick labels in light gray; the grid is faint but visible. There is no dark-on-dark text.
+      Data: the demand, supply and shifted-supply colors are identical to the light render (#009E73, #C475FD). The surplus fills read as deep green and deep purple translucent areas. The equilibrium marker flips to light ink with a dark rim, and the guides are light dashed lines. All labels are in light ink and readable, including the consumer-surplus label on its dark translucent backing.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -68,50 +64,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the bokeh reference (50/42/34 pt), labels 26–32
-          pt; all text readable in both themes
+        comment: All text has explicit sizes and is readable in both themes; the labels
+          on the fills use ink that reads on them
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The dashed shifted supply runs behind the producer-surplus label
-          plate (defect line)
+        comment: No text collides with other text or with curves; guides and the shifted
+          curve crossing a shaded area are permitted
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick lines, large equilibrium markers, fills clearly visible in
-          both themes
+        comment: Lines are 6–7 px, the markers are prominent, and the label density
+          is appropriate
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe; shifted curve also separated by dash
+        comment: Green and purple are CVD-safe; the dashed style also separates the
+          shifted curve
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; drawing fills the canvas with room for end labels;
-          nothing clipped
+        comment: 3200x1800; the x range is extended so the end labels fit; balanced
+          axis titles; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles carry units
+        comment: Both axis titles name their units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Demand #009E73, supply #C475FD (first two Imprint colors), surpluses
-          in their curve colors, theme-correct backgrounds'
+        comment: 'Demand #009E73 and supply #C475FD; the surplus areas take the matching
+          colors; theme backgrounds are correct'
+      score: 30
     design_excellence:
-      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,25 +116,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold colored end labels, translucent label plates and a clear type
-          hierarchy between area labels, equilibrium labels and the secondary shift
-          label
+        comment: 'Typographic hierarchy decided for this chart: bold colored curve
+          names, bold area labels, a soft-ink secondary annotation for the shift'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Hollow vs filled markers distinguish the two equilibria; page-colored
-          marker outline; leader line for the shift label
+        comment: Label placement chosen to keep the shifted curve out of the text
+          (producer-surplus label below the curve with a leader), a translucent backing
+          on the consumer-surplus label, the x range extended for the end labels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Descriptive title prefix and the lacquer-backlog shift story; the
-          original equilibrium dominates while the shift is visually secondary
+        comment: The original equilibrium is emphasised (solid ink marker, bold labels)
+          and the shift is de-emphasised in soft ink, so the hierarchy is clear
+      score: 12
     spec_compliance:
-      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,33 +142,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Supply and demand diagram with optional shifted curve
+        comment: Supply and demand diagram with surplus areas
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: axes from zero
-          with units, computed equilibrium with dashed guides ending at the axes,
-          both values with units, surplus areas meeting along the guide, money values
-          with derived unit, end labels, shifted curve dashed with own marker and
-          values and no shading'
+        comment: 'All Notes and A-good-version bullets are met: axes from zero with
+          units, an equilibrium marker on the crossing with guides ending at both
+          axes, both surpluses named with their sizes, curves named at their ends,
+          the shifted curve dashed with its own equilibrium'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price vertical, quantity horizontal, both axes from 0; marks at their
-          data values
+        comment: Price is vertical and quantity horizontal, both axes start at 0,
+          and the marks sit at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; every curve directly
-          labelled
-    data_quality:
+        comment: Title format with a descriptive prefix; the curves are labelled directly
+          instead of in a legend
       score: 15
+    data_quality:
       max: 15
       items:
       - id: DQ-01
@@ -179,27 +175,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Demand, supply, equilibrium, both surpluses and a shifted curve with
-          its new equilibrium
+        comment: Shows both surpluses, the equilibrium and a supply shift
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Independent pressing plant's vinyl LP market with a lacquer-supply
-          backlog; plausible and neutral
+        comment: Neutral vinyl LP market with a plausible lacquer-supply backlog
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The spec''s Check values belong to the sugar-beet configuration,
-          which is not used. Checked the chosen curves analytically: 48-0.6Q = 8+0.4Q
-          gives Q=40, P=24; CS = 0.5*40*24 = 480, PS = 0.5*40*16 = 320; shifted 48-0.6Q
-          = 16+0.4Q gives Q=32, P=28.8 — all match the render and are computed in
-          code'
+        comment: 'The spec''s check values are for the sugar beet configuration, not
+          the one chosen here. I checked the chosen curves analytically instead: equilibrium
+          Q=40, P=24 (rendered 40, 24); CS = 0.5*40*24 = 480 (rendered 480); PS =
+          0.5*40*16 = 320 (rendered 320); shifted equilibrium Q=32, P=28.8 (rendered
+          32, 28.8). All are computed, not typed in'
+      score: 15
     code_quality:
-      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -207,36 +201,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down zones; two short helpers (unit_of, crossing) above first
-          use
+        comment: Linear Imports → Data → Plot → Save; two short helpers above their
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic formulas
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports are used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: np.trapezoid for areas; interpolated crossing has no single library
-          call
+        comment: The unused ELEVATED_BG token at line 24 is dead code (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html and .png via the mandated Selenium path; Bokeh
-          3 API
+        comment: Saves plot-{THEME}.html and .png through the mandated Selenium pattern
+      score: 9
     library_mastery:
-      score: 6
       max: 10
       items:
       - id: LM-01
@@ -244,19 +236,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource per curve with column-name glyph arguments, Range1d
-          from the data, Label annotations with offsets and background plates
+        comment: ColumnDataSource-backed lines, p.varea bands for the areas, Label
+          annotations, Range1d
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: varea band glyphs for the surpluses and a HoverTool keyed on the
-          glyph $name for curve-aware tooltips
-  verdict: REJECTED
+        passed: false
+        comment: HoverTool with $name/$x/$y tooltips; varea with level='underlay'
+          for the surplus bands
+      score: 6
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-24T12:47:02Z'
+  rendered_at: '2026-12-24T12:54:14Z'
 impl_tags:
   dependencies:
   - selenium
@@ -264,14 +257,13 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
+  - fill-between
   patterns:
   - data-generation
   - iteration-over-groups
-  - columndatasource
   dataprep:
   - interpolation
-  - numerical-integration
+  - integration
   styling:
   - alpha-blending
   - publication-ready
