@@ -29,8 +29,8 @@ The scripts of the check (`check_spec.py`, `check_spec.js`) live in
 - **Read-only until the first stop.** No dispatch, no pull request, no
   comment. Everything goes into `DIR`, outside every checkout.
 - **Pictures only through the pipeline.** Never edit a file under
-  `implementations/` or `metadata/`, never merge an implementation pull
-  request.
+  `implementations/` or `metadata/`, except a refused draft on an `adopt/`
+  branch (see "Gotchas"), and never merge an implementation pull request.
 - **Sources stay few.** The look at real sources is a fixed step, but
   the pages you read don't go into the spec. A source is linked when a
   sentence of the spec rests on it: the original paper, standard or book
@@ -184,18 +184,19 @@ How a sentence is written:
   had merged with 78 to 89 points.
 - **One regression keeps the old picture.** Ask for the most serious
   results only; a long request gives the gate more to refuse.
-- **Correct a refused draft instead of drawing it a third time.** When
-  the gate refused a second attempt for one small thing, such as a label
-  on a line, offer the owner the draft with that one point corrected. With
-  his yes, take the file from `refs/pull/<number>/head` onto a branch
-  `adopt/<slug>`, correct the point with the Edit tool, render both themes,
-  look at every label, and dispatch it in adopt mode
+- **Correct a nearly good draft instead of drawing it again.** When the
+  gate refused a draft for one small thing, such as a label on a line,
+  offer the owner that draft with the one point corrected. Take the file
+  from `refs/pull/<number>/head` onto a branch `adopt/<slug>`, correct the
+  point with the Edit tool, render both themes, and look at every label.
+  With his yes, push the branch and dispatch it in adopt mode
   (`docs/workflows/overview.md`, "Adopt implementations from a branch";
   Python and JavaScript only). `source_model` is the model that wrote the
-  draft. The gate doesn't compare such a file with the live picture, so
-  you do. All four drafts of 2026-12-24 merged within 15 minutes. Look at
-  the result again, because the repair loop may move a label. Keep the
-  branch: the metadata names its commit.
+  draft, spelled as `generated_by` has it, such as `claude-sonnet`. The
+  gate never sees such a file, so you compare it with the live one: the
+  picture, and for Python also `core.smoke_run`. The first four drafts
+  merged within 15 minutes. Look at the result again, because the repair
+  loop may move a label. Keep the branch: the metadata names its commit.
 - **A better picture is refused when its code draws fewer tables.** The
   pipeline also runs each file on tables other than its own. When the live
   file passes and the new one fails, the live one stays, whatever else got
