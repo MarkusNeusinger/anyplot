@@ -40,7 +40,10 @@ const center = [1850, 1900];
 const ringR = 480;
 const park1 = [300, 2280, 640, 2600];
 const park2 = { cx: 2650, cy: 1180, rx: 230, ry: 120 };
+// footprints of the grid quarters already laid out, so a later quarter never overlaps an earlier one
+const quarterFootprints = [];
 const blocked = ([x, y]) =>
+  quarterFootprints.some((inside) => inside([x, y])) ||
   x < 0 ||
   x > EXTENT ||
   y < 0 ||
@@ -77,6 +80,12 @@ const addLatticeLine = (cls, pts) => {
   const at = (i, j) => [o[0] + i * du * Math.cos(a) - j * dv * Math.sin(a), o[1] + i * du * Math.sin(a) + j * dv * Math.cos(a)];
   for (let j = 0; j < nv; j++) addLatticeLine(j % 4 === 0 ? "tertiary" : "residential", Array.from({ length: nu }, (_, i) => at(i, j)));
   for (let i = 0; i < nu; i++) addLatticeLine(i % 4 === 0 ? "tertiary" : "residential", Array.from({ length: nv }, (_, j) => at(i, j)));
+  // claim the quarter's lattice area plus half a block on every side
+  quarterFootprints.push(([x, y]) => {
+    const u = ((x - o[0]) * Math.cos(a) + (y - o[1]) * Math.sin(a)) / du;
+    const v = (-(x - o[0]) * Math.sin(a) + (y - o[1]) * Math.cos(a)) / dv;
+    return u > -0.5 && u < nu - 0.5 && v > -0.5 && v < nv - 0.5;
+  });
 });
 // ring road around the old center, in four arcs that share their end vertices
 const ring = Array.from({ length: 48 }, (_, k) => {
