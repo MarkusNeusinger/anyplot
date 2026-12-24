@@ -1,8 +1,7 @@
 // anyplot.ai
 // line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
