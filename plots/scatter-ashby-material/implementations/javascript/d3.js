@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-ashby-material: Ashby Material Selection Chart
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-24
+// Quality: pending | Updated: 2026-12-24
 
 //# anyplot-orientation: landscape
 
