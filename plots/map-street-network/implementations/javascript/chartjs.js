@@ -53,7 +53,7 @@ const common = Array.from({ length: 16 }, (_, i) => {
   return [430 + r * 1.25 * Math.cos(a), 640 + r * Math.sin(a)];
 });
 const stripX = Array.from({ length: 11 }, (_, i) => 250 + i * 70);
-const bankPark = [...stripX.map((x) => [x, riverY(x) + RIVER_HALF + 8]), ...stripX.slice().reverse().map((x) => [x, riverY(x) + RIVER_HALF + 190])];
+const bankPark = [...stripX.map((x) => [x, riverY(x) + RIVER_HALF + 34]), ...stripX.slice().reverse().map((x) => [x, riverY(x) + RIVER_HALF + 200])];
 const parks = [gridPark, common, bankPark];
 parks.forEach((pts) => features.push({ cls: "park", pts }));
 const blocked = (p) => nearRiver(p, 20) || parks.some((poly) => inPoly(p, poly));
@@ -61,38 +61,56 @@ const addEdge = (a, b, cls) => {
   const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   if (![a, b, mid].some(blocked)) features.push({ cls, pts: [a, b] });
 };
+// a street leaving its district ends where it meets the bounding road, so districts join up
+const meet = (p, q, ok) => {
+  let [a, b] = [p, q];
+  for (let n = 0; n < 24; n++) {
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (ok(m)) a = m;
+    else b = m;
+  }
+  return a;
+};
+const linkEdge = (p, q, ok, cls) => {
+  if (ok(p) && ok(q)) addEdge(p, q, cls);
+  else if (ok(p) !== ok(q)) addEdge(ok(p) ? p : q, meet(ok(p) ? p : q, ok(p) ? q : p, ok), cls);
+};
+const SOUTH_ROAD = (x) => riverY(x) - RIVER_HALF - 22;
+const NORTH_ROAD = (x) => riverY(x) + RIVER_HALF + 22;
 
-// works quarter: a rectangular grid east of the old town, every fourth line a tertiary road
+// works quarter: a rectangular grid east of the old town, every fourth line a tertiary road, running up to the river road
+const inWorks = ([x, y]) => y >= GY0 && y <= SOUTH_ROAD(x);
 for (let i = 0; i <= 9; i++) {
-  for (let j = 0; GY0 + (j + 1) * GDY < riverY(GX0 + i * GDX) - RIVER_HALF - 30; j++) {
-    addEdge([GX0 + i * GDX, GY0 + j * GDY], [GX0 + i * GDX, GY0 + (j + 1) * GDY], i % 4 === 0 ? "tertiary" : "residential");
+  for (let j = 0; GY0 + j * GDY < SOUTH_ROAD(GX0 + i * GDX); j++) {
+    linkEdge([GX0 + i * GDX, GY0 + j * GDY], [GX0 + i * GDX, GY0 + (j + 1) * GDY], inWorks, i % 4 === 0 ? "tertiary" : "residential");
     if (i < 9) addEdge([GX0 + i * GDX, GY0 + j * GDY], [GX0 + (i + 1) * GDX, GY0 + j * GDY], j % 4 === 0 ? "tertiary" : "residential");
   }
 }
 
-// south-west suburbs: a jittered lattice with some links missing
+// south-west suburbs: a jittered lattice with some links missing, filling the land up to the ring road, the works grid and the river road
 const LAT = 105;
 const lattice = new Map();
-for (let i = 0; i * LAT < 1760; i++) {
-  for (let j = 0; j * LAT < 2200; j++) lattice.set(`${i},${j}`, [60 + i * LAT + jitter(28), 60 + j * LAT + jitter(28)]);
+for (let i = 0; i * LAT < 1900; i++) {
+  for (let j = 0; j * LAT < 2300; j++) lattice.set(`${i},${j}`, [60 + i * LAT + jitter(28), GY0 + j * LAT + jitter(28)]);
 }
+const inSuburb = (p) => !inDisk(p, RING) && p[0] <= GX0 && p[1] <= SOUTH_ROAD(p[0]);
 lattice.forEach((p, key) => {
   const [i, j] = key.split(",").map(Number);
   [[i + 1, j], [i, j + 1]].forEach(([a, b]) => {
     const q = lattice.get(`${a},${b}`);
-    if (q && !inDisk(p, RING + 60) && !inDisk(q, RING + 60) && p[0] < GX0 - 40 && q[0] < GX0 - 40 && rand() > 0.16) addEdge(p, q, "residential");
+    if (q && rand() > 0.16) linkEdge(p, q, inSuburb, "residential");
   });
 });
 
-// north of the river: a grid turned by 18 degrees
+// north of the river: a grid turned by 18 degrees, its streets ending on the north embankment road
 const ROT = (18 * Math.PI) / 180;
 const turned = (u, v) => [1500 + u * Math.cos(ROT) - v * Math.sin(ROT), 2650 + u * Math.sin(ROT) + v * Math.cos(ROT)];
-const inTown = ([x, y]) => x > 20 && x < 2980 && y > riverY(x) + RIVER_HALF && y < 2980;
+const inTown = ([x, y]) => x > 0 && x < 3000 && y > NORTH_ROAD(x) && y < 3000;
 for (let u = -16; u <= 16; u++) {
   for (let v = -8; v <= 8; v++) {
     const p = turned(u * 110, v * 95);
     [turned((u + 1) * 110, v * 95), turned(u * 110, (v + 1) * 95)].forEach((q, k) => {
-      if (inTown(p) && inTown(q)) addEdge(p, q, (k === 0 ? v : u) % 5 === 0 ? "tertiary" : "residential");
+      linkEdge(p, q, inTown, (k === 0 ? v : u) % 5 === 0 ? "tertiary" : "residential");
     });
   }
 }
@@ -130,7 +148,8 @@ features.push({ cls: "secondary", pts: Array.from({ length: 37 }, (_, i) => [CEN
   features.push({ cls: "primary", pts });
 });
 features.push({ cls: "secondary", pts: Array.from({ length: 31 }, (_, i) => [GX0 + 4 * GDX, i * 100]) });
-features.push({ cls: "secondary", pts: bankX.filter((x) => x > 0 && x < 3000).map((x) => [x, riverY(x) - RIVER_HALF - 22]) });
+features.push({ cls: "secondary", pts: bankX.filter((x) => x > 0 && x < 3000).map((x) => [x, SOUTH_ROAD(x)]) });
+features.push({ cls: "tertiary", pts: bankX.filter((x) => x > 0 && x < 3000).map((x) => [x, NORTH_ROAD(x)]) });
 
 const data = features.flatMap((f, id) => f.pts.map(([x, y], k) => ({
   [FEATURE_ID]: 1000 + id,
