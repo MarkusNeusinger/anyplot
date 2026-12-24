@@ -117,14 +117,16 @@ ax = Axis(
     limits             = (minimum(positions) - 0.65, maximum(positions) + 0.65, 0.0, log2(n_letters) * 1.05),
 )
 
-# Glyphs stretched to their segment: marker size in data units. The font's glyph
-# fills ~0.7 of its em box in both directions, so the size is divided by that.
-GLYPH_FILL = 0.70
-BAR_WIDTH  = 0.88
-bold_font  = Makie.to_font("TeX Gyre Heros Makie Bold")
+# Glyphs stretched to their segment: marker size in data units. Makie centres a
+# glyph's ink box on the marker position and scales the em box, so dividing the
+# slot size by the letter's own ink size (in em) makes the ink fill the slot exactly.
+BAR_WIDTH = 0.88
+bold_font = Makie.to_font("TeX Gyre Heros Makie Bold")
+ink_em(ch) = Tuple(Makie.FreeTypeAbstraction.get_extent(bold_font, ch).scale)
+glyph_ink = ink_em.(glyph_char)
 scatter!(ax, glyph_x, glyph_y;
          marker      = glyph_char,
-         markersize  = Vec2f.(BAR_WIDTH / GLYPH_FILL, glyph_h ./ GLYPH_FILL),
+         markersize  = Vec2f.(BAR_WIDTH ./ first.(glyph_ink), glyph_h ./ last.(glyph_ink)),
          markerspace = :data,
          color       = glyph_col,
          font        = bold_font)
