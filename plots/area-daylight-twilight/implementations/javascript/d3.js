@@ -109,27 +109,39 @@ const days = data
   .map((d) => ({ ...d, day: new Date(d[DATE]) }))
   .sort((a, b) => a.day - b.day);
 
-// One cell per day and band: night fills the whole day, each lighter band is painted over the darker one
+// One cell per day and band: night fills the whole day, each lighter band is painted over the darker one.
+// The below-border stretch of a night runs from its dusk to the next morning's dawn, so the part after
+// midnight lands on the next date; a night without both ends is not drawn, which closes the band cleanly.
+const below = BORDERS.map(([dawnColumn, duskColumn]) => {
+  const pieces = days.map(() => []);
+  days.forEach((d, i) => {
+    const dawn = toHours(d[dawnColumn]);
+    const dusk = toHours(d[duskColumn]);
+    if (i === 0 && dawn != null && dusk != null) pieces[0].push([0, dawn]);
+    const nextDawn = toHours(days[Math.min(i + 1, days.length - 1)][dawnColumn]);
+    if (dusk == null || nextDawn == null) return;
+    const start = dusk < DAY_HOURS / 2 ? dusk + DAY_HOURS : dusk;
+    if (start >= DAY_HOURS + nextDawn) return;
+    if (start < DAY_HOURS) pieces[i].push([start, DAY_HOURS]);
+    if (i + 1 < days.length) pieces[i + 1].push([Math.max(start, DAY_HOURS) - DAY_HOURS, nextDawn]);
+  });
+  return pieces;
+});
 const cells = [];
-for (const d of days) {
+days.forEach((d, i) => {
   cells.push({ day: d.day, level: 0, lo: 0, hi: DAY_HOURS });
   const events = BORDERS.map(([dawn, dusk]) => [toHours(d[dawn]), toHours(d[dusk])]);
   events.forEach(([dawn, dusk], k) => {
     const level = k + 1;
-    if (dawn != null && dusk != null) {
-      if (dusk > dawn) {
-        cells.push({ day: d.day, level, lo: dawn, hi: dusk });
-      } else {
-        // the dusk falls after midnight: the band continues from 00:00 at the lower edge
-        cells.push({ day: d.day, level, lo: dawn, hi: DAY_HOURS }, { day: d.day, level, lo: 0, hi: dusk });
-      }
-    } else {
-      // no full crossing of this border: the sun stays above it all day when a lighter border is crossed
-      const lighterCrossed = events.slice(k + 1).some(([a, b]) => a != null || b != null);
-      if (lighterCrossed) cells.push({ day: d.day, level, lo: 0, hi: DAY_HOURS });
+    if (dawn == null && dusk == null && !events.slice(k + 1).some(([a, b]) => a != null || b != null)) return;
+    let cursor = 0;
+    for (const [lo, hi] of [...below[k][i]].sort((a, b) => a[0] - b[0])) {
+      if (lo > cursor) cells.push({ day: d.day, level, lo: cursor, hi: lo });
+      cursor = Math.max(cursor, hi);
     }
+    if (cursor < DAY_HOURS) cells.push({ day: d.day, level, lo: cursor, hi: DAY_HOURS });
   });
-}
+});
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
