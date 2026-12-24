@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: pending | Updated: 2026-12-24
+Quality: 86/100 | Updated: 2026-12-24
 """
 
 import os
