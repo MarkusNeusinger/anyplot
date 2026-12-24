@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: pending | Created: 2026-12-23
+Quality: 86/100 | Updated: 2026-12-24
 """
 
 import math
