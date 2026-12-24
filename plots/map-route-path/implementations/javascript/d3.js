@@ -113,8 +113,66 @@ mapG
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
+// Everything under the route is clipped to the map panel
+svg
+  .append("defs")
+  .append("clipPath")
+  .attr("id", "map-clip")
+  .append("rect")
+  .attr("x", -10)
+  .attr("y", -10)
+  .attr("width", mapW + 20)
+  .attr("height", mapH + 20);
+const baseG = mapG.append("g").attr("clip-path", "url(#map-clip)");
+
+// Terrain basemap — a synthetic elevation field sampled on a pixel grid through
+// the inverse projection, then drawn as banded fills and contour lines with
+// d3.contours. A massif centred on the pass with ridges, kept quiet so the
+// route stays the focus.
+const cell = 8;
+const gx0 = -10;
+const gy0 = -10;
+const gridNx = Math.ceil((mapW + 20) / cell) + 1;
+const gridNy = Math.ceil((mapH + 20) / cell) + 1;
+const kmPerDegLat = 111.32;
+const kmPerDegLon = kmPerDegLat * Math.cos((peak[LAT] * Math.PI) / 180);
+const field = new Float64Array(gridNx * gridNy);
+for (let j = 0; j < gridNy; j++) {
+  for (let i = 0; i < gridNx; i++) {
+    const [lo, la] = projection.invert([gx0 + i * cell, gy0 + j * cell]);
+    const dx = (lo - peak[LON]) * kmPerDegLon;
+    const dy = (la - peak[LAT]) * kmPerDegLat;
+    const massif = Math.exp(-(dx * dx + dy * dy) / (2 * 2.6 * 2.6));
+    const ridges = 70 * Math.sin(dx * 1.3 + dy * 0.7) * Math.sin(dy * 1.1 - dx * 0.4) + 45 * Math.sin(dx * 2.9 - dy * 2.3);
+    field[j * gridNx + i] = elevExtent[0] - 120 + (elevExtent[1] - elevExtent[0] + 120) * massif + ridges;
+  }
+}
+const contourStep = 150;
+const contourThresholds = d3.range(
+  Math.ceil(d3.min(field) / contourStep) * contourStep,
+  d3.max(field),
+  contourStep,
+);
+const contourPath = d3.geoPath(d3.geoIdentity().scale(cell).translate([gx0, gy0]));
+const terrainFill = d3
+  .scaleLinear()
+  .domain([contourThresholds[0], contourThresholds[contourThresholds.length - 1]])
+  .range([0.0, 0.2]);
+const bands = d3.contours().size([gridNx, gridNy]).thresholds(contourThresholds)(field);
+baseG
+  .selectAll("path.terrain")
+  .data(bands)
+  .join("path")
+  .attr("class", "terrain")
+  .attr("d", contourPath)
+  .attr("fill", t.inkSoft)
+  .attr("fill-opacity", (d) => terrainFill(d.value))
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-opacity", 0.3)
+  .attr("stroke-width", 0.9);
+
 // Lon/lat graticule — geographic reference grid for spatial context
-mapG
+baseG
   .append("path")
   .datum(graticule)
   .attr("d", path)
@@ -122,48 +180,6 @@ mapG
   .attr("stroke", t.grid)
   .attr("stroke-width", 0.7)
   .attr("stroke-opacity", 0.6);
-
-// Elevation contour rings around the pass — abstract topographic context
-// derived from the same elevation model as the route color (not real survey
-// data), drawn as true great-circle rings via d3.geoCircle so they stay
-// undistorted under the Mercator projection.
-const contourLevels = [
-  { elevM: peak[ELEVATION] - 100, radiusKm: 0.35 },
-  { elevM: peak[ELEVATION] - 300, radiusKm: 0.75 },
-  { elevM: peak[ELEVATION] - 550, radiusKm: 1.2 },
-  { elevM: peak[ELEVATION] - 800, radiusKm: 1.7 },
-];
-for (const c of contourLevels) {
-  const ring = d3
-    .geoCircle()
-    .center([peak[LON], peak[LAT]])
-    .radius(c.radiusKm / 111.32)();
-  mapG
-    .append("path")
-    .datum(ring)
-    .attr("d", path)
-    .attr("fill", "none")
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 0.8)
-    .attr("stroke-opacity", 0.28)
-    .attr("stroke-dasharray", "2,3");
-}
-// Label a couple of rings off to the southwest — away from the eastbound
-// route line so the numbers don't sit on top of the path or the arrows.
-const labelBearing = (210 * Math.PI) / 180;
-for (const c of [contourLevels[0], contourLevels[3]]) {
-  const labelLon = peak[LON] + ((c.radiusKm / 111.32) * Math.sin(labelBearing)) / Math.cos((peak[LAT] * Math.PI) / 180);
-  const labelLat = peak[LAT] + (c.radiusKm / 111.32) * Math.cos(labelBearing);
-  const [lx, ly] = projection([labelLon, labelLat]);
-  mapG
-    .append("text")
-    .attr("x", lx)
-    .attr("y", ly)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
-    .text(`${Math.round(c.elevM)} m`);
-}
 
 // Route — consecutive segments colored by midpoint elevation
 const segments = [];
@@ -305,6 +321,15 @@ mapG
   .attr("fill", t.inkSoft)
   .style("font-size", "12px")
   .text("1 km");
+
+mapG
+  .append("text")
+  .attr("x", mapW)
+  .attr("y", chromeY + 20)
+  .attr("text-anchor", "end")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "12px")
+  .text(`Terrain contours every ${contourStep} m (illustrative relief)`);
 
 // --- Legend: elevation gradient + endpoint markers --------------------------
 const legendW = 26;
