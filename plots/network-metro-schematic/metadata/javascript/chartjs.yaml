@@ -1,0 +1,264 @@
+library: chartjs
+language: javascript
+specification_id: network-metro-schematic
+created: '2026-12-24T03:34:46Z'
+updated: '2026-12-24T03:44:08Z'
+generated_by: claude-opus
+workflow_run: 51500605188
+issue: 22874
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/chartjs/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - Lines are drawn as Chart.js scatter datasets with showLine, round joins and round
+    caps, so every line is one continuous thick stroke built only from horizontal,
+    vertical and 45-degree segments, with no gaps at bends (Registry Office bend,
+    Fire Station to Sports Hall).
+  - Shared track between Old Town and City Hall is offset at right angles by each
+    line's slot among its sharers, and the offset strokes meet at the intersection
+    of their shifted lines (joinAt), so Civic and Harbor run side by side as parallel
+    strokes in their own colors.
+  - Interchanges are one page-filled, ink-outlined circle whose scriptable pointRadius
+    grows with the span of the offset strokes, so Courthouse and City Hall cover all
+    three lines that meet there; plain stations get pointStyle 'line' ticks rotated
+    per point at right angles to the track via a pointRotation array, reaching beyond
+    the stroke.
+  - Equal x and y scales are enforced after the first layout from the real chartArea,
+    so the 45-degree segments stay at 45 degrees on the landscape canvas; axes are
+    hidden.
+  - Station names are placed by a cost search over eight directions and three distances
+    that avoids strokes, marks, other names and the plot edge; every name in both
+    renders sits clear of lines and of each other, and interchange names are set bold
+    as a hierarchy the spec does not prescribe.
+  - 'Theme tokens drive all chrome (title, legend, names, interchange outline and
+    fill), and the four Imprint colors start with #009E73 and are identical in both
+    renders.'
+  - 'Native interactivity in the HTML: tooltips filtered to station marks show the
+    station name and the lines serving it, and the legend filter hides the helper
+    tick and interchange datasets.'
+  weaknesses:
+  - 'Suggestion: at the terminals the line''s round cap pokes out as a small dot beyond
+    the end tick (Eastfield, Ferry Terminal, Science Park, Recycling Depot); a butt
+    cap or an end tick on the stroke end would close the line more cleanly.'
+  - 'Suggestion: the Police HQ interchange circle is noticeably smaller than the other
+    three; a minimum radius would give all interchanges the same weight.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800, no axes or grid.
+      Chrome: bold title "network-metro-schematic · javascript · chartjs · anyplot.ai" centered at the top in dark ink; legend below it with thick line samples for Civic Line, Harbor Line, Hospital Line and University Line; all station names in dark ink, interchange names (Old Town, Courthouse, City Hall, Police HQ) bold. All text readable.
+      Data: Civic Line #009E73 runs west-east with a 45-degree bend up to Sports Hall/Eastfield; Harbor Line lavender from Registry Office via a bend down at 45 degrees, shares track with Civic from Old Town to City Hall (parallel strokes, Harbor above, Civic below), then down-right to Fish Market and east to Ferry Terminal; Hospital Line blue runs from Northgate diagonally then vertically through Police HQ and City Hall to Recycling Depot; University Line ochre runs diagonally from Southside through Courthouse and Police HQ, then east to Science Park. Four interchanges are page-filled circles outlined in ink; plain stations carry ticks in line color at right angles to the track. Names sit clear of strokes and each other.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text and all station names in light ink; interchange circles filled near-black and outlined in light ink. No dark-on-dark text anywhere.
+      Data: line colors identical to the light render (#009E73 first, lavender, blue, ochre); same geometry, ticks and label placement.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22px, legend 16px, station names 15px CSS; all readable in
+          both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No name crosses a stroke, mark or other name in either render
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 9px strokes, ticks reaching beyond the stroke, interchange circles
+          and legend samples all clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Four Imprint hues well separated; lines are also distinguished by
+          names and legend
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Map fills the canvas with balanced margins; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (hidden by spec); station and line names are reader
+          text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint order starting #009E73, identical in both themes; theme-correct
+          backgrounds and chrome'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold interchange names against regular station names give a typographic
+          hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Label placement search that keeps names clear of strokes and edges;
+          mitred offset joins on shared track; ticks rotated to the track direction
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Interchanges made the focal points through bold names and size scaled
+          to the lines they span
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Schematic metro map with lines, stations and interchanges
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: H/V/45 segments, continuous
+          strokes, offset shared track, page-filled ink-outlined interchanges spanning
+          all lines, ticks for plain stations, names clear of lines, legend, hidden
+          equal axes'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stations at their grid positions; equal scales computed from the
+          chart area; only shared track offset as the Notes ask
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names every line and hides helper datasets
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 lines, 28 stations, a central hub, a shared stretch, bend points,
+          a non-station bend
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented, neutral city network with plausible station names
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: every segment has equal or zero x/y steps; 28 stations
+          within 20-40; 4 lines within 3-6; no Check values in Notes'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: 'Top-to-bottom: constants, data, geometry, Chart.js label plugin,
+          datasets, chart; short helpers above first use'
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Uses harness globals only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Geometry and label search have no Chart.js equivalent; no dead code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Mounts into #container, animation false, Chart.js 4 API'
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Mixed scatter datasets with showLine, dataset order layering, legend
+          and tooltip filters, a Chart.js plugin hook for labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Scriptable pointRadius from the chart's scale, per-point pointRotation
+          arrays with pointStyle 'line', tooltip callbacks reading custom raw fields
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
+  rendered_at: '2026-12-24T03:41:08Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
