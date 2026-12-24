@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -16,7 +16,6 @@ from matplotlib.ticker import MaxNLocator
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
@@ -134,7 +133,7 @@ x_name = ax.annotate(
     CAPACITY,
     xy=(1, 0),
     xycoords=ax.get_yaxis_transform(),
-    xytext=(-2, 7),
+    xytext=(-2, 16),  # high enough to leave room for a tick label moved above the axis
     textcoords="offset points",
     ha="right",
     va="bottom",
@@ -172,14 +171,7 @@ plt.tight_layout()
 fig.canvas.draw()
 
 # Obstacles in display pixels: the curve, both axis lines and the markers
-curve_px = []
-for _, seg in df.groupby(SEGMENT, sort=False):
-    pts = seg[[CAPACITY, PROFIT]].to_numpy(dtype=float)
-    dense = np.column_stack(
-        [np.interp(np.linspace(0, len(pts) - 1, len(pts) * 4), np.arange(len(pts)), pts[:, i]) for i in (0, 1)]
-    )
-    curve_px.append(ax.transData.transform(dense))
-curve_px = np.vstack(curve_px)
+curve_px = ax.transData.transform(df[[CAPACITY, PROFIT]].to_numpy(dtype=float))
 axis_x = np.linspace(*ax.get_xlim(), 800)
 axis_y = np.linspace(*ax.get_ylim(), 800)
 axes_px = np.vstack(
@@ -197,7 +189,11 @@ def count_hits(bb, points, pad):
     return int(np.sum(inside & (points[:, 1] > bb.y0 - pad) & (points[:, 1] < bb.y1 + pad)))
 
 
-# A tick label the curve runs through moves to the other side of its axis, or is left out
+# A tick label the curve or a marker covers moves to the other side of its axis, or aside on its own side
+moves = {
+    "x": [((0, 5), "center", "bottom"), ((8, -4), "left", "top"), ((-8, -4), "right", "top")],
+    "y": [((5, 0), "left", "center"), ((-4, -8), "right", "top"), ((-4, 8), "right", "bottom")],
+}
 tick_boxes = [x_name.get_window_extent(), y_name.get_window_extent()]
 for axis_name, labels in (("x", ax.get_xticklabels()), ("y", ax.get_yticklabels())):
     for lab in labels:
@@ -209,21 +205,23 @@ for axis_name, labels in (("x", ax.get_xticklabels()), ("y", ax.get_yticklabels(
             continue
         lab.set_visible(False)
         pos = lab.get_position()
-        flipped = ax.annotate(
-            lab.get_text(),
-            xy=(pos[0], 0) if axis_name == "x" else (0, pos[1]),
-            xytext=(0, 5) if axis_name == "x" else (5, 0),
-            textcoords="offset points",
-            ha="center" if axis_name == "x" else "left",
-            va="bottom" if axis_name == "x" else "center",
-            fontsize=8,
-            color=INK_SOFT,
-        )
-        fbb = flipped.get_window_extent()
-        if count_hits(fbb, curve_px, 3) or count_hits(fbb, marker_px, 8) or any(fbb.overlaps(o) for o in tick_boxes):
-            flipped.remove()
-        else:
-            tick_boxes.append(fbb)
+        for offset, ha, va in moves[axis_name]:
+            moved = ax.annotate(
+                lab.get_text(),
+                xy=(pos[0], 0) if axis_name == "x" else (0, pos[1]),
+                xytext=offset,
+                textcoords="offset points",
+                ha=ha,
+                va=va,
+                fontsize=8,
+                color=INK_SOFT,
+            )
+            mbb = moved.get_window_extent()
+            clear = not (count_hits(mbb, curve_px, 3) or count_hits(mbb, marker_px, 8))
+            if clear and not any(mbb.overlaps(o) for o in tick_boxes):
+                tick_boxes.append(mbb)
+                break
+            moved.remove()
 
 # Labels: names and coordinates; the ends of a jump give only their coordinates
 texts = []
@@ -274,11 +272,11 @@ for x, y, text, size, style in texts:
         bb = ann.get_window_extent()
         inside = ax.get_window_extent().contains(bb.x0, bb.y0) and ax.get_window_extent().contains(bb.x1, bb.y1)
         score = (
-            count_hits(bb, curve_px, 4)
+            10 * count_hits(bb, curve_px, 4)
             + count_hits(bb, axes_px, 3)
             + 2 * count_hits(bb, leader_px, 4)
             + 5 * count_hits(bb, marker_px, 6)
-            + 50 * sum(bb.overlaps(o) for o in placed + tick_boxes)
+            + 50 * sum(bb.overlaps(o.padded(2 * fig.dpi / 72)) for o in placed + tick_boxes)
             + (0 if inside else 1000)
         )
         if best is None or score < best[0]:
