@@ -314,9 +314,12 @@ ends with a check, and the next spec waits for it.
    before you read anything into an empty `confirmed`.
 4. **Sort the confirmed findings by `rule`:**
    - A high or medium finding with a rubric item or a spec line: one
-     targeted `impl-generate` run for that library, with all its fixes in
-     one `change_request` sentence (`-f change_request="…"`). It names the
-     result and no code. Dispatches need the owner's word (§0).
+     targeted `impl-generate` run for that library, with its most serious
+     fixes, three at most, in one `change_request` sentence
+     (`-f change_request="…"`), because the gate refuses the whole picture
+     for one regression. It names the result and no code. Dispatches need
+     the owner's word (§0). `.claude/skills/optimize-spec/regenerate.sh`
+     dispatches several from request files and waits for the final picture.
    - `rule: none`: the spec never asked for it, so the regen gate would
      keep the old version. Put the missing half sentence into a spec PR
      first, and regenerate after that merge.
@@ -325,7 +328,11 @@ ends with a check, and the next spec waits for it.
    PR per round. It waits for the owner's word like any other PR, and it
    lands only when no regeneration PR of that spec is open.
 6. After the regenerations merged, collect again and look at the repaired
-   libraries (`"libraries": ["d3"]` in `args` for a second check). A
+   libraries (`"libraries": ["d3"]` in `args` for a second check). Wait for
+   the pipeline's own follow-up first: when the merged picture's review
+   still names a defect, `impl-merge` starts one more regeneration, which
+   can replace the picture minutes later (timetable-weekly/altair: #22993
+   merged at 22:03, #22996 at 22:10 on 2026-12-22). A
    regeneration that closed as `regen:kept` changed nothing: read its gate
    notice, then decide between a spec line and the owner's `regen_gate=false`.
 7. Run `scripts/site-smoke.mjs` on `/<spec>` and two of its libraries, then

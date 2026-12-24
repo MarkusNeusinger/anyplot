@@ -23,7 +23,9 @@ The scripts of the check (`check_spec.py`, `check_spec.js`) live in
 - **Two stops for the owner.** He picks from the list (step 4), and he
   gives the word for the merge and the regenerations (steps 5 and 6),
   each named: which pull request, which pictures. A second attempt at the
-  same picture is a new question.
+  same picture is a new question. (The pipeline's own follow-up after a
+  merge isn't one: it runs without a request, and the gate keeps the
+  better picture.)
 - **Read-only until the first stop.** No dispatch, no pull request, no
   comment. Everything goes into `DIR`, outside every checkout.
 - **Pictures only through the pipeline.** Never edit a file under
@@ -47,6 +49,10 @@ uv run --extra agents python .claude/skills/audit-catalogue/check_spec.py <spec>
 curl -s -o "$DIR/preview.png" "https://api.anyplot.ai/og/<spec>.png"
 ```
 
+Note the absolute path and use it from here on. The answer of the owner
+may come after midnight UTC, and the first line would then name a new,
+empty directory.
+
 Look at `sheet-light.png` and `sheet-dark.png` yourself before any agent
 runs: do all libraries show the same kind of chart, which one falls out,
 do several copy the same example? Look at `preview.png` at 400 pixels
@@ -67,7 +73,11 @@ each other. `scriptPath` is absolute.
 - `who` is the profession that uses the chart, such as "a molecular
   biologist who publishes sequence logos".
 - Save the results as `$DIR/result.json` and `$DIR/expert.json`. With
-  `complete: false`, resume the run before you read anything into it.
+  `complete: false`, get the missing answer before you read anything into
+  the rest. An agent that died is asked again by resuming the run
+  (`resumeFromRunId`). An agent that answered and left something out
+  (`unanswered` names a proposal or a library) needs a new run, because a
+  resumed one returns the cached answer.
 
 Recompute one or two of the confirmed numbers yourself.
 
@@ -89,8 +99,9 @@ improvement and keeps the old picture.
 Give the owner one short list in plain words: how good the set is, which
 pictures are wrong and why, what the text should say, which source would
 be linked, and what you recommend. Say how many pictures you would
-regenerate and how long it takes, about 10 minutes each when run one
-minute apart. No change is a valid result.
+regenerate and how long it takes: started one minute apart, each takes
+about 10 minutes, and about 20 when the pipeline adds its follow-up. No
+change is a valid result.
 
 ## 5 · The spec first
 
@@ -137,12 +148,21 @@ How a sentence is written:
 3. From the repository root, in the background:
    `.claude/skills/optimize-spec/regenerate.sh "$DIR" <spec> <library>...`.
    Start before 01:15 UTC or after `daily-regen` (02:17 UTC, about 45
-   minutes), so that the two don't share a usage window.
-4. Look at every result in both themes, with a cache-buster on the
-   image address. `regen:kept` means that nothing changed: read the
-   gate's notice in the review log, then report it. Test hover text and
-   legend clicks in a headless browser when the request was about them.
-5. Run `scripts/site-smoke.mjs` on `/<spec>` and two of its libraries,
+   minutes), so that the two don't share a usage window. When the wait
+   was cut off, run the same command again: it dispatches nothing twice
+   and goes on waiting.
+4. When the script prints a library's line, its picture is final. After a
+   merge whose review still names a defect, the pipeline starts one more
+   regeneration by itself (`docs/workflows/overview.md`, "Follow-up
+   regenerations"), and the script waits for that one too. `#7 MERGED
+   [regen:improved], then #9 CLOSED [regen:kept]` means that the picture
+   of #7 is live.
+5. Collect again into a second directory (step 1), so that a stale render
+   shows up, and look at every new picture in both themes. `regen:kept`
+   without a merge before it means that nothing changed: read the gate's
+   notice in the review log, then report it. Test hover text and legend
+   clicks in a headless browser when the request was about them.
+6. Run `scripts/site-smoke.mjs` on `/<spec>` and two of its libraries,
    and report: what was wrong, what changed, what stayed and why.
 
 ## Gotchas

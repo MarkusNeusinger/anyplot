@@ -18,13 +18,23 @@ export const meta = {
 //   worktree   steps sentences and requests: the worktree that holds the changed specification
 //   libraries  step requests: the pictures the owner picked
 //   note       one or two sentences the agents need for this spec
-// Every step returns {spec, step, complete, ...}. `complete` is false while an agent owes its answer: resume the run
-// then. The caller saves the result; this script writes no file.
+// Every step returns {spec, step, complete, unanswered, ...}. `complete` is false while an agent owes its answer, and
+// `unanswered` says what is missing: an agent that died ("expert", "critic", "review", "drafter") is asked again by
+// resuming the run; a proposal or a library that an agent left out needs a new run, because a resumed one returns the
+// same cached answer. The caller saves the result; this script writes no file.
+const LIBRARIES = [
+  'matplotlib', 'seaborn', 'plotly', 'bokeh', 'altair', 'plotnine', 'pygal', 'letsplot',
+  'ggplot2', 'makie', 'highcharts', 'd3', 'echarts', 'chartjs', 'muix',
+]
 const A = args || {}
 if (!A.spec || !A.dir || !A.repo) throw new Error('args needs spec, dir and repo')
 if (!['expert', 'sentences', 'requests'].includes(A.step)) throw new Error('step is expert, sentences or requests')
 if (A.step !== 'expert' && !A.worktree) throw new Error(`step ${A.step} needs worktree`)
-if (A.step === 'requests' && !(A.libraries || []).length) throw new Error('step requests needs libraries')
+if (A.step === 'requests') {
+  if (!(A.libraries || []).length) throw new Error('step requests needs libraries')
+  const unknown = A.libraries.filter((library) => !LIBRARIES.includes(library))
+  if (unknown.length) throw new Error(`unknown libraries: ${unknown.join(', ')}`)
+}
 
 const BASE = `Context: anyplot.ai is a public catalogue of plot types. The spec "${A.spec}" is implemented once in each plotting library by an automated pipeline that reads the spec text, and a reviewer scores each picture (0 to 100) against the same text.
 Material in ${A.dir}: specification.md (the published one), code/<library>.<ext>, meta/<library>.yaml (the merged review), img/<library>-light.png and -dark.png (the live renders), sheet-light.png and sheet-dark.png (all of them side by side), table.json; result.json, where it exists, holds the defect check.
@@ -76,7 +86,7 @@ You are ${A.who || 'an experienced practitioner of the field this chart comes fr
       }),
     },
   )
-  if (!expert) return { spec: A.spec, step: A.step, complete: false, expert: null, critic: null }
+  if (!expert) return { spec: A.spec, step: A.step, complete: false, unanswered: ['expert'], expert: null, critic: null }
   phase('Critic')
   const critic = await agent(
     `${BASE}
@@ -102,8 +112,8 @@ Also open every source under "sources": does it exist, does it say what the read
     },
   )
   const judged = new Set(critic ? critic.verdicts.map(({ id }) => id) : [])
-  const complete = Boolean(critic) && expert.proposals.every(({ id }) => judged.has(id))
-  return { spec: A.spec, step: A.step, complete, expert, critic }
+  const unanswered = critic ? expert.proposals.map(({ id }) => id).filter((id) => !judged.has(id)) : ['critic']
+  return { spec: A.spec, step: A.step, complete: !unanswered.length, unanswered, expert, critic }
 }
 
 if (A.step === 'sentences') {
@@ -128,7 +138,7 @@ Hold every new or changed sentence against every picture, and recompute from the
       }),
     },
   )
-  return { spec: A.spec, step: A.step, complete: Boolean(review), ...review }
+  return { spec: A.spec, step: A.step, complete: Boolean(review), unanswered: review ? [] : ['review'], ...review }
 }
 
 phase('Draft')
@@ -156,4 +166,5 @@ A library whose picture shows nothing that a written rule covers goes under "not
   },
 )
 const covered = new Set(drafts ? [...drafts.requests, ...drafts.not_needed].map(({ library }) => library) : [])
-return { spec: A.spec, step: A.step, complete: A.libraries.every((library) => covered.has(library)), ...drafts }
+const unanswered = drafts ? A.libraries.filter((library) => !covered.has(library)) : ['drafter']
+return { spec: A.spec, step: A.step, complete: !unanswered.length, unanswered, ...drafts }
