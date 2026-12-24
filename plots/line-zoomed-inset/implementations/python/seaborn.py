@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -112,8 +112,7 @@ axins.set_ylim(*win_y)
 axins.set_facecolor(ELEVATED_BG)
 axins.set_xlabel("")
 axins.set_ylabel("")
-axins.tick_params(axis="both", labelsize=7, colors=INK_SOFT, length=2)
-axins.yaxis.tick_right()
+axins.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=2)
 axins.yaxis.set_major_formatter("{x:.1f}")
 axins.grid(True, linewidth=0.5)
 for spine in axins.spines.values():
@@ -121,8 +120,9 @@ for spine in axins.spines.values():
     spine.set_linewidth(1.2)
 
 indicator = ax.indicate_inset_zoom(axins, edgecolor=INK_MUTED, alpha=1.0, linewidth=1.2)
-# The inset lies below the frame: join the frame's lower corners to the inset's upper corners
-for connector, visible in zip(indicator.connectors, (False, True, False, True), strict=True):
+# Connectors run lower-left, upper-left, lower-right, upper-right; the inset lies below and left of
+# the frame, so upper-left and lower-right touch both rectangles only at their corners
+for connector, visible in zip(indicator.connectors, (False, True, True, False), strict=True):
     connector.set_visible(visible)
     connector.set_linewidth(1.0)
 
