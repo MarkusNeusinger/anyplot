@@ -1,0 +1,262 @@
+library: muix
+language: javascript
+specification_id: network-metro-schematic
+created: '2026-12-24T03:45:50Z'
+updated: '2026-12-24T03:55:46Z'
+generated_by: claude-opus
+workflow_run: 51501961197
+issue: 22874
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/muix/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Every line is one continuous thick stroke built only from horizontal, vertical
+    and 45-degree segments, with round joins and no visible gaps at bends.
+  - Shared track (Central–Exchange–Customs House) is drawn as two parallel strokes
+    offset at right angles, the offset pieces joined at their crossing point so the
+    Harbour and Airport lines stay continuous and each keeps its own color.
+  - Interchanges are page-filled, ink-outlined pills spanning every line that meets
+    there (round at single-point crossings, elongated across the parallel strokes),
+    and they flip correctly between the light and dark themes.
+  - 'Label hierarchy: interchange names in semibold ink, ordinary stops in regular
+    inkSoft, so the places to change read first.'
+  - Station names are placed by a collision-checked search of eight candidate positions,
+    so no name crosses a stroke or another name in either render.
+  - Equal x and y scales are derived from one pixel-per-grid-unit factor, and the
+    hidden axes make the diagram read as a map.
+  - 'Native MUI X composition: line series broken by nulls draw all strokes, ticks
+    and interchange symbols, a child layer reads useXScale/useYScale for the names,
+    and sx selectors on data-series style each series family.'
+  weaknesses:
+  - 'VQ-03 (both): the station ticks at bend points (Parkside, Kiln Street) point
+    along the averaged normal of the corner, sit obliquely on the joint and barely
+    reach past the 10 px stroke, so Parkside in particular is hard to see as a station
+    mark → a tick perpendicular to one of the two segments, reaching clearly beyond
+    the stroke like the ticks on straight runs. Likely cause: the tick normal is computed
+    from the before/after neighbours (lines 226-229) instead of from one adjoining
+    segment.'
+  - 'Suggestion: Southgate''s name sits about 60 px up and left of its tick; a placement
+    closer to the station would tie the two together more clearly.'
+  - 'Suggestion: the legend''s line samples are thin beside the 10 px strokes; matching
+    their thickness would echo the map lines.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, no grid.
+      Chrome: title "Calder Bay Metro · network-metro-schematic · javascript · muix · anyplot.ai" in dark ink, centred top; horizontal legend below it naming Harbour, Airport, University and Crosstown Line with short colored line samples. Station names in dark inkSoft, interchange names semibold in ink. All text readable.
+      Data: four thick strokes — Harbour Line #009E73 (first series, west–east with a 45° drop to the port), Airport Line lavender (NW diagonal, then shared track with Harbour from Central to Customs House drawn as parallel strokes, then south), University Line blue (vertical then SW diagonal), Crosstown Line ochre (vertical, 45° bend, east along the river). Interchanges (Northfield, Old Market, Central, Exchange, Customs House, Brewery, Riverside, Harbour) are page-filled pills outlined in near-black, elongated across the parallel strokes; other stations carry short ticks in their line color, termini a crossbar. All segments horizontal/vertical/45°.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text and station names in light ink / light inkSoft; interchange names bright and semibold. No dark-on-dark text.
+      Data: line colors identical to the light render; interchange pills now filled with the dark page color and outlined in light ink. Brand green clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Station names 15 px, legend 16 px, title ~19 px (CSS) set explicitly;
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Collision-checked name placement; no name touches a stroke or another
+          name
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Ticks at bend points (Parkside, Kiln Street) oblique and barely past
+          the stroke (defect line)
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Four Imprint hues well separated; interchanges carried by shape,
+          not color
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Network fills the drawing area with balanced margins; nothing cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: 'N/A: axes hidden by the spec; title descriptive'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions 1-4 in order, first line #009E73; theme-correct
+          backgrounds and chrome'
+    design_excellence:
+      score: 14
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Two-level label typography (semibold ink for interchanges, regular
+          inkSoft for stops), pill-shaped interchanges sized to their lines
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Names placed by an eight-position search clear of strokes, round
+          joins at bends, offset strokes joined at their crossing
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Interchange names weighted so the change points lead the eye; the
+          Central hub reads as the focal point
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Schematic metro map, undirected lines, no arrows or times
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 45° grid, continuous lines, parallel shared track, interchange symbols
+          spanning lines, ticks, names beside stations, legend, hidden equal-scale
+          axes
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stations at their grid positions; only the spec-requested perpendicular
+          offset on shared track
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format with descriptive prefix; legend names every line
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Central hub with three lines, a shared stretch, bends, termini, several
+          interchanges
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented harbour city with plausible station names
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 4 lines, 30 stations (spec 3-6 lines, 20-40 stations); checked every
+          segment is horizontal, vertical or 45°
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-level geometry steps; segHitsBox is a short pure helper, StationNames
+          a hooks layer component
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: LineChart and hooks both used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Label placement and offset joins have no library call; complexity
+          fits the task
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-exported component, skipAnimation, sized to ANYPLOT_SIZE
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: LineChart series with null breaks and connectNulls:false; the single
+          shared x array is a workaround rather than the high-level pattern
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: useXScale/useYScale child layer for names, sx selectors on data-series
+          attributes per series family
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-39a4a3bc14
+  rendered_at: '2026-12-24T03:52:23Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
