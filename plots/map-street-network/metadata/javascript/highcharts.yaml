@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: map-street-network
 created: '2026-12-24T05:05:33Z'
-updated: '2026-12-24T05:09:28Z'
-generated_by: claude-opus
-workflow_run: 51513460138
+updated: '2026-12-24T06:09:21Z'
+generated_by: claude-sonnet
+workflow_run: 51522847000
 issue: 22884
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-stree
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
   - 'Equal scale is built from the data: the plot area takes the data extent''s aspect
-    (pxPerM = min over both spans), so the 3 km × 3 km town has square blocks, and
-    a 1-2-5 scale bar (0 / 250 m / 500 m) sits below the map'
-  - 'Four distinct street patterns sit side by side: rotated suburban lattice, an
-    irregular old centre of bent lanes inside a wobbly ring road, six radial primary
-    roads leaving the ring, and a rectangular grid quarter with a park cut out of
-    it'
-  - Road class is shown by width alone (1.3 / 2.6 / 4.2 / 6.5 px) in one ink color,
-    with one null-separated line series per class and zIndex ordering, so primaries
-    lie on top of residential streets
-  - Streets are noded where they cross (a shared vertex is inserted at each intersection),
-    and only three main roads bridge the river; residential streets stop at the bank
-  - Water and parks are quiet translucent fills beneath the streets, with the categorical
-    colors identical in both themes and the street ink flipping cleanly from near-black
-    to off-white
-  - 'Highcharts idioms: linkedTo groups every park outline under one legend key, a
-    closed outline drawn as an area series fills as a polygon without highcharts-more,
-    linecap round, and axis.toPixels positions the scale-bar labels'
+    (pxPerM = min over both spans), so blocks stay square, and a 1-2-5 scale bar (0
+    / 250 m / 500 m) sits below the map'
+  - 'Four distinct street patterns side by side: rotated suburban lattice, an irregular
+    old centre of bent lanes inside a wobbly ring road, six radial primary roads,
+    and a rectangular grid quarter with a park cut out of it'
+  - Road class is shown by width alone (1.3 / 2.6 / 4.2 / 6.5 px) in one ink colour,
+    one null-separated line series per class with zIndex ordering so primaries lie
+    on top
+  - Streets are noded at every crossing, and only three main roads bridge the river,
+    each well apart from the others; residential streets stop at the bank
+  - Water and parks are quiet translucent fills beneath the streets, identical in
+    both themes, while the street ink flips cleanly from near-black to off-white
+  - 'Highcharts idioms: linkedTo groups park outlines under one key, closed outlines
+    as area series fill as polygons without highcharts-more, round line caps, and
+    a tooltip tuned with findNearestPointBy ''xy'', stickyTracking false and snap
+    for street-level hover in the HTML'
   weaknesses:
   - 'Suggestion: right-align the legend with the map''s right edge (it currently runs
     about 120 px past it) so the legend and the scale bar frame the map symmetrically.'
-  - 'Suggestion: a slightly darker water fill on the dark render would separate the
-    river from the page a little more.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "map-street-network · javascript · highcharts · anyplot.ai" at the top, with a soft-ink subtitle "An invented town, generated in code: not a real place · line width shows the road class" under it. No axes, ticks or grid. A 0 / 250 m / 500 m scale bar is at the bottom left, and a horizontal key at the bottom right reads Primary, Secondary, Tertiary, Residential (line samples of decreasing width), Water (blue swatch) and Park (green swatch). All text is readable.
-      Data: a square map of dark ink streets. A rotated suburban lattice covers most of the area, with thicker tertiary collectors. An irregular old centre of short bent lanes sits inside a wobbly secondary ring road, six thick primary radials leave the ring, and a rectangular grid quarter in the east has a secondary avenue and a small square park. A muted blue river crosses the south and is bridged by three main roads. There are three translucent green parks (#009E73 at low opacity). Wider classes lie on top.
+      Chrome: bold dark title "map-street-network · javascript · highcharts · anyplot.ai", soft-ink subtitle "An invented town, generated in code: not a real place · line width shows the road class". No axes, ticks or grid. Scale bar 0 / 250 m / 500 m bottom left; horizontal key bottom right: Primary, Secondary, Tertiary, Residential (line samples of decreasing width), Water (blue swatch), Park (green swatch). All text readable.
+      Data: near-black ink streets: rotated suburban lattice with thicker tertiary collectors, irregular old centre inside a secondary ring, six thick primary radials, a rectangular grid quarter in the east with a secondary avenue and a small park. A muted blue river crosses the south, bridged by three roads: the south primary, the south-east primary and the grid avenue, which now bends south-east and crosses well east of the primary. Three translucent green parks (#009E73). Wider classes on top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title is off-white and the subtitle, scale bar and key labels are light grey, all clearly readable. There is no dark-on-dark text.
-      Data: the same geometry with streets in off-white ink. Water and park fills use the same categorical hues as the light render (they read darker because they are translucent over the dark page). Road hierarchy by width is equally clear.
+      Chrome: off-white title, light-grey subtitle, scale bar and key labels, all readable; no dark-on-dark text.
+      Data: identical geometry with off-white street ink; water and park use the same categorical hues as the light render (darker-looking because translucent over the dark page). Width hierarchy equally clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,8 +57,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle, scale and key labels 14px with theme tokens;
-          readable in both themes
+        comment: Title 22px, subtitle, scale labels and key 14px from theme tokens;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,61 +71,61 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 1.3 px residential streets still visible; the four widths are distinct;
-          key glyphs match the marks
+        comment: 1.3 px residential streets visible; the four widths are distinct;
+          key line samples and area swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single ink color for streets; water and park differ in hue and lightness;
+        comment: One ink colour for streets; water and park differ in hue and lightness;
           no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square map fills the canvas at equal aspect; nothing cut off
+        comment: Square map fills the canvas at true scale; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden by spec); the subtitle explains the invented
-          town and the width encoding
+        comment: N/A for axes (hidden by spec); subtitle states the invented town
+          and the width encoding
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Park uses #009E73, water uses an Imprint position, theme-correct
-          backgrounds, identical categorical hues in both themes'
+        comment: 'Park #009E73, water an Imprint position, identical in both themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Figure-ground ink streets with quiet translucent areas, a title/subtitle
-          hierarchy, and a scale bar in soft ink with a 1-2-5 rounded length
+        comment: 'Raised: figure-ground ink streets over quiet translucent areas,
+          a deliberate title/subtitle hierarchy, scale bar in soft ink with a 1-2-5
+          rounded length'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Margins computed so the map sits centred at true scale, and the scale
-          bar and key share one band below it; the key overruns the map's right edge
-          slightly
+        comment: 'Raised: margins computed so the map sits centred at true scale,
+          scale bar and key share one band below it'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The old centre and ring sit as a focal hub with radials fanning out,
-          contrasted against the rigid grid quarter
+        comment: 'Raised: the old centre and ring read as a focal hub with radials
+          fanning out, contrasted with the rigid grid quarter'
     spec_compliance:
       score: 15
       max: 15
@@ -145,15 +142,16 @@ review:
         max: 4
         passed: true
         comment: 'Invented-city note, equal aspect, scale bar, width by class with
-          higher classes on top, noded crossings, few bridges, areas below the streets,
-          hidden axes, key for roads and areas, one street color, round caps: all
+          higher classes on top, noded crossings, few bridges, areas below streets,
+          hidden axes, key for roads and areas, one street colour, round caps: all
           present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y in metres at equal scale; the full 3 km extent is shown
+        comment: x/y in metres at equal scale via pxPerM; full 3 km extent shown;
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid, old centre, ring, radials, river with bridges, three parks;
-          1,273 streets with 2-30 vertices and 4 areas, inside the spec's range
+        comment: Grid quarter, old centre, ring road, six radials, river with three
+          bridges, three parks; streets inside the spec's size range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented riverside town, neutral
+        comment: Invented riverside town, neutral; the three bridges cross the river
+          apart from each other
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 3 km x 3 km (the scale bar's 500 m spans a sixth of the width),
-          plausible block sizes of about 80-110 m; no Check values in the spec
+        comment: About 3 km x 3 km (scale bar 500 m spans about a sixth of the width),
+          blocks of about 80-110 m; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, then Data (geometry helpers inside the Data block), then
-          Plot, top to bottom
+        comment: Columns, Data (geometry helpers inside the Data block), Plot, top
+          to bottom; no function holds the plot
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,13 +211,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Noding and cutting are data generation; plotting is compact
+        comment: Noding and cutting are data generation the core bundle cannot compute;
+          plot code compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container with animation disabled; current API'
+        comment: 'Renders into #container, animation disabled, current Highcharts
+          13 API'
     library_mastery:
       score: 6
       max: 10
@@ -228,23 +229,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Null-separated line series per class with zIndex layering, plus linkedTo
-          for the area key
+        comment: 'Raised: one null-separated line series per class with zIndex layering,
+          linkedTo groups area outlines under one key'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: A closed outline as an area series fills as a polygon in the core
-          bundle, and the renderer plus axis.toPixels draw the scale labels
+        comment: 'Raised: closed outline as an area series with threshold fills as
+          a polygon in the core bundle; renderer text placed with axis.toPixels'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-6f8ee5779c
-  rendered_at: '2026-12-24T05:06:13Z'
+  rendered_at: '2026-12-24T06:05:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
