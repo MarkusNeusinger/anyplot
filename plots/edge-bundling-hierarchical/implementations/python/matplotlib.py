@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -222,7 +222,7 @@ for leaf, angle in zip(leaf_group["leaf"], angles, strict=True):
         rotation_mode="anchor",
         ha="right" if flip else "left",
         va="center",
-        fontsize=6.2,
+        fontsize=7.5,
         color=INK_SOFT,
     )
 
@@ -271,8 +271,8 @@ wleg.get_title().set_color(INK)
 # Style
 title = "Module Calls by Package · edge-bundling-hierarchical · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=max(8, round(12 * 67 / len(title))), fontweight="medium", color=INK, pad=4)
-ax.set_xlim(-1.6, 1.6)
-ax.set_ylim(-1.46, 1.74)  # a little headroom for the group legend under the title
+ax.set_xlim(-1.7, 1.7)
+ax.set_ylim(-1.58, 1.82)  # a little headroom for the group legend under the title
 ax.set_aspect("equal")
 ax.axis("off")
 fig.subplots_adjust(left=0.01, right=0.99, bottom=0.01, top=0.95)
