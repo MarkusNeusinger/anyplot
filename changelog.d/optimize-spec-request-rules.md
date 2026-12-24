@@ -6,4 +6,4 @@
   words stay, and a request for more labels says that they stand clear of
   points and lines. Four of 15 new Ashby charts had been refused because a
   label sat on a line, while all seven treemap requests that were tried first
-  led to a better picture.
+  led to a better picture. (#23457)
