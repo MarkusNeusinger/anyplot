@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-24
@@ -28,7 +28,7 @@ BUNDLING = 0.85  # 0 = straight lines, 1 = curves pass exactly through the hiera
 GROUP_RADIUS = 0.55  # radius of the group level of the hierarchy (leaves sit on radius 1)
 GAP_SLOTS = 1.6  # empty leaf slots between two groups on the circle
 CURVE_STEPS = 48  # sample points along each bundled curve
-VIEW_ASPECT = 1.17  # view width / height once the title and the legend take their rows
+VIEW_ASPECT = 1.17  # view width / height once the title and the legends take their rows
 
 # Columns: set these to your table's column names
 SOURCE = "Citing topic"  # role: source
@@ -196,23 +196,17 @@ labels = labels.assign(
 )
 
 # Square view: the domain leaves room for the longest leaf name outside the circle
-reach = 1.1 + 0.024 * labels["leaf"].str.len().max()
+reach = 1.1 + 0.028 * labels["leaf"].str.len().max()
 x_scale = alt.Scale(domain=[-reach * VIEW_ASPECT, reach * VIEW_ASPECT], nice=False)
 y_scale = alt.Scale(domain=[-reach, reach], nice=False)
 no_axis = {"axis": None}
+# Width key: lightest, middle and heaviest weight, so it fits in one row next to the group legend
+weight_keys = sorted({round(float(w), 1) for w in np.linspace(weights.min(), weights.max(), 3)})
 color = alt.Color(
     "group:N",
     title=SOURCE_GROUP,
     scale=alt.Scale(domain=groups, range=IMPRINT_PALETTE),
-    legend=alt.Legend(
-        orient="bottom",
-        columns=3,
-        titleOrient="left",
-        symbolType="stroke",
-        symbolStrokeWidth=4,
-        symbolSize=300,
-        symbolOpacity=1,
-    ),
+    legend=alt.Legend(columns=2, symbolStrokeWidth=4),
 )
 
 bundles = (
@@ -224,7 +218,14 @@ bundles = (
         detail="link:N",
         order="step:Q",
         color=color,
-        strokeWidth=alt.StrokeWidth("weight:Q", title=WEIGHT, scale=alt.Scale(range=[0.6, 3.2]), legend=None),
+        strokeWidth=alt.StrokeWidth(
+            "weight:Q",
+            title=WEIGHT,
+            scale=alt.Scale(range=[0.6, 3.2]),
+            legend=alt.Legend(
+                columns=len(weight_keys), values=weight_keys, columnPadding=30, symbolStrokeColor=INK_SOFT
+            ),
+        ),
         tooltip=[
             alt.Tooltip("source:N", title=SOURCE),
             alt.Tooltip("target:N", title=TARGET),
@@ -258,7 +259,7 @@ leaf_dots = (
 
 leaf_labels = [
     alt.Chart(labels[labels["side"] == side])
-    .mark_text(align=align, baseline="middle", fontSize=8.5, color=INK_SOFT)
+    .mark_text(align=align, baseline="middle", fontSize=10, color=INK_SOFT)
     .encode(
         x=alt.X("lx:Q", scale=x_scale, **no_axis),
         y=alt.Y("ly:Q", scale=y_scale, **no_axis),
@@ -290,6 +291,11 @@ chart = (
         titleColor=INK,
         labelFontSize=10,
         titleFontSize=10,
+        orient="bottom",
+        titleOrient="left",
+        symbolType="stroke",
+        symbolSize=300,
+        symbolOpacity=1,
     )
 )
 
