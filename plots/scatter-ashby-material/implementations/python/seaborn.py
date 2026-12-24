@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-24
@@ -62,8 +62,11 @@ LABEL_SIDE = {
     "Foams": "lower-right",
     "Natural Materials": "left",
 }
-# Well-known materials named right beside their points
-LANDMARKS = {"Balsa": -0, "HDPE": -5, "EPS foam": 0, "Butyl rubber": 0}
+# Extra vertical shift (points) of a family label, so its box sits between two guide lines
+LABEL_NUDGE = {"Metals": 16, "Polymers": -24, "Natural Materials": 18}
+# Well-known materials named at their points: text offset (points) from the point; a label
+# set off beyond its region's outline is tied to the point by a thin leader
+LANDMARKS = {"Balsa": (5, 0), "HDPE": (30, -12), "EPS foam": (5, 0), "Butyl rubber": (26, -6)}
 # Margin of a family region around its points, as a share of the data's log range on each axis
 REGION_MARGIN = 0.035
 # Room kept between a family outline and the axes edge, as a factor on the log axes
@@ -141,7 +144,7 @@ families = {
             ("Zirconia", 5700, 200),
             ("Soda-lime glass", 2500, 90),
             ("Alumina 96%", 3900, 350),
-            ("Titania", 5000, 170),
+            ("Titania", 4200, 230),
             ("Quartz", 2650, 95),
             ("Silicon nitride", 3200, 300),
             ("Boron carbide", 2500, 450),
@@ -212,7 +215,7 @@ families = {
             ("Spruce", 400, 8),
             ("Balsa", 200, 1.0),
             ("Birch", 600, 10),
-            ("Bamboo", 1200, 18),
+            ("Bamboo", 750, 18),
             ("Cedar", 350, 5),
             ("Hickory", 800, 15),
             ("Leather", 900, 0.3),
@@ -327,6 +330,18 @@ for ratio in GUIDE_RATIOS:
         path_effects=[pe.withStroke(linewidth=1.8, foreground=PAGE_BG)],
         zorder=2.5,
     )
+# The guide lines' unit, given once for all of them
+ax.text(
+    0.99,
+    0.02,
+    "Dashed lines: constant E/ρ, in GPa/(kg/m³)",
+    transform=ax.transAxes,
+    fontsize=7,
+    fontstyle="italic",
+    color=INK_MUTED,
+    ha="right",
+    va="bottom",
+)
 
 # Family labels beside their regions, anchored at the family's outermost point on that side
 # per side: density quantile, modulus quantile, offset in points, text alignment
@@ -360,7 +375,7 @@ for family in family_order:
     ax.annotate(
         family,
         xy=(anchor_d, anchor_m),
-        xytext=(dx, dy),
+        xytext=(dx, dy + LABEL_NUDGE.get(family, 0)),
         textcoords="offset points",
         fontsize=8,
         fontweight="bold",
@@ -378,7 +393,7 @@ for family in family_order:
     )
 
 # Landmark materials: small, subordinate text right beside the point, with a page-coloured halo
-for name, dy in LANDMARKS.items():
+for name, (dx, dy) in LANDMARKS.items():
     match = df[df[MATERIAL] == name]
     if match.empty:
         continue
@@ -386,12 +401,13 @@ for name, dy in LANDMARKS.items():
     ax.annotate(
         name,
         xy=(point[DENSITY], point[MODULUS]),
-        xytext=(5, dy),
+        xytext=(dx, dy),
         textcoords="offset points",
         fontsize=7,
         color=INK_SOFT,
         ha="left",
         va="center",
+        arrowprops={"arrowstyle": "-", "color": INK_SOFT, "lw": 0.5, "shrinkA": 1, "shrinkB": 3},
         path_effects=[pe.withStroke(linewidth=2, foreground=PAGE_BG)],
         zorder=4,
     )
