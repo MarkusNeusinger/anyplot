@@ -30,6 +30,7 @@ MATERIAL <- "Material"            # role: material
 FAMILY   <- "Material family"     # role: family
 DENSITY  <- "Density (kg/m³)"     # role: property_x
 MODULUS  <- "Young's modulus (GPa)"  # role: property_y
+LANDMARK <- "Landmark"            # role: landmark
 
 # Data: density vs Young's modulus, the classic Ashby chart; replace with your own table
 df <- tibble::tibble(
@@ -76,6 +77,9 @@ df <- tibble::tibble(
     12, 20, 9, 4, 0.03, 8, 14, 10,
     0.002, 0.007, 0.004, 0.02, 0.001, 0.005, 0.004, 0.003,
     0.007, 0.03, 0.5, 0.01, 0.08, 0.03, 0.25, 0.02
+  ),
+  !!LANDMARK := .data[[MATERIAL]] %in% c(
+    "Tungsten", "Alumina", "Balsa", "Cork", "Natural rubber", "PTFE"
   )
 )
 
@@ -164,6 +168,14 @@ p <- ggplot(df, aes(x = .data[[DENSITY]], y = .data[[MODULUS]])) +
     aes(color = .data[[FAMILY]]),
     size  = 2.1,
     alpha = 0.88
+  ) +
+  # Landmark materials named beside their points, tick-label size
+  geom_text(
+    data  = filter(df, .data[[LANDMARK]]),
+    aes(x = .data[[DENSITY]] * 1.12, label = .data[[MATERIAL]]),
+    color = INK_SOFT,
+    size  = 2.8,
+    hjust = 0
   ) +
   # Family labels above their regions
   geom_label(
