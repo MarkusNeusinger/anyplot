@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-24
@@ -60,6 +60,7 @@ MATERIAL = "Material"  # role: material
 FAMILY = "Material Family"  # role: family
 DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young’s Modulus (GPa)"  # role: property_y
+LANDMARK = "Landmark"  # role: landmark
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
 # Density (kg/m^3) vs Young's modulus (GPa) at typical handbook values of common engineering materials
@@ -119,17 +120,9 @@ families = {
         "names": ["Natural Rubber", "Neoprene", "Silicone", "Fluorocarbon", "Butyl Rubber", "EPDM", "Polyurethane"],
     },
     "Foams": {
-        "density": [30, 60, 120, 200, 45, 100, 160],
-        "modulus": [0.001, 0.01, 0.05, 0.2, 0.005, 0.03, 0.1],
-        "names": [
-            "Polyurethane Foam",
-            "Polystyrene Foam",
-            "PVC Foam",
-            "Metallic Foam",
-            "PE Foam",
-            "Phenolic Foam",
-            "Syntactic Foam",
-        ],
+        "density": [30, 60, 120, 200, 45, 100],
+        "modulus": [0.001, 0.01, 0.05, 0.2, 0.005, 0.03],
+        "names": ["Polyurethane Foam", "Polystyrene Foam", "PVC Foam", "Metallic Foam", "PE Foam", "Phenolic Foam"],
     },
     "Natural Materials": {
         "density": [650, 700, 130, 1900, 180, 700, 500],
@@ -138,10 +131,12 @@ families = {
     },
 }
 
+landmarks = {"Steel", "Aluminum", "CFRP", "Balsa", "Cork"}  # well-known materials named at their points
+
 rows = []
 for family, props in families.items():
     for d, m, name in zip(props["density"], props["modulus"], props["names"], strict=True):
-        rows.append({MATERIAL: name, FAMILY: family, DENSITY: d, MODULUS: m})
+        rows.append({MATERIAL: name, FAMILY: family, DENSITY: d, MODULUS: m, LANDMARK: name in landmarks})
 
 df = pd.DataFrame(rows)
 
@@ -159,7 +154,7 @@ ring_offsets = ENVELOPE_MARGIN * np.column_stack([np.cos(ring), np.sin(ring)])
 # chosen in the gaps between outlines and guide lines
 LABEL_CHAR = 0.0155  # half width of one label character in decades, leaders stop at the label edge
 LABEL_HALF_HEIGHT = 0.09  # half height of a label in decades
-label_spots = [(4.05, 0.3), (3.5, 0.0), (2.85, 2.75), (2.6, 2.2), (3.5, -2.2), (2.6, -1.9), (1.75, 1.25)]
+label_spots = [(4.05, 0.3), (3.5, 0.0), (2.85, 2.75), (2.6, 2.2), (3.5, -2.2), (2.6, -1.9), (2.0, 1.3)]
 for i, family in enumerate(family_names):
     sub = df[df[FAMILY] == family].dropna(subset=[DENSITY, MODULUS])
     log_pts = np.log10(sub[[DENSITY, MODULUS]].astype(float).values)
@@ -180,6 +175,10 @@ for i, family in enumerate(family_names):
 df_envelopes = pd.DataFrame(envelope_rows)
 df_labels = pd.DataFrame(label_rows)
 df_leaders = pd.DataFrame(leader_rows)
+
+# Landmark names sit just right of their points (label moved, point stays at its value)
+df_landmarks = df[df[LANDMARK]].copy()
+df_landmarks[DENSITY] = df_landmarks[DENSITY] * 1.12
 
 # Axis limits: points and envelopes fully inside, with a small margin
 x_lo, x_hi = df_envelopes[DENSITY].min() / 1.15, df_envelopes[DENSITY].max() * 1.15
@@ -253,13 +252,15 @@ plot = (
         fontface="bold",
         label_padding=0.3,
     )
+    # Names of the well-known materials, beside their points
+    + geom_text(data=df_landmarks, mapping=aes(x=DENSITY, y=MODULUS, label=MATERIAL), size=5, color=INK_SOFT, hjust=0)
     + scale_x_log10(name=DENSITY, limits=[x_lo, x_hi])
     + scale_y_log10(name=MODULUS, limits=[y_lo, y_hi])
     + scale_color_manual(values=IMPRINT_7, name=FAMILY)
     + scale_fill_manual(values=IMPRINT_7)
     + scale_shape_manual(values=[16, 17, 15, 3, 8, 5, 4], name=FAMILY)
-    + guides(fill="none")
-    + labs(title=title, subtitle="Young’s Modulus vs Density — Material Selection Landscape")
+    + guides(fill="none", color="none", shape="none")
+    + labs(title=title, subtitle="Young’s Modulus vs Density — dashed guide lines: constant E/ρ in GPa/(kg/m³)")
     + theme_minimal()
     + theme(
         axis_title=element_text(size=12, color=INK),
