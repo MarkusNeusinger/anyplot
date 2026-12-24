@@ -1,13 +1,13 @@
 // anyplot.ai
 // histogram-2d: 2D Histogram Heatmap
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-16
+// Quality: 85/100 | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const INDEX_A = "S&P 500 Daily Return (%)"; // role: x
-const INDEX_B = "Nasdaq-100 Daily Return (%)"; // role: y
+const INDEX_A = "Broad Index Daily Return (%)"; // role: x
+const INDEX_B = "Technology Index Daily Return (%)"; // role: y
 
 // Data: correlated daily returns of two equity indices, seeded LCG
 function makeLcg(seed) {
