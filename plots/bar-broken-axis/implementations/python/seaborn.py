@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 83/100 | Created: 2026-12-24
@@ -102,6 +102,7 @@ for ax in (ax_top, ax_low):
     ax.yaxis.grid(True, linewidth=0.8)
     ax.set_axisbelow(True)
     ax.tick_params(axis="both", labelsize=8, length=0)
+    ax.tick_params(axis="y", pad=12)  # keeps the axis break slash clear of the tick text
     ax.set_ylabel("")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:,.0f}"))
 
@@ -133,33 +134,21 @@ heights = df.set_index(DEPARTMENT)[BACKORDERS].reindex(order)
 for x, height in zip(x_positions, heights, strict=True):
     if pd.isna(height):
         continue
-    label = f"{height:,.0f}"
-    if height > lower_limit:
+    is_cut = height > lower_limit
+    if is_cut:
         ax_low.plot([x], [lower_limit], **slash)
         ax_top.plot([x], [upper_limit], **slash)
-        ax_top.annotate(
-            label,
-            (x, height),
-            xytext=(0, 3),
-            textcoords="offset points",
-            ha="center",
-            va="bottom",
-            fontsize=8,
-            fontweight="bold",
-            color=INK,
-        )
-    else:
-        ax_low.annotate(
-            label,
-            (x, height),
-            xytext=(0, 3),
-            textcoords="offset points",
-            ha="center",
-            va="bottom",
-            fontsize=8,
-            fontweight="bold",
-            color=INK,
-        )
+    (ax_top if is_cut else ax_low).annotate(
+        f"{height:,.0f}",
+        (x, height),
+        xytext=(0, 3),
+        textcoords="offset points",
+        ha="center",
+        va="bottom",
+        fontsize=8,
+        fontweight="bold",
+        color=INK,
+    )
 
 # Style
 ax_low.set_xticks(x_positions, [textwrap.fill(str(name), 11) for name in order])
