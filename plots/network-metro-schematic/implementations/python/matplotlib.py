@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -109,14 +109,12 @@ fig.subplots_adjust(left=0.01, right=0.99, bottom=0.02, top=0.92)
 coords = stops[[GRID_X, GRID_Y]].to_numpy(dtype=float)
 pad = max(np.ptp(coords, axis=0).max(), 1.0) * 0.06
 low, high = coords.min(axis=0) - pad, coords.max(axis=0) + pad
-centre = (low + high) / 2
-box_ratio = ax.bbox.width / ax.bbox.height
-half = np.maximum((high - low) / 2, np.array([(high - low)[1] * box_ratio, (high - low)[0] / box_ratio]) / 2)
-xlo, ylo = centre - half
-xhi, yhi = centre + half
-ax.set_xlim(xlo, xhi)
-ax.set_ylim(ylo, yhi)
-ax.set_aspect("equal")
+ax.set_xlim(low[0], high[0])
+ax.set_ylim(low[1], high[1])
+ax.set_aspect("equal", adjustable="datalim")
+ax.apply_aspect()
+xlo, xhi = ax.get_xlim()
+ylo, yhi = ax.get_ylim()
 ax.set_axis_off()
 pt = fig.dpi / 72 * (xhi - xlo) / ax.bbox.width  # one point in data units
 gap = LINE_WIDTH * TRACK_GAP * pt
