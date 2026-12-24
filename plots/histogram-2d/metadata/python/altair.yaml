@@ -2,55 +2,51 @@ library: altair
 language: python
 specification_id: histogram-2d
 created: '2025-12-25T20:09:09Z'
-updated: '2026-11-17T02:47:37Z'
+updated: '2026-12-24T12:11:56Z'
 generated_by: claude-sonnet
-workflow_run: 44004807229
+workflow_run: 51581231560
 issue: 2012
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/altair/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - Binning and counting are declared in the encoding (alt.Bin(maxbins=24) on both
-    axes with count()), the idiomatic Altair 2D histogram
-  - 'The imprint_seq ramp (#009E73 to #4467A3) shows a clear density gradient from
-    the sparse green fringe to the blue core, identical in both themes'
-  - '24 bins per axis fit 6000 points: the tilt of the rho=0.7 ellipse and the dense
-    core read as a smooth gradient with no interior holes'
-  - Binned tooltips report each bin's range and count in the interactive HTML output
-  - Theme chrome (backgrounds, ink tokens, elevated legend fill) is correct in both
-    renders and the PNG is padded, never cropped, to 3200x1800
+  - The imprint_seq fields ramp uses each theme's own stops with interpolate='rgb',
+    so the rim, the flanks and both dense cores are told apart in both renders
+  - A sqrt color scale with its stops placed evenly in root space, and round color-bar
+    ticks (1, 10, 25, 50, 100) whose uneven spacing makes the non-linear scale plain
+    to see
+  - The data shows a fan-shaped ridge that widens with floor area plus a second cluster
+    of insulated homes, a shape a correlation coefficient would not describe
+  - Scale domains pinned to the outer bin edges and round axis ticks at their true
+    positions; empty bins are left out, so the page shows through
+  - Tooltips report each bin's floor-area and heating-demand range and its home count
+    in the HTML output
   weaknesses:
-  - 'VQ-06 (both): the axis titles read ''Variable X'' and ''Variable Y'', generic
-    names with no unit → descriptive quantity names with units (for example ''Asset
-    A daily return (%)''). Likely cause: the VARIABLE_X / VARIABLE_Y column constants.'
-  - 'DQ-02 (both): the columns are labelled ''Variable X'' and ''Variable Y'', which
-    reads as an abstract textbook sample rather than a real-world pair → rename them
-    to a plausible domain pair from the spec''s Applications (for example two asset
-    returns), keeping the correlated normal data. Likely cause: the column constants.'
-  - 'Suggestion: a log color scale, which the Notes suggest, would separate the fringe
-    bins (counts 1 to about 40) that currently share nearly the same green.'
-  - 'Suggestion: a few intermediate colorbar labels between 1 and 306 would make individual
-    bin counts easier to read.'
+  - 'CQ-04 (code): ESCAPE is defined on line 51 and never used, because the cells
+    frame uses plain column names → delete the line. Likely cause: the template''s
+    escape line kept after the switch to pre-binned cells.'
+  - 'Suggestion: letting Vega-Lite bin and count (alt.Bin with explicit extent and
+    step plus count()) would keep the aggregation in the chart spec instead of np.histogram2d.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white; 3200x1800 canvas with the chart centered.
-      Chrome: title "histogram-2d · python · altair · anyplot.ai" in dark ink, centered; axis titles "Variable X" / "Variable Y" bold dark; tick labels -4.0..4.0 (x) and -3.5..4.5 (y) in soft dark ink; thin soft-ink frame around the view; colorbar box on #FFFDF6 titled "Count" with labels 1 and 306. All text readable.
-      Data: a 24-bin-per-axis grid of rectangles (0.5 wide) forming a tilted ellipse from lower left to upper right; fringe bins in brand green #009E73, shading through teal to blue #4467A3 at the dense core near (0, 0); two isolated outlier bins at the top right. No interior holes; empty bins outside the ellipse are left blank.
+      Background: warm off-white #FAF8F1, 3200x1800, chart fills the canvas.
+      Chrome: title 'histogram-2d · python · altair · anyplot.ai' dark ink, centered; axis titles 'Floor area (m²)' and 'Heating demand (kWh per year)' bold dark; tick labels 40..260 and 5k..45k in soft dark ink; thin frame; colorbar box on #FFFDF6 titled 'Homes per bin' with ticks 1, 10, 25, 50, 100. All text readable.
+      Data: 26x26 grid of gap-free rectangular bins; a diagonal fan of standard homes from lower left to upper right and a second dense band of insulated homes at 2k-7k kWh; mint #66E2B2 single-home bins through green #009E73 and blue to dark violet at the densest bins (~100-140 homes at 100-130 m², ~4k kWh). Empty bins blank.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, tick labels in light soft ink, light frame, colorbar box on #242420 with light "Count" title and labels. No dark-on-dark text.
-      Data: bin colors identical to the light render (green fringe to blue core); green #009E73 low-count bins clearly visible against the dark page.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, ticks in light soft ink, light frame, colorbar box on #242420 with light title and labels. No dark-on-dark text.
+      Data: same bins; the continuous ramp uses the dark stops: dark olive #404C02 for single-home bins (visible against the page), green #009E73 in the middle, pale blue #CDD9FF at the densest bins.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,52 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 13, ticks 11, legend 12/11
-          at scale 4); every label readable in both themes
+        comment: Explicit sizes (title 16, axis titles 14, ticks and legend labels
+          12, legend title 14 at scale 4); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; x tick labels at 0.5 steps stay clear of each
-          other
+        comment: No text collisions; '~s' formatted y ticks (5k..45k) stay compact
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24-bin grid shows a clear green-to-blue density gradient; colorbar
-          gradient visible on both legend fills
+        comment: Single-home bins visible as mint (light) / olive (dark) cells; the
+          gradient reaches the dark-violet / pale-blue core
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Two-stop ramp with a luminance step; low-count bins stand off both
-          backgrounds
+        comment: Ramp changes in lightness and hue from rim to core; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas gate passed; plot fills about 55 % of the canvas,
-          legend adjacent, nothing cut off
+        comment: autosize fit fills the 3200x1800 canvas; the view's domain ends at
+          the outer bin edges; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Variable X'' / ''Variable Y'' are generic and carry no unit (defect
-          line)'
+        passed: true
+        comment: '''Floor area (m²)'' and ''Heating demand (kWh per year)'', descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq #009E73 -> #4467A3; #FAF8F1 / #1A1A17 backgrounds; chrome
-          theme-correct in both renders'
+        comment: 'imprint_seq fields stops per theme (#66E2B2→#351E45 light, #404C02→#CDD9FF
+          dark) with interpolate rgb; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -115,17 +110,19 @@ review:
           nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: 'No grid, no ticks, framed view: the baseline and nothing beyond'
+        comment: Scale domains pinned to the outer bin edges so the cells meet the
+          frame with no padding strip, and SI-compact y ticks (5k..45k) chosen for
+          this axis
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed; the dense core reads from the ramp itself, no hierarchy
-          chosen beyond the Notes
+        comment: Data displayed; the two clusters read from the ramp itself, no hierarchy
+          chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -135,32 +132,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 2D histogram heatmap with rectangular bins (mark_rect + binned x/y
-          + count())
+        comment: '2D histogram heatmap: mark_rect with x/x2, y/y2 bin edges colored
+          by count'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar labelled Count (C2), perceptually uniform sequential Imprint
-          ramp, bin resolution set (MAX_BINS=24); C1 regular gap-free grid, C3 bin
-          count shows tilt and gradient; C4 not drawn (optional)
+        comment: Colorbar 'Homes per bin' (C2), sequential Imprint fields ramp, sqrt
+          scale plain from the tick spacing, round ticks 1/10/25/50/100 (C3), empty
+          bins blank, BINS_PER_AXIS constant (C4); C5 not drawn (optional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correct, axes cover all bins including the outlying corner bins;
-          color is the per-bin count (1-306)
+        comment: Bins at their true edges; axes cover every bin; round axis ticks
+          at true positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'histogram-2d · python · altair · anyplot.ai'; colorbar titled
-          'Count'
+          as a count
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,23 +165,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6000 correlated points show the elliptical tilt, dense core and sparse
-          fringe
+        comment: '6000 homes: a fan-shaped standard-home ridge that widens with area
+          plus a second dense cluster of insulated homes, sparse rim and isolated
+          outer bins'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: 'Neutral but abstract: columns named ''Variable X/Y'' (defect line)'
+        passed: true
+        comment: Floor area vs annual heating demand of homes, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard-normal range about ±4, rho=0.7, peak bin 306 of 6000 is
-          consistent for 0.5-wide bins; no Check values in the spec
+        comment: 35-260 m² and about 150 vs 42 kWh/m² per year give 2k-47k kWh, plausible
+          for old and insulated homes; peak bin ~140 of 6000; no Check values in the
+          spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -192,14 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with column constants, Data block, Plot block, Save;
-          adaptability check passed
+        comment: 'Flat script: tokens, constants, Data, Plot, Save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,39 +206,38 @@ review:
         comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Binning and counting left to Vega-Lite; no hand-rolled histogram
+        passed: false
+        comment: ESCAPE (line 51) is defined and never used (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png padded to 3200x1800 plus plot-{THEME}.html; current
-          Altair 6 API
+        comment: plot-{THEME}.png + plot-{THEME}.html; current Altair 6 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Aggregation declared in the encoding (alt.Bin(maxbins) on both axes
-          + count()) instead of pre-binning in pandas
+        comment: Declarative rect encoding with x/x2 and y/y2 over np.histogram2d
+          output; binning done outside Vega-Lite, the default level
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Binned tooltips that report the bin range and count in the HTML output,
-          using the same alt.Bin as the axes
+        comment: Vega-Lite sqrt scale type combined with a piecewise domain, plus
+          a from/to bin tooltip in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-17T02:43:15Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T12:08:12Z'
 impl_tags:
   dependencies:
   - pillow
@@ -248,9 +245,11 @@ impl_tags:
   - colorbar
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - binning
   styling:
   - custom-colormap
+  - minimal-chrome
