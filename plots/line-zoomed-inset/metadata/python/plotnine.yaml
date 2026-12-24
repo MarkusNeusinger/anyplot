@@ -2,7 +2,7 @@ library: plotnine
 language: python
 specification_id: line-zoomed-inset
 created: '2026-12-24T21:09:05Z'
-updated: '2026-12-24T21:12:54Z'
+updated: '2026-12-24T21:18:51Z'
 generated_by: claude-opus
 workflow_run: 51666571994
 issue: 22981
@@ -12,100 +12,102 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoom
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - The inset lines are interpolated at both window edges (np.interp) so every habitat
-    runs edge to edge of the inset, exactly as the spec's clipping note asks
-  - 'Inset placement is computed from the data: a scan over candidate centres finds
-    the widest empty room under the curves and extends the y axis only as far as needed,
-    so the inset covers no line, tick label or legend'
-  - 'The inset reveals what the main plot cannot: the three habitats swap order across
-    days 178-220, with Wet meadow falling below and Oak woodland ending on top, read
-    off ticks to three decimals'
-  - Frame, connectors and inset border share the INK_MUTED neutral, connectors at
-    0.4 are thinner than the 1.0 data lines, and the inset sits on the opaque elevated
-    surface with its own faint grid
-  - Inset ticks come from mizani's breaks_extended, the same break algorithm plotnine
-    uses for its own axes, with decimals derived from the tick step
-  - 'Plausible phenology scenario: an evergreen conifer with a high winter NDVI base,
-    a wet meadow greening early and an oak woodland greening late'
+  - The inset is placed by a search over 41 candidate x positions for the widest gap
+    below the lines, and lands in the empty valley between the green-up and senescence
+    curves. It covers no data line, tick label or legend, and the main y range is
+    extended only by the room its x tick labels need.
+  - Frame, both connectors and the inset border share INK_MUTED in both themes. The
+    connectors are 0.4 wide against 1.0 data lines, run from the frame's top corners
+    to the inset's top corners without crossing each other or either rectangle, and
+    cross no text.
+  - The inset's limits equal the frame by construction, since both come from the same
+    w_x0/w_x1/w_y0/w_y1. Each line is interpolated at both window edges with np.interp,
+    so every series runs edge to edge in the inset instead of stopping at the last
+    row inside.
+  - The inset's tick labels sit on its bottom and right sides, away from the top-corner
+    connectors. mizani's breaks_extended picks them and their decimals are derived,
+    so the y ticks read 0.790–0.810 and neighbours can be told apart.
+  - 'The data story makes the inset useful: at the summer peak the three habitats
+    lie within 0.02 NDVI, invisible at full scale. The inset shows Wet meadow leading
+    early and Oak woodland ending on top after a crossover near day 202.'
+  - 'Every layer is a data-driven plotnine geom (geom_line, geom_path, geom_rect,
+    geom_segment, geom_text) with inherit_aes=False on the overlay layers. scale_color_manual
+    with limits from the data keeps the data order, so Wet meadow gets #009E73.'
   weaknesses:
-  - 'SC-02 (both): the connectors run from the frame''s lower-left and lower-right
-    corners to the inset''s upper-left and upper-right corners, which are not matching
-    corners as the spec''s Notes and the first ''A good version shows:'' bullet require
-    → join matching corners (frame upper-left to inset upper-left and frame upper-right
-    to inset upper-right; neither line crosses a rectangle with the inset below and
-    wider than the frame). Likely cause: connectors DataFrame uses y=[w_y0, w_y0]
-    instead of [w_y1, w_y1].'
-  - 'VQ-01 (both): the inset tick labels are set at 7 pt, below the 8 pt tick-label
-    reference of the main axes, and look visibly smaller than the main tick labels
-    → 8 pt (+1 pt). Likely cause: geom_text(size=7) on x_ticks and y_ticks.'
-  - 'Suggestion: an optional magnification note naming its axis (for example ''x ×2.8'')
-    at the inset''s corner would quantify the zoom.'
+  - 'Suggestion: the main x axis carries only three ticks (100, 200, 300) over days
+    60–330; a break every 50 days would make the window''s position on the season
+    easier to read off.'
+  - 'Suggestion: a printed magnification factor naming its axes (for example ''x ×2.8,
+    y ×18'') beside the inset would quantify the zoom; the spec allows it as optional.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, the inset on the slightly lighter elevated surface #FFFDF6, opaque so the main grid does not show through.
-      Chrome: title "Canopy Greenness by Habitat · line-zoomed-inset · python · plotnine · anyplot.ai" centred at the top, about 70 % of the width; legend "Habitat" in one row under it; axis titles "Day of year" and "Canopy greenness (NDVI)"; ticks 100/200/300 and 0.2–0.8; left and bottom axis lines only, faint grid. Inset ticks 180–210 below it and 0.790–0.810 on its right. All text dark and readable.
-      Data: three NDVI seasonal curves, Wet meadow #009E73 (first), Oak woodland #C475FD, Conifer forest #4467A3, all reaching about 0.80 in summer. A small grey frame marks days ~178–220 and NDVI ~0.787–0.814 at the summer plateau; two thin grey connectors run from the frame's lower corners down to the inset's upper corners. The inset (main-plot days ~138–252, y ~0.2–0.49) lies in the empty room under the plateau and shows the three lines crossing: green starts on top and ends lowest, purple ends on top. Lines run edge to edge.
+      Background: warm off-white #FAF8F1 across the plot and the panel; the inset sits on the slightly lighter elevated #FFFDF6 and is opaque, so no main gridline shows through it.
+      Chrome: title "Canopy Greenness by Habitat · line-zoomed-inset · python · plotnine · anyplot.ai" in dark ink at about 10 pt, about 70 % of the width. Top legend "Habitat" on an elevated box. Axis titles "Day of year" and "Canopy greenness (NDVI)", tick labels 100/200/300 and 0.2–0.8 in soft dark grey. The left and bottom axis lines form an L, with subtle major gridlines. Inset tick labels 180/190/200/210 below it and 0.790–0.810 to its right. All text reads clearly.
+      Data: three seasonal NDVI curves over days 60–330: Wet meadow in #009E73 (first series), Oak woodland #C475FD, Conifer forest #4467A3. A small mid-grey frame marks days ~178–218 at NDVI ~0.787–0.815 on the summer plateau. Two thin grey connectors run from its top corners down to the top corners of a large inset in the empty valley under the curves, at the inset's top. The inset shows the three lines edge to edge with their crossovers: green leads, then purple ends on top. Inset border in the same grey as the frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, the inset on the elevated #242420 surface.
-      Chrome: title, legend, axis titles and all tick labels (main and inset) are light and readable; frame, connectors and inset border are a light grey neutral; no dark-on-dark text.
-      Data: the three series colors are identical to the light render (#009E73, #C475FD, #4467A3); same layout, same inset content.
+      Background: warm near-black #1A1A17; the inset sits on the elevated #242420, opaque.
+      Chrome: title, legend title, axis titles in light ink; tick labels and inset tick labels in light grey #B8B7B0; frame, connectors and inset border in a light neutral grey; gridlines subtle. No dark-on-dark text anywhere.
+      Data: the same three series colors as the light render (#009E73, #C475FD, #4467A3), identical geometry. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; inset tick labels at 7 pt sit below
-          the 8 pt tick reference (defect line)
+        comment: Explicit sizes (title 10 pt computed from length, axis titles 10,
+          ticks 8, inset tick labels 8); everything reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; inset and its labels clear of all lines and the
-          legend
+        comment: No text collisions; the inset's 0.810 label clears the green senescence
+          line by about 37 px; connectors cross no text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.0 lines clear at 271 points per series; legend line samples match
+        comment: Lines at size 1.0 suit 271 daily rows per series; legend line samples
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue separate well in both themes, no red-green
-          signal
+        comment: Green/purple/blue Imprint trio is CVD-safe; neutral overlay tone
+          distinct from all data colors
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas well used, nothing cut off, balanced axis labels
+        comment: 3200x1800; plot fills the canvas, inset uses the valley under the
+          curves, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles, NDVI named
+        comment: '''Day of year'' and ''Canopy greenness (NDVI)'' — descriptive, NDVI
+          is unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order with #009E73 first; correct page and elevated surfaces
-          per theme'
+        comment: 'Imprint in data order with Wet meadow #009E73 first; #FAF8F1/#1A1A17
+          backgrounds; theme-correct chrome in both'
     design_excellence:
       score: 12
       max: 20
@@ -115,24 +117,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title size derived from its length, compact top legend on the elevated
-          surface, one restrained neutral for all inset chrome
+        comment: 'Beyond baseline: inset on the elevated surface with its own faint
+          grid, overlay geometry in one muted tone with a thinner connector weight,
+          title size computed from its length'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Inset placed by a scan for the widest empty room, its own faint grid
-          aligned to its ticks, tick labels moved to the right away from the connectors
+        comment: Inset tick labels placed on bottom and right away from the connectors,
+          inset position searched for the widest empty gap, extra y room limited to
+          the tick-label strip
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Window centred on the peak of the mean line, where the habitats visibly
-          swap order; a focal point chosen by the implementation
+        comment: Window centred on the peak of the mean line, chosen from the data;
+          habitats built to converge at the peak so the inset reveals the crossover
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,28 +144,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line plot with frame, two connectors and a magnified inset
+        comment: Line plot with a zoomed inset of a framed window inside the main
+          plot
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Connectors join the frame's lower corners to the inset's upper corners,
-          not matching corners (defect line); all other Notes and bullets met
+        passed: true
+        comment: Closed frame, two matching-corner connectors, same-tone inset border,
+          inset larger than the frame on both axes with limits equal to it, lines
+          edge to edge, opaque background, own tick labels with 3 decimals, no inset
+          titles, one legend — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Inset limits equal the frame sides by construction; marks at their
-          values
+        comment: Marks at their values in main and inset (inset is a linear transform
+          of the window); axes show all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; one legend serves both
-          plots
+        comment: Correct title format with descriptive prefix; legend 'Habitat' with
+          readable entries serving both plots
     data_quality:
       score: 15
       max: 15
@@ -171,21 +178,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series, ~40 rows inside the window, inset shows the order change
-          invisible at full scale
+        comment: Three series, 271 rows each, 40 rows inside the window; the inset
+          shows an order the main plot cannot
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Seasonal NDVI of three habitats, neutral and plausible
+        comment: Seasonal NDVI of wet meadow, oak woodland and conifer forest — plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: NDVI 0.17-0.81 realistic; the Check values item applies only to a
-          printed factor, none printed
+        comment: NDVI 0.17–0.81 plausible; checked inset limits equal the frame in
+          code (shared w_* constants) and inset ticks 0.790–0.810 match the window;
+          the spec's Check value (0–200, 160–190 window) is a different configuration,
+          here x is enlarged 0.42/0.15 ≈ 2.8
     code_quality:
       score: 10
       max: 10
@@ -195,7 +205,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,16 +223,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Inset axes built from geoms because plotnine has no inset axes; no
-          hand-written algorithm an available call replaces
+        comment: np.interp for edge values, mizani breaks_extended for inset ticks;
+          the manual inset is needed because plotnine has no inset axes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 400 dpi, current API
+        comment: plot.save('plot-{THEME}.png', dpi=400, 8x4.5 in)
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,31 +240,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar layered with per-layer data and inherit_aes=False; inset
-          ticks from mizani breaks_extended
+        comment: Grammar-of-graphics layering with data-driven geoms, inherit_aes=False
+          overlays, scale_color_manual with data-order limits
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates
-  verdict: REJECTED
+        comment: Uses mizani's breaks_extended (plotnine's scale engine) to compute
+          the inset's ticks
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-24T21:09:37Z'
+  rendered_at: '2026-12-24T21:15:04Z'
 impl_tags:
   dependencies:
   - mizani
   techniques:
-  - inset-plot
-  - annotations
+  - inset-axes
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - interpolation
-  - coordinate-transform
+  - long-to-wide
   styling:
   - publication-ready
-  - theme-adaptive
+  - minimal-chrome
+  - grid-styling
