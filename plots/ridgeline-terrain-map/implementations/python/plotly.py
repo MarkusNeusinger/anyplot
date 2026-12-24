@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-terrain-map: Ridge Map of Terrain from Stacked Elevation Profiles
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -99,10 +99,11 @@ for y_base in profiles:
         )
     )
 
+land_cells = df.dropna(subset=[ELEVATION])  # fit the view to the land, not to the all-sea rows and columns
 y_top = np.nanmax([y + df.loc[df[NORTH] == y, ELEVATION].max() * height_scale for y in profiles])
-x_min, x_max = df[EAST].min(), df[EAST].max()
-y_min = min(profiles)
-pad = spacing * 2
+x_min, x_max = land_cells[EAST].min(), land_cells[EAST].max()
+y_min = land_cells[NORTH].min()
+pad = spacing * 0.5
 
 title = "Ridge map of an invented island reserve · ridgeline-terrain-map · python · plotly · anyplot.ai"
 title_size = max(11, round(16 * 67 / len(title))) if len(title) > 67 else 16
