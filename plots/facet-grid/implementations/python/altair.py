@@ -1,7 +1,7 @@
 """ anyplot.ai
 facet-grid: Faceted Grid Plot
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-24
+Quality: 84/100 | Updated: 2026-12-24
 """
 
 import os
@@ -51,7 +51,14 @@ df = pd.DataFrame(rows)
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 TW, TH = 3200, 1800
-header = {"titleFontSize": 12, "labelFontSize": 11, "titleColor": INK, "labelColor": INK}
+header = {
+    "titleFontSize": 12,
+    "labelFontSize": 11,
+    "titleColor": INK,
+    "labelColor": INK,
+    "titlePadding": 2,
+    "labelPadding": 2,
+}
 
 chart = (
     alt.Chart(df)
@@ -64,7 +71,7 @@ chart = (
         ),
         tooltip=[alt.Tooltip(c.translate(ESCAPE), title=c) for c in [WATER, YIELD, SOIL, SEASON, CROP]],
     )
-    .properties(width=570 // df[SEASON].nunique(), height=276 // df[SOIL].nunique())
+    .properties(width=570 // df[SEASON].nunique(), height=288 // df[SOIL].nunique())
     .facet(
         column=alt.Column(
             SEASON.translate(ESCAPE),
