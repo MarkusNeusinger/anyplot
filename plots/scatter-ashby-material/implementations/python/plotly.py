@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 69/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 import os
@@ -27,51 +27,107 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 SYMBOLS = ["circle", "square", "diamond", "triangle-up", "cross", "star", "x", "hexagon"]  # redundant shape per family
-GUIDE_VALUES = [0.001, 0.01, 0.1, 1, 10]  # E/rho levels of the guide lines
+GUIDE_VALUES = [0.1, 1, 10, 100]  # E/rho levels of the guide lines, in GPa·m³/Mg
 HULL_PAD = 0.06  # envelope padding beyond the outermost points, in decades
-LABEL_BESIDE = {"Polymers", "Elastomers", "Composites"}  # families whose label sits right of the envelope
+MARKER_SIZE = 7
+GUIDE_LABEL_X = [3.9, 3.55, 1.7, 1.85]  # log10 density where each guide label sits
+GUIDE_LABEL_LIFT = 0.17  # decades above the line
+PLOT_PX = (700, 350)  # approximate inner plot size in px, used to match label angles to the guide slope
+# Family label placement: side of its envelope
+LABEL_SIDE = {
+    "Metals": "below",
+    "Ceramics": "above",
+    "Polymers": "right",
+    "Composites": "upper-left",
+    "Elastomers": "right",
+    "Foams": "below",
+    "Natural Materials": "below",
+}
+# Landmark name placement: side of its point
+LANDMARK_SIDE = {"Aluminum": "below", "HDPE": "below", "Steel": "above"}
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
 FAMILY = "Material Family"  # role: family
 DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young's Modulus (GPa)"  # role: property_y
+LANDMARK = "Landmark"  # role: landmark
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
-np.random.seed(42)
-# family: (density range kg/m³, modulus range GPa, points, log-space correlation)
-specs = {
-    "Metals": ((5000, 11000), (50, 220), 30, 0.4),
-    "Ceramics": ((2200, 4000), (180, 500), 25, 0.3),
-    "Polymers": ((900, 1500), (0.2, 4), 25, 0.5),
-    "Composites": ((1400, 2200), (10, 180), 22, 0.6),
-    "Elastomers": ((700, 1500), (0.001, 0.1), 20, 0.3),
-    "Foams": ((20, 300), (0.001, 1), 20, 0.7),
-    "Natural Materials": ((150, 1300), (0.5, 20), 18, 0.5),
-}
-parts = []
-for family, (d_range, m_range, n, r) in specs.items():
-    log_d_min, log_d_max = np.log10(d_range)
-    log_m_min, log_m_max = np.log10(m_range)
-    mean = [0.5 * (log_d_min + log_d_max), 0.5 * (log_m_min + log_m_max)]
-    std_d = (log_d_max - log_d_min) / 4
-    std_m = (log_m_max - log_m_min) / 4
-    cov = [[std_d**2, r * std_d * std_m], [r * std_d * std_m, std_m**2]]
-    pts = np.random.multivariate_normal(mean, cov, n)
-    parts.append(
-        pd.DataFrame(
-            {
-                MATERIAL: [f"{family} {i + 1}" for i in range(n)],
-                FAMILY: family,
-                DENSITY: 10 ** np.clip(pts[:, 0], log_d_min, log_d_max),
-                MODULUS: 10 ** np.clip(pts[:, 1], log_m_min, log_m_max),
-            }
-        )
-    )
-df = pd.concat(parts, ignore_index=True)
+# Typical rounded handbook values: material, family, density (kg/m³), Young's modulus (GPa), landmark
+materials = [
+    ("Magnesium", "Metals", 1740, 45, False),
+    ("Aluminum", "Metals", 2700, 70, True),
+    ("Titanium", "Metals", 4500, 116, False),
+    ("Zinc", "Metals", 7100, 90, False),
+    ("Cast iron", "Metals", 7200, 110, False),
+    ("Tin", "Metals", 7300, 50, False),
+    ("Steel", "Metals", 7850, 210, True),
+    ("Brass", "Metals", 8500, 100, False),
+    ("Nickel", "Metals", 8900, 200, False),
+    ("Copper", "Metals", 8960, 120, False),
+    ("Molybdenum", "Metals", 10200, 330, False),
+    ("Silver", "Metals", 10500, 83, False),
+    ("Lead", "Metals", 11340, 16, False),
+    ("Tungsten", "Metals", 19300, 410, True),
+    ("Gold", "Metals", 19300, 79, False),
+    ("Concrete", "Ceramics", 2400, 30, False),
+    ("Soda-lime glass", "Ceramics", 2500, 70, False),
+    ("Porcelain", "Ceramics", 2400, 70, False),
+    ("Boron carbide", "Ceramics", 2500, 450, False),
+    ("Diamond", "Ceramics", 3500, 1050, True),
+    ("Silicon carbide", "Ceramics", 3200, 410, False),
+    ("Silicon nitride", "Ceramics", 3200, 300, False),
+    ("Alumina", "Ceramics", 3900, 370, False),
+    ("Zirconia", "Ceramics", 5700, 200, False),
+    ("HDPE", "Polymers", 950, 0.8, True),
+    ("Polypropylene", "Polymers", 905, 1.5, False),
+    ("ABS", "Polymers", 1050, 2.3, False),
+    ("Polystyrene", "Polymers", 1050, 3.2, False),
+    ("Nylon 6,6", "Polymers", 1140, 3.0, False),
+    ("PMMA", "Polymers", 1180, 3.0, False),
+    ("Polycarbonate", "Polymers", 1200, 2.4, False),
+    ("Epoxy", "Polymers", 1200, 3.0, False),
+    ("PEEK", "Polymers", 1300, 3.8, False),
+    ("PVC", "Polymers", 1400, 3.0, False),
+    ("PTFE", "Polymers", 2150, 0.5, False),
+    ("Kevlar-epoxy", "Composites", 1350, 40, False),
+    ("Carbon fiber (quasi-isotropic)", "Composites", 1550, 55, False),
+    ("CFRP", "Composites", 1600, 120, True),
+    ("Glass-epoxy", "Composites", 1850, 22, False),
+    ("GFRP", "Composites", 1900, 25, False),
+    ("Boron-epoxy", "Composites", 2000, 200, False),
+    ("SiC-aluminum", "Composites", 2900, 110, False),
+    ("Butyl rubber", "Elastomers", 920, 0.001, False),
+    ("Natural rubber", "Elastomers", 920, 0.002, True),
+    ("EPDM", "Elastomers", 860, 0.004, False),
+    ("Silicone rubber", "Elastomers", 1100, 0.005, False),
+    ("Nitrile rubber", "Elastomers", 1000, 0.005, False),
+    ("Neoprene", "Elastomers", 1230, 0.01, False),
+    ("Polyurethane elastomer", "Elastomers", 1200, 0.02, False),
+    ("Polystyrene foam", "Foams", 30, 0.01, False),
+    ("Polyethylene foam", "Foams", 35, 0.02, False),
+    ("Flexible PU foam", "Foams", 50, 0.005, False),
+    ("Rigid PU foam", "Foams", 60, 0.05, False),
+    ("Phenolic foam", "Foams", 100, 0.05, False),
+    ("Glass foam", "Foams", 130, 0.5, False),
+    ("Aluminum foam", "Foams", 400, 1.0, False),
+    ("Cork", "Natural Materials", 180, 0.03, True),
+    ("Balsa", "Natural Materials", 150, 3.0, True),
+    ("Spruce", "Natural Materials", 450, 10, False),
+    ("Pine", "Natural Materials", 500, 9, False),
+    ("Plywood", "Natural Materials", 600, 8, False),
+    ("Ash", "Natural Materials", 690, 12, False),
+    ("Oak", "Natural Materials", 700, 12, False),
+    ("Bamboo", "Natural Materials", 700, 18, False),
+    ("Silk", "Natural Materials", 1300, 10, False),
+    ("Cortical bone", "Natural Materials", 1900, 18, False),
+]
+df = pd.DataFrame(materials, columns=[MATERIAL, FAMILY, DENSITY, MODULUS, LANDMARK])
 
 # Plot
 fig = go.Figure()
+label_points = []  # landmark labels and family labels are added after the traces
 
 for i, (family, rows) in enumerate(df.groupby(FAMILY, sort=False)):
     rows = rows.dropna(subset=[DENSITY, MODULUS])
@@ -79,7 +135,7 @@ for i, (family, rows) in enumerate(df.groupby(FAMILY, sort=False)):
     m = rows[MODULUS].to_numpy()
     color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     r_val, g_val, b_val = (int(color[k : k + 2], 16) for k in (1, 3, 5))
-    fill_color = f"rgba({r_val}, {g_val}, {b_val}, 0.15)"
+    fill_color = f"rgba({r_val}, {g_val}, {b_val}, 0.18)"
 
     # Convex hull envelope for each family region
     log_pts = np.column_stack([np.log10(d), np.log10(m)])
@@ -102,7 +158,7 @@ for i, (family, rows) in enumerate(df.groupby(FAMILY, sort=False)):
         )
     )
 
-    # Scatter points — distinct shape per family (7 series requires redundant encoding)
+    # Scatter points: distinct shape per family (7 series requires redundant encoding)
     e_over_rho = m / (d / 1000)
     fig.add_trace(
         go.Scatter(
@@ -111,12 +167,13 @@ for i, (family, rows) in enumerate(df.groupby(FAMILY, sort=False)):
             mode="markers",
             name=family,
             legendgroup=family,
+            showlegend=False,
             marker={
-                "size": 12,
+                "size": MARKER_SIZE,
                 "color": color,
                 "symbol": SYMBOLS[i % len(SYMBOLS)],
-                "line": {"width": 1.5, "color": PAGE_BG},
-                "opacity": 0.85,
+                "line": {"width": 1, "color": PAGE_BG},
+                "opacity": 0.95,
             },
             text=rows[MATERIAL],
             customdata=e_over_rho,
@@ -130,60 +187,91 @@ for i, (family, rows) in enumerate(df.groupby(FAMILY, sort=False)):
         )
     )
 
-    # Family label beside its envelope (right of it or above it), so it never covers points
-    beside = family in LABEL_BESIDE
+    # Family label beside its envelope, tied to it by place; the label cards are the color key
+    side = LABEL_SIDE.get(family, "above")
+    hx, hy = hull_pts[:, 0], hull_pts[:, 1]
+    anchor_x = {
+        "above": hx[hy.argmax()],
+        "below": hx[hy.argmin()],
+        "right": hx.max(),
+        "left": hx.min(),
+        "upper-left": hx.min(),
+    }[side]
+    anchor_y = {
+        "above": hy.max(),
+        "below": hy.min(),
+        "right": hy[hx.argmax()],
+        "left": hy[hx.argmin()],
+        "upper-left": hy[hx.argmin()],
+    }[side]
     fig.add_annotation(
-        x=np.log10(d).max() if beside else np.log10(d).mean(),
-        y=np.log10(m).mean() if beside else np.log10(m).max(),
-        xanchor="left" if beside else "center",
-        xshift=10 if beside else 0,
-        yanchor="middle" if beside else "bottom",
-        yshift=0 if beside else 8,
+        x=anchor_x,
+        y=anchor_y,
+        xanchor={"left": "right", "upper-left": "right", "right": "left"}.get(side, "center"),
+        yanchor={"above": "bottom", "upper-left": "bottom", "below": "top"}.get(side, "middle"),
+        xshift={"left": -6, "upper-left": -2, "right": 6}.get(side, 0),
+        yshift={"above": 5, "upper-left": 5, "below": -5}.get(side, 0),
         xref="x",
         yref="y",
         text=f"<b>{family}</b>",
         showarrow=False,
         font={"size": 12, "color": INK, "family": "Arial, Helvetica, sans-serif"},
         bgcolor=ELEVATED_BG,
-        borderpad=5,
+        borderpad=4,
         bordercolor=INK_SOFT,
         borderwidth=1,
     )
 
-# Axis limits: a little outside the data, in log space
-log_d_all, log_m_all = np.log10(df[DENSITY]), np.log10(df[MODULUS])
-x_range = [log_d_all.min() - 0.3, log_d_all.max() + 0.3]
-y_range = [log_m_all.min() - 0.3, log_m_all.max() + 0.7]
-
-# Performance index guide lines: E/rho = constant (lightweight stiffness)
-density_line = 10 ** np.array(x_range)
-for gv in GUIDE_VALUES:
-    modulus_line = gv * density_line
-    if modulus_line.max() >= 10 ** y_range[0] and modulus_line.min() <= 10 ** y_range[1]:
-        fig.add_trace(
-            go.Scatter(
-                x=density_line,
-                y=modulus_line,
-                mode="lines",
-                line={"color": GUIDE_LINE, "width": 1.2, "dash": "dot"},
-                showlegend=False,
-                hoverinfo="skip",
-            )
+    # Names of the few well-known materials, in tick-size text beside their points
+    for _, row in rows[rows[LANDMARK]].iterrows():
+        side = LANDMARK_SIDE.get(row[MATERIAL], "right")
+        fig.add_annotation(
+            x=np.log10(row[DENSITY]),
+            y=np.log10(row[MODULUS]),
+            xanchor={"left": "right", "right": "left"}.get(side, "center"),
+            yanchor={"above": "bottom", "below": "top"}.get(side, "middle"),
+            xshift={"left": -7, "right": 7}.get(side, 0),
+            yshift={"above": 6, "below": -6}.get(side, 0),
+            xref="x",
+            yref="y",
+            text=row[MATERIAL],
+            showarrow=False,
+            font={"size": 10, "color": INK, "family": "Arial, Helvetica, sans-serif"},
         )
 
-# Guide line label, on the E/rho = 1 line near the left edge
-fig.add_annotation(
-    x=x_range[0] + 0.6,
-    y=x_range[0] + 0.6,
-    xref="x",
-    yref="y",
-    text="<i>E/ρ = const</i>",
-    showarrow=False,
-    font={"size": 12, "color": INK_SOFT, "family": "Arial, Helvetica, sans-serif"},
-    bgcolor=ELEVATED_BG,
-    borderpad=4,
-    textangle=-38,
-)
+# Axis limits: a little outside the data, in log space
+log_d_all, log_m_all = np.log10(df[DENSITY]), np.log10(df[MODULUS])
+x_range = [log_d_all.min() - 0.25, log_d_all.max() + 0.25]
+y_range = [log_m_all.min() - 0.25, log_m_all.max() + 0.25]
+
+# On-screen slope of a constant E/rho line (one decade up per decade right), for the label angle
+slope_deg = -np.degrees(np.arctan((PLOT_PX[1] / (y_range[1] - y_range[0])) / (PLOT_PX[0] / (x_range[1] - x_range[0]))))
+
+# Performance index guide lines: E/rho = constant (lightweight stiffness), in GPa·m³/Mg
+density_line = 10 ** np.array(x_range)
+for k, gv in enumerate(GUIDE_VALUES):
+    fig.add_trace(
+        go.Scatter(
+            x=density_line,
+            y=gv * density_line / 1000,
+            mode="lines",
+            line={"color": GUIDE_LINE, "width": 1.2, "dash": "dot"},
+            showlegend=False,
+            hoverinfo="skip",
+        )
+    )
+    # Value label above its line, clear of the line, at its own spot along it
+    lx = GUIDE_LABEL_X[k]
+    fig.add_annotation(
+        x=lx,
+        y=np.log10(gv) + lx - 3 + GUIDE_LABEL_LIFT,
+        xref="x",
+        yref="y",
+        text=f"E/ρ = {gv:g}" + (" GPa·m³/Mg" if k == len(GUIDE_VALUES) - 1 else ""),
+        showarrow=False,
+        font={"size": 10, "color": INK_SOFT, "family": "Arial, Helvetica, sans-serif"},
+        textangle=slope_deg,
+    )
 
 # Title length scaling (floor 11px per plotly family rule)
 title = "scatter-ashby-material · python · plotly · anyplot.ai"
@@ -195,7 +283,7 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     template="plotly_white",
-    margin={"l": 80, "r": 190, "t": 100, "b": 80},
+    margin={"l": 80, "r": 30, "t": 50, "b": 55},
     title={
         "text": title,
         "font": {"size": title_fontsize, "color": INK, "family": "Arial, Helvetica, sans-serif"},
@@ -230,20 +318,9 @@ fig.update_layout(
         "linewidth": 1,
         "mirror": False,
         "range": y_range,
+        "dtick": 1,
         "minor": {"showgrid": True, "gridcolor": MINOR_GRID},
         "zerolinecolor": INK_SOFT,
-    },
-    legend={
-        "title": {"text": FAMILY, "font": {"size": 12, "color": INK}},
-        "font": {"size": 10, "color": INK_SOFT},
-        "bgcolor": ELEVATED_BG,
-        "bordercolor": INK_SOFT,
-        "borderwidth": 1,
-        "x": 1.02,
-        "y": 1,
-        "xanchor": "left",
-        "yanchor": "top",
-        "itemsizing": "constant",
     },
     font={"family": "Arial, Helvetica, sans-serif", "color": INK},
 )
