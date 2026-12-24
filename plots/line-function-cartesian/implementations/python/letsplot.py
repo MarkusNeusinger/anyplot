@@ -25,6 +25,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -42,13 +43,13 @@ GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 BRAND = "#009E73"  # Imprint palette position 1 — the curve is a single series
 
 # Constants
-# Net result of a bike-share scheme: a·x² + b·x + c per piece, one depot below BREAK, two from BREAK on
-BREAK = 6.0  # fleet size (hundred bikes) from which a second depot is needed
-PIECES = [(-0.5, 5.0, -6.0), (-0.25, 4.5, -14.0)]  # (a, b, c) for x < BREAK, x ≥ BREAK
-FLEET_MAX = 16.0  # largest fleet the scheme considers (hundred bikes)
+# f(x) = NUM(x) / (x - POLE)^2 with a monic double pole, so the horizontal asymptote is the leading coefficient of NUM
+NUM = [1.0, -4.0, 0.0]  # x² − 4x
+POLE = 1.0  # vertical asymptote
+XLIM = (-9.0, 11.0)  # plotted x range
+YLIM = (-5.6, 2.6)  # plotted y range; the curve leaves it next to the pole
 # Names of the key points, as the point column holds them
-ROOT, Y_INTERCEPT, MAXIMUM, MINIMUM = "root", "y-intercept", "maximum", "minimum"
-OPEN_END, FILLED_END = "open end", "filled end"
+ROOT, Y_INTERCEPT, MAXIMUM, MINIMUM = "root", "y-intercept", "local maximum", "local minimum"
 
 
 def fmt_num(v):
@@ -58,128 +59,151 @@ def fmt_num(v):
 
 
 # Columns: set these to your table's column names
-SEGMENT = "Segment"  # role: segment
-FLEET = "Fleet (100 bikes)"  # role: x
-NET = "Net result (k€/month)"  # role: y
-POINT = "Point"  # role: point
+SEGMENT = "segment"  # role: segment
+X = "x"  # role: x
+Y = "y"  # role: y
+POINT = "point"  # role: point
 
 # Data: replace this block with your own table, for example df = pd.read_csv("function.csv")
-bounds = [(0.0, BREAK), (BREAK, FLEET_MAX)]
+num = np.poly1d(NUM)
+critical = np.roots(np.polysub(np.polymul(num.deriv(), [1.0, -POLE]), 2 * num))  # zeros of f'
 rows = []
-for seg, ((a, b, c), (lo, hi)) in enumerate(zip(PIECES, bounds, strict=True), start=1):
-    poly = np.poly1d([a, b, c])
-    xs = np.linspace(lo, hi, 500)
+for seg, side in enumerate((-1, 1), start=1):
+    lo, hi = (XLIM[0], POLE) if side < 0 else (POLE, XLIM[1])
+    dist = np.geomspace(0.02, abs(XLIM[0 if side < 0 else 1] - POLE), 500)
+    xs = POLE + side * dist
     names = {}
-    if lo == 0.0:
+    if lo <= 0.0 <= hi:
         names.setdefault(0.0, []).append(Y_INTERCEPT)
-    for r in np.roots([a, b, c]):
-        if np.isreal(r) and lo <= r.real < hi:
-            names.setdefault(float(r.real), []).append(ROOT)
-    vertex = -b / (2 * a)
-    if lo < vertex < hi:
-        names.setdefault(vertex, []).append(MAXIMUM if a < 0 else MINIMUM)
-    if seg == 1:
-        names.setdefault(hi, []).append(OPEN_END)
-    else:
-        names.setdefault(lo, []).append(FILLED_END)
+    for r in np.roots(NUM):
+        if np.isreal(r) and lo < r.real < hi:
+            names.setdefault(round(float(r.real), 9), []).append(ROOT)
+    for r in critical:
+        if np.isreal(r) and lo < r.real < hi:
+            x0 = round(float(r.real), 9)
+            around = [num(x0 + e) / (x0 + e - POLE) ** 2 for e in (-0.01, 0.01)]
+            at = num(x0) / (x0 - POLE) ** 2
+            names.setdefault(x0, []).append(MAXIMUM if at > max(around) else MINIMUM)
     xs = np.unique(np.concatenate([xs, list(names)]))
-    for x in xs:
-        rows.append({SEGMENT: seg, FLEET: x, NET: poly(x), POINT: " and ".join(names.get(x, []))})
+    ys = num(xs) / (xs - POLE) ** 2
+    keep = ys >= YLIM[0] - 0.5  # stop just beyond the bottom edge; the panel cuts the line there
+    for x, y in zip(xs[keep], ys[keep], strict=True):
+        rows.append({SEGMENT: seg, X: x, Y: y, POINT: " and ".join(names.get(x, []))})
 df = pd.DataFrame(rows)
 
 # Plot: reads only df and the constants above
-df = df.sort_values([SEGMENT, FLEET]).reset_index(drop=True)
-x_lo_data, x_hi_data = 0.0, df[FLEET].max()
-y_lo_data, y_hi_data = min(df[NET].min(), 0.0), max(df[NET].max(), 0.0)
-x_span, y_span = x_hi_data - x_lo_data, y_hi_data - y_lo_data
-x_lo, x_hi = x_lo_data - 0.09 * x_span, x_hi_data + 0.05 * x_span
-y_lo, y_hi = y_lo_data - 0.14 * y_span, y_hi_data + 0.16 * y_span
-dx, dy = 0.012 * (x_hi - x_lo), 0.03 * (y_hi - y_lo)
+df = df.sort_values([SEGMENT, X]).reset_index(drop=True)
+x_lo, x_hi = XLIM
+y_lo, y_hi = YLIM
+x_span, y_span = x_hi - x_lo, y_hi - y_lo
+dx, dy = 0.012 * x_span, 0.03 * y_span
+h_asym = NUM[0]
 
-keys = df[df[POINT].fillna("") != ""].copy()
-is_end = keys[POINT].str.contains(OPEN_END) | keys[POINT].str.contains(FILLED_END)
+keys = df[df[POINT] != ""].copy()
 keys["label"] = [
-    (f"({fmt_num(x)}, {fmt_num(y)})" if end else f"{name} ({fmt_num(x)}, {fmt_num(y)})")
-    for name, x, y, end in zip(keys[POINT], keys[FLEET], keys[NET], is_end, strict=True)
+    f"{name} ({fmt_num(x)}, {fmt_num(y)})" for name, x, y in zip(keys[POINT], keys[X], keys[Y], strict=True)
 ]
 
-# Label placement from the shape of the curve at each key point
-slope = df.groupby(SEGMENT)[[FLEET, NET]].diff()
-keys["slope"] = (slope[NET] / slope[FLEET]).reindex(keys.index).bfill().fillna(0)
+# Label placement from the kind of key point: (x, y, hjust, leader)
 place = []
-for name, x, y, s in zip(keys[POINT], keys[FLEET], keys[NET], keys["slope"], strict=True):
+for name, x, y in zip(keys[POINT], keys[X], keys[Y], strict=True):
     if MAXIMUM in name:
-        place.append((x, y + 1.6 * dy, 0.5))
-    elif MINIMUM in name or Y_INTERCEPT in name:
-        place.append((x + dx, y - 1.4 * dy, 0.0))
-    elif OPEN_END in name:
-        place.append((x + dx, y + 0.9 * dy, 0.0))
-    elif FILLED_END in name:
-        place.append((x - dx, y - 0.9 * dy, 1.0))
-    elif s >= 0:
-        place.append((x + dx, y - 2.4 * dy, 0.0))
+        place.append((x, y + 1.6 * dy, 0.5, False))
+    elif Y_INTERCEPT in name:  # the curve leaves the axes' crossing steeply, so the label goes to the free quadrant
+        place.append((x - 5 * dx, y - 4.2 * dy, 1.0, True))
     else:
-        place.append((x - dx, y - 2.4 * dy, 1.0))
-keys["lx"], keys["ly"], keys["hj"] = zip(*place, strict=True)
-
-# Ticks: tick labels sit on the side of the axis the curve leaves free, and none sits on a key point
-x_step = np.ceil(x_span / 8)
-y_step = np.ceil(y_span / 7)
-x_ticks = [t for t in np.arange(x_step, x_hi_data + 1e-9, x_step) if t < x_hi - 0.06 * x_span]
-y_ticks = [t for t in np.arange(np.ceil(y_lo / y_step) * y_step, y_hi, y_step) if t != 0 and t < y_hi - 2 * dy]
-on_axis = keys.loc[keys[NET].abs() < 1e-9, FLEET].to_numpy()
-x_ticks = [t for t in x_ticks if on_axis.size == 0 or np.min(np.abs(on_axis - t)) > 0.04 * x_span]
-curve_at = [np.interp(t, df[FLEET], df[NET]) for t in x_ticks]
-x_tick_df = pd.DataFrame(
-    {"x": x_ticks, "y": [1.2 * dy if v < 0 else -1.2 * dy for v in curve_at], "label": [fmt_num(t) for t in x_ticks]}
+        place.append((x + dx, y - 3.4 * dy, 0.0, False))
+keys = keys.join(pd.DataFrame(place, columns=["lx", "ly", "hj", "leader"], index=keys.index))
+leaders = keys[keys["leader"].astype(bool)]
+leader_df = pd.DataFrame(
+    {
+        "gx": leaders["lx"] + 0.6 * dx,
+        "gy": leaders["ly"] + 0.5 * dy,
+        "gxend": leaders[X] - 0.5 * dx,
+        "gyend": leaders[Y] - 0.4 * dy,
+    }
 )
-y_tick_df = pd.DataFrame({"x": [-1.8 * dx] * len(y_ticks), "y": y_ticks, "label": [fmt_num(t) for t in y_ticks]})
-origin_df = pd.DataFrame({"x": [-dx], "y": [-1.2 * dy], "label": ["0"]})
+
+# Ticks: tick labels sit on the side of the axis the curve leaves free, and none sits on a key point or an asymptote
+x_step = np.ceil(x_span / 10)
+y_step = np.ceil(y_span / 7)
+x_ticks = [t for t in np.arange(np.ceil(x_lo / x_step) * x_step, x_hi, x_step) if t < x_hi - 0.06 * x_span]
+y_ticks = [t for t in np.arange(np.ceil(y_lo / y_step) * y_step, y_hi, y_step) if t < y_hi - 2 * dy]
+on_axis = keys.loc[keys[Y].abs() < 1e-9, X].to_numpy()
+x_ticks = [t for t in x_ticks if np.all(np.abs(on_axis - t) > 0.04 * x_span) and abs(t - POLE) > 0.04 * x_span]
+y_ticks = [t for t in y_ticks if t != 0 and t != h_asym]
+curve_at = [np.interp(t, df[X], df[Y]) for t in x_ticks]
+x_tick_df = pd.DataFrame(
+    {"gx": x_ticks, "gy": [1.2 * dy if v < 0 else -1.2 * dy for v in curve_at], "label": [fmt_num(t) for t in x_ticks]}
+)
+y_tick_df = pd.DataFrame({"gx": [-1.8 * dx] * len(y_ticks), "gy": y_ticks, "label": [fmt_num(t) for t in y_ticks]})
 tick_marks = pd.concat(
     [
-        pd.DataFrame({"x": x_ticks, "xend": x_ticks, "y": -0.35 * dy, "yend": 0.35 * dy}),
-        pd.DataFrame({"x": -0.35 * dx, "xend": 0.35 * dx, "y": y_ticks, "yend": y_ticks}),
+        pd.DataFrame({"gx": x_ticks, "gxend": x_ticks, "gy": -0.35 * dy, "gyend": 0.35 * dy}),
+        pd.DataFrame({"gx": -0.35 * dx, "gxend": 0.35 * dx, "gy": y_ticks, "gyend": y_ticks}),
     ]
 )
-axes_df = pd.DataFrame({"x": [x_lo, 0.0], "xend": [x_hi, 0.0], "y": [0.0, y_lo], "yend": [0.0, y_hi]})
+axes_df = pd.DataFrame({"gx": [x_lo, 0.0], "gxend": [x_hi, 0.0], "gy": [0.0, y_lo], "gyend": [0.0, y_hi]})
 axis_names = pd.DataFrame(
-    {"x": [x_hi - 0.5 * dx, 2 * dx], "y": [1.3 * dy, y_hi - 0.6 * dy], "label": [FLEET, NET], "hj": [1.0, 0.0]}
+    {"gx": [x_hi - 1.5 * dx, 2 * dx], "gy": [1.5 * dy, y_hi - 1.2 * dy], "label": [X, Y], "hj": [1.0, 0.0]}
 )
 
-# Formula of each piece, printed below the axis under its own piece
-formulas = []
-for seg, (a, b, c) in enumerate(PIECES, start=1):
-    part = df[df[SEGMENT] == seg]
-    rule = f"x < {fmt_num(part[FLEET].max())}" if seg == 1 else f"x ≥ {fmt_num(part[FLEET].min())}"
-    terms = f"{fmt_num(a)}x² {'+' if b >= 0 else '−'} {fmt_num(abs(b))}x {'+' if c >= 0 else '−'} {fmt_num(abs(c))}"
-    formulas.append({"x": part[FLEET].median(), "y": 0.42 * y_lo, "label": f"P(x) = {terms},  {rule}"})
-formula_df = pd.DataFrame(formulas)
+# Asymptotes: dashed, muted, each labeled with its own equation beside its line
+asym_df = pd.DataFrame({"gx": [POLE, x_lo], "gxend": [POLE, x_hi], "gy": [y_lo, h_asym], "gyend": [y_hi, h_asym]})
+asym_labels = pd.DataFrame(
+    {
+        "gx": [POLE + 1.5 * dx, x_hi - 1.5 * dx],
+        "gy": [y_hi - 4 * dy, h_asym + 1.6 * dy],
+        "label": [f"x = {fmt_num(POLE)}", f"y = {fmt_num(h_asym)}"],
+        "hj": [0.0, 1.0],
+    }
+)
 
-opens = keys[keys[POINT].str.contains(OPEN_END)]
-filled = keys.drop(opens.index)
+# Formula, printed once to the right of the lower curve
+num_text = f"{fmt_num(NUM[0])}x² {'+' if NUM[1] >= 0 else '−'} {fmt_num(abs(NUM[1]))}x".replace("1x²", "x²")
+formula_y = 0.6 * y_lo
+right = df[df[SEGMENT] == df[SEGMENT].max()]
+formula_df = pd.DataFrame(
+    {
+        "gx": [np.interp(formula_y, right[Y], right[X]) + 4 * dx],
+        "gy": [formula_y],
+        "label": [f"f(x) = ({num_text})/(x − {fmt_num(POLE)})²"],
+    }
+)
 
-title = "Bike-Share Net Result · line-function-cartesian · python · letsplot · anyplot.ai"
-title_size = max(11, round(16 * 67 / len(title))) if len(title) > 67 else 16
+title = "line-function-cartesian · python · letsplot · anyplot.ai"
+hover_curve = layer_tooltips().line(f"{X}|@{X}").line(f"{Y}|@{Y}")
+hover_point = layer_tooltips().line("@label")
 
 plot = (
     ggplot()
     + geom_segment(
-        aes(x="x", y="y", xend="xend", yend="yend"),
+        aes(x="gx", y="gy", xend="gxend", yend="gyend"),
+        data=asym_df,
+        color=INK_SOFT,
+        size=0.8,
+        linetype="dashed",
+        alpha=0.75,
+    )
+    + geom_segment(
+        aes(x="gx", y="gy", xend="gxend", yend="gyend"),
         data=axes_df,
         color=INK_SOFT,
         size=0.9,
         arrow=arrow(angle=22, length=11, ends="last", type="closed"),
     )
-    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=tick_marks, color=INK_SOFT, size=0.7)
-    + geom_line(aes(x=FLEET, y=NET, group=SEGMENT), data=df, color=BRAND, size=2.0)
-    + geom_point(aes(x=FLEET, y=NET), data=filled, color=BRAND, fill=BRAND, shape=21, size=5.5, stroke=1.2)
-    + geom_point(aes(x=FLEET, y=NET), data=opens, color=BRAND, fill=PAGE_BG, shape=21, size=5.5, stroke=1.8)
+    + geom_segment(aes(x="gx", y="gy", xend="gxend", yend="gyend"), data=tick_marks, color=INK_SOFT, size=0.7)
+    + geom_segment(aes(x="gx", y="gy", xend="gxend", yend="gyend"), data=leader_df, color=INK_SOFT, size=0.4)
+    + geom_line(aes(x=X, y=Y, group=SEGMENT), data=df, color=BRAND, size=2.0, tooltips=hover_curve)
+    + geom_point(
+        aes(x=X, y=Y), data=keys, color=BRAND, fill=BRAND, shape=21, size=5.5, stroke=1.2, tooltips=hover_point
+    )
     + geom_text(aes(x="lx", y="ly", label="label", hjust="hj"), data=keys, color=INK, size=5.5, vjust=0.5)
-    + geom_text(aes(x="x", y="y", label="label"), data=x_tick_df, color=INK_SOFT, size=5)
-    + geom_text(aes(x="x", y="y", label="label"), data=y_tick_df, color=INK_SOFT, size=5, hjust=1)
-    + geom_text(aes(x="x", y="y", label="label"), data=origin_df, color=INK_SOFT, size=5, hjust=1)
-    + geom_text(aes(x="x", y="y", label="label", hjust="hj"), data=axis_names, color=INK, size=6)
-    + geom_text(aes(x="x", y="y", label="label"), data=formula_df, color=BRAND, size=5.5, fontface="italic")
+    + geom_text(aes(x="gx", y="gy", label="label"), data=x_tick_df, color=INK_SOFT, size=5)
+    + geom_text(aes(x="gx", y="gy", label="label"), data=y_tick_df, color=INK_SOFT, size=5, hjust=1)
+    + geom_text(aes(x="gx", y="gy", label="label", hjust="hj"), data=axis_names, color=INK, size=6, fontface="italic")
+    + geom_text(aes(x="gx", y="gy", label="label", hjust="hj"), data=asym_labels, color=INK_SOFT, size=5.5)
+    + geom_text(aes(x="gx", y="gy", label="label"), data=formula_df, hjust=0, color=INK, size=5.5, fontface="italic")
     + scale_x_continuous(breaks=x_ticks, expand=[0, 0])
     + scale_y_continuous(breaks=y_ticks, expand=[0, 0])
     + coord_cartesian(xlim=[x_lo, x_hi], ylim=[y_lo, y_hi])
@@ -194,7 +218,8 @@ plot = (
         axis_text=element_blank(),
         axis_ticks=element_blank(),
         axis_line=element_blank(),
-        plot_title=element_text(color=INK, size=title_size, face="bold"),
+        plot_title=element_text(color=INK, size=16, face="bold"),
+        plot_margin=[28, 10, 8, 10],
         legend_position="none",
     )
 )
