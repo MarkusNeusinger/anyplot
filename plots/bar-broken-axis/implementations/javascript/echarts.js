@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-24
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
