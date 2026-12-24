@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -38,6 +38,8 @@ TICK_LEN = 30  # station tick, from the stroke's centre outward
 LABEL_PT = 25  # station names
 BADGE_PT = 27  # line names at the start of each line
 PT_TO_PX = 4 / 3
+SIDEWAYS = 0.38  # a direction component below this centres a name on its anchor along that axis
+REFINE_ROUNDS = 4  # passes that re-place every name with the others fixed
 
 # Columns: set these to your table's column names
 LINE = "Supply line"  # role: line
@@ -117,7 +119,7 @@ FW, FH = W - BORDER_LEFT - BORDER_RIGHT, H - BORDER_TOP - BORDER_BOTTOM
 # Pixels per grid unit, estimated from the stations with room for names around them
 x_lo, x_hi, y_lo, y_hi = rows[X].min(), rows[X].max(), rows[Y].min(), rows[Y].max()
 span = max(x_hi - x_lo, y_hi - y_lo, 1e-9)
-ppu = min(FW / (x_hi - x_lo + 0.32 * span), FH / (y_hi - y_lo + 0.32 * span))
+ppu = min(FW / (x_hi - x_lo + 0.16 * span), FH / (y_hi - y_lo + 0.16 * span))
 gap = (LINE_W + TRACK_GAP) / ppu
 
 # Which lines run along each stretch of track (an undirected pair of grid points)
@@ -173,28 +175,48 @@ samples = [
     for s in np.linspace(0, 1, max(2, int(np.hypot(*(b - a)) / step) + 1))
 ]
 samples = np.array(samples + [p for line_pos in station_pos.values() for here in line_pos.values() for p in here])
-clear = (LINE_W / 2 + 12) / ppu
+clear = (LINE_W / 2 + 20) / ppu
 placed = []
 
 
-def label_box(anchor, direction, text, font_pt):
+def label_box(anchor, direction, text, font_pt, align=None, baseline=None):
     """Box (x0, x1, y0, y1) and bokeh alignment of a text set off from anchor in direction."""
-    w = len(text) * 0.48 * font_pt * PT_TO_PX / ppu
+    w = len(text) * 0.52 * font_pt * PT_TO_PX / ppu
     h = 1.5 * font_pt * PT_TO_PX / ppu
-    align = "left" if direction[0] > 0.38 else "right" if direction[0] < -0.38 else "center"
-    baseline = "bottom" if direction[1] > 0.38 else "top" if direction[1] < -0.38 else "middle"
+    align = align or ("left" if direction[0] > SIDEWAYS else "right" if direction[0] < -SIDEWAYS else "center")
+    baseline = baseline or ("bottom" if direction[1] > SIDEWAYS else "top" if direction[1] < -SIDEWAYS else "middle")
     x0 = anchor[0] - {"left": 0, "right": w, "center": w / 2}[align]
     y0 = anchor[1] - {"bottom": 0, "top": h, "middle": h / 2}[baseline]
     return (x0, x0 + w, y0, y0 + h), align, baseline
 
 
-def clash(box):
-    """How badly a box hits strokes, station symbols and the names already placed."""
+def inside(points, box, pad):
+    """Which points fall in a box grown by pad on every side."""
     x0, x1, y0, y1 = box
-    inside = (samples[:, 0] > x0 - clear) & (samples[:, 0] < x1 + clear)
-    inside &= (samples[:, 1] > y0 - clear) & (samples[:, 1] < y1 + clear)
-    hits = sum(x0 < q[1] and q[0] < x1 and y0 < q[3] and q[2] < y1 for q in placed)
-    return int(inside.sum()) + 1000 * hits
+    return (points[:, 0] > x0 - pad) & (points[:, 0] < x1 + pad) & (points[:, 1] > y0 - pad) & (points[:, 1] < y1 + pad)
+
+
+def clash(box, tick, boxes, points):
+    """How badly a name box and its tick hit strokes, symbols, other ticks and other names."""
+    g = 16 / ppu
+    hit = (
+        (box[0] - g < boxes[:, 1])
+        & (boxes[:, 0] < box[1] + g)
+        & (box[2] - g < boxes[:, 3])
+        & (boxes[:, 2] < box[3] + g)
+    )
+    hits = int(hit.sum())
+    if len(tick):
+        tx0, tx1, ty0, ty1 = tick[:, 0].min(), tick[:, 0].max(), tick[:, 1].min(), tick[:, 1].max()
+        e = LINE_W / 2 / ppu
+        hits += int(
+            (
+                (tx0 - e < boxes[:, 1]) & (boxes[:, 0] < tx1 + e) & (ty0 - e < boxes[:, 3]) & (boxes[:, 2] < ty1 + e)
+            ).sum()
+        )
+    crosses = bool(inside(points, box, LINE_W / 2 / ppu).any())
+    # Crossing a stroke or another name is a collision; the clear margin around them is a soft cost
+    return int(inside(points, box, clear).sum()) + 1000 * (hits + crosses)
 
 
 # Line names in a framed badge just before each line's first stop
@@ -210,7 +232,7 @@ for line, path in drawn.items():
 # Station symbols and names: interchanges first, they have the fewest free sides
 compass = [np.array(v) / np.hypot(*v) for v in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]]
 pills = {"x0": [], "y0": [], "x1": [], "y1": []}
-ticks, labels, hover = [], [], []
+candidates, hover = {}, []
 order = sorted(station_pos, key=lambda name: -len(station_pos[name]))
 for name in order:
     on_lines = station_pos[name]
@@ -241,15 +263,58 @@ for name in order:
             )
             if np.dot(u, side * normal) > 0.3
         ]
-    scored = [(clash(label_box(a, u, name, LABEL_PT)[0]), k) for k, (a, u, _) in enumerate(options)]
-    anchor, direction, tick_line = options[min(scored)[1]]
-    box, align, baseline = label_box(anchor, direction, name, LABEL_PT)
-    placed.append(box)
-    labels.append((anchor[0], anchor[1], name, align, baseline))
-    if tick_line is not None:
-        end = pos[0] + (anchor - pos[0]) * TICK_LEN / (TICK_LEN + 10)
-        ticks.append((pos[0][0], pos[0][1], end[0], end[1], line_color[tick_line]))
+    # A centred name may also slide along its side or run left or right of its anchor,
+    # a middle one likewise up and down; the tick keeps the unshifted anchor
+    candidates[name] = []
+    for a, u, tick_line in options:
+        (x0, x1, y0, y1), align, baseline = label_box(a, u, name, LABEL_PT)
+        variants = [(a, align, baseline)]
+        if abs(u[0]) <= SIDEWAYS:
+            variants += [(a + [s * (x1 - x0) / 4, 0], align, baseline) for s in (-1, 1)]
+            variants += [(a, "left", baseline), (a, "right", baseline)]
+        if abs(u[1]) <= SIDEWAYS:
+            variants += [(a + [0, s * (y1 - y0) / 4], align, baseline) for s in (-1, 1)]
+            variants += [(a, align, "bottom"), (a, align, "top")]
+        tick = None
+        if tick_line is not None:
+            end = pos[0] + (a - pos[0]) * TICK_LEN / (TICK_LEN + 10)
+            tick = (pos[0][0], pos[0][1], end[0], end[1], line_color[tick_line])
+        tick_pts = np.array([pos[0] + (end - pos[0]) * s for s in np.linspace(0, 1, 6)] if tick else np.zeros((0, 2)))
+        for shift, (la, al, bl) in enumerate(variants):
+            box = label_box(la, u, name, LABEL_PT, al, bl)[0]
+            candidates[name].append((shift, (la[0], la[1], name, al, bl), box, tick, tick_pts))
     hover.append((centre[0], centre[1], name, ", ".join(on_lines)))
+
+# Place the names greedily, then re-place each with all the others fixed so early names can make room;
+# a few start orders escape arrangements where two names block each other, the fewest collisions win
+centres = {h[2]: h[0] + h[1] * 1j for h in hover}
+starts = [order, order[::-1]] + [sorted(order, key=lambda n, f=f: f(centres[n])) for f in (np.real, np.imag)]
+starts += [s[::-1] for s in starts[2:]]
+best = None
+for start in starts:
+    choice, scores = {}, {}
+    for _ in range(REFINE_ROUNDS):
+        before = dict(choice)
+        for name in start:
+            others = [candidates[n][choice[n]] for n in choice if n != name]
+            boxes = np.array(placed + [c[2] for c in others])
+            points = np.vstack([samples] + [c[4] for c in others])
+            scored = [(clash(c[2], c[4], boxes, points), c[0]) for c in candidates[name]]
+            choice[name] = min(range(len(scored)), key=lambda k: scored[k])
+            scores[name] = scored[choice[name]][0]
+        if choice == before:
+            break
+    total = (sum(s // 1000 for s in scores.values()), sum(scores.values()))
+    if best is None or total < best[0]:
+        best = (total, dict(choice))
+    if best[0][0] == 0:
+        break
+choice = best[1]
+chosen = [candidates[name][choice[name]] for name in order]
+labels = [c[1] for c in chosen]
+ticks = [c[3] for c in chosen if c[3] is not None]
+placed += [c[2] for c in chosen]
+samples = np.vstack([samples] + [c[4] for c in chosen])
 
 # Equal x and y scales: frame the network and its names, then widen the short side
 boxes = np.array(placed)
