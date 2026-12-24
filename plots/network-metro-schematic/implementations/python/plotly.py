@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-24
+Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
