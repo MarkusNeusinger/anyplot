@@ -186,17 +186,11 @@ map.append("g").selectAll("path")
   .attr("fill-opacity", AREA_OPACITY)
   .attr("stroke", "none");
 
-// Streets in one ink, wider and later for higher classes; a page-colored casing keeps main roads apart
+// Streets in one ink, wider and later for higher classes; no casing, so crossings stay joined
 roadClasses.forEach((c) => {
-  const streets = features.filter((f) => f.cls === c && f.pts.length > 1);
-  const w = roadWidth(c);
-  const layer = map.append("g").attr("fill", "none").attr("stroke-linecap", "round").attr("stroke-linejoin", "round");
-  if (w >= 3) {
-    layer.append("g").selectAll("path").data(streets).join("path")
-      .attr("d", (f) => line(f.pts)).attr("stroke", t.pageBg).attr("stroke-width", w + 3);
-  }
-  layer.append("g").selectAll("path").data(streets).join("path")
-    .attr("d", (f) => line(f.pts)).attr("stroke", t.ink).attr("stroke-width", w);
+  map.append("g").attr("fill", "none").attr("stroke-linecap", "round").attr("stroke-linejoin", "round")
+    .selectAll("path").data(features.filter((f) => f.cls === c && f.pts.length > 1)).join("path")
+    .attr("d", (f) => line(f.pts)).attr("stroke", t.ink).attr("stroke-width", roadWidth(c));
 });
 
 // Title and caption
