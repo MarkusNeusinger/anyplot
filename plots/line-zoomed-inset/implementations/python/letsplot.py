@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24

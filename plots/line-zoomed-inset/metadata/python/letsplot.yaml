@@ -2,7 +2,7 @@ library: letsplot
 language: python
 specification_id: line-zoomed-inset
 created: '2026-12-24T21:19:09Z'
-updated: '2026-12-24T21:23:42Z'
+updated: '2026-12-24T21:30:51Z'
 generated_by: claude-opus
 workflow_run: 51667891252
 issue: 22981
@@ -15,47 +15,43 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoom
 quality_score: 85
 review:
   strengths:
-  - Inset larger than the frame on both axes with limits exactly equal to the window
-    (x 0.8–2.6 h, y 370–410 ng/mL); every line is resampled from the rows on both
-    sides of the window and broken where it leaves the y range, so lines run edge
-    to edge and are cut at the inset border
-  - 'The inset reveals what the main plot cannot: Test tablet B peaks highest (~405)
-    and earliest, the Reference and Test A curves cross near 2.3 h, and Test A peaks
-    lowest (~394) — read off the inset''s own tick labels'
-  - Frame, connectors and inset border share the Imprint muted anchor in both themes,
-    connectors (0.45) thinner than the data lines (1.1); the inset sits on an opaque
-    elevated background in empty room above the decay curve, covering no data line,
-    tick label or legend
-  - Inset tick labels placed below and on the right side, away from the two connectors,
-    with decimals that tell neighbouring ticks apart; no repeated axis titles and
-    no inset title
-  - One legend in the empty lower right serves both plots; tooltips='none' on the
-    overlay layers keeps the HTML hover on the real data lines only
-  - Plausible pharmacokinetic scenario (one-compartment oral-dose model, three tablets
-    in a bioequivalence crossover) with 481 rows per series and 37 rows per series
-    inside the window
+  - 'The inset follows every note of the spec: the frame is a closed, unfilled muted-tone
+    rectangle, the inset is larger on both axes with limits equal to the window (0.8–2.6
+    h, 370–410 ng/mL), and the connectors join the upper-left and lower-left corners
+    without crossing each other or either rectangle'
+  - 'Lines run edge to edge in the inset and are clipped at its border: each line
+    is resampled across the window from the rows on both sides and broken where it
+    leaves the y range, so green and lavender enter from the bottom edge instead of
+    stopping short'
+  - 'The inset shows what the main plot cannot: Test tablet B peaks highest (~405),
+    the reference near 400, Test tablet A lowest (~394), with the B/reference crossing
+    near 1.85 h, all readable off the inset''s own 10 px tick labels on the bottom
+    and right, clear of the connectors'
+  - 'The inset sits on the opaque elevated surface in the empty upper right, over
+    no data line, tick label or legend, so the main gridlines do not show through
+    it; frame, connectors and inset border share the Imprint muted anchor (#6B6A63
+    / #A8A79F), with the connectors thinner (0.45) than the data lines (1.1)'
+  - Realistic bioequivalence scenario computed from a one-compartment oral-dose model
+    (ka 1.45–1.85 /h, ke 0.17 /h), where the Cmax ordering in the zoomed window is
+    the actual question of such a study
+  - Helper layers silence their HTML tooltips with tooltips='none', so hovering in
+    the HTML output shows only the formulation lines
   weaknesses:
-  - 'SC-02 (both): the connectors run from the frame''s upper-right and lower-right
-    corners to the inset''s upper-left and lower-left corners, not to the matching
-    corners the spec asks for → connect matching corners that touch both rectangles
-    and run through neither, here the frame''s upper-left to the inset''s upper-left
-    and the frame''s lower-left to the inset''s lower-left. Likely cause: the connectors
-    DataFrame uses wx1 as the start x and ix0 as the end x.'
-  - 'Suggestion: set legend_key to the legend''s elevated fill so the key column does
-    not show as a page-colored band inside the legend box.'
-  - 'Suggestion: lets-plot''s ggbunch() with regions could host the inset as a real
-    second plot with native axes instead of hand-drawn tick segments and labels.'
+  - 'Suggestion: the legend keys sit on a page-colored strip inside the elevated legend
+    box; setting legend_key to the ELEVATED_BG fill would make the box one surface.'
+  - 'Suggestion: a printed magnification per axis (for example "x ×9.3") near the
+    inset would quantify the zoom; the spec makes it optional.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; inset on a slightly lighter elevated fill (#FFFDF6), opaque, main gridlines do not show through.
-      Chrome: title "Bioequivalence Study · line-zoomed-inset · python · letsplot · anyplot.ai" in dark ink (~73% width), axis titles "Time after dose (h)" and "Plasma concentration (ng/mL)", tick labels 0–24 and 0–400 in soft ink, subtle grid, left and bottom axis lines only. Inset tick labels 1.0–2.5 below and 370–410 on its right side. Legend "Formulation" bottom right on elevated fill. All readable.
-      Data: three pharmacokinetic curves — Reference tablet #009E73, Test tablet A #C475FD, Test tablet B #4467A3 — rising to ~395–405 ng/mL near 1.5 h and decaying to ~10 at 24 h. Grey (muted) frame around 0.8–2.6 h × 370–410, two grey connectors from the frame's right corners to the inset's left corners. Inset in the upper right shows B peaking highest, Reference second, A lowest, with Reference and A crossing near 2.3 h; lines cut at the inset's bottom edge.
+      Background: warm off-white #FAF8F1 page; the inset and the legend sit on the elevated #FFFDF6 surface.
+      Chrome: the title "Bioequivalence Study · line-zoomed-inset · python · letsplot · anyplot.ai" is near-black and spans about 68 % of the width; axis titles "Time after dose (h)" and "Plasma concentration (ng/mL)", ticks 0–24 and 0–400 in dark grey; subtle grid. The inset tick labels (1.0, 1.5, 2.0, 2.5 below, 370–410 on the right) are the same 10 px size. All readable.
+      Data: three lines, Reference tablet #009E73 (first series), Test tablet A #C475FD, Test tablet B #4467A3, rising to about 395–405 ng/mL at 1.4–1.7 h and then decaying to about 10 at 24 h. A muted grey frame marks 0.8–2.6 h × 370–410; two thin grey connectors run from its upper-left and lower-left corners to the inset's matching corners (the lower one crosses the decaying lines, which the spec permits). The inset (upper right, about 64 % of the plot width and half its height) shows B peaking highest, then the reference, then A, with crossings near 1.85 h and 2.3 h, all lines clipped at the bottom border. The legend sits bottom right on the elevated surface.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; inset on elevated #242420, opaque.
-      Chrome: title, axis titles and tick labels in light ink, inset ticks light grey, legend on elevated fill with light text; grid subtle. No dark-on-dark text.
-      Data: identical categorical colors to the light render (#009E73, #C475FD, #4467A3); frame, connectors and inset border in the lighter muted anchor #A8A79F, clearly visible.
+      Background: warm near-black #1A1A17; the inset and the legend on the elevated #242420 surface.
+      Chrome: the title and axis titles are in light ink, ticks in #B8B7B0, the grid subtle; the frame, connectors and inset border are in the lighter muted tone #A8A79F and clearly visible. No dark-on-dark text anywhere; the inset tick labels are readable.
+      Data: the same three categorical colors as the light render (#009E73, #C475FD, #4467A3), identical geometry; the brand green stays well visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,47 +63,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; title, axis, tick, inset tick and legend text readable
-          in both themes
+        comment: All text sized explicitly and readable in both themes; inset tick
+          labels at 10 px match the main tick labels
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; inset ticks clear of connectors and legend
+        comment: No text collisions; the lower connector crosses data lines, which
+          the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at 1.1 clearly visible; legend line samples match the data
-          lines
+        comment: Lines at 1.1 are well visible; legend line samples match the marks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue are CVD-distinguishable; good contrast in both
-          themes
+        comment: Green, lavender and blue are well separated; no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas well used, nothing cut off
+        comment: The plot fills the 3200x1800 canvas; balanced axis labels, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: Descriptive axis titles with units (h, ng/mL)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order starting #009E73; muted anchor for frame/connectors/border;
-          correct backgrounds in both themes'
+        comment: 'Imprint positions 1-3 in order with #009E73 first; muted anchor
+          for frame and connectors; correct page colors in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -117,24 +114,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Elevated opaque inset fill and legend box, title size scaled to the
-          prefixed title length
+        comment: The inset and the legend share the elevated surface, and the inset's
+          tick labels repeat the main tick size, so the two plots read as one typographic
+          system
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Inset ticks moved below/right off the connector paths with short
-          tick marks; x range padded so the frame and inset labels sit clear
+        comment: Legend placed in the empty bottom-right corner inside the panel,
+          and the main axis ticks are removed while the inset keeps short muted ticks;
+          the legend keys sit on a mismatched strip
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Window chosen on the peak where rank order (B > Ref > A) and a Ref/A
-          crossover become readable, matching the bioequivalence question of Cmax
+        comment: The window sits on the Cmax region, which is exactly the comparison
+          a bioequivalence study turns on, making the ranking of peaks the focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,27 +141,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line plot with framed window, connectors and magnified inset
+        comment: Line plot with one framed window and one zoomed inset, as specified
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Connectors join the frame's right corners to the inset's left corners,
-          not the matching corners (defect line); all other Notes met
+        passed: true
+        comment: 'Closed frame, matching-corner connectors that cross neither rectangle
+          nor each other, one neutral tone, thinner connectors, inset larger on both
+          axes with equal limits, edge-to-edge clipped lines, opaque background in
+          an empty area, own tick labels clear of the connectors, no inset titles,
+          one legend: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes from zero cover all data; inset limits equal the window exactly
+        comment: Axes show all data; the inset lines are linear interpolations along
+          the same polyline the main plot draws; marks sit at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; one legend serves both
-          plots
+        comment: Title in the mandated format with a descriptive prefix; legend title
+          'Formulation' and readable entries serve both plots
     data_quality:
       score: 15
       max: 15
@@ -172,22 +175,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series, lines entering/leaving the window clipped at the border,
-          an order detail invisible at full scale
+        comment: Three near-identical curves whose ordering and crossings only the
+          inset reveals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bioequivalence plasma profiles from a one-compartment model; neutral
+        comment: Crossover bioequivalence study with a reference and two test tablets;
+          neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cmax ~394-405 ng/mL near tmax 1.4-1.7 h, k_el 0.17/h plausible; the
-          spec's check value (0-200 x axis) does not apply to this configuration;
-          37 rows per series inside the window verified (0.05 h step over 1.8 h)
+        comment: Cmax around 394-405 ng/mL at tmax 1.4-1.7 h and about 10 ng/mL at
+          24 h fit the one-compartment model; 481 rows per series with 36 inside the
+          window. The spec's check value (a 0-200 axis with a 160-190 window) does
+          not apply to this configuration
     code_quality:
       score: 10
       max: 10
@@ -197,8 +202,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; nice_ticks and to_inset are short helpers above first
-          use
+        comment: Reads top to bottom; nice_ticks and to_inset are short helpers above
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,22 +215,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Mapping onto the inset is the needed approach for a single-panel
-          inset; no fake UI
+        comment: lets-plot has no inset axes, so mapping the window into the panel
+          is the right amount of code; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; current
+          lets-plot 4 API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -233,32 +239,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Grammar-of-graphics layers with per-layer data and inherit_aes=False;
-          inset axes are hand-drawn segments and text
+        comment: Grammar-of-graphics layering with geom_line, geom_rect, geom_path
+          and geom_segment over tidy frames and scale_color_manual; the default
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: true
-        comment: Per-layer tooltips='none' keeps HTML hover on the real data lines
-          only
-  verdict: REJECTED
+        comment: Nothing beyond what the library prompt mandates (tooltips='none'
+          on helper layers is mandated there)
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
-  rendered_at: '2026-12-24T21:20:31Z'
+  rendered_at: '2026-12-24T21:27:06Z'
 impl_tags:
   dependencies: []
   techniques:
-  - inset-plot
+  - inset-axes
+  - layer-composition
   - manual-ticks
+  - annotations
   - html-export
-  - custom-legend-position
   patterns:
   - data-generation
   - iteration-over-groups
-  - coordinate-transformation
   dataprep:
   - interpolation
   styling:
-  - publication-ready
-  - minimal-chrome
+  - grid-styling
