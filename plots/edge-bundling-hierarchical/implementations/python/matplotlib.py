@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
