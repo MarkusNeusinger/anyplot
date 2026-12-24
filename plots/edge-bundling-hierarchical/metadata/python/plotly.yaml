@@ -1,0 +1,255 @@
+library: plotly
+language: python
+specification_id: edge-bundling-hierarchical
+created: '2026-12-24T06:33:28Z'
+updated: '2026-12-24T06:37:43Z'
+generated_by: claude-opus
+workflow_run: 51526319083
+issue: 22902
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/plotly/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'Clamped cubic B-splines from scipy.interpolate.BSpline through the leaf, group,
+    center, group, leaf control points, with the 0.85 bundling strength applied as
+    a pull toward the chord: inter-group links merge into readable bundles (Life Sciences–Medicine,
+    Computer Science–Mathematics, Physics–Chemistry) and intra-group links stay as
+    short arcs near their group'
+  - Leaves grouped on the circle with a clear gap between faculties, color-matched
+    group arcs and leaf dots outlined in the page color, and every leaf name placed
+    radially outside the circle with its offset computed from the label length so
+    nothing collides with the arcs
+  - legendgroup ties each faculty's arc to all its links, so clicking a legend entry
+    in the HTML toggles that faculty's whole bundle; hovertemplate shows source →
+    target and joint papers per link
+  - Plausible invented co-authorship scenario (43 labs, 7 faculties, 151 links, weights
+    1–7 joint papers) whose affinity table produces strong and weak faculty pairs,
+    so the bundles carry a story
+  - 'Both themes correct: Imprint positions 1–7 identical across renders, chrome flips
+    cleanly via INK / INK_SOFT tokens, no clipping'
+  weaknesses:
+  - 'Suggestion: name each faculty at its arc as well, so the reader need not travel
+    to the two-row legend at the top to identify bundles.'
+  - 'Suggestion: in the dark render the #4467A3 Earth Sciences links at alpha 0.4
+    read dimmer than the other groups; a slightly higher link alpha in the dark theme
+    would even them out.'
+  - 'Suggestion: line up the ''Faculty'' legend title with the legend''s first row
+    for a tidier header.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title "edge-bundling-hierarchical · python · plotly · anyplot.ai" centered in dark ink, grey subtitle explaining the scenario and encodings, horizontal legend "Faculty" with seven entries in two rows; all text readable.
+      Data: 43 leaf dots on a circle in 7 groups with gaps, each group with a thick colored arc (Physics #009E73 first, then Chemistry #C475FD, Earth Sciences #4467A3, Mathematics #BD8233, Life Sciences #AE3030, Medicine #2ABCCD, Computer Science #954477); leaf names radial outside the circle; 151 translucent B-spline links colored by source faculty, varying widths by joint papers, bundling through the center, intra-group links as short arcs.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend title in light ink, subtitle, leaf names and legend entries in light grey; no dark-on-dark text.
+      Data: identical categorical colors and geometry as the light render; links translucent over the dark surface, Earth Sciences blue links somewhat dimmer but visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes; title, subtitle, legend and radial leaf names readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; link overlap near the center is permitted by
+          the spec
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thin translucent links with weight-scaled widths, prominent leaf
+          dots and arcs; legend glyphs match the arcs
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Imprint categorical palette, group also identified by position on
+          the circle
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas well used; labels fully inside the canvas
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A axes; legend title 'Faculty' and descriptive subtitle
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First group #009E73, Imprint order, correct backgrounds in both
+          themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Subtitle hierarchy in INK_SOFT, color-matched arcs and page-outlined
+          leaf dots beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Label offsets computed from label length, group gaps and arcs set
+          just outside the leaves
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; no focal point chosen beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Hierarchical edge bundling
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Group gaps, radial leaf names, groups in legend, B-spline leaf-group-center-group-leaf,
+          beta 0.85, source-group color, alpha, width by weight, intra-group short
+          curves
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Clamped splines start and end on their leaves
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend entries are faculty names
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Strong and weak bundles, intra-group links, weight variation
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented university co-authorship network, neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 43 leaves, 7 groups, 151 links inside the spec ranges; weights 1+Poisson(1.6)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom zones; two short helpers above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: scipy BSpline for the curves; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: graph_objects Scatter traces with legendgroup and hovertemplate,
+          scaleanchor for a round circle
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: legendgroup lets a legend click toggle a faculty's whole bundle in
+          the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-24T06:34:19Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - bezier-curves
+  - custom-legend
+  - annotations
+  - hover-tooltips
+  - polar-layout
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - spline-interpolation
+  styling:
+  - alpha-blending
+  - minimal-chrome
