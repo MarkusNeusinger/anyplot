@@ -171,7 +171,7 @@ Get complete specification including its implementations.
 
 `code` has its `# noqa` comments stripped. The review checklist and image description are pipeline internals and are not returned.
 
-`sources` has the same shape as in [`GET /specs/{spec_id}`](api.md#get-specsspec_id): the works that gave the idea for the plot (`inspired_by`), the literature its values follow (`references`), and where its example data comes from (`data`). It's `null` for a spec that names no source.
+`sources` has the same shape as in [`GET /specs/{spec_id}`](api.md#get-specsspec_id): the works that gave the idea for the plot (`inspired_by`), the works behind what the spec states (`references`), and where its example data comes from (`data`). It's `null` for a spec that names no source.
 
 **Raises**: `ValueError` if spec_id doesn't exist
 
