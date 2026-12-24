@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -27,7 +27,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 ZOOM_X = (64.0, 80.0)
 ZOOM_Y = (28.2, 33.0)
 INSET_X = (0.585, 0.975)  # the inset's plot area as fractions of the main x range
-INSET_Y = (0.43, 0.97)  # and of the main y range, in the empty upper right
+INSET_Y = (0.43, 0.92)  # and of the main y range, in the empty upper right, room above for the x ticks
 AXIS_PAD = 0.02  # pygal widens every axis range by this share of its span on each side
 PLOT_AREA_PX = (2990, 1412)  # pygal's plot area on this canvas, to turn text offsets into data units
 TICK_FONT = 40  # inset tick labels, printed by pygal as point values
@@ -174,13 +174,14 @@ outline = frame + [frame[0], gap, frame[0], border[0], gap, frame[1], border[1],
 chart.add(None, outline, stroke_style={"width": 3.5}, formatter=lambda p: f"{p[0]:.2f}, {p[1]:.2f}")
 
 # Inset tick labels: pygal prints a value TICK_FONT px right of and 1.33 TICK_FONT px below its point
+# The x tick labels go along the inset's top edge, clear of the connectors that leave its lower corners
 x_ticks, x_decimals = nice_ticks(*ZOOM_X)
 y_ticks, y_decimals = nice_ticks(*ZOOM_Y)
 tick_labels = []
 for tick in x_ticks:
     text = f"{tick:.{x_decimals}f}"
     left = to_box((tick, ZOOM_Y[0]))[0] - (TICK_FONT + 0.3 * TICK_FONT * len(text)) * unit_x
-    tick_labels.append({"value": (left, box_y[0] - 0.25 * TICK_FONT * unit_y), "formatter": lambda _, s=text: s})
+    tick_labels.append({"value": (left, box_y[1] + 1.65 * TICK_FONT * unit_y), "formatter": lambda _, s=text: s})
 for tick in y_ticks:
     text = f"{tick:.{y_decimals}f}"
     left = box_x[0] - (TICK_FONT * (1.6 + 0.6 * len(text))) * unit_x
