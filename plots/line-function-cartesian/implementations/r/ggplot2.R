@@ -142,11 +142,16 @@ x_ticks <- tibble(x = x_breaks) |>
   mutate(below_hit = hits(x - x_tick_hw, x + x_tick_hw, -x_tick_h, 0)) |>
   ungroup() |>
   mutate(y = ifelse(below_hit, 0.02 * y_span, -0.02 * y_span), vjust = ifelse(below_hit, 0, 1))
-# A flipped tick label next to a key point on the x-axis would meet that
-# point's label, so it is left out there
-axis_keys <- keys[[X]][abs(keys[[Y]]) < 0.03 * y_span]
-x_ticks <- x_ticks |>
-  filter(!below_hit | !vapply(x, \(v) any(abs(axis_keys - v) < 0.06 * x_span), logical(1)))
+# A key point on the x-axis whose label sits on the same side as a nearby
+# tick label lifts its label further out, so both stay readable
+tick_side <- ifelse(x_ticks$below_hit, 1, -1)
+keys <- keys |>
+  mutate(
+    near_tick = abs(.data[[Y]]) < 0.03 * y_span &
+      vapply(seq_along(vdir), \(i) any(abs(x_ticks$x - .data[[X]][i]) < 0.06 * x_span &
+                                         tick_side == vdir[i]), logical(1)),
+    ly = ifelse(near_tick, .data[[Y]] + vdir * 0.08 * y_span, ly)
+  )
 y_tick_w  <- 0.05 * x_span
 y_tick_hh <- 0.025 * y_span
 y_ticks <- tibble(y = y_breaks) |>
