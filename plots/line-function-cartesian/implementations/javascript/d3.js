@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-24
+// Quality: pending | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
