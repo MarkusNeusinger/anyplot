@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: plotly 7.1.0 | Python 3.14.9
 Quality: 82/100 | Updated: 2026-11-02
@@ -16,17 +16,24 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
+BAND = "rgba(26,26,23,0.05)" if THEME == "light" else "rgba(240,239,232,0.05)"
 
 # Imprint palette: all eight positions, one per stage in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Segment text: dark on the light fills, light on the blue and red fills, same in both themes
+SEGMENT_TEXT = ["#1A1A17", "#1A1A17", "#FAF8F1", "#1A1A17", "#FAF8F1"]
+
 # Columns: set these to your table's column names
-STAGE = "Stage"  # role: stage
-VALUE = "Count"  # role: value
+STAGE = "Life stage"  # role: stage
+VALUE = "Eggs"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("funnel.csv")
 df = pd.DataFrame(
-    {STAGE: ["Awareness", "Interest", "Consideration", "Intent", "Purchase"], VALUE: [1000, 600, 400, 200, 100]}
+    {
+        STAGE: ["Laid", "Hatched", "Fledged", "Alive after one year", "Returned to breed"],
+        VALUE: [1460, 1190, 870, 320, 190],
+    }
 )
 
 # Plot: reads only df and the constants above
@@ -36,16 +43,16 @@ fig = go.Figure(
         x=df[VALUE],
         textposition="inside",
         textinfo="value+percent initial",
-        textfont={"size": 12, "color": "#FAF8F1"},
+        textfont={"size": 12, "color": SEGMENT_TEXT[: len(df)]},
         marker={"color": IMPRINT_PALETTE[: len(df)], "line": {"width": 1, "color": PAGE_BG}},
-        connector={"line": {"color": INK_SOFT, "width": 1, "dash": "dot"}},
+        connector={"fillcolor": BAND, "line": {"color": INK_SOFT, "width": 1, "dash": "dot"}},
     )
 )
 
 # Style
 fig.update_layout(
     title={
-        "text": "funnel-basic · python · plotly · anyplot.ai",
+        "text": "Tern Eggs · funnel-basic · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
