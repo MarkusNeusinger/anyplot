@@ -1,7 +1,7 @@
 """anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-24
+Quality: pending | Created: 2026-12-24
 """
 
 import os
