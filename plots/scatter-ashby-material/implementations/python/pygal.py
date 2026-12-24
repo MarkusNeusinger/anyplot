@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 80/100 | Updated: 2026-12-24
+Quality: 85/100 | Updated: 2026-12-24
 """
 
 import math
@@ -35,6 +35,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 GUIDE_INDICES = (0.01, 0.0001)  # constant-E/rho guide lines (GPa per kg/m³)
 RIGHT_LABELS = ("Polymers",)  # families whose name sits to the right of their region
+UPPER_LEFT_LABELS = ("Natural Materials",)  # families whose name sits just above their upper left edge
+NAMED_MATERIALS = ("Cork", "Balsa", "CFRP", "PTFE", "Tungsten")  # landmark points named beside them
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
@@ -43,7 +45,6 @@ DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young's Modulus (GPa)"  # role: property_y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
-rng = np.random.default_rng(42)
 catalogue = [
     ("Metals", "Steel", 7850, 200),
     ("Metals", "Aluminium", 2700, 69),
@@ -101,7 +102,6 @@ catalogue = [
     ("Foams", "Flexible PU foam", 25, 0.012),
     ("Foams", "Rigid PU foam", 80, 0.07),
     ("Foams", "PVC foam", 300, 1.0),
-    ("Foams", "Cork", 180, 0.03),
     ("Foams", "Aluminium foam", 500, 3.5),
     ("Foams", "PE foam", 120, 0.03),
     ("Foams", "Syntactic foam", 600, 2.5),
@@ -110,19 +110,12 @@ catalogue = [
     ("Natural Materials", "Bamboo", 700, 18),
     ("Natural Materials", "Cortical bone", 1900, 20),
     ("Natural Materials", "Balsa", 160, 3.5),
+    ("Natural Materials", "Cork", 180, 0.03),
     ("Natural Materials", "Leather", 860, 0.3),
     ("Natural Materials", "Horn", 1200, 3.5),
     ("Natural Materials", "Ivory", 1850, 15),
 ]
-jitter = rng.normal(1.0, 0.03, (len(catalogue), 2))
-df = pd.DataFrame(
-    {
-        MATERIAL: [row[1] for row in catalogue],
-        FAMILY: [row[0] for row in catalogue],
-        DENSITY: [round(row[2] * jit[0], 1) for row, jit in zip(catalogue, jitter, strict=True)],
-        MODULUS: [round(row[3] * jit[1], 5) for row, jit in zip(catalogue, jitter, strict=True)],
-    }
-)
+df = pd.DataFrame(catalogue, columns=[FAMILY, MATERIAL, DENSITY, MODULUS])
 
 # Plot: reads only df and the constants above
 # Rows without both properties cannot sit on a log-log chart; keep each family's rows together
@@ -175,10 +168,7 @@ chart = pygal.XY(
     title="scatter-ashby-material · python · pygal · anyplot.ai",
     x_title=DENSITY,
     y_title=MODULUS,
-    show_legend=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=4,
-    legend_box_size=36,
+    show_legend=False,
     stroke=False,
     dots_size=10,
     show_x_guides=True,
@@ -234,21 +224,21 @@ y_fit = np.polyfit(log_y, all_px[:, 1], 1)
 # Convex hull regions, inserted behind the dots in the same coordinate frame
 hulls = ""
 hull_planes = {}
+hull_outlines = {}
 x_lo, x_hi = np.polyval(x_fit, np.log10(x_range))
 y_hi, y_lo = np.polyval(y_fit, np.log10(y_range))  # pixel y grows downward
+# A ring of 26 px around every dot: the hull of all rings is the point hull buffered by a fixed margin,
+# so every point sits the same distance inside the outline, and one or two points still make an area
+angles = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+ring = 26 * np.column_stack([np.cos(angles), np.sin(angles)])
 for name, pts in zip(families, family_px, strict=True):
     color = family_colors[name]
-    try:
-        verts = pts[ConvexHull(pts).vertices]
-        dirs = verts - verts.mean(axis=0)
-        norms = np.linalg.norm(dirs, axis=1, keepdims=True)
-        outline = verts + dirs / np.where(norms == 0, 1, norms) * 22  # outward padding
-        outline = np.clip(outline, [x_lo, y_lo], [x_hi, y_hi])  # keep the region inside the plot area
-        hull_planes[name] = ConvexHull(outline).equations
-    except Exception:
-        x0, y0 = pts.min(axis=0) - 18
-        x1, y1 = pts.max(axis=0) + 18
-        outline = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    buffered = (pts[:, None, :] + ring[None, :, :]).reshape(-1, 2)
+    buffered = np.clip(buffered, [x_lo, y_lo], [x_hi, y_hi])  # keep the region inside the plot area
+    hull = ConvexHull(buffered)
+    outline = buffered[hull.vertices]
+    hull_planes[name] = hull.equations
+    hull_outlines[name] = outline
     corners = " ".join(f"{x:.1f},{y:.1f}" for x, y in outline)
     hulls += (
         f'<polygon points="{corners}" fill="{color}" fill-opacity="0.14" stroke="{color}" '
@@ -261,23 +251,30 @@ svg = svg[:first_series] + f'<g class="hull-regions">{hulls}</g>' + svg[first_se
 overlay = ""
 for name, pts in zip(families, family_px, strict=True):
     cx, cy = np.median(pts[:, 0]), np.median(pts[:, 1])
+    outline = hull_outlines[name]
     spots = [
-        ("middle", cx, pts[:, 1].max() + 60),
-        ("end", pts[:, 0].min() - 25, cy),
-        ("middle", cx, pts[:, 1].min() - 45),
+        ("middle", cx, outline[:, 1].max() + 50),
+        ("end", outline[:, 0].min() - 15, cy),
+        ("middle", cx, outline[:, 1].min() - 20),
     ]
+    if name in UPPER_LEFT_LABELS:  # above the outline edge running from its leftmost to its topmost vertex
+        left, top = outline[outline[:, 0].argmin()], outline[outline[:, 1].argmin()]
+        mid_x, mid_y = (left[0] + top[0]) / 2 - 10, (left[1] + top[1]) / 2
+        spots[:0] = [("end", mid_x, mid_y - lift) for lift in (50, 80, 110, 140)]
     if name in RIGHT_LABELS:  # beside the region, away from a neighbour's apex and label
-        spots.insert(0, ("start", pts[:, 0].max() + 30, cy))
+        spots.insert(0, ("start", outline[:, 0].max() + 15, cy))
     spots = [spot for spot in spots if y_lo + 30 < spot[2] < y_hi]
+    # A spot is free when its text box, grown by 10 px, stays outside every region, its own included
+    width = 0.6 * 44 * len(name)
+    text_left = {"start": 0, "middle": -width / 2, "end": -width}
     free = [
-        spot
-        for spot in spots
+        (anchor, lx, ly)
+        for anchor, lx, ly in spots
         if not any(
-            np.all(planes @ [spot[1] + dx, spot[2] - dy, 1] <= 0)
-            for other, planes in hull_planes.items()
-            if other != name
-            for dx in (-70, 0, 70)
-            for dy in (0, 20, 40)
+            np.all(planes @ [x, y, 1] <= 10)
+            for planes in hull_planes.values()
+            for x in lx + text_left[anchor] + np.linspace(0, width, 6)
+            for y in (ly - 34, ly - 14, ly + 6)
         )
     ]
     anchor, lx, y = (free or spots)[0]
@@ -285,6 +282,17 @@ for name, pts in zip(families, family_px, strict=True):
         f'<text x="{lx:.1f}" y="{y:.1f}" font-family="Helvetica, Arial, sans-serif" '
         f'font-size="44" font-weight="bold" fill="{family_colors[name]}" text-anchor="{anchor}" '
         f'stroke="{PAGE_BG}" stroke-width="8" paint-order="stroke">{name.replace("&", "&amp;").replace("<", "&lt;")}</text>'
+    )
+
+# Landmark materials: small names right beside their points
+for mat in NAMED_MATERIALS:
+    rows = df.index[df[MATERIAL] == mat]
+    if rows.empty:  # a table without this material simply skips its name
+        continue
+    px, py = all_px[rows[0]]
+    overlay += (
+        f'<text x="{px + 20:.1f}" y="{py + 12:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="36" '
+        f'fill="{INK}" text-anchor="start" stroke="{PAGE_BG}" stroke-width="6" paint-order="stroke">{mat}</text>'
     )
 
 # Guide lines of constant E/rho: log E = log rho + log index, clipped to the data range
@@ -299,9 +307,9 @@ for index in GUIDE_INDICES:
     overlay += (
         f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{INK_MUTED}" '
         f'stroke-width="3" stroke-dasharray="14,7" opacity="0.55"/>'
-        f'<text x="{x2 - 12:.1f}" y="{y2 - 14:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="36" '
-        f'font-style="italic" fill="{INK_MUTED}" text-anchor="end" stroke="{PAGE_BG}" stroke-width="6" '
-        f'paint-order="stroke">E/ρ = {index:g}</text>'
+        f'<text x="{x1 + 12:.1f}" y="{y1 + 52:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="36" '
+        f'font-style="italic" fill="{INK_MUTED}" text-anchor="start" stroke="{PAGE_BG}" stroke-width="6" '
+        f'paint-order="stroke">E/ρ = {index:g} GPa·m³/kg</text>'
     )
 
 # Overlay shares the plot group's offset so pixel positions match the circles
