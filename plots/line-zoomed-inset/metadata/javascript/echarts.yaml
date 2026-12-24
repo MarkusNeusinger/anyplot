@@ -1,0 +1,262 @@
+library: echarts
+language: javascript
+specification_id: line-zoomed-inset
+created: '2026-12-24T21:33:15Z'
+updated: '2026-12-24T21:42:37Z'
+generated_by: claude-opus
+workflow_run: 51670038729
+issue: 22981
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/javascript/echarts/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - Inset built as a second ECharts grid with its own xAxis/yAxis pair (xAxisIndex/yAxisIndex
+    1), its limits set exactly to the four window constants, and the same series drawn
+    twice through one short seriesFor helper, so colors and line styles match by construction
+  - 'Lines in the inset run edge to edge: the full series is handed to the inset grid
+    with clip: true, so the observed and predicted curves are cut at the border instead
+    of stopping at the last row inside the window'
+  - 'Frame drawn as a closed five-point line series on the main axes, inset border
+    via the grid''s borderColor, and connectors anchored with chart.convertToPixel,
+    all in the theme-adaptive muted anchor (#6B6A63 / #A8A79F), connectors at 1.2
+    px thinner than the 2.5 px data lines'
+  - Main y range extended so the inset sits in empty room above the tide curve, with
+    the tick labels of the extra room blanked by the formatter, and the data keeps
+    a readable lower half of the plot
+  - 'The inset shows what the main plot cannot: the decaying ~21 min harbor seiche
+    oscillating around the predicted tide, read off two-decimal inset tick labels
+    placed on the top so the lower-corner connectors cross no text'
+  - Inset has an opaque page-colored background (grid backgroundColor), so the main
+    gridlines do not show through it; the end tick labels of the inset are hidden
+    so no label sits on its border
+  - Plausible, specific scenario (observed vs predicted water level, seiche triggered
+    by a pressure jump at low tide) with a seeded LCG and deterministic data
+  - Theme tokens threaded through every chrome element; both renders fully readable
+  weaknesses:
+  - 'Suggestion: give the inset''s x tick labels one consistent decimal ("21.0" instead
+    of "21") so they align visually with their neighbours.'
+  - 'Suggestion: a printed magnification factor naming its axis (for example "x ×7.3")
+    near the inset would tell the reader how much the window is enlarged.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: centered title "Harbor Seiche · line-zoomed-inset · javascript · echarts · anyplot.ai" in dark ink; legend top right (solid green "Observed", dashed lavender "Predicted tide"); y title "Water level above mean sea level (m)" with ticks -1.0 to 1.0, the extended room above unlabeled; x title "Time since start of record (h)" with ticks 0-30. Subtle horizontal gridlines. All text readable.
+      Data: green #009E73 solid observed level and lavender #C475FD dashed predicted tide over 30 h of a semidiurnal tide. A closed grey (muted #6B6A63) frame marks hours 20.6-22.4, -1.1 to -0.75 m at the low tide near hour 21.5; two grey connectors run from its lower corners to the lower corners of a large inset in the empty upper right. The inset (opaque page background, grey border, own light gridlines, x ticks 20.7-22.2 on top, y ticks -0.80/-0.90/-1.00 on the left) shows the decaying seiche ripple of the observed line around the smooth predicted tide, both lines running edge to edge.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis titles in light ink; tick labels in soft light grey; gridlines subtle dark grey. No dark-on-dark text.
+      Data: identical green and lavender series as the light render; frame, connectors and inset border switch to the dark muted anchor #A8A79F and stay clearly visible; inset background is the dark page color, opaque.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (22/16/14) at the library prompt's references; readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides; inset tick labels clear of legend and connectors
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 2.5 px lines suited to 1801 rows per series; legend line samples
+          match the marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green vs lavender plus solid vs dashed, CVD-safe redundancy
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed; drawing fills the canvas, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive axis titles with units (h, m)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, second #C475FD; frame tone is the muted anchor;
+          correct backgrounds in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 4
+        max: 8
+        passed: true
+        comment: Style-guide baseline typography and hierarchy, nothing beyond it
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Main x gridlines dropped and the inset's end tick labels hidden so
+          no label sits on its border, a grid density chosen for this chart
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The predicted tide doubles as a baseline in the inset, so the seiche
+          reads as the deviation from it, a focal comparison the implementation chose
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Line plot with one zoomed inset, frame and two connectors
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: closed frame
+          clear of the axis, connectors corner to corner touching neither interior,
+          one neutral tone, inset larger on both axes with exact limits, edge-to-edge
+          clipped lines, opaque inset in empty room, own ticks without titles, extended
+          y room unlabeled, one legend'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Axes fitted to the data; y room extended as the spec allows; marks
+          at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; one legend with line-style
+          samples serves both plots
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows a ripple invisible at full scale, two series, window not at
+          the data end
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Harbor seiche after a pressure jump at low tide, observed vs predicted
+          tide; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Tide range about ±1.1 m with 12.42 h M2 period, seiche 0.13 m amplitude
+          and 21 min period decaying over ~1 h; 1801 rows per series within 200-2000,
+          108 rows per series inside the window (>= 30). The Check values configuration
+          (0-200 axis) does not apply; no factor printed
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; data generator in the Data block IIFE, one short seriesFor
+          helper used twice
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; harness globals only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation: false, current echarts 6 API'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Multi-grid layout with paired axis indices for main plot and inset,
+          series-level clip, axisLabel formatter and showMin/MaxLabel
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Grid backgroundColor/borderColor as the inset's opaque framed panel
+          and chart.convertToPixel to anchor the connectors to data coordinates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-24T21:39:23Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - inset-axes
+  - multi-grid
+  - legend
+  - custom-annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
