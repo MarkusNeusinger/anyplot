@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 85/100 | Created: 2026-12-24
+Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
