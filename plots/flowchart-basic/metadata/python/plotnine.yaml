@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: flowchart-basic
 created: '2026-12-24T15:59:05Z'
-updated: '2026-12-24T16:02:18Z'
-generated_by: claude-opus
-workflow_run: 51619022535
+updated: '2026-12-24T17:37:27Z'
+generated_by: claude-sonnet
+workflow_run: 51635055442
 issue: 22978
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,40 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowchart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowchart-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Every shape is drawn by plotnine from data: geom_polygon(group=''step'') for
-    stadiums, rectangles and diamonds, geom_path(arrow=arrow(type=''closed'')) for
-    orthogonal arrows, geom_text for labels — the grammar carries the whole diagram'
-  - One size per step type computed from the longest wrapped text of that type, so
-    every label sits fully inside its shape in both renders
-  - Text ink on each fill is picked by WCAG contrast against the fill (dark on green/purple/ochre,
-    light on blue), mapped through scale_color_identity — readable on every shape
-    in both themes
-  - 'Layout follows the spec exactly: 7-step main path on one center line with even
-    row spacing, side branches in left/right columns, rejoin (Download the packages)
-    and loop (Fix the failing code) entering Compile the project at different sides
-    with their own arrowheads'
-  - 'Arrow count matches the FIPS rule: 1 start + 5 process + 3 decisions x 2 answers
-    = 12 arrows drawn from 12 rows with a next step'
-  - Exit answers in bold sit right beside the diamond corner they leave, main-path
-    'yes' always at the bottom corner, no crossings anywhere
+  - 'Every shape, shaft and arrowhead is a plotnine layer from data: geom_polygon(group=''step'')
+    for stadiums, rectangles and diamonds, geom_path for orthogonal shafts, geom_polygon
+    for heads, geom_text for labels'
+  - One arrowhead geometry for every direction, its tip on the shape border and the
+    shaft stopping at its base, so all arrows share one style
+  - One size per step type from the longest wrapped text of that type, so every label
+    sits inside its shape in both renders
+  - Text ink on each fill picked by WCAG contrast and mapped through scale_color_identity,
+    readable on every shape in both themes
+  - Main path of 7 steps on one centre line with even spacing; rejoin and loop enter
+    Compile the project at different sides with their own arrowheads; exits from their
+    own corners with the main-path 'yes' at the bottom
   weaknesses:
-  - 'Suggestion: route the Fix the failing code loop up an outside track to the right
-    of the right column rather than along that column''s center line, so the loop
-    reads even more clearly as separate from forward flow'
+  - 'Suggestion: route the Fix the failing code loop up an outside track right of
+    the right column so it reads even more clearly as a loop back'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas, no axes, ticks or grid.
-      Chrome: bold title "flowchart-basic · python · plotnine · anyplot.ai" in near-black ink at the top, ~73% of the width, fully visible. Exit answers "yes"/"no" in bold dark ink beside the diamond corners.
-      Data: green #009E73 stadium "Commit pushed" at top; purple #C475FD diamonds "Packages cached?", "Unit tests pass?", "Smoke test passes?"; blue #4467A3 rectangles "Compile the project", "Deploy to staging" on the main column plus "Download the packages" (left), "Fix the failing code", "Roll back staging" (right); ochre #BD8233 stadiums "Release is live" (main path bottom) and "Release blocked" (right). Grey INK_SOFT outlines and orthogonal arrows with closed heads ending on shape borders; the Download branch enters Compile from the left, the Fix loop from the right.
+      Background: warm off-white #FAF8F1, square 2400x2400, no axes, ticks or grid.
+      Chrome: bold near-black title 'flowchart-basic · python · plotnine · anyplot.ai' at ~73% width, fully visible; bold dark 'yes'/'no' beside the diamond corners.
+      Data: green #009E73 stadium 'Commit pushed' at top; purple diamonds 'Packages cached?', 'Unit tests pass?', 'Smoke test passes?'; blue rectangles 'Compile the project', 'Deploy to staging' on the main line, 'Download the packages' left, 'Fix the failing code' and 'Roll back staging' right; ochre stadiums 'Ready for production' (main-path end, two lines) and 'Release blocked'. Grey orthogonal arrows end in identical solid triangular heads, equal in size whether pointing down, left or right, tips on the shape borders.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and yes/no answers in light ink #F0EFE8, clearly readable; no dark-on-dark text. Outlines and arrows switch to the light-grey INK_SOFT and stay visible.
-      Data: identical layout and identical fills (green, purple, blue, ochre) as the light render; text inside shapes keeps the same contrast-picked ink (dark on green/purple/ochre, light on blue), readable.
+      Chrome: title and yes/no in light ink #F0EFE8, clearly readable; no dark-on-dark text. Outlines, shafts and heads switch to light grey and stay visible.
+      Data: identical layout and identical fills (green, purple, blue, ochre) to the light render; contrast-picked ink in shapes (dark on green/purple/ochre, light on blue) readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,46 +52,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, shape text scaled from 8.5 pt, all readable in both
-          themes; contrast-picked ink on every fill
+        comment: Title 12 pt bold, shape text scaled from 8.5 pt, exit answers bold;
+          all readable in both themes, ink on each fill picked by WCAG contrast
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with arrows, shapes or other text
+        comment: No text collides with arrows, shapes or other text; exit answers
+          sit clear beside their corners
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Shapes, outlines, arrows and arrowheads clearly visible in both themes
+        comment: Shapes, outlines, shafts and arrowheads clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Step types also distinguished by shape; yes/no told apart by words
+        comment: Step types also told apart by shape; yes/no by words, not by red/green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used well; diagram fitted with margins, nothing cut
-          off
+        comment: Square canvas, diagram fitted via coord_fixed and computed limits
+          with even margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec forbids them); title correct
+        comment: N/A for axes (the spec forbids them); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Start #009E73, then Imprint purple/blue/ochre per type; backgrounds
-          #FAF8F1/#1A1A17, chrome flips correctly'
+        comment: 'Start #009E73, then Imprint purple, blue, ochre per step type; backgrounds
+          #FAF8F1 / #1A1A17, chrome flips, fills identical across themes'
     design_excellence:
       score: 12
       max: 20
@@ -105,23 +101,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Per-fill WCAG contrast ink and per-type sizing from text width give
-          a polished, consistent typographic system beyond the baseline
+        passed: false
+        comment: 'Beyond baseline: text ink per fill chosen by WCAG contrast, shape
+          sizes per type derived from the longest wrapped text, bold exit answers
+          as a second typographic level'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Even row pitch, column widths from widest shape, thin outlines against
-          heavier arrows, bold exit answers tucked at corners
+        passed: false
+        comment: Even row pitch, column widths from the widest shape, thin outlines
+          against heavier shafts, one solid arrowhead geometry in every direction
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Centered main path with branches and failure ends pushed to the sides;
-          bold answers make the decision outcomes the focal reading
+        passed: false
+        comment: Main path centred top to bottom, failure branches and the blocked
+          end pushed into side columns so the happy path reads first
     spec_compliance:
       score: 15
       max: 15
@@ -131,15 +128,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct basic flowchart, no extra layers
+        comment: Correct basic flowchart; no lanes, highlights, step numbers or other
+          extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stadium/rectangle/diamond per type, straight main path, orthogonal
-          arrows border-to-border, exits from own corners, separate-side joins, loop
-          with arrowhead, no axes
+        comment: Stadium/rectangle/diamond per type, straight evenly spaced main path,
+          orthogonal arrows border to border with tips on the border, one arrowhead
+          style, exits from own corners, joins at different sides, loop with its own
+          arrowhead, no axes
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -151,7 +150,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Correct title; no legend needed per spec
+        comment: Title in the mandated format; no legend needed per spec
     data_quality:
       score: 15
       max: 15
@@ -161,20 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 11 steps, 3 decisions, a rejoining branch, a loop, two ends
+        comment: 11 steps (7 on the main path), 3 decisions, a branch that rejoins
+          (Download the packages), a loop back (Fix the failing code), two ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CI build pipeline, plausible and neutral
+        comment: CI build pipeline, plausible and neutral; the success end after the
+          staging smoke test reads 'Ready for production'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check value: 1 start + 5 process + 3x2 decision exits = 12 arrows;
-          12 drawn'
+        comment: 'Check value: 1 start + 5 process steps + 3 decisions x 2 answers
+          = 12 arrows; 12 drawn in the render, computed from the rows'
     code_quality:
       score: 10
       max: 10
@@ -184,13 +185,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script with short geometry helpers above first use
+        comment: Top-to-bottom script; luminance, outline, route and arrowhead are
+          short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -202,39 +204,38 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for routing and sizing
+        comment: Appropriate complexity; arrowheads built as polygons because closed
+          arrow() heads render unequally by direction
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 6x6 in, 400 dpi
+        comment: Saves plot-{THEME}.png at 6x6 in, 400 dpi; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Grammar-of-graphics layers with grouped polygons/paths, scale_fill_manual
-          with guide=None, scale_color_identity, coord_fixed
+        passed: false
+        comment: Grammar layers with grouped geom_polygon/geom_path, scale_fill_manual(guide=None),
+          scale_color_identity for computed ink, coord_fixed, theme_void
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: geom_path arrow() for arrowheads and identity color scale for computed
-          ink
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-24T15:59:38Z'
+  rendered_at: '2026-12-24T17:33:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
   patterns:
   - data-generation
