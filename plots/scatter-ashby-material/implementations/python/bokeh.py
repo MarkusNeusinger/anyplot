@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-24
@@ -52,7 +52,7 @@ EMPHASIS_FALLBACK = {"fill_alpha": 0.12, "line_width": 1.5, "marker_size": 13}
 POINT_LABELS = {
     "Tungsten": (-22, 0, "right"),
     "CFRP unidirectional": (-22, 0, "right"),
-    "Nylon 66": (20, -42, "left"),
+    "Nylon 66": (110, -34, "left"),
     "Natural rubber": (-22, 0, "right"),
     "Flexible PU foam": (22, 0, "left"),
     "Oak": (22, 0, "left"),
@@ -150,7 +150,6 @@ families = {
         ("Fluoroelastomer", 1800, 0.010),
         ("Polyurethane elastomer", 1200, 0.025),
         ("EVA", 940, 0.010),
-        ("Ebonite", 1200, 0.050),
     ],
     "Foams": [
         ("Flexible PU foam", 45, 0.001),
@@ -244,7 +243,7 @@ p.add_tools(
 )
 
 # Performance index guide lines — E/ρ = constant (slope 1 on log-log), labeled near the right edge
-for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 6, x_hi / 100], strict=True):
+for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 400, x_hi / 100], strict=True):
     p.line(
         [x_lo, x_hi],
         [c_val * x_lo, c_val * x_hi],
@@ -257,14 +256,14 @@ for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 6, x_hi / 100], strict=Tr
         Label(
             x=label_x,
             y=c_val * label_x,
-            text=f"E/ρ = {c_val:g}",
-            text_font_size="22pt",
+            text=f"E/ρ = {c_val:g} GPa·m³/kg",
+            text_font_size="28pt",
             text_font_style="italic",
             text_color=INK_MUTED,
-            x_offset=8,
-            y_offset=-10,
-            background_fill_color=ELEVATED_BG,
-            background_fill_alpha=0.80,
+            text_align="right",
+            text_baseline="bottom",
+            x_offset=0,
+            y_offset=14,
         )
     )
 
@@ -310,13 +309,13 @@ for family_name in family_names:
                 x=10 ** expanded[top, 0],
                 y=10 ** expanded[top, 1],
                 text=family_name,
-                text_font_size="26pt",
+                text_font_size="30pt",
                 text_font_style="bold",
                 text_color=color,
                 text_align="right" if label_left else "center",
                 text_baseline="middle" if label_left else "bottom",
                 x_offset=-10 if label_left else 0,
-                y_offset=0 if label_left else -6,
+                y_offset=0 if label_left else 18,
             )
         )
 
@@ -342,7 +341,7 @@ for _, row in df[df[MATERIAL].isin(POINT_LABELS)].iterrows():
             x=row[DENSITY],
             y=row[MODULUS],
             text=row[MATERIAL],
-            text_font_size="28pt",
+            text_font_size="24pt",
             text_color=INK_SOFT,
             text_align=align,
             text_baseline="middle",
