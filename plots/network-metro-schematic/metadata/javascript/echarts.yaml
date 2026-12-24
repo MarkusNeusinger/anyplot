@@ -1,0 +1,255 @@
+library: echarts
+language: javascript
+specification_id: network-metro-schematic
+created: '2026-12-24T03:40:08Z'
+updated: '2026-12-24T03:43:56Z'
+generated_by: claude-opus
+workflow_run: 51501516289
+issue: 22874
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-metro-schematic/javascript/echarts/plot-dark.html
+quality_score: 90
+review:
+  strengths:
+  - Every line is one ECharts line series with round caps and joins, so bends at 45
+    degrees turn without gaps and all segments are horizontal, vertical or diagonal
+    on the grid
+  - Shared track (Great Court to Amphora Store) is drawn as two parallel strokes offset
+    at right angles, with vertices placed at the intersection of the offset segments
+    so the strokes stay continuous
+  - Interchange symbols are sized from the spread of the lines they span and filled
+    with the page color, outlined in the ink token; ordinary stations get line-colored
+    dots with a page-colored ring that reach beyond the 10 px stroke
+  - Station names choose among eight sides to stay clear of strokes, symbols and other
+    names; interchange names are set bold, giving the hubs a reading hierarchy beyond
+    the spec
+  - Equal x/y scale is computed from one px-per-unit value for both hidden axes, so
+    diagonals stay at exactly 45 degrees
+  - Theme tokens thread through all chrome; both renders are fully legible, and the
+    HTML tooltip lists the routes serving each gallery
+  weaknesses:
+  - 'Suggestion: the Kouros Gallery to Black-Figure Vases stretch is slightly shorter
+    than the other station gaps because of the bend point at (5, 1); moving the bend
+    would even out the spacing.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, no grid.
+      Chrome: bold dark title "network-metro-schematic · javascript · echarts · anyplot.ai" centered at top with a grey subtitle "Museum of Ancient Worlds · 4 visitor routes, 25 galleries"; legend at the bottom with rounded line swatches for Egypt & Near East, Greece & Rome, Prehistory, Conservation Labs. All 25 station names in dark ink, interchange names in bold; all readable.
+      Data: four thick strokes — Egypt & Near East #009E73 green, Greece & Rome purple, Prehistory blue, Conservation Labs ochre — built from horizontal, vertical and 45-degree segments. Six interchanges (Great Court, Mosaic Court, Amphora Store, Pottery Hall, Flint Workshop, Cuneiform Tablets) as page-filled circles with dark outlines; Great Court to Amphora Store is shared track shown as parallel purple and green strokes. Other stations are line-colored dots with a light ring.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, station names and legend text switch to light ink; no dark-on-dark text anywhere.
+      Data: the four line colors are identical to the light render; interchange circles now filled with the dark page color and outlined in light ink; station dot rings use the dark page color.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 22, labels 15, legend 16); all text readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No station name touches a stroke, a symbol or another name
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 10 px strokes, 19 px station dots with page ring, large interchange
+          circles; legend swatches match strokes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, purple, blue and ochre are well separated; lines also named
+          in the legend
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Network fills the landscape canvas with balanced margins; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axis labels (hidden by spec); descriptive subtitle names
+          the scenario
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint palette in canonical order, first line #009E73; correct
+          backgrounds in both themes'
+    design_excellence:
+      score: 14
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Bold interchange names versus regular stop names, a subtitle with
+          counts and interchange circles scaled to the lines they span give a typographic
+          hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Round caps and joins, page-colored rings separating dots from strokes,
+          eight-way label placement keeping names clear of strokes
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: The Great Court hub sits at the centre as the visual focal point,
+          emphasised by bold labels and the largest symbol
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Schematic metro map with lines and interchanges
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: 45-degree grid, continuous
+          strokes, parallel shared track, page-filled ink-outlined interchanges, line-colored
+          stop marks, clear names, legend, hidden equal-scale axes'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Stations at their grid positions; only the spec-required shared-track
+          offset moves strokes; equal scale
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format; legend names every line
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Central hub where three lines meet, shared track, bend point, terminals,
+          five further interchanges
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Museum visitor routes drawn as a metro map, an application the spec
+          lists; neutral, invented
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 4 lines, 25 stations within the 3-6 / 20-40 range; all segments checked
+          as horizontal, vertical or equal-step diagonal; no Check values in the spec
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-down; short top-level helpers, logic in iterator callbacks
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the echarts global
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Offset and label placement are not available as ECharts calls (labelLayout
+          does not avoid strokes)
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation false, ECharts 6 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Line series per route plus one scatter series with per-item itemStyle
+          and label, legend driven by series names, hidden value axes with computed
+          min/max
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-data-item label position/align overrides and an HTML tooltip
+          formatter listing routes per gallery
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  rendered_at: '2026-12-24T03:40:42Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting
