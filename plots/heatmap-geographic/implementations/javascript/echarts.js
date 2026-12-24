@@ -8,7 +8,8 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants: the mapped extent and the KDE bandwidth (degrees) of this map
 const LON_MIN = -122.52, LON_MAX = -122.375;
-const LAT_MIN = 37.745, LAT_MAX = 37.81;
+const LAT_MIN = 37.725, LAT_MAX = 37.82;
+const TICK_STEP = 0.02; // degrees between axis ticks
 const BANDWIDTH_LON = 0.0025, BANDWIDTH_LAT = 0.0021;
 const NX = 160, NY = 150; // density grid resolution
 
@@ -80,9 +81,10 @@ for (let i = 0; i < NX; i++) {
   }
 }
 
-// Cells below the density floor are left out, so the coastline basemap beneath
-// shows through (per-cell opacity leaves seams between translucent cells).
-const minDensity = 0.1 * maxDensity;
+// Cells at the very bottom of the scale are left out; above that floor the
+// opacity rises from 0 (visualMap colorAlpha), so each hot spot fades into the
+// basemap instead of ending in a hard edge.
+const minDensity = 0.04 * maxDensity;
 const grid = rawGrid.filter(([, , scaled]) => scaled >= minDensity);
 
 const markers = neighborhoods.map((c) => ({
@@ -90,12 +92,33 @@ const markers = neighborhoods.map((c) => ({
   name: c.name,
 }));
 
-const lonLabels = Array.from({ length: NX }, (_, i) => cellLon(i).toFixed(2));
-const latLabels = Array.from({ length: NY }, (_, j) => cellLat(j).toFixed(3));
+// Axis labels sit only on round multiples of TICK_STEP (nearest cell), so equal
+// spacing on the page means equal steps in degrees.
+const tickLabels = (n, lo, hi, digits) => {
+  const labels = Array(n).fill("");
+  for (let m = Math.ceil(lo / TICK_STEP - 1e-9); m * TICK_STEP <= hi + 1e-9; m++) {
+    const v = m * TICK_STEP;
+    labels[Math.round(((v - lo) / (hi - lo)) * (n - 1))] = v.toFixed(digits);
+  }
+  return labels;
+};
+const lonLabels = tickLabels(NX, LON_MIN, LON_MAX, 2);
+const latLabels = tickLabels(NY, LAT_MIN, LAT_MAX, 2);
+
+// Plot area sized so a degree of longitude and of latitude keep their ground
+// ratio (1° lon = cos(lat) × 1° lat).
+const gridLeft = 100, gridRight = 40, gridTop = 70;
+const gridWidth = window.ANYPLOT_SIZE.width - gridLeft - gridRight;
+const midLat = (LAT_MIN + LAT_MAX) / 2;
+const gridHeight = Math.round(
+  (gridWidth * (LAT_MAX - LAT_MIN)) / ((LON_MAX - LON_MIN) * Math.cos((midLat * Math.PI) / 180))
+);
 
 // San Francisco shoreline, hand-picked lon/lat vertices: Ocean Beach, Lands End,
 // the Golden Gate, the Presidio and Marina shore, the Embarcadero and the bay side.
 const coastlinePoints = [
+  [-122.5000, 37.725],
+  [-122.5030, 37.735],
   [-122.5040, 37.745],
   [-122.5095, 37.752],
   [-122.5120, 37.760],
@@ -128,6 +151,8 @@ const coastlinePoints = [
   [-122.3840, 37.7630],
   [-122.3790, 37.7570],
   [-122.3800, 37.7510],
+  [-122.3830, 37.7400],
+  [-122.3870, 37.7290],
 ].map(([lon, lat]) => [lonIndexF(lon), latIndexF(lat)]);
 
 // --- Title (fontsize scales down for the descriptive prefix) ---------------
@@ -156,15 +181,15 @@ chart.setOption({
     top: 16,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
   },
-  grid: { left: 90, right: 40, top: 80, bottom: 190 },
+  grid: { left: gridLeft, right: gridRight, top: gridTop, height: gridHeight },
   xAxis: {
     type: "category",
     data: lonLabels,
     name: LONGITUDE + " (°)",
     nameLocation: "middle",
-    nameGap: 60,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 12, interval: 19, rotate: 45 },
+    nameGap: 62,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 0, rotate: 45 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitArea: { show: false },
@@ -174,9 +199,9 @@ chart.setOption({
     data: latLabels,
     name: LATITUDE + " (°)",
     nameLocation: "middle",
-    nameGap: 55,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 12, interval: 19 },
+    nameGap: 62,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 0 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitArea: { show: false },
@@ -192,8 +217,8 @@ chart.setOption({
     itemWidth: 16,
     itemHeight: 220,
     text: ["High visit density", "Low"],
-    textStyle: { color: t.inkSoft, fontSize: 12 },
-    inRange: { color: ramp },
+    textStyle: { color: t.inkSoft, fontSize: 14 },
+    inRange: { color: ramp, colorAlpha: [0, 1] },
   },
   dataZoom: [
     { type: "inside", xAxisIndex: 0 },
@@ -226,8 +251,8 @@ chart.setOption({
       name: "Neighborhood",
       type: "scatter",
       data: markers,
-      symbolSize: 7,
-      itemStyle: { color: t.ink },
+      symbolSize: 10,
+      itemStyle: { color: t.ink, borderColor: t.pageBg, borderWidth: 2 },
       label: {
         show: true,
         formatter: "{b}",
