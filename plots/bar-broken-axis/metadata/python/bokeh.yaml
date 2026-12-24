@@ -1,0 +1,262 @@
+library: bokeh
+language: python
+specification_id: bar-broken-axis
+created: '2026-12-24T22:45:08Z'
+updated: '2026-12-24T22:58:10Z'
+generated_by: claude-opus
+workflow_run: 51679818612
+issue: 22982
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/bokeh/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'The broken scale is computed from the data (widest gap between the sorted values,
+    rounded to whole ticks 60 and 600) and is correct: equal step of 10 on both sides,
+    the lower part 0-60 takes two thirds of the axis height, and the upper part ends
+    at 630, which leaves room for the 620 label'
+  - 'The cut is a real gap: the background shows between the two pieces of the heat-pump
+    bar, the pieces match in width, color and x position, and the gridlines stop at
+    both gap edges'
+  - The same neutral ink slashes, at a matched slope, mark both the axis line (drawn
+    as two segments with the gap between them) and the cut bar, and stay clear of
+    each other and of the tick labels
+  - Every bar carries a bold value label, including a 0 on the baseline for the garden
+    pond pump, and the italic subtitle names the skipped range
+  - 'Idiomatic bokeh: vbar glyphs on a ColumnDataSource, a LabelSet for the values,
+    a FixedTicker with major_label_overrides that maps plot coordinates back to data
+    values on the broken axis, and a HoverTool covering both bar pieces in the HTML'
+  - The scenario is plausible and neutral (January household electricity, a heat pump
+    at 620 kWh, a pond pump switched off in winter), and every theme token holds in
+    both renders
+  weaknesses:
+  - 'Suggestion: the axis slashes are short (about 36 px) and nearly flat, so beside
+    the 18 px tick marks at 60 and 600 they read almost like tilted ticks; a slightly
+    steeper or longer axis slash would make the break easier to spot'
+  - 'Suggestion: the subtitle sits tightly above the 630 tick label; a little more
+    top margin under the subtitle would let it breathe'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas (3200x1800).
+      Chrome: bold title "Home Electricity in January · bar-broken-axis · python · bokeh · anyplot.ai" at top left, italic subtitle "Value axis skips 60 to 600 — slashes mark the cut bars" in soft ink; y-axis title "Electricity use in January (kWh)", x-axis title "Appliance"; y tick labels 0–60 and 600–630 in steps of 10, nothing inside the gap; x category names horizontal, with long names wrapped onto two lines. Subtle gridlines that stop at the gap. All text is dark on light and readable.
+      Data: nine bars in brand green #009E73 (Refrigerator 38, Washing machine 16, Dishwasher 22, Television 11, Laptop 4, Wi-Fi router 7, LED lighting 19, Garden pond pump 0, Air-source heat pump 620), each with a bold value label; the 620 bar is cut into a 0–60 piece and a 600–620 piece with background showing between them, and both cut ends are crossed by long, shallow, near-black parallel slashes; matching short slashes interrupt the axis line at 60 and 600.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and value labels in light ink; tick labels and subtitle in soft light grey; gridlines faint but visible and stopping at the gap. No dark-on-dark text.
+      Data: the bars are the identical #009E73 green; the break slashes flip to light ink and are clearly visible on both the bar and the axis.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Fonts at the bokeh prompt sizes (34/36/42pt, title scaled for its
+          length); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; the axis slashes stay clear of the 60 and 600 tick
+          labels, and the subtitle clears the 630 label
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Wide bars, bold labels, slashes visible on bar and background in
+          both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single hue against neutral break marks; strong contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The plot fills the 3200x1800 canvas with balanced margins; nothing
+          is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive y title with unit (kWh), and an x title
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'All bars #009E73; break marks in neutral ink; correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear hierarchy: bold title, italic soft-ink subtitle, bold value
+          labels over soft tick labels'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Gridlines that stop at the gap, the axis slash slope matched to the
+          bar slashes, and the frame offset by one tick length so the axis slashes
+          are not clipped
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed as the spec prescribes; no focal hierarchy beyond
+          the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Vertical broken-axis bar chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes bullet and every ''A good version shows:'' bullet is
+          met: equal scale and step, lower part >= half the height, axis slashes,
+          a cut bar with a background gap and matched slashes, labels everywhere including
+          the 0, skip text, ticks on both sides only'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Zero baseline, linear parts, every bar at its value; the gap carries
+          no units
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with a descriptive prefix; one color, so no
+          legend is needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: One clear outlier, a zero category, varied small values, and a long
+          name that wraps
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Household January electricity per appliance: plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'The spec''s Check values are for limits 60/920 and do not apply
+          here; the analogous check holds: the cut 620 bar spans 60 + 20 = 80 units,
+          and the limits 60/600 come from the widest gap 38-620'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear flow; nice_step and to_plot are short helpers
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: The hand-drawn axis segments are needed to interrupt the axis line;
+          no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.html and .png through the prescribed Selenium
+          path
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource-backed vbar glyphs and a LabelSet bound to columns
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: FixedTicker with major_label_overrides maps the plot coordinates
+          back to data values on the broken scale; a HoverTool covers both bar pieces
+          in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-24T22:54:42Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - manual-ticks
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - columndatasource
+  - explicit-figure
+  dataprep: []
+  styling:
+  - publication-ready
