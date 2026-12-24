@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-neural-feedforward: Neural Network Architecture Diagram with Fully Connected Layers
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-23
+// Quality: pending | Created: 2026-12-23
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
