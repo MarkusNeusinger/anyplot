@@ -174,7 +174,7 @@ uv run python $S/apply_triage.py --env "$ENV" --plan "$ROUND/plan.json"
 ```
 
 Then give the owner the report path, the headline and the plan's dry-run
-lines, and create one Todoist task per owner decision in the **Anyplot**
+lines, and create one Todoist task per owner decision in the **Anyplot.ai**
 project (the action and the report path; never a case's content).
 
 ### The plan file

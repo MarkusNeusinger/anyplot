@@ -1,0 +1,259 @@
+library: d3
+language: javascript
+specification_id: bar-broken-axis
+created: '2026-12-24T23:09:43Z'
+updated: '2026-12-24T23:18:49Z'
+generated_by: claude-opus
+workflow_run: 51683454333
+issue: 22982
+language_version: 22.24.0
+library_version: 7.9.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/d3/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/d3/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/d3/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/javascript/d3/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'The broken axis is computed from the data, not typed in: the widest gap between
+    sorted values picks the break, d3.tickStep sets one tick step for both parts,
+    and the limits are rounded to whole ticks inside the gap (30 and 280 here). One
+    unitPx gives both linear scales the same length per unit, and the lower part takes
+    about 75 % of the height'
+  - 'The break marks follow the spec in both renders: one pair of parallel slashes
+    in the neutral inkSoft tone cuts the axis and runs with a gentle slope across
+    the full width of Patient F''s bar at the same heights, and the page background
+    shows in the gap between the two aligned pieces'
+  - Every bar carries a bold value label, Patient C's 0 sits on the baseline, the
+    upper piece's 286 label stands above it, and the italic subtitle 'Axis skips 30
+    to 280 — a cut bar is longer than drawn' names the skipped range without touching
+    any mark
+  - 'Idiomatic D3: data joins build the bar pieces through flatMap, d3.axisLeft draws
+    one axis per part with explicit tickValues so no tick or gridline falls inside
+    the gap, and getComputedTextLength measures category names so long ones can wrap'
+  - 'Theme tokens reach every element: ink, inkSoft and grid flip cleanly between
+    #FAF8F1 and #1A1A17, while the bars keep Imprint #009E73 in both renders'
+  weaknesses:
+  - 'Suggestion: with only 6 units between the upper limit 280 and the value 286,
+    the upper piece of the cut bar is short. A data example with the outlier further
+    above its limit would make the upper part''s scale easier to read.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: bold title "CRP at Hospital Admission · bar-broken-axis · javascript · d3 · anyplot.ai" at about 47 % of the width, with an italic inkSoft subtitle "Axis skips 30 to 280 — a cut bar is longer than drawn" under it. The y-axis title reads "C-reactive protein at admission (mg/L)" and the x-axis title "Patient". The lower part has ticks 0–30 in steps of 5 and the upper part 280, 285, 290. Patient A–I names stand horizontally. Gridlines are subtle and none fall inside the gap. All text is dark and readable.
+      Data: nine #009E73 bars (4, 11, 0, 18, 7, 286, 23, 9, 14). Patient F is cut into two aligned pieces with the background visible between them. Dark-grey slash pairs mark the axis and the bar at the same heights. Bold value labels sit on top of every bar, with 0 on the baseline for Patient C and 286 above the upper piece.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title, value labels and axis titles are in light ink, and the ticks, subtitle and category names in light-grey inkSoft. There is no dark-on-dark text. Gridlines are subtle dark grey, and the axis line and slashes turn light grey.
+      Data: the bars are #009E73, identical to the light render, and the cut, slashes and labels are in the same places.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: 'Explicit px sizes: 22 px title, 16–18 px ticks and axis titles,
+          17 px bold value labels. Readable in both themes'
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions. The axis slashes stay clear of the 30 and 280 tick
+          labels, and the value labels clear their bars
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars are wide and prominent, and the slashes are 3 px with round
+          caps, visible on both surfaces
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: A single hue, with neutral slashes that contrast strongly on both
+          backgrounds
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The plot fills the canvas with balanced margins and nothing is cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive y title with its unit (mg/L), and 'Patient' on x
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Bars use Imprint #009E73, the slashes use neutral inkSoft, and both
+          backgrounds and the chrome are correct for their theme'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: a 600-weight title over
+          an italic inkSoft subtitle, and bold ink value labels set apart from the
+          inkSoft ticks'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: The default domain is replaced by an axis line drawn per part that
+          stops at the gap, along with its gridlines; the slashes have round caps
+          and the spacing is generous
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The subtitle adds 'a cut bar is longer than drawn' to the required
+          range text, telling the reader how to read the cut bar
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A vertical bar chart with one broken value axis
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets are met: equal scale
+          and step on both parts, the lower part at about 75 % from zero, slashes
+          on the axis and the cut bar, a background gap, a label on every bar including
+          0, the skip text, ticks on both sides only, horizontal names'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: The lower part starts at zero and the bars sit at their values. The
+          cut bar is 30 + 6 = 36 units, counted without the gap
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: The title has the correct format with a descriptive prefix. A single
+          series needs no legend (N/A)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows the zero-value label, one outlier crossing the gap and small
+          values that compare
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: CRP at hospital admission, with one patient in the septic range at
+          286 mg/L, is plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values: the 60/920 configuration does not apply to this data.
+          For the chosen limits, 30 + (286 − 280) = 36 units is computed by the scales
+          and matches the render'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: 'Reads top to bottom: constants, data, computation, then marks. No
+          wrapping functions'
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data, deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Only the d3 global and the harness tokens are used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Uses d3.tickStep and d3.maxIndex. The gap search is short and has
+          no built-in equivalent
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container at ANYPLOT_SIZE with the current D3 7 API,
+          and the harness saves both files'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Data joins with join(), scaleBand, two linear scales and axis generators
+          with explicit tickValues
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Uses SVG text measurement (getComputedTextLength) to wrap labels
+          and composes an axis per scale part, which the D3 DOM model makes natural
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-24T23:15:31Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - manual-ticks
+  - html-export
+  patterns: []
+  dataprep: []
+  styling:
+  - grid-styling

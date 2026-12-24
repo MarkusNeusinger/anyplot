@@ -1,0 +1,247 @@
+library: altair
+language: python
+specification_id: bar-broken-axis
+created: '2026-12-24T22:47:17Z'
+updated: '2026-12-24T22:50:48Z'
+generated_by: claude-opus
+workflow_run: 51680219077
+issue: 22982
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-broken-axis/python/altair/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - One value axis in two linear parts, 0–30 and 170–190, with the same 5 mm tick
+    step and the same length per unit; the lower part takes well over half the height
+  - The skipped range is computed from the widest gap between the sorted values and
+    rounded to whole ticks clearly inside it (23 → 30, 170 ← 182), so no bar ends
+    in or at the gap
+  - Axis slashes and bar slashes sit at the same two heights with the same slope,
+    drawn in a neutral ink tone no bar has; the background shows through the cut of
+    Kelp Bay
+  - Every bar carries a bold value label, Gull Island shows 0 on the baseline, and
+    the subtitle names the skipped range and the cost of the cut
+  - Vega expression labelExpr maps display units back to real values on the y ticks
+    and splits wrapped category names onto two lines, keeping tick labels out of the
+    gap
+  - Tooltips on the bar pieces show station and the true rainfall in the HTML view
+  weaknesses:
+  - 'Suggestion: the bar slashes overshoot the bar sides by about a quarter of the
+    bar width; ending them at the bar edges would tie them more closely to the bar'
+  - 'Suggestion: the y tick labels at 10 pt could step up to 11 pt to balance the
+    11 pt category names'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: dark title "Storm Rainfall at Coastal Stations · bar-broken-axis · python · altair · anyplot.ai" top-left, grey subtitle "Value axis skips 30 to 170: cut bars are shorter than their value"; y-axis title "Rainfall in 24 hours (mm)", x-axis title "Weather station"; y ticks 0–30 and 170–190 in steps of 5, none inside the gap; category names horizontal, "Lighthouse Hill" and "Tidewater Flats" wrapped to two lines; subtle grid lines that stop at the gap. All text readable.
+      Data: eight bars in #009E73 with bold dark value labels (14, 6, 0, 19, 182, 23, 9, 11); Kelp Bay is cut into two aligned pieces with a background-coloured gap, two parallel dark slashes at the cut ends at the same heights as the two short slashes interrupting the y axis line.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and value labels in light ink, tick labels and subtitle in light grey; grid lines subtle; no dark-on-dark text.
+      Data: identical #009E73 bars and layout to the light render; the break slashes flip to light ink and remain clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit font sizes; all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; value labels clear of bars and slashes
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bars, slashes and the 0 label clearly visible
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single hue plus neutral marks; high contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Fit autosize fills the 3200x1800 canvas; balanced margins
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Rainfall in 24 hours (mm), Weather station
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: '#009E73 bars, theme-correct backgrounds and chrome'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Clear title/subtitle hierarchy with grey subtitle, bold value labels
+          set apart from lighter tick labels
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Wrapped category names, axis slashes matched in slope to the bar
+          slashes, axis line drawn as its own rule
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Subtitle adds that cut bars are shorter than their value, guiding
+          the reader past the known cost
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Broken-axis vertical bar chart
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Equal scale and step, lower part from 0 over half the height, axis
+          and bar slashes, real gap, labels on every bar, 0 on baseline, skip text,
+          ticks on both sides only
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Bars at their values; pieces 30 + 12 units for 182
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with descriptive prefix; single series, no legend
+          needed (N/A)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: One outlier, a zero category, wrapped names
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Storm rainfall at coastal stations, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Limits 30 and 170 fall out of the widest gap 23 to 182; cut bar length
+          30+12=42 units read off the axis; Check values for 60/920 do not apply to
+          this configuration
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for the break geometry
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html, Altair 6 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered charts with shared scales, rect x/x2/y/y2 encodings, detail
+          channel for slash grouping
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Vega expressions in labelExpr remap tick values across the gap and
+          split wrapped names
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-24T22:47:49Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - annotations
+  - custom-tick-labels
+  - html-export
+  - hover-tooltips
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready

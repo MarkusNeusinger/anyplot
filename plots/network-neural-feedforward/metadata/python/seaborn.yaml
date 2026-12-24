@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: network-neural-feedforward
 created: '2026-12-23T21:55:12Z'
-updated: '2026-12-23T21:58:35Z'
-generated_by: claude-opus
-workflow_run: 51446586064
+updated: '2026-12-24T23:35:12Z'
+generated_by: claude-sonnet
+workflow_run: 51686543716
 issue: 22873
 language_version: 3.14.11
 library_version: 0.13.2
@@ -16,38 +16,34 @@ quality_score: 86
 review:
   strengths:
   - Links drawn natively with sns.lineplot(units='link', estimator=None, sort=False)
-    — one long-form segment table instead of a manual line loop, with links at alpha
-    0.35 and 0.5 px behind the circles (zorder 1 vs 3)
-  - 'Every layer carries a two-level label: bold layer name in INK and the true unit
-    count plus activation in INK_SOFT, so 256-unit and 128-unit layers drawn with
-    six circles still state their real width'
+    from one long-form segment table, at alpha 0.35 and 0.5 px behind the circles
+    (zorder 1 vs 3)
+  - 'Every layer carries a two-level label: bold name in INK and the true unit count
+    plus activation in INK_SOFT, so the 256-unit layer drawn with eight circles still
+    states its real width'
   - 'Layer types colored through scatterplot hue in canonical Imprint order (input
     #009E73, hidden #C475FD, output #4467A3), identical in both themes, with a frameless
-    centered legend whose entries are capitalized for the reader'
-  - Wide layers show three circles above and below a bold vertical ellipsis; links
-    run only between drawn circles of adjacent layers, and every circle stays visible
-    over the mesh in both themes
-  - 'Fully theme-adaptive chrome: circle outlines flip from INK near-black to near-white,
-    title and labels readable on #FAF8F1 and #1A1A17'
-  - Data block is a single labelled DataFrame with role-mapped column constants, so
-    the plot code reads only df and works for any 3–6 layer architecture
+    centered legend of capitalized entries'
+  - Shortened layers draw four circles above and below a bold vertical ellipsis (9
+    slots), so they are never shorter than a fully drawn layer of up to 8 units
+  - 'Fully theme-adaptive chrome: circle outlines flip from near-black to near-white,
+    all text readable on #FAF8F1 and #1A1A17'
+  - Data block is one labelled DataFrame with role-mapped column constants; the plot
+    code reads only df and works for any 3-6 layer architecture
   weaknesses:
   - 'Suggestion: the empty band between the label block and the legend could be tightened
-    (e.g. a slightly smaller lower ylim margin) so the columns gain a little height.'
-  - 'Suggestion: the output column (8 drawn circles) is taller than the elided columns;
-    a reader may briefly read it as the widest layer — a short note or a smaller MAX_DRAWN
-    would even the columns.'
+    so the columns gain a little height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: title "Music Genre Classifier · network-neural-feedforward · python · seaborn · anyplot.ai" centered at top in near-black (~72% width); bold layer names (Mel bands, Hidden 1–3, Genre) and grey unit/activation lines (128 units; 256 units ReLU; 64 units ReLU; 16 units tanh; 8 units softmax) under each column; frameless "Layer type" legend (Input, Hidden, Output) centered at bottom. All readable.
-      Data: five evenly spaced, vertically centered columns; input green #009E73, hidden purple #C475FD, output blue #4467A3, circles with dark outlines. First four columns draw 3 circles + bold ⋮ + 3 circles; output draws all 8. Thin translucent grey links join every circle to every circle of the next layer, behind the circles.
+      Chrome: title "Music Genre Classifier · network-neural-feedforward · python · seaborn · anyplot.ai" centered at top in near-black (~72% width); bold layer names (Mel bands, Hidden 1-3, Genre) and grey detail lines (128 units; 256 units ReLU; 64 units ReLU; 16 units tanh; 8 units softmax) under each column; frameless "Layer type" legend (Input, Hidden, Output) centered at bottom. All readable.
+      Data: five evenly spaced, vertically centered columns; input green #009E73, hidden purple #C475FD, output blue #4467A3, dark outlines. First four columns draw 4 circles + bold ⋮ + 4 circles (9 slots); the output draws all 8 circles and is slightly shorter than the elided columns. Thin translucent grey links join every drawn circle to every drawn circle of the next layer, behind the circles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, layer names and ellipses in light ink; unit/activation lines and legend labels in light grey; no dark-on-dark text. Circle outlines flip to near-white.
-      Data: categorical colors identical to the light render (green, purple, blue); links light grey translucent, still lighter and thinner than circles; all circles visible above the mesh.
+      Chrome: title, layer names and ellipses in light ink; detail lines and legend labels in light grey; no dark-on-dark text. Circle outlines flip to near-white.
+      Data: categorical colors identical to the light render; links light grey translucent, fainter and thinner than the circles; every circle visible above the mesh.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,14 +55,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 10 pt scaled to length, names 10 pt bold, details
-          9 pt, legend 8/9 pt); readable in both themes
+        comment: Explicit sizes (title ~10 pt scaled to its length, layer names 10
+          pt bold, details 9 pt, legend 8/9 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; link mesh crossings are permitted by the spec
+        comment: No text collisions; crossing link mesh is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,14 +75,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue distinct under CVD; layer type also given by labels
+        comment: Green/purple/blue distinct under CVD; layer type also stated by the
+          labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, diagram fills the width, balanced margins, nothing cut
-          off
+        comment: 3200x1800, diagram fills the width with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,15 +106,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-level label typography (bold INK name over INK_SOFT detail) and
-          a bold ellipsis glyph give a clear hierarchy beyond baseline
+        comment: Two-level label typography (bold INK layer name over INK_SOFT units/activation)
+          and a bold ellipsis glyph give a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Frameless centered single-row legend with downscaled glyphs, labels
-          aligned on one baseline across columns
+        comment: Frameless single-row centered legend with downscaled glyphs; label
+          blocks aligned on one baseline across columns
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,21 +130,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Feed-forward layer diagram with fully connected neighboring layers
+        comment: Feed-forward layer diagram, fully connected between neighboring layers
+          only
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Ellipsis for wide layers, name/true units/activation labels, even
-          spacing, centered columns, type colors, links lighter/thinner/behind, no
-          axes - all present
+          spacing, centered columns, type colors, links fainter/thinner/behind, no
+          axes; shortened layers (9 slots) are taller than the fully drawn 8-unit
+          output, so no layer looks taller than a wider one
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = layer order, y = unit index centered; layout-positioned type
+        comment: x = layer order, y = centered unit index; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,7 +163,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 layers, input/hidden/output types, elided and fully drawn layers,
+        comment: 5 layers covering input/hidden/output, elided and fully drawn layers,
           input without activation
       - id: DQ-02
         name: Realistic Context
@@ -178,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Plausible widths 128-256-64-16-8. Check values (20/32 links) apply
-          to un-elided small nets, not this configuration; checked code: links = product
-          of drawn circles of adjacent layers only (6x6x3 + 6x8 = 156 segments)'
+        comment: 'Widths 128-256-64-16-8 plausible. Check values (20/32 links) apply
+          to un-elided small nets, not this configuration; checked code: links are
+          the product of drawn circles of adjacent layers (8x8x3 + 8x8 = 256 segments)'
     code_quality:
       score: 10
       max: 10
@@ -214,7 +213,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png without bbox_inches tight
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 6
       max: 10
@@ -231,18 +230,17 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: lineplot units= with estimator=None draws all links as separate sampling
-          units in one call
+        comment: lineplot units= with estimator=None draws every link as its own sampling
+          unit in one call
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-23T21:55:48Z'
+  rendered_at: '2026-12-24T23:32:05Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
-  - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
