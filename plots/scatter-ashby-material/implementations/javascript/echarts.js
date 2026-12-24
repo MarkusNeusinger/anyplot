@@ -10,7 +10,15 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const GUIDE_LABEL_RHO = 5800; // density where both guide labels sit, in open space between the regions
 const HULL_PAD = 0.2; // convex-hull padding, in decades of log10
-const GUIDE_INDICES = [3e-5, 3e-4]; // constant E^½/ρ lines, E = (M·ρ)², E in GPa and ρ in kg/m³
+// Well-known materials named at their points: material -> [label, label side]
+const LANDMARKS = {
+  Steels: ["Steel", "top"],
+  "Aluminium alloys": ["Aluminium", "bottom"],
+  "CFRP unidirectional": ["CFRP", "left"],
+  Balsa: ["Balsa", "right"],
+  Cork: ["Cork", "right"],
+};
+const GUIDE_INDICES =[3e-5, 3e-4]; // constant E^½/ρ lines, E = (M·ρ)², E in GPa and ρ in kg/m³
 
 // Padded convex hull in log–log space (Andrew's monotone chain); returns linear-space points
 function buildPaddedHull(linPts, padLog) {
@@ -95,7 +103,7 @@ function placeLabels(polys, pts, cents, boxes, bounds, markerR) {
         if (polys.some((poly) => poly.some((a, i) => segHitsRect(a, poly[(i + 1) % poly.length], r)))) continue;
         if (placed.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) continue;
         let cost = Math.hypot(x - c[0], y - c[1]);
-        if (!inPoly([x, y], polys[fi])) cost += 120;
+        if (!inPoly([x, y], polys[fi])) cost += 120 + 3 * Math.min(...polys[fi].map((v) => Math.hypot(x - v[0], y - v[1])));
         if (polys.some((poly, pi) => pi !== fi && inPoly([x, y], poly))) cost += 400;
         if (!best || cost < best.cost) best = { cost, x, y, r };
       }
@@ -145,7 +153,7 @@ const data = [
   { [MATERIAL]: "ABS", [FAMILY]: "Polymers", [DENSITY]: 1050, [MODULUS]: 2.0 },
   { [MATERIAL]: "PMMA", [FAMILY]: "Polymers", [DENSITY]: 1300, [MODULUS]: 1.8 },
   { [MATERIAL]: "PET", [FAMILY]: "Polymers", [DENSITY]: 1350, [MODULUS]: 3.0 },
-  { [MATERIAL]: "LDPE", [FAMILY]: "Polymers", [DENSITY]: 1100, [MODULUS]: 0.8 },
+  { [MATERIAL]: "LDPE", [FAMILY]: "Polymers", [DENSITY]: 920, [MODULUS]: 0.2 },
   { [MATERIAL]: "CFRP unidirectional", [FAMILY]: "Composites", [DENSITY]: 1550, [MODULUS]: 140 },
   { [MATERIAL]: "GFRP", [FAMILY]: "Composites", [DENSITY]: 1750, [MODULUS]: 40 },
   { [MATERIAL]: "Kevlar / epoxy", [FAMILY]: "Composites", [DENSITY]: 1400, [MODULUS]: 75 },
@@ -197,7 +205,7 @@ const yMin = niceStep(Math.min(...hullY), false), yMax = niceStep(Math.max(...hu
 const labelFont = "bold 22px sans-serif";
 const measureCtx = document.createElement("canvas").getContext("2d");
 measureCtx.font = labelFont;
-const labelBoxes = families.map((f) => [measureCtx.measureText(f).width / 2 + 8 + 6, 13 + 2 + 6]);
+const labelBoxes = families.map((f) => [measureCtx.measureText(f).width / 2 + 8 + 3, 13 + 2 + 3]);
 let labelPos = null;
 
 // Guide lines: E = (M·ρ)², clipped to the axis box
@@ -209,7 +217,7 @@ const guideLines = GUIDE_INDICES.map((M) => {
 const sciLabel = (M) => {
   const e = Math.floor(Math.log10(M));
   const sup = String(e).replace("-", "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
-  return `E^½/ρ = ${+(M / Math.pow(10, e)).toFixed(1)}×10${sup}`;
+  return `E½/ρ = ${+(M / Math.pow(10, e)).toFixed(1)}×10${sup} GPa½·m³/kg`;
 };
 
 const chart = echarts.init(document.getElementById("container"));
@@ -226,16 +234,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
 
-  legend: {
-    data: families,
-    bottom: 14,
-    textStyle: { color: t.inkSoft, fontSize: 14 },
-    itemWidth: 14,
-    itemHeight: 14,
-    itemGap: 20,
-  },
-
-  grid: { left: 110, right: 60, top: 80, bottom: 110 },
+  grid: { left: 110, right: 60, top: 80, bottom: 80 },
 
   xAxis: {
     type: "log",
@@ -322,7 +321,15 @@ chart.setOption({
     ...families.map((f, fi) => ({
       type: "scatter",
       name: f,
-      data: familyPts[fi],
+      data: data
+        .filter((d) => d[FAMILY] === f && d[DENSITY] > 0 && d[MODULUS] > 0)
+        .map((d) => {
+          const tag = LANDMARKS[d[MATERIAL]];
+          const value = [d[DENSITY], d[MODULUS]];
+          return tag
+            ? { value, label: { show: true, formatter: tag[0], position: tag[1], distance: 8, color: t.inkSoft, fontSize: 14 } }
+            : value;
+        }),
       symbolSize: 12,
       itemStyle: { color: t.palette[fi % t.palette.length], opacity: 0.9, borderColor: t.pageBg, borderWidth: 1 },
       z: 3,
