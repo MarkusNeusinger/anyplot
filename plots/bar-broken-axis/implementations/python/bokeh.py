@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -98,22 +98,26 @@ bars = pd.DataFrame(
 cut = bars[bars["value"] > lower_end]
 bar_width = 0.62
 axis_x = -0.58
-tick_len = 0.06
+W, H, BORDER_LEFT, BORDER_RIGHT = 3200, 1800, 260, 60
+TICK_PX = 18
+# The frame starts one tick length left of the axis line: the axis's own ticks point inward up to the line,
+# and the axis slashes, centred on the line, stay inside the frame instead of being clipped
+tick_len = TICK_PX * (n - 0.5 - axis_x) / (W - BORDER_LEFT - BORDER_RIGHT - TICK_PX)
 y_top = to_plot(np.array([upper_end]))[0]
 
 title = "Home Electricity in January · bar-broken-axis · python · bokeh · anyplot.ai"
 p = figure(
-    width=3200,
-    height=1800,
-    x_range=Range1d(axis_x - 0.075, n - 0.5),
+    width=W,
+    height=H,
+    x_range=Range1d(axis_x - tick_len, n - 0.5),
     y_range=Range1d(0, y_top),
     x_axis_label=APPLIANCE,
     y_axis_label=ENERGY,
     toolbar_location=None,
     min_border_bottom=230,
-    min_border_left=200,
+    min_border_left=BORDER_LEFT,
     min_border_top=60,
-    min_border_right=60,
+    min_border_right=BORDER_RIGHT,
 )
 p.title.text = title
 p.title.text_font_size = f"{round(50 * min(1.0, 67 / len(title)))}pt"
@@ -164,8 +168,6 @@ if has_break:
 tick_y = [float(to_plot(np.array([t]))[0]) for t in ticks]
 pieces_y0, pieces_y1 = ([0, lower_end + gap], [lower_end, y_top]) if has_break else ([0], [y_top])
 p.segment(x0=axis_x, y0=pieces_y0, x1=axis_x, y1=pieces_y1, line_color=INK_SOFT, line_width=3)
-p.segment(x0=axis_x - tick_len, y0=tick_y, x1=axis_x, y1=tick_y, line_color=INK_SOFT, line_width=3)
-p.segment(x0=axis_x, y0=tick_y[1:], x1=n - 0.5, y1=tick_y[1:], line_color=INK, line_alpha=0.15, line_width=2)
 
 # Break marks: the same pair of parallel slashes on the axis and across every cut bar
 if has_break:
@@ -190,7 +192,10 @@ p.add_tools(HoverTool(renderers=[lower, upper], tooltips=[(APPLIANCE, "@name"), 
 p.yaxis.ticker = FixedTicker(ticks=tick_y)
 p.yaxis.major_label_overrides = {y: f"{t:,.0f}" for y, t in zip(tick_y, ticks, strict=True)}
 p.yaxis.axis_line_color = None
-p.yaxis.major_tick_line_color = None
+p.yaxis.major_tick_line_color = INK_SOFT
+p.yaxis.major_tick_line_width = 3
+p.yaxis.major_tick_in = TICK_PX
+p.yaxis.major_tick_out = 0
 p.yaxis.minor_tick_line_color = None
 p.yaxis.major_label_standoff = 4
 p.xaxis.ticker = FixedTicker(ticks=list(range(n)))
@@ -207,7 +212,9 @@ for axis in (p.xaxis, p.yaxis):
     axis.major_label_text_font_size = "34pt"
     axis.major_label_text_color = INK_SOFT
 p.xgrid.grid_line_color = None
-p.ygrid.grid_line_color = None
+p.ygrid.grid_line_color = INK
+p.ygrid.grid_line_alpha = 0.15
+p.ygrid.grid_line_width = 2
 p.outline_line_color = None
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
@@ -216,7 +223,6 @@ p.border_fill_color = PAGE_BG
 output_file(f"plot-{THEME}.html", title=title)
 save(p)
 
-W, H = 3200, 1800
 opts = Options()
 for arg in (
     "--headless=new",
