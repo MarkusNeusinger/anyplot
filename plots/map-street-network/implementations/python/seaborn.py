@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: pending | Created: 2026-12-24
+Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
