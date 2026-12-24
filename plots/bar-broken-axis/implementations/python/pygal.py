@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-broken-axis: Broken-Axis Bar Chart for Values with an Extreme Outlier
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -25,6 +25,7 @@ BRAND = "#009E73"  # Imprint palette position 1: every bar takes it
 # Constants
 GAP_SHARE = 0.1  # height of the visible gap, as a share of the lower part
 SLASH_RISE = 10  # vertical rise of a break slash across its width, in pixels
+LABEL_CLEARANCE = 14  # space between a value label's baseline and its bar top, in pixels
 
 
 # Columns: set these to your table's column names
@@ -141,6 +142,9 @@ chart.add("Upper piece", upper_piece)
 def add_breaks(root):
     """Interrupt the value axis and each cut bar with the same pair of slashes."""
     plot = next(g for g in root.iter("g") if "plot" in g.get("class", "").split())
+    for value_label in root.iter("text"):
+        if "value" in value_label.get("class", "").split():
+            value_label.set("y", str(float(value_label.get("y")) - LABEL_CLEARANCE))
     gap_bars = [r for g in plot.iter("g") if "serie-1" in g.get("class", "").split() for r in g.iter("rect")]
     tall = [r for r in gap_bars if float(r.get("height")) > 1]
     y_axis = next(g for g in plot.iter("g") if "y" in g.get("class", "").split())
