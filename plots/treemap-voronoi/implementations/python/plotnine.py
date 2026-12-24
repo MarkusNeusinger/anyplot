@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -24,6 +24,7 @@ from plotnine import (
     labs,
     scale_color_identity,
     scale_fill_manual,
+    scale_size_identity,
     theme,
     theme_void,
 )
@@ -47,6 +48,7 @@ CIRCLE = np.column_stack(
     [np.cos(np.linspace(0, 2 * np.pi, 240, endpoint=False)), np.sin(np.linspace(0, 2 * np.pi, 240, endpoint=False))]
 )
 LABEL_PT = 7.5  # font size of the cell labels
+LABEL_PT_SMALL = 6.5  # fallback size for mid-size cells whose long names don't fit at LABEL_PT
 PT_PER_UNIT = 2.2 * 72  # printed size of one data unit (circle radius) on the 6 in canvas
 
 
@@ -182,13 +184,21 @@ for g, (dept, members) in enumerate(cells_df.groupby(DEPARTMENT, sort=False)):
         polygons.append(pd.DataFrame({"x": cell[:, 0], "y": cell[:, 1], "poly": key, "fill": key}))
         _, centroid = area_centroid(cell)
         cell_edges = np.roll(cell, -1, axis=0) - cell
-        # Label with the widest wrapping whose padded text box fits inside the convex cell; small cells stay bare
-        for wrap_width in (40, 12, 9):
+        # Label with the largest size and widest wrapping whose padded text box fits inside the convex cell,
+        # at the centroid or, in skewed cells, nudged toward a corner; only small cells stay bare
+        anchors = [centroid, *(centroid + step * (vertex - centroid) for step in (0.15, 0.3, 0.45) for vertex in cell)]
+        fits = [
+            (size, wrap_width, anchor)
+            for size in (LABEL_PT, LABEL_PT_SMALL)
+            for wrap_width in (40, 14, 10, 8, 6)
+            for anchor in anchors
+        ]
+        for size, wrap_width, anchor in fits:
             name = textwrap.fill(str(row[CATEGORY]), wrap_width, break_long_words=False)
             text = f"{name}\n{row[SALES] / grand_total:.1%}"
-            half_w = (max(len(line) for line in text.split("\n")) * 0.56 + 0.5) * LABEL_PT / 2 / PT_PER_UNIT
-            half_h = ((text.count("\n") + 1) * 1.2 + 0.2) * LABEL_PT / 2 / PT_PER_UNIT
-            corners = centroid + np.array([[-half_w, -half_h], [half_w, -half_h], [half_w, half_h], [-half_w, half_h]])
+            half_w = (max(len(line) for line in text.split("\n")) * 0.56 + 0.5) * size / 2 / PT_PER_UNIT
+            half_h = ((text.count("\n") + 1) * 1.2 + 0.2) * size / 2 / PT_PER_UNIT
+            corners = anchor + np.array([[-half_w, -half_h], [half_w, -half_h], [half_w, half_h], [-half_w, half_h]])
             offsets = corners[:, None, :] - cell[None, :, :]
             if np.all(cell_edges[:, 0] * offsets[..., 1] - cell_edges[:, 1] * offsets[..., 0] >= 0):
                 fill_lum = luminance(fill_values[key])
@@ -196,23 +206,24 @@ for g, (dept, members) in enumerate(cells_df.groupby(DEPARTMENT, sort=False)):
                     LABEL_INKS,
                     key=lambda c: (max(luminance(c), fill_lum) + 0.05) / (min(luminance(c), fill_lum) + 0.05),
                 )
-                labels.append({"x": centroid[0], "y": centroid[1], "label": text, "ink": ink})
+                labels.append({"x": anchor[0], "y": anchor[1], "label": text, "ink": ink, "size": size})
                 break
 
 polygon_df = pd.concat(polygons, ignore_index=True)
 outline_df = pd.concat(outlines, ignore_index=True)
-label_df = pd.DataFrame(labels, columns=["x", "y", "label", "ink"])
+label_df = pd.DataFrame(labels, columns=["x", "y", "label", "ink", "size"])
 
 plot = (
     ggplot()
     + geom_polygon(aes("x", "y", group="poly", fill="fill"), data=polygon_df, color=PAGE_BG, size=0.35)
     + geom_polygon(aes("x", "y", group="poly"), data=outline_df, fill="none", color=PAGE_BG, size=1.8)
     + geom_polygon(aes("x", "y"), data=pd.DataFrame(CIRCLE, columns=["x", "y"]), fill="none", color=INK_SOFT, size=0.5)
-    + geom_text(aes("x", "y", label="label", color="ink"), data=label_df, size=LABEL_PT, lineheight=1.1)
+    + geom_text(aes("x", "y", label="label", color="ink", size="size"), data=label_df, lineheight=1.1)
     + scale_fill_manual(
         values=fill_values, breaks=legend_breaks, labels=legend_labels, name=f"{DEPARTMENT} (share of sales)"
     )
     + scale_color_identity()
+    + scale_size_identity()
     + guides(fill=guide_legend(nrow=2))
     + coord_fixed(expand=False)
     + labs(
