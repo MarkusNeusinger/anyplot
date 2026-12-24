@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -111,7 +111,7 @@ fig = make_subplots(rows=1, cols=2, shared_yaxes=True, column_widths=[0.70, 0.30
 
 # Two traces so a day that closes at its open takes the up color (plotly draws it as a down day)
 is_up = df[CLOSE] >= df[OPEN]
-for side, color in [(df[is_up], UP_COLOR), (df[~is_up], DOWN_COLOR)]:
+for side, color, label in [(df[is_up], UP_COLOR, "Up day (close ≥ open)"), (df[~is_up], DOWN_COLOR, "Down day")]:
     style = {"line": {"color": color, "width": 1.6}, "fillcolor": color}
     fig.add_trace(
         go.Candlestick(
@@ -123,21 +123,8 @@ for side, color in [(df[is_up], UP_COLOR), (df[~is_up], DOWN_COLOR)]:
             increasing=style,
             decreasing=style,
             whiskerwidth=0,
-            showlegend=False,
-        ),
-        row=1,
-        col=1,
-    )
-# Legend entries for up and down days (the candlestick trace has one mixed legend item)
-for label, color in [("Up day (close ≥ open)", UP_COLOR), ("Down day", DOWN_COLOR)]:
-    fig.add_trace(
-        go.Scatter(
-            x=[None],
-            y=[None],
-            mode="markers",
-            marker={"symbol": "square", "size": 12, "color": color},
             name=label,
-            hoverinfo="skip",
+            showlegend=True,
         ),
         row=1,
         col=1,
