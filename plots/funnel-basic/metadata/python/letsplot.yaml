@@ -2,67 +2,66 @@ library: letsplot
 language: python
 specification_id: funnel-basic
 created: '2025-12-23T13:06:42Z'
-updated: '2026-11-04T02:37:03Z'
+updated: '2026-12-24T15:09:05Z'
 generated_by: claude-sonnet
-workflow_run: 41761229727
+workflow_run: 51610083798
 issue: 789
-language_version: 3.14.9
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
-  - 'Custom trapezoid funnel via geom_polygon with group/fill and scale_y_reverse:
-    widths proportional to the first stage, centered on one vertical axis'
-  - Page-colored gaps between segments (gap plus PAGE_BG outline) separate the stages
-    without any chrome
-  - Every segment carries stage name, value and percentage of the first stage, white
-    bold on its fill, readable in both themes
-  - 'Imprint palette in canonical order with #009E73 first; correct theme surfaces
-    and identical data colors in both renders'
-  - 'Clean adaptable structure: column constants, a single df block, deterministic
-    data, canonical 3200x1800 canvas'
+  - 'Trapezoid funnel built from geom_polygon with group/fill and scale_y_reverse:
+    each upper edge is the value''s share of the first stage, the sides run to the
+    next stage, centered on one axis'
+  - 'Label ink mapped per segment through aes(color=...) with scale_color_identity:
+    dark on green, lavender and ochre, white on blue and red, readable in both themes'
+  - Every label, the Built one too, fits inside its segment with stage name, value
+    and share of the first stage
+  - Data with one clearly dominant drop (Permit filed to Permit issued) and a title
+    that names what is counted (Wind Turbines)
+  - 'Page-colored gaps between segments separate the stages without chrome; Imprint
+    palette in canonical order with #009E73 first and identical data colors in both
+    themes'
   weaknesses:
-  - 'VQ-01 (light): the Purchase value line ''100 · 10%'' is wider than the 10%-wide
-    bottom segment, so the ''1'' and ''%'' run past its edges and fade white-on-#FAF8F1
-    → keep the label inside the segment (about -10 % text width, or a shorter line).
-    Likely cause: geom_text size=6 for every stage, including the narrowest.'
-  - 'Suggestion: lets-plot tooltips on geom_polygon (layer_tooltips) could show value
-    and conversion in the HTML export.'
+  - 'Suggestion: lets-plot tooltips on geom_polygon (layer_tooltips) could show each
+    stage''s value and step conversion in the HTML export.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title 'funnel-basic · python · letsplot · anyplot.ai' centered at top, fully visible; no axes (theme_void)
-      Data: five stacked trapezoids centered on one vertical axis — Awareness #009E73 (full width), Interest #C475FD, Consideration #4467A3, Intent #BD8233, Purchase #AE3030 (narrow rectangle); page-colored gaps between segments; bold white two-line labels 'Stage / value · percent' on every fill
-      Legibility verdict: PASS — all text readable; minor: the Purchase value line slightly overruns its narrow segment and the overrun glyph edges fade into the light page
+      Chrome: bold dark title 'Wind Turbines · funnel-basic · python · letsplot · anyplot.ai' centered, clear of the top edge; no axes (theme_void)
+      Data: five stacked trapezoids centered on one axis - Planned #009E73 (full width), Wind measured #C475FD, Permit filed #4467A3, Permit issued #BD8233, Built #AE3030 (rectangle); page-colored gaps; bold two-line labels 'Stage / value · percent', dark on green, lavender and ochre, white on blue and red; every label inside its segment
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title in light #F0EFE8, clearly readable; no dark-on-dark text
-      Data: data colors identical to the light render; white labels readable on every fill, the Purchase overrun stays visible on the dark page
+      Chrome: title in light #F0EFE8, clearly readable; no dark-on-dark text (the dark label ink sits on the light fills, not on the page)
+      Data: data colors and label inks identical to the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 14 pt, labels geom_text size=6 bold; all text readable in both
-          themes, but the Purchase value line '100 · 10%' runs past the 10%-wide bottom
-          segment and its edge glyphs fade into the light page (defect line)
+        passed: true
+        comment: Title 14 and label text size 6 (about 12 px) set explicitly; label
+          ink follows the fill (dark on green, lavender, ochre; white on blue, red),
+          every label reads easily in both themes and fits inside its segment
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; each label sits centered in its own segment
+        comment: No collisions; each two-line label sits centered in its own segment
+          with clear side margins, the Built label too
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -75,28 +74,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues plus on-segment stage names; no hue-only signal
+        comment: Distinct Imprint hues and stage names on every segment; no hue-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; funnel fills ~85% of height, centered, balanced
-          margins
+        comment: 3200x1800 canvas; funnel fills the width and height with balanced
+          margins, title clear of the top edge
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (theme_void funnel with self-labeled segments); title
-          correct
+        comment: N/A for axes (theme_void funnel, self-labeled segments); title names
+          what is counted (Wind Turbines)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First stage #009E73, Imprint order for the rest; backgrounds #FAF8F1/#1A1A17;
-          data colors identical across themes'
+        comment: 'Planned #009E73 first, Imprint order for the rest; backgrounds #FAF8F1
+          / #1A1A17; data colors identical in both renders'
     design_excellence:
       score: 9
       max: 20
@@ -106,22 +106,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: bold two-line labels on fills, theme tokens;
-          nothing beyond'
+        comment: 'Style-guide baseline: bold two-line labels with value and share,
+          theme tokens; nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored gap between stacked segments (gap=0.06 plus PAGE_BG
-          outline) separates stages cleanly without chrome
+        comment: Page-colored gap between segments (gap 0.06 plus PAGE_BG outline)
+          separates the stages without any chrome
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the narrowing itself is the only hierarchy, as for
-          any funnel
+        comment: Data displayed; the steep Permit filed to Permit issued drop is what
+          the spec's Data asks for, no hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -131,28 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single trapezoidal funnel, no extra layers
+        comment: Single trapezoidal funnel, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Ordered largest to smallest (C1), distinct color per stage with names
-          on segments (C2), value and percent labels (C3), widths proportional to
-          first stage, single funnel (C4)
+        comment: C1 ordered, centered, width share of the first stage with slanted
+          sides toward the next; C2 distinct color and name on each segment; C3 value
+          and percent on every segment, all inside, counted unit clear from the title;
+          C4 single funnel
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Top edge of each segment = value/first value; centered on one axis
+        comment: Upper edge of each segment = value / first value, bottom slants to
+          the next stage, centered on x=0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'funnel-basic · python · letsplot · anyplot.ai'; legend N/A
-          (guide='none', segments self-labeled)
+        comment: Title 'Wind Turbines · funnel-basic · python · letsplot · anyplot.ai';
+          legend N/A (guide none, segments self-labeled)
     data_quality:
       score: 15
       max: 15
@@ -162,20 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Progressive narrowing over 5 stages with uneven drops
+        comment: Five stages with uneven losses, one clearly dominant drop (Permit
+          filed to Permit issued, -61 %), last stage still a readable segment
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marketing sales funnel Awareness→Purchase, neutral
+        comment: Wind turbine projects from plan to operation, invented non-round
+          counts, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000→100 visitors, 10% overall conversion; percentages computed from
-          values (100/60/40/20/10%)
+        comment: 'No Check values in the spec; checked the labels against the data:
+          1570/1860=84 %, 1240/1860=67 %, 480/1860=26 %, 390/1860=21 %, all computed
+          in the label f-string'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, one loop building polygon vertices
+        comment: 'Flat script: imports, tokens, df block, one vertex loop, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,24 +208,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact vertex loop; column constants and df block; no dead code
+        comment: Compact vertex loop, label ink chosen from a small fill set; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: geom_polygon with group/fill, ordered Categorical for fill order,
-          scale_y_reverse, theme_void — standard grammar
+        comment: 'geom_polygon with group/fill, ordered Categorical for fill order,
+          scale_y_reverse, and per-label ink mapped through aes(color=...) with scale_color_identity:
+          grammar-native instead of per-layer constants'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -229,16 +236,17 @@ review:
         comment: Nothing beyond the mandated HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-c82e6bcb31
-  rendered_at: '2026-11-04T02:33:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
+  rendered_at: '2026-12-24T15:05:25Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-polygons
+  - patches
   - annotations
-  patterns:
-  - iteration-over-groups
+  - html-export
+  patterns: []
   dataprep:
   - normalization
   styling:
   - minimal-chrome
+  - edge-highlighting

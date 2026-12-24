@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: funnel-basic
 created: '2025-12-23T13:02:34Z'
-updated: '2026-11-27T08:12:39Z'
+updated: '2026-12-24T15:07:54Z'
 generated_by: claude-sonnet
-workflow_run: 45963185745
+workflow_run: 51610451018
 issue: 789
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/matplotlib/plot-dark.png
@@ -17,25 +17,25 @@ review:
   strengths:
   - fill_betweenx builds each trapezoid from two edge arrays, a compact matplotlib
     idiom for the funnel geometry
-  - Every value and percentage label sits inside its own fill in both themes, including
-    the narrow Purchase segment
-  - Widths and percentages derive from df (values / values[0]), so the funnel adapts
-    to another table; canvas hits 3200x1800 exactly
+  - 'Label ink follows each fill''s luminance: dark on green, lavender and ochre,
+    white on blue and red, so every value reads in both themes'
+  - Widths and percentages derive from df (values / values[0]); the stage-name column
+    and labels adapt to another table
   weaknesses:
   - 'Suggestion: the stage-name column sits at the widest segment''s left edge, so
     the lower names are far from their narrow segments; placing each name next to
     its own segment would shorten the eye path.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct; canvas 3200x1800.
-      Chrome: title 'funnel-basic · python · matplotlib · anyplot.ai' in dark INK, centered; stage names Awareness–Purchase right-aligned in a dark-ink column left of the funnel; no axes. All readable.
-      Data: five centered segments in Imprint order #009E73, #C475FD, #4467A3, #BD8233, #AE3030 (flat-bottomed Purchase), separated by thin page-colored gaps; bold white value and percent labels (1,000/100% … 100/10%) inside every segment.
+      Background: warm off-white #FAF8F1; canvas 3200x1800.
+      Chrome: title 'Short Films · funnel-basic · python · matplotlib · anyplot.ai' in dark ink, centered; stage names Entered, Passed first viewing, Shortlisted, Passed the jury, Shown at the festival right-aligned in a dark-ink column left of the funnel; no axes. All readable.
+      Data: five centered trapezoid segments in Imprint order #009E73, #C475FD, #4467A3, #BD8233, #AE3030 (flat-bottomed last stage), thin page-colored gaps; bold labels 1,350/100%, 510/38%, 340/25%, 220/16%, 150/11% - dark on green, lavender, ochre, white on blue and red.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
+      Background: warm near-black #1A1A17.
       Chrome: title and stage names in light cream; no dark-on-dark text.
-      Data: segment colors identical to the light render; white labels readable on every fill.
+      Data: segment colors identical to the light render; the in-segment labels keep the same ink per fill and read on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -47,16 +47,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Sizes set explicitly: title 12 pt, stage names 10 pt, bold value/percent
-          labels 9 pt; all readable in both themes, white labels sit inside every
-          fill including the narrow Purchase segment.'
+        comment: Sizes set explicitly (title 12 pt, stage names 10 pt, bold value
+          labels 9 pt); every segment label takes dark ink on the green, lavender
+          and ochre fills and white on blue and red, readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with segment edges; every label
-          fits its fill.
+        comment: No text collides; every value/percent pair fits inside its segment,
+          including the 11 % last stage.
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -69,28 +69,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues differ in lightness; stage names and values carry the
-          information, so color is not the sole signal.
+        comment: Stage names and values carry the information, so hue is not the sole
+          signal; labels contrast with their fills.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; label column plus funnel fill the width, nothing
+        comment: 3200x1800 canvas; stage-name column plus funnel fill the width, nothing
           cut off, title clear of the top segment.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes off is right for a funnel; mandated title present.'
+        comment: 'N/A: axes off is right for a funnel; mandated title present with
+          descriptive prefix.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint canonical order with #009E73 first; backgrounds #FAF8F1
-          / #1A1A17; data colors identical across themes.'
+          / #1A1A17; segment colors identical across themes.'
     design_excellence:
       score: 8
       max: 20
@@ -100,22 +101,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint, bold in-segment labels;
-          nothing decided beyond it.'
+        comment: 'Style-guide baseline: theme tokens, Imprint, ink chosen by fill
+          luminance as the style guide prescribes; nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Axes off and page-colored segment gaps meet the baseline; no further
-          refinement.
+        comment: Axes off and page-colored gaps between segments meet the baseline;
+          no further refinement.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The funnel and its labels display the data; no hierarchy chosen beyond
-          the Notes.
+        comment: The funnel and its labels display the data; the large first drop
+          comes from the spec's Data ask, no hierarchy chosen beyond it.
     spec_compliance:
       score: 15
       max: 15
@@ -132,23 +133,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Notes and C1-C3 met: distinct color per stage, stage name beside
-          each segment, value and percent on every segment, widths proportional to
-          the first stage.'
+        comment: 'Notes and C1-C3 met: distinct color per stage, stage name level
+          with each segment in a column, value and percent on every segment, widths
+          proportional to the first stage; title and stage names say short films are
+          counted.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Width = value / first value, centered on x=0, ordered largest to
-          smallest.
+        comment: Width = value / first value from zero, centered on x=0, ordered largest
+          to smallest.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'funnel-basic · python · matplotlib · anyplot.ai' matches the
-          format; no legend needed (stage names label the segments).
+        comment: Title 'Short Films · funnel-basic · python · matplotlib · anyplot.ai'
+          matches the format; N/A legend (stage names label the segments).
     data_quality:
       score: 15
       max: 15
@@ -158,21 +160,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows stage order, proportional narrowing, drops of different size,
-          values and percentages.
+        comment: Stage order, proportional narrowing, one clearly dominant drop (1,350
+          → 510) and smaller later drops, values and percentages.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marketing conversion funnel Awareness → Purchase, neutral and plausible.
+        comment: Film-festival selection funnel with uneven, non-round counts; neutral
+          and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: labels 100/60/40/20/10 % follow from values/values[0] (line
-          34, 59); no Check values in the spec.'
+        comment: 'Checked: percentages 100/38/25/16/11 follow from values/values[0]
+          (510/1350=37.8 %, 340/1350=25.2 %, 220/1350=16.3 %, 150/1350=11.1 %); no
+          Check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -182,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script in the adaptable zones: column constants, Data block
-          binding df, Plot reading only df.'
+        comment: 'Flat script: column constants, Data block binding df, Plot reading
+          only df, save.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,7 +199,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, plt, np, pd all used.
+        comment: os, plt, np, pd, to_rgb all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -217,8 +221,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Standard fig/ax Axes-method API, ax.axis('off'), subplots_adjust;
-          the mandated baseline.
+        comment: 'Standard fig/ax Axes-method API, fill_betweenx, ax.axis(''off''),
+          subplots_adjust: the mandated baseline.'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -227,8 +231,8 @@ review:
         comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-d239d965a9
-  rendered_at: '2026-11-27T08:09:31Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-24T15:04:40Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -240,3 +244,4 @@ impl_tags:
   - normalization
   styling:
   - minimal-chrome
+  - edge-highlighting

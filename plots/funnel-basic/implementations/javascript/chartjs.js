@@ -1,7 +1,7 @@
 // anyplot.ai
 // funnel-basic: Basic Funnel Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-24
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -34,22 +34,20 @@ document.getElementById("container").appendChild(canvas);
 
 // --- Value labels (native Chart.js plugin API) --------------------------------
 // The bar dataset draws the segments; this plugin only writes each stage's
-// value and its share of the first stage on top of its own bar.
+// value and its share of the first stage beside its own bar, in the page's ink.
 const funnelLabels = {
   id: "funnelLabels",
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
     ctx.save();
-    ctx.textAlign = "center";
+    ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.font = "700 20px sans-serif";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.shadowColor = "rgba(26, 26, 23, 0.5)";
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetY = 1;
+    ctx.fillStyle = t.ink;
     chart.getDatasetMeta(0).data.forEach((bar, i) => {
       if (values[i] == null) return;
-      const { x, y } = bar.getCenterPoint();
+      const { y } = bar.getCenterPoint();
+      const x = chart.scales.x.getPixelForValue(values[i] / 2) + 14;
       const share = Math.round((values[i] / values[0]) * 100);
       ctx.fillText(`${values[i].toLocaleString()} (${share}%)`, x, y);
     });
@@ -77,6 +75,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { padding: { top: 44, left: 48, right: 24, bottom: 36 } },
     barPercentage: 1,
     categoryPercentage: 1,
     plugins: {
@@ -93,7 +92,7 @@ new Chart(canvas, {
       x: {
         display: false,
         min: -maxHalfWidth * 1.05,
-        max: maxHalfWidth * 1.05,
+        max: maxHalfWidth * 1.4,
         grid: { display: false },
         border: { display: false },
       },
