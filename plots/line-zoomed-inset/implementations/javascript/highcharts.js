@@ -1,8 +1,7 @@
 // anyplot.ai
 // line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-12-24
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 90/100 | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F"; // Imprint muted anchor: frame, connectors, inset border
