@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -29,7 +29,7 @@ GROUP_RADIUS = 0.55  # radius of each group's control point (leaves sit on radiu
 LINK_ALPHA = 0.4
 LABEL_SIZE = 9  # leaf-name font size (px)
 AXIS_R = 1.5  # half-width of the square data window
-CANVAS_PX, MARGIN_TOP, MARGIN_BOTTOM = 600, 125, 14
+CANVAS_PX, MARGIN_TOP, MARGIN_BOTTOM = 600, 62, 14
 LABEL_GAP = 0.07  # distance from the circle to the start of every leaf name
 # Helvetica advance widths (1/1000 em) of the sans-serif the renderer falls back to
 GLYPH_WIDTH = {
@@ -273,19 +273,20 @@ fig.update_layout(
         "font": {"size": round(16 * min(1.0, 67 / len(title))), "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.962,
+        "y": 0.95,
         "yanchor": "top",
     },
     xaxis={"visible": False, "range": [-AXIS_R, AXIS_R], "scaleanchor": "y", "scaleratio": 1},
     yaxis={"visible": False, "range": [-AXIS_R, AXIS_R]},
     legend={
-        "title": {"text": "Faculty", "font": {"size": 10, "color": INK}},
-        "font": {"size": 10, "color": INK_SOFT},
+        "title": {"text": "Faculty", "font": {"size": 9, "color": INK}},
+        "font": {"size": 9, "color": INK_SOFT},
         "bgcolor": "rgba(0,0,0,0)",
-        "orientation": "h",
-        "x": 0.5,
-        "xanchor": "center",
-        "y": 1.0,
+        "orientation": "v",
+        "x": 0.0,
+        "xanchor": "left",
+        "tracegroupgap": 0,
+        "y": 0.0,
         "yanchor": "bottom",
         "itemwidth": 30,
     },
