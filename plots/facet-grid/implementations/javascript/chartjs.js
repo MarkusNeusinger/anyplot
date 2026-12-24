@@ -1,7 +1,7 @@
 // anyplot.ai
 // facet-grid: Faceted Grid Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-24
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -72,6 +72,10 @@ const X_MAX = Math.ceil(Math.max(...allX) + xPad);
 const Y_STEP = 10;
 const Y_MIN = Math.floor((Math.min(...allY) - yPad) / Y_STEP) * Y_STEP;
 const Y_MAX = Math.ceil((Math.max(...allY) + yPad) / Y_STEP) * Y_STEP;
+
+// Every panel reserves the same axis space, so all plot areas match in size
+const X_AXIS_HEIGHT = 30;
+const Y_AXIS_WIDTH = 44;
 
 // Scaffolding
 const style = document.createElement("style");
@@ -179,10 +183,12 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
     const isLeftCol = colIdx === 0;
     const isBottomRow = rowIdx === vehicleClasses.length - 1;
     const fit = linearRegression(points);
+    const fitMin = Math.min(...points.map((p) => p.x));
+    const fitMax = Math.max(...points.map((p) => p.x));
     const trendLine = fit
       ? [
-          { x: X_MIN, y: fit.slope * X_MIN + fit.intercept },
-          { x: X_MAX, y: fit.slope * X_MAX + fit.intercept },
+          { x: fitMin, y: fit.slope * fitMin + fit.intercept },
+          { x: fitMax, y: fit.slope * fitMax + fit.intercept },
         ]
       : [];
 
@@ -240,6 +246,9 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
               stepSize: 1,
             },
             grid: { color: t.grid },
+            afterFit: (scale) => {
+              scale.height = X_AXIS_HEIGHT;
+            },
           },
           y: {
             min: Y_MIN,
@@ -251,6 +260,9 @@ vehicleClasses.forEach((vehicleClass, rowIdx) => {
               stepSize: Y_STEP,
             },
             grid: { color: t.grid },
+            afterFit: (scale) => {
+              scale.width = Y_AXIS_WIDTH;
+            },
           },
         },
       },
