@@ -1,8 +1,7 @@
 // anyplot.ai
 // flowchart-basic: Flowchart with Process Steps, Decisions and a Loop
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-12-24
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Created: 2026-12-24
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
