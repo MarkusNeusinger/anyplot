@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: line-zoomed-inset
 created: '2026-12-24T21:05:59Z'
-updated: '2026-12-24T22:14:28Z'
+updated: '2026-12-24T22:22:38Z'
 generated_by: claude-sonnet
-workflow_run: 51675582864
+workflow_run: 51676678664
 issue: 22981
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-zoom
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-zoomed-inset/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Inset scales map the window onto the inset rectangle with Vega expressions (range
@@ -24,32 +24,28 @@ review:
     4 % x margin keeps the frame''s right side clear of the axis end'
   - Connectors run lower-left to lower-left and upper-right to upper-right, touching
     both rectangles, crossing neither and not each other, and cross no text
-  - 'The data makes the three designs overlap at full scale near day 240 while the
-    inset (window 3.19–3.24 %) separates them clearly: One-page 3.222, Guest 3.212,
-    Three-step 3.204, read off two-decimal inset ticks'
   - Lines run edge to edge in the inset via np.interp at the window's x edges; the
     inset sits on an opaque elevated card in room made by extending the main y range,
     and the data keeps the lower half of the plot
-  - A 3 % x margin before day 1 keeps all three lines clear of the y-axis line
   - Color plus stroke dash per series, identical in both themes, keeps the lines separable
     without relying on hue
+  - The data is a real cumulative ratio (cumulative binomial orders over cumulative
+    Poisson visitors with a decaying novelty bump), so early values scatter and settle;
+    the three designs overlap at full scale near day 240 while the inset separates
+    them on two-decimal ticks
   weaknesses:
-  - 'DQ-02 (both): the cumulative conversion rates ring as damped cosines with regular
-    31–45-day periods (five visible cycles up to day 120), which a cumulative ratio
-    of orders to visitors does not do → early swings that settle like a running average
-    (for example cumulative binomial orders over Poisson visitors, with a smaller
-    true-rate spread so the finals stay within 0.02 pp). Likely cause: final + swing
-    * fade * cos(2π·days/period + phase) in the data block.'
   - 'Suggestion: the page-colored label backing reaches about 30 px past the inset''s
     right edge, so the main gridlines stop short of the card there; ending it at the
     inset border would look tidier.'
-  - 'Suggestion: a printed magnification factor naming its axis (for example ''y ×18'')
-    next to the inset would quantify the zoom; the spec only allows it.'
+  - 'Suggestion: the inset y scale uses clamp=True, which would flatten a line that
+    leaves the window''s y range onto the border instead of clipping it; clip=True
+    on the inset line mark keeps the Notes'' clipping behaviour for other data (not
+    visible with this data).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; inset card a slightly lighter elevated tone (#FFFDF6), opaque.
-      Chrome: bold title "Checkout Test · line-zoomed-inset · python · altair · anyplot.ai" top-left (~60 % width); horizontal legend "Checkout design" with line/dash samples below it; y axis "Cumulative conversion rate (%)" 2.8–4.4, x axis "Days since test launch" 0–240 with a margin before day 1 and after day 240; inset has its own top x ticks 200–240 and left y ticks 3.19–3.24 (two decimals), no titles. All text dark and readable.
-      Data: three lines swinging widely in the first ~60 days (2.67–3.78 %) and converging to overlap near 3.21 %: One-page checkout #009E73 solid, Three-step checkout #C475FD dashed, Guest checkout #4467A3 dotted. Grey (#6B6A63) frame around days 200–240 / 3.19–3.24 at the right end, two grey connectors (lower-left to lower-left, upper-right to upper-right) to the inset in the upper empty room. Inset separates the lines: green on top (~3.222), blue dotted middle (~3.212), purple dashed bottom (~3.204).
+      Background: warm off-white #FAF8F1; the inset card a slightly lighter elevated tone (#FFFDF6), opaque.
+      Chrome: bold title "Checkout Test · line-zoomed-inset · python · altair · anyplot.ai" top-left (~60 % width); horizontal legend "Checkout design" with line/dash samples; y axis "Cumulative conversion rate (%)" 3.2–4.4 (room above to ~4.5), x axis "Days since test launch" 0–240 with margins before day 1 and after day 240; the inset has its own top x ticks 200–240 and left y ticks 3.19–3.24 (two decimals), no titles. All text dark and readable.
+      Data: three cumulative-rate lines that start scattered (3.5–3.95 % on day 1–5), settle like running averages and overlap near 3.21–3.24 % from day ~110: One-page checkout #009E73 solid, Three-step checkout #C475FD dashed, Guest checkout #4467A3 dotted. A grey (#6B6A63) frame around days 200–240 / 3.19–3.24 at the right end, two grey connectors (lower-left to lower-left, upper-right to upper-right) to the inset in the upper empty room. The inset separates the lines with small daily wiggles: Guest dotted on top (~3.235), Three-step dashed middle (~3.223–3.232), One-page solid bottom (~3.21).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -67,8 +63,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16 scaled to length, labels 10,
-          axis titles 12, legend 10) as the altair prompt mandates; all text readable
+        comment: Font sizes set explicitly (title 16 scaled to length, tick labels
+          10, axis titles 12, legend 10) as the altair prompt mandates; all text readable
           in both themes
       - id: VQ-02
         name: No Overlap
@@ -76,7 +72,7 @@ review:
         max: 6
         passed: true
         comment: No text collisions; inset and its tick labels clear of data, main
-          ticks and legend; connectors cross no text
+          tick labels and legend; connectors cross no text
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -89,14 +85,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Color plus solid/dashed/dotted strokes per series; no red-green signal
+        comment: Color plus solid / dashed / dotted strokes per series; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Canvas gate passed (3200x1800); chart fills the canvas, lines start
-          clear of the y axis, frame clear of the right axis end, nothing cut off
+          clear of the y axis, frame's right side clear of the axis end, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,8 +107,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order starting #009E73; muted anchor for frame, connectors
-          and inset border; #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct'
+        comment: 'Imprint order starting #009E73; muted anchor (#6B6A63 / #A8A79F)
+          for frame, connectors and inset border; #FAF8F1 / #1A1A17 backgrounds, chrome
+          theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -119,18 +118,18 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: elevated card tone for the inset, title font scaled
-          to the title length, left-oriented legend title giving one compact legend
-          row'
+        passed: false
+        comment: 'Beyond baseline: the inset sits on an elevated card tone, the title
+          font scales to the title length, a left-oriented legend title keeps the
+          legend in one compact row'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-colored backing behind the inset's tick labels interrupts the
-          main gridlines so the labels sit on clean ground; x grid dropped in the
-          main plot, inset gridlines dropped
+        passed: false
+        comment: A page-colored backing behind the inset's tick labels gives them
+          clean ground over the main gridlines; x grid dropped in the main plot, inset
+          gridlines dropped
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -147,7 +146,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line plot with a zoomed inset, closed frame and two connectors
+        comment: Line plot with a zoomed inset, a closed frame and two connectors
       - id: SC-02
         name: Required Features
         score: 4
@@ -174,7 +173,7 @@ review:
         comment: Title in the mandated format with a descriptive prefix; legend title
           and entries are reader text; one legend serves both plots
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -183,15 +182,16 @@ review:
         max: 6
         passed: true
         comment: Three series, 240 rows each, 40 rows in the window; lines that look
-          identical at full scale are separated in the inset
+          identical at full scale near day 240 are separated in the inset (Guest on
+          top ~3.235, Three-step ~3.228, One-page ~3.212)
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Checkout A/B test is neutral, but the cumulative rates ring as damped
-          cosines with regular 31–45-day periods for about 120 days, which a cumulative
-          ratio does not do (defect line)
+        passed: true
+        comment: Neutral checkout A/B test; cumulative orders over cumulative visitors
+          (binomial over Poisson) scatter early and settle like a running average,
+          as a real cumulative rate does
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -215,7 +215,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Seeded random generator (42)
+        comment: Seeded random generator
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -228,7 +228,7 @@ review:
         max: 2
         passed: true
         comment: np.interp for the window-edge crossings; field-name escaping needed
-          for the dotted column names; nothing a shorter call replaces
+          for the column names; nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -244,7 +244,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Layered declarative chart; frame, card and connectors as x2/y2 rect
           and rule marks on the main encodings; resolve_scale for independent inset
           axes with shared color and strokeDash
@@ -252,23 +252,25 @@ review:
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Vega expression signals in scale ranges and axis offsets ({expr:
           ''width * …''}) place the inset scales inside one view'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-24T22:10:33Z'
+  rendered_at: '2026-12-24T22:18:52Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - inset-axes
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
+  - cumulative-sum
   - interpolation
   styling:
   - grid-styling

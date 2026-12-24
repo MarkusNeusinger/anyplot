@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-zoomed-inset: Line Plot with a Zoomed Inset of a Marked Region
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-24
+Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
@@ -35,18 +35,16 @@ CONVERSION = "Cumulative conversion rate (%)"  # role: y
 DESIGN = "Checkout design"  # role: series
 
 # Data: replace this block with your own table, for example df = pd.read_csv("checkout_test.csv")
-rng = np.random.default_rng(42)
+rng = np.random.default_rng(8)
 days = np.arange(1, 241)
 frames = []
-# Each design: final rate (%), early swing size (pp) and its period (days) and phase; the swings fade
-# within the first weeks, so the three rates end 0.018 pp apart
-for design, final, swing, period, phase in [
-    ("One-page checkout", 3.222, 0.55, 38, 0.0),
-    ("Three-step checkout", 3.204, 0.50, 31, 2.1),
-    ("Guest checkout", 3.212, 0.60, 45, 4.0),
-]:
-    fade = np.exp(-days / 32)
-    rate = final + swing * fade * np.cos(2 * np.pi * days / period + phase) + rng.normal(0, 0.08, days.size) * fade**2
+# Each design: long-run daily conversion rate (%). A short novelty bump decays in the first days; the
+# cumulative rate is total orders over total visitors, so early values scatter and then settle
+for design, final in [("One-page checkout", 3.222), ("Three-step checkout", 3.204), ("Guest checkout", 3.212)]:
+    daily_rate = (final + 0.5 * np.exp(-days / 8)) / 100
+    visitors = rng.poisson(6000, days.size)
+    orders = rng.binomial(visitors, daily_rate)
+    rate = 100 * np.cumsum(orders) / np.cumsum(visitors)
     frames.append(pd.DataFrame({DAY: days, CONVERSION: rate, DESIGN: design}))
 df = pd.concat(frames, ignore_index=True)
 
