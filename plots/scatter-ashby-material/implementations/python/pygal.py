@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-24
@@ -35,6 +35,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 GUIDE_INDICES = (0.01, 0.0001)  # constant-E/rho guide lines (GPa per kg/m³)
 RIGHT_LABELS = ("Polymers",)  # families whose name sits to the right of their region
+UPPER_LEFT_LABELS = ("Natural Materials",)  # families whose name sits just above their upper left edge
+NAMED_MATERIALS = ("Cork", "Balsa", "CFRP", "PTFE", "Tungsten")  # landmark points named beside them
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
@@ -101,7 +103,6 @@ catalogue = [
     ("Foams", "Flexible PU foam", 25, 0.012),
     ("Foams", "Rigid PU foam", 80, 0.07),
     ("Foams", "PVC foam", 300, 1.0),
-    ("Foams", "Cork", 180, 0.03),
     ("Foams", "Aluminium foam", 500, 3.5),
     ("Foams", "PE foam", 120, 0.03),
     ("Foams", "Syntactic foam", 600, 2.5),
@@ -110,6 +111,7 @@ catalogue = [
     ("Natural Materials", "Bamboo", 700, 18),
     ("Natural Materials", "Cortical bone", 1900, 20),
     ("Natural Materials", "Balsa", 160, 3.5),
+    ("Natural Materials", "Cork", 180, 0.03),
     ("Natural Materials", "Leather", 860, 0.3),
     ("Natural Materials", "Horn", 1200, 3.5),
     ("Natural Materials", "Ivory", 1850, 15),
@@ -175,10 +177,7 @@ chart = pygal.XY(
     title="scatter-ashby-material · python · pygal · anyplot.ai",
     x_title=DENSITY,
     y_title=MODULUS,
-    show_legend=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=4,
-    legend_box_size=36,
+    show_legend=False,
     stroke=False,
     dots_size=10,
     show_x_guides=True,
@@ -266,6 +265,10 @@ for name, pts in zip(families, family_px, strict=True):
         ("end", pts[:, 0].min() - 25, cy),
         ("middle", cx, pts[:, 1].min() - 45),
     ]
+    if name in UPPER_LEFT_LABELS:  # above the hull edge running from its leftmost to its topmost vertex
+        hull_pts = pts[ConvexHull(pts).vertices]
+        left, top = hull_pts[hull_pts[:, 0].argmin()], hull_pts[hull_pts[:, 1].argmin()]
+        spots.insert(0, ("end", (left[0] + top[0]) / 2 + 20, (left[1] + top[1]) / 2 - 56))
     if name in RIGHT_LABELS:  # beside the region, away from a neighbour's apex and label
         spots.insert(0, ("start", pts[:, 0].max() + 30, cy))
     spots = [spot for spot in spots if y_lo + 30 < spot[2] < y_hi]
@@ -287,6 +290,17 @@ for name, pts in zip(families, family_px, strict=True):
         f'stroke="{PAGE_BG}" stroke-width="8" paint-order="stroke">{name.replace("&", "&amp;").replace("<", "&lt;")}</text>'
     )
 
+# Landmark materials: small names right beside their points
+for mat in NAMED_MATERIALS:
+    rows = df.index[df[MATERIAL] == mat]
+    if rows.empty:  # a table without this material simply skips its name
+        continue
+    px, py = all_px[rows[0]]
+    overlay += (
+        f'<text x="{px + 20:.1f}" y="{py + 12:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="36" '
+        f'fill="{INK}" text-anchor="start" stroke="{PAGE_BG}" stroke-width="6" paint-order="stroke">{mat}</text>'
+    )
+
 # Guide lines of constant E/rho: log E = log rho + log index, clipped to the data range
 for index in GUIDE_INDICES:
     shift = math.log10(index)
@@ -299,9 +313,9 @@ for index in GUIDE_INDICES:
     overlay += (
         f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{INK_MUTED}" '
         f'stroke-width="3" stroke-dasharray="14,7" opacity="0.55"/>'
-        f'<text x="{x2 - 12:.1f}" y="{y2 - 14:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="36" '
-        f'font-style="italic" fill="{INK_MUTED}" text-anchor="end" stroke="{PAGE_BG}" stroke-width="6" '
-        f'paint-order="stroke">E/ρ = {index:g}</text>'
+        f'<text x="{x1 + 12:.1f}" y="{y1 + 52:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="36" '
+        f'font-style="italic" fill="{INK_MUTED}" text-anchor="start" stroke="{PAGE_BG}" stroke-width="6" '
+        f'paint-order="stroke">E/ρ = {index:g} GPa·m³/kg</text>'
     )
 
 # Overlay shares the plot group's offset so pixel positions match the circles
