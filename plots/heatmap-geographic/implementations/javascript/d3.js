@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-geographic: Geographic Heatmap for Spatial Density
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-24
+// Quality: 89/100 | Updated: 2026-12-24
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
