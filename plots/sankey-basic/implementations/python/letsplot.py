@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -41,23 +41,27 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette (canonical order, first = #009E73)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-SOURCE = "Energy Source"  # role: source
-TARGET = "Sector"  # role: target
-VALUE = "Flow (TWh)"  # role: value
+SOURCE = "Cargo type"  # role: source
+TARGET = "Transport mode"  # role: target
+VALUE = "Flow (million tonnes)"  # role: value
+UNIT = "million tonnes"
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
 df = pd.DataFrame(
     [
-        ("Coal", "Industrial", 28),
-        ("Coal", "Residential", 8),
-        ("Natural Gas", "Industrial", 22),
-        ("Natural Gas", "Residential", 35),
-        ("Natural Gas", "Commercial", 18),
-        ("Nuclear", "Industrial", 16),
-        ("Nuclear", "Commercial", 12),
-        ("Renewable", "Residential", 14),
-        ("Renewable", "Commercial", 10),
-        ("Renewable", "Industrial", 6),
+        ("Liquid bulk", "Pipeline", 34),
+        ("Liquid bulk", "Barge", 12),
+        ("Liquid bulk", "Rail", 9),
+        ("Liquid bulk", "Truck", 5),
+        ("Dry bulk", "Barge", 34),
+        ("Dry bulk", "Rail", 28),
+        ("Dry bulk", "Truck", 6),
+        ("Containers", "Barge", 8),
+        ("Containers", "Rail", 22),
+        ("Containers", "Truck", 30),
+        ("General cargo", "Barge", 4),
+        ("General cargo", "Rail", 12),
+        ("General cargo", "Truck", 16),
     ],
     columns=[SOURCE, TARGET, VALUE],
 )
@@ -65,6 +69,11 @@ df = pd.DataFrame(
 # Plot
 sources = list(dict.fromkeys(df[SOURCE]))
 targets = list(dict.fromkeys(df[TARGET]))
+# Stack the links at every bar in the order of the bars at their other end, so links sharing a bar never cross
+df = df.assign(
+    _s=df[SOURCE].map({n: i for i, n in enumerate(sources)}), _t=df[TARGET].map({n: i for i, n in enumerate(targets)})
+)
+df = df.sort_values(["_s", "_t"]).drop(columns=["_s", "_t"])
 source_color_map = {s: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, s in enumerate(sources)}
 
 source_totals = df.groupby(SOURCE)[VALUE].sum()
@@ -153,7 +162,7 @@ for labels, direction, names, positions, totals in (
             {
                 "x": pos["x"] + direction * label_gap,
                 "y": (pos["y0"] + pos["y1"]) / 2,
-                "label": f"{name}\n({totals[name]} TWh)",
+                "label": f"{name}\n({totals[name]} {UNIT})",
             }
         )
 
@@ -161,8 +170,8 @@ df_nodes = pd.DataFrame(node_rects)
 df_labels_left = pd.DataFrame(left_labels)
 df_labels_right = pd.DataFrame(right_labels)
 
-flow_tooltips = layer_tooltips().line("@flow_id").line(f"@{{{VALUE}}} TWh")
-node_tooltips = layer_tooltips().line("@name").line("@total TWh")
+flow_tooltips = layer_tooltips().line("@flow_id").line(f"@{{{VALUE}}} {UNIT}")
+node_tooltips = layer_tooltips().line("@name").line(f"@total {UNIT}")
 
 plot = (
     ggplot()
@@ -189,7 +198,7 @@ plot = (
         aes(x="x", y="y", label="label"), data=df_labels_right, size=5.5, hjust=0, color=INK_SOFT, family="sans-serif"
     )
     + scale_fill_manual(values=[source_color_map[s] for s in sources], name=f"{SOURCE}   ")
-    + labs(title="sankey-basic · python · letsplot · anyplot.ai")
+    + labs(title="Port Cargo · sankey-basic · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
