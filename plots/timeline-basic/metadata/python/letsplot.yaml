@@ -12,37 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 79
 review:
   strengths:
-  - Month-start tick positions are derived from the data's own dates, so every marker
-    reads at its true date on the time axis
   - Alternating above/below labels on category-colored connectors keep all ten labels
-    clear of each other in both themes
-  - Theme tokens thread through every chrome element; the Imprint category colors
-    are identical in light and dark
-  - Native lets-plot HTML export keeps hover tooltips on markers in the interactive
-    view
+    clear in both themes
+  - Month-start ticks derived from the data's own dates keep every marker at its true
+    date
+  - Theme tokens thread through every chrome element; Imprint category colors identical
+    in light and dark
   weaknesses:
-  - 'VQ-05 (both): the y range of ±2.2 around labels at ±1.5 leaves empty bands of
-    about 15 % of the plot height above and below the labels, so the month ticks sit
-    about 500 px below the timeline they date → limits close to the label rows (about
-    ±1.8), pulling the date ticks nearer the axis. Likely cause: scale_y_continuous(limits=[-2.2,
+  - 'VQ-05 (both): the y range of ±2.2 around labels at ±1.5 leaves empty bands above
+    and below the label rows, so the month ticks sit about 500 px below the timeline
+    they date → limits close to the label rows (about ±1.8). Likely cause: scale_y_continuous(limits=[-2.2,
     2.2]).'
+  - 'DQ-01 (both): the ten events step almost regularly every 5-6 weeks, so the spec''s
+    uneven spacing with a few close events and clearly longer gaps does not show →
+    dates with a cluster and at least one long gap. Likely cause: the DATE list in
+    the Data block.'
+  - 'DQ-02 (both): a generic, unnamed software project (''Project Kickoff'' … ''v1.0
+    Launch'') with no story named in the title or a subtitle → a specific story named
+    in the title prefix. Likely cause: the EVENT labels and the title string.'
   - 'Suggestion: scale_x_datetime with format=''%b'' would date the axis natively
     instead of day offsets with hand-built breaks.'
-  - 'Suggestion: a lets-plot layer_tooltips() listing event, date and phase would
-    enrich the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title "timeline-basic · python · letsplot · anyplot.ai" top-left in dark ink; month ticks Jan–Dec and axis title "Month (2024)" at the bottom in dark grey; legend "Phase" right on an elevated panel. No grid. All readable.
-      Data: ten markers on vertical connectors alternating above/below a grey horizontal timeline; Planning #009E73, Design #C475FD, Development #4467A3, Testing #BD8233, Release #AE3030. Event labels in dark ink above upper markers and below lower markers, none colliding.
+      Chrome: title 'timeline-basic · python · letsplot · anyplot.ai' top-left in dark ink; month ticks Jan-Dec and axis title 'Month (2024)' at the bottom in grey; legend 'Phase' right on an elevated panel. No grid. All readable.
+      Data: ten markers on vertical connectors alternating above and below a grey horizontal timeline; Planning #009E73, Design #C475FD, Development #4467A3, Testing #BD8233, Release #AE3030. Labels in dark ink above upper and below lower markers, none colliding; month ticks far below the timeline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, month ticks and legend text in light ink; legend on a #242420 panel; timeline axis light grey. No dark-on-dark text.
+      Chrome: title, labels, ticks and legend text in light ink; legend on a #242420 panel; timeline light grey. No dark-on-dark text.
       Data: identical category colors and positions to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -55,49 +57,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis title 12, ticks 10, event labels 5
-          mm); all text readable in both themes
+        comment: Explicit sizes (title 16, axis title 12, ticks 10, labels 5 mm);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating labels never collide; no grid or other chrome crosses
-          any text
+        comment: Alternating labels never collide
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 sparse events with clear markers and connectors; legend glyphs
-          visible in both themes and match the marks
+        comment: 10 sparse markers and connectors clear; legend glyphs match in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, category also readable from the label text; good
-          contrast
+        comment: Imprint colors, good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 canvas correct; empty bands above and below the labels
-          push the month ticks far from the timeline (defect line)
+        passed: false
+        comment: Empty bands above and below the label rows push the month ticks about
+          500 px below the timeline (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Month (2024)'' carries the year; no value axis, as the spec permits'
+        comment: '''Month (2024)'' carries the year'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category #009E73, Imprint order, #FAF8F1 / #1A1A17 backgrounds,
-          chrome theme-correct in both renders'
+        comment: 'Planning #009E73 first, Imprint order, theme-correct backgrounds
+          and chrome'
     design_excellence:
       score: 8
       max: 20
@@ -113,7 +113,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: The spine and grid rules met (no grid, minimal axis), nothing beyond
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,50 +129,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal event timeline; no unasked layers (C5 holds)
+        comment: Horizontal event timeline, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 markers at dates, C2 connectors with alternating labels, C3 month
-          ticks, C4 category legend all present
+        comment: C1 markers at dates, C2 alternating labels, C3 month ticks, C4 legend
+          all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Day offsets with month-start breaks computed from the data, so markers
-          sit at their true dates (Kickoff mid-January)
+        comment: Day offsets with month-start breaks from the data put markers at
+          their dates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'timeline-basic · python · letsplot · anyplot.ai'; legend 'Phase'
-          with five readable entries
+        comment: Title in the mandated format; legend 'Phase' readable
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 10 events, five categories, alternating sides, month-scale dates
+        passed: false
+        comment: Events step almost regularly every 5-6 weeks; the spec's uneven spacing
+          with clusters and long gaps is missing (defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Plausible, neutral software-project milestones
+        passed: false
+        comment: Plausible but generic software project, not named in the title (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: One project year with 4-7 week gaps; no Check values in the spec
+        comment: One project year at month ticks; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -182,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script in the six zones, no functions
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,13 +201,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html; current API
+        comment: plot-{THEME}.png and .html; current API
     library_mastery:
       score: 4
       max: 10
@@ -215,9 +216,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Grammar-of-graphics layering with scale_color_manual and theme();
-          numeric day axis instead of the native datetime scale
+        passed: false
+        comment: Grammar layering and theme(); numeric day axis instead of the native
+          datetime scale
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -226,8 +227,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
   rendered_at: '2026-11-21T01:09:02Z'
+  last_kept:
+    pr: 24070
+    code: regression
+    note: '#24070 was kept because the review found it worse than the live version
+      here: Labels no longer alternate above and below the horizontal axis (C2); all
+      stand above in a staircase (all event labels, both renders). Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:
