@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 90/100 | Created: 2026-12-25
+// Quality: 93/100 | Created: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const BRAND = t.palette[0]; // Imprint position 1: the moving observer's tilted axes and nothing else
@@ -77,25 +77,35 @@ const line = (label, points, color, width, extra = {}) => ({
   borderWidth: width,
   pointRadius: 0,
   pointHoverRadius: 0,
-  pointHitRadius: 6,
+  pointHitRadius: 0,
   pointStyle: "line",
   fill: false,
   ...extra,
 });
 
+// Extra points along a path, so a hover anywhere on a worldline finds it (the drawn line is unchanged)
+const densify = (path, per = 24) =>
+  path.flatMap(([x0, y0], i) => {
+    const next = path[i + 1];
+    if (!next) return [[x0, y0]];
+    return Array.from({ length: per }, (_, j) => [x0 + ((next[0] - x0) * j) / per, y0 + ((next[1] - y0) * j) / per]);
+  });
+
 const datasets = [];
 restObjects.forEach((name, i) => {
   const path = pathOf(name);
-  datasets.push(line(name, path.map((d) => [d[POSITION], d[TIME]]), t.palette[i + 1], 5, { order: 3 }));
+  datasets.push(line(name, densify(path.map((d) => [d[POSITION], d[TIME]])), t.palette[i + 1], 5, { order: 3, tip: true, pointHitRadius: 8 }));
 });
 if (observer) {
   const path = pathOf(observer);
-  datasets.push(line(`${observer} (moving observer, ct′ axis)`, path.map((d) => [d[POSITION], d[TIME]]), BRAND, 7, { order: 2 }));
+  datasets.push(line(`${observer} (moving observer, ct′ axis)`, densify(path.map((d) => [d[POSITION], d[TIME]])), BRAND, 7, { order: 2, tip: true, pointHitRadius: 8 }));
 }
 datasets.push(line("Light lines x = ±ct", [[-far, -far], [far, far]], t.palette[3], 3, { order: 8, borderDash: [] }));
 datasets.push({
   label: "Events",
   data: events.map((d) => ({ x: d[POSITION], y: d[TIME], name: d[OBJECT] })),
+  tip: true,
+  pointHitRadius: 6,
   pointStyle: "rectRot",
   pointRadius: 10,
   pointHoverRadius: 12,
@@ -128,6 +138,7 @@ const tickSet = (label, ticks, rotation) => ({
   pointStyle: "line",
   pointRadius: 9,
   pointHoverRadius: 9,
+  pointHitRadius: 0,
   rotation,
   borderColor: BRAND,
   borderWidth: 2.5,
@@ -189,16 +200,15 @@ notes.push({
 events.forEach((d) => {
   const [x, ct] = [d[POSITION], d[TIME]];
   const left = primeX(x, ct) < 0;
-  notes.push({
-    x,
-    ct,
-    dx: left ? -18 : 18,
-    dy: left ? -52 : 0, // above the line of simultaneity, which leaves the event toward the upper right
-    text: [d[OBJECT], `(x, ct) = (${fmt(x)}, ${fmt(ct)})`, `(x′, ct′) = (${fmt(primeX(x, ct))}, ${fmt(primeCt(x, ct))})`],
-    color: t.ink,
-    font: `600 15px ${FONT}`,
-    align: left ? "right" : "left",
-  });
+  const text = [d[OBJECT], `(x, ct) = (${fmt(x)}, ${fmt(ct)})`, `(x′, ct′) = (${fmt(primeX(x, ct))}, ${fmt(primeCt(x, ct))})`];
+  const base = { color: t.ink, font: `600 15px ${FONT}`, text };
+  if (left) {
+    // above the diamond, between the light line x = −ct and the upright ct axis
+    notes.push({ ...base, x, ct, dx: -12, dy: -92 });
+  } else {
+    // right of the light line x = ct and above the x′ axis, joined to the event by a thin leader
+    notes.push({ ...base, x: ct + 0.75, ct: ct + 0.25, align: "left", leader: [x, ct] });
+  }
 });
 
 const overlay = {
@@ -209,6 +219,17 @@ const overlay = {
     notes.forEach((n) => {
       const px = n.fx !== undefined ? area.left + n.fx * area.width : scales.x.getPixelForValue(n.x) + (n.dx ?? 0);
       const py = n.fy !== undefined ? area.top + n.fy * area.height : scales.y.getPixelForValue(n.ct) + (n.dy ?? 0);
+      if (n.leader) {
+        const [ex, ey] = [scales.x.getPixelForValue(n.leader[0]), scales.y.getPixelForValue(n.leader[1])];
+        const [dx, dy] = [px - 8 - ex, py - ey];
+        const gap = 14 / Math.hypot(dx, dy);
+        ctx.beginPath();
+        ctx.moveTo(ex + dx * gap, ey + dy * gap);
+        ctx.lineTo(px - 8, py);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = MUTED;
+        ctx.stroke();
+      }
       ctx.font = n.font;
       ctx.textAlign = n.align ?? "center";
       ctx.textBaseline = n.baseline ?? "middle";
@@ -236,6 +257,16 @@ const axisScale = (text) => ({
   title: { display: true, text, color: t.ink, font: { size: 17 } },
 });
 
+// Hover finds one event or worldline: the nearest of the marks that carry `tip`
+Chart.Interaction.modes.tip = (chart, e, opts, useFinalPosition) =>
+  Chart.Interaction.modes
+    .point(chart, e, { ...opts, intersect: true }, useFinalPosition)
+    .filter((item) => chart.data.datasets[item.datasetIndex].tip === true)
+    .map((item) => ({ item, dist: Math.hypot(item.element.x - e.x, item.element.y - e.y) }))
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, 1)
+    .map(({ item }) => item);
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -247,6 +278,7 @@ const chart = new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "tip", intersect: true },
     layout: { padding: { left: 10, right: 24, top: 0, bottom: 10 } },
     plugins: {
       title: { display: true, text: title, color: t.ink, font: { size: Math.round(22 * Math.min(1, 67 / title.length)), weight: "600" } },
@@ -258,6 +290,7 @@ const chart = new Chart(canvas, {
         padding: { bottom: 8 },
       },
       legend: {
+        onClick: () => {}, // toggling a light line would remove half the light cone
         labels: {
           color: t.ink,
           font: { size: 15 },
@@ -268,6 +301,7 @@ const chart = new Chart(canvas, {
         },
       },
       tooltip: {
+        filter: (item) => item.dataset.tip === true,
         callbacks: {
           label: (c) => {
             const { x, y } = c.raw;
