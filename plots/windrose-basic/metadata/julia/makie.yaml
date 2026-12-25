@@ -2,86 +2,80 @@ library: makie
 language: julia
 specification_id: windrose-basic
 created: '2026-08-05T15:56:06Z'
-updated: '2026-12-09T01:48:22Z'
+updated: '2026-12-25T23:19:02Z'
 generated_by: claude-sonnet
-workflow_run: 48206571283
+workflow_run: 51862117213
 issue: 1880
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
-  - 'Correct meteorological wind rose: 8 equal sectors, north at the top, clockwise
-    compass order, % rings starting at zero'
-  - Ordered speed bins drawn as four steps of the imprint_seq marks ramp with each
-    theme's own stops, so calm-to-strong reads as one progression in both renders
-  - Stacked segments separated by page-colored strokes and an angular gap between
-    sectors, so every segment edge reads in both themes
+  - 'Correct meteorological wind rose: 8 equal sectors centered on their directions
+    (N spans 0 deg), north at the top, clockwise compass order, % rings from zero
+    to 30% past the ~27% SW spoke'
+  - Ordered speed bins as four steps of the imprint_seq marks ramp with each theme's
+    own stops, weakest to strongest in both renders
+  - Ring labels placed on the least-populated sector boundary, where every label from
+    5% up stands on bare page
+  - Data speed mix differs by direction (strongest winds from SW, sheltered NE-E side)
+    and spreads light and moderate winds over two bins
   - 'Theme-adaptive chrome threaded through tokens: #FAF8F1 / #1A1A17 backgrounds,
-    INK/INK_SOFT text, 15% alpha grid, elevated legend panel'
-  - Plausible SW-prevailing coastal climatology from 8000 seeded hourly observations,
-    binned into 0-5/5-10/10-15/15+ m/s
+    INK/INK_SOFT text, 15% alpha grid'
   weaknesses:
-  - 'VQ-01, VQ-02 (both): the ''5%'' ring label is centered on the narrow NE/E sector
-    gap and its glyphs spill onto both teal 5-10 m/s wedges, where #4A4A44 / #B8B7B0
-    text reads at about 1.6:1 (light) and 1.5:1 (dark) → keep every ring label on
-    bare page (at least 3:1), e.g. place the labels on a ray outside the wedges''
-    extent or only label rings beyond the stacked bars at that angle. Likely cause:
-    text!(..., align = (:center, :center)) at gap_angle for every ring, with a 4°
-    gap far narrower than the label at r = 5%.'
   - 'Suggestion: Makie''s PolarAxis (theta_0 = pi/2, direction = -1, rticks with %
     formatting) could draw the rings, spokes and ring labels instead of the hand-built
     lines!/text! loops.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: dark bold title 'windrose-basic · julia · makie · anyplot.ai' at top (~43% width); dark compass labels N, NE, E, SE, S, SW, W, NW around the rim; soft-grey 5%-25% ring labels along the NE/E boundary; subtle grey rings and spokes; 'Wind Speed' legend top right. All readable; the '5%' label partly sits on the teal wedge fills at low contrast but remains decipherable.
-      Data: 8 stacked wedges; speed bins in imprint_seq marks steps: brand green #009E73 (0-5), teal ~#00737A (5-10), deep blue ~#024582 (10-15), dark violet #351E45 (15+), separated by page-colored strokes; SW longest (~23%), then S and W; small sectors N/E.
+      Chrome: dark bold title 'windrose-basic · julia · makie · anyplot.ai' (~43% width), soft-grey subtitle 'Wind from each direction (% of hours)' below it, clear of the title and of the N label; dark compass labels N, NE, E, SE, S, SW, W, NW around the rim; soft-grey 5%-30% ring labels on the NE/E boundary ray, all on bare page; subtle grey rings and spokes; 'Wind Speed' legend top right with four m/s ranges. All text readable.
+      Data: 8 stacked wedges; speed bins in imprint_seq marks steps: #009E73 (0-5), teal (5-10), deep blue #024582 (10-15), dark violet #351E45 (15+), separated by page-colored strokes; SW longest (~27%) with the thickest 10-15 and 15+ segments, then W, NW, S; NE and E short (~3%).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and compass labels in light ink, ring and legend labels in soft light grey, grid subtle; no dark-on-dark text.
-      Data: identical wedge geometry; the ordered speed bins take the dark marks stops: olive #6F7E20 (0-5), green ~#20A789 (5-10), pale teal (10-15), pale blue #CDD9FF (15+) — ramp steps legitimately flip per theme; strokes in the near-black page color.
+      Chrome: title and compass labels in light ink, subtitle, ring and legend labels in soft light grey, grid subtle; no dark-on-dark text.
+      Data: identical geometry; the ordered speed bins take the dark marks stops (olive #6F7E20, green, pale teal, pale blue #CDD9FF) — ordered-category steps legitimately flip per theme; strokes in the near-black page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 27, compass 16, ring labels 12, legend
-          15/13) and readable in both themes; the '5%' ring label sits on the teal
-          5-10 m/s fills at about 1.6:1 (light) and 1.5:1 (dark) (defect line)
+        comment: All sizes explicit (title 27, subtitle 21, compass 22, ring labels
+          17, legend 21/18) and readable in both themes; every ring label sits on
+          bare page
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The '5%' ring label straddles the narrow NE/E gap and overlaps both
-          wedges' fills (defect line); all other text clear
+        comment: Ring labels on the NE/E boundary ray stand clear of the ~3% NE and
+          E spokes; subtitle clear of title and N; legend clear of the rose
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Segments separated by page-colored strokes; thin 15+ m/s segments
-          are permitted by the spec; legend swatches visible in both themes
+          in minor sectors are permitted (C6); legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four ramp steps differ in lightness as well as hue; no red-green
-          signal
+        comment: Four ramp steps differ in lightness and hue; neighbouring steps read
+          apart in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,15 +88,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compass labels around the rim, rings in %, legend gives m/s ranges
+        comment: Compass labels on the rim, rings in %, subtitle names the measure,
+          legend ranges carry m/s
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Ordered speed bins take four steps of the imprint_seq marks ramp
-          with the theme''s stops (light #009E73 -> #024582 -> #351E45, dark #6F7E20
-          -> #009E73 -> #CDD9FF), calm to strong; backgrounds and chrome theme-correct'
+          with each theme''s stops, weakest to strongest; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -113,14 +107,15 @@ review:
         max: 8
         passed: true
         comment: 'Raised one: angular gap between sectors plus page-colored segment
-          strokes, frameless elevated legend panel'
+          strokes, and a clear title/subtitle/legend type hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Raised one: ring step fitted to the data extent and ring labels
-          routed to the least-populated sector boundary'
+          routed to the least-populated sector boundary, where they stand on bare
+          page'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,22 +139,23 @@ review:
         max: 4
         passed: true
         comment: C1 8 equal sectors, N up, clockwise, rim labels; C2 % rings from
-          zero; C3 stacked bins in one order; C4 one ordered color per bin with legend
-          ranges
+          zero to 30% past the ~27% SW spoke, labels off the spokes; C3 stacked bins
+          in one order; C4 ordered ramp with legend ranges and unit; no zero-speed
+          calms in the data, so no calm line is owed
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nearest-sector and speed-edge binning correct; radius cumulative
-          from zero; rings 5-25% cover the ~23% SW maximum
+        comment: Sector binning centered on each direction (N spans 0 deg), speed-edge
+          binning correct, radius cumulative from zero, shares of all rows
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title matches the required format; legend 'Wind Speed' with readable
-          bin ranges
+          bin ranges in m/s
     data_quality:
       score: 15
       max: 15
@@ -169,21 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Prevailing direction, background flow and all four speed bins shown
+        comment: Prevailing direction, a sheltered side, all four speed bins, and
+          a speed mix that differs by direction with the strongest winds from SW
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Coastal weather station with SW prevailing flow; neutral
+        comment: A year of hourly observations at a coastal station with SW prevailing
+          flow; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 8000 hourly observations in the 500-50000 range, frequencies
-          normalised to 100% of rows, speeds clamped 0.2-30 m/s. No Check values in
-          the spec'
+        comment: 'Checked: 8000 observations in the 500-50000 range; shares sum to
+          100% of rows; overall bins about 41/43/13/3% computed from the sector and
+          bin probabilities; speeds 0.1 to ~23 m/s. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -238,23 +236,19 @@ review:
         comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T01:44:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-25T23:14:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - patches
-  - annotations
   - custom-legend
+  - annotations
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - binning
-  - normalization
   styling:
-  - minimal-chrome
-  - edge-highlighting
-  - grid-styling
+  - publication-ready
+  - theme-tokens
