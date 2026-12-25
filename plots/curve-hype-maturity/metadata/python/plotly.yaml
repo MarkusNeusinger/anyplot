@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: curve-hype-maturity
 created: '2026-12-25T10:06:33Z'
-updated: '2026-12-25T10:11:00Z'
-generated_by: claude-opus
-workflow_run: 51766905083
+updated: '2026-12-25T11:36:37Z'
+generated_by: claude-sonnet
+workflow_run: 51777988317
 issue: 22988
 language_version: 3.14.11
 library_version: 7.1.0
@@ -19,31 +19,32 @@ review:
     label placement moves only the labels, keeping names clear of the curve, markers,
     legend and note with short muted leaders
   - Year classes take the four even steps of the imprint_seq marks ramp per theme
-    plus a distinct marker shape each, and missing classes keep their step and legend
-    entry
+    plus a distinct marker shape each
   - 'Native plotly idioms: one go.Scatter trace per class for the legend, shapes with
     layer=''below'' for phase limits, annotation arrows with standoff as leader lines'
   - customdata and hovertemplate show technology, phase and class on hover in the
     HTML
-  - 'Curve formula and phase limits produce the required shape: peak inside Peak,
-    trough inside Trough, plateau between them'
+  - The curve is drawn as one smooth spline (shape='spline', simplify=False) through
+    1500 computed points, with no visible corners
+  - 'The legend is a plain key in the HTML: itemclick and itemdoubleclick are disabled
+    so markers cannot be hidden while their labels stay'
   weaknesses:
-  - 'Suggestion: the phase limits could be solid hairlines instead of dotted lines
-    so they read as quieter structure behind the curve.'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant and the second np.linspace(x_lo,
+    x_hi, 1500) on line 129 (t_curve/y_curve already hold it) could be dropped.'
   - 'Suggestion: the ''Construction exoskeletons'' label could sit left of the rising
     flank like ''3D-printed concrete homes'', so both rising-flank labels read on
     the same side.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 throughout, legend on the slightly lighter elevated surface with a soft ink border.
-      Chrome: title "Hype Curve of Construction Technology · curve-hype-maturity · python · plotly · anyplot.ai" centered at top; axis titles "Expectations" (vertical) and "Time" (horizontal) in dark ink; no ticks, numbers or gridlines; phase names Trigger, Peak, Trough, Recovery, Plateau in soft ink in one row under the axis, centered per phase; italic muted note "Positions are illustrative assessments" top right. All readable.
-      Data: thick near-black curve with a single peak, trough and plateau; four dotted muted phase lines behind it. 14 markers on the curve: Under 2 years brand green #009E73 circles, 2 to 5 years teal diamonds, 5 to 10 years deep blue squares, Over 10 years dark violet triangles. Labels in dark ink with thin muted leaders, none on the curve, markers or other labels.
+      Background: warm off-white #FAF8F1 throughout; legend on the slightly lighter elevated surface with a soft ink border.
+      Chrome: title "Hype Curve of Construction Technology · curve-hype-maturity · python · plotly · anyplot.ai" centered at top; axis titles "Expectations" and "Time" in dark ink; no ticks, numbers or gridlines; phase names Trigger, Peak, Trough, Recovery, Plateau in soft ink in one row under the axis, centered per phase; italic muted note "Positions are illustrative assessments" top right. All readable.
+      Data: thick near-black curve, perfectly smooth, with a single peak, trough and plateau; four dotted muted phase lines behind it. 14 markers on the curve: Under 2 years brand green #009E73 circles, 2 to 5 years teal diamonds, 5 to 10 years deep blue squares, Over 10 years dark violet triangles. Labels in dark ink with thin muted leaders, none on the curve, markers or other labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, legend on the #242420 elevated surface.
+      Background: warm near-black #1A1A17; legend on the #242420 elevated surface.
       Chrome: title, axis titles and labels in light ink, phase names in soft light gray, note in muted gray; no dark-on-dark text anywhere.
-      Data: curve in light ink; marker classes use the dark marks ramp steps (olive circles, brand green diamonds, pale teal squares, pale lavender triangles) as an ordered ramp with dark-theme stops, shapes identical to light; layout and labels identical.
+      Data: curve in light ink, smooth; classes use the dark marks-ramp steps (olive circles, brand green diamonds, pale teal squares, pale lavender triangles), the theme's own stops for an ordered ramp; shapes, positions and labels identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,9 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12 px scaled to its 93 characters, labels 11,
-          axis titles and phase names 12, legend 10-11); all text readable in both
-          themes
+        comment: Explicit sizes (title scaled to its 93 characters, labels 11, axis
+          titles and phase names 12, legend 10-11); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -108,17 +108,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'A deliberate ink hierarchy beyond the baseline: labels in INK, phase
-          names in INK_SOFT, the note in italic muted ink, the legend on the elevated
-          surface'
+        comment: 'Ink hierarchy beyond the baseline: labels in INK, phase names in
+          INK_SOFT, italic muted note, legend on the elevated surface'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: A cost-based label placement keeps every name clear of curve, markers,
-          legend and note, with short straight leaders and single-break wrapping only
-          where a name would collide; dotted phase limits recede behind the curve
+        comment: Cost-based label placement keeps every name clear of curve, markers,
+          legend and note with short straight leaders and single-break wrapping only
+          where needed; dotted phase limits recede
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,24 +140,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Single peak inside Peak (t=0.20), trough inside Trough (about t=0.38),
-          plateau between them; five phase names in one row under the axis; four muted
-          phase lines behind the curve; no phase fills; leaders muted; labels in text
-          ink; note in a free corner; plateau technologies are Under 2 years
+        comment: Smooth single-peak curve (C1), five phase names centered in one row
+          with four muted phase lines behind the curve, no fills, labels in ink with
+          muted leaders, note in a free corner, legend in order
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every marker at expectation(position); labels move, markers never
-          do; no positions touch a phase limit
+          do; no position touches a phase limit
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title with descriptive prefix in the mandated format; legend 'Years
-          to plateau' lists all four classes in order, each with color and shape
+        comment: Descriptive prefix plus mandated title; legend 'Years to plateau'
+          lists all four classes in order with color and shape
     data_quality:
       score: 15
       max: 15
@@ -169,8 +167,7 @@ review:
         max: 6
         passed: true
         comment: 14 technologies, all five phases occupied, all four classes used,
-          neighbours in different classes (e.g. Hempcrete walls vs Smart home energy
-          hubs)
+          neighbours in different classes (Hempcrete walls vs Smart home energy hubs)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,9 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked from the formula: peak at t=0.20 within [0.13, 0.30], trough
-          minimum near t=0.38 within [0.30, 0.50], plateau level about 0.60 between
-          trough 0.08 and peak 1.0'
+        comment: 'Checked from the formula: peak at t=0.20 inside [0.13,0.30], trough
+          near t=0.38 inside [0.30,0.50], plateau about 0.60 between trough and peak;
+          plateau technologies are Under 2 years'
     code_quality:
       score: 10
       max: 10
@@ -195,7 +192,7 @@ review:
         max: 3
         passed: true
         comment: Top-down cells; expectation, ramp_color and to_px are short top-level
-          helpers; the placement loop is written out at top level
+          helpers; placement loop at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,14 +210,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ramp_color is the style guide's sanctioned helper; the label placement
+        comment: ramp_color is the style guide's sanctioned helper; label placement
           is a layout pass no available call provides
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html; current API
     library_mastery:
       score: 6
       max: 10
@@ -230,31 +227,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter trace per class for a native legend, layout shapes with
-          layer='below' for phase limits, annotations with ax/ay pixel offsets and
-          standoff as native leader lines
+        comment: Trace per class for a native legend, layout shapes with layer='below'
+          for phase limits, annotations with ax/ay offsets and standoff as native
+          leaders, line shape='spline' with simplify=False for the curve
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
         comment: customdata + hovertemplate give name, phase and class on hover in
-          the HTML; themed hoverlabel
+          the HTML; themed hoverlabel; legend itemclick/itemdoubleclick disabled so
+          the key stays a plain key in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-25T10:07:27Z'
+  rendered_at: '2026-12-25T11:32:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - binning
   styling:
-  - publication-ready
-  - minimal-chrome
+  - edge-highlighting
