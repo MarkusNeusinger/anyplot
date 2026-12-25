@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-route-path: Route Path Map
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2026-12-25
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -90,7 +90,7 @@ for (let i = ARROW_STEP; i < track.length - ARROW_STEP / 2; i += ARROW_STEP) {
   const p = track[i];
   const n = track[i + 1];
   const bearing = Math.atan2(n.lon - p.lon, n.lat - p.lat) * (180 / Math.PI);
-  arrowData.push({ value: [p.lon, p.lat], symbolRotate: bearing });
+  arrowData.push({ value: [p.lon, p.lat], symbolRotate: -bearing });
 }
 
 const start = track[0];
@@ -101,14 +101,32 @@ const finish = track[track.length - 1];
 // available to this offline browser runtime, so this is a low-vertex
 // approximation, not authoritative coastline data.
 const usOutline = [
-  [-124, 48], [-124, 42], [-121, 39], [-117, 33], [-115, 32.5],
-  [-111, 31.3], [-106, 31.8], [-103, 29], [-99, 26.5], [-97, 26],
-  [-94, 29.5], [-89, 29], [-85, 29.5], [-82, 25], [-80, 26],
-  [-81, 31], [-79, 33], [-76, 35], [-75, 38], [-74, 40],
-  [-71, 41], [-70, 43], [-67, 45], [-69, 47], [-75, 45],
-  [-83, 42], [-87, 45], [-90, 47], [-95, 49], [-104, 49],
-  [-114, 49], [-123, 49], [-124, 48],
+  [-124.7, 48.4], [-124, 46.2], [-124.4, 43], [-124.2, 40.4], [-122.5, 37.8],
+  [-120.6, 34.6], [-118.4, 34], [-117.1, 32.5], [-114.7, 32.7], [-111, 31.3],
+  [-108.2, 31.3], [-106.5, 31.8], [-104.5, 29.7], [-102.4, 29.8], [-100.5, 28.2],
+  [-99.1, 26.4], [-97.2, 25.9], [-97.4, 27.8], [-94.7, 29.4], [-92, 29.6],
+  [-89.4, 29], [-89, 30.2], [-86.5, 30.4], [-84.2, 30], [-82.8, 28.5],
+  [-82, 26.6], [-81, 25.2], [-80.2, 25.7], [-80, 27], [-80.6, 28.8],
+  [-81.4, 30.7], [-80.8, 32.2], [-78.5, 33.8], [-75.6, 35.3], [-76, 36.9],
+  [-75.9, 37.5], [-75.1, 38.4], [-74, 39.7], [-74, 40.6], [-72, 41],
+  [-70.7, 41.6], [-70, 41.8], [-70.9, 42.7], [-70.2, 43.7], [-68.5, 44.3],
+  [-67, 44.8], [-67.8, 47.1], [-69.2, 47.4], [-70.8, 45.3], [-74.8, 45],
+  [-76.5, 43.6], [-79, 43.3], [-79.1, 42.8], [-82.5, 41.7], [-83.5, 41.8],
+  [-82.6, 43.9], [-82.4, 45.3], [-84.5, 46.5], [-88, 47.6], [-90, 48],
+  [-95.2, 49], [-104, 49], [-123.3, 49], [-123, 48.2],
+  [-124.7, 48.4],
 ];
+
+// Imprint marks ramp (line on the page): sample its stops at 256 even steps.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const rampColors = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
 
 // --- Init --------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -144,7 +162,7 @@ chart.setOption({
     itemHeight: 160,
     text: ["High elevation (ft)", "Low elevation (ft)"],
     textStyle: { color: t.inkSoft, fontSize: 13 },
-    inRange: { color: t.seq },
+    inRange: { color: rampColors },
     calculable: false,
     hoverLink: false,
   },
@@ -156,10 +174,9 @@ chart.setOption({
   xAxis: {
     type: "value",
     min: -128,
-    max: -68,
+    max: -70,
     interval: 10,
-    name: "Longitude",
-    nameLocation: "middle",
+    name: "Longitude",    nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => `${Math.abs(v)}°W` },
@@ -215,8 +232,8 @@ chart.setOption({
       yAxisIndex: 0,
       silent: true,
       symbol: "triangle",
-      symbolSize: 15,
-      itemStyle: { color: t.muted, opacity: 0.8 },
+      symbolSize: 22,
+      itemStyle: { color: t.ink, borderColor: t.pageBg, borderWidth: 1.5, opacity: 1 },
       data: arrowData,
       z: 3,
     },

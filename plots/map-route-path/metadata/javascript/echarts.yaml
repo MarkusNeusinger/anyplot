@@ -2,142 +2,139 @@ library: echarts
 language: javascript
 specification_id: map-route-path
 created: '2026-09-02T02:53:32Z'
-updated: '2026-09-02T03:18:59Z'
+updated: '2026-12-25T02:48:54Z'
 generated_by: claude-sonnet
-workflow_run: 33584236387
+workflow_run: 51711267292
 issue: 3768
-language_version: 22.23.2
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - 'Faithfully matches the spec''s exact suggestion: brand-green circle for Start,
-    matte-red square for Finish, continuous smoothed route line, elevation color gradient,
-    direction arrows, and a geographic basemap silhouette for spatial context — plus
-    zoom/pan enabled via dataZoom.'
-  - 'Excellent data storytelling: the route line uses the Imprint imprint_seq sequential
-    colormap (correct choice for single-polarity elevation data) so the Rocky Mountain
-    climb visibly pops as blue against the green lowland legs — the viewer immediately
-    sees the terrain profile of the journey.'
-  - 'Realistic, well-researched data: real TransAmerica Bicycle Trail waypoints with
-    factually plausible elevations (e.g. Hoosier Pass CO ~11,542 ft), GPS noise simulated
-    with a seeded LCG and cleaned via a 3-point moving average — deterministic and
-    reproducible.'
-  - 'Clean palette discipline: Start marker uses palette[0] (#009E73), Finish uses
-    palette[4] (matte red) as an intentional semantic exception matching the spec''s
-    own color suggestion, and both renders keep identical data colors with fully theme-correct
-    chrome.'
+  - Elevation gradient uses the Imprint marks ramp (t.seqMarks sampled with rampAt)
+    on an ECharts lines series via visualMap, so the Rocky Mountain climb stands out
+    in both themes
+  - Direction arrows rotated to each segment's bearing point along the travel direction
+    and are solid ink with a page-colored edge, legible yet sparse
+  - Distinct Start (brand-green circle) and Finish (matte-red square) markers with
+    bold direct labels
+  - Real TransAmerica waypoints with plausible elevations, densified with seeded GPS
+    noise and smoothed with a moving average, as the Notes ask
+  - Inside dataZoom on both axes gives zoom and pan in the HTML view
   weaknesses:
-  - Direction-arrow triangles use a muted gray-blue tone at modest size/opacity (symbolSize
-    15, opacity 0.8) — they read faint against the route line, especially once the
-    PNG is scaled down to mobile width; consider a slightly larger size or stronger
-    contrast so travel direction stays legible at small sizes.
-  - The hand-simplified US coastline polygon (explicitly disclaimed in a code comment
-    as a low-vertex approximation) reads visibly distorted around Florida and the
-    Great Lakes region — since it's the plot's only spatial-context cue, a few more
-    vertices in those areas would make the silhouette read more convincingly as the
-    US.
-  - The whitespace margin between the route's rightmost point and the plot's right
-    edge (further padded by the floating visualMap legend) is noticeably larger than
-    the margin on the left side of the route — tightening the x-axis max or repositioning
-    the legend would balance the composition.
+  - 'SC-02 (both): the basemap is a hand-drawn landmass silhouette with no streets,
+    terrain or satellite detail, and the view spans 24–50°N around a route at 37–46°N
+    → a real basemap layer (an ECharts geo/map component from bundled GeoJSON with
+    state borders) fitted closer to the route''s extent. Likely cause: the custom-series
+    usOutline polygon and fixed axis ranges.'
+  - 'SC-03 (both): the elevation color bar shows only ''High/Low elevation (ft)''
+    with no value ticks, and the y axis ticks run 24, 29 … 49°N with a crowded extra
+    50°N label → labelled round ticks on the color bar (e.g. 0, 4,000, 8,000 ft) and
+    round latitude ticks (25, 30 … 50). Likely cause: visualMap without min/max text
+    values and yAxis min 24 with interval 5.'
+  - 'VQ-05 (both): about 15 % of the canvas height is empty between the subtitle and
+    the top of the plot → move the plot up so the gap is roughly half that. Likely
+    cause: grid top 190 combined with containLabel.'
+  - 'VQ-01 (both): tick labels at 13 and axis titles at 14 sit below the library prompt''s
+    14/16 reference → 14 and 16 (+1/+2). Likely cause: axisLabel fontSize 13, nameTextStyle
+    fontSize 14.'
+  - 'Suggestion: label a few named waypoints (e.g. Hoosier Pass, the highest point)
+    along the route.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "TransAmerica Bicycle Trail · map-route-path · javascript · echarts · anyplot.ai" centered at top in dark ink, descriptive subtitle below in secondary gray. Longitude/Latitude axis titles and °W/°N tick labels all in soft dark gray, clearly legible. Gridlines are faint and subtle. Right-side vertical colorbar labeled "High elevation (ft)" / "Low elevation (ft)" is fully visible, not clipped.
-      Data: A continuous route line runs from a green circle marker ("Start", Astoria OR) across the country to a red square marker ("Finish", Yorktown VA). The line is colored via the imprint_seq colormap (#009E73 → #4467A3) tracking elevation — it turns blue through the Rocky Mountain / Continental Divide section and returns to green across the lowland plains and East Coast. Small gray-blue triangle markers along the line indicate travel direction. A light-gray polygon silhouette of the continental US sits behind the route for geographic context.
-      Legibility verdict: PASS — all text (title, subtitle, axis titles, tick labels, colorbar labels, Start/Finish labels) is clearly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'TransAmerica Bicycle Trail · map-route-path · javascript · echarts · anyplot.ai' in dark ink with a grey subtitle; Longitude/Latitude axis titles, °W/°N tick labels, subtle grid; vertical color bar at right labelled 'High elevation (ft)' / 'Low elevation (ft)' without value ticks. Y ticks 24, 29 … 49 and a crowded 50°N. Large empty band between subtitle and plot.
+      Data: light-grey continental-US silhouette as basemap; a continuous route line from a green circle 'Start' at Astoria to a red square 'Finish' at Yorktown, colored green to deep blue/purple by elevation (darkest over the Colorado Rockies); black triangle arrows with page-colored edges pointing along the travel direction (east).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title/subtitle now rendered in light off-white / light gray, fully readable. Axis titles and tick labels in light gray. Gridlines faint but visible against the dark surface. Colorbar and its labels render in light text, not clipped.
-      Data: Route line, Start (green circle) and Finish (red square) markers, and direction-arrow triangles are pixel-identical in color to the light render — only the chrome (background, text, grid, landmass fill) flipped to the dark palette. The landmass silhouette is now a dark charcoal gray, still distinguishable from the near-black background.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures; all chrome text and data elements remain clearly visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and tick labels in light ink, all readable; grid faint but visible; no dark-on-dark text.
+      Data: Start (#009E73) and Finish (matte red) markers identical to light; the route uses the dark marks ramp (olive → green → pale blue) as the continuous ramp should; arrows flip to light ink; land fill is a dark charcoal slightly above the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title fontsize scales with title length
-          via the linear formula; readable in both themes with no overflow
+        comment: Tick labels at 13 and axis titles at 14 sit below the library prompt's
+          14/16 reference (defect line); everything else readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, subtitle, axis text, colorbar, or data
-          labels in either render
+        comment: No text collides with text or data in either render
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Route line, start/finish markers well sized; direction-arrow triangles
-          are a bit faint (muted color, modest opacity) at this density
+        comment: Route width 5, prominent start/end markers, solid ink direction arrows
+          with a page edge, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Start/Finish distinguished by shape + text label in addition to color,
-          not red-green alone; good contrast
+        comment: Start/Finish told apart by shape and label, not color alone; marks
+          ramp keeps contrast on both grounds
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Plot area fills the large majority of the canvas with balanced margins;
-          nothing cut off
+        comment: About 15 % of the canvas height is empty between the subtitle and
+          the plot top (defect line); nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude/Latitude axis titles plus °W/°N unit-bearing tick labels
+        comment: Longitude/Latitude with °W/°N tick units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Start=#009E73 (palette[0]), Finish=matte red semantic exception,
-          elevation gradient uses imprint_seq correctly (single-polarity), theme-correct
-          backgrounds/chrome in both renders
+        comment: 'Start #009E73, Finish matte red as semantic exception, gradient
+          from t.seqMarks sampled with rampAt (theme marks stops), correct backgrounds'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful elevation-based color coding, intentional hierarchy of
-          title/subtitle/colorbar, clearly above library defaults
+        comment: Title/subtitle hierarchy with a narrative subtitle and bold Start/Finish
+          labels, one step beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle gridlines, no legend box clutter, generous whitespace, but
-          not maximally polished
+        comment: Quiet landmass fill under the route and a page-colored edge on markers
+          and arrows; beyond the baseline but not further
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Elevation gradient along the route makes the Rocky Mountain climb
-          immediately visible — strong visual hierarchy and clear focal point
+        comment: Elevation chosen as the gradient variable so the Rockies climb reads
+          as the focal section; subtitle frames the journey
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -145,30 +142,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct route-path map connecting sequential waypoints
+        comment: Correct route path map
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Sequenced connected path, distinct start/end markers matching spec's
-          own suggestion, elevation color gradient, direction arrows, GPS-noise smoothing,
-          basemap context, zoom/pan
+        comment: Path, start/end markers, gradient, arrows, smoothing and zoom present;
+          the basemap is a hand-drawn landmass silhouette, not streets, terrain or
+          satellite (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Longitude=x, Latitude=y correctly assigned, axes cover the full route
-          extent
+        passed: false
+        comment: Lon/lat mapped correctly and marks sit at their values, but the color
+          bar carries no value ticks and the y ticks run 24, 29 … 49 plus a crowded
+          50 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · {spec-id} · javascript · echarts
-          · anyplot.ai' format exactly; inline Start/Finish labels and colorbar legend
-          are correct and unambiguous
+        comment: Title format correct with descriptive prefix; Start/Finish labelled
+          directly; color bar names the variable
     data_quality:
       score: 15
       max: 15
@@ -178,22 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows path connectivity, elevation variation (climbs and descents),
-          directionality, and distinct start/end — all plot-type aspects covered
+        comment: Connected path, elevation gradient, direction arrows, distinct start/end
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real TransAmerica Bicycle Trail route, neutral and comprehensible
-          scenario
+        comment: Real coast-to-coast cycling route through real towns, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Elevation values are factually plausible for the named real-world
-          locations along the route
+        comment: 'Checked anchor elevations: Hoosier Pass 11,542 ft, Togwotee Pass
+          9,658 ft, Astoria/Yorktown near sea level — plausible; 101 waypoints within
+          the 50–1000 range'
     code_quality:
       score: 10
       max: 10
@@ -203,34 +200,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom flow, no unnecessary functions/classes
+        comment: 'Top to bottom: data, smoothing, arrows, ramp helper from the library
+          prompt, option'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG makes the noisy-track generation deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only uses window.ANYPLOT_TOKENS and the echarts global
+        comment: Only the echarts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the route-generation task, no fake UI
-          or interactivity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, chart.setOption with series, animation:false
+        comment: Mount-node contract, animation false, current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -238,28 +235,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of lines/scatter/custom series types, visualMap continuous,
-          dataZoom
+        comment: lines series with visualMap, custom series with renderItem, inside
+          dataZoom — idiomatic ECharts
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Uses ECharts' 'lines' series for per-segment gradient-colored paths
-          plus a custom renderItem series for the basemap silhouette — features not
-          trivially replicated in another library
+        comment: Per-segment visualMap coloring of a lines series and a custom renderItem
+          basemap are distinctive ECharts features
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-25T02:44:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - patches
+  - hover-tooltips
+  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
-  - interpolation
   - rolling-window
+  - interpolation
   styling:
   - custom-colormap
-  - alpha-blending
+  - edge-highlighting
+  - grid-styling
