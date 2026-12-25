@@ -2,46 +2,51 @@ library: chartjs
 language: javascript
 specification_id: windrose-basic
 created: '2026-08-05T15:52:53Z'
-updated: '2026-12-15T13:36:32Z'
+updated: '2026-12-25T23:09:36Z'
 generated_by: claude-sonnet
-workflow_run: 49551527322
+workflow_run: 51861291375
 issue: 1880
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
+  - 'Library draws the data: a multi-dataset polarArea fed running cumulative sums
+    gives true stacked segments whose band widths equal each bin''s share, all segments
+    at their data values.'
   - Sectors aligned to the compass with scales.r startAngle -22.5 and pointLabels.centerPointLabels,
-    so every wedge is centred on its label and N sits at the top.
-  - Cumulative sums fed to a multi-dataset polarArea give true stacked segments whose
-    band widths equal each bin's frequency.
-  - Ordered speed bins take evenly spaced steps of the Imprint t.seqMarks ramp, calm
-    to strong, with the theme's own stops in each render.
-  - 'Ring tick labels stay legible over the wedges via ticks.z: 1 and showLabelBackdrop
-    with the elevated-bg token in both themes.'
-  - Custom generateLabels legend lists one entry per speed range and toggles datasets
-    in the HTML view.
+    so every wedge is centred on its label and N sits at the top, directions following
+    clockwise.
+  - Ring labels 5%–25% stand upright just outside their rings in the empty NE–E sector
+    on a page-colored backing, positioned with the scale's own getDistanceFromCenterForValue,
+    so no label sits on a colored spoke.
+  - Ordered speed bins 0–3 / 3–6 / 6–9 / 9+ m/s take evenly spaced steps of the Imprint
+    t.seqMarks ramp, calm to strong, with the theme's own stops in each render.
+  - 'HTML view: tooltip callbacks report each segment''s own share (e.g. ''W, 3–6
+    m/s: 8.5%''), and a legend click hides a bin and restacks the remaining ones from
+    the centre while the rings stay fixed.'
   weaknesses:
-  - 'Suggestion: a slightly heavier weight on the compass labels than on the ring
-    ticks would separate direction from frequency reading at a glance.'
-  - 'Suggestion: on the light render the 10–15 m/s navy and the 15+ m/s aubergine
-    steps sit close in lightness; spacing the four steps by lightness rather than
-    evenly by position would open that pair up.'
+  - 'Suggestion: on the light render the 6–9 m/s navy and the 9+ m/s aubergine steps
+    are both dark; spacing the four steps by lightness rather than evenly by position
+    would open that pair up.'
+  - 'Suggestion: the ring-label plugin hard-codes ''500 14px sans-serif''; reading
+    Chart.defaults.font.family would keep it in the chart''s own typeface if the harness
+    font changes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: Title 'windrose-basic · javascript · chartjs · anyplot.ai' and subtitle 'Frequency of observations (%)' at top; compass labels N, NE, E, SE, S, SW, W, NW around the rim; ring ticks 5–25% on light backdrop chips along the -22.5° line; legend of four speed bins at the bottom. All readable.
-      Data: stacked wedges per sector in four steps of the Imprint sequential marks ramp: #009E73 green (0–5 m/s) innermost, teal, navy, deep aubergine (15+ m/s) outermost; long SW/W spokes (~24–25%), NW ~17%, short NE/E. Wedges centred on their compass labels; 2px page-colored borders between segments.
+      Background: warm off-white #FAF8F1, no white plot area.
+      Chrome: title 'windrose-basic · javascript · chartjs · anyplot.ai' and subtitle 'Frequency of observations (%)' at top in dark ink; compass labels N, NE, E, SE, S, SW, W, NW around the rim; ring labels 5%, 10%, 15%, 20%, 25% upright just outside their rings in the empty NE–E sector on page-colored backing; subtle grey rings and angle lines; legend of four speed bins (0–3, 3–6, 6–9, 9+ m/s) at the bottom. All readable.
+      Data: 8 equal wedges centred on their compass labels, each stacked in four steps of the Imprint sequential marks ramp: #009E73 green (0–3 m/s) innermost, teal, navy, deep aubergine (9+ m/s) outermost; 2 px page-colored separators. Long W (~25%) and SW (~24%) spokes, NW ~17%, S ~11%, short NE/E (~5%).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same title, subtitle, compass labels, ring ticks on dark backdrop chips and legend, all in light ink. No dark-on-dark text.
-      Data: same geometry; the ordered speed steps use the dark stops of the seqMarks ramp (olive 0–5, green-teal 5–10, light cyan 10–15, pale periwinkle 15+), lightening calm to strong; all steps distinct from each other and from the background.
+      Chrome: same title, subtitle, compass labels, ring labels on dark page backing and legend, all in light ink. No dark-on-dark text.
+      Data: same geometry; the ordered speed steps use the dark stops of the seqMarks ramp (olive 0–3, green-teal 3–6, light cyan 6–9, pale periwinkle 9+), lightening calm to strong; every step distinct from its neighbours and from the background; separators in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,51 +58,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle 15px, compass labels 16px, ring ticks 13px on
-          backdrop chips, legend 14px; all readable in both themes
+        comment: Title 22px, subtitle 15px, compass labels 16px/500, ring labels 14px,
+          legend 14px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ring ticks drawn above the wedges on backdrop
-          chips
+        comment: Ring labels sit in the empty NE–E sector on a page backing, clear
+          of every wedge; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stacked segments separated by 2px page-colored borders; thin outer
-          segments in rare sectors are permitted by the spec (C6); legend swatches
-          match the wedges in both themes
+        comment: Segments separated by 2px page-colored borders; thin outer segments
+          in rare sectors are permitted (C6); legend swatches match the wedges in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ordered steps differ in lightness as well as hue; no red-green signal
+        comment: Ordered steps differ in lightness as well as hue; neighbouring steps
+          distinguishable in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Rose fills the 2400x2400 square with balanced margins; legend directly
-          below
+          below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subtitle names the radial quantity with unit; ticks carry %; compass
-          labels on the rim; legend in m/s
+        comment: Subtitle names the radial quantity with unit; ring labels carry %;
+          legend in m/s
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'The four ordered speed bins take evenly spaced steps of t.seqMarks
-          (light: green to deep aubergine; dark: olive to pale periwinkle) in legend
-          order; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Four ordered speed bins in evenly spaced t.seqMarks steps with the
+          theme''s stops; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -107,16 +112,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Tick values on elevated-bg backdrop chips layered above the data,
-          and a title/subtitle hierarchy that carries the radial unit, beyond the
-          baseline
+        comment: Title/subtitle hierarchy that carries the radial unit and heavier
+          compass labels than ring labels, beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 2px page-colored borders cut every stacked segment cleanly; otherwise
-          grid rules met
+        comment: Ring labels deliberately placed in the one sector no wedge reaches,
+          upright on page backing; 2px page-colored separators cut every segment cleanly
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,17 +142,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: 8 equal sectors, N centred at top, compass order clockwise,
-          % rings from zero, 4 stacked bins in fixed order, one color per bin in calm-to-strong
-          order, speed legend'
+        comment: 'C1–C5 met: 8 equal sectors, N centred at top, clockwise compass
+          order, round % rings from zero reaching the longest spoke with labels off
+          the spokes, 4 stacked bins in fixed order, one ramp step per bin, speed
+          legend with unit'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: startAngle -22.5 with centerPointLabels centres each wedge on its
-          label; cumulative radii make each band equal its bin's frequency; radial
-          axis from 0
+        comment: startAngle -22.5 with centerPointLabels centres each wedge; cumulative
+          radii make each band equal its bin's share; r from 0 to 25
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 8 sectors and 4 bins populated; lopsided prevailing SW/W rose
-          with secondary NW lobe
+        comment: All 8 sectors and 4 bins populated; lopsided SW/W rose with secondary
+          NW lobe; speed mix differs by direction
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,9 +181,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: frequencies sum to 100% (N 6, NE 5, E 5, SE 7, S 11, SW
-          24, W 25, NW 17), matching the spoke lengths read off the rings; speed bins
-          meaningful in m/s'
+        comment: 'Checked: sector totals N 6, NE 5, E 5, SE 7, S 11, SW 24, W 25,
+          NW 17 sum to 100% and match the spokes read off the rings; bin totals 27.2
+          / 34.4 / 25.1 / 13.3%, mostly light to moderate, 3 m/s steps as the Notes
+          suggest'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data, cumulative prep, color steps, mount, chart top to bottom; rampAt
-          is the library prompt's short helper
+        comment: Data, stacking helper, ring-label plugin, color steps, mount, chart
+          top to bottom; the plugin and rampAt are what the library prompt allows
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +213,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Cumulative sums are the minimal way to stack polarArea; rampAt is
-          the documented way to read the ramp; no fake UI
+        comment: Cumulative sums are the minimal way to stack polarArea; the extra
+          lines carry the visible ring labels, correct tooltips and restacking legend;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,7 +224,7 @@ review:
         comment: 'Canvas appended to #container, animation: false, current Chart.js
           4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,32 +232,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Declarative polarArea config with scales.r, plugins.title/subtitle/legend
-          and a generateLabels legend
+        comment: Declarative polarArea config with scales.r, plugins.title/subtitle/legend,
+          generateLabels legend, tooltip callbacks and setDatasetVisibility restack
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: scales.r startAngle with pointLabels.centerPointLabels to align sectors,
-          tick z-layering with showLabelBackdrop, legend that toggles datasets in
-          the HTML view
+        comment: scales.r startAngle with pointLabels.centerPointLabels to align sectors;
+          inline plugin placing ring labels through the scale's getDistanceFromCenterForValue
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T13:33:12Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-25T23:05:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - custom-legend
-  - layer-composition
-  - html-export
+  - hover-tooltips
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - cumulative-sum
+  - binning
   styling:
   - custom-colormap
-  - edge-highlighting
+  - publication-ready

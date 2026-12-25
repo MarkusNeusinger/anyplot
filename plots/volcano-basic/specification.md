@@ -17,7 +17,7 @@ A volcano plot displays statistical significance (-log10 p-value) on the y-axis 
 - `label` (string, optional) - Gene/protein/feature identifier for annotations
 - `significant` (boolean, optional) - Whether the study calls the feature significant; it replaces the significance cutoff, and the fold-change cutoff still applies. Without it, both cutoffs decide
 - Size: 100-10000 features typical for omics data
-- Example: one invented comparison of two groups with p-values adjusted for testing many features at once. Most features are unchanged and crowd the bottom of the plot, larger changes tend to be more significant but only loosely, and a small share of all features passes both cutoffs. Invented codes of the kind the field uses, such as locus tags for genes, are enough as names
+- Example: one invented comparison of two groups in which many features are tested at once. Most features are unchanged and crowd the bottom of the plot, larger changes tend to be more significant but only loosely, and a small share of all features passes both cutoffs. Invented codes of the kind the field uses, such as locus tags for genes, are enough as names
 
 ## Notes
 

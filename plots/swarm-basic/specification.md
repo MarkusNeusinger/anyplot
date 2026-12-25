@@ -22,7 +22,7 @@ A swarm plot (beeswarm plot) displays individual data points for categorical com
 
 - Points should be sized appropriately to show spread without excessive overlap
 - Use consistent point sizes within the plot
-- Consider adding a subtle mean or median marker for each category
+- Consider adding a subtle mean or median marker for each category that leaves the points under it visible; a short note can say which of the two it is
 - Color can distinguish categories or encode an additional variable
 - Maintain clear spacing between category groups
 
