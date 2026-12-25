@@ -1,8 +1,7 @@
 // anyplot.ai
 // pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-25
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 86/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 import { BarChart } from "@mui/x-charts/BarChart";
 import { PieChart } from "@mui/x-charts/PieChart";
