@@ -10,6 +10,13 @@ updated: 2025-12-15T15:39:20Z
 issue: 923
 suggested: MarkusNeusinger
 
+# The chapter backs comparing shapes and relative heights, and with it the shared density scale and the missing axis.
+sources:
+  data: invented
+  references:
+    - title: "C. O. Wilke, Fundamentals of Data Visualization, chapter 9: Visualizing many distributions at once (2019)"
+      url: "https://clauswilke.com/dataviz/boxplots-violins.html"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:
