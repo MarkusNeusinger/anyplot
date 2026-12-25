@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 83/100 | Created: 2026-12-25
@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 from matplotlib.lines import Line2D
+from seaborn.utils import relative_luminance
 
 
 # Theme tokens
@@ -38,7 +39,7 @@ FINGER_NAMES = {1: "index", 2: "middle", 3: "ring", 4: "little"}
 MIN_FRETS = 4  # every diagram shows at least four frets
 FRET_H = 1.25  # height of one fret space, in string gaps
 DOT_D = 0.74  # dot diameter, in string gaps
-CELL_W, CELL_H = 8.0, 9.0  # one diagram with its name, markers and note row
+CELL_W, CELL_H = 8.0, 8.2  # one diagram with its name, markers and note row
 TITLE_BAND, KEY_BAND = 1.7, 1.6
 
 
@@ -52,11 +53,7 @@ def note_name(midi, chord_name):
 
 def ink_on(hex_color):
     """The darker or lighter ink, whichever contrasts more with a fill."""
-    rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    lum = sum(
-        w * (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
-        for w, c in zip((0.2126, 0.7152, 0.0722), rgb, strict=True)
-    )
+    lum = relative_luminance(hex_color)
     return "#1A1A17" if (lum + 0.05) / 0.0603 > 1.05 / (lum + 0.05) else "#FAF8F1"
 
 
@@ -182,9 +179,7 @@ for k, name in enumerate(names):
             )
         if row[FRET] >= 0:
             midi = int(OPEN_MIDI.get(int(row[STRING]), 40) + row[FRET])
-            ax.text(
-                x, bottom - 0.55, note_name(midi, str(name)), ha="center", va="center", fontsize=6.5, color=INK_SOFT
-            )
+            ax.text(x, bottom - 0.55, note_name(midi, str(name)), ha="center", va="center", fontsize=8, color=INK_SOFT)
 
 dots = pd.DataFrame(dot_rows, columns=["x", "y", "finger"])
 dot_palette = {f: IMPRINT_PALETTE[(int(f) - 1) % len(IMPRINT_PALETTE)] for f in dots["finger"].unique() if f}
@@ -237,10 +232,6 @@ sns.scatterplot(
     ax=ax,
     zorder=3,
 )
-ax.set_xlim(0, width)
-ax.set_ylim(0, height)
-ax.set_xlabel("")
-ax.set_ylabel("")
 
 # Key: the four fingers, the open circle and the cross
 handles = [
