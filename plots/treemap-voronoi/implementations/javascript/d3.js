@@ -1,7 +1,7 @@
 // anyplot.ai
 // treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-24
+// Quality: 88/100 | Updated: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -80,16 +80,6 @@ const inkOn = (fill) => {
   const lf = luminance(fill);
   const contrast = (ink) => (Math.max(lf, luminance(ink)) + 0.05) / (Math.min(lf, luminance(ink)) + 0.05);
   return contrast("#1A1A17") >= contrast("#F0EFE8") ? "#1A1A17" : "#F0EFE8";
-};
-
-// Horizontal extent [left, right] of a convex polygon along the line at y
-const chordAt = (poly, y) => {
-  const xs = [];
-  poly.forEach((p, k) => {
-    const q = poly[(k + 1) % poly.length];
-    if ((p[1] - y) * (q[1] - y) <= 0 && p[1] !== q[1]) xs.push(p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0]));
-  });
-  return xs.length > 1 ? d3.extent(xs) : [Infinity, -Infinity];
 };
 
 // Columns: set these to your data's column names
@@ -172,35 +162,101 @@ svg.append("g").selectAll("path").data(groups.filter((g) => g.cell.length > 2)).
   .attr("fill", "none")
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 7)
-  .attr("stroke-linejoin", "round");
-svg.append("path").attr("d", line(circle)).attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
+  .attr("stroke-linejoin", "round")
+  .attr("pointer-events", "none");
+svg.append("path").attr("d", line(circle)).attr("pointer-events", "none").attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
-// Item labels: name and share, kept only where both lines fit inside the cell
-const labels = svg.append("g").selectAll("text").data(rows.filter((d) => d.cell.length > 2)).join("text")
-  .attr("text-anchor", "middle")
-  .attr("fill", (d) => inkOn(d.fill))
-  .each(function (d) {
-    const [centreX, ly] = d3.polygonCentroid(d.cell);
-    const chords = [chordAt(d.cell, ly - 20), chordAt(d.cell, ly + 22)];
-    const midX = (d3.max(chords, (c) => c[0]) + d3.min(chords, (c) => c[1])) / 2; // centred where the label is widest
-    const lx = Number.isFinite(midX) ? midX : centreX;
-    d.label = [lx, ly];
-    const text = d3.select(this);
-    text.append("tspan").attr("x", lx).attr("y", ly - 3).style("font-size", "15px").style("font-weight", "600")
-      .text(d[COST_ITEM]);
-    text.append("tspan").attr("x", lx).attr("y", ly + 16).style("font-size", "14px").text(pct(d[COST] / grandTotal));
+// Item labels: the name (on one line, or split over two) above the share, placed where the whole block
+// fits inside the cell with a clear margin to its borders; type shrinks by up to 30 % before a cell stays bare
+const measurer = svg.append("text").attr("visibility", "hidden");
+const textWidth = (str, size, weight) =>
+  measurer.style("font-size", `${size}px`).style("font-weight", weight).text(str).node().getComputedTextLength();
+const NAME_SIZE = 15;
+const SHARE_SIZE = 14;
+const LABEL_MARGIN = 7; // clearance between label text and the cell border, in px
+const MIN_SCALE = 0.7;
+const LINE_GAP = 1.22;
+
+// Candidate line layouts for a label: name on one line, or split at the space that balances the halves
+const layoutsFor = (name, share) => {
+  const shareLine = { text: share, size: SHARE_SIZE, weight: 400 };
+  if (!name) return [[shareLine]];
+  const words = name.split(" ");
+  const options = [[{ text: name, size: NAME_SIZE, weight: 600 }, shareLine]];
+  if (words.length > 1) {
+    const splits = d3.range(1, words.length).map((k) => [words.slice(0, k).join(" "), words.slice(k).join(" ")]);
+    const [first, second] = d3.least(splits, ([a, b]) => Math.abs(a.length - b.length));
+    options.push([first, second].map((text) => ({ text, size: NAME_SIZE, weight: 600 })).concat(shareLine));
+  }
+  return options;
+};
+
+// Largest scale at which the block fits around some point of the cell; returns its baselines and the scale
+const fitLabel = (cell, layouts) => {
+  const [centreX, centreY] = d3.polygonCentroid(cell);
+  const [x0, x1] = d3.extent(cell, (p) => p[0]);
+  const [y0, y1] = d3.extent(cell, (p) => p[1]);
+  const spots = d3.cross(d3.range(x0, x1, 4), d3.range(y0, y1, 4))
+    .filter((p) => d3.polygonContains(cell, p))
+    .sort((a, b) => Math.hypot(a[0] - centreX, a[1] - centreY) - Math.hypot(b[0] - centreX, b[1] - centreY));
+  for (let scale = 1; scale >= MIN_SCALE - 1e-9; scale -= 0.05) {
+    for (const lines of layouts) {
+      const widths = lines.map((l) => textWidth(l.text, l.size * scale, l.weight));
+      const pitch = lines.map((l) => l.size * scale * LINE_GAP);
+      const blockHeight = d3.sum(pitch);
+      for (const [px, py] of spots) {
+        let top = py - blockHeight / 2;
+        const baselines = [];
+        const fits = lines.every((l, k) => {
+          const rowTop = top;
+          top += pitch[k];
+          baselines.push(rowTop + pitch[k] * 0.78);
+          const corners = [
+            [px - widths[k] / 2 - LABEL_MARGIN, rowTop - LABEL_MARGIN * 0.4],
+            [px + widths[k] / 2 + LABEL_MARGIN, rowTop - LABEL_MARGIN * 0.4],
+            [px - widths[k] / 2 - LABEL_MARGIN, rowTop + pitch[k] + LABEL_MARGIN * 0.4],
+            [px + widths[k] / 2 + LABEL_MARGIN, rowTop + pitch[k] + LABEL_MARGIN * 0.4],
+          ];
+          return corners.every((c) => d3.polygonContains(cell, c));
+        });
+        if (fits) return { x: px, baselines, lines, scale };
+      }
+    }
+  }
+  return null;
+};
+
+const labelGroup = svg.append("g").attr("pointer-events", "none");
+rows.filter((d) => d.cell.length > 2).forEach((d) => {
+  const fit = fitLabel(d.cell, layoutsFor(d[COST_ITEM] ?? "", pct(d[COST] / grandTotal)));
+  if (!fit) return;
+  const text = labelGroup.append("text").attr("text-anchor", "middle").attr("fill", inkOn(d.fill));
+  fit.lines.forEach((l, k) => {
+    text.append("tspan").attr("x", fit.x).attr("y", fit.baselines[k])
+      .style("font-size", `${l.size * fit.scale}px`).style("font-weight", l.weight).text(l.text);
   });
-labels.each(function (d) {
-  const [lx, ly] = d.label;
-  const room = d3.min([ly - 20, ly + 22], (y) => {
-    const [left, right] = chordAt(d.cell, y);
-    return Math.min(lx - left, right - lx);
-  });
-  const scale = Math.min(room / (this.getBBox().width / 2 + 8), 1);
-  // shrink a label by up to a fifth to fit its cell; a cell too small for that stays unlabeled
-  if (scale >= 0.8) d3.select(this).attr("transform", `translate(${lx},${ly}) scale(${scale}) translate(${-lx},${-ly})`);
-  else d3.select(this).remove();
 });
+measurer.remove();
+
+// Hover box in the page's own colours: item, cost area, monthly cost and share of the total
+const tip = d3.select("#container").append("div")
+  .style("position", "fixed").style("display", "none").style("pointer-events", "none").style("z-index", 10)
+  .style("padding", "10px 14px").style("border-radius", "6px").style("font-size", "15px").style("line-height", "1.45")
+  .style("background", t.elevatedBg).style("color", t.ink).style("border", `1px solid ${t.inkSoft}`)
+  .style("box-shadow", "0 2px 8px rgba(0,0,0,0.25)");
+const showTip = (event, d) => {
+  tip.selectAll("*").remove();
+  tip.append("div").style("font-weight", "600").text(d[COST_ITEM] ?? "(unnamed item)");
+  [[COST_AREA, d[COST_AREA]], [COST, d3.format(",")(d[COST])], ["Share of total", pct(d[COST] / grandTotal)]]
+    .forEach(([label, value]) => tip.append("div").text(`${label}: ${value}`));
+  const box = tip.style("display", "block").node().getBoundingClientRect();
+  const left = Math.min(event.clientX + 16, window.innerWidth - box.width - 8);
+  const top = Math.min(event.clientY + 16, window.innerHeight - box.height - 8);
+  tip.style("left", `${Math.max(left, 8)}px`).style("top", `${Math.max(top, 8)}px`);
+};
+svg.select("g").selectAll("path")
+  .on("pointerenter pointermove", showTip)
+  .on("pointerleave", () => tip.style("display", "none"));
 
 // Title and subtitle
 svg.append("text").attr("x", width / 2).attr("y", 48).attr("text-anchor", "middle")
