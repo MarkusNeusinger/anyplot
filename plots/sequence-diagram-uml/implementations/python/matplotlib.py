@@ -1,11 +1,10 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
 """
 
 import os
-import textwrap
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -24,6 +23,7 @@ BRAND = "#009E73"  # Imprint palette position 1 — every activation bar
 BAR_W = 0.11  # activation bar width
 NEST = BAR_W / 2  # a nested bar is offset right by half a bar width
 SHORT_BAR = 0.55  # length of an async or self-call bar, ends before the next step
+BOX_Y = -0.3  # height of the name boxes: a text height of clear space above the first message
 LOOP_W = 0.14  # width of a self-call loop
 LOOP_DROP = 0.32  # a self-call returns this much lower
 REPLY = "reply"  # UML message kinds; any other kind draws as a call
@@ -127,11 +127,11 @@ fig.subplots_adjust(left=0.01, right=0.99, top=0.91, bottom=0.01)
 
 # Name boxes and dashed lifelines
 for name, x in lane.items():
-    ax.plot([x, x], [0, last_y + 0.8], color=INK_SOFT, linewidth=0.9, linestyle=(0, (5, 4)), zorder=1)
+    ax.plot([x, x], [BOX_Y, last_y + 0.8], color=INK_SOFT, linewidth=0.9, linestyle=(0, (5, 4)), zorder=1)
     ax.text(
         x,
-        0,
-        textwrap.fill(name, 12),
+        BOX_Y,
+        name,
         ha="center",
         va="center",
         fontsize=8.5,
@@ -165,13 +165,14 @@ def bar_edge(owner, y, toward_right):
 
 
 head_len = 0.06
+TIP_INSET = 0.012  # arrow tips end this far inside a bar, past its page-colored edge line
 head = {"color": INK, "linewidth": 1.2, "shrinkA": 0, "shrinkB": 0, "mutation_scale": 13}
 for sender, receiver, text, kind, y in zip(
     rows[SENDER], rows[RECEIVER], rows[MESSAGE], rows[KIND], rows["y"], strict=True
 ):
     if sender == receiver:
         x0 = bar_edge(sender, y, True)
-        x1 = bar_edge(receiver, y + LOOP_DROP, True)
+        x1 = bar_edge(receiver, y + LOOP_DROP, True) - TIP_INSET
         far = max(x0, x1) + LOOP_W
         ax.plot([x0, far, far, x1 + head_len], [y, y, y + LOOP_DROP, y + LOOP_DROP], color=INK, linewidth=1.2, zorder=6)
         ax.annotate(
@@ -183,7 +184,7 @@ for sender, receiver, text, kind, y in zip(
         )
         ax.text(
             far + 0.03,
-            y + LOOP_DROP / 2,
+            y,
             text,
             ha="left",
             va="center",
@@ -197,6 +198,8 @@ for sender, receiver, text, kind, y in zip(
     x0 = bar_edge(sender, y, rightward)
     x1 = bar_edge(receiver, y, not rightward)
     direction = 1 if rightward else -1
+    if x1 != lane[receiver]:  # a bar is there: the tip reaches into its green
+        x1 += direction * TIP_INSET
     ax.plot(
         [x0, x1 - direction * head_len], [y, y], color=INK, linewidth=1.2, linestyle=LINE_STYLE.get(kind, "-"), zorder=6
     )
@@ -224,7 +227,7 @@ for sender, receiver, text, kind, y in zip(
 key_y = last_y + 1.35
 key_x = len(participants) - 1 - 4.3
 for i, (kind, label) in enumerate(
-    [(None, "synchronous call"), (ASYNC, "asynchronous message"), (REPLY, "return message")]
+    [(None, "synchronous message"), (ASYNC, "asynchronous message"), (REPLY, "return message")]
 ):
     x = key_x + i * 1.6
     ax.plot([x, x + 0.3 - head_len], [key_y, key_y], color=INK, linewidth=1.2, linestyle=LINE_STYLE.get(kind, "-"))
@@ -240,7 +243,7 @@ for i, (kind, label) in enumerate(
 title = "Pothole Report · sequence-diagram-uml · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=max(8, round(12 * 67 / len(title))), fontweight="medium", color=INK)
 ax.set_xlim(-0.6, len(participants) - 0.4)
-ax.set_ylim(key_y + 0.45, -0.7)
+ax.set_ylim(key_y + 0.45, BOX_Y - 0.55)
 ax.set_axis_off()
 
 # Save
