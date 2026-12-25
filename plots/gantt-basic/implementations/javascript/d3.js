@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-basic: Basic Gantt Chart
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-25
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
