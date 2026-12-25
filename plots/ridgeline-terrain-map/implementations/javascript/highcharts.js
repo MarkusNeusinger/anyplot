@@ -1,7 +1,7 @@
 // anyplot.ai
 // ridgeline-terrain-map: Ridge Map of Terrain from Stacked Elevation Profiles
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-24
+// Quality: pending | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const SIZE = window.ANYPLOT_SIZE;
@@ -25,7 +25,7 @@ const data = (() => {
   };
   // an invented island: a few Gaussian peaks on a broad base, smooth noise, and a lake below the sanatorium
   const peaks = [
-    { x: 30, y: 20, h: 820, s: 15 }, // the broad base of the island
+    { x: 30, y: 20, h: 900, s: 11.5 }, // the broad base of the island, ending in open sea before the edge of the data
     { x: 35, y: 25, h: 1700, s: 2.6 },
     { x: 31, y: 27, h: 1100, s: 2.2 },
     { x: 40, y: 22, h: 1200, s: 2.4 },
@@ -43,20 +43,50 @@ const data = (() => {
     p: rand() * 2 * Math.PI,
   }));
   const lake = { x: 27, y: 18, rx: 3, ry: 1.5, level: 380 };
-  const rows = [];
-  for (let y = 0; y <= 39.01; y += 0.6) {
-    for (let x = 0; x <= 60.001; x += 0.25) {
+  const nx = 241;
+  const ny = 66;
+  const cells = [];
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const x = i * 0.25;
+      const y = j * 0.6;
       let h = -330;
       for (const pk of peaks) h += pk.h * Math.exp(-((x - pk.x) ** 2 + (y - pk.y) ** 2) / (2 * pk.s ** 2));
       for (const w of waves) h += w.a * Math.sin(w.fx * x + w.p) * Math.cos(w.fy * y - w.p);
       if (((x - lake.x) / lake.rx) ** 2 + ((y - lake.y) / lake.ry) ** 2 <= 1) h = lake.level;
-      rows.push({
-        [X_KM]: Math.round(x * 100) / 100,
-        [Y_KM]: Math.round(y * 10) / 10,
-        [ELEVATION]: h > 0 ? Math.round(h) : null,
-      });
+      cells.push(h);
     }
   }
+  // open sea is the below-zero water connected to the edge of the data; a dip inland stays land at a low elevation
+  const sea = new Array(nx * ny).fill(false);
+  const queue = [];
+  for (let k = 0; k < nx * ny; k++) {
+    const i = k % nx;
+    const j = Math.floor(k / nx);
+    if ((i === 0 || j === 0 || i === nx - 1 || j === ny - 1) && cells[k] <= 0) {
+      sea[k] = true;
+      queue.push(k);
+    }
+  }
+  while (queue.length) {
+    const k = queue.pop();
+    const i = k % nx;
+    const j = Math.floor(k / nx);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + di;
+      const nj = j + dj;
+      const m = nj * nx + ni;
+      if (ni >= 0 && ni < nx && nj >= 0 && nj < ny && !sea[m] && cells[m] <= 0) {
+        sea[m] = true;
+        queue.push(m);
+      }
+    }
+  }
+  const rows = cells.map((h, k) => ({
+    [X_KM]: (k % nx) * 0.25,
+    [Y_KM]: Math.round(Math.floor(k / nx) * 6) / 10,
+    [ELEVATION]: sea[k] ? null : Math.max(5, Math.round(h)),
+  }));
   return rows;
 })();
 
