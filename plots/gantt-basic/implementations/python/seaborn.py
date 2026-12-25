@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-25
+Quality: 83/100 | Updated: 2026-12-25
 """
 
 import os
@@ -118,7 +118,7 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 df = df.sort_values(START, kind="stable").reset_index(drop=True)
-df["duration"] = (df[END] - df[START]).dt.days
+df["duration"] = (df[END] - df[START]).dt.days + 1  # the table gives the last day of work, so the bar runs to its end
 start_num = mdates.date2num(df[START])
 
 categories = list(df[CATEGORY].unique())
@@ -155,7 +155,7 @@ for bar in ax.patches:
 ax.xaxis_date()
 ax.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=0, interval=2))
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
-ax.set_xlim(start_num.min() - 3, mdates.date2num(df[END]).max() + 3)
+ax.set_xlim(start_num.min() - 3, mdates.date2num(df[END]).max() + 4)
 
 # Current-date line
 ax.axvline(mdates.date2num(pd.Timestamp(TODAY)), color=INK, linestyle="--", linewidth=1.4, alpha=0.8)
