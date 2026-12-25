@@ -1,7 +1,7 @@
 """ anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-25
+Quality: 88/100 | Created: 2026-12-25
 """
 
 import os
@@ -38,7 +38,7 @@ BRAND = "#009E73"  # Imprint palette position 1 — the champion's path is its o
 
 # Constants
 ROUND_NAMES_FROM_FINAL = ["Final", "Semifinals", "Quarterfinals", "Round of 16", "Round of 32", "Round of 64"]
-SLOT_H = 0.36  # height of one slot, in first-round match spacings
+SLOT_H = 0.30  # height of one slot, in first-round match spacings
 PANEL_W = 7.36  # width of the drawing area in inches; x is laid out in inches
 NAME_PT = 8  # font size of names and scores
 CHAR_IN = 0.072  # width of one bold name character at NAME_PT, in inches
@@ -62,13 +62,13 @@ df = pd.DataFrame(
         ROUND: [1, 1, 1, 1, 2, 2, 3],
         MATCH: [1, 2, 3, 4, 1, 2, 1],
         TEAM_A: [
-            "Harbour Grand",
+            "Vellmoor House",
             "Coral Cove Hotel",
             "Seaglass Resort",
             "Alpenrose Lodge",
-            "Harbour Grand",
+            "Vellmoor House",
             "Seaglass Resort",
-            "Harbour Grand",
+            "Vellmoor House",
         ],
         TEAM_B: [
             "Pinecrest Lodge",
@@ -82,15 +82,15 @@ df = pd.DataFrame(
         SCORE_A: [3, 2, 1, 4, 2, 1, 1],
         SCORE_B: [1, 2, 0, 2, 1, 1, 2],
         WINNER: [
-            "Harbour Grand",
+            "Vellmoor House",
             "Juniper Inn",
             "Seaglass Resort",
             "Alpenrose Lodge",
-            "Harbour Grand",
+            "Vellmoor House",
             "Seaglass Resort",
             "Seaglass Resort",
         ],
-        TIEBREAK: [None, "4–3 pen.", None, None, None, "5–4 pen.", None],
+        TIEBREAK: [None, "3–4 pen.", None, None, None, "5–4 pen.", None],
         SEED_A: [1, 4, 3, 2, 1, 3, 1],
         SEED_B: [8, 5, 6, 7, 5, 2, 3],
     }
@@ -227,12 +227,13 @@ plot = (
         ha="right",
     )
     + geom_text(
-        notes.assign(ny=notes["yc"] - SLOT_H - 0.14, nx=notes["x1"]),
+        notes.assign(ny=notes["yc"] - SLOT_H - 0.05, nx=notes["x1"] - 0.06),
         aes(x="nx", y="ny", label=TIEBREAK),
         color=INK_SOFT,
         size=7,
         fontstyle="italic",
         ha="right",
+        va="top",
     )
     + geom_text(headers, aes(x="x", y="y", label="label"), color=INK, size=9, fontweight="bold", va="baseline")
     + annotate(

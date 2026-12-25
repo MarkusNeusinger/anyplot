@@ -1,7 +1,7 @@
 """ anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 84/100 | Created: 2026-12-25
+Quality: 85/100 | Created: 2026-12-25
 """
 
 import os
@@ -39,7 +39,7 @@ sns.set_theme(
 ROUND_NAMES = {1: "Final", 2: "Semifinals", 3: "Quarterfinals", 4: "Round of 16", 5: "Round of 32"}  # by rounds left
 SCORE_UNIT = "goals"  # what the scores count, named in the subtitle
 NAME_PT = 6.5  # font size of names and scores in a slot
-SEED_PT = 6.5  # font size of the seed before a name
+SEED_PT = 5.5  # font size of the seed before a name
 NOTE_PT = 6.5  # font size of the tiebreak note
 
 
@@ -49,6 +49,12 @@ def text_width(text, size, weight="normal", style="normal"):
         return 0.0
     prop = FontProperties(family="DejaVu Sans", weight=weight, style=style)
     return TextPath((0, 0), text, size=size, prop=prop).get_extents().width / 72
+
+
+def text_height(text, size, style="normal"):
+    """Rendered height of a text in inches, from its top to the bottom of its descenders."""
+    prop = FontProperties(family="DejaVu Sans", style=style)
+    return TextPath((0, 0), text, size=size, prop=prop).get_extents().height / 72
 
 
 def show(value):
@@ -114,7 +120,7 @@ while pairs:
                 SCORE_A: ga,
                 SCORE_B: gb,
                 WINNER: teams[winners[-1]],
-                TIEBREAK: f"{max(pa, pb)}–{min(pa, pb)} pen." if ga == gb else None,
+                TIEBREAK: f"{pa}–{pb} pen." if ga == gb else None,
                 SEED_A: sa,
                 SEED_B: sb,
             }
@@ -162,7 +168,11 @@ gap = (fig_w - 2 * margin_x - n_rounds * slot_w - box_w) / n_rounds
 col_x = {r: margin_x + (r - 1) * (slot_w + gap) for r in range(1, n_rounds + 2)}
 first_matches = 2 ** (n_rounds - 1)
 pitch = (top_y - bottom_y) / first_matches
-slot_h = min(pitch * 0.36, 0.24)
+slot_h = min(pitch * 0.36, 0.24) * 6 / 7
+cap = 0.729 / 72  # cap height of DejaVu Sans per point of font size, in inches
+# A note sits closer to its own match than to the next one: one part above it, four below
+note_h = text_height("0–0 pen.", NOTE_PT, "italic")
+note_gap = max(pitch - 2 * slot_h - note_h, 0) / 5
 
 
 def match_y(r, m):
@@ -196,15 +206,27 @@ for _, row in bracket.iterrows():
         )
         ym = y0 + slot_h / 2
         if has_seeds:
-            ax.text(x + pad, ym, show(seed), fontsize=SEED_PT, color=INK_MUTED, va="center", zorder=5)
+            ax.text(
+                x + pad, ym - cap * SEED_PT / 2, show(seed), fontsize=SEED_PT, color=INK_MUTED, va="baseline", zorder=5
+            )
         ink, weight = (INK, "bold") if won else (INK_SOFT, "normal")
         for tx, text, align in ((x + pad + seed_w, name, "left"), (x + slot_w - pad, show(score), "right")):
-            ax.text(tx, ym, text, fontsize=NAME_PT, color=ink, fontweight=weight, ha=align, va="center", zorder=5)
+            ax.text(
+                tx,
+                ym - cap * NAME_PT / 2,
+                text,
+                fontsize=NAME_PT,
+                color=ink,
+                fontweight=weight,
+                ha=align,
+                va="baseline",
+                zorder=5,
+            )
 
     if has_notes and show(row[TIEBREAK]):
         ax.text(
             x + slot_w - pad,
-            yc - slot_h - 0.012,
+            yc - slot_h - note_gap,
             show(row[TIEBREAK]),
             fontsize=NOTE_PT,
             style="italic",
