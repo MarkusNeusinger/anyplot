@@ -18,6 +18,7 @@ sources:
     - title: "S. Lewis and M. Clarke, Forest plots: trying to see the wood and the trees, BMJ 322, 1479 (2001)"
       url: "https://www.jameslindlibrary.org/lewis-s-clarke-m-2001/"
       doi: "10.1136/bmj.322.7300.1479"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

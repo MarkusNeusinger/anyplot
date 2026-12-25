@@ -18,6 +18,7 @@ sources:
     - title: "T. M. J. Fruchterman and E. M. Reingold, Graph drawing by force-directed placement, Software: Practice and Experience 21, 1129 (1991)"
       url: "https://www.reingold.co/force-directed.pdf"
       doi: "10.1002/spe.4380211102"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:
