@@ -10,6 +10,12 @@ updated: null
 issue: 8646
 suggested: MarkusNeusinger
 
+# The article by the chart's developer that defines CTL, ATL and TSB with the constants of 42 and 7 days
+sources:
+  references:
+    - title: "The Science of the TrainingPeaks Performance Manager"
+      url: "https://www.trainingpeaks.com/learn/articles/the-science-of-the-performance-manager/"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

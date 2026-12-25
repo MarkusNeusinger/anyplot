@@ -38,7 +38,6 @@ A vertical bar chart whose value axis skips one empty range, so that small value
 - A cut bar looks shorter than its value deserves. This is the known cost of the chart and not a defect, as long as the marks, the labels and the text make it plain
 - Check values: with the limits 60 and 920, the two pieces of a bar of 940 are together 60 + 20 = 80 units long, not counting the gap between them. That is 6.7 times the length of a bar of 12, although the value is 78 times as large
 - Differs from the existing `bar-basic` and `bar-horizontal` specs, which keep one unbroken axis from zero, so that bar length is always proportional to the value
-- References: https://matplotlib.org/stable/gallery/subplots_axes_and_figures/broken_axis.html for the slashes and the equal scale on both sides, and the chart titled "Panel Break" in https://blogs.sas.com/content/graphicallyspeaking/2012/05/31/broken-y-axis/ for bars. That chart has no break marks, which are required here
 
 ## What a good version looks like
 

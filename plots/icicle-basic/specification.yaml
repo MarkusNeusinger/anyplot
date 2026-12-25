@@ -10,6 +10,13 @@ updated: 2026-05-13T00:00:00Z
 issue: 2497
 suggested: MarkusNeusinger
 
+# The paper that gave the chart its name and its layered layout
+sources:
+  references:
+    - title: "J. B. Kruskal and J. M. Landwehr, Icicle Plots: Better Displays for Hierarchical Clustering, The American Statistician 37, 162 (1983)"
+      url: "https://doi.org/10.1080/00031305.1983.10482733"
+      doi: "10.1080/00031305.1983.10482733"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

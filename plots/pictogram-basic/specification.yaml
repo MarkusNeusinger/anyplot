@@ -10,6 +10,12 @@ updated: "2026-06-03T13:40:38Z"
 issue: 4674
 suggested: MarkusNeusinger
 
+# Neurath's own rule book for Isotype: more signs, not bigger ones, stand for a larger amount
+sources:
+  inspired_by:
+    - title: "O. Neurath, International Picture Language: The First Rules of Isotype, Kegan Paul, Trench, Trubner & Co. (1936)"
+      url: "https://archive.org/details/internationalpic00neur"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

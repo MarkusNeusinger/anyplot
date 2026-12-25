@@ -10,6 +10,13 @@ updated: null
 issue: 4590
 suggested: MarkusNeusinger
 
+# The book that introduced the funnel plot and its reading as a sign of publication bias
+sources:
+  references:
+    - title: "R. J. Light and D. B. Pillemer, Summing Up: The Science of Reviewing Research, Harvard University Press (1984)"
+      url: "https://www.hup.harvard.edu/books/9780674854314"
+      isbn: "978-0-674-85431-4"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

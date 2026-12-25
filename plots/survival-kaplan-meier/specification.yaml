@@ -10,6 +10,13 @@ updated: 2026-05-11T07:25:06Z
 issue: 2441
 suggested: MarkusNeusinger
 
+# The paper that introduced the estimator for censored observations
+sources:
+  references:
+    - title: "E. L. Kaplan and P. Meier, Nonparametric Estimation from Incomplete Observations, Journal of the American Statistical Association 53, 457 (1958)"
+      url: "https://doi.org/10.1080/01621459.1958.10501452"
+      doi: "10.1080/01621459.1958.10501452"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

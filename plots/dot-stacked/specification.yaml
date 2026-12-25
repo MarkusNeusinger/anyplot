@@ -10,6 +10,13 @@ updated: null
 issue: 22980
 suggested: MarkusNeusinger
 
+# The paper that introduced the algorithm for stacking the dots
+sources:
+  references:
+    - title: "L. Wilkinson, Dot Plots, The American Statistician 53, 276 (1999)"
+      url: "https://doi.org/10.1080/00031305.1999.10474474"
+      doi: "10.1080/00031305.1999.10474474"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

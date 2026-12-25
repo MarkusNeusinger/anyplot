@@ -30,7 +30,6 @@ A grouped stacked bar chart places several stacked bars side by side within each
 - Stack totals are computed from the segments, not read from a column; a total above each stack is optional and equals the sum of its segments
 - A component with the value zero leaves no segment and no label; a component above zero keeps its true height and is not hidden by the separator line: where a segment is thin, the line gets thinner or is left out
 - Differs from `bar-stacked`, which has one stack per category and no group role, and from `bar-grouped`, whose side-by-side bars are never split; this chart needs three categorical roles at once
-- Reference: "Clustered and Stacked Column and Bar Charts" (https://peltiertech.com/clustered-stacked-column-bar-charts/)
 
 ## What a good version looks like
 

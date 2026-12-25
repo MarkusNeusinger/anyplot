@@ -24,9 +24,9 @@ One box plot per group, with horizontal brackets above the compared pairs of gro
 - Brackets touch neither each other nor the boxes, whiskers and outliers: brackets are stacked on separate levels above the data, and the value axis is extended to leave room for them without squeezing the boxes
 - The p-values are computed in the code and corrected for all pairs that were tested, not only the pairs drawn; a caption names the test and the correction method, and says which pairs are drawn when some tested pairs have no bracket. Pooling one standard deviation over all groups is fine unless the spreads differ greatly (one several times another); then Welch's t test for each pair is the better choice. Where the language has no t distribution, a short numerical integration of its density is enough
 - If stars are used, a note gives their thresholds, for example `*` for P ≤ 0.05, `**` for P ≤ 0.01 and `***` for P ≤ 0.001, and a non-significant pair reads `ns`; if p-values are used, a tiny one reads `P < 0.001`, never 0
-- Check values: for the published PlantGrowth table (30 plant weights, three groups `ctrl`, `trt1`, `trt2` of 10, written into the code; https://vincentarelbundock.github.io/Rdatasets/csv/datasets/PlantGrowth.csv), t tests with the standard deviation pooled over all three groups and Benjamini-Hochberg correction give 0.194 (ctrl, trt1), 0.132 (ctrl, trt2) and 0.013 (trt1, trt2), as shown in https://www.datanovia.com/learn/biostatistics/anova/anova-in-r
+- Check values: for the published PlantGrowth table (30 plant weights, three groups `ctrl`, `trt1`, `trt2` of 10, written into the code), t tests with the standard deviation pooled over all three groups and Benjamini-Hochberg correction give 0.194 (ctrl, trt1), 0.132 (ctrl, trt2) and 0.013 (trt1, trt2)
+- The PlantGrowth values are ctrl 4.17, 5.58, 5.18, 6.11, 4.50, 4.61, 5.17, 4.53, 5.33, 5.14; trt1 4.81, 4.17, 4.41, 3.59, 5.87, 3.83, 6.03, 4.89, 4.32, 4.69; trt2 6.31, 5.12, 5.54, 5.50, 5.37, 5.29, 4.92, 6.15, 5.80, 5.26
 - Differs from `cat-box-strip`, which overlays raw points but tests no pairs, and from `box-notched`, where notches hint at different medians but no pair carries a test result
-- Reference: ggsignif (https://const-ae.github.io/ggsignif/)
 
 ## What a good version looks like
 

@@ -2,7 +2,7 @@
 
 ## Description
 
-A histogram with kernel density estimate (KDE) overlay combines discrete binning with continuous density estimation to visualize the distribution of continuous data. The histogram bars show frequency counts in each bin while the smooth KDE curve reveals the underlying probability density, making it easier to perceive the true shape of the distribution without binning artifacts.
+A histogram with kernel density estimate (KDE) overlay combines discrete binning with continuous density estimation to visualize the distribution of continuous data. The histogram bars show the density of observations in each bin, the count divided by the sample size and the bin width, so they share one scale with the smooth KDE curve, which estimates the underlying probability density and makes the shape of the distribution easier to see.
 
 ## Applications
 

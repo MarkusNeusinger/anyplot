@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 2334
 suggested: MarkusNeusinger
 
+# The paper that introduced the silhouette coefficient and the plot, and named them
+sources:
+  references:
+    - title: "P. J. Rousseeuw, Silhouettes: a graphical aid to the interpretation and validation of cluster analysis, Journal of Computational and Applied Mathematics 20, 53 (1987)"
+      url: "https://doi.org/10.1016/0377-0427(87)90125-7"
+      doi: "10.1016/0377-0427(87)90125-7"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

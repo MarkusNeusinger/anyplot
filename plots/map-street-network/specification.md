@@ -35,7 +35,6 @@ A street network map draws every street of a district as a line, with the line w
 - Streets share one color that stands apart from the water and the parks, because road class is shown by width
 - Street ends and bends look continuous, for example with round line caps and joins where the library offers them
 - Differs from `map-tile-background`, which places data points on downloaded map tiles, and from `map-route-path`, which draws one route over a basemap; here the streets themselves are the data, and there are no tiles, points or street names
-- Reference: [Square-mile street network visualization](https://geoffboeing.com/2017/01/square-mile-street-network-visualization/), which compares city street patterns as figure-ground diagrams at the same scale
 
 ## What a good version looks like
 

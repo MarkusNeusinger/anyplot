@@ -10,6 +10,12 @@ updated: null
 issue: 4427
 suggested: MarkusNeusinger
 
+# Argand's essay on drawing complex numbers as points in a plane, the origin of the diagram's name
+sources:
+  references:
+    - title: "J.-R. Argand, Essai sur une manière de représenter les quantités imaginaires, dans les constructions géométriques, Annales de mathématiques pures et appliquées 4, 133 (1813)"
+      url: "https://www.numdam.org/item/AMPA_1813-1814__4__133_0/"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

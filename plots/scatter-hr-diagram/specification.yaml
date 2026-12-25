@@ -10,6 +10,15 @@ updated: null
 issue: 4558
 suggested: MarkusNeusinger
 
+# The papers with Russell's plot of absolute magnitude against spectral class and Hertzsprung's first diagrams
+sources:
+  references:
+    - title: "H. N. Russell, Relations Between the Spectra and Other Characteristics of the Stars, Nature 93, 252 (1914)"
+      url: "https://doi.org/10.1038/093252a0"
+      doi: "10.1038/093252a0"
+    - title: "E. Hertzsprung, Über die Verwendung photographischer effektiver Wellenlängen zur Bestimmung von Farbenäquivalenten, Publikationen des Astrophysikalischen Observatoriums zu Potsdam 22, No. 63 (1911)"
+      url: "https://ui.adsabs.harvard.edu/abs/1911POPot..63.....H/abstract"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

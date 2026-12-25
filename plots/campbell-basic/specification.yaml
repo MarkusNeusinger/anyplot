@@ -10,6 +10,13 @@ updated: null
 issue: 4241
 suggested: MarkusNeusinger
 
+# The paper on critical speeds of turbine disk wheels whose author gave the diagram its name
+sources:
+  references:
+    - title: "W. Campbell, The Protection of Steam-Turbine Disk Wheels From Axial Vibration, Transactions of the American Society of Mechanical Engineers 46, 31 (1924)"
+      url: "https://doi.org/10.1115/1.4058289"
+      doi: "10.1115/1.4058289"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

@@ -28,7 +28,6 @@ A combo chart shows one measure as columns and a second measure, in a different 
 - Periods keep their natural order and are never sorted by value
 - Differs from `bar-pareto`, which sorts one measure in descending order and draws the cumulative percentage of those same bars as its line; here the line is a separate measure
 - Differs from `climograph-walter-lieth`, where the two scales are locked at a fixed ratio; here they are free
-- Reference: the Power BI "Line and clustered column" combo chart with a secondary y axis (https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-combo-chart)
 
 ## What a good version looks like
 

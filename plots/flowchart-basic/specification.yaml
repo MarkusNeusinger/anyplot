@@ -10,6 +10,12 @@ updated: null
 issue: 22978
 suggested: MarkusNeusinger
 
+# The US standard that fixes the symbols, the junction of flow lines and the labeling of every exit
+sources:
+  references:
+    - title: "American National Standards Institute, Flowchart Symbols and Their Usage in Information Processing, ANSI X3.5 / FIPS PUB 24 (1970)"
+      url: "https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub24.pdf"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

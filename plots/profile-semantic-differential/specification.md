@@ -31,7 +31,6 @@ A semantic differential profile, also called a polarity profile, compares the im
 - A legend, or a label at the end of each line, names the groups
 - Where the markers have hover text, it names both words of the row, the group and the mean rating of the marker under the pointer
 - Differs from `parallel-basic`, where every axis is another, normalized variable; here all rows share one rating scale between two opposite words. `radar-multi` closes each profile to a polygon around a center, and `bar-diverging-likert` shows the share of each answer, not a mean
-- Reference: https://digitalinstitute.com.tr/en/blog/what-is-a-semantic-differential-scale/ (seven scale points with a neutral middle, one row per word pair, means connected into a profile per group)
 
 ## What a good version looks like
 

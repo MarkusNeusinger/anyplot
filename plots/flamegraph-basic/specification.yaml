@@ -10,6 +10,13 @@ updated: "2026-10-04T18:42:43Z"
 issue: 4665
 suggested: MarkusNeusinger
 
+# The article in which the inventor of the flame graph describes it
+sources:
+  references:
+    - title: "B. Gregg, The Flame Graph, ACM Queue 14, 91 (2016)"
+      url: "https://doi.org/10.1145/2927299.2927301"
+      doi: "10.1145/2927299.2927301"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

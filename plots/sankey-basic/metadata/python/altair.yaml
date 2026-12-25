@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: sankey-basic
 created: '2025-12-23T19:50:52Z'
-updated: '2026-12-02T14:21:55Z'
+updated: '2026-12-25T22:19:57Z'
 generated_by: claude-sonnet
-workflow_run: 46900628000
+workflow_run: 51855834301
 issue: 810
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/altair/plot-dark.png
@@ -15,34 +15,29 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-ba
 quality_score: 85
 review:
   strengths:
-  - 'Genuine Sankey built from Altair layers: filled mark_line smoothstep bands via
-    the detail + order channels, widths proportional to value at both ends, node bars
-    as tall as their links'
-  - Bands of each bar stacked in the order of their targets, so no two bands of one
-    bar cross
-  - 'Imprint palette in canonical order with Coal = #009E73 first; links carry the
-    source colour end to end; target nodes on the theme INK token'
-  - Theme-adaptive chrome including an elevated rounded legend card; readable in both
-    renders
-  - Node tooltips (name, total) in the HTML output via Altair's native tooltip encoding
+  - Links leave and enter every bar in the order of the bars at their other end, so
+    no two links sharing a bar and a stage cross (C2)
+  - Node labels carry name and total with the unit 'h', placed outside the columns
+    so they never touch a link
+  - Source colors in canonical Imprint order carried by the translucent bands; targets
+    in the theme-adaptive ink, readable in both themes
+  - Native Vega-Lite tooltips on links (instrument, field, hours) and nodes in the
+    HTML output
   weaknesses:
-  - 'SC-02 (both): no amounts are readable in the picture — neither node totals nor
-    link values are drawn, and the unit appears only as the generic ''units'' in a
-    hidden field name, against C3 → show each node''s total with its unit beside its
-    name. Likely cause: the label layers render only name:N.'
-  - 'Suggestion: a concrete unit (TWh, PJ) instead of ''units'' would make the energy
-    scenario read as real data.'
+  - 'Suggestion: the 0.55 link opacity makes the blue Spectrograph bands dim on the
+    dark background; a slightly higher dark-theme opacity would let them read closer
+    to their bars.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centred bold title 'sankey-basic · python · altair · anyplot.ai' and grey subtitle 'Energy Flow from Sources to Sectors'; bold dark node labels left of the source bars (Renewable, Nuclear, Gas, Coal) and right of the target bars (Transport, Industrial, Commercial, Residential); legend card 'Energy source' top right on an elevated off-white card. No amounts appear anywhere. All readable.
-      Data: four source bars (Coal #009E73 green, Gas lavender, Nuclear blue, Renewable ochre) feed twelve translucent smoothstep bands into four dark neutral target bars; bands of one bar keep the order of their targets. First series is #009E73.
+      Background: warm off-white #FAF8F1, no frame or axes.
+      Chrome: centred bold title 'sankey-basic · python · altair · anyplot.ai' with a grey subtitle 'Observing Hours per Year from Instruments to Research Fields'; bold two-line node labels (name over total in h), all dark ink and readable.
+      Data: four source bars on the left (Polarimeter amber, Spectrograph blue, Infrared camera lavender, Optical camera #009E73 green) and four dark-ink target bars on the right (Exoplanets 410 h, Solar System 205 h, Stars 655 h, Galaxies 630 h); 11 translucent S-curve bands colored by source, widths proportional to value, no crossings at any bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and node labels in light ink, subtitle soft grey, legend card on #242420 with light text; no dark-on-dark text.
-      Data: same source hues as the light render; bands darker through 0.55 opacity but distinguishable; target bars flip to light neutral. Brand green visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, node labels in light ink, subtitle in soft grey; all readable, no dark-on-dark.
+      Data: identical source colors to the light render; target bars flip to light grey ink; bands at 0.55 opacity read darker but each stays distinguishable, Spectrograph blue the dimmest.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,50 +49,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Bold 12 px node labels, 16/13 px title and subtitle, 10 px legend
-          set explicitly; readable in both themes
+        comment: Title 16, subtitle 13, bold node labels 13 at scale 4; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels sit in reserved gutters outside the node columns, clear of
-          links and of each other in both renders
+        comment: Labels sit outside the node columns and touch no link; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Twelve bands at opacity 0.55 visible in both themes, Transport's
-          10-unit band included; legend swatches match the translucent bands
+        comment: 11 bands at 0.55 opacity and outlined node bars, all visible in both
+          themes, the 45 h band included
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4 CVD-distinguishable; no red-green sole signal
+        comment: Green, lavender, blue and amber sources are CVD-distinguishable and
+          each is also labelled directly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Fit autosize fills the 3200x1800 canvas; legend in its own column,
-          nothing clipped
+        comment: Fit autosize at 3200x1800; the diagram fills the width with labels
+          inside the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a Sankey has no axes; descriptive subtitle and direct node
-          labels with units'
+        comment: No axes by design; subtitle and 'h' node totals give the quantity
+          and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Coal = #009E73 first, then #C475FD, #4467A3, #BD8233 in canonical
-          order, identical in both renders; target nodes on the theme INK token; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'Imprint in canonical order, first source #009E73; targets in the
+          theme-adaptive ink; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -106,24 +100,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: INK/INK_SOFT title-subtitle hierarchy, rounded
-          legend card on an elevated background, INK_SOFT node outlines'
+        passed: true
+        comment: Two-line bold labels (name over total) with a muted subtitle give
+          a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Labels outside the node columns in a reserved gutter, leaving the
-          band span unobstructed
+        comment: Labels right-aligned left of the sources and left-aligned right of
+          the targets, outlined bars, no axes or grid chosen for this diagram
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; node totals are what C3 asks for; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,29 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine two-stage Sankey: node bars and smooth flow bands, no unasked
-          layers'
+        comment: Two-stage Sankey with node bars and smooth flow bands; no unasked
+          layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C4, C5 met; C3 missed: no amounts readable in the picture
-          (defect line)'
+        passed: true
+        comment: 'C1-C5 met: proportional bands, no crossing at any bar, labels with
+          totals and unit, links colored by source, no extra layers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Band width = value / node total * node height at both ends; node
-          bars as tall as their links; layout-positioned nodes
+        comment: Band width = value / node total x node height at both ends; both
+          columns total 1,900 h; layout-positioned nodes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'sankey-basic · python · altair · anyplot.ai'; legend 'Energy
-          source' entries match the source categories
+        comment: Title 'sankey-basic · python · altair · anyplot.ai'; sources labelled
+          directly, so no legend is needed
     data_quality:
       score: 15
       max: 15
@@ -163,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 flows, 4 sources to 4 sectors, a node that only receives from
-          one source (Transport), varied widths, crossings
+        comment: 11 flows, 4 instruments to 4 fields, large (340 h) and small (45
+          h) flows, crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral energy-mix scenario as the spec suggests
+        comment: Neutral, plausible telescope observing-time allocation
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Flows 10-45 units, plausible relative mix; no Check values in the
-          spec
+        comment: Checked node totals 550/305/780/265 and 630/410/655/205 against the
+          data; 1,900 h a year is plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -205,45 +200,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-built layout is necessary (Altair has no Sankey transform);
-          no fake UI
+        comment: No dead code; layout math is the minimum a hand-laid Sankey needs
+          (Vega-Lite has no Sankey transform)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with chart.save; current
-          API
+        comment: chart.save to plot-{THEME}.png and .html; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: alt.layer of filled mark_line / mark_rect / mark_text on shared scales;
-          polygons drawn via the detail + order channels, an idiomatic Vega-Lite pattern
+        passed: true
+        comment: alt.layer of filled mark_line polygons (detail + order channels),
+          mark_rect and mark_text on shared scales
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native node tooltips (name, total) and alt.condition opacity in the
-          HTML output
+        comment: Native link and node tooltips plus alt.condition opacity in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-02T14:18:52Z'
-  last_kept:
-    pr: 23986
-    code: regression
-    note: '#23986 was kept because the review found it worse than the live version
-      here: Links that leave one bar for the same stage now cross each other (C2 lost):
-      Spectrograph''s and Infrared camera''s bands to Stars cross their bands to Exoplanets
-      (left half of the diagram next to the Sp. Keep these as the live version has
-      them.'
+  rendered_at: '2026-12-25T22:16:37Z'
 impl_tags:
   dependencies:
   - pillow
@@ -256,7 +241,6 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
-  - normalization
   styling:
   - alpha-blending
   - minimal-chrome

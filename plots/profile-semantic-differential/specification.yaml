@@ -10,6 +10,13 @@ updated: null
 issue: 22890
 suggested: MarkusNeusinger
 
+# The book that defines the method: word pairs on seven-step scales and the comparison of profiles
+sources:
+  references:
+    - title: "C. E. Osgood, G. J. Suci and P. H. Tannenbaum, The Measurement of Meaning, University of Illinois Press (1957)"
+      url: "https://books.google.com/books?id=Qj8GeUrKZdAC"
+      isbn: "978-0-252-74539-3"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
