@@ -12,6 +12,7 @@ import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { getContrastRatio } from "@mui/material/styles";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -46,15 +47,8 @@ const spellNote = (midi: number, chordName: string) => {
   return `${LETTERS[letter]}${SIGN[acc] ?? ""}${Math.floor((midi - acc) / 12) - 1}`;
 };
 // The finger number takes whichever page ink contrasts more with its dot's fill
-const luminance = (hex: string) =>
-  [1, 3, 5]
-    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-    .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
-const labelInk = (hex: string) => {
-  const l = luminance(hex);
-  return (l + 0.05) / (luminance("#1A1A17") + 0.05) >= (luminance("#FAF8F1") + 0.05) / (l + 0.05) ? "#1A1A17" : "#FAF8F1";
-};
+const labelInk = (fill: string) =>
+  getContrastRatio(fill, t.ink) >= getContrastRatio(fill, t.pageBg) ? t.ink : t.pageBg;
 
 // Columns: set these to your data's column names
 const CHORD = "Chord"; // role: chord
@@ -111,9 +105,9 @@ const diagrams = chordNames.map((name) => {
     ...barres.map((b) => ({
       type: "line" as const,
       id: `barre-${b.finger}`,
-      xAxisId: "notes",
+      xAxisId: `barre-${b.finger}`,
       color: FINGER_COLOR(b.finger),
-      data: STRINGS.map((s) => (s >= b.lo && s <= b.hi ? yOf(b.fret) : null)),
+      data: [yOf(b.fret), yOf(b.fret)],
       label: `${b.finger} ${FINGER_NAMES[b.finger] ?? ""} (barre)`,
     })),
     ...fingersUsed.map((f) => ({
@@ -130,7 +124,7 @@ const diagrams = chordNames.map((name) => {
     ...dots.filter((d) => d[FINGER] != null).map((d) => ({ x: d[STRING], y: yOf(d[FRET]), finger: d[FINGER] })),
     ...barres.map((b) => ({ x: (b.lo + b.hi) / 2, y: yOf(b.fret), finger: b.finger })),
   ];
-  return { name, fromNut, base, state, note, series, labels };
+  return { name, fromNut, base, state, note, series, labels, barres };
 });
 
 // Finger numbers on the dots and once on each barre
@@ -177,6 +171,10 @@ export default function Chart() {
     disableLine: true,
     tickSize: 10, // invisible ticks (see sx) that hold the labels clear of the grid
   };
+  // A barre's line ends move in by half its width, so the rounded caps end on its outer strings
+  const capInset = (BARRE_W / 2 / (chartW - 2 * sideW)) * (Math.max(...STRINGS) - Math.min(...STRINGS));
+  const barreAxes = (barres: { finger: number; lo: number; hi: number }[]) =>
+    barres.map((b) => ({ ...xConfig, id: `barre-${b.finger}`, position: "none" as const, data: [b.hi - capInset, b.lo + capInset] }));
 
   return (
     <Box sx={{ width, height, bgcolor: t.pageBg, display: "flex", flexDirection: "column" }}>
@@ -214,6 +212,7 @@ export default function Chart() {
                   valueFormatter: (v: number) => dg.state(v),
                   tickLabelStyle: { fontSize: 17, fontWeight: 700, fill: t.ink },
                 },
+                ...barreAxes(dg.barres),
               ]}
               yAxis={[
                 {
