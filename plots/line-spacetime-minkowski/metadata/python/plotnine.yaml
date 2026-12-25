@@ -1,0 +1,264 @@
+library: plotnine
+language: python
+specification_id: line-spacetime-minkowski
+created: '2026-12-25T04:23:05Z'
+updated: '2026-12-25T04:33:47Z'
+generated_by: claude-opus
+workflow_run: 51722572827
+issue: 22985
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 89
+review:
+  strengths:
+  - 'Every primed number is computed from the Lorentz transform: A (-1, 3.5) → (-3.18,
+    4.62), B (4, 6) → (1.15, 4.62), C (1, 5) → (-1.73, 5.20), all verified by hand
+    at β = 0.5'
+  - Tilted-axis ticks are spaced γ·√(1+β²) = 1.29 times the upright unit, matching
+    the spec's check value at β = 0.5, and the axes lean at arctan(0.5) = 26.6°
+  - C's dashed projections end exactly on the ct′ axis at (3, 6) and on the x′ axis
+    at (-2, -1), both computed and not typed in
+  - The simultaneity of A and B is found from the data (duplicated ct′) and drawn
+    as one dash-dot line parallel to x′ through both
+  - The light-cone fill and light lines are clipped to a square window derived from
+    the data, so the future, past and elsewhere regions stay correct for any table
+  - 'Strict color roles: brand green only for the moving observer (axes, ticks, labels,
+    speed, projections, simultaneity line, its own thick worldline), neutral ink for
+    the upright axes, ochre for the light lines'
+  - 'Idiomatic plotnine grammar: geom_path with a color aesthetic and scale_color_manual
+    limits in data order, coord_equal for the 45° light lines, a geom_label key box
+    with boxcolor'
+  weaknesses:
+  - 'Suggestion: the event named Radio signal is drawn as a single point, which reads
+    like a light-speed path; a name such as ''Probe launch'' would match a point event
+    better.'
+  - 'Suggestion: a short coordinate pair beside the event letter (for example on C,
+    which has the projections) would tie the dashed construction to its numbers without
+    a trip to the key box.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 around a square panel; future and past cones lightly tinted with a neutral ink wash, elsewhere unfilled.
+      Chrome: the title "line-spacetime-minkowski · python · plotnine · anyplot.ai" in dark ink spans about 80 % of the width; axis titles "Position x (light-years)" and "Time ct (light-years)" and the tick labels -4…8 are dark and readable; the upright x and ct axes are drawn through the origin in near-black ink; the grid is subtle.
+      Data: ochre light lines x = ±ct cross at the origin at 45° and reach the plot edges, with "light x = ct" written along one. The green tilted ct′ and x′ axes, with ticks every primed unit and labels 2/4/6/8, are named "ct′" and "x′" at their ends next to "v = 0.5c". The thick green Starship worldline runs along ct′, purple Earth sits at x = 0 and blue Relay station at x = -3.5. Events A, B and C are ink rings with bold letters; a green dash-dot line joins A and B (shared ct′), and green dashed projections run from C to both tilted axes. A boxed key in the lower right lists both coordinate pairs per event; FUTURE, PAST and ELSEWHERE are labeled in soft ink; a bottom legend names the three worldlines.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; the cone tint shows as a slightly lighter wash.
+      Chrome: the title, axis titles and ticks are light text, all readable; the upright axes turn light ink; the key box sits on an elevated dark fill with light text; region labels in light soft ink; no dark-on-dark text anywhere.
+      Data: the green, ochre, purple and blue lines are identical to the light render; only the event rings and letters flip to light ink, as chrome does. Brand green stays clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All font sizes set explicitly (12/10/8 pt, annotations 8–12 pt);
+          everything readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Tags, tick labels, region names, key box and the axis names stay
+          clear of each other; dashed lines crossing worldlines are permitted by the
+          spec
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Worldlines at 2.2 thicker than the 0.8 axes, event rings prominent,
+          legend swatches visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, ochre, purple and blue are distinguishable; roles also separated
+          by line weight and style
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square 2400×2400 canvas, the panel fills it, key box placed in the
+          empty lower-right corner
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Position x (light-years) and Time ct (light-years)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Brand green only for the moving observer; other Imprint colors for
+          the rest; correct theme backgrounds
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'A clear typographic hierarchy beyond the baseline: bold soft-ink
+          caps for regions, bold letter tags tied to a boxed key, green italic-free
+          axis names with the speed set beneath ct′'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Tilted tick labels only on even positive units to avoid clutter,
+          labels offset perpendicular to each tilted axis, the key placed in the one
+          empty corner, event tags placed on the side away from ct′
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The key spells out 'A and B share ct′ = 4.62' beside their differing
+          ct values, pointing the reader at the relativity of simultaneity
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Minkowski diagram with light cone and tilted axes
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Equal scales on a square panel, light lines to the edges, cone fills
+          in one tint, three regions labeled, tilted axes named with speed, thicker
+          worldline on ct′, dashed projections for C, simultaneity line for A–B, wider
+          tilted ticks: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: All marks at their data values; worldlines steeper than 45°, rest
+          objects vertical
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title; legend names the three worldlines; light lines named
+          on the line; events keyed by letter
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows past and future, a moving observer, two rest worldlines, a
+          projected event and a simultaneous pair
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Starship, Earth, relay station and astronomical events in light-years:
+          plausible and neutral'
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: at β = 0.5 the tilted axes lean by 26.6° (slope 0.5) and
+          one primed unit spans 1.29 upright units (tick k=8 at ct = 9.24); A, B and
+          C primed coordinates verified by hand; the β = 0.8 check does not apply'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → constants → Data → computation → plot → save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Geometry derived from β and the data; no hand-rolled replacement
+          for an available call
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot.save to plot-{THEME}.png at 6×6 in, 400 dpi
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered grammar with data-bound geoms, geom_path with a color aesthetic
+          and scale_color_manual limits in data order, coord_equal for true 45° light
+          lines
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: geom_label with boxcolor and label_padding as the key, adding a list
+          of layers with + [...] to split horizontal alignment
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-25T04:30:13Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - annotations
+  - manual-ticks
+  patterns:
+  - data-generation
+  - groupby-aggregation
+  dataprep: []
+  styling:
+  - publication-ready
+  - alpha-blending
