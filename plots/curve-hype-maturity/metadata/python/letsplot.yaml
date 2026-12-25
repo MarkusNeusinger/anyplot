@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: curve-hype-maturity
 created: '2026-12-25T10:29:05Z'
-updated: '2026-12-25T10:39:49Z'
-generated_by: claude-opus
-workflow_run: 51769240577
+updated: '2026-12-25T11:37:56Z'
+generated_by: claude-sonnet
+workflow_run: 51777872779
 issue: 22988
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,57 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-hyp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - The hype curve is one formula (narrow bell plus logistic rise) whose peak falls
-    inside Peak (t=0.2), trough inside Trough and leveling off inside Plateau; marker
-    heights are computed from it, so every marker sits exactly on the curve
+  - The hype curve is one formula (narrow bell plus logistic rise) with its peak at
+    t=0.20 inside Peak, trough at t=0.38 inside Trough and plateau leveling inside
+    Plateau; marker heights are computed from it, so every marker sits exactly on
+    the curve
   - Year classes take the four even steps 0, 1/3, 2/3, 1 of the theme's SEQ_MARKS
-    ramp (sampled with the library prompt's ramp_color) plus four distinct filled
-    shapes, with scale limits that keep every class's step and legend entry whatever
-    the data holds
-  - 'Label placement follows the flank: left of the rising flank, right of the falling
-    flank, above the peak and below the trough and plateau, with muted leader lines
-    that cross neither each other nor other markers; long names break once at the
-    balanced space'
-  - Phase names are set as the x-axis breaks at the phase centers, so they sit in
-    one row between the axis and the 'Time' title; the muted phase lines are drawn
-    first, behind the curve and the markers
+    ramp plus four distinct filled shapes, with shared scale limits that keep every
+    class's step and legend entry whatever the data holds
+  - 'Flank-aware label placement: left of the rising flanks, right of the falling
+    flank, above the peak, below the trough and plateau; labels that would leave the
+    time axis are rewrapped or moved below-right, and leader lines stop just short
+    of the letters and cross neither each other nor other markers'
+  - Phase names are the x-axis breaks at the phase centers, so they sit in one centered
+    row between the axis and 'Time'; the time axis spans exactly the curve
   - Page-colored marker outlines separate the markers from the ink curve that passes
     under their centers in both themes
-  - layer_tooltips gives each marker the technology name and its year class in the
-    HTML output
-  - Neutral, general-term scenario (wildlife monitoring technologies) with neighbors
-    in different year classes and every Plateau technology in 'Under 2 years'
+  - layer_tooltips gives each marker its technology and year class in the HTML, and
+    tooltips='none' silences the helper layers
   weaknesses:
-  - 'VQ-05 (both): the corner note ''Positions are illustrative assessments'' is clipped
-    by the panel''s top edge, so about the top 3 px of its capitals and ascenders
-    (P, l, t, i dots) are missing (ink starts on the panel''s top pixel row) → the
-    whole text inside the panel with a small gap below the top. Likely cause: geom_text
-    at y=top with vjust=1 while scale_y_continuous uses expand=[0, 0]; place it a
-    fraction of a line step below top or raise top.'
-  - 'CQ-04 (code): IMPRINT_PALETTE is defined and never used (its own comment says
-    so) → delete the line. Likely cause: the categorical palette was carried over
-    from the template though the classes are ordered.'
-  - 'Suggestion: the empty strip left of the curve''s start (x below 0, kept for the
-    ''Gene drives for invasive rodents'' label) could be narrowed by breaking that
-    label differently.'
+  - 'Suggestion: the x-axis hover tooltip may still show the raw position value in
+    the HTML; theme(axis_tooltip=element_blank()) would leave only the marker tooltip.'
+  - 'Suggestion: ''Drone anti-poaching patrols'' could break before ''patrols'' differently
+    so it does not cross the Peak/Trough phase line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: title 'Hype Curve of Wildlife Monitoring · curve-hype-maturity · python · letsplot · anyplot.ai' in dark ink top left; axis titles 'Expectations' (vertical) and 'Time'; phase names Trigger, Peak, Trough, Recovery, Plateau in one row under the x-axis line, centered in their phases; no ticks, numbers or gridlines; four thin muted vertical phase lines; legend 'Years to plateau' on an elevated box at right; italic muted note 'Positions are illustrative assessments' top right, whose top ~3 px are cut by the panel edge. All text readable.
-      Data: thick near-black curve rising to one peak in Peak, falling to a trough in Trough, rising through Recovery and leveling in Plateau. 12 markers on the curve: green #009E73 circles (Under 2 years), teal triangles (2 to 5), dark blue squares (5 to 10), deep purple diamonds (Over 10), page-colored outlines; labels in dark ink beside markers with muted leader lines, none on the curve.
+      Chrome: title 'Hype Curve of Wildlife Conservation · curve-hype-maturity · python · letsplot · anyplot.ai' in dark ink at top left; axis titles 'Expectations' (vertical) and 'Time'; phase names Trigger, Peak, Trough, Recovery, Plateau in one row under the x-axis line, each centered in its band; no ticks, numbers or gridlines; four thin muted vertical phase lines; legend 'Years to plateau' in an elevated box at right; italic muted note 'Positions are illustrative assessments' fully inside the panel at top right. All text readable.
+      Data: thick near-black curve from the left axis end, rising to one peak in Peak, falling to the trough in Trough, rising through Recovery and leveling in Plateau to the right axis end. 12 markers: green #009E73 circles (Under 2), teal triangles (2 to 5), dark blue squares (5 to 10), deep purple diamonds (Over 10), page-colored outlines; ink labels with muted leaders that stop short of the letters; none on the curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, phase names and labels in light ink, legend text light grey on the #242420 legend box, phase lines light muted grey, note in muted grey (same top clip). No dark-on-dark text.
-      Data: curve in light ink; ordered classes use the dark marks-ramp steps: olive circles (Under 2), green #009E73 triangles (2 to 5), light teal squares (5 to 10), pale lavender diamonds (Over 10) — expected to differ from light because these are ordered-category ramp steps; shapes and positions identical to light.
+      Chrome: title, axis titles, phase names and labels in light ink; legend text light grey on the #242420 box; phase lines light muted grey; note muted grey, fully visible. No dark-on-dark text.
+      Data: curve in light ink; ordered classes use the dark marks-ramp steps (olive circles, #009E73 triangles, light teal squares, pale lavender diamonds), expected to differ from light as ordered-category steps; shapes and positions identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,75 +59,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; title, phase names, labels and legend readable in
-          both themes
+        comment: Explicit sizes (labels 5.2, phase names 11, axis titles 12, legend
+          10/11); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label on the curve, a marker or another label; labels crossing
-          thin phase lines are permitted by the spec
+        comment: No label on the curve, a marker or another label; leader lines stop
+          short of the letters; labels crossing thin phase lines are permitted by
+          the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 prominent markers with page-colored outlines; legend glyphs match
-          fill and shape in both themes
+        comment: 12 prominent markers at size 6.5 with page-colored outlines; legend
+          glyphs match fill and shape in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring ramp steps read as distinct colors in both themes and
-          each class has its own shape
+        comment: Neighbouring ramp steps read as distinct colors in both themes, and
+          each class also has its own shape
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Good canvas use, but the corner note's top is clipped by the panel
-          edge (defect line)
+        passed: true
+        comment: Time axis spans exactly the curve; drawing fills the canvas; corner
+          note and all labels fully inside the panel
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Expectations'' and ''Time'' as the spec requires'
+        comment: '''Expectations'' and ''Time'', as the spec requires'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered classes at SEQ_MARKS positions 0, 1/3, 2/3, 1 of the theme's
-          stops; curve in ink, phase lines muted; correct backgrounds
+        comment: 'Ordered classes at positions 0, 1/3, 2/3, 1 of the theme''s SEQ_MARKS
+          stops; curve in ink, phase lines in muted; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Italic muted corner note, balanced two-line label breaks, page-colored
-          marker outlines and an elevated legend box give a deliberate typographic
-          hierarchy
+        passed: false
+        comment: 'Beyond the baseline: italic muted corner note as a quiet third text
+          level, balanced once-broken label lines, page-colored marker outlines lifting
+          markers off the ink curve, elevated legend box'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Leader lines kept short and parallel-free; labels lifted clear of
-          the rising flank by sampling the curve under the label
+        passed: false
+        comment: 'Beyond the baseline: labels lifted clear of the rising flank by
+          sampling the curve under each label, label stacks kept apart per flank,
+          leader lines stopping a pad short of the letters'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed as the spec prescribes; no focal point chosen beyond
-          it
+        passed: false
+        comment: Data displayed as the Notes prescribe; no focal point chosen beyond
+          them (default)
     spec_compliance:
       score: 15
       max: 15
@@ -148,21 +139,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hype curve with technologies on it
+        comment: Hype curve with technologies placed on it by position
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: phase names
-          row, four muted lines behind, no fills, class color+shape, legend order,
-          ink labels with leaders, no axis numbers, corner note'
+        comment: 'All Notes and ''A good version shows'' bullets met: curve over the
+          whole time axis, phase-name row centered per band, four muted lines behind,
+          no fills, class color+shape, legend order, ink labels with leaders, no axis
+          numbers, corner note'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marker heights computed from the curve at each position; markers
+        comment: Marker heights computed from hype_curve at each position; markers
           never moved, only labels
       - id: SC-04
         name: Title & Legend
@@ -180,24 +172,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 technologies, every phase populated, all four classes, neighbors
+        comment: 12 technologies, every phase populated, all four classes, neighbours
           in different classes, Plateau items 'Under 2 years'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Wildlife monitoring technologies in general terms, no products or
-          companies
+        comment: Wildlife conservation technologies in general terms that all fit
+          the title; no products or companies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values; verified peak at t=0.2 inside Peak (0.13-0.31),
-          trough inside Trough, no position on a phase limit
+        comment: 'No Check values; recomputed the formula: peak at t=0.200 inside
+          Peak (0.13-0.31), trough at t=0.380 inside Trough (0.31-0.49), plateau 0.54
+          between trough 0.055 and peak 0.96; no position on a phase limit (nearest
+          gap 0.025)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,13 +199,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports, Data, Plot, Save; short helpers above first use
+        comment: Linear Imports, Theme tokens, Data, Plot, Save; short helpers (ramp_color,
+          hype_curve, two_lines, set_names) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic data, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,16 +215,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE constant (defect line)
+        passed: true
+        comment: Appropriate complexity; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html; current API
     library_mastery:
       score: 6
       max: 10
@@ -238,25 +233,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layered grammar with manual fill/shape scales sharing limits, phase
-          names as labelled x breaks
+        passed: false
+        comment: Layered grammar with manual fill/shape scales sharing limits so every
+          class keeps its step and legend entry, phase names as labelled x breaks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips with title and class line for the HTML view
+        passed: false
+        comment: layer_tooltips with technology title and class line for the HTML
+          view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
-  rendered_at: '2026-12-25T10:36:26Z'
+  rendered_at: '2026-12-25T11:33:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
