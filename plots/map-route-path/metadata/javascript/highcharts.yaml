@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: map-route-path
 created: '2026-09-02T02:52:45Z'
-updated: '2026-12-25T02:46:32Z'
+updated: '2026-12-25T02:53:34Z'
 generated_by: claude-sonnet
-workflow_run: 51710885883
+workflow_run: 51711978640
 issue: 3768
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,41 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
   - Continuous route through 140 sequential waypoints with distinct Start (green circle)
     and Finish (red square) markers and direct labels
+  - Quiet terrain basemap of contour rings and a lake outline built from core line
+    series in t.grid, layered under the route and fitted to its extent
   - Elapsed-time gradient sampled from the theme's t.seqMarks stops, keyed by a titled
     color bar (0-70 min) drawn with chart.renderer as the library prompt prescribes
   - palette.colorScheme pinned to the theme; chrome threaded from tokens, readable
     in both themes
-  - XY drag zoom and a waypoint tooltip add value in the HTML view
-  - Realistic, deterministic Bear Lake (Rocky Mountain NP) hiking track
+  - XY drag zoom (chart.zooming) and a waypoint tooltip add value in the HTML view
   weaknesses:
-  - 'SC-02 (both): no geographic basemap behind the route; the route floats on a plain
-    lat/lon grid (C5) → a quiet basemap layer under the route, e.g. muted terrain
-    contour or trail/stream line series computed in the snippet and drawn in t.grid-like
-    tones, fitted to the route''s extent. Likely cause: only the route and endpoint
-    series exist; the core bundle has no map module, so the layer has to be built
-    from core line series.'
-  - 'CQ-05 (code): chart.zoomType is the deprecated zoom option → chart.zooming: {
-    type: "xy" }. Likely cause: chart.zoomType: "xy" at line 86.'
-  - 'Suggestion: sparse direction arrows along the route would show travel direction
+  - 'Suggestion: sparse direction arrows along the route would show the travel direction
     mid-path.'
-  - 'Suggestion: the LCG multiplies 1103515245 by a 31-bit state, which exceeds 2^53;
-    the library prompt''s `(seed * 1664525 + 1013904223) >>> 0` form avoids the rounding.'
+  - 'Suggestion: the LCG multiplies 1103515245 by a 31-bit state, a product above
+    2^53; the library prompt''s `(seed * 1664525 + 1013904223) >>> 0` form avoids
+    the rounding.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Title "Hiking Trail GPS Track · map-route-path · javascript · highcharts · anyplot.ai" bold dark ink, centred; grey subtitle "Line color traces elapsed time from start to finish · drag to zoom"; axis titles "Longitude (°)" / "Latitude (°)"; 3-decimal tick labels; subtle grid; legend "Start" / "Finish" at bottom; color bar at right titled "Elapsed time" with "0 min" and "70 min". All readable.
-      Data: Meandering route from a #009E73 circle "Start" at bottom-left to a red square "Finish" at top-right; line colored along the light seqMarks ramp (green → teal → navy → deep purple). Bold "Start"/"Finish" labels above the markers.
+      Chrome: Bold dark title "Hiking Trail GPS Track · map-route-path · javascript · highcharts · anyplot.ai", grey subtitle explaining the line color and drag zoom, axis titles "Longitude (°)" / "Latitude (°)", 3-decimal ticks, subtle grid, Start/Finish legend at the bottom, "Elapsed time" color bar (0 min / 70 min) at the right. All readable.
+      Data: Faint grey terrain contour rings (a ridge upper-left, a larger hill lower-right) and a small lake outline sit under the route; meandering route from a #009E73 circle "Start" at lower-left to a red square "Finish" at upper-right, colored along the light seqMarks ramp (green -> teal -> navy -> deep purple). The basemap is clearly quieter than the route.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, subtitle, axis titles, ticks, legend and color-bar text in light ink; faint grid. No dark-on-dark text.
-      Data: Same geometry; Start #009E73 and Finish red identical to light; the route and color bar use the dark seqMarks stops (olive → green → teal → pale blue), as continuous ramps should flip.
+      Chrome: Title, subtitle, axis titles, ticks, legend and color-bar text in light ink; faint grid; no dark-on-dark text.
+      Data: Same geometry and basemap in dim grey; Start #009E73 and Finish red identical to the light render; route and color bar use the dark seqMarks stops (olive -> green -> teal -> pale blue), as a continuous ramp should.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,28 +52,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title scaled to ~19px, axis titles 16px, ticks/labels
-          14px); everything readable in both themes, no dark-on-dark
+        comment: 'Explicit sizes: title scaled to ~19 px, axis titles 16 px, ticks,
+          labels and color-bar text 14 px; all readable in both themes, no dark-on-dark'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Start/Finish labels sit clear above their markers; color-bar labels
-          clear of the bar and the plot
+          clear of bar and plot; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5px opaque route line and 10-11px endpoint markers with page-colored
-          outlines read clearly; legend glyphs match the markers
+        comment: 3.5 px opaque route and 10-11 px endpoint markers with page-colored
+          rims read clearly; legend glyphs match the markers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Start/Finish double-encoded by shape and color; ramp is lightness-monotonic
+        comment: Start/Finish double-encoded by shape and color; elapsed-time ramp
+          is lightness-monotonic in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -98,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Start #009E73; route and color bar from t.seqMarks with the theme''s
-          stops; Finish Imprint red; correct backgrounds in both themes'
+        comment: 'Start #009E73; route and color bar sampled from t.seqMarks with
+          the theme''s stops; Finish Imprint red; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -110,23 +105,23 @@ review:
         max: 8
         passed: true
         comment: Subtitle that explains the encoding and bold ink direct labels on
-          the endpoints give a clear typographic hierarchy beyond the baseline
+          the endpoints give a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Color bar centred on the plot height with a bold title, page-colored
-          marker rims separating the endpoints from the line
+        comment: Color bar centred on the plot height with a bold title; page-colored
+          marker rims separate the endpoints from the line
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Gradient and endpoints are what the spec asks for; no further focal
           point chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,25 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Continuous route through sequential waypoints
+        comment: Continuous route line through sequential waypoints on a lon/lat frame
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C1, C2, C3 met; C5 basemap missing (defect line); C4 arrows optional
+        passed: true
+        comment: 'C1, C2, C3, C5 met: quiet terrain contours and a lake outline as
+          core line series in t.grid under the route, view fitted to the route with
+          12% padding; C4 arrows optional (not drawn, no deduction)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lon on x, lat on y, axes fitted to the route; marks at their values
+        comment: Lon on x, lat on y, axes fitted to the route extent with padding;
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; Start/Finish legend;
+        comment: Title format correct with descriptive prefix; Start/Finish legend;
           color bar titled 'Elapsed time' keys the gradient
     data_quality:
       score: 15
@@ -163,22 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sequence, start/end, time gradient, switchbacks and climbs all shown
+        comment: Sequence, start/end, time gradient, switchback-like meanders and
+          climbs all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hiking track from Bear Lake, Rocky Mountain NP; neutral
+        comment: Hiking track near Bear Lake, Rocky Mountain NP; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '140 waypoints every 30 s, 45-65 m steps, ~70 min, ~3 km × 3 km extent:
-          plausible for a GPS hike; no Check values in the spec'
+        comment: '140 waypoints every 30 s, 45-65 m steps, ~70 min, ~3 km extent:
+          plausible for a GPS hike; the spec has no Check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -186,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot; rampAt helper is the library prompt's; color
-          bar in chart.events.load as the prompt asks
+        comment: Columns -> Data -> Plot reads top to bottom; rampAt and ring are
+          short helpers; color bar in chart.events.load as the library prompt asks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,44 +207,46 @@ review:
         comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: chart.zoomType is deprecated (defect line)
+        passed: true
+        comment: 'Renders into #container; animation disabled; current chart.zooming
+          API'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Line/scatter series with dataLabels, palette.colorScheme pinned,
-          cropThreshold set; gradient by many series
+        comment: 'Line/scatter series with dataLabels, palette.colorScheme pinned,
+          cropThreshold set, basemap series with enableMouseTracking: false and zIndex
+          layering; gradient as many short line series'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: XY drag zoom and a tooltip formatter that reports the waypoint sequence
+        comment: XY drag zoom and a tooltip formatter reporting the waypoint sequence
+          number (HTML view)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-25T02:41:45Z'
+  rendered_at: '2026-12-25T02:49:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - layer-composition
   - hover-tooltips
+  - layer-composition
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - time-series
-  - normalization
+  - interpolation
   styling:
-  - custom-colormap
+  - grid-styling
