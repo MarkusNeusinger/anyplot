@@ -1,14 +1,7 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2026-12-25
-
-// The Sankey/alluvial series type lives in a Highcharts add-on module
-// (modules/sankey) that isn't vendored here — only the core bundle is loaded
-// (see prompts/library/highcharts.md, "Forbidden patterns"). The core
-// SVGRenderer is not a module, though, so this snippet draws the alluvial
-// bands and category blocks natively with chart.renderer primitives inside a
-// series-less chart.
+// Quality: 88/100 | Updated: 2026-12-25
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -71,12 +64,12 @@ const CATEGORIES = [...new Set(data.flatMap((d) => [d[PAIN], d[NEXT_PAIN]]).filt
 const rank = (cat) => CATEGORIES.indexOf(cat);
 const TRANSITIONS = TIME_LABELS.slice(0, -1).map((visit) => data.filter((d) => d[VISIT] === visit && d[NEXT_PAIN] != null));
 
-// Ordered levels run along one green-to-red ramp: green for no pain, the lime
-// and amber anchors between, matte red for severe pain.
+// Ordered levels take steps of the marks diverging ramp, with the semantic
+// poles: brand green for no pain, matte red for severe, the ramp's grey midpoint
+// between them.
 const RAMP = [
   [0, t.palette[0]],
-  [1 / 3, t.palette[7]],
-  [2 / 3, t.amber],
+  [0.5, t.divMarks[1][1]],
   [1, t.palette[4]],
 ];
 const rampAt = (stops, v) => {
@@ -108,14 +101,82 @@ const nodeValues = [
 ];
 const TOTAL = CATEGORIES.reduce((sum, cat) => sum + nodeValues[0][cat], 0);
 
-// --- Chart (series-less; the alluvial is hand-drawn via chart.renderer) ----
-const chart = Highcharts.chart("container", {
+// Geometry in data units: x is the visit index, y counts patients from the top.
+const BLOCK_PX = 150;
+const X_PAD = 0.25;
+const unitPx = (window.ANYPLOT_SIZE.width - 120) / (TIME_LABELS.length - 1 + 2 * X_PAD);
+const HALF = BLOCK_PX / 2 / unitPx;
+
+// Block top per column and category: the stack of the columns below.
+const blockTop = nodeValues.map((values) => {
+  let y = 0;
+  return Object.fromEntries(CATEGORIES.map((cat) => [cat, (y += values[cat]) - values[cat]]));
+});
+
+// A band is a stacked pair of area series: a transparent base up to its top
+// edge and the band of constant height on it. A block's outgoing bands are
+// ordered by the position of their target and its incoming bands by the
+// position of their source, so bands of one block never cross each other.
+const smooth = (s) => s * s * (3 - 2 * s);
+const STEPS = 48;
+const bandSeries = TRANSITIONS.flatMap((flows, i) => {
+  const srcCursor = Object.fromEntries(CATEGORIES.map((cat) => [cat, blockTop[i][cat]]));
+  const tgtCursor = Object.fromEntries(CATEGORIES.map((cat) => [cat, blockTop[i + 1][cat]]));
+  const srcTop = new Map();
+  const tgtTop = new Map();
+  [...flows]
+    .sort((a, b) => rank(a[PAIN]) - rank(b[PAIN]) || rank(a[NEXT_PAIN]) - rank(b[NEXT_PAIN]))
+    .forEach((flow) => {
+      srcTop.set(flow, srcCursor[flow[PAIN]]);
+      srcCursor[flow[PAIN]] += flow[PATIENTS];
+    });
+  [...flows]
+    .sort((a, b) => rank(a[NEXT_PAIN]) - rank(b[NEXT_PAIN]) || rank(a[PAIN]) - rank(b[PAIN]))
+    .forEach((flow) => {
+      tgtTop.set(flow, tgtCursor[flow[NEXT_PAIN]]);
+      tgtCursor[flow[NEXT_PAIN]] += flow[PATIENTS];
+    });
+
+  return flows.flatMap((flow, k) => {
+    const [y0, y1] = [srcTop.get(flow), tgtTop.get(flow)];
+    // The curve runs between the facing block edges; the ends sit under the blocks.
+    const xs = Array.from({ length: STEPS + 1 }, (_, n) => i + n / STEPS);
+    const top = xs.map((x) => [x, y0 + (y1 - y0) * smooth((x - (i + HALF)) / (1 - 2 * HALF) < 0 ? 0 : Math.min(1, (x - (i + HALF)) / (1 - 2 * HALF)))]);
+    const stack = `band-${i}-${k}`;
+    return [
+      { type: "area", stack, name: stack, data: top, color: "transparent", fillOpacity: 0, lineWidth: 0, enableMouseTracking: false, zIndex: 1 },
+      {
+        type: "area",
+        stack,
+        name: `${flow[PAIN]} at ${flow[VISIT]} → ${flow[NEXT_PAIN]} at ${TIME_LABELS[i + 1]}`,
+        data: xs.map((x) => [x, flow[PATIENTS]]),
+        color: CATEGORY_COLOR[flow[PAIN]],
+        fillOpacity: 0.55,
+        lineWidth: 0,
+        zIndex: 1,
+        custom: { patients: flow[PATIENTS] },
+      },
+    ];
+  });
+});
+
+// Blocks: one stacked column series per pain level, heights are patients.
+const blockSeries = CATEGORIES.map((cat) => ({
+  type: "column",
+  name: cat,
+  color: CATEGORY_COLOR[cat],
+  zIndex: 2,
+  data: nodeValues.map((values, i) => [i, values[cat]]),
+  dataLabels: { style: { color: inkOn(CATEGORY_COLOR[cat]) } },
+}));
+
+Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
-    spacingTop: 70,
-    spacingBottom: 50,
+    spacingTop: 30,
+    spacingBottom: 40,
     spacingLeft: 60,
     spacingRight: 60,
     style: { fontFamily: "inherit" },
@@ -124,112 +185,56 @@ const chart = Highcharts.chart("container", {
   title: {
     text: "alluvial-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
-    // Extra margin below the subtitle so the column headers (drawn at
-    // chart.plotTop - 24) clear the subtitle baseline instead of sitting on it.
-    margin: 50,
   },
   subtitle: {
     text: `Pain level of ${TOTAL} patients at four visits after knee surgery`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  xAxis: {
+    min: -X_PAD,
+    max: TIME_LABELS.length - 1 + X_PAD,
+    tickPositions: TIME_LABELS.map((_, i) => i),
+    opposite: true,
+    lineWidth: 0,
+    tickLength: 0,
+    labels: {
+      y: -12,
+      formatter() {
+        return TIME_LABELS[this.value];
+      },
+      style: { color: t.ink, fontSize: "16px", fontWeight: "600" },
+    },
+  },
+  yAxis: { visible: false, reversed: true, reversedStacks: false, min: 0, max: TOTAL, startOnTick: false, endOnTick: false },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
-
-const r = chart.renderer;
-const nodeWidth = 150;
-const gap = 6;
-const usableHeight = chart.plotHeight - gap * (CATEGORIES.length - 1);
-const scale = usableHeight / TOTAL;
-const usableWidth = chart.plotWidth - nodeWidth;
-const colX = (i) => chart.plotLeft + nodeWidth / 2 + (usableWidth * i) / (TIME_LABELS.length - 1 || 1);
-
-// Block top/bottom per column and category, stacked in category order.
-const segments = nodeValues.map((values) => {
-  let y = chart.plotTop;
-  return Object.fromEntries(
-    CATEGORIES.map((cat) => {
-      const h = values[cat] * scale;
-      const seg = { top: y, bottom: y + h, height: h };
-      y += h + gap;
-      return [cat, seg];
-    }),
-  );
-});
-
-// Flow bands — drawn first so the blocks sit cleanly on top of their flat
-// edges. A block's outgoing bands are ordered by the position of their target
-// and its incoming bands by the position of their source, so bands of one
-// block never cross each other.
-TRANSITIONS.forEach((flows, i) => {
-  const x0 = colX(i) + nodeWidth / 2;
-  const x1 = colX(i + 1) - nodeWidth / 2;
-  const cx = (x0 + x1) / 2;
-  const srcCursor = Object.fromEntries(CATEGORIES.map((cat) => [cat, segments[i][cat].top]));
-  const tgtCursor = Object.fromEntries(CATEGORIES.map((cat) => [cat, segments[i + 1][cat].top]));
-  const srcTop = new Map();
-  const tgtTop = new Map();
-  [...flows]
-    .sort((a, b) => rank(a[PAIN]) - rank(b[PAIN]) || rank(a[NEXT_PAIN]) - rank(b[NEXT_PAIN]))
-    .forEach((flow) => {
-      srcTop.set(flow, srcCursor[flow[PAIN]]);
-      srcCursor[flow[PAIN]] += flow[PATIENTS] * scale;
-    });
-  [...flows]
-    .sort((a, b) => rank(a[NEXT_PAIN]) - rank(b[NEXT_PAIN]) || rank(a[PAIN]) - rank(b[PAIN]))
-    .forEach((flow) => {
-      tgtTop.set(flow, tgtCursor[flow[NEXT_PAIN]]);
-      tgtCursor[flow[NEXT_PAIN]] += flow[PATIENTS] * scale;
-    });
-
-  flows.forEach((flow) => {
-    const h = flow[PATIENTS] * scale;
-    const y0Top = srcTop.get(flow);
-    const y1Top = tgtTop.get(flow);
-    r.path([
-      "M", x0, y0Top,
-      "C", cx, y0Top, cx, y1Top, x1, y1Top,
-      "L", x1, y1Top + h,
-      "C", cx, y1Top + h, cx, y0Top + h, x0, y0Top + h,
-      "Z",
-    ])
-      .attr({
-        fill: CATEGORY_COLOR[flow[PAIN]],
-        "fill-opacity": 0.45,
-        title: `${flow[PAIN]} at ${flow[VISIT]} → ${flow[NEXT_PAIN]} at ${TIME_LABELS[i + 1]}: ${flow[PATIENTS]} patients`,
-      })
-      .add();
-  });
-});
-
-// Blocks, each holding its name and count.
-segments.forEach((seg, i) => {
-  CATEGORIES.forEach((cat) => {
-    const s = seg[cat];
-    if (s.height < 1) return;
-    const n = nodeValues[i][cat];
-    r.rect(colX(i) - nodeWidth / 2, s.top, nodeWidth, s.height, 3)
-      .attr({
-        fill: CATEGORY_COLOR[cat],
-        stroke: t.pageBg,
-        "stroke-width": 1.5,
-        title: `${cat} at ${TIME_LABELS[i]}: ${n} patients`,
-      })
-      .add();
-    r.text(`${cat} · ${n}`, colX(i), (s.top + s.bottom) / 2 + 5)
-      .attr({ align: "center" })
-      .css({ color: inkOn(CATEGORY_COLOR[cat]), fontSize: "14px", fontWeight: "600", pointerEvents: "none" })
-      .add();
-  });
-});
-
-// Column headers (visits).
-TIME_LABELS.forEach((label, i) => {
-  r.text(label, colX(i), chart.plotTop - 24)
-    .attr({ align: "center" })
-    .css({ color: t.ink, fontSize: "16px", fontWeight: "600" })
-    .add();
+  tooltip: {
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink },
+    formatter() {
+      return `${this.series.name}: <b>${this.point.y} patients</b>`;
+    },
+  },
+  plotOptions: {
+    series: { animation: false, stickyTracking: false, marker: { enabled: false }, states: { inactive: { enabled: false } } },
+    area: { stacking: "normal" },
+    column: {
+      stacking: "normal",
+      pointWidth: BLOCK_PX,
+      groupPadding: 0,
+      pointPadding: 0,
+      borderRadius: 3,
+      borderWidth: 3,
+      borderColor: t.pageBg,
+      dataLabels: {
+        enabled: true,
+        inside: true,
+        formatter() {
+          return `${this.series.name} · ${this.y}`;
+        },
+        style: { fontSize: "14px", fontWeight: "600", textOutline: "none" },
+      },
+    },
+  },
+  series: [...bandSeries, ...blockSeries],
 });
