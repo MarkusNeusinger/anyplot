@@ -248,7 +248,7 @@ for (let m = new Date(axisMin); m.getTime() <= axisMax; m = new Date(Date.UTC(m.
 }
 const winter = `Winter ${first.getUTCFullYear()}/${String(last.getUTCFullYear()).slice(-2)}`;
 const TITLE = `${STATION} · ${winter} · area-snowpack-layers · javascript · muix · anyplot.ai`;
-const titleSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length)));
+const titleSize = 22;
 const TITLE_H = 52;
 
 export default function Chart() {
