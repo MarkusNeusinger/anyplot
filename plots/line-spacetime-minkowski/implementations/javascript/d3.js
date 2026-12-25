@@ -151,7 +151,7 @@ for (const [name, pts] of worldlines) {
     .attr("stroke-width", isObserver(pts) ? 6 : 4.5).attr("stroke-linecap", "round");
   const [first, last] = [pts[0], pts[pts.length - 1]];
   const angle = (Math.atan2(y(last[TIME]) - y(first[TIME]), x(last[POSITION]) - x(first[POSITION])) * 180) / Math.PI;
-  const [lx, ly] = [x(first[POSITION]) * 0.18 + x(last[POSITION]) * 0.82, y(first[TIME]) * 0.18 + y(last[TIME]) * 0.82];
+  const [lx, ly] = [x(first[POSITION]) * 0.1 + x(last[POSITION]) * 0.9, y(first[TIME]) * 0.1 + y(last[TIME]) * 0.9];
   g.append("text").attr("transform", `translate(${lx},${ly}) rotate(${angle}) translate(0,-14)`)
     .attr("text-anchor", "middle").attr("fill", color)
     .style("font-size", "17px").style("font-weight", "600").text(name);
@@ -194,7 +194,10 @@ for (const e of events) {
   g.append("circle").attr("cx", x(e.x)).attr("cy", y(e.ct)).attr("r", 10)
     .attr("fill", t.ink).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
   const right = e.x > BETA * e.ct; // label on the side away from the ct′ axis
-  const label = g.append("text").attr("x", x(e.x) + (right ? 18 : -18)).attr("y", y(e.ct) + (e === focus ? -50 : 34))
+  // A west event on a simultaneity line sits mid-way between that line and the x′ axis, to its left
+  const inBand = grouped.has(e) && !right && e.ct - BETA * e.x > 0;
+  const labelY = inBand ? y(e.ct - 0.6 * (e.ct - BETA * e.x)) + 5 : y(e.ct) + (e === focus ? -50 : 34);
+  const label = g.append("text").attr("x", x(e.x) + (right ? 18 : -18)).attr("y", labelY)
     .attr("text-anchor", right ? "start" : "end").style("font-size", "17px");
   label.append("tspan").attr("fill", t.ink).style("font-weight", "700").text(e.name);
   if (e === focus) {
