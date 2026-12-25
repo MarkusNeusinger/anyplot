@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-25
@@ -203,6 +203,7 @@ radius = np.sqrt(150) / 2 * fig.dpi / 72
 axes_box = ax.get_window_extent()
 blocked = [legend.get_window_extent(renderer).padded(6), note.get_window_extent(renderer).padded(6)]
 leaders = []
+leader_paths = []  # sampled leader segments, so later label boxes keep clear of them
 angles = np.deg2rad(np.arange(0, 360, 15))
 angles = angles[np.argsort(np.abs(np.sin(2 * angles)), kind="stable")]  # beside, above, below first
 ring = [(d, a) for d in (0, 1, 2, 3, 4, 5, 6, 8, 10, 12) for a in angles]
@@ -248,7 +249,10 @@ for k, (_, row) in enumerate(drawn.iterrows()):
         near_y = np.clip(marker_px[:, 1], box.y0, box.y1)
         gaps = np.hypot(marker_px[:, 0] - near_x, marker_px[:, 1] - near_y)
         hits_marker = np.any(gaps < radius + 2)
-        hits_box = any(box.overlaps(other) for other in blocked)
+        hits_box = any(box.overlaps(other) for other in blocked) or any(
+            np.any((s[:, 0] > box.x0) & (s[:, 0] < box.x1) & (s[:, 1] > box.y0) & (s[:, 1] < box.y1))
+            for s in leader_paths
+        )
         start = np.array([(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2])
         # a label without a leader must sit closer to its own marker than to any other
         hits_marker = hits_marker or (not leader and gaps[k] > np.min(gaps) + 1)
@@ -275,6 +279,7 @@ for k, (_, row) in enumerate(drawn.iterrows()):
         if inside and not (hits_curve or hits_marker or hits_box or crosses):
             if leader:
                 leaders.append((start, np.array([mx, my])))
+                leader_paths.append(seg)
             blocked.append(box)
             break
         label.remove()
