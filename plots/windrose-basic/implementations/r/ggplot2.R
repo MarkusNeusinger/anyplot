@@ -26,8 +26,8 @@ COMPASS <- c(
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"
 )
-SPEED_BREAKS <- c(0, 5, 10, 15, 20, Inf)
-SPEED_LABELS <- c("0-5", "5-10", "10-15", "15-20", "20+")
+SPEED_BREAKS <- c(0, 3, 6, 9, 12, Inf)
+SPEED_LABELS <- c("0-3", "3-6", "6-9", "9-12", "12+")
 
 # imprint_seq marks ramp (ordered speed bins, calm -> strong), the theme's own stops
 SEQ_MARKS <- if (THEME == "light") {
@@ -42,18 +42,23 @@ SPEED     <- "Wind speed (m/s)"          # role: speed
 
 # Data: replace this block with your own table, for example df <- read.csv("wind.csv", check.names = FALSE)
 # Simulated hourly wind observations from a coastal weather station over one
-# year: a prevailing south-westerly flow plus a background of variable winds.
+# year (8,760 hours): mostly south-westerly flow plus a background of variable
+# winds. The mean speed follows the direction: about 8 m/s from the
+# south-west, about 4.5 m/s from the north-east.
 set.seed(42)
-n <- 4380
-from_prevailing <- runif(n) < 0.7
+n <- 8760
+from_prevailing <- runif(n) < 0.62
 direction_raw <- ifelse(
   from_prevailing,
-  rnorm(n, mean = 225, sd = 32),
+  rnorm(n, mean = 225, sd = 36),
   runif(n, 0, 360)
 )
+direction <- direction_raw %% 360
+weibull_shape <- 2.2
+mean_speed <- 6.25 + 1.75 * cos((direction - 225) * pi / 180)
 df <- tibble::tibble(
-  !!DIRECTION := direction_raw %% 360,
-  !!SPEED     := rweibull(n, shape = 2.1, scale = 9)
+  !!DIRECTION := direction,
+  !!SPEED     := rweibull(n, shape = weibull_shape, scale = mean_speed / gamma(1 + 1 / weibull_shape))
 )
 
 # Plot: reads only df and the constants above
@@ -66,7 +71,14 @@ wind <- tibble::tibble(
 wind_freq <- wind %>%
   count(sector, speed_bin, name = "n") %>%
   complete(sector, speed_bin, fill = list(n = 0)) %>%
-  mutate(pct = 100 * n / sum(n))
+  mutate(pct = 100 * n / sum(n)) %>%
+  filter(n > 0)
+
+# Outer ring: the longest spoke rounded up to the next 5 %; rings every 5 %
+ring_max <- 5 * ceiling(max(count(wind, sector)$n) / nrow(wind) * 100 / 5)
+ring_breaks <- seq(5, ring_max, by = 5)
+# Ring labels sit between the NE and ENE spokes (x = 3.5), just outside their rings
+ring_labels <- tibble::tibble(x = 3.5, y = ring_breaks + 0.15 * ring_max / 4, label = paste0(ring_breaks, "%"))
 
 speed_colors <- scales::gradient_n_pal(SEQ_MARKS$colours, SEQ_MARKS$values)(
   seq(0, 1, length.out = length(SPEED_LABELS))
@@ -77,18 +89,23 @@ p <- ggplot(wind_freq, aes(x = sector, y = pct, fill = speed_bin)) +
   geom_col(
     width = 1,
     color = PAGE_BG,
-    linewidth = 0.45,
+    linewidth = 0.08,
     position = position_stack(reverse = TRUE)
   ) +
   coord_polar(start = -pi / 16) +
-  scale_x_discrete(name = NULL) +
+  geom_text(
+    data = ring_labels, aes(x = x, y = y, label = label), inherit.aes = FALSE,
+    color = INK_SOFT, size = 3, hjust = 0.5, vjust = 0.5
+  ) +
+  scale_x_discrete(name = NULL, drop = FALSE) +
   scale_y_continuous(
     name = NULL,
-    breaks = scales::pretty_breaks(n = 4),
-    labels = function(x) paste0(x, "%"),
-    expand = expansion(mult = c(0, 0.06))
+    limits = c(0, ring_max),
+    oob = scales::oob_keep,
+    breaks = ring_breaks,
+    expand = expansion(mult = 0)
   ) +
-  scale_fill_manual(values = speed_colors, name = SPEED) +
+  scale_fill_manual(values = speed_colors, name = SPEED, limits = SPEED_LABELS, drop = FALSE) +
   labs(title = "windrose-basic · r · ggplot2 · anyplot.ai") +
   guides(fill = guide_legend(title.position = "top", nrow = 1)) +
   theme_minimal(base_size = 8) +
@@ -98,7 +115,7 @@ p <- ggplot(wind_freq, aes(x = sector, y = pct, fill = speed_bin)) +
     panel.grid.major   = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor   = element_blank(),
     axis.text.x        = element_text(color = INK_SOFT, size = 9),
-    axis.text.y        = element_text(color = INK_SOFT, size = 8),
+    axis.text.y        = element_blank(),
     axis.ticks         = element_blank(),
     plot.title         = element_text(color = INK, size = 12, hjust = 0.5),
     legend.position     = "bottom",
