@@ -1,7 +1,7 @@
 // anyplot.ai
 // guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-25
+// Quality: 87/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -165,6 +165,7 @@ chart.setOption({
   legend: {
     bottom: 22,
     left: "center",
+    selectedMode: false, // the key only explains; a click must not hide a finger's dots and leave its barre
     itemGap: 30,
     itemWidth: 22,
     itemHeight: 22,

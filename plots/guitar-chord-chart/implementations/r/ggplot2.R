@@ -23,6 +23,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 
 # Constants
 N_STRINGS    <- 6                                  # string 6 (low E) is drawn leftmost
+NUT_HEIGHT   <- 0.12                               # the thick nut grows upward from the top fret line
 N_FRETS      <- 4                                  # frets shown in every diagram
 BARRE_INSET  <- 0.3                                # pulls the round barre caps back onto the end strings
 OPEN_MIDI    <- c(64, 59, 55, 50, 45, 40)          # strings 1..6 in standard tuning: E4 B3 G3 D3 A2 E2
@@ -125,7 +126,8 @@ notes <- d |>
 
 strings_grid <- tidyr::crossing(chord = starts$chord, x = seq_len(N_STRINGS))
 frets_grid   <- tidyr::crossing(chord = starts$chord, y = -seq_len(N_FRETS))
-top_lines    <- starts |> mutate(x_from = 1, x_to = N_STRINGS, width = ifelse(nut, 2.2, 0.45))
+top_lines    <- starts |> mutate(x_from = 1, x_to = N_STRINGS)
+nuts         <- top_lines |> filter(nut)
 fret_labels  <- starts |> filter(!nut) |> mutate(label = paste(start, "fr"))
 
 n_chords <- nrow(starts)
@@ -140,9 +142,11 @@ p <- ggplot() +
                colour = INK, linewidth = 0.45) +
   geom_segment(data = frets_grid, aes(x = 1, xend = N_STRINGS, y = y, yend = y),
                colour = INK, linewidth = 0.45) +
-  geom_segment(data = top_lines, aes(x = x_from, xend = x_to, y = 0, yend = 0, linewidth = width),
-               colour = INK, lineend = "butt") +
-  geom_text(data = fret_labels, aes(x = 0.55, y = -0.5, label = label),
+  geom_segment(data = top_lines, aes(x = x_from, xend = x_to, y = 0, yend = 0),
+               colour = INK, linewidth = 0.45, lineend = "butt") +
+  geom_rect(data = nuts, aes(xmin = x_from - 0.02, xmax = x_to + 0.02, ymin = 0, ymax = NUT_HEIGHT),
+            fill = INK, colour = NA) +
+  geom_text(data = fret_labels, aes(x = 0.6, y = -0.5, label = label),
             colour = INK_SOFT, size = 3, hjust = 1, fontface = "bold") +
   # open and unplayed strings
   geom_point(data = unpressed, aes(x = x, y = 0.55, shape = state),
@@ -161,14 +165,13 @@ p <- ggplot() +
             colour = INK_SOFT, size = 2.9) +
   facet_wrap(vars(chord), nrow = n_rows, ncol = n_cols) +
   scale_colour_identity() +
-  scale_linewidth_identity() +
   scale_fill_manual(values = FINGER_COLOURS, drop = FALSE, na.value = INK_MUTED, name = FINGER,
                     guide = guide_legend(order = 1, override.aes = list(size = 4.5, colour = PAGE_BG))) +
   scale_shape_manual(values = STATE_SHAPES, drop = FALSE, name = "Above the grid",
                      guide = guide_legend(order = 2, override.aes = list(size = 3))) +
-  scale_x_continuous(limits = c(-0.6, N_STRINGS + 0.6), expand = c(0, 0)) +
+  scale_x_continuous(limits = c(-0.1, N_STRINGS + 1.1), expand = c(0, 0)) +
   scale_y_continuous(limits = c(-N_FRETS - 0.85, 0.95), expand = c(0, 0)) +
-  coord_fixed(ratio = 1.15) +
+  coord_fixed(ratio = 1.15, clip = "off") +
   labs(
     title    = plot_title,
     subtitle = "Final setup check of a new build: open chords test the action at the nut, barre chords the fret levelling up the neck",
