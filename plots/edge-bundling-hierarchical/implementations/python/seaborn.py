@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -85,8 +85,23 @@ for k in picks:
     src, tgt = np.random.choice(trades[names[a]]), np.random.choice(trades[names[b]])
     if src != tgt:
         rows.add((src, names[a], tgt, names[b]))
+# Components that meet in the building: the most coordination issues pile up here
+shared_place = {
+    ("Solar PV", "Roof membrane"): 9,
+    ("Ductwork", "Floor slabs"): 9,
+    ("Fan coils", "Ceilings"): 6,
+    ("Risers", "Core walls"): 6,
+    ("Lighting", "Ceilings"): 6,
+    ("Utilities", "Pile caps"): 4,
+}
+component_trade = {c: t for t, parts in trades.items() for c in parts}
+for src, tgt in shared_place:
+    rows.add((src, component_trade[src], tgt, component_trade[tgt]))
+rows = {r for r in rows if (r[2], r[0]) not in shared_place}  # one link per shared-place pair
 df = pd.DataFrame(sorted(rows), columns=[SOURCE, SOURCE_GROUP, TARGET, TARGET_GROUP])
-df[WEIGHT] = np.random.choice([1, 2, 3, 4, 6, 9], size=len(df), p=[0.35, 0.25, 0.16, 0.12, 0.08, 0.04])
+df[WEIGHT] = np.random.choice([1, 2, 3], size=len(df), p=[0.55, 0.3, 0.15])
+shared_weight = [shared_place.get(pair) for pair in zip(df[SOURCE], df[TARGET], strict=True)]
+df[WEIGHT] = np.where(pd.notna(shared_weight), shared_weight, df[WEIGHT]).astype(int)
 
 # Plot: reads only df and the constants above
 leaves = (
