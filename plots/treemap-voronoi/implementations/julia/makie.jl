@@ -1,7 +1,7 @@
 # anyplot.ai
 # treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: pending | Created: 2026-12-24
+# Quality: 88/100 | Updated: 2026-12-25
 
 using CairoMakie
 using Colors
