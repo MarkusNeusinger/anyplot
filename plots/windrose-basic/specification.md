@@ -17,18 +17,18 @@ A wind rose displays wind speed and direction data as a polar stacked histogram 
 - `speed` (numeric) - Wind speed in consistent units (m/s, km/h, or knots)
 - `frequency` (numeric, optional) - Pre-aggregated frequency counts per direction/speed bin
 - Size: 500-50000 observations recommended for meaningful distributions
-- Example: hourly wind measurements over one year with speeds that suit the place, at most sites mainly light to moderate with strong winds rare, and a speed mix that differs by direction, the strongest winds coming mainly from one or two sides
+- Example: hourly wind measurements over one year with speeds that suit the place, at the majority of sites mainly light to moderate with strong winds rare, and a speed mix that differs by direction, the strongest winds coming mainly from one or two sides
 
 ## Notes
 
 - Direction bins are typically 8, 12 or 16 equal sectors, each centered on its direction, so the north sector lies on both sides of 0 degrees
-- Speed bins have simple limits, join without gaps, end in an open top bin and fit the data, so that the usual light and moderate winds spread over two or more bins (for example 3 m/s steps at moderate sites, 5 m/s steps at very windy ones)
+- Speed bins have simple limits, leave out no recorded speed (whole knots allow 1-3, 4-6, 7-10), usually end in an open top bin, and spread the common light and moderate winds over two or more bins, for example in 3 m/s steps at moderate sites and 5 m/s steps at very windy ones
 - North is at the top and east to the right
-- Ring labels show their unit, as a % sign or in a scale title; ideally a scale title or one short line also says that a spoke points to where the wind comes from, for example "Wind from each direction (% of hours)"
+- Ring labels show their unit, as a % sign or in a scale title; a scale title or one short line may also say that a spoke points to where the wind comes from, for example "Wind from each direction (% of observations)"
 - Speed bins are ordered, so their colors are steps of one sequential ramp from the weakest to the strongest winds
-- Hours recorded with zero speed are calms and have no direction: where they are more than a trace of the data, no spoke includes them and one short line on the chart gives their share, such as "Calm: 4%", so that spokes and calms together make up all observations
+- Observations recorded as calm, usually those with zero speed, have no direction: where they are more than a trace of the data, no spoke includes them and one short line on the chart gives their share, such as "Calm: 4%", so that spokes and calms together make up all observations
 - Include a legend showing speed ranges and their colors
-- Rings show a percentage of all observations, calms included, or a number of observations
+- Rings show a share of all observations, with calms counted in the total, or a number of observations
 
 ## What a good version looks like
 
