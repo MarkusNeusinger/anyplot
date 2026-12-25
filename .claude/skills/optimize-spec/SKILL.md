@@ -145,16 +145,20 @@ How a sentence is written:
 - A Note has at most 300 characters and fits a visitor's own table. The
   chat that draws such a table reads the title, the description, the
   roles, and the Notes, and cuts each Note there.
-- An example that a sentence names ends up in nearly all pictures. Name
-  none, or name several from different fields.
+- An example that a sentence names ends up in nearly all pictures, so a
+  sentence names none where it can do without.
 - A new `sources` block says where the example data come from
   (`data: invented`, `computed`, or `real`).
 
 ## 6 · Then the pictures he picked
 
-1. After the merge, run `optimize_spec.js` with
-   `{step: "requests", spec, dir, repo, worktree, libraries}`; `worktree`
-   can be the updated main checkout. For a second attempt, first collect
+1. Run `optimize_spec.js` with
+   `{step: "requests", spec, dir, repo, worktree, libraries}`. `worktree`
+   is the one that holds the new text: the spec branch while its pull
+   request is open, the updated main checkout after the merge. The drafts
+   can be made before the merge, but the regenerations can't, because the
+   generator, the review, and the gate read the spec from `main`. For a
+   second attempt, first collect
    into a new directory and use that one as `$DIR` from here on, because
    step 3 skips a library that the old directory's `regenerations.txt`
    already lists. Quote the gate's record of the refused attempt in the
@@ -164,9 +168,7 @@ How a sentence is written:
    example, give each library its own subject in the `note`, and say in
    each run which subjects the others took.
 2. Read every request and look at its trial in both themes, correct the
-   request, and save it as `$DIR/requests/<library>.txt`. The drafts can
-   be made before the spec merges, but the regenerations can't: the gate
-   and the review read the spec from `main`.
+   request, and save it as `$DIR/requests/<library>.txt`.
 3. From the repository root, in the background:
    `.claude/skills/optimize-spec/regenerate.sh "$DIR" <spec> <library>...`.
    Start before 01:15 UTC or after `daily-regen` (02:17 UTC, about 45
@@ -185,10 +187,10 @@ How a sentence is written:
    picture in both themes, the whole picture and not only the reported
    spot: on the metro map, two of seven repairs moved a name off its
    neighbor and another name onto a line, and the pipeline's review
-   passed both. `regen:kept`
-   without a merge before it means that nothing changed: read the gate's
-   notice in the review log, then report it. Test hover text and legend
-   clicks in a headless browser when the request was about them.
+   passed both. `regen:kept` without a merge before it means that
+   nothing changed: read the gate's notice in the review log, then report
+   it. Test hover text and legend clicks of every new interactive page in
+   a headless browser.
 6. Run `scripts/site-smoke.mjs` on `/<spec>` and two of its libraries,
    and report: what was wrong, what changed, what stayed and why.
 
@@ -223,15 +225,16 @@ How a sentence is written:
   sequence logo divided by zero on a table with fewer rows, which the
   static check can't see, so the drafting step runs its Python trials
   through the same smoke run.
-- **Some imports are refused.** The pipeline checks the new file against
-  the import list of the chat (`agents/anyplot/code/validate.py`). A
-  request for a street map that needed `scipy.sparse.csgraph` could only
-  fail, however good the picture was.
-- **A better picture is refused when no sentence asks for it.** Two street
+- **Some Python imports are refused.** The pipeline checks a new Python
+  file against the import list of the chat
+  (`agents/anyplot/code/validate.py`). A request for a street map that
+  needed `scipy.sparse.csgraph` could only fail, however good the picture
+  was.
+- **A better picture is refused when no rule asks for it.** Two street
   maps with better streets stayed out, because the gate filed what got
-  better under data and library use and not under a property of the spec.
-  Get the sentence onto `main` first, and let the request ask for that
-  property.
+  better under data and library use and not under a property of the spec
+  or a repaired defect. Get the sentence onto `main` first, and let the
+  request ask for that property.
 - **Nobody in the pipeline opens the interactive page.** Hover boxes that
   named the wrong patient, legend clicks that broke the chart, and blank
   pages all passed the review. Open the page yourself, before the list
