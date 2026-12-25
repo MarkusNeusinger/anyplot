@@ -5,7 +5,7 @@ and on every adapted working form (`validate_security`); the ADAPTATION profile 
 code only. The two SECURITY entries differ in one construct alone, an example dataset the
 original loads from scikit-learn or seaborn ("Example datasets" below). Both profiles
 return an empty list for valid code and never raise on invalid code: a syntax error (also
-one only the compiler reports, such as a module-level `return`), an oversize file or a
+the usual ones the parser accepts, such as a module-level `return`), an oversize file or a
 string that is not UTF-8 text is itself a `Finding`. Only `library` makes
 `validate_security` raise `ValueError`: an id outside the catalogue, or a catalogue
 library without a Python profile (`LIBRARY_IMPORTS`: matplotlib, seaborn, plotnine, altair,
@@ -18,6 +18,13 @@ adapter's output boring: a fixed import surface, no reflection, no I/O, one data
 
 Decisions this module takes where the design leaves room:
 
+* **The code is parsed, never compiled.** The check runs inside the service, and past the parser
+  Python's compiler bounds neither its time nor its memory by the size of the code. The parser
+  (`syntax.py`) finds nearly every syntax error. `_Scan.blocker` adds those that a model
+  plausibly writes and only a later pass of the compiler reports: a `return`, `break`, or
+  `continue` in the wrong place and a repeated keyword or parameter. Any other fails in the
+  sandbox, like an error at run time. A syntax tree that is too deep (`MAX_NESTING`) and a
+  module path that is too long (`MAX_PATH_CHARS`) are refused before a rule reads the code.
 * **Import surface.** COMMON plus the science stack (`scipy.{stats, interpolate, signal,
   cluster.hierarchy, spatial, optimize, special, integrate, ndimage, fft, linalg,
   constants}`, `sklearn` without `datasets`, `statsmodels.{api, nonparametric, tsa,
@@ -517,6 +524,7 @@ from .regions import (
     save_rule,
     save_target,
 )
+from .syntax import parse_python
 
 
 Profile = Literal["security", "adaptation", "data"]
@@ -524,6 +532,9 @@ Profile = Literal["security", "adaptation", "data"]
 MAX_NESTING = 100
 """Levels of the syntax tree. Several rules follow a chain (`a.b.c`) from each of its links, so one as long as the file
 would take minutes; the deepest file of the catalogue has 35 levels."""
+MAX_PATH_CHARS = 200
+"""A dotted module path, written in an import or gathered by assignments. The rules look up every prefix of a path; the
+longest one of the catalogue has 42 characters."""
 MAX_STRING_CHARS = 200
 MAX_LITERAL_NUMBERS = 20
 MAX_DATA_LITERAL_NUMBERS = 40
@@ -2026,6 +2037,9 @@ _BANNED_STATEMENTS: dict[type[ast.AST], str] = {
     ast.MatchClass: "a class pattern with arguments, which reads attributes by name,",
 }
 
+_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+"""The statements whose body starts anew for `return`, `break` and `continue`."""
+
 TEXT_FIELDS: frozenset[tuple[str, str]] = frozenset(
     {
         ("Constant", "value"),
@@ -2255,10 +2269,10 @@ def validate_adaptation(code: str, *, original_palette: list[str]) -> list[Findi
 
 
 def _parse(code: str, *, data: bool = False) -> tuple["_Scan | None", list[Finding]]:
-    """The code's scan after the checks that run before any rule can: size, encoding, syntax and nesting.
+    """The code's scan after the checks that run before any rule can: size, encoding, syntax and `_Scan.blocker`.
 
-    `ast.parse` alone accepts what only the compiler rejects (a module-level `return` or
-    `break`, a repeated keyword argument), so the tree is also compiled, never executed.
+    The parser accepts a few errors that only a later pass of the compiler reports. Those
+    passes never run here (module docstring); `blocker` holds the usual ones.
     """
     if len(code) > MAX_CODE_CHARS:
         return None, [Finding("size", f"code is {len(code):,} characters; the limit is {MAX_CODE_CHARS:,}", None)]
@@ -2267,16 +2281,11 @@ def _parse(code: str, *, data: bool = False) -> tuple["_Scan | None", list[Findi
     except UnicodeEncodeError:
         return None, [Finding("encoding", "code is not valid UTF-8 text", None)]
     try:
-        tree = ast.parse(code, feature_version=(3, 13))
-        compile(tree, "<plot>", "exec", dont_inherit=True)
+        tree = parse_python(code)
     except SyntaxError as exc:
         return None, [Finding("syntax", f"syntax error: {exc.msg}", exc.lineno)]
-    except (ValueError, RecursionError, MemoryError) as exc:  # null bytes, expression nesting
-        return None, [Finding("syntax", f"cannot parse: {exc or 'the code is nested too deeply'}", None)]
     scan = _Scan(tree, data=data)
-    if scan.levels > MAX_NESTING:
-        return None, [Finding("syntax", f"cannot parse: the code is nested more than {MAX_NESTING} levels deep", None)]
-    return scan, []
+    return (scan, []) if scan.blocker is None else (None, [scan.blocker])
 
 
 def _is_numeric(node: ast.AST) -> bool:
@@ -2722,8 +2731,80 @@ class _Scan:
         self.aliases: dict[str, str] = {}
         self.import_paths: defaultdict[str, set[str]] = defaultdict(set)
         """Name → every path an import binds it to; `aliases` keeps the last binding alone."""
-        if self.levels <= MAX_NESTING:  # `_parse` refuses a deeper tree, so no rule reads its aliases
+        self.blocker = self._nesting_finding() or self._path_finding() or self._syntax_finding()
+        """What refuses the code before a rule reads it (`_parse`)."""
+        if self.blocker is None:
             self._collect_aliases()
+
+    # -- before the rules ----------------------------------------------------------------
+
+    def _nesting_finding(self) -> Finding | None:
+        if self.levels <= MAX_NESTING:
+            return None
+        return Finding("syntax", f"cannot parse: the code is nested more than {MAX_NESTING} levels deep", None)
+
+    def _path_finding(self) -> Finding | None:
+        """An import whose path is too long for the rules, which look up every prefix of it."""
+        imports = [(alias.name, statement.lineno) for statement in self.of(ast.Import) for alias in statement.names]
+        imports += [(statement.module or "", statement.lineno) for statement in self.of(ast.ImportFrom)]
+        for path, line in imports:
+            if len(path) > MAX_PATH_CHARS:
+                message = f"an import path has more than {MAX_PATH_CHARS} characters"
+                return Finding("banned-import", message, line, module_label(path[:MAX_PATH_CHARS]))
+        return None
+
+    def _syntax_finding(self) -> Finding | None:
+        """The first of the syntax errors the parser accepts and a model plausibly writes, in Python's words."""
+        errors = [
+            (statement.lineno, "'return' outside function")
+            for statement in self.of(ast.Return)
+            if not self._is_inside_function(statement)
+        ]
+        jumps: list[tuple[ast.stmt, str]] = [
+            *((statement, "'break' outside loop") for statement in self.of(ast.Break)),
+            *((statement, "'continue' not properly in loop") for statement in self.of(ast.Continue)),
+        ]
+        errors += [(statement.lineno, message) for statement, message in jumps if not self._is_inside_loop(statement)]
+        for node in (*self.of(ast.Call), *self.of(ast.arguments)):
+            seen: set[str] = set()
+            for part in ast.iter_child_nodes(node):
+                if not isinstance(part, ast.keyword | ast.arg) or part.arg is None:  # `**options` has no name
+                    continue
+                if part.arg not in seen:
+                    seen.add(part.arg)
+                elif isinstance(part, ast.keyword):
+                    errors.append((part.lineno, f"keyword argument repeated: {part.arg}"))
+                else:
+                    errors.append((part.lineno, f"duplicate argument '{part.arg}' in function definition"))
+        if not errors:
+            return None
+        line, message = min(errors)
+        return Finding("syntax", f"syntax error: {message}"[:MAX_MESSAGE_CHARS], line)
+
+    def _is_inside_function(self, statement: ast.stmt) -> bool:
+        node = self.parents.get(statement)
+        while node is not None and not isinstance(node, _SCOPES):
+            node = self.parents.get(node)
+        return isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+
+    def _is_inside_loop(self, statement: ast.stmt) -> bool:
+        """Whether `statement` stands in the body of a loop of its own function or class; a loop's `else` is outside."""
+        child: ast.AST = statement
+        node = self.parents.get(statement)
+        while node is not None and not isinstance(node, _SCOPES):
+            if isinstance(node, ast.For | ast.AsyncFor | ast.While) and child not in self.loop_else_statements:
+                return True
+            child, node = node, self.parents.get(node)
+        return False
+
+    @cached_property
+    def loop_else_statements(self) -> set[ast.AST]:
+        loops: list[ast.For | ast.AsyncFor | ast.While] = [
+            *self.of(ast.For),
+            *self.of(ast.AsyncFor),
+            *self.of(ast.While),
+        ]
+        return {statement for loop in loops for statement in loop.orelse}
 
     # -- shared --------------------------------------------------------------------------
 
@@ -2781,8 +2862,13 @@ class _Scan:
         for assign in sorted(assignments, key=lambda n: n.lineno):
             target = _single_name_target(assign)
             path = self.resolve(assign.value) if target is not None and assign.value is not None else None
-            if target is not None and path is not None:
-                self.aliases[target.id] = path
+            if target is None or path is None:
+                continue
+            if len(path) > MAX_PATH_CHARS:  # `a = a.b`, line after line, makes a path as long as the file
+                message = f"a name stands for a module path of more than {MAX_PATH_CHARS} characters"
+                self.blocker = Finding("banned-attribute", message, assign.lineno)
+                return
+            self.aliases[target.id] = path
 
     def resolve(self, node: ast.AST) -> str | None:
         """`np.random.normal` → `numpy.random.normal`; None when the root is not a module."""

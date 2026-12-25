@@ -2,9 +2,10 @@ library: altair
 language: python
 specification_id: line-function-cartesian
 created: '2026-12-24T14:20:11Z'
-updated: '2026-12-24T14:24:45Z'
+updated: '2026-12-25T07:23:10Z'
 generated_by: claude-opus
-workflow_run: 51601930501
+adopted_from: adopt/function-graphs (6366e3a2670164d6530ed2629780b8d801d119cb)
+workflow_run: 51744880268
 issue: 22977
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,42 +13,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - 'Every key point is computed from the formula: the roots come from the quadratic
-    formula, the vertex from K/2, and the jump ends from the two branch values. Checked:
-    maximum (500, 40), open end (400, 96), filled end (400, 36), root (816.23, 0).'
-  - 'The jump follows the textbook convention: a ring with a page-colored center at
-    the open end and a filled circle at the end that belongs, both at N = 400. The
-    pieces are split through the `detail` encoding.'
-  - The axes are Altair layers through the origin, with `mark_rule` lines, triangle
-    arrowheads and names beside the arrows. There is no frame and no 0 at the origin.
-  - Coinciding points share one marker and one label, 'root and y-intercept (0, 0)'.
-  - The deer-herd scenario with threshold hunting is real-world and neutral, and each
-    axis carries its unit.
-  - Vega-Lite tooltips give each key point's name and coordinates in the HTML.
+  - 'Computes every key point from the formula: roots from sin(x) = 1/2 (π/6 ≈ 0.52
+    and 5π/6 ≈ 2.62), turning points from cos(x) = 0 (local minimum (1.57, −1), local
+    maxima (−1.57, −3) and (4.71, −3)). All five sit on the curve with their names
+    and coordinates'
+  - Each of the five segments is its own line (detail encoding on segment, clip=True).
+    Cosine-spaced sampling runs to 1e-4 from each asymptote, so every piece leaves
+    the plot at the top or bottom edge and none stops short
+  - Asymptotes x = −π, π and 2π are dashed, muted and translucent, and each carries
+    its equation in a multiple of π on the side the curve leaves free. The asymptote
+    on the y axis is still labeled x = 0
+  - 'Textbook axes: two rules crossing at the origin, filled triangle arrowheads on
+    the positive ends, italic x and y beside them, and no 0 at the origin. x ticks
+    at odd multiples of π/2 fit the periodic function'
+  - 'Places labels by rule: a maximum''s label above it, a minimum''s below, each
+    root''s label on the free side worked out from the local slope. Positive y ticks
+    go left of the axis and negative ticks right, where the curve leaves room'
+  - 'Idiomatic Altair layering: mark_rule with x2/y2 for axes and asymptotes, mark_point
+    with a scale=None shape channel for arrowheads, multi-line mark_text via lineBreak,
+    and tooltips on the key points that give the name and coordinates as printed'
+  - 'Theme tokens reach every element: in both renders all text is readable and the
+    curve and markers are the same #009E73'
   weaknesses:
-  - 'SC-02, DQ-01 (both): the chosen piecewise logistic function has no asymptote,
-    so no dashed asymptote line or equation label appears. The Notes require at least
-    one asymptote, shown as a dashed line away from the axes and labelled with its
-    equation → choose a function with a vertical, horizontal or oblique asymptote,
-    and draw it dashed in a lighter tone with its equation beside it. Likely cause:
-    the model ΔN = rN(1 − N/K) − H has only a jump.'
-  - 'Suggestion: place each line of the piecewise formula next to its own piece.'
-  - 'Suggestion: move the ''root and y-intercept (0, 0)'' label a little closer to
-    its marker.'
+  - 'Suggestion: the π/2 tick label sits in the narrow band between the x axis and
+    the local minimum marker; the spec allows leaving a tick label out beside a key
+    point, which would give the minimum more air.'
+  - 'Suggestion: hover on the curve itself (x and y under the pointer) would add to
+    the key-point tooltips in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, with no frame.
-      Chrome: the bold title 'Deer Herd under Threshold Hunting · line-function-cartesian · python · altair · anyplot.ai' is centered at the top and spans about 62 % of the width. The dark-grey axis lines cross at the origin, with arrowheads at the right of the x axis and the top of the y axis. The names 'Net change ΔN (deer per year)' (beside the y arrow) and 'Herd size N (deer)' (below the x arrow) are dark ink. The x tick labels 200, 400, 600 and 1000 and the y tick labels −80 to 80 have no 0 at the origin. The italic two-line piecewise formula sits in the upper right in soft ink. All text is readable.
-      Data: one #009E73 curve in two pieces. Piece 1 is the logistic rise from (0, 0) to a hollow ring at (400, 96). Piece 2 starts at a filled circle at (400, 36), peaks at maximum (500, 40), crosses at root (816.23, 0) and falls to about −81. The key markers are filled green with a thin page-colored outline, and each is labelled. There is no asymptote anywhere in the plot.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no frame.
+      Chrome: bold title "line-function-cartesian · python · altair · anyplot.ai" at the top center in dark ink. Two gray axis rules cross at the origin, with filled triangle arrowheads on the right and top ends and the italic names x and y beside them. Tick labels −π/2, π/2, 3π/2 sit below the x axis; 4 and 2 sit left of the y axis and −2, −4, −6 right of it; there is no 0 at the origin. The dashed, muted asymptotes at x = −π, π and 2π run the full height, and each has its equation near the top; "x = 0" stands beside the y axis. The italic formula "f(x) = 1/sin(x) − 2" sits in the open space above the middle branch. All text is readable.
+      Data: one solid #009E73 curve in five separate pieces, each leaving the plot at the top or bottom edge next to its asymptote. Five opaque filled green markers with a page-colored rim: roots (0.52, 0) and (2.62, 0), local minimum (1.57, −1), local maxima (−1.57, −3) and (4.71, −3). Each has a two-line label (name over coordinates) clear of the curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, the axis names and the point labels are light ink. The axes, arrowheads, ticks and formula are light grey. There is no dark-on-dark text.
-      Data: the curve and markers are the same #009E73 as in the light render. The ring's center takes the dark page color, and the layout is identical.
+      Chrome: title, axis names and point labels in light ink (#F0EFE8). Ticks, asymptote equations, axis rules and arrowheads in light gray (#B8B7B0), and the dashed asymptotes in a translucent light gray. No dark-on-dark text anywhere; every label is readable.
+      Data: the same #009E73 curve and markers as the light render, with the marker rims now in the dark page color. Layout and labels are identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,72 +65,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Font sizes are set explicitly: title 12 (shrunk for the long prefixed
-          title), names 13, labels 12, ticks 11. All text is readable in both themes.'
+        comment: 'Font sizes are set explicitly: title 16, labels and ticks 12, axis
+          names and formula 14 at the 800x450 view. All text is readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label touches the curve, the markers, the ticks or the formula.
+        comment: Point labels, tick labels, asymptote equations and the formula are
+          all clear of each other and of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: The 3.5 px curve, large markers and a clear hollow ring.
+        comment: 3.5 px curve, prominent key markers, dashed asymptotes visible but
+          subordinate in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One hue on high-contrast surfaces, and no red-green signal.
+        comment: One-hue chart; good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The drawing fills the canvas, and nothing is clipped.
+        comment: Fills the 3200x1800 canvas (canvas gate passed), nothing cut off,
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Both axis names carry units: deer, and deer per year.'
+        comment: Pure-number axes named x and y beside their arrowheads, as the spec
+          asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'The curve is #009E73. The backgrounds and the chrome are correct
-          for each theme.'
+        comment: 'Curve and markers in #009E73; backgrounds #FAF8F1 and #1A1A17; chrome
+          correct for each theme'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'A type hierarchy beyond the baseline: bold title, upright ink labels,
-          an italic soft-ink formula, and soft-ink ticks and axes.'
+        passed: true
+        comment: 'A typographic hierarchy decided for this chart: italic axis names
+          and formula, ink for point labels against muted ink for ticks and equations,
+          and ticks and equations written in multiples of π'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Page-colored marker outlines, the 800 tick dropped next to the root,
-          and tick labels that can flip to the free side of the axis.
+        passed: true
+        comment: Labels placed by rule (maximum above, minimum below, roots on the
+          free side from the slope); y ticks split to the free side of the axis; markers
+          ringed in the page color; no grid, which suits a textbook plot
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: 'The chosen threshold-harvest scenario gives the jump a meaning:
-          the drop at N = 400 between the ring and the filled end draws the eye.'
+        passed: true
+        comment: Shows the required elements; no focal hierarchy chosen beyond the
+          Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,55 +144,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A textbook function graph with axes through the origin and arrowheads.
+        comment: Function graph on Cartesian axes through the origin
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'No asymptote is drawn: the Notes require at least one dashed asymptote
-          away from the axes, labelled with its equation (defect line). Everything
-          else is present.'
+        passed: true
+        comment: Arrowheads and names, at most one 0 (none), separate segments running
+          to the edge, dashed and lighter labeled asymptotes (x = 0 labeled at the
+          axis), filled computed key points with names and coordinates, formula once
+          with no markup, single color, no legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every mark sits at its computed value, and the tick labels can be
-          read.
+        comment: Marks sit at their computed values; the y range −6.4 to 4.6 keeps
+          all turning points clearly visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title format is correct, with a descriptive prefix. No legend
-          is needed (N/A).
+        comment: Mandated title format; no legend needed (N/A per spec)
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: The chosen function has roots, a turning point, a y-intercept and
-          a jump, but no asymptote, which the Notes require (defect line).
+        passed: true
+        comment: Two roots, a local minimum and two local maxima, four vertical asymptotes
+          (one on an axis), five segments
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Logistic deer-herd growth with a threshold harvest is plausible and
-          neutral.
+        comment: A pure textbook function; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the formula: maximum (500, 40), open end (400, 96),
-          filled end (400, 36), and root 500(1 + √0.4) = 816.23. The spec''s check
-          values cover other functions and do not apply.'
+        comment: 'The spec''s check values cover other functions. I verified this
+          one''s: roots π/6 ≈ 0.52 and 5π/6 ≈ 2.62; minimum f(π/2) = −1; maxima f(−π/2)
+          = f(3π/2) = −3; asymptotes at kπ. All are computed in the code and match
+          the render'
     code_quality:
       score: 10
       max: 10
@@ -190,33 +202,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom, with only the short helpers fmt, nice_step and
-          growth.
+        comment: Imports, Data, Plot, Save in order; only the short helpers fmt, pi_text
+          and f
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import is used.
+        comment: os, altair, numpy, pandas and PIL are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The complexity serves the required placement. The PIL step is mandated
-          by the library prompt.
+        comment: No fake UI; nothing a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
       score: 6
       max: 10
@@ -225,33 +236,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Layered composition, with the `detail` channel splitting the segments,
-          `mark_rule` with x2/y2 axes and `Shape(scale=None)` arrowheads.
+        passed: true
+        comment: Layered charts, a detail channel to split the line by segment, mark_rule
+          with x2/y2, mark clip, and a shape channel with scale=None
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Vega-Lite tooltips give each key point's name and coordinates in
-          the HTML.
+        passed: true
+        comment: Vega multi-line text (lineBreak/lineHeight), built-in triangle shapes
+          as arrowheads, tooltips on the key points in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-24T14:21:53Z'
-  last_kept:
-    pr: 23617
-    code: adapt_regression
-    note: '#23617 was kept because its source fails the adaptability check (static
-      fail, smoke fail) that the live version passes (static pass, smoke pass). Keep
-      the code adaptable as the live version is.'
+  rendered_at: '2026-12-25T07:20:11Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - annotations
-  - custom-axes
   - hover-tooltips
   - html-export
   patterns:
