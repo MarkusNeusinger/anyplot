@@ -113,7 +113,7 @@ series.push({
   ...structural,
   type: "scatter",
   data: [{ x: 0.82 * upRight[0], y: 0.82 * upRight[1] }],
-  dataLabels: label("light lines x = ±ct", lightColor, { align: "left", verticalAlign: "middle", x: 34, y: 6 }),
+  dataLabels: label("light lines x = ±ct", lightColor, { align: "left", verticalAlign: "middle", x: 40, y: 30 }),
 });
 
 // Upright axes x and ct through the origin, in the neutral ink
