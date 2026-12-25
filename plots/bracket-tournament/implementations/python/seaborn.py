@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 80/100 | Created: 2026-12-25
@@ -39,8 +39,8 @@ sns.set_theme(
 ROUND_NAMES = {1: "Final", 2: "Semifinals", 3: "Quarterfinals", 4: "Round of 16", 5: "Round of 32"}  # by rounds left
 SCORE_UNIT = "goals"  # what the scores count, named in the subtitle
 NAME_PT = 6.5  # font size of names and scores in a slot
-SEED_PT = 5.5  # font size of the seed before a name
-NOTE_PT = 5.5  # font size of the tiebreak note
+SEED_PT = 6.5  # font size of the seed before a name
+NOTE_PT = 6.5  # font size of the tiebreak note
 
 
 def text_width(text, size, weight="normal", style="normal"):
@@ -171,6 +171,7 @@ def match_y(r, m):
 
 
 bend = gap / 2  # the vertical runs halfway between the columns
+links = []  # connector points, one line per match
 for _, row in bracket.iterrows():
     r, m = row[ROUND], row[MATCH]
     x, yc = col_x[r], match_y(r, m)
@@ -219,17 +220,32 @@ for _, row in bracket.iterrows():
         target_y = match_y(r + 1, (m + 1) // 2) + (slot_h / 2 if m % 2 else -slot_h / 2)
     else:
         target_y = yc
-    xs = [x0, x0 + bend, x0 + bend, x1]
-    on_path = winner == champion
-    ax.plot(
-        xs,
-        [yc, yc, target_y, target_y],
-        color=BRAND if on_path else INK_MUTED,
-        linewidth=1.6 if on_path else 0.7,
-        solid_joinstyle="miter",
-        solid_capstyle="butt",
-        zorder=3 if on_path else 1,
-    )
+    path = "champion" if winner == champion else "other"
+    for px, py in zip([x0, x0 + bend, x0 + bend, x1], [yc, yc, target_y, target_y], strict=True):
+        links.append({"link": f"{r}-{m}", "x": px, "y": py, "path": path})
+
+# Connectors drawn by seaborn, one line per match; the champion's path is drawn last so it sits on top
+sns.lineplot(
+    data=pd.DataFrame(links),
+    x="x",
+    y="y",
+    units="link",
+    estimator=None,
+    sort=False,
+    hue="path",
+    hue_order=["other", "champion"],
+    palette={"other": INK_MUTED, "champion": BRAND},
+    size="path",
+    size_order=["other", "champion"],
+    sizes={"other": 0.7, "champion": 1.6},
+    legend=False,
+    solid_joinstyle="miter",
+    solid_capstyle="butt",
+    zorder=3,
+    ax=ax,
+)
+ax.set_xlim(0, fig_w)
+ax.set_ylim(0, fig_h)
 
 # Champion's box after the final
 final_y = match_y(n_rounds, int(final[MATCH]))
@@ -256,7 +272,7 @@ header_y = top_y + 0.12
 for r in range(1, n_rounds + 1):
     label = ROUND_NAMES.get(n_rounds - r + 1, f"Round {r}")
     ax.text(col_x[r] + slot_w / 2, header_y, label, fontsize=8.5, fontweight="bold", color=INK, ha="center")
-ax.text(box_x + box_w / 2, header_y, "Champion", fontsize=8.5, fontweight="bold", color=BRAND, ha="center")
+ax.text(box_x + box_w / 2, header_y, "Champion", fontsize=8.5, fontweight="bold", color=INK, ha="center")
 ax.plot([margin_x, fig_w - margin_x], [header_y - 0.05] * 2, color=INK_MUTED, linewidth=0.5, alpha=0.5)
 
 # Title and subtitle
