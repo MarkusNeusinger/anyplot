@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 80/100 | Updated: 2026-12-25
+Quality: 84/100 | Updated: 2026-12-25
 """
 
 import os
@@ -102,23 +102,29 @@ ax.set_theta_direction(-1)
 theta = np.deg2rad(angles)
 colors = [imprint_seq(x) for x in np.linspace(0, 1, len(speed_order))]
 
-bottom = np.zeros(n_sectors)
-for label, color in zip(speed_order, colors, strict=False):
-    values = table[label].to_numpy(dtype=float)
-    drawn = np.isfinite(values)
-    ax.bar(
-        theta[drawn],
-        values[drawn],
-        width=np.deg2rad(sector_deg) * 0.92,
-        bottom=bottom[drawn],
+# Stacked segments as overlaid bars of the running total, drawn from the outermost bin inward
+cumulative = table[speed_order].cumsum(axis=1)
+for label, color in reversed(list(zip(speed_order, colors, strict=False))):
+    segment = pd.DataFrame({"theta": theta, "total": cumulative[label].to_numpy(dtype=float)}).dropna()
+    sns.barplot(
+        data=segment,
+        x="theta",
+        y="total",
+        native_scale=True,
+        width=0.92,
         color=color,
+        saturation=1,
         edgecolor=PAGE_BG,
         linewidth=0.4,
+        errorbar=None,
         label=label,
+        ax=ax,
     )
-    bottom[drawn] += values[drawn]
+bottom = cumulative.iloc[:, -1].to_numpy(dtype=float) if n_sectors else np.zeros(0)
 
 # Axes: frequency rings from zero, compass labels around the rim
+ax.set_xlabel("")
+ax.set_ylabel("")
 total_max = float(np.nanmax(bottom)) if n_sectors else 1.0
 ring_step = 10 ** np.floor(np.log10(total_max))
 max_freq = np.ceil(total_max / ring_step) * ring_step
@@ -157,8 +163,16 @@ fig.text(
 )
 fig.text(0.46, 0.93, "Wind from each direction (% of hours)", fontsize=9, color=INK_SOFT, ha="center", va="center")
 
+handles, labels = ax.get_legend_handles_labels()
 legend = ax.legend(
-    title="Wind speed", loc="lower right", bbox_to_anchor=(1.18, -0.02), fontsize=8, title_fontsize=9, framealpha=0.95
+    handles[::-1],
+    labels[::-1],
+    title="Wind speed",
+    loc="lower right",
+    bbox_to_anchor=(1.18, -0.02),
+    fontsize=8,
+    title_fontsize=9,
+    framealpha=0.95,
 )
 legend.get_title().set_color(INK)
 for text in legend.get_texts():
