@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-25
@@ -179,7 +179,8 @@ y_tick_layers = [
 # Key points: filled markers on the curve with name and calculated coordinates
 keys = df[df[POINT] != ""].rename(columns={X: "at_x", Y: "at_y", POINT: "name"}).copy()
 keys["coords"] = [f"({fmt(a)}, {fmt(b)})" for a, b in zip(keys["at_x"], keys["at_y"], strict=True)]
-keys["label"] = [f"{p} {c}" for p, c in zip(keys["name"], keys["coords"], strict=True)]
+# Name over coordinates: two short lines keep neighbouring root labels apart while each stays beside its marker
+keys["label"] = [f"{p}\n{c}" for p, c in zip(keys["name"], keys["coords"], strict=True)]
 tooltip = [alt.Tooltip("name", title=POINT), alt.Tooltip("coords", title="Coordinates")]
 markers = (
     alt.Chart(keys)
@@ -187,7 +188,7 @@ markers = (
     .encode(x=enc_x, y=enc_y, tooltip=tooltip)
 )
 
-# Label sides: a maximum above, a minimum below; roots above the axis, off the curve, stacked into the open space
+# Label sides: a maximum above, a minimum below; roots above the axis, on the side the curve leaves free
 slope = df.groupby(SEGMENT, sort=False)[Y].transform(lambda s: s.diff().bfill().ffill())
 keys["slope"] = slope.loc[keys.index]
 keys["side"] = np.select(
@@ -195,15 +196,17 @@ keys["side"] = np.select(
     ["above", "below", "upper-right"],
     default="upper-left",
 )
+# Vega anchors a multi-line label at its first line, so labels above a point move up by one more line
+LINE_HEIGHT = 15
 placements = {
-    "above": {"align": "center", "baseline": "bottom", "dx": 0, "dy": -16},
+    "above": {"align": "center", "baseline": "bottom", "dx": 0, "dy": -16 - LINE_HEIGHT},
     "below": {"align": "center", "baseline": "top", "dx": 0, "dy": 16},
-    "upper-right": {"align": "left", "baseline": "bottom", "dx": 12, "dy": -8},
-    "upper-left": {"align": "right", "baseline": "bottom", "dx": -12, "dy": -34},
+    "upper-right": {"align": "left", "baseline": "bottom", "dx": 12, "dy": -8 - LINE_HEIGHT},
+    "upper-left": {"align": "right", "baseline": "bottom", "dx": -12, "dy": -8 - LINE_HEIGHT},
 }
 label_layers = [
     alt.Chart(keys[keys["side"] == side])
-    .mark_text(fontSize=12, color=INK, **placements[side])
+    .mark_text(fontSize=12, color=INK, lineBreak="\n", lineHeight=LINE_HEIGHT, **placements[side])
     .encode(x=enc_x, y=enc_y, text="label")
     for side in keys["side"].unique()
 ]
