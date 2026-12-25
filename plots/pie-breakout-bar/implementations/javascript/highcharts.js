@@ -1,7 +1,7 @@
 // anyplot.ai
 // pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-25
+// Quality: pending | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const DARK_INK = "#1A1A17";
@@ -78,7 +78,7 @@ const barSeries = barRows.map((d, j) => {
     xAxis: 1,
     yAxis: 1,
     color,
-    data: [{ y: d[COST], share: pct(d[COST]) }],
+    data: [{ name: d[COST_ITEM], y: d[COST], share: pct(d[COST]) }],
     dataLabels: {
       enabled: true,
       inside: true,
@@ -124,7 +124,10 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "15px" },
   },
   legend: { enabled: false },
-  tooltip: { pointFormat: "<b>{point.y}</b> · {point.share} of the total" },
+  tooltip: {
+    headerFormat: "",
+    pointFormat: "{point.name}<br/><b>{point.y:.1f}</b> · {point.share} of the total",
+  },
   xAxis: [
     { min: 0, max: plotW, visible: false },
     { left: margin[3] + barX, width: barW, visible: false },
