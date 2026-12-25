@@ -10,19 +10,14 @@ updated: 2026-07-01T01:06:42Z
 issue: 990
 suggested: MarkusNeusinger
 
-# The first paper describes the layout most tools still offer, a refinement of the spring embedder by Eades (1984):
-# linked nodes attract, all nodes repel, and the moves get finer until the layout settles. The second backs that a
-# position means nothing alone and that another start can change the picture.
+# The paper describes the layout most tools still offer, a refinement of the spring embedder by Eades (1984): linked
+# nodes attract, all nodes repel, and the moves get finer until the layout settles.
 sources:
   data: invented
   references:
     - title: "T. M. J. Fruchterman and E. M. Reingold, Graph drawing by force-directed placement, Software: Practice and Experience 21, 1129 (1991)"
       url: "https://www.reingold.co/force-directed.pdf"
       doi: "10.1002/spe.4380211102"
-    - title: "M. Jacomy et al., ForceAtlas2, a Continuous Graph Layout Algorithm for Handy Network Visualization Designed for the Gephi Software, PLoS ONE 9, e98679 (2014)"
-      url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0098679"
-      doi: "10.1371/journal.pone.0098679"
-
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

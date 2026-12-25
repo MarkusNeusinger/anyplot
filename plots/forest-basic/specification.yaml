@@ -10,17 +10,14 @@ updated: 2026-10-04T18:42:43Z
 issue: 2378
 suggested: MarkusNeusinger
 
-# The article explains how to read the plot and where it comes from: interval, square sized by weight, diamond with the
-# pooled result. The Cochrane supplement adds the rule on ratios: a log scale with labels on the original scale (3.4).
+# The article tells where the plot comes from and how it is read: interval, square sized by weight, diamond with the
+# pooled result.
 sources:
   data: invented
   references:
     - title: "S. Lewis and M. Clarke, Forest plots: trying to see the wood and the trees, BMJ 322, 1479 (2001)"
       url: "https://www.jameslindlibrary.org/lewis-s-clarke-m-2001/"
       doi: "10.1136/bmj.322.7300.1479"
-    - title: "Cochrane Handbook for Systematic Reviews of Interventions, version 6.5, Technical Supplement to Chapter III: Considerations and recommendations for figures in Cochrane reviews: graphs of statistical data (2024)"
-      url: "https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/graph-recommendations"
-
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
