@@ -53,11 +53,11 @@ const data = (() => {
     }
     let height = layers.reduce((s, l) => s + (100 * l.mass) / l.density, 0);
     // settling under the load of the layers above, and metamorphism of the grains
-    let load = layers.reduce((s, l) => s + l.mass, 0);
+    let load = 0;
     let top = height;
     for (let i = layers.length - 1; i >= 0; i--) {
       const l = layers[i];
-      load -= l.mass;
+      // the load on a layer is the mass of the snow above it, never of the snow below
       top -= (100 * l.mass) / l.density;
       const age = day - l.born;
       const rate = l.grain === "Melt forms" ? 0.05 : ["Faceted crystals", "Depth hoar", "Surface hoar"].includes(l.grain) ? 0.012 : 0.035;
@@ -73,6 +73,7 @@ const data = (() => {
       }
       const wetFront = 3.2 * (day - meltStart);
       if (day >= meltStart && top + (100 * l.mass) / l.density > height - wetFront && age >= 3) l.grain = "Melt forms";
+      load += l.mass;
     }
     // spring melt removes mass from the top of the pack
     let melt = day >= meltStart ? (0.3 + 0.1 * rand()) * (day - meltStart) : 0;
@@ -157,7 +158,10 @@ const buried = shPts.find((p) => rows.some((d) => ms(d) === ms(p) && d[LAYER] > 
 const labelSeries = [];
 if (buried) {
   const later = shPts.filter((p) => ms(p) >= ms(buried));
-  const target = later[Math.floor(later.length * 0.3)];
+  // the date farthest from any snowfall, so the leader line meets the outline mid-hold between two steps
+  const jumps = heights.filter((p, i) => i > 0 && p.y - heights[i - 1].y > 2).map((p) => p.x);
+  const gap = (p) => Math.min(...jumps.map((j) => Math.abs(ms(p) - j)));
+  const target = later.slice(0, Math.ceil(later.length * 0.6)).reduce((best, p) => (gap(p) > gap(best) ? p : best));
   const x = ms(target);
   const window = (dates[dates.length - 1] - dates[0]) * 0.05;
   const localTop = Math.max(...heights.filter((p) => Math.abs(p.x - x) <= window).map((p) => p.y));
@@ -261,7 +265,8 @@ Highcharts.chart("container", {
     {
       type: "line",
       name: "Snow height",
-      data: stepPath(heights),
+      // starts at the ground, so the outline rises along the first snowfall's edge
+      data: [{ x: heights[0].x, y: 0 }, ...stepPath(heights)],
       color: t.ink,
       lineWidth: 2.5,
       marker: { enabled: false },
