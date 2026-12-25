@@ -2,7 +2,7 @@ library: highcharts
 language: javascript
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:26:13Z'
-updated: '2026-12-25T04:30:26Z'
+updated: '2026-12-25T04:37:33Z'
 generated_by: claude-opus
 workflow_run: 51723339115
 issue: 22985
@@ -12,50 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Every primed number is computed from the Lorentz transform (toPrimed/fromPrimed):
-    Relay satellite flare (2.80, 1.20) → (x′, ct′) = (2.60, −0.60), and Ping and Impact
-    flash both at ct′ = 2.50, all checked by hand'
-  - Equal scales on a square plot area (spans computed from the data, startOnTick/endOnTick
-    off), so the light lines run at exactly 45° and the tilted axes lean by tan =
-    0.6
-  - 'Tilted-axis ticks are spaced γ-correctly: one x′/ct′ unit spans about 1.46 upright
-    units on the page, as √((1+β²)/(1−β²)) requires'
-  - Dashed projection lines run parallel to the tilted axes and end on them at green
-    foot dots, at the event's computed x′ and ct′
-  - The probe's worldline along the ct′ axis and the home station along the ct axis
-    are drawn thicker (6 px) than their 2 px axes, in green and purple
-  - 'Idiomatic Highcharts: null-separated line series carry several axis segments
-    in one series, area thresholds fill the future and past cones, and per-point dataLabels
-    with boxes and two-color format strings label the events'
-  - Bordered event label boxes with the primed coordinates in green, plus letter-spaced
-    region names, give a clear hierarchy in both themes
-  - HTML output has nearest-point (xy) tooltips on worldlines and events; structural
-    series have mouse tracking turned off
+  - 'Every primed number is computed with x′ = γ(x − β·ct), ct′ = γ(ct − β·x): Ping
+    (0, 2) → (−1.50, 2.50), Relay flare (2.8, 1.2) → (2.60, −0.60), Impact flash →
+    (−0.48, 2.50), all correct at β = 0.6'
+  - Tilted-axis ticks are placed with fromPrimed(), so one unit of x′/ct′ is 1.46×
+    longer on the page than one unit of x/ct, matching √((1+β²)/(1−β²))
+  - 'Equal x and ct spans on a square plot area: the light lines run at exactly 45°
+    and reach the plot edges, with the origin inside and the past visible'
+  - The two dashed projections from the Relay satellite flare run parallel to the
+    tilted axes and end on them at the computed x′ = 2.60 and ct′ = −0.60, marked
+    with green foot dots
+  - Data chosen so two events (Ping from home and Impact flash on the Moon) share
+    ct′ = 2.50, drawn on one green simultaneity line with a rotated label
+  - Highcharts series with null gaps draw multi-segment axes and ticks in one series
+    each; area series with threshold fill the future and past cones
+  - Event labels use native dataLabels boxes with the primed coordinates in green
+    and the upright ones in ink, and the HTML output keeps per-series pointFormat
+    tooltips
+  - Both themes thread tokens through every element; region labels use letter-spaced
+    small caps style for a clear typographic hierarchy
   weaknesses:
-  - 'VQ-02 (both): the opaque label boxes of ''Ping sent from home'' and ''Impact
-    flash on the Moon'' cover parts of the green simultaneity line (about 50 px of
-    the line on each box), and the rotated ''simultaneous for the probe'' label runs
-    across the amber light line x = −ct → keep the label boxes and the rotated label
-    off the lines (no text over a line). Likely cause: dataLabels align/x offsets
-    of the two events (align right, x −16) and the rotated label''s x: 8, y: 26.'
-  - 'Suggestion: use the same minus sign (−) on the upright axis tick labels as on
-    the tilted ones; the upright axes show ''-1''.'
-  - 'Suggestion: move the FUTURE label a little inward from the left plot edge, where
-    it sits almost on the frame.'
+  - 'VQ-02 (both): the Moon worldline (x = 1.28) runs through the first letters of
+    the ''Probe at v = 0.6c'' label at the top of the plot, and the thin green simultaneity
+    line crosses the start of the ''light lines x = ±ct'' label → place both labels
+    clear of the lines by at least 8 px. Likely cause: the probe label''s dataLabels
+    x: -32 with align: ''right'' pushes it left onto the Moon line; the light-line
+    label''s x: -64, y: 26 offset lands on the simultaneity line.'
+  - 'Suggestion: anchor the ''Probe at v = 0.6c'' label right of the probe''s upper
+    end so it reads as belonging to the green worldline and not to the Moon line beside
+    it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the future and past cones carry a faint neutral grey tint, and the elsewhere regions are unfilled.
-      Chrome: title "line-spacetime-minkowski · javascript · highcharts · anyplot.ai" in dark ink, subtitle in soft ink, axis titles "Position x (light-seconds)" / "Time ct (light-seconds)", subtle grid. Upright x and ct axes are drawn through the origin in dark ink and named x and ct. All text is readable.
-      Data: green (#009E73) tilted ct′ and x′ axes with γ-spaced ticks labelled −1…3, the ct′ end named "ct′ (v = 0.6c)". Amber dashed light lines labelled "light lines x = ±ct". Thick purple Home radio station worldline on the ct axis, thick blue vertical Moon line at x = 1.28, thick green probe worldline on ct′. Three ink diamonds with boxed labels give both coordinate pairs; a green simultaneity line joins Ping and Impact flash (ct′ = 2.50); green dashed projections run from Relay satellite flare to both tilted axes and end in foot dots. Region names FUTURE, PAST and ELSEWHERE (twice).
+      Background: warm off-white #FAF8F1 on a 2400x2400 square canvas; square plot area.
+      Chrome: title "line-spacetime-minkowski · javascript · highcharts · anyplot.ai" in dark ink, grey subtitle, axis titles "Position x (light-seconds)" and "Time ct (light-seconds)", tick labels -1..4 in ink-soft; all readable. Upright x and ct axes in black ink through the origin, named "x" and "ct" at their ends.
+      Data: ochre dashed light lines x = ±ct at 45° to the plot edges, labeled once; future and past cones lightly grey-filled, FUTURE / PAST / ELSEWHERE (both sides) in letter-spaced labels. Green (#009E73) tilted x′ and ct′ axes with tick marks 1, 2, 3, −1 spaced wider than the upright ticks, "ct′ (v = 0.6c)" and "x′" at their positive ends. Thick green probe worldline along ct′, thick purple Home radio station along ct, blue vertical Moon worldline at x = 1.28. Three black diamond events with boxed labels giving (x, ct) in ink and (x′, ct′) in green; a green simultaneity line through Ping and Impact flash labeled "simultaneous, ct′ = 2.50"; two green dashed projections from the Relay satellite flare ending on the x′ and ct′ axes at green dots. The Moon line runs through the start of the "Probe at v = 0.6c" label, and the simultaneity line crosses "light lines".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; the cone tint is a slightly lighter grey.
-      Chrome: title, subtitle, ticks, axis titles and region names are in light ink and readable; the upright axes and diamonds are light; the label boxes use the elevated dark surface with light text. No dark-on-dark.
-      Data: green, purple, blue and amber are identical to the light render; the layout is identical.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and tick labels in light text, all readable; upright axes in light ink; event label boxes on an elevated dark fill with light text. No dark-on-dark text.
+      Data: green, purple, blue and ochre identical to the light render; cone fill a lighter neutral tint visible on the dark page; event diamonds flip to light ink. Same label/line crossings as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,73 +66,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All fonts set explicitly (22/16/14 px); readable in both themes,
-          and labels have outlines in the page color
+        comment: Sizes at the library references (22/16/14 px), all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: Event label boxes cover parts of the simultaneity line, and the rotated
-          label crosses the light line (defect line)
+        comment: Moon line runs through the 'Probe at v = 0.6c' label; simultaneity
+          line crosses 'light lines' label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Worldlines are thick, axes thin, diamonds prominent, and the projection
-          feet are dotted
+        comment: Worldlines thick, axes and ticks clearly visible, diamonds ringed
+          in the page color
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue and amber are distinct; line style also separates
-          the light lines
+        comment: Green, purple, blue and ochre are distinct; observers also separated
+          by line weight and labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas and a square plot area that fills it
+        comment: Square plot area fills the square canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Position x (light-seconds), Time ct (light-seconds)
+        comment: Quantity and unit on both axes
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint green only for the moving observer; other colors are Imprint;
-          backgrounds are correct in both themes
+        comment: Imprint green reserved for the moving observer; other Imprint colors
+          for the rest; theme backgrounds correct
     design_excellence:
-      score: 13
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Boxed event labels with the primed pair set in green, and letter-spaced
-          small-caps region names
+        comment: Letter-spaced region labels, two-tone coordinate lines in the event
+          boxes, explanatory subtitle
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Highcharts axis lines replaced by through-origin axes, labels outlined
-          in the page color, foot dots marking where the projections end
+        comment: Boxed event labels, page-colored text outlines on line labels, ringed
+          markers and foot dots
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The subtitle explains the green encoding, and the story (ping vs
-          Moon impact at equal ct′) leads the eye to the simultaneity line
+        comment: Scenario built so Ping and Moon impact are simultaneous for the probe;
+          subtitle tells the reader what green means
     spec_compliance:
       score: 15
       max: 15
@@ -149,22 +148,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: cone fill and labels,
-          light lines named once, tilted axes named with the speed, thicker on-axis
-          worldlines, dashed projections, γ tick spacing, simultaneity line'
+        comment: 'All Notes and good-version bullets met: cones, region labels, tilted
+          axes and speed label in green, thicker worldlines on axes, dashed projections,
+          wider tilted ticks, simultaneity line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal scales, origin inside with room on every side, marks at their
-          values
+        comment: Equal scales, origin inside, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; every line and event is labelled directly
+        comment: Correct title; worldlines and light lines named by direct labels
     data_quality:
       score: 15
       max: 15
@@ -174,24 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rest worldlines, a moving worldline, simultaneous events, and a projected
-          event off the axes
+        comment: Rest worldlines, moving observer, simultaneous events, an event in
+          elsewhere and its projections
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Earth–Moon distance of 1.28 light-seconds, a probe at 0.6c, a relay
-          satellite
+        comment: Earth station, Moon at 1.28 light-seconds, a probe and a relay satellite
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The Check values are for β = 0.5/0.8 and do not apply at β = 0.6.
-          Verified instead: tilt tan 0.6, tick unit 1.458 on the page, flare (2.60,
-          −0.60), ping/impact ct′ = 2.50, impact x′ = −0.48, ping x′ = −1.50, all
-          computed'
+        comment: Checked primed values of all three events and the 1.46 tick factor
+          at β = 0.6; spec check values at β = 0.5/0.8 do not apply
     code_quality:
       score: 10
       max: 10
@@ -201,7 +196,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers and iterator callbacks
+        comment: Top to bottom; only short math/config helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,19 +208,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses globals
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, nothing faked
+        comment: Complexity matches the tilted-axes geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animations off, colorScheme pinned
+        comment: 'Renders into #container, animation disabled'
     library_mastery:
       score: 6
       max: 10
@@ -235,31 +230,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Null-gap line series for several segments, area threshold for the
-          cones, per-point dataLabels
+        comment: Series with null gaps for multi-segment lines, area threshold fills,
+          per-point dataLabels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Boxed dataLabels (backgroundColor/borderRadius) with two-color format
-          markup, rotated labels, findNearestPointBy xy tooltips
-  verdict: REJECTED
+        comment: Boxed and rotated dataLabels, per-series tooltip pointFormat, findNearestPointBy
+          xy
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-25T04:26:45Z'
+  rendered_at: '2026-12-25T04:33:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
