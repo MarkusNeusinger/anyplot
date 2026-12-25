@@ -2,43 +2,43 @@ library: highcharts
 language: javascript
 specification_id: gantt-basic
 created: '2026-09-05T02:52:29Z'
-updated: '2026-12-16T12:26:17Z'
+updated: '2026-12-25T23:34:06Z'
 generated_by: claude-sonnet
-workflow_run: 49795092272
+workflow_run: 51864142896
 issue: 2377
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'The library draws the data: a transparent offset series plus one stacked bar
     series per phase on a datetime value axis (reversedStacks: false) gives true start-to-end
     task bars from the core bundle alone'
+  - Tick positions are computed from the first start in a two-week Monday rhythm,
+    so every bar begins on a gridline and the horizontal date labels read easily
   - 'Imprint phase colors in canonical order (Planning #009E73 first), identical across
     themes, with theme-token chrome and palette.colorScheme pinned'
-  - Tasks ordered by start date in a clean staircase; overlaps and the very short
-    Product Launch bar read clearly
+  - The permitted current-date line is labelled 'Today, Oct 15' via a rotated plotLines
+    label that fits beside the line, clear of bars and gridlines
   - Tooltip formatter uses Highcharts.dateFormat to show task, phase and the full
     date range in the HTML output
   weaknesses:
-  - 'SC-02 (both): the time axis carries 41 rotated ticks, one every two days from
-    Jan 2 to Mar 23, too many to read easily (C4) → weekly ticks (about 12) that can
-    run horizontally. Likely cause: the default datetime tickInterval on the yAxis,
-    with no tickInterval set.'
+  - 'Suggestion: a short duration label per bar (allowed by the spec) would let readers
+    compare task lengths without counting gridlines.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white matching #FAF8F1.
-      Chrome: bold dark title 'gantt-basic · javascript · highcharts · anyplot.ai' centered; 11 task names on the left in soft ink; 41 rotated %b %e date ticks every two days from Jan 2 to Mar 23 with a dense gridline at each; axis title 'Project Timeline (2026)'; centered phase legend at the bottom; dashed dark 'Status check' line at Feb 15 with a bold label to its right near the top. All text readable.
-      Data: Planning #009E73, Design violet, Development blue, Testing amber, Launch red in canonical Imprint order; 24px bars with clear row gaps in a start-date staircase.
+      Chrome: bold dark title 'Flu Vaccination Campaign · gantt-basic · javascript · highcharts · anyplot.ai' centered; 13 task names on the left in soft ink; horizontal '%b %e' date ticks every two weeks from Aug 3 to Dec 7 with a subtle gridline at each; axis title 'Campaign Timeline (2026)'; phase legend centered at the bottom; dashed dark Today line at Oct 15 with a bold rotated 'Today, Oct 15' label right beside it near the top. All text readable.
+      Data: Planning #009E73, Preparation lavender, Information blue, Vaccination ochre, Review matte red, canonical Imprint order; 24px bars with clear row gaps in a start-date staircase; the Today line cuts through 'Public Information Drive'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black matching #1A1A17.
-      Chrome: same layout with light title, light-grey task names, ticks, axis title and legend; status line and label in light ink; subtle dark grid. No dark-on-dark text.
+      Chrome: same layout with light title, light-grey task names, ticks, axis title and legend; Today line and label in light ink; subtle dark gridlines. No dark-on-dark text.
       Data: categorical colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
@@ -51,15 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, ticks and legend 14px, axis title 16px; rotated ticks
-          still readable in both themes
+        comment: Title 22px, task and tick labels 14px, axis title 16px, Today label
+          14px bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 'Status check' label sits clear right of
-          its line
+        comment: No text collisions; the rotated 'Today, Oct 15' label sits right
+          of its line above the bars, clear of the Oct 12 gridline
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -72,29 +72,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe; phase also readable from task names
+        comment: Imprint palette, CVD-safe; phase also readable from the task names
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, well filled, nothing cut off; axis padded 3
-          days each side
+        comment: 3200x1800 landscape, plot area fills the canvas, nothing cut off;
+          axis padded 3 days each side
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Project Timeline (2026)'' names the axis and the year'
+        comment: '''Campaign Timeline (2026)'' names the axis and the year'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Planning #009E73 first, canonical Imprint order, correct surfaces,
-          colors identical across themes'
+        comment: 'Planning #009E73 first, canonical Imprint order (red only as fifth
+          series), correct surfaces, colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -102,24 +102,25 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: explicit type scale and theme tokens, nothing
+        comment: 'Style-guide baseline: explicit type scale, theme tokens; nothing
           beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met; default two-day grid density, nothing chosen
-          beyond the baseline
+        passed: true
+        comment: 'Raised: tick positions computed from the first start on a Monday
+          rhythm, so every bar begins exactly on a gridline and the grid density is
+          chosen for this schedule'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Chronological order and the status line; no hierarchy beyond the
-          Notes
+        passed: true
+        comment: Chronological staircase and the Today line the Notes allow; no hierarchy
+          beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -127,26 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Gantt bars only, plus the permitted current-date line
+        comment: Gantt bars only, plus the permitted current-date line labelled 'Today,
+          Oct 15'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: 41 rotated ticks every two days are not few enough to
-          read easily (defect line)'
+        passed: true
+        comment: 'C1-C5 met: bars start-to-end on a shared datetime axis, start-date
+          order, one thickness with gaps, phase legend, horizontal two-week date ticks
+          with the year in the axis title'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars start and end at their dates via offset + duration stack
+        comment: Bars start and end at their dates via offset + duration stack; axis
+          fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend names all five phases
+        comment: Title 'Flu Vaccination Campaign · gantt-basic · javascript · highcharts
+          · anyplot.ai'; legend names all five phases
     data_quality:
       score: 15
       max: 15
@@ -156,19 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 11 tasks, 5 phases, overlaps, sequential steps and a 2-day bar
+        comment: 13 tasks in 5 phases, overlaps, sequences, idle gaps and durations
+          of 12-47 days
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software-launch project
+        comment: Plausible, neutral invented flu vaccination campaign with a realistic
+          order (staff trained and doses delivered before clinics open)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; durations 2-25 days over about 2.5 months
+        comment: No Check values in the spec; checked all starts are Mondays and durations
+          12-47 days over Aug-Dec 2026
     code_quality:
       score: 10
       max: 10
@@ -197,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; offset-stack workaround justified by the
-          core-only bundle
+        comment: Appropriate complexity; short tick-step loop and offset-stack workaround
+          justified by the core-only bundle
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,34 +224,27 @@ review:
         max: 5
         passed: true
         comment: 'Raised: stacked bar with reversedStacks:false and a transparent
-          base series on a datetime axis is the idiomatic core-bundle timeline, with
-          format strings for ticks'
+          base series on a datetime axis, tickPositions and format strings, plotLines
+          label with Highcharts.dateFormat'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: 'Raised: tooltip formatter using Highcharts.dateFormat for the date
+        comment: 'Raised: tooltip formatter with Highcharts.dateFormat for the date
           range in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-16T12:23:05Z'
-  last_kept:
-    pr: 24020
-    code: regression
-    note: '#24020 was kept because the review found it worse than the live version
-      here: data scenario replaced on a -basic spec (data and labels of both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-25T23:30:35Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
-  styling:
-  - publication-ready
+  styling: []
