@@ -80,6 +80,8 @@ The file follows the six zones of `prompts/adaptable-code.md`: the block still e
 
 An XY tooltip prints raw floats, for example `1.791759469: 8.735338985`. For the tooltip alone, pass `formatter=lambda p: f"{p[0]:.2f}, {p[1]:.1f}"` in `add`: on an XY chart it gets the whole point, and `print_values=True` prints the same text in the picture. `x_value_formatter` and `value_formatter` on the chart also rewrite the tick labels, so use them only with the format the axes should show.
 
+A `None` between the points does not break a line. pygal joins the end of one piece to the start of the next, and the picture shows a connection that is not in the data. A series that holds several separate pieces, such as the links of a network, needs `allow_interruptions=True`, in `add` or on the whole chart.
+
 ## Save
 
 ```python
@@ -93,6 +95,8 @@ chart.render_to_png(f'plot-{THEME}.png')                  # PNG (requires cairos
 with open(f'plot-{THEME}.html', 'wb') as f:
     f.write(chart.render())
 ```
+
+The page needs no HTML of its own around the chart. If you do wrap it, for example to add a legend or a color bar, give the element around the SVG `width: 100%`: pygal's SVG has a `viewBox` but no width, so inside a flex container it shrinks to nothing and the page stays blank.
 
 ## Sizing + Theme for 3200×1800 px (starting values — review-loop tunes)
 
