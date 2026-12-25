@@ -105,6 +105,9 @@ const ribbonSeries = links.flatMap((d, i) => {
       lineColor: edge,
       lineWidth: 0.75,
       trackByArea: true,
+      // Only the area under the pointer counts: no nearest-ribbon tooltip in the gaps.
+      stickyTracking: false,
+      states: { hover: { fillOpacity: 0.9, lineWidthPlus: 0 } },
       showInLegend: false,
     },
   ];
@@ -198,6 +201,8 @@ Highcharts.chart("container", {
       borderWidth: 0,
       borderRadius: 2,
       zIndex: 3,
+      // Bars and their names stay at full strength while the other ribbons fade.
+      states: { inactive: { opacity: 1 } },
       dataLabels: {
         enabled: true,
         inside: true,
