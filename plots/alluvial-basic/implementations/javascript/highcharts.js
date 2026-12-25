@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-25
 
 // The Sankey/alluvial series type lives in a Highcharts add-on module
 // (modules/sankey) that isn't vendored here — only the core bundle is loaded
