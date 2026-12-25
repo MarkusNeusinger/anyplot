@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -38,18 +38,14 @@ DIRECTION = "Wind direction (degrees)"  # role: direction
 SPEED = "Wind speed (m/s)"  # role: speed
 
 # Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
-# Simulated hourly wind measurements for one year with a prevailing south-westerly / westerly pattern
+# One invented year of hourly winds on a small island in the trade winds: mostly NE and E
 np.random.seed(42)
 n_samples = 8760
-direction_weights = np.array([0.05, 0.04, 0.06, 0.08, 0.12, 0.18, 0.22, 0.15, 0.06, 0.04])
-direction_centers = np.array([0, 45, 90, 135, 180, 225, 270, 315, 337.5, 22.5])
-directions = (
-    direction_centers[
-        np.random.choice(len(direction_centers), size=n_samples, p=direction_weights / direction_weights.sum())
-    ]
-    + np.random.normal(0, 15, n_samples)
-) % 360
-speeds = np.random.weibull(2, n_samples) * 8  # Weibull-like speeds, typical for wind
+sector_share = np.array([9, 26, 28, 15, 4.5, 4, 5, 8.5])  # % of hours per sector, N to NW clockwise
+weibull_scale = np.array([5.0, 8.2, 8.0, 5.8, 4.6, 4.6, 5.0, 5.0])  # m/s; the strong winds come from NE and E
+sector = np.random.choice(len(COMPASS), size=n_samples, p=sector_share / sector_share.sum())
+directions = (sector * 360 / len(COMPASS) + np.random.normal(0, 8, n_samples)) % 360
+speeds = weibull_scale[sector] * np.random.weibull(2.6, n_samples)
 df = pd.DataFrame({DIRECTION: directions, SPEED: speeds})
 
 # Plot: reads only df and the constants above
@@ -71,31 +67,34 @@ freq = counts / len(valid) * 100  # percent of all observations
 outer = freq.cumsum(axis=1)
 inner = outer - freq
 max_freq = outer[:, -1].max()
-max_radius = max_freq * 1.15
-axis_range = [-max_radius - 5, max_radius + 5]
 
-# Stacked wedges as closed polygons: inner arc left to right, outer arc right to left
+# Rings at round values (1, 2, 5 or 10 times a power of ten) up to the first ring beyond the longest spoke
+raw_step = max_freq / 3
+magnitude = 10 ** np.floor(np.log10(raw_step))
+circle_step = magnitude * next(m for m in (1, 2, 5, 10) if m >= raw_step / magnitude)
+circle_radii = np.arange(circle_step, np.ceil(max_freq / circle_step) * circle_step + 1e-9, circle_step)
+ring_max = circle_radii[-1]
+half_range = ring_max * 1.4  # data units from the centre to the edge of the view
+axis_range = [-half_range, half_range]
+px_per_unit = VIEW / (2 * half_range)
+
+# Stacked wedges as arcs, in view pixels from the centre; theta is clockwise from north
 seg_dir, seg_speed = np.nonzero(freq > 0)
-sweep = np.linspace(-0.5, 0.5, 21) * SECTOR_WIDTH
-theta = np.radians(sector_angle[seg_dir][:, None] + np.concatenate([sweep, sweep[::-1]]))
-radius = np.where(
-    np.arange(2 * len(sweep)) < len(sweep), inner[seg_dir, seg_speed][:, None], outer[seg_dir, seg_speed][:, None]
-)
+centre_rad = np.radians(sector_angle[seg_dir])
+half_width = np.radians(SECTOR_WIDTH / 2)
 wedge_df = pd.DataFrame(
     {
-        "x": (radius * np.sin(theta)).ravel(),
-        "y": (radius * np.cos(theta)).ravel(),
-        "path_order": np.tile(np.arange(theta.shape[1]), len(seg_dir)),
-        "segment_id": np.repeat(np.arange(len(seg_dir)), theta.shape[1]),
-        "direction": np.repeat(np.array(COMPASS)[seg_dir], theta.shape[1]),
-        "speed_range": np.repeat(np.array(speed_labels)[seg_speed], theta.shape[1]),
-        "frequency": np.repeat(freq[seg_dir, seg_speed], theta.shape[1]),
+        "theta0": centre_rad - half_width,
+        "theta1": centre_rad + half_width,
+        "r0": inner[seg_dir, seg_speed] * px_per_unit,
+        "r1": outer[seg_dir, seg_speed] * px_per_unit,
+        "direction": np.array(COMPASS)[seg_dir],
+        "speed_range": np.array(speed_labels)[seg_speed],
+        "frequency": freq[seg_dir, seg_speed],
     }
 )
 
 # Frequency rings and sector spokes
-circle_step = 5 if max_freq > 15 else 3
-circle_radii = np.arange(circle_step, max_freq + 1e-9, circle_step)
 ring_angle = np.radians(np.linspace(0, 360, 181))
 circle_df = pd.DataFrame(
     {
@@ -109,13 +108,13 @@ spoke_df = pd.DataFrame(
     {
         "x": 0.0,
         "y": 0.0,
-        "x2": (max_freq + 1) * np.sin(np.radians(sector_angle)),
-        "y2": (max_freq + 1) * np.cos(np.radians(sector_angle)),
+        "x2": ring_max * np.sin(np.radians(sector_angle)),
+        "y2": ring_max * np.cos(np.radians(sector_angle)),
     }
 )
 
 # Compass labels around the rim
-label_radius = max_radius + 3
+label_radius = ring_max * 1.1
 label_df = pd.DataFrame(
     {
         "label": COMPASS,
@@ -124,22 +123,28 @@ label_df = pd.DataFrame(
     }
 )
 
-# Ring labels and axis title run along the spoke of the shortest sector, starting just outside each
-# ring and beyond that sector's tip, so they stay clear of the wedges
+# Ring labels sit centred on their ring midway between the two sectors with the shortest totals
+# neighbouring each other, where no wedge or spoke comes near; the page-colored halo breaks the ring line
 totals = outer[:, -1]
-shortest = np.argmin(totals)
-gap_angle = np.radians(sector_angle[shortest])
-label_start = np.maximum(circle_radii, totals[shortest]) + 0.8
+pair_total = totals + np.roll(totals, -1)
+quiet = int(np.argmin(pair_total))
+gap_angle = np.radians(sector_angle[quiet] + 180 / n_sectors)
 pct_df = pd.DataFrame(
     {
         "label": [f"{r:g}%" for r in circle_radii],
-        "x": label_start * np.sin(gap_angle),
-        "y": label_start * np.cos(gap_angle),
+        "x": circle_radii * np.sin(gap_angle),
+        "y": circle_radii * np.cos(gap_angle),
     }
 )
-title_radius = label_start.max() + 5
+
+# Scale title and its explanation in the bottom-left corner, outside every ring
+corner_x = -half_range + 1.5
 axis_title_df = pd.DataFrame(
-    {"label": ["Frequency (%)"], "x": [title_radius * np.sin(gap_angle)], "y": [title_radius * np.cos(gap_angle)]}
+    {
+        "label": ["Frequency (%)", "Wind from each direction (% of hours)"],
+        "x": corner_x,
+        "y": [-half_range + 6.0, -half_range + 2.5],
+    }
 )
 
 x_enc = alt.X("x:Q").scale(domain=axis_range).axis(None)
@@ -159,10 +164,12 @@ spokes = (
 
 wedges = (
     alt.Chart(wedge_df)
-    .mark_line(strokeWidth=1, stroke=PAGE_BG, filled=True)
+    .mark_arc(stroke=PAGE_BG, strokeWidth=1)
     .encode(
-        x=x_enc,
-        y=y_enc,
+        theta=alt.Theta("theta0:Q").scale(None),
+        theta2="theta1:Q",
+        radius=alt.Radius("r0:Q").scale(None),
+        radius2="r1:Q",
         fill=alt.Fill(
             "speed_range:N",
             title=SPEED,
@@ -180,12 +187,10 @@ wedges = (
                 padding=8,
             ),
         ),
-        order="path_order:O",
-        detail="segment_id:N",
         tooltip=[
             alt.Tooltip("direction:N", title="Direction"),
             alt.Tooltip("speed_range:N", title=SPEED),
-            alt.Tooltip("frequency:Q", format=".1f", title="Frequency (%)"),
+            alt.Tooltip("frequency:Q", format=".1f", title="Share of hours (%)"),
         ],
     )
 )
@@ -194,21 +199,31 @@ compass_labels = (
     alt.Chart(label_df).mark_text(fontSize=24, fontWeight="bold", color=INK).encode(x=x_enc, y=y_enc, text="label:N")
 )
 
-pct_labels = (
+pct_halo = (
     alt.Chart(pct_df)
-    .mark_text(fontSize=16, align="left", color=INK_SOFT, fontWeight="bold")
+    .mark_text(fontSize=16, color=PAGE_BG, stroke=PAGE_BG, strokeWidth=8, fontWeight="bold")
     .encode(x=x_enc, y=y_enc, text="label:N")
 )
 
+pct_labels = (
+    alt.Chart(pct_df).mark_text(fontSize=16, color=INK_SOFT, fontWeight="bold").encode(x=x_enc, y=y_enc, text="label:N")
+)
+
 axis_title = (
-    alt.Chart(axis_title_df)
-    .mark_text(fontSize=18, align="center", color=INK, fontWeight="bold", dy=-28)
+    alt.Chart(axis_title_df.iloc[[0]])
+    .mark_text(fontSize=18, align="left", baseline="middle", color=INK, fontWeight="bold")
+    .encode(x=x_enc, y=y_enc, text="label:N")
+)
+
+axis_note = (
+    alt.Chart(axis_title_df.iloc[[1]])
+    .mark_text(fontSize=16, align="left", baseline="middle", color=INK_SOFT)
     .encode(x=x_enc, y=y_enc, text="label:N")
 )
 
 # Combine all layers - order matters: grid first, then data, then labels
 chart = (
-    alt.layer(circles, spokes, wedges, compass_labels, pct_labels, axis_title)
+    alt.layer(circles, spokes, wedges, compass_labels, pct_halo, pct_labels, axis_title, axis_note)
     .properties(
         width=VIEW,
         height=VIEW,
