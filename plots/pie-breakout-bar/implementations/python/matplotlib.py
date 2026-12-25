@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
-Library: matplotlib | Python 3.14
-Quality: pending | Created: 2026-12-25
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-25
 """
 
 import colorsys
