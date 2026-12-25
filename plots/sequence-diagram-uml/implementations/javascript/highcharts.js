@@ -1,7 +1,7 @@
 // anyplot.ai
 // sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-24
+// Quality: pending | Created: 2026-12-24
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
