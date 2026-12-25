@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -14,10 +14,12 @@ from lets_plot import (
     LetsPlot,
     aes,
     coord_polar,
+    element_blank,
     element_line,
     element_rect,
     element_text,
     geom_bar,
+    geom_text,
     gggrid,
     ggplot,
     ggsave,
@@ -113,6 +115,14 @@ counts[COMPASS_LABEL] = counts[SECTOR].map(dict(enumerate(COMPASS)))
 n_bins = len(speed_labels)
 speed_colors = [ramp_color(SEQ_MARKS, i / (n_bins - 1)) for i in range(n_bins)]
 
+# Ring labels stand on their rings between ESE and SE, where the spokes are short
+ring_step = 5  # rings every 5 % of the hours
+ring_top = counts.groupby(SECTOR)[FREQUENCY].sum().max()
+ring_values = list(range(ring_step, int(ring_top // ring_step * ring_step) + 1, ring_step))
+ring_labels = pd.DataFrame(
+    {SECTOR: COMPASS.index("ESE") + 0.5, FREQUENCY: ring_values, "ring": [f"{v}%" for v in ring_values]}
+)
+
 # Distinctive lets-plot feature: per-segment tooltips in the interactive HTML export
 bar_tooltips = layer_tooltips().title(f"@{{{COMPASS_LABEL}}}").line(f"@{{{SPEED_BIN}}}: @{{{SHARE}}}%")
 
@@ -121,9 +131,12 @@ plot = (
     + geom_bar(stat="identity", width=0.9, position="stack", color=PAGE_BG, size=0.3, tooltips=bar_tooltips)
     + coord_polar(start=-math.pi / N_SECTORS, direction=1)
     + scale_x_continuous(breaks=list(range(N_SECTORS)), labels=COMPASS, limits=[-0.5, N_SECTORS - 0.5], expand=[0, 0])
-    + scale_y_continuous(expand=[0, 0])
+    + geom_text(
+        data=ring_labels, mapping=aes(label="ring"), color=INK_SOFT, size=5.5, tooltips="none", inherit_aes=True
+    )
+    + scale_y_continuous(breaks=ring_values, limits=[0, ring_top], expand=[0, 0])
     + scale_fill_manual(values=speed_colors, name=SPEED)
-    + labs(title="windrose-basic · python · letsplot · anyplot.ai", x="", y=FREQUENCY)
+    + labs(title="windrose-basic · python · letsplot · anyplot.ai", x="", y="Wind from each direction (% of hours)")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -132,6 +145,7 @@ plot = (
         panel_grid_minor=element_line(color=GRID_MINOR, size=0.2),
         plot_title=element_text(size=16, color=INK, hjust=0.5),
         axis_text=element_text(size=10, color=INK_SOFT),
+        axis_text_y=element_blank(),
         axis_title_y=element_text(size=12, color=INK),
         legend_title=element_text(size=12, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
