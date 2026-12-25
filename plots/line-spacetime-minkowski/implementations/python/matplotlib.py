@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 83/100 | Created: 2026-12-25
@@ -66,7 +66,7 @@ df = pd.concat(
 # Plot: reads only df and the constants above
 points = df.dropna(subset=[X, CT])
 reach = np.nanmax(np.abs(points[[X, CT]].to_numpy())) if len(points) else 1.0
-hi = max(np.nanmax(points[[X, CT]].to_numpy()), 0.5 * reach) + 0.12 * reach
+hi = max(np.nanmax(points[[X, CT]].to_numpy()), 0.5 * reach) + 0.25 * reach
 lo = min(np.nanmin(points[[X, CT]].to_numpy()), -0.4 * hi) - 0.06 * reach
 span = hi - lo
 tol = 1e-6 * span
@@ -121,15 +121,17 @@ for k in np.arange(np.floor(lo / step) * step, hi + step, step):
         continue
     on_ct = np.array([GAMMA * BETA * k, GAMMA * k])
     on_x = np.array([GAMMA * k, GAMMA * BETA * k])
-    for point, perp, ha, va in ((on_ct, perp_ct, "left", "top"), (on_x, perp_x, "left", "top")):
+    for point, perp in ((on_ct, perp_ct), (on_x, perp_x)):
         if lo < point.min() and point.max() < hi:
             ax.plot(*np.c_[point - perp * tick_len, point + perp * tick_len], color=FRAME_COLOR, lw=1.2, zorder=3)
+            # Label on the side facing away from the light line x = ct
+            away = 1.0 if point[0] > point[1] else -1.0
             ax.text(
-                *(point + perp * 2.4 * tick_len),
+                *(point + away * perp * 2.0 * tick_len),
                 f"{k:g}".replace("-", "−"),
-                ha=ha,
-                va=va,
-                fontsize=7,
+                ha="left" if away > 0 else "right",
+                va="top" if away > 0 else "bottom",
+                fontsize=8,
                 color=FRAME_COLOR,
             )
 
@@ -156,7 +158,7 @@ for name, path in lines.groupby(OBJECT, sort=False):
         top[CT],
         str(name),
         ha="right" if on_frame else "left",
-        va="top",
+        va="bottom" if on_frame else "top",
         fontsize=9,
         color=color,
         fontweight="bold",
@@ -171,21 +173,25 @@ for _, row in events.iterrows():
     color = next(others)
     off_axes = min(abs(x), abs(ct), abs(x - BETA * ct), abs(ct - BETA * x)) > tol
     if off_axes:
-        ax.plot([x, GAMMA * BETA * ctp], [ct, GAMMA * ctp], color=FRAME_COLOR, lw=1.3, ls=(0, (4, 3)), zorder=3)
-        ax.plot([x, GAMMA * xp], [ct, GAMMA * BETA * xp], color=FRAME_COLOR, lw=1.3, ls=(0, (4, 3)), zorder=3)
+        feet = np.array([[GAMMA * BETA * ctp, GAMMA * ctp], [GAMMA * xp, GAMMA * BETA * xp]])
+        for foot in feet:
+            ax.plot([x, foot[0]], [ct, foot[1]], color=FRAME_COLOR, lw=1.8, ls=(0, (4, 2.5)), zorder=5)
+        ax.scatter(*feet.T, s=40, color=PAGE_BG, edgecolors=FRAME_COLOR, linewidth=1.6, zorder=6)
         ax.plot([x, x, 0], [0, ct, ct], color=INK_MUTED, lw=0.9, ls=(0, (2, 3)), zorder=2)
     ax.scatter(x, ct, s=150, color=color, edgecolors=INK, linewidth=1.0, zorder=7)
+    # Right-half boxes sit lower right of the event, under the x′ axis; left-half boxes up in the future cone
     right_half = x > (lo + hi) / 2
+    box_x = x + 0.025 * span
     ax.annotate(
         f"{row[OBJECT]}\n(x, ct) = ({x:.1f}, {ct:.1f})\n(x′, ct′) = ({xp:.1f}, {ctp:.1f})".replace("-", "−"),
         xy=(x, ct),
-        xytext=(-10, 6) if right_half else (-25, 90),
-        textcoords="offset points",
-        ha="right",
-        va="bottom",
+        xytext=(box_x, BETA * box_x - 0.075 * span) if right_half else (-25, 90),
+        textcoords="data" if right_half else "offset points",
+        ha="left" if right_half else "right",
+        va="top" if right_half else "bottom",
         fontsize=8,
         color=INK,
-        arrowprops=None if right_half else {"arrowstyle": "-", "color": color, "lw": 1.2, "shrinkB": 7},
+        arrowprops={"arrowstyle": "-", "color": color, "lw": 1.2, "shrinkB": 7},
         bbox={"boxstyle": "round,pad=0.35", "facecolor": ELEVATED_BG, "edgecolor": color, "alpha": 0.95},
         zorder=8,
     )
@@ -193,15 +199,15 @@ for _, row in events.iterrows():
 # Events simultaneous for the moving observer share one line parallel to the x′ axis
 probe_times = np.round(boost(events[X].to_numpy(), events[CT].to_numpy())[1], 6)
 for ctp in pd.Series(probe_times).value_counts().loc[lambda c: c > 1].index:
-    ax.plot(edge, BETA * edge + ctp / GAMMA, color=FRAME_COLOR, lw=1.6, zorder=3)
+    ax.plot(edge, BETA * edge + ctp / GAMMA, color=FRAME_COLOR, lw=1.2, alpha=0.55, zorder=3)
     ax.text(
-        lo + 0.02 * span,
-        BETA * (lo + 0.02 * span) + ctp / GAMMA - 0.012 * span,
-        f"simultaneous, ct′ = {ctp:.1f}".replace("-", "−"),
+        lo + 0.035 * span,
+        BETA * (lo + 0.035 * span) + ctp / GAMMA + 0.008 * span,
+        f"simultaneous\nct′ = {ctp:.1f}".replace("-", "−"),
         rotation=np.degrees(np.arctan(BETA)),
         rotation_mode="anchor",
         transform_rotates_text=True,
-        va="top",
+        va="bottom",
         fontsize=8,
         color=FRAME_COLOR,
         fontweight="bold",
