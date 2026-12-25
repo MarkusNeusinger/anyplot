@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 gantt-basic: Basic Gantt Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-25
 """
 
 import os
