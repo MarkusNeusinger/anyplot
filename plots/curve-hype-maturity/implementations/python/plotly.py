@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -101,7 +101,7 @@ class_symbol = dict(zip(classes, MARKER_SYMBOLS, strict=False))
 
 x_lo = min(0.0, df[POSITION].min())
 x_hi = max(1.0, df[POSITION].max())
-t_curve = np.linspace(x_lo, x_hi, 600)
+t_curve = np.linspace(x_lo, x_hi, 1500)
 y_curve = expectation(t_curve)
 y_lo = -0.14 * y_curve.max()
 y_hi = 1.16 * y_curve.max()
@@ -205,7 +205,12 @@ for limit in PHASE_LIMITS:
 
 fig.add_trace(
     go.Scatter(
-        x=t_curve, y=y_curve, mode="lines", line={"color": INK, "width": 2.6}, hoverinfo="skip", showlegend=False
+        x=t_curve,
+        y=y_curve,
+        mode="lines",
+        line={"color": INK, "width": 2.6, "shape": "spline", "smoothing": 1, "simplify": False},
+        hoverinfo="skip",
+        showlegend=False,
     )
 )
 
@@ -315,6 +320,8 @@ fig.update_layout(
         "xanchor": "right",
         "yanchor": "bottom",
         "traceorder": "normal",
+        "itemclick": False,
+        "itemdoubleclick": False,
     },
     hoverlabel={"bgcolor": ELEVATED_BG, "font": {"color": INK}},
 )
