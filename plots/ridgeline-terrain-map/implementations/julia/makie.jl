@@ -41,10 +41,12 @@ terrain(x, y) =
     700 * exp(-((x - 40) / 27)^2 - ((y - 18) / 11)^2) - 260 +
     sum(h * exp(-((x - cx) / sx)^2 - ((y - cy) / sy)^2) for (cx, cy, h, sx, sy) in peaks) +
     sum(a * sin(kx * x + ky * y + p) for (kx, ky, p, a) in waves) -
-    320 * exp(-((x - 38) / 4.5)^2 - ((y - 13) / 2.6)^2)   # basin of the reservoir
+    320 * exp(-((x - 38) / 4.5)^2 - ((y - 13) / 2.6)^2)   # hollow of the lake
 elev = [terrain(x, y) for x in xs, y in ys]
 rim = [hypot((x - 38) / 5.5, (y - 13) / 3.4) for x in xs, y in ys]
 lake_level = median(elev[rim .< 1])   # flood the lower half of the basin
+shore = (rim .>= 1) .& (rim .< 2.2)   # the hollow's rim stays level with the water or higher on every side
+elev[shore] .= max.(elev[shore], lake_level .+ 380 .* min.(rim[shore] .- 1, 0.6))
 elev[(rim .< 1) .& (elev .< lake_level)] .= lake_level
 df = DataFrame(
     EAST => repeat(collect(xs), length(ys)),
@@ -101,7 +103,7 @@ for yv in profiles
 end
 
 note = @sprintf(
-    "Invented landscape: two massifs, the Kestrel Pass between them and a reservoir to the south, computed from Gaussian peaks and smooth noise.\nVertical exaggeration %.1f× — 1 km of height is drawn %.1f times as long as 1 km from west to east.",
+    "Invented landscape: two massifs, the Kestrel Pass between them and a lake to the south, computed from Gaussian peaks and smooth noise.\nVertical exaggeration %.1f× — 1 km of height is drawn %.1f times as long as 1 km from west to east.",
     exaggeration, exaggeration,
 )
 Label(fig[2, 1], note; fontsize = 14, color = INK_SOFT, halign = :left, justification = :left, tellwidth = false)
