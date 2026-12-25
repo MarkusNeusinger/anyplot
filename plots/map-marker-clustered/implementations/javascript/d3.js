@@ -6,7 +6,7 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 const SPEC_ID = "map-marker-clustered";
-const margin = { top: 100, right: 230, bottom: 24, left: 40 };
+const margin = { top: 100, right: 260, bottom: 24, left: 40 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -268,7 +268,7 @@ function update(transform) {
     .select("text")
     .attr("text-anchor", "middle")
     .attr("dy", "0.35em")
-    .style("font-size", `${15 / k}px`)
+    .style("font-size", `${17 / k}px`)
     .style("font-weight", "600")
     .style("fill", "#FFFFFF")
     .style("pointer-events", "none")
@@ -302,7 +302,7 @@ function update(transform) {
       .attr("y", labelY)
       .attr("text-anchor", "middle")
       .attr("fill", t.ink)
-      .style("font-size", `${12.5 / k}px`)
+      .style("font-size", `${14 / k}px`)
       .style("font-weight", "600")
       .style("pointer-events", "none")
       .text("Busiest cluster");
@@ -346,25 +346,24 @@ svg
   .attr("y", 74)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
+  .style("font-size", "16px")
   .text(`${data.length} store locations across ${NEIGHBORHOODS.length} neighborhoods — drag to pan, scroll to zoom, click a cluster to expand`);
 
 // --- Legend (dedicated right-margin column, never overlaps map content) --------
-const legendW = 190;
-const legendH = 46 + CATEGORIES.length * 24 + 26;
+const legendW = 220;
+const legendH = 50 + CATEGORIES.length * 28 + 30;
 const legendG = mapG.append("g").attr("transform", `translate(${iw + 20},0)`);
 legendG.append("rect").attr("width", legendW).attr("height", legendH).attr("fill", t.elevatedBg).attr("stroke", t.grid).attr("rx", 6);
-legendG.append("text").attr("x", 14).attr("y", 24).attr("fill", t.ink).style("font-size", "13px").style("font-weight", "600").text("Category");
+legendG.append("text").attr("x", 16).attr("y", 28).attr("fill", t.ink).style("font-size", "16px").style("font-weight", "600").text("Category");
 CATEGORIES.forEach((cat, i) => {
-  const gy = 44 + i * 24;
-  legendG.append("rect").attr("x", 14).attr("y", gy - 11).attr("width", 13).attr("height", 13).attr("rx", 3).attr("fill", color(cat));
-  legendG.append("text").attr("x", 34).attr("y", gy).attr("fill", t.inkSoft).style("font-size", "12.5px").text(cat);
+  const gy = 56 + i * 28;
+  legendG.append("rect").attr("x", 16).attr("y", gy - 13).attr("width", 16).attr("height", 16).attr("rx", 3).attr("fill", color(cat));
+  legendG.append("text").attr("x", 40).attr("y", gy).attr("fill", t.inkSoft).style("font-size", "14px").text(cat);
 });
 legendG
   .append("text")
-  .attr("x", 14)
-  .attr("y", 44 + CATEGORIES.length * 24 + 16)
+  .attr("x", 16)
+  .attr("y", 56 + CATEGORIES.length * 28 + 6)
   .attr("fill", t.inkSoft)
-  .style("font-size", "11px")
-  .style("opacity", 0.85)
-  .text("Circle size = clustered count");
+  .style("font-size", "14px")
+  .text("Circle size = count");
