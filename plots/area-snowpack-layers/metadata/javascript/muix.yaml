@@ -2,9 +2,10 @@ library: muix
 language: javascript
 specification_id: area-snowpack-layers
 created: '2026-12-25T08:47:10Z'
-updated: '2026-12-25T08:51:17Z'
+updated: '2026-12-25T14:34:14Z'
 generated_by: claude-opus
-workflow_run: 51756932491
+adopted_from: adopt/checked-trials (bae9d10b8517d797fcc72dd5d6805514604f07b4)
+workflow_run: 51799068237
 issue: 22987
 language_version: 22.24.0
 library_version: 9.18.1
@@ -12,50 +13,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-snow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'The data comes from a real small snowpack model: each layer has a mass from its
-    snowfall and a density that rises as it settles; thickness = mass/density, edges
-    stacked from the ground in whole millimetres, so the stack has no gaps and no
-    layer ever thickens'
-  - Draws each layer × grain type as a stacked stepAfter area series of one LineChart,
-    so each layer stays one continuous band and changes color in place on the date
-    its grain type changes
-  - Colors follow the convention as the Notes ask (new snow brand green, faceted cyan,
-    depth hoar blue, melt forms matte red, surface hoar lavender, rounded grains ochre);
-    the legend names each grain type in words with its code
-  - The buried surface hoar band is drawn at its true ~1 cm thickness and followed
-    from about 54 cm down to about 31 cm; its label takes the burial date from the
-    data, and its leader ends in a dot on the band, placed via useXScale/useYScale
-  - Snow-height outline in the neutral ink token rises along each new layer's vertical
-    edge; empty profiles at both ends give vertical start and end edges; the date
-    axis spans Nov–Jun with month ticks
-  - Theme tokens are threaded through every element, so text, grid and outline read
-    cleanly in both renders; ISO-date tooltip via valueFormatter ctx.location
+  - 'The data comes from a real mass/density snowpack model (lines 43-117): fresh
+    snow at 75-100 kg/m³ settles toward 420 kg/m³ faster under more overburden, mass
+    is kept until melt, and thickness = mass/density, so the bands thin, get buried
+    and melt from the top the way the spec describes'
+  - Each layer is a stacked MUI X step-area series that is non-zero only on the dates
+    of its current grain type. A layer's bands therefore keep their place in the stack
+    and change color on one date without a seam, and the legend is deduplicated through
+    a label(location) function
+  - 'The grain-type colors follow the classification convention within Imprint: new
+    snow brand green, rounded grains ochre, faceted crystals cyan, depth hoar blue,
+    melt forms matte red, and surface hoar lavender, which stands out clearly between
+    the ochre and cyan bands'
+  - The 1.4 cm surface hoar band is drawn at its true thickness from 6 Jan down to
+    about 31 cm until the melt. Its label 'Surface hoar, buried 12 Jan' names the
+    date the burying snowfall is computed for, and its leader line ends in a dot on
+    the band, at a date chosen away from snowfall steps
+  - The snow height is a step line in neutral ink that rises along the vertical edge
+    of each new layer, and the step style is used throughout. The date axis runs from
+    1 Nov to 1 Jun with ticks on the first of each month only, and the empty days
+    before the first snow and after the melt stay on the axis
+  - 'Composition uses the chart''s own hooks: the LayerSeams and HoarLabel children
+    read useXScale/useYScale, sx selectors on data-series hide the layer lines and
+    thicken the outline, and the HTML version has per-layer tooltips'
   weaknesses:
-  - 'DE-02 (both): the boundaries between layers render as broken hairline fragments
-    of varying length (anti-aliasing seams of the area paths), most visible in the
-    ochre and cyan blocks, and read as rendering artifacts → one continuous faint
-    page-colored line along each layer edge. Likely cause: no explicit seam; only
-    the stacked area paths'' edges show.'
-  - 'DE-02 (both): the hoar leader drops at ~15 Feb right beside that day''s snowfall
-    vertical edge, so between ~115 and 120 cm it merges with the snow-height outline
-    → place the leader on a date away from any snowfall edge with the label clear
-    of the outline. Likely cause: target = hoar dates[0.35·n] with x offset +4.'
-  - 'Suggestion: the x-axis band (70 px) leaves a wide gap between the month ticks
-    and the ''Date'' title; a tighter band would give the stack more height.'
+  - 'Suggestion: the legend shows Surface hoar (SH) last, after Melt forms, because
+    entries follow the order in which series first appear. Ordering it by GRAIN_ORDER
+    would match the classification order the codes imply.'
+  - 'Suggestion: the 70 px x-axis band leaves a wide gap between the month ticks and
+    the ''Date'' title. A smaller band would tighten the bottom of the chart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: centered bold title 'Lärchegg Mountain Rescue Base, 1,980 m · Winter 2025/26 · area-snowpack-layers · javascript · muix · anyplot.ai' in dark ink; y-axis 'Height above ground (cm)' 0–150; x-axis 'Date' with month ticks Nov 2025 … Jun 2026; subtle grid; legend at the bottom with six grain types (words + codes) and 'Snow height'. All text readable.
-      Data: stacked step-area snowpack from mid-November to ~1 May with green new snow turning ochre, cyan faceted and blue depth hoar near the ground, matte-red melt forms from the top in April. A thin lavender hoar band from ~54 cm sinking to ~31 cm, labelled 'Surface hoar, buried 12 Jan' with a black leader at ~15 Feb that runs down right beside that day's snowfall edge, merging with the outline near 115–120 cm, ending in a dot on the band. Layer boundaries show as broken, fragmentary page-colored hairlines. First series #009E73.
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: title "Lärchegg Mountain Rescue Base, 1,980 m · Winter 2025/26 · area-snowpack-layers · javascript · muix · anyplot.ai" in dark ink, centered, about 74% of the width. Y-axis "Height above ground (cm)" from 0 to 150 in steps of 10. X-axis "Date" with month ticks Nov 2025 to Jun 2026. Subtle horizontal grid. Legend at the bottom: New snow (PP), Rounded grains (RG), Faceted crystals (FC), Depth hoar (DH), Melt forms (MF), Surface hoar (SH), Snow height. All text is readable.
+      Data: stacked daily step-area bands from 0 cm with no gaps. Each snowfall starts as a brand-green #009E73 block with a vertical edge, then turns ochre (rounded grains). Lower layers turn cyan (faceted crystals) and then blue (depth hoar) near the ground. In spring a matte-red melt front moves down from the top while the pack falls from about 129 cm (mid-March) to bare ground around 1 May. A thin lavender surface hoar band forms at about 55 cm on 6 Jan, sinks to about 31 cm and turns red in mid-April. Its label "Surface hoar, buried 12 Jan" sits above the stack, and a thin ink leader with a dot ends on the band. The snow height is a thick dark-ink step outline. Faint seam lines separate same-colored layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: all text in light ink; subtle grid; no dark-on-dark.
-      Data: grain-type colors identical to light; outline and leader in light ink; same broken seam fragments and the leader merging with the snowfall edge.
+      Chrome: title, axis titles, tick labels, legend text and the hoar label are all light. Grid is subtle but visible, and no text is dark on dark.
+      Data: grain-type colors identical to the light render (green, ochre, cyan, blue, red, lavender). The snow-height outline and the leader line flip to light ink. The seam lines show as faint dark hairlines. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,35 +67,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (ticks 15 px, axis titles 17 px, legend
-          16 px, hoar label 16 px bold, title scaled to its length); all text readable
-          in both themes
+        comment: Explicit sizes (title 22, axis titles 17, ticks 15, legend 16 CSS
+          px) per the muix prompt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the hoar label sits above the snow surface
+        comment: No text collisions; the hoar label sits in clear space above the
+          stack
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: The 1-cm hoar band is visible at its true thickness; 2.6 px outline;
-          legend swatches match the fills
+        comment: Bands, the thin hoar band, outline and legend swatches are visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Convention colors as the spec asks, with legend words and a direct
-          label on the hoar band; no red-green sole signal
+        comment: Distinct hues, and the surface hoar layer is named by a text label
+          as the spec asks
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The stack uses the canvas well; nothing clipped
+        comment: Chart fills the canvas; balanced axes; the y headroom holds the label
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,10 +107,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint semantic-exception mapping as the Notes require; #FAF8F1
-          / #1A1A17 backgrounds; colors identical across themes'
+        comment: Imprint mapped to the convention exactly as the Notes ask; theme
+          backgrounds correct
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -118,24 +118,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold ink outline over muted fills as the clear
-          top layer, a bold label with a page-stroked dot terminator, a title size
-          computed from its length'
+        comment: Descriptive station/winter title prefix, a codes-in-legend typographic
+          hierarchy, ticks disabled for a clean axis
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: true
-        comment: Per-layer lines hidden, ticks disabled, month ticks on the 1st; but
-          the seams render as broken hairline fragments and the leader line merges
-          with a snowfall edge (defect lines)
+        comment: Page-tinted seams between same-grain layers, label date chosen away
+          from snowfall steps, leader ending in a ringed dot
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Shows what the Notes prescribe (hoar label, outline); no further
-          focal point of its own
+        passed: false
+        comment: The focal hoar label is what the Notes prescribe; no further hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -145,31 +142,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked layer bands over dates colored by grain type, the correct
-          chart type
+        comment: Stacked layer area chart over a winter
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gapless stack, ink outline, continuous bands, vertical start edges,
-          one step style throughout, labelled hoar with a leader ending on the band,
-          grain-type changes in place, legend words + codes, station and winter in
-          the title
+        comment: 'All Notes and ''A good version shows'' bullets met: ink outline,
+          vertical first edges, one step style, hoar label with date and leader on
+          band, legend in words with codes, month ticks, title with station and winter'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Y from 0 cm; whole winter Nov–Jun on the date axis with empty space;
-          marks at their values
+        comment: Y from 0 cm, x spans Nov-Jun with first-of-month ticks; marks at
+          their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title format; legend names every grain
-          type and the outline
+        comment: Correct title format with prefix; legend names every grain type
     data_quality:
       score: 15
       max: 15
@@ -179,21 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six grain types, snowfall jumps, settling, a buried hoar layer,
-          spring melt from the top, color changes in place
+        comment: Snowfall jumps, settling, burial, metamorphism (PP→RG→FC→DH), top-down
+          melt and a buried surface hoar layer
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented alpine station, plausible winter
+        comment: Invented alpine station at 1,980 m, plausible winter
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: thickness = mass/rho (30 kg/m² at 100 → 30 cm;
-          at 300 → 10 cm); hoar 1.3 kg/m² at 90 → 1.4 cm; peak about 129 cm, plausible'
+        comment: 'Checked: mass kept until melt and thickness = mass/rho*100 cm (line
+          93/111); fresh density 75-100, old snow limit 420 kg/m³; peak about 129
+          cm and bare ground around 1 May fit the altitude; hoar 1.4 cm at burial'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +198,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data → Plot → component; HoarLabel/Seams are MUI X child
-          components the scale hooks require
+        comment: Data block, then plot; the chart components are what muix asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,19 +210,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: LineChart and the two hooks, all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact model; nothing an available call replaces
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-export component, skipAnimation, v9 API
+        comment: Mount-node contract, skipAnimation, current v9 API
     library_mastery:
       score: 7
       max: 10
@@ -238,35 +232,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Stacked stepAfter area series with stack ids, utc scale with tickInterval,
-          valueFormatter with ctx.location, location-aware series label, v9 data-series
-          selectors
+        comment: Stacked step-area series with the stack and curve props, axis config
+          for utc scale and tickInterval, slotProps legend
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Composes custom SVG children inside LineChart via useXScale/useYScale
+        comment: Children components composed with useXScale/useYScale, label(location)
+          to deduplicate the legend, sx selectors on data-series
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-12-25T08:47:48Z'
-  last_kept:
-    pr: 23912
-    code: no_defect_improvement
-    note: '#23912 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-25T14:31:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
+  - time-series
   - cumulative-sum
   styling:
   - publication-ready
-  - minimal-chrome
+  - custom-colormap
