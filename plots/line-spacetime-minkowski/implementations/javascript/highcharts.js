@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2026-12-25
+// Quality: 88/100 | Created: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -106,9 +106,14 @@ series.push({
   color: lightColor,
   lineWidth: 3,
   dashStyle: "ShortDash",
-  data: [edge(-1, -1), { x: upRight[0], y: upRight[1],
-    dataLabels: label("light lines x = ±ct", lightColor, { align: "right", verticalAlign: "top", x: -64, y: 26 }) },
-  null, edge(1, -1), edge(-1, 1)],
+  data: [edge(-1, -1), upRight, null, edge(1, -1), edge(-1, 1)],
+});
+// The name sits just right of the upper end of x = ct, in the elsewhere region above the x′ axis
+series.push({
+  ...structural,
+  type: "scatter",
+  data: [{ x: 0.82 * upRight[0], y: 0.82 * upRight[1] }],
+  dataLabels: label("light lines x = ±ct", lightColor, { align: "left", verticalAlign: "middle", x: 40, y: 30 }),
 });
 
 // Upright axes x and ct through the origin, in the neutral ink
@@ -165,7 +170,7 @@ const events = rows.filter((d) => d[KIND] === EVENT).map((d) => {
 });
 const tol = 1e-6 * span;
 
-// Events that the moving observer sees at the same time lie on one line parallel to the x′ axis
+// Events that are simultaneous for the moving observer (equal ct′) lie on one line parallel to the x′ axis
 const simultaneous = [...new Set(events.map((e) => Math.round(e.ctp / tol)))]
   .map((key) => events.filter((e) => Math.round(e.ctp / tol) === key))
   .filter((group) => group.length > 1);
@@ -211,6 +216,19 @@ worldlines.forEach((name) => {
   const pts = rows.filter((d) => d[KIND] === WORLDLINE && d[OBJECT] === name).sort((a, b) => a[STEP] - b[STEP]);
   const color = onCtPrime(pts) ? t.palette[0] : otherColors[colorIndex++];
   const last = pts[pts.length - 1];
+  const onAxis = color === t.palette[0];
+  if (onAxis) {
+    // name the probe just right of its own line, between the last ct′ tick below the simultaneity line and that line
+    const upper = simultaneous.length ? simultaneous[0][0].ctp : toPrimed(last[X], last[CT])[1];
+    const lower = Math.floor(upper / tickStep - 1e-9) * tickStep;
+    const [lx, lct] = fromPrimed(0, (lower + upper) / 2);
+    series.push({
+      ...structural,
+      type: "scatter",
+      data: [{ x: lx, y: lct }],
+      dataLabels: label(name, color, { align: "left", verticalAlign: "middle", x: 18, y: 0 }),
+    });
+  }
   series.push({
     type: "line",
     name,
@@ -219,7 +237,8 @@ worldlines.forEach((name) => {
     marker: { enabled: false },
     tooltip: { pointFormat: `${name}: x = {point.x:.2f}, ct = {point.y:.2f}` },
     data: [...pts.slice(0, -1).map((d) => [d[X], d[CT]]),
-      { x: last[X], y: last[CT], dataLabels: label(name, color, { align: "right", x: -32, y: 4, verticalAlign: "top" }) }],
+      onAxis ? [last[X], last[CT]]
+        : { x: last[X], y: last[CT], dataLabels: label(name, color, { align: "right", x: -32, y: 4, verticalAlign: "top" }) }],
   });
 });
 
