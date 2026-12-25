@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -20,13 +20,17 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette: all eight positions (the speed bins use the green -> blue ramp below)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for marks (speed bins take even steps of it)
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Constants
 DIR_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # compass sectors, clockwise from north
 SPEED_EDGES = [0, 3, 6, 9, 12]  # lower edges of the speed bins (m/s); the last bin is open-ended
-MIN_VISIBLE = 0.5  # smallest drawn segment (% of observations) so the rarest tier stays perceptible
+LABEL_FROM = 10  # smallest ring that carries a percent label
 
 # Columns: set these to your table's column names
 DIRECTION = "Wind direction (deg)"  # role: direction
@@ -49,9 +53,8 @@ df = pd.DataFrame(
 n_dir = len(DIR_LABELS)
 n_speed = len(SPEED_EDGES)
 speed_labels = [f"{SPEED_EDGES[i]}-{SPEED_EDGES[i + 1]} m/s" for i in range(n_speed - 1)] + [f">{SPEED_EDGES[-1]} m/s"]
-# Speed is an ordered magnitude: Imprint sequential ramp, brand green (calm) -> blue (strong)
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
-speed_colors = sample_colorscale(imprint_seq, [i / (n_speed - 1) for i in range(n_speed)])
+# Speed is an ordered magnitude: even steps of the full Imprint marks ramp, weakest to strongest
+speed_colors = sample_colorscale(SEQ_MARKS, [i / (n_speed - 1) for i in range(n_speed)])
 
 # Sectors are centred on their compass label (N covers 337.5-22.5 degrees)
 obs = df.dropna(subset=[DIRECTION, SPEED])
@@ -60,8 +63,8 @@ speed_idx = np.digitize(obs[SPEED], SPEED_EDGES[1:])
 counts = np.zeros((n_dir, n_speed))
 np.add.at(counts, (dir_idx, speed_idx), 1)
 frequencies_pct = counts / len(obs) * 100
-frequencies_pct = np.where((frequencies_pct > 0) & (frequencies_pct < MIN_VISIBLE), MIN_VISIBLE, frequencies_pct)
 r_max = np.ceil(frequencies_pct.sum(axis=1).max() / 5) * 5
+ring_values = np.arange(5, r_max + 1, 5)  # rings every 5 %; only the larger ones are labelled
 
 # Create wind rose using barpolar
 fig = go.Figure()
@@ -77,9 +80,8 @@ for s in range(n_speed):
             name=speed_labels[s],
             marker_color=speed_colors[s],
             marker_line_color=PAGE_BG,
-            marker_line_width=2,
-            opacity=0.92,
-            hovertemplate=f"<b>%{{theta}}</b><br>{speed_labels[s]}: %{{r:.1f}}%<extra></extra>",
+            marker_line_width=0.5,
+            hovertemplate=f"<b>%{{theta}}</b><br>{speed_labels[s]}: %{{r:.2f}}%<extra></extra>",
         )
     )
 
@@ -99,20 +101,21 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     polar={
-        "hole": 0.06,
+        "hole": 0,
         "bargap": 0.08,
         "radialaxis": {
             "visible": True,
             "showticklabels": True,
             "tickfont": {"size": 11, "color": INK_SOFT},
             "ticksuffix": "%",
-            "angle": 112.5,
-            "tickangle": 112.5,
-            "dtick": 5,
+            "angle": 67.5,  # the boundary between the N and NE sectors
+            "tickangle": 67.5,  # cancels the axis angle so the labels stand upright
+            "tickmode": "array",
+            "tickvals": ring_values,
+            "ticktext": [f"{v:g}%" if v >= LABEL_FROM else "" for v in ring_values],
             "range": [0, r_max],
-            "title": {"text": "Frequency (%)", "font": {"size": 13, "color": INK}},
+            "showline": False,
             "gridcolor": GRID,
-            "linecolor": INK_SOFT,
         },
         "angularaxis": {
             "tickfont": {"size": 16, "color": INK},
@@ -137,6 +140,20 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
+    annotations=[
+        {
+            "text": "Wind from each direction<br>(% of days)",
+            "xref": "paper",
+            "yref": "paper",
+            "x": 0.02,
+            "y": 0.985,
+            "xanchor": "left",
+            "yanchor": "top",
+            "showarrow": False,
+            "align": "left",
+            "font": {"size": 12, "color": INK},
+        }
+    ],
     barmode="stack",
     margin={"l": 40, "r": 40, "t": 60, "b": 90},
 )
