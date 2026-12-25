@@ -199,34 +199,45 @@ gap_y <- 0.4 * text_h
 for (i in seq_len(nrow(targets))) {
   tg <- targets[i, ]
   own <- obstacles |> filter(owner != tg$station)
-  variants <- unique(c(tg$station, gsub(" ", "\n", tg$station)))
+  # A wrapped multi-word name beside a 45-degree stroke is tried once more on one line, with room
+  # for its corners; the one-line placement is kept when it is entirely clear
+  diagonal <- !tg$hub && abs(abs(tg$tx * tg$ty) - 0.5) < 1e-6 && grepl(" ", tg$station)
   best <- NULL
-  for (txt in variants) {
-    n_lines <- length(strsplit(txt, "\n")[[1]])
-    w <- max(nchar(strsplit(txt, "\n")[[1]])) * char_w * ifelse(tg$hub, 1.08, 1)
-    h <- n_lines * text_h
-    for (j in seq_len(nrow(dirs))) {
-      u <- dirs[j, ]
-      r <- abs(u$ux * tg$tx + u$uy * tg$ty) * tg$half + tg$base + 0.35 * text_h
-      lx <- tg$cx + r * u$ux; ly <- tg$cy + r * u$uy
-      hj <- ifelse(u$ux > 1e-9, 0, ifelse(u$ux < -1e-9, 1, 0.5))
-      vj <- ifelse(u$uy > 1e-9, 0, ifelse(u$uy < -1e-9, 1, 0.5))
-      x0 <- lx - hj * w; x1 <- x0 + w; y0 <- ly - vj * h; y1 <- y0 + h
-      m_gap <- 0.5 * char_w
-      hits <- sum(own$ox >= x0 - own$m - m_gap & own$ox <= x1 + own$m + m_gap &
-                    own$oy >= y0 - own$m - m_gap & own$oy <= y1 + own$m + m_gap)
-      clash <- sum(placed$x0 - gap_x < x1 & placed$x1 + gap_x > x0 &
-                     placed$y0 - gap_y < y1 & placed$y1 + gap_y > y0)
-      outside <- (x0 < xlim[1]) + (x1 > xlim[2]) + (y0 < ylim[1]) + (y1 > ylim[2])
-      along <- if (tg$hub || tg$endsgn != 0) 0 else abs(u$ux * tg$tx + u$uy * tg$ty)
-      beyond <- if (tg$endsgn != 0) max(0, tg$endsgn * (u$ux * tg$tx + u$uy * tg$ty)) else 0
-      score <- 20 * hits - 8 * beyond + 400 * clash + 1000 * outside + 3 * along + 0.1 * u$order +
-        2 * (n_lines - 1)
-      if (is.null(best) || score < best$score) {
-        best <- list(score = score, txt = txt, lx = lx, ly = ly, hj = hj, vj = vj,
-                     x0 = x0, x1 = x1, y0 = y0, y1 = y1, side_x = u$ux, side_y = u$uy)
+  for (mode in c("free", "one_line")) {
+    if (mode == "one_line" && !(diagonal && grepl("\n", best$txt))) next
+    chosen <- NULL
+    variants <- if (mode == "one_line") tg$station else unique(c(tg$station, gsub(" ", "\n", tg$station)))
+    for (txt in variants) {
+      n_lines <- length(strsplit(txt, "\n")[[1]])
+      w <- max(nchar(strsplit(txt, "\n")[[1]])) * char_w * ifelse(tg$hub, 1.08, 1)
+      h <- n_lines * text_h
+      for (j in seq_len(nrow(dirs))) {
+        u <- dirs[j, ]
+        r <- abs(u$ux * tg$tx + u$uy * tg$ty) * tg$half + tg$base + 0.35 * text_h +
+          if (mode == "one_line") 0.6 * text_h else 0
+        lx <- tg$cx + r * u$ux; ly <- tg$cy + r * u$uy
+        hj <- ifelse(u$ux > 1e-9, 0, ifelse(u$ux < -1e-9, 1, 0.5))
+        vj <- ifelse(u$uy > 1e-9, 0, ifelse(u$uy < -1e-9, 1, 0.5))
+        x0 <- lx - hj * w; x1 <- x0 + w; y0 <- ly - vj * h; y1 <- y0 + h
+        m_gap <- 0.5 * char_w
+        hits <- sum(own$ox >= x0 - own$m - m_gap & own$ox <= x1 + own$m + m_gap &
+                      own$oy >= y0 - own$m - m_gap & own$oy <= y1 + own$m + m_gap)
+        k <- if (mode == "one_line") 0.25 else 1   # a one-line name may sit closer to its neighbours
+        clash <- sum(placed$x0 - k * gap_x < x1 & placed$x1 + k * gap_x > x0 &
+                       placed$y0 - k * gap_y < y1 & placed$y1 + k * gap_y > y0)
+        outside <- (x0 < xlim[1]) + (x1 > xlim[2]) + (y0 < ylim[1]) + (y1 > ylim[2])
+        along <- if (tg$hub || tg$endsgn != 0) 0 else abs(u$ux * tg$tx + u$uy * tg$ty)
+        beyond <- if (tg$endsgn != 0) max(0, tg$endsgn * (u$ux * tg$tx + u$uy * tg$ty)) else 0
+        score <- 20 * hits - 8 * beyond + 400 * clash + 1000 * outside + 3 * along + 0.1 * u$order +
+          2 * (n_lines - 1)
+        if (is.null(chosen) || score < chosen$score) {
+          chosen <- list(score = score, txt = txt, lx = lx, ly = ly, hj = hj, vj = vj,
+                         x0 = x0, x1 = x1, y0 = y0, y1 = y1, side_x = u$ux, side_y = u$uy,
+                         clear = hits + clash + outside == 0)
+        }
       }
     }
+    if (mode == "free" || chosen$clear) best <- chosen
   }
   placed <- bind_rows(placed, tibble::tibble(station = tg$station, label = best$txt, lx = best$lx,
                                              ly = best$ly, hj = best$hj, vj = best$vj,
