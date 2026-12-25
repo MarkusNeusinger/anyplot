@@ -2,9 +2,10 @@ library: plotly
 language: python
 specification_id: line-function-cartesian
 created: '2026-12-24T14:15:37Z'
-updated: '2026-12-24T14:19:30Z'
+updated: '2026-12-25T07:19:24Z'
 generated_by: claude-opus
-workflow_run: 51600902558
+adopted_from: adopt/function-graphs (6366e3a2670164d6530ed2629780b8d801d119cb)
+workflow_run: 51744711479
 issue: 22977
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,92 +13,104 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Every key point is computed from the model: roots via np.roots, the vertex as
-    PRICE/(2·WEAR), the y-intercept and both jump ends from np.polyval; the rendered
-    values match the formula'
-  - 'Textbook axes: free-anchored axes at the origin, data-referenced arrow annotations
-    as axis lines with arrowheads on the positive side, axis names beside the arrowheads,
-    no frame'
-  - 'The jump follows the textbook convention: two separate traces, a hollow ring
-    with page-colored center at the open end and a filled circle at the filled end,
-    both at q = 50'
-  - Piecewise formulas with real superscripts placed next to their own pieces; customdata
-    hovertemplates name every key point
+  - Axes cross at the origin through free-anchored plotly axes (anchor='free' with
+    a computed position), and each axis line ends in a native 'arrow' marker symbol
+    rotated per point with its name beside the tip, as in a textbook
+  - Every piece of the curve is its own trace; cosine-spaced sampling packs points
+    next to both resonances, so each piece runs cleanly off the top edge without being
+    joined across a break
+  - 'Key points are computed from the polynomial roots and argmin, never typed in:
+    the y-intercept (0, 1) and the shared ''root and local minimum (1, 0)'' with one
+    marker and one label; the resonances r ≈ 0.80 and r ≈ 1.25 come out of the denominator''s
+    roots'
+  - Tick labels are dropped next to the asymptotes and the key points on the axes,
+    and the labels carry a page-colored background so grid lines never run through
+    them
+  - A real engineering model (machine with a tuned vibration absorber) with r and
+    A in the axis names, the anti-resonance at r = 1 as the root, and the horizontal
+    asymptote A = 0 labeled at the axis it lies on
+  - Hover templates give the axis names with units on the curve and the point name
+    with coordinates on the key points
   weaknesses:
-  - 'DQ-01 (both): the chosen function, a piecewise quadratic with a jump at q = 50,
-    has no asymptote, while the Notes require at least one asymptote shown as a dashed
-    line away from the axes → choose a function with a vertical, horizontal or oblique
-    asymptote in the plotted range. Likely cause: the profit model in the Data block.'
-  - 'Suggestion: drop the unused ELEVATED_BG token and the unused trace names (the
-    legend is off).'
+  - 'VQ-01 (both): the title is drawn at 12 px (round(16*67/len(title)) for the 88-character
+    title), below the style guide''s 16 px reference and smaller than the 13–15 px
+    point labels and axis names it sits above → 16 px (+4 px); at 16 px the title
+    still fits under 80 % of the width. Likely cause: the title font size formula
+    in update_layout.'
+  - 'Suggestion: the key-point hover shows (1.00, 0.00) while the label prints (1,
+    0); formatting the hover coordinates with the same fmt() text (via customdata)
+    would match the printed label exactly.'
+  - 'Suggestion: a short note beside the root saying that the absorber keeps the machine
+    still at the tuned speed would tie the key point to the story in the title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no frame.
-      Chrome: title "Candle Workshop Profit · line-function-cartesian · python · plotly · anyplot.ai" centered in dark ink; near-black axis lines crossing at the origin with arrowheads on the positive side; "q (candles per week)" above the x arrowhead and "P (profit, $ per week)" beside the y arrowhead; tick labels beside the axes, no 0, the 10 tick left out next to the root; subtle grid. All readable.
-      Data: one #009E73 curve in two pieces split at q = 50; filled markers at y-intercept (0, −80), root (8.96, 0), maximum (41.67, 128.33) and the filled end (50, −30); hollow ring at the open end (50, 120); labels with thin leaders; the two piece formulas with real superscripts near their pieces. No asymptote.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: centered title "Vibration with a Tuned Absorber · line-function-cartesian · python · plotly · anyplot.ai" in dark ink (small, about 56 % of the width); dark axis lines crossing at the origin with arrowheads at the positive ends; "Amplitude A (× static deflection)" beside the vertical arrow, "Speed r (× tuned speed)" beside the horizontal arrow; soft-grey tick labels 0.2–0.6, 1.4–2 and 2–5, no 0 at the origin; light grid; formula "A(r) = |(1 − r²) / ((1.2 − r²)(1 − r²) − 0.2)|" upper right with real superscripts and minus signs; "A = 0" label at the axis. All text readable.
+      Data: one #009E73 curve in three pieces, split by two grey dashed asymptotes labeled "r ≈ 0.80" and "r ≈ 1.25"; each piece runs off the top edge at the resonances. Filled green markers with a page-colored ring at the y-intercept (0, 1) with a leader-line label and at the root/local minimum (1, 0) on the axis with a label below. No legend, no frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names, axis lines and arrowheads in light ink; tick labels light grey; grid subtle; no dark-on-dark text.
-      Data: curve and markers in the identical #009E73; the hollow ring has the dark page color in its center.
+      Chrome: title, axis names, formula and point labels in light ink; tick labels and asymptote labels in light grey; axis lines and arrowheads light; grid subtle. No dark-on-dark text anywhere.
+      Data: curve, markers and asymptotes identical in color and position to the light render (#009E73 curve, markers ringed in the dark page color); dashed asymptotes remain lighter than the curve.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Explicit sizes (title 13, labels 13, axis names 15, ticks 11); all
-          text readable in both themes
+        comment: Point labels, axis names, formula and ticks set explicitly and readable
+          in both themes; the title at 12 px is below the 16 px reference (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels, tick labels, formulas and leaders clear of each other and
-          of the curve
+        comment: No text collisions; labels sit off the curve and asymptotes, backgrounds
+          mask the grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4.5 px curve and 15 px markers prominent; hollow ring distinct from
-          filled markers
+        comment: 4.5 px curve, 15 px key-point markers ringed in the page color, dashed
+          asymptotes visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue; open and filled ends told apart by shape, not color
+        comment: Single hue curve plus neutral asymptotes; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 canvas well used; nothing overflows
+        comment: Plot fills the 3200x1800 canvas; right margin holds the speed name;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis names carry real quantities with units beside the arrowheads
+        comment: Axis names with their letters and ratio units beside the arrowheads
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve and markers #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
-          theme-correct'
+        comment: 'Curve #009E73, backgrounds #FAF8F1/#1A1A17, theme-correct chrome'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -105,22 +118,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear hierarchy (axis names 15 > labels 13 > ticks 11), label backgrounds
-          in the page color, no tick marks
+        comment: 'Textbook typography hierarchy: stacked multi-line labels sized to
+          fit between the asymptotes, page-colored label backgrounds, ringed markers'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Ticks generated to skip the origin and the root, slope-aware label
-          placement with thin leaders, formulas set on the free side of each piece
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'The jump next to the best output is the focal point: the second
-          melting pot turns a 120 $ profit into a 30 $ loss'
+        comment: Ticks removed where asymptotes and key points sit, grid masked behind
+          labels, cosine sampling for clean cut-offs
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Shows the required points; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,47 +148,48 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Arrowed axes with names, no frame, no 0, separate pieces, hollow/filled
-          ends at the jump, labeled points, piece formulas with superscripts; the
-          missing asymptote is a data choice, scored in DQ-01
+        comment: Arrowheads with names, pieces drawn separately to the edge, dashed
+          lighter labeled asymptotes, A = 0 labeled at the axis, computed key points
+          with shared label, formula with superscripts, no legend, no frame
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values; ranges cover all data and the turning
-          point
+        comment: Marks at their computed values; ranges keep the minimum and intercept
+          visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title; no legend needed per spec
+        comment: Descriptive prefix plus mandated title; no legend needed (N/A)
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: Root, maximum, y-intercept and a jump with open and filled ends,
-          but the chosen piecewise quadratic has no asymptote, which the Notes require
-          (defect line)
+        comment: Root, turning point, y-intercept, two vertical asymptotes and a horizontal
+          asymptote on the axis
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible candle-workshop profit model
+        comment: Tuned vibration absorber, one of the spec's applications, plausible
+          idealized parameters
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: root 8.96 (0.12q² − 10q + 80 = 0), vertex 41.67 with P
-          = 128.33, P(0) = −80, P(50⁻) = 120, P(50) = −30, all computed in code'
+        comment: 'Checked: u²−2.2u+1=0 gives r = 0.80 and 1.25 as drawn; A(0) = 1/(1.2−0.2)
+          = 1; root at r = 1; all fall out of np.poly1d roots. The spec''s check functions
+          are not the chosen configuration'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two short helpers (fmt, nice_ticks) above first use
+        comment: Top-to-bottom zones; fmt and nice_ticks are short helpers above first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,15 +218,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.roots, np.polyval and np.gradient for the math
+        comment: Roots via np.poly1d; no hand-rolled algorithm an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -220,28 +234,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter per segment and per marker group via groupby, layout-level
-          axis config, annotations with arrows
+        comment: graph_objects traces per segment, layout annotations with ax/ay leaders
+          and standoff, add_shape for asymptotes
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Data-referenced arrow annotations (axref/ayref) as axis lines, customdata
-          hovertemplates for key points
+        passed: true
+        comment: Free-anchored axes positioned at the origin, rotated 'arrow' marker
+          symbols for arrowheads, cliponaxis, ticklabelstandoff, customdata hovertemplates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-24T14:16:20Z'
-  last_kept:
-    pr: 23619
-    code: no_defect_improvement
-    note: '#23619 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-25T07:15:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-axes
   - hover-tooltips
   - html-export
   patterns:
@@ -249,5 +259,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - minimal-chrome
+  - publication-ready
