@@ -10,6 +10,13 @@ updated: 2026-11-21T00:05:00Z
 issue: 1878
 suggested: MarkusNeusinger
 
+# The paper that introduced the diagram and its rule for the order of the bands
+sources:
+  references:
+    - title: "M. Rosvall and C. T. Bergstrom, Mapping Change in Large Networks, PLoS ONE 5, e8694 (2010)"
+      url: "https://doi.org/10.1371/journal.pone.0008694"
+      doi: "10.1371/journal.pone.0008694"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
