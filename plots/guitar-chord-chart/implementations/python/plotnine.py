@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-25
@@ -142,7 +142,7 @@ frets_grid = frets_grid.assign(
     left=np.where(at_nut, -0.03, 0.0), right=np.where(at_nut, last_x + 0.03, last_x), nut=at_nut
 )
 fret_label = pd.DataFrame({CHORD: chords, "label": [f"{int(start[c])} fr" for c in chord_order]})
-fret_label = fret_label[[start[c] > 1 for c in chord_order]].assign(x=-0.55, y=-0.5)
+fret_label = fret_label[[start[c] > 1 for c in chord_order]].assign(x=-0.75, y=-0.5)
 
 # Sounding notes under the strings, spelled with flats only when the chord name has one
 sounding = chart[chart[FRET] >= 0].copy()
@@ -171,12 +171,12 @@ plot = (
     + geom_text(aes("x", "y", label="num"), numbers[light_text], color=LIGHT_INK, size=7.5, fontweight="bold")
     + geom_point(aes("x", "y", shape="state"), above, size=4.2, color=INK, fill="none", stroke=1.1)
     + geom_text(aes("x", "y", label="label"), fret_label, color=INK_SOFT, size=8.5, ha="right")
-    + geom_text(aes("x", "y", label="note"), sounding, color=INK_MUTED, size=6.2)
+    + geom_text(aes("x", "y", label="note"), sounding, color=INK_MUTED, size=8)
     + facet_wrap(CHORD, ncol=4)
     + scale_fill_manual(values=finger_colors, name=FINGER)
     + scale_color_manual(values=finger_colors, guide=None)
     + scale_shape_manual(values={STATE_OPEN: "o", STATE_MUTED: "x"}, name="Above the grid")
-    + scale_x_continuous(limits=(-1.6, last_x + 0.6), expand=(0, 0))
+    + scale_x_continuous(limits=(-1.75, last_x + 0.6), expand=(0, 0))
     + scale_y_continuous(limits=(-FRETS_SHOWN - 0.75, 1.0), expand=(0, 0))
     + guides(
         fill=guide_legend(order=1, override_aes={"size": DOT_SIZE, "color": PAGE_BG}),
@@ -199,7 +199,8 @@ plot = (
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_title=element_text(size=9, color=INK, weight="bold"),
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_position="right",
+        legend_position="bottom",
+        legend_direction="horizontal",
         panel_spacing_x=0.02,
         panel_spacing_y=0.04,
         plot_margin=0.025,
