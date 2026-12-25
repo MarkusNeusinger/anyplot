@@ -2,52 +2,51 @@ library: plotly
 language: python
 specification_id: alluvial-basic
 created: '2025-12-26T10:37:52Z'
-updated: '2026-11-20T00:24:17Z'
+updated: '2026-12-25T21:19:03Z'
 generated_by: claude-sonnet
-workflow_run: 44644045370
+workflow_run: 51848339569
 issue: 1878
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/plotly/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - Fixed node x/y positions in go.Sankey give strict, evenly spaced year columns
-    with a consistent browser order, which is the alluvial layout the spec asks for
-  - Bands in the source browser's color at alpha 0.3 stay distinguishable where they
-    cross in both themes, and the node colors are identical across themes
-  - Year headers in bold sit cleanly above each column, and every block is labelled
-    in every column
-  - The tidy DataFrame with column constants drives the whole plot, so the data block
+  - Node positions computed so all four columns start and end level, with a uniform
+    gap between blocks, and every middle block receives as many geese as it sends,
+    so bands fill both sides of every block
+  - Each ground keeps one Imprint color in every column, bands in the source color
+    at alpha 0.35 stay distinguishable where they cross in both themes
+  - Bold winter headers centered over their columns and a subtitle that names the
+    unit ('320 collared geese')
+  - Sankey hovertemplates with customdata name the winter and ground at both ends
+    of a band and a geese count in the HTML
+  - Tidy DataFrame with column constants drives the whole plot, so the data block
     can be swapped for a real table
-  - Native hover templates in the HTML show source → target and the flow size
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 12 % of the canvas height lies between the
-    title (y=0.97) and the year headers, plus about 10 % unused below the legend,
-    so the diagram fills only about 60 % of the height → close the gap so the title
-    sits about 4 % above the headers (about −60 px at 800x450). Likely cause: margin
-    t=100 together with the headers at y=1.02 and the legend at y=-0.12 with b=80.'
-  - 'DQ-03 (code): FLOW is labelled ''Users moving (%)'' and SHARE ''Market share
-    (%)'', but each column sums to 1000, so the HTML hover reports ''Users moving
-    (%): 420'' → per-column values that sum to 100 (divide the flows by 10), or a
-    label without ''%''. Likely cause: the flow values on a per-mille scale under
-    a percent label.'
-  - 'Suggestion: the legend repeats what the labels at every block already say; dropping
-    it would free vertical space for the diagram.'
+  - 'VQ-05 (both): about a tenth of the canvas width stays empty left of the Winter
+    1 blocks and right of the Winter 4 blocks, while the Winter 1 header needs only
+    about half of it → side margins of about 50 px (about −40 px each). Likely cause:
+    margin l=90, r=90 (and plot_w derived from them).'
+  - 'Suggestion: derive plot_h and plot_w from named WIDTH, HEIGHT and margin constants
+    used in both update_layout and write_image, instead of repeating 450, 85, 30,
+    800 and 90 as literals.'
+  - 'Suggestion: the ''max(t / (n_winters - 1), 10 / plot_w)'' nudge of the first
+    header could go once the Winter 1 header has its own margin room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: centered title "Browser Market Share · alluvial-basic · python · plotly · anyplot.ai" in dark ink across about 58 % of the width; bold year headers 2015, 2018, 2021 and 2024 above the four columns; dark node labels (Chrome, Firefox, Safari, Edge) beside every block, and on the left of the blocks in the last column; a horizontal legend in an elevated box with a soft border below the diagram. An empty band lies between the title and the headers.
-      Data: four columns of blocks: Chrome #009E73 (largest, growing), Firefox #C475FD (shrinking), Safari #4467A3, Edge #BD8233. Translucent bands at alpha 0.3 in the source color connect neighboring columns: wide bands for stable users, thin crossing bands for switchers.
+      Chrome: centered title 'Goose Feeding Grounds · alluvial-basic · python · plotly · anyplot.ai' in dark ink (about 60 % of the width) with a soft-grey subtitle '320 collared geese by main feeding ground'; bold headers Winter 1 to Winter 4 centered above the four columns; dark node labels (Salt marsh, Mudflat, Lake shore, Farmland) right of every block and left of the blocks in the last column. No legend, no axes. All text readable.
+      Data: four level columns of blocks: Salt marsh #009E73, Mudflat #C475FD, Lake shore #4467A3, Farmland #BD8233 (growing from the smallest to the largest block). Translucent bands in the source color connect neighboring columns: wide stay-bands and thin switch bands; bands of one block do not cross.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, year headers and node labels are light cream and the legend text is soft grey on a #242420 box; no dark-on-dark text anywhere.
-      Data: block colors are identical to the light render; the bands are the same colors at alpha 0.3 and read as darker tints on the dark page but stay distinguishable where they cross.
+      Chrome: title, headers and node labels light cream, subtitle soft grey; no dark-on-dark text.
+      Data: block colors identical to the light render; the bands read as darker tints on the dark page and stay distinguishable where they cross; brand green stays clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,74 +58,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, column headers 13 bold, node labels and legend 11, all
-          explicitly sized; readable in both themes
+        comment: Title 16, subtitle 12, bold winter headers 13, node labels 11, all
+          set explicitly; readable in both themes, node labels carry plotly's halo
+          over the bands
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Column headers sit above the columns; the 2024 labels lie on translucent
-          bands but read cleanly behind plotly's text halo; the legend clears the
-          lowest blocks
+        comment: No text collides; headers sit clear above the columns, node labels
+          read cleanly over the translucent bands
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks, wide bands and hair-thin transition bands all visible in
-          both themes; legend swatches match the block colors
+        comment: Blocks, wide stay-bands and hair-thin switch bands all visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues, distinct in lightness, and labelled at every block;
-          no red-green sole signal
+        comment: Four Imprint hues of distinct lightness, every block labelled; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: 3200x1800 canvas correct; an empty band of about 12 % of the height
-          between the title and the column headers squeezes the diagram (defect line)
+        comment: Columns fill the height well, but about a tenth of the width stays
+          empty left of Winter 1 and right of Winter 4 (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; descriptive title prefix and year headers serve as labels
+        comment: No axes; winter headers and the subtitle '320 collared geese by main
+          feeding ground' say what the heights count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Chrome #009E73 first, then Imprint positions 2-4 in canonical order;
-          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Salt marsh #009E73 first, then #C475FD, #4467A3, #BD8233 in canonical
+          order; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: The style-guide baseline (theme tokens, Imprint palette, explicit
-          sizes), nothing beyond it
+        comment: 'Beyond baseline: a three-level type hierarchy (title, INK_SOFT subtitle
+          naming the unit, bold column headers) decided for this chart'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: true
-        comment: Clean but default plotly Sankey spacing; nothing decided beyond the
-          baseline
+        comment: 'Beyond baseline: node positions computed so every column starts
+          and ends level, a uniform 22 px gap between blocks, headers centered over
+          their columns'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Data displayed; the Farmland growth story comes from the requested
+          data, no hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -136,32 +138,34 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Alluvial via go.Sankey with fixed column x positions; no unasked
-          layers
+        comment: Alluvial diagram via go.Sankey with fixed columns; no unasked layers,
+          no legend
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 columns 2015-2024 left to right; C2 bands only between neighbors,
-          width = flow; C3 consistent category colors, bands in source color at alpha
-          0.3; C4 year header above every column and a label at every block; C5 no
-          extra layers
+        comment: C1 four winter columns left to right, every block side filled by
+          its bands; C2 bands only between neighbors, width = flow, bands of one block
+          do not cross; C3 one color per ground in every column, bands in the source
+          color at alpha 0.35; C4 header above every column, label at every block,
+          unit in the subtitle; C5 nothing extra
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights equal summed flows; all 28 flows drawn
+        comment: Block heights equal the summed flows; all 38 flows drawn at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Browser Market Share · alluvial-basic · python · plotly · anyplot.ai'';
-          legend entries match the browsers'
+        comment: '''Goose Feeding Grounds · alluvial-basic · python · plotly · anyplot.ai'';
+          colors explained by direct labels at every block'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,20 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stable flows, crossovers, growth and shrinkage across four time points
+        comment: Stable flows, switches in all directions, growth (Farmland) and shrinkage
+          (Lake shore) over four time points
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Browser market share 2015-2024, plausible and neutral
+        comment: 'Invented group of collared geese by feeding ground: comprehensible,
+          neutral nature scenario as the spec asks'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Columns labelled '(%)' sum to 1000 each, so the hover reports 420
-          % (defect line)
+        passed: true
+        comment: 'Checked: every winter sums to 320; each middle block receives what
+          it sends (92/82/66/80, 86/76/58/100); about 85 % stay; Farmland 60 → 120'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +198,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,37 +224,38 @@ review:
         passed: true
         comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html, autosize=False
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: go.Sankey with explicit node x/y; default
+        comment: go.Sankey with arrangement='fixed', node x/y and per-node and per-link
+          customdata arrays bound to the trace
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: Nothing beyond the library prompt
+        passed: false
+        comment: 'Sankey hovertemplates written for the values shown: %{source.label}/%{target.label}
+          with the winter at both ends and a geese count'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-20T00:20:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-25T21:14:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep:
+  - cumulative-sum
   styling:
   - alpha-blending
   - minimal-chrome
+  - edge-highlighting
