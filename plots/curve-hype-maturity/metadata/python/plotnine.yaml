@@ -2,7 +2,7 @@ library: plotnine
 language: python
 specification_id: curve-hype-maturity
 created: '2026-12-25T10:14:51Z'
-updated: '2026-12-25T10:18:36Z'
+updated: '2026-12-25T10:24:24Z'
 generated_by: claude-opus
 workflow_run: 51768076318
 issue: 22988
@@ -12,58 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-hyp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - The label layout is computed in panel units and checks every candidate against
-    the curve, the other markers, the labels placed before it, the existing leader
-    lines and the note box. As a result, no label lies on the curve or on a marker
-    in either render, and labels sit left of the rising flank and right of the falling
-    flank as the spec asks.
-  - The curve is one formula (a narrow bell plus a logistic rise) with PHASE_LIMITS
-    as constants. The peak at 0.20 lies inside Peak, the minimum inside Trough, and
-    the plateau levels off in the last phase. Heights come from position and are not
-    stored as columns.
-  - The year classes take the four even steps 0, 1/3, 2/3 and 1 of the theme's SEQ_MARKS
-    ramp. Each class has its own shape, and scale_fill_manual/scale_shape_manual with
-    limits=YEAR_CLASSES and drop=False keep every step and legend entry whatever the
-    data holds.
-  - The x scale puts the phase names in as breaks at the phase centers, so the five
-    names sit in one row between the axis and the axis title 'Time' with no extra
-    annotation layer. The thin muted geom_vline limits sit behind the curve and the
-    markers.
-  - Theme tokens are threaded through every element, so both renders read cleanly.
-    The markers have a page-colored outline and the legend sits on the elevated surface.
+  - Single smooth curve (bell plus logistic) with its peak at t=0.20 inside Peak,
+    its trough inside Trough and a plateau between them, drawn in INK_SOFT so color
+    carries only the year class
+  - Five phase names sit as x-axis tick labels centered under their phases, in one
+    row between the axis and 'Time', with four thin muted phase lines behind the curve
+    and markers
+  - 'Every marker sits exactly on the curve at its position. The label layout moves
+    only the labels: left of the rising flank, right of the falling one, with thin
+    muted leaders that cross no other leader or marker'
+  - The year classes take even steps of the theme's imprint_seq marks ramp at 0, 1/3,
+    2/3 and 1, with their own shapes. A shared scale name merges fill and shape into
+    one 'Years to plateau' legend, and limits with drop=False keep all four entries
+  - The note 'Positions are illustrative assessments' sits in the empty bottom-right
+    corner in small italic INK_SOFT, clear of every mark
+  - The travel-technology scenario uses general terms only. Neighbors in different
+    classes (Biometric boarding gates vs Electric short-haul aircraft) show that the
+    year class does not follow from the position
   weaknesses:
-  - 'VQ-02 (both): the vertical leader line from ''Smart luggage trackers'' to its
-    marker runs flush along the left edge of the ''M'' in ''Mobile boarding passes''
-    (gap of about 0-3 px at 3200 px width), so the line and the text touch → keep
-    leaders at least about 10 px clear of other labels. Likely cause: the leader check
-    tests new label boxes against earlier leaders with pad 0 (box_hits(box, …, 0)),
-    and the later ''Mobile boarding passes'' box was placed against a leader with
-    no padding.'
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 44) is defined but never used, because the
-    year classes take their colors from the SEQ_MARKS ramp. It is dead code → delete
-    it. Likely cause: copied from the library prompt template although the plot uses
-    no categorical hues.'
-  - 'Suggestion: the ''Sustainable aviation fuel'' and ''Smart luggage trackers''
-    labels sit high above their markers on long leaders. Placing them closer, to the
-    left of the Recovery flank, would shorten the leaders.'
+  - 'Suggestion: the ''Biometric boarding gates'' leader at the peak is only a few
+    pixels long; a slightly wider gap would make it read as a deliberate leader rather
+    than a stray tick.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas; the legend sits on a slightly lighter elevated panel.
-      Chrome: title "Travel Tech Hype Curve · curve-hype-maturity · python · plotnine · anyplot.ai" centered at top in dark ink; vertical axis title "Expectations" and horizontal "Time" in dark ink; no ticks, numbers or gridlines; left and bottom axis lines in soft ink; phase names Trigger, Peak, Trough, Recovery, Plateau in one row under the axis, centered in each phase; four thin gray vertical phase limits; italic note "Positions are illustrative assessments" bottom right inside the plot. All text readable.
-      Data: one smooth dark-gray curve (low start, single sharp peak in Peak, trough in Trough, gentle rise to a plateau in the last phase); 14 markers centered on the curve, colored by year class along the light marks ramp — Under 2 years circles #009E73, 2 to 5 years teal squares, 5 to 10 years blue triangles, Over 10 years deep purple diamonds — with page-colored outlines. Labels in dark ink beside their markers or tied by thin gray leaders; the leader of "Smart luggage trackers" runs flush against the left edge of "Mobile boarding passes". Legend "Years to plateau" lists the four classes in order with matching color and shape.
+      Background: warm off-white #FAF8F1, the legend on the slightly lighter elevated fill without a frame.
+      Chrome: title "Travel Tech Hype Curve · curve-hype-maturity · python · plotnine · anyplot.ai" in dark ink at about two thirds of the width. Axis titles "Expectations" and "Time". Phase names Trigger, Peak, Trough, Recovery and Plateau centered under their phases. No ticks, numbers or gridlines. L-shaped axis lines in soft ink. All text readable.
+      Data: a dark-gray hype curve with its peak in Peak, its trough in Trough and a plateau in Plateau. 14 markers sit on the curve: green #009E73 circles (Under 2 years), teal squares (2 to 5), navy triangles (5 to 10) and dark-purple diamonds (Over 10), each with a page-colored outline. Labels in dark ink, some with thin muted leaders, none on the curve or overlapping. Four thin gray phase lines. Italic note in the bottom-right corner.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend on a slightly lighter elevated panel.
-      Chrome: title, axis titles, phase names and labels in light ink, note in soft light gray italic; phase lines light gray; no dark-on-dark text anywhere.
-      Data: the curve flips to light gray ink; markers use the dark-theme marks ramp stops (Under 2 years olive #6F7E20, 2 to 5 years green-teal, 5 to 10 years light teal, Over 10 years pale lavender), which is correct for an ordered ramp with per-theme stops; shapes, positions and label layout identical to the light render, including the same leader touching "Mobile boarding passes".
+      Background: warm near-black #1A1A17, the legend on #242420.
+      Chrome: title, axis titles, phase names and labels in light ink, all clearly readable. No dark-on-dark text.
+      Data: the curve in light gray (INK_SOFT). The ordered classes use the dark stops of the marks ramp: olive circles (Under 2), green-teal squares (2 to 5), light-cyan triangles (5 to 10) and lavender diamonds (Over 10). This is expected, because ordered steps of a continuous ramp flip per theme. Same layout and positions as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,49 +58,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title ~10 pt, axis titles 10, phase names 9, labels
-          7.5, legend 8/9); all text readable in both themes
+        comment: 'Explicit sizes: title 10 pt (scaled to its length), axis titles
+          10, phase names 9, labels 7.5, legend 8/9. All readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Smart luggage trackers leader touches the 'Mobile boarding passes'
-          text (defect line); no other collisions
+        comment: No label touches the curve, another label, a marker or the phase
+          names. Leaders do not cross
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14 markers at size 4.2 with page outline are prominent; legend glyphs
-          visible and matching in both themes
+        comment: 14 markers at size 4.2 with page-colored outlines stand out in both
+          themes. Legend glyphs match the marks' fill and shape
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundantly encodes the class; neighbouring ramp steps distinguishable
-          in both themes
+        comment: Neighboring ramp steps are distinguishable in both themes, and redundant
+          shapes encode the class too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas with legend at right; nothing cut
-          off
+        comment: 3200x1800 canvas well used, legend at the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Expectations'' and ''Time'' as the spec requires'
+        comment: '''Expectations'' and ''Time'' as the spec asks, without units (permitted)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered classes at steps 0,1/3,2/3,1 of the theme's imprint_seq marks
-          ramp; curve in ink; correct backgrounds
+        comment: Ordered classes at 0, 1/3, 2/3 and 1 of the theme's imprint_seq marks
+          stops. Correct backgrounds. Curve in ink, not a palette hue
     design_excellence:
       score: 11
       max: 20
@@ -123,22 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear typographic hierarchy: ink curve under page-outlined markers,
-          soft-ink italic note, legend on the elevated surface'
+        comment: 'Beyond baseline: title size scaled to its length, an italic soft-ink
+          note, labels in full ink and legend text in soft ink for a clear hierarchy,
+          phase lines at reduced alpha behind the data'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Collision-checked label placement with short leaders and room left
-          below the curve for the trough labels; one leader still touches a label
+        comment: Labels placed by a collision-aware search, with leaders only where
+          the gap needs one and ending at the marker edge. Long names broken once
+          at the space nearest the middle. Panel expand removed so phases span the
+          full axis
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed as the spec prescribes; no hierarchy of its own beyond
-          the Notes
+        comment: Shows what the spec asks for. No additional focal point
     spec_compliance:
       score: 15
       max: 15
@@ -154,22 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and A-good-version bullets met: phase names row,
-          four muted limits, no fills, markers on the curve, ink labels with leaders,
-          legend title/order, note line, no ticks'
+        comment: 'Every Notes and ''A good version shows'' bullet holds: phases, phase
+          lines, ramp steps, shapes, legend order, leaders, axis titles and the illustrative
+          note'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers exactly at (position, curve(position)); only labels move
+        comment: Markers at their position with the height computed from the curve.
+          Only the labels move
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus mandated title; legend 'Years to plateau'
-          with four ordered entries
+        comment: Correct title format with a descriptive prefix. Legend titled 'Years
+          to plateau' in the order from shortest to longest
     data_quality:
       score: 15
       max: 15
@@ -179,23 +168,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 14 technologies, every phase populated, all four classes, neighbours
-          in different classes, plateau items Under 2 years
+        comment: 14 technologies, every phase populated, all four classes, neighbors
+          in different classes, Plateau technologies in 'Under 2 years'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Travel technology with general terms only, neutral
+        comment: Travel technologies named with general terms, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Positions 0.04-0.90 avoid all limits (0.13, 0.28, 0.47, 0.74); peak
-          at 0.20 in Peak, minimum near 0.37 in Trough
+        comment: Positions in 0 to 1, none on a phase limit. Peak at 0.20 inside Peak
+          (0.13 to 0.28), trough inside Trough (0.28 to 0.47). The spec has no Check
+          values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; short helpers hype_curve, box_hits, segments_cross above
-          first use
+        comment: Top to bottom. Short helpers (hype_curve, box_hits, segments_cross)
+          above their first use. Label layout loop at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,17 +209,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Unused IMPRINT_PALETTE constant is dead code (defect line); the label
-          layout has no available call that computes the same constraints
+        comment: The label search enforces the spec's leader-crossing rules, which
+          no available call guarantees
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 3200x1800, current plotnine API
+        comment: plot.save to plot-{THEME}.png at 8x4.5 in, 400 dpi
     library_mastery:
       score: 6
       max: 10
@@ -239,30 +229,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered grammar with manual scales using limits+drop=False to keep
-          missing classes, phase names as scale breaks
+        comment: Layered grammar with a data frame per geom (vline, line, segment,
+          point, text), scale limits keeping the data's order, theme() tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Horizontal alignment mapped as an aesthetic (aes(ha=...)) in geom_text,
-          combined fill+shape legend from shared scale names
-  verdict: REJECTED
+        comment: Fill and shape scales share one name so plotnine merges them into
+          a single legend. Breaks and labels of scale_x_continuous carry the phase
+          names
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-25T10:15:25Z'
+  rendered_at: '2026-12-25T10:21:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
-  - custom-colormap
+  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
-  - edge-highlighting
