@@ -12,46 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/highcharts/plot-dark.html
-quality_score: 79
+quality_score: 75
 review:
   strengths:
-  - 'Correct alluvial semantics: ordered Q1-Q4 columns, stacked category blocks and
-    bands only between neighbouring columns, with heights and widths proportional
-    to the leads and column totals derived from the flows'
-  - 'Semantic Imprint color hierarchy - Customer on brand green #009E73, Churned on
-    the red anchor - identical in both themes, with each band colored by the category
-    it leaves'
-  - 'Theme-adaptive chrome fully threaded through the tokens: every text readable
-    on #FAF8F1 and #1A1A17, node outlines in the page color'
-  - 'Data block with role constants: categories, stack order and column totals all
-    derive from the records, so the chart adapts to other data'
+  - 'Correct alluvial semantics: ordered Q1-Q4 columns, stacked nodes and bands only
+    between neighbouring columns, with heights and widths proportional to leads and
+    column totals derived from the flows'
+  - Semantic Imprint color assignment - Customer on brand green, Churned on the red
+    anchor - identical in both themes, each band colored by the category it leaves
+  - 'Theme-adaptive chrome threaded through the tokens: every text readable on #FAF8F1
+    and #1A1A17, node outlines in the page color'
   - Realistic, conserved SaaS funnel (1,000 leads per column) covering conversion,
     retention, churn from every stage and hair-thin rare flows
   weaknesses:
+  - 'SC-02 (both): bands that leave the same block cross each other: from the Q1 Lead
+    node the Lead->Lead band leaves on top yet ends below the Lead->Trial band, and
+    the Q2 Trial->Trial band crosses Trial->Customer → order each block''s outgoing
+    bands by the stack position of their target and incoming bands by their source,
+    as the spec''s C2 bullet asks. Likely cause: TRANSITIONS keeps the data''s row
+    order instead of sorting by STACK_ORDER.'
   - 'SC-02 (both): category names appear only at the Q1 and Q4 columns; the Q2 and
-    Q3 blocks carry no label, so their categories are read off the color legend →
-    a category label at the blocks of every column, as the spec''s labelling bullet
-    asks (labels beside or inside each block of Q2 and Q3). Likely cause: the endpoint-label
-    loop draws text only for segments[0] and segments[lastIdx].'
+    Q3 nodes carry no label, so their categories are read off the color legend → a
+    category label at the blocks of every column, as the spec''s labelling bullet
+    asks. Likely cause: the endpoint-label loop draws text only for segments[0] and
+    segments[lastIdx].'
   - 'CQ-01 (code): lines 95-99 and 120-231 - the whole diagram (bands, nodes, headers,
     labels, legend) is drawn inside drawAlluvial(), called from chart.events.load
     → keep `const chart = Highcharts.chart(...)` and draw with chart.renderer at the
     top level, cell by cell. Likely cause: the load-event callback pattern.'
-  - 'LM-01 (code): lines 164-172 and 181-183 draw every band and block with chart.renderer.path/rect
+  - 'LM-01 (code): lines 164-172 and 181-183 draw every band and node with chart.renderer.path/rect
     beside `series: []`, so Highcharts holds no data → the core bundle has no series
     that takes the flows (sankey lives in modules/sankey, which is not loaded). Likely
     cause: the alluvial type is absent from the vendored core bundle.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: bold dark title 'alluvial-basic · javascript · highcharts · anyplot.ai', grey subtitle 'SaaS trial funnel · 1,000-lead cohort tracked across four quarters', bold Q1-Q4 column headers, endpoint labels 'Lead · 1,000' (left) and 'Customer · 430', 'Trial · 100', 'Lead · 10', 'Churned · 460' (right), bottom legend Customer/Trial/Lead/Churned - all dark ink, readable, nothing clipped.
-      Data: four stacked node columns joined by translucent Bezier bands colored by source category: Customer #009E73 green, Trial #4467A3 blue, Lead #C475FD lavender, Churned #AE3030 red. Q2 and Q3 blocks have no category labels. Thin 10-lead bands still visible.
+      Chrome: bold dark title 'alluvial-basic · javascript · highcharts · anyplot.ai', grey subtitle 'SaaS trial funnel · 1,000-lead cohort tracked across four quarters', bold Q1-Q4 headers, endpoint labels 'Lead · 1,000' left and 'Customer · 430', 'Trial · 100', 'Lead · 10', 'Churned · 460' right, bottom legend Customer/Trial/Lead/Churned; all readable, nothing clipped.
+      Data: four columns of thin stacked nodes joined by translucent Bezier bands colored by source: Customer #009E73, Trial #4467A3, Lead #C475FD, Churned #AE3030. Q2 and Q3 nodes carry no labels; bands leaving the Q1 Lead and Q2 Trial nodes cross each other.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: title, headers and endpoint labels in light ink, subtitle and legend text in light grey - all readable, no dark-on-dark text.
-      Data: node and legend colors identical to the light render; bands at the same 0.45 opacity blend darker against the dark page but stay distinguishable; brand green clearly visible.
+      Chrome: title, headers and endpoint labels in light ink, subtitle and legend in light grey; no dark-on-dark text.
+      Data: node and legend colors identical to the light render; bands at 0.45 opacity darker on the page but distinguishable; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,86 +66,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, column headers 16px bold, endpoint labels and legend
-          14px, all set explicitly; ink/inkSoft tokens keep every text readable in
-          both themes
+        comment: Title 22px, headers 16px bold, endpoint labels and legend 14px, set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides: column headers sit clear below the subtitle, endpoint
-          labels clear of the bands and of each other (Trial · 100 / Lead · 10 / Churned
-          · 460)'
+        comment: No text collisions; endpoint labels Trial · 100 / Lead · 10 / Churned
+          · 460 clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30px nodes, bands at fill-opacity 0.45 read well in both themes;
-          the 10-lead bands are thin but visible (permitted by the spec); legend swatches
-          match the node colors
+        comment: 30px nodes and 0.45-opacity bands visible in both themes; thin 10-lead
+          bands visible (permitted); legend swatches match nodes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Customer green vs Churned red never the sole signal: endpoint labels,
-          legend text and stack position also identify them; bands well separated
-          by luminance'
+        comment: Categories separated by hue and luminance; endpoint labels and legend
+          back up color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the diagram spans the width between
-          the endpoint labels and the height between headers and legend, margins balanced
+        comment: Canvas gate size 3200x1800; diagram spans the width between endpoint
+          labels and the height between headers and legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; column headers Q1-Q4 and the subtitle ('1,000-lead cohort')
-          give the unit of the block values
+        comment: No axes; Q1-Q4 headers and the subtitle ('1,000-lead cohort') give
+          the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette only, brand green #009E73 on Customer (the outcome),
-          red anchor on Churned (loss), lavender/blue on Lead/Trial; identical across
-          themes; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
+        comment: Imprint palette, Customer on brand green, Churned on the red anchor,
+          identical across themes; backgrounds and chrome theme-correct
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: 'Beyond baseline: semantic color hierarchy (green outcome, red loss)
-          and stack order Customer-to-Churned chosen for the funnel; rounded nodes
-          with a page-colored outline; bold column headers as a second typographic
-          tier'
+        passed: true
+        comment: The style-guide baseline with semantic color assignment; thin standard
+          nodes, nothing decided clearly beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: 'Beyond baseline: gaps between nodes, node outline in page color
-          so bands meet nodes cleanly, legend ordered to the visual stack, endpoint
-          labels with values placed outside the columns'
+        passed: true
+        comment: 'Beyond baseline: page-colored node outlines, legend ordered to the
+          visual stack, endpoint labels with values placed outside the columns'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: The chosen stack order puts the green Customer outcome on top and
-          the red Churned sink at the bottom, so the funnel's success/loss split reads
-          at a glance
+        passed: true
+        comment: Customer outcome on top, Churned sink at the bottom, so the success/loss
+          split reads quickly
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -151,29 +145,26 @@ review:
         max: 5
         passed: true
         comment: 'A genuine alluvial: ordered columns, stacked blocks, bands only
-          between neighboring columns; no unasked layers'
+          between neighbors'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: Category labels only at the first and last columns; the Q2 and Q3
-          blocks have no labels (C4 asks for labels at every column) - see defect
-          line
+        comment: 'C4 missed: Q2 and Q3 blocks have no category labels; C2 missed:
+          bands leaving the same block cross (Q1 Lead, Q2 Trial) - see defect lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights and band widths proportional to the values; column
-          totals conserved (1,000 per column)
+        comment: Heights and widths proportional; columns conserve 1,000 leads
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'alluvial-basic · javascript · highcharts · anyplot.ai' exact;
-          legend entries match the four categories
+        comment: Title exact; legend entries match the four categories
     data_quality:
       score: 15
       max: 15
@@ -183,21 +174,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows conversion, retention, churn from every stage, an absorbing
-          state, growing and shrinking blocks and rare hair-thin flows
+        comment: Conversion, retention, churn from every stage, an absorbing state,
+          growing and shrinking blocks, thin flows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible SaaS trial funnel with real stage names
+        comment: Neutral SaaS trial funnel with real stage terms
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: each column sums to 1,000 (Q4: 430 + 100 + 10 + 460); Q2
-          Trial 500 = Q1 Lead->Trial 500; plausible conversion and churn rates'
+        comment: 'Checked: every column sums to 1,000 (Q4: 430+100+10+460); Q2 Trial
+          500 = Q1 Lead->Trial 500'
     code_quality:
       score: 7
       max: 10
@@ -208,7 +199,7 @@ review:
         max: 3
         passed: false
         comment: The whole diagram is drawn in drawAlluvial() called from chart.events.load
-          - a whole chart inside the load callback (row 0)
+          (row 0) - see defect line
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,21 +211,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Highcharts global
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a renderer-drawn alluvial; no fake UI,
-          no dead code
+        comment: Appropriate complexity; no fake UI, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; palette.colorScheme pinned; chart and plotOptions.series
-          animation disabled'
+        comment: 'Renders into #container; animation disabled'
     library_mastery:
       score: 0
       max: 10
@@ -245,7 +234,7 @@ review:
         max: 5
         passed: false
         comment: 'The file draws the data: chart.renderer paths/rects beside series:
-          [] (route note signal yes) - 0'
+          [] - 0'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -254,9 +243,15 @@ review:
         comment: The file draws the data - 0
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
   rendered_at: '2026-12-14T19:18:01Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 24005
+    code: adapt_regression
+    note: '#24005 was kept because its source fails the adaptability check (static
+      fail, smoke pass) that the live version passes (static pass, smoke pass). Keep
+      the code adaptable as the live version is.'
 impl_tags:
   dependencies: []
   techniques:
