@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -25,6 +25,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 ROAD_WIDTH = {"primary": 5.0, "secondary": 3.4, "tertiary": 1.8, "residential": 0.8}  # px, grows with class
 AREA_FILL = {"water": IMPRINT_PALETTE[2], "park": IMPRINT_PALETTE[0]}
+AREA_CLASSES = ("water", "park")  # classes drawn as filled areas, the rest are streets
 CLASS_LABEL = {
     "primary": "Primary road",
     "secondary": "Secondary road",
@@ -84,31 +85,35 @@ for px, py, rx, ry in parks:
     wobble = 1 + 0.07 * np.sin(3 * t + px)
     features.append(("park", px + rx * wobble * np.cos(t), py + ry * wobble * np.sin(t)))
 
-# Ring road around the old centre: 36 vertices, radial roads leave from six of them
+# Ring road around the old centre: 36 vertices, radial roads leave from six of them. The path starts at 30 degrees,
+# so its seam is not at the junction with the eastern main road and the ring is one solid line there
 ring_t = np.deg2rad(np.arange(0, 360, 10))
 ring_r = 430 + np.random.uniform(-18, 18, ring_t.size)
 ring = np.c_[cx + ring_r * np.cos(ring_t), cy + ring_r * np.sin(ring_t)]
-features.append(("secondary", np.r_[ring[:, 0], ring[0, 0]], np.r_[ring[:, 1], ring[0, 1]]))
+ring_path = np.roll(ring, -3, axis=0)
+features.append(("secondary", np.r_[ring_path[:, 0], ring_path[0, 0]], np.r_[ring_path[:, 1], ring_path[0, 1]]))
 
-# Old centre: irregular, short, bent streets on jittered rings
+# Old centre: an even net of short, bent lanes on jittered rings about 70 m apart; the outer lanes all end on the ring road
+centre_rng = np.random.default_rng(11)
 centre_rings = []
-for r in [110, 200, 290, 370]:
-    m = max(5, round(2 * np.pi * r / 115))
-    t = np.linspace(0, 2 * np.pi, m, endpoint=False) + np.random.uniform(0, 0.6)
-    t = t + np.random.uniform(-0.3, 0.3, m) * (2 * np.pi / m)
-    rr = r + np.random.uniform(-22, 22, m)
+for r in [70, 140, 210, 280, 350]:
+    m = max(5, round(2 * np.pi * r / 72))
+    t = np.linspace(0, 2 * np.pi, m, endpoint=False) + centre_rng.uniform(0, 0.6)
+    t = t + centre_rng.uniform(-0.25, 0.25, m) * (2 * np.pi / m)
+    rr = r + centre_rng.uniform(-10, 10, m)
     centre_rings.append(np.c_[cx + rr * np.cos(t), cy + rr * np.sin(t)])
 for i, nodes in enumerate(centre_rings):
+    last = i + 1 == len(centre_rings)
     for k in range(len(nodes)):
-        if np.random.rand() > 0.2:
-            add_street("residential", nodes[k], nodes[(k + 1) % len(nodes)], np.random.uniform(-18, 18))
-    outer = centre_rings[i + 1] if i + 1 < len(centre_rings) else ring
+        if centre_rng.random() > 0.08:
+            add_street("residential", nodes[k], nodes[(k + 1) % len(nodes)], centre_rng.uniform(-10, 10))
+    outer = ring if last else centre_rings[i + 1]
     for node in nodes:
-        if np.random.rand() > 0.3:
+        if last or centre_rng.random() > 0.15:
             near = outer[np.argmin(np.hypot(*(outer - node).T))]
-            add_street("tertiary" if i == len(centre_rings) - 1 else "residential", node, near, 12)
+            add_street("tertiary" if last else "residential", node, near, 8)
 for node in centre_rings[0][::2]:
-    add_street("tertiary", (cx, cy), node, 10)
+    add_street("tertiary", (cx, cy), node, 8)
 
 # Suburbs: concentric lanes between the radial roads, sparse farm lanes south of the river
 lattice_r = 525 + 85 * np.arange(30)
@@ -146,7 +151,7 @@ for (j, s, i), node in [(k, v) for k, v in lattice.items() if k[2] != "m"]:
         out = lattice[(j + 1, s, min(max(round(i * m_out / m), 1), m_out - 1))]
         if not in_grid_quarter(*out):
             add_street("residential", node, out)
-    if j == 0 and 0 < i and np.random.rand() < 0.5:
+    if j == 0 and 0 < i and np.random.rand() < 0.9:
         near = ring[np.argmin(np.hypot(*(ring - node).T))]
         add_street("residential", node, near)
 
@@ -157,6 +162,35 @@ for a, gx in enumerate(grid_x):
             add_street("tertiary" if b % 4 == 0 else "residential", (gx, gy), (grid_x[a + 1], gy))
         if b + 1 < len(grid_y):
             add_street("tertiary" if a % 4 == 0 else "residential", (gx, gy), (gx, grid_y[b + 1]))
+
+# The grid quarter runs on into the suburb lanes: about ten streets west and five south end on existing street vertices
+used = np.array(
+    sorted(
+        {
+            (round(float(x), 1), round(float(y), 1))
+            for cls, xs, ys in features
+            if cls not in AREA_CLASSES
+            for x, y in zip(xs, ys, strict=True)
+        }
+    )
+)
+outside = ~((used[:, 0] > grid_x[0] - 70) & (used[:, 1] > grid_y[0] - 60))
+for gy in grid_y[1:21:2]:
+    start = np.array([grid_x[0], gy])
+    cand = used[outside & (used[:, 0] < grid_x[0] - 40) & (np.abs(used[:, 1] - gy) < 160)]
+    for target in cand[np.argsort(np.hypot(*(cand - start).T))][:4]:
+        before = len(features)
+        add_street("residential", tuple(start), tuple(target), 6)
+        if len(features) > before:
+            break
+for gx in grid_x[1::2]:
+    start = np.array([gx, grid_y[0]])
+    cand = used[outside & (used[:, 1] < grid_y[0] - 40) & (np.abs(used[:, 0] - gx) < 160)]
+    for target in cand[np.argsort(np.hypot(*(cand - start).T))][:4]:
+        before = len(features)
+        add_street("residential", tuple(start), tuple(target), 6)
+        if len(features) > before:
+            break
 
 # Radial main roads: from the ring road through the suburbs to the edge of the map
 for s, a0 in enumerate(radial_deg):
@@ -172,6 +206,28 @@ for s, a0 in enumerate(radial_deg):
     pts.append((cx + min(hits) * dx, cy + min(hits) * dy))
     pts = np.array(pts)
     features.append(("primary", pts[:, 0], pts[:, 1]))
+
+# Keep one network: streets that do not join the largest connected group of streets are dropped
+parent = {}
+
+
+def find(v):
+    while parent.setdefault(v, v) != v:
+        parent[v] = parent[parent[v]]
+        v = parent[v]
+    return v
+
+
+street_ids = [n for n, f in enumerate(features) if f[0] not in AREA_CLASSES]
+for n in street_ids:
+    keys = [(round(float(x), 1), round(float(y), 1)) for x, y in zip(features[n][1], features[n][2], strict=True)]
+    for key in keys[1:]:
+        parent[find(key)] = find(keys[0])
+groups = {}
+for n in street_ids:
+    groups.setdefault(find((round(float(features[n][1][0]), 1), round(float(features[n][2][0]), 1))), []).append(n)
+main_group = set(max(groups.values(), key=len))
+features = [f for n, f in enumerate(features) if f[0] in AREA_CLASSES or n in main_group]
 
 df = pd.DataFrame(
     [
