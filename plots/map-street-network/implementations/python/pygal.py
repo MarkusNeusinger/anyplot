@@ -1,7 +1,7 @@
 """anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-24
+Quality: pending | Created: 2026-12-24
 """
 
 import os
