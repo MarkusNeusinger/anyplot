@@ -1,7 +1,7 @@
 # anyplot.ai
 # alluvial-basic: Basic Alluvial Diagram
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 84/100 | Updated: 2026-12-25
 
 using CairoMakie
 using Colors
@@ -25,61 +25,71 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const FROM_STAGE = "From semester"  # role: time_point
-const TO_STAGE   = "To semester"    # role: next stage of the flow
-const FROM_TRACK = "From track"     # role: category
-const TO_TRACK   = "To track"       # role: next category of the flow
-const FLOW       = "Students"       # role: flow
+const FROM_YEAR  = "Year"        # role: time_point
+const TO_YEAR    = "Next year"   # role: extra
+const FROM_WAY   = "Main way"    # role: category
+const TO_WAY     = "Next way"    # role: extra
+const FLOW       = "Commuters"   # role: flow
+const BLOCK_SIZE = "Block size"  # role: value
 
-# Data: academic track transitions across four semesters. Replace this block with
-# your own table, one row per band, for example df = CSV.read("flows.csv", DataFrame)
-stage_names = ["Semester 1", "Semester 2", "Semester 3", "Semester 4"]
-track_names = ["STEM", "Business", "Humanities", "Undecided"]
-# moves[t][i, j]: students moving from track i (stage t) to track j (stage t+1)
+# Data: 600 commuters by main way to work in years 1, 3, 5 and 7. One row per band,
+# with the size of the band's source block repeated on each of its rows.
+# Replace this block with your own table, for example df = CSV.read("flows.csv", DataFrame)
+year_names = ["Year 1", "Year 3", "Year 5", "Year 7"]
+way_names  = ["Car", "Bus or rail", "Bicycle", "On foot"]
+# moves[t][i, j]: commuters whose main way is i in year t and j in the next counted year
 moves = [
-    Float64[110 15 10  5; 10 70 15  5;  5 10 60  5; 20 15 10 15],
-    Float64[120 15  5  5; 10 80 15  5;  5 10 70 10; 10  8  5  7],
-    Float64[130 10  3  2;  8 90 10  5;  3  7 80  5;  5  5  5 12],
+    Float64[290 22 8 10; 10 100 5 5; 6 3 58 3; 4 10 4 62],
+    Float64[272 22 8 8; 10 118 4 3; 4 3 66 2; 4 2 2 72],
+    Float64[256 20 6 8; 8 128 5 4; 4 2 72 2; 4 2 3 76],
 ]
-rows = [(stage_names[t], stage_names[t + 1], track_names[i], track_names[j], moves[t][i, j])
+rows = [(year_names[t], year_names[t + 1], way_names[i], way_names[j], moves[t][i, j], sum(moves[t][i, :]))
         for t in eachindex(moves) for i in axes(moves[t], 1) for j in axes(moves[t], 2) if moves[t][i, j] > 0]
 df = DataFrame(
-    FROM_STAGE => [r[1] for r in rows],
-    TO_STAGE   => [r[2] for r in rows],
-    FROM_TRACK => [r[3] for r in rows],
-    TO_TRACK   => [r[4] for r in rows],
+    FROM_YEAR  => [r[1] for r in rows],
+    TO_YEAR    => [r[2] for r in rows],
+    FROM_WAY   => [r[3] for r in rows],
+    TO_WAY     => [r[4] for r in rows],
     FLOW       => [r[5] for r in rows],
+    BLOCK_SIZE => [r[6] for r in rows],
 )
 
 # Plot: reads only df and the constants above
-# Stages, tracks and block sizes all come from df. A block is as tall as the
-# flow leaving it (or, in the last column, the flow entering it).
-flow_rows   = filter(r -> isfinite(r[FLOW]), dropmissing(df))
-time_labels = unique(vcat(flow_rows[!, FROM_STAGE], flow_rows[!, TO_STAGE]))
-categories  = unique(vcat(flow_rows[!, FROM_TRACK], flow_rows[!, TO_TRACK]))
+# Years, ways and block sizes all come from df. A block is as tall as the number it
+# passes on (its size column); the last year has no rows of its own, so its blocks
+# are as tall as the flow entering them.
+flow_rows   = filter(r -> isfinite(r[FLOW]), dropmissing(df, [FROM_YEAR, TO_YEAR, FROM_WAY, TO_WAY, FLOW]))
+time_labels = unique(vcat(flow_rows[!, FROM_YEAR], flow_rows[!, TO_YEAR]))
+categories  = unique(vcat(flow_rows[!, FROM_WAY], flow_rows[!, TO_WAY]))
 nt   = length(time_labels)
 ncat = length(categories)
 
-# Imprint palette in order; the last (neutral, "Undecided"-style) track takes the muted anchor
-category_colors = [k == ncat ? INK_MUTED : IMPRINT_PALETTE[mod1(k, length(IMPRINT_PALETTE))] for k in 1:ncat]
+# Imprint palette in order; a table with more ways than colours repeats the palette
+category_colors = [IMPRINT_PALETTE[mod1(k, length(IMPRINT_PALETTE))] for k in 1:ncat]
 
 flows = [zeros(Float64, ncat, ncat) for _ in 1:(nt - 1)]
 for r in eachrow(flow_rows)
-    t = findfirst(==(r[FROM_STAGE]), time_labels)
-    i = findfirst(==(r[FROM_TRACK]), categories)
-    j = findfirst(==(r[TO_TRACK]), categories)
+    t = findfirst(==(r[FROM_YEAR]), time_labels)
+    i = findfirst(==(r[FROM_WAY]), categories)
+    j = findfirst(==(r[TO_WAY]), categories)
     flows[t][i, j] += r[FLOW]
 end
 
-# values[t, k]: students in track k at stage t
+# values[t, k]: commuters with way k in year t, from the block size column where the
+# table gives one, otherwise from the flow leaving (or, in the last year, entering) the block
 values = zeros(Float64, nt, ncat)
 for t in 1:(nt - 1)
     values[t, :] = vec(sum(flows[t]; dims = 2))
 end
 values[nt, :] = vec(sum(flows[nt - 1]; dims = 1))
+for r in eachrow(flow_rows)
+    t = findfirst(==(r[FROM_YEAR]), time_labels)
+    i = findfirst(==(r[FROM_WAY]), categories)
+    ismissing(r[BLOCK_SIZE]) || !isfinite(r[BLOCK_SIZE]) || (values[t, i] = r[BLOCK_SIZE])
+end
 
-# Stack each column's categories top-to-bottom with a fixed gap
-gap = 0.016 * maximum(sum(values; dims = 2))
+# Stack each column's ways top-to-bottom with a fixed gap
+gap = 0.02 * maximum(sum(values; dims = 2))
 node_top = zeros(Float64, nt, ncat)
 node_bot = zeros(Float64, nt, ncat)
 for t in 1:nt
@@ -91,14 +101,14 @@ for t in 1:nt
     end
 end
 
-node_halfwidth = 0.06
+node_halfwidth = 0.3
 npts = 40
 
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
-    figure_padding  = (130, 130, 10, 10),
+    figure_padding  = (30, 30, 10, 10),
 )
 
 ax = Axis(
@@ -106,6 +116,9 @@ ax = Axis(
     title              = "alluvial-basic · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
+    subtitle           = "600 commuters by main way to work; number of commuters in brackets",
+    subtitlesize       = 16,
+    subtitlecolor      = INK_SOFT,
     xticks             = (1:nt, time_labels),
     xticklabelsize     = 16,
     xticklabelcolor    = INK,
@@ -122,9 +135,9 @@ ax = Axis(
     backgroundcolor    = PAGE_BG,
 )
 
-# Flow bands (drawn first, sit beneath the nodes). Sub-segments within a source
-# node are ordered by destination category, and within a destination node by
-# source category, so bands never cross their own siblings.
+# Flow bands (drawn first, sit beneath the blocks). Sub-segments within a source
+# block are ordered by destination way, and within a destination block by
+# source way, so bands never cross their own siblings.
 for t in 1:(nt - 1)
     out_cursor = copy(node_top[t, :])
     in_cursor  = copy(node_top[t + 1, :])
@@ -152,7 +165,11 @@ for t in 1:(nt - 1)
     end
 end
 
-# Nodes (stacked category blocks per time point)
+# Blocks: one per way and year, each holding its name and count
+rel_lum(c) = 0.2126 * (red(c) <= 0.03928 ? red(c) / 12.92 : ((red(c) + 0.055) / 1.055)^2.4) +
+             0.7152 * (green(c) <= 0.03928 ? green(c) / 12.92 : ((green(c) + 0.055) / 1.055)^2.4) +
+             0.0722 * (blue(c) <= 0.03928 ? blue(c) / 12.92 : ((blue(c) + 0.055) / 1.055)^2.4)
+contrast_with(c, ink) = (max(rel_lum(c), rel_lum(ink)) + 0.05) / (min(rel_lum(c), rel_lum(ink)) + 0.05)
 for t in 1:nt, k in 1:ncat
     corners = Point2f[
         (t - node_halfwidth, node_top[t, k]),
@@ -161,31 +178,14 @@ for t in 1:nt, k in 1:ncat
         (t - node_halfwidth, node_bot[t, k]),
     ]
     poly!(ax, corners; color = category_colors[k], strokecolor = PAGE_BG, strokewidth = 2)
+    dark_ink, light_ink = colorant"#1A1A17", colorant"#FAF8F1"
+    label_ink = contrast_with(category_colors[k], dark_ink) >= contrast_with(category_colors[k], light_ink) ? dark_ink : light_ink
+    text!(ax, t, (node_top[t, k] + node_bot[t, k]) / 2;
+          text = "$(categories[k]) ($(round(Int, values[t, k])))", align = (:center, :center),
+          color = label_ink, fontsize = 20)
 end
 
-# Category labels with counts at every block: left of the first column, right of
-# all others. A page-colored halo keeps labels that sit over bands readable.
-for t in 1:nt, k in 1:ncat
-    y_mid = (node_top[t, k] + node_bot[t, k]) / 2
-    first_col = t == 1
-    x_label = first_col ? t - node_halfwidth - 0.04 : t + node_halfwidth + 0.04
-    label = "$(categories[k]) ($(round(Int, values[t, k])))"
-    label_align = (first_col ? :right : :left, :center)
-    # Makie draws a text stroke over its fill, so the halo is its own layer beneath the label
-    text!(ax, x_label, y_mid; text = label, align = label_align, color = PAGE_BG,
-          fontsize = 14, strokecolor = PAGE_BG, strokewidth = 4)
-    text!(ax, x_label, y_mid; text = label, align = label_align, color = INK, fontsize = 14)
-end
-
-xlims!(ax, 1 - 0.9, nt + 0.9)
-
-legend_elems = [PolyElement(color = c) for c in category_colors]
-Legend(
-    fig[2, 1], legend_elems, categories, "Track";
-    orientation = :horizontal, tellwidth = false, framevisible = false,
-    labelcolor = INK, titlecolor = INK,
-)
-rowsize!(fig.layout, 2, Relative(0.08))
+xlims!(ax, 1 - 0.5, nt + 0.5)
 
 # --- Save -----------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)

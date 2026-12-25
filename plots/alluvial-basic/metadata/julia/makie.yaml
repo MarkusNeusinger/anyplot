@@ -2,45 +2,52 @@ library: makie
 language: julia
 specification_id: alluvial-basic
 created: '2026-09-02T11:04:26Z'
-updated: '2026-12-09T15:12:27Z'
+updated: '2026-12-25T21:23:50Z'
 generated_by: claude-sonnet
-workflow_run: 48329404592
+workflow_run: 51847983183
 issue: 1878
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Category labels with counts at every block of all four columns, each over a page-colored
-    halo layer drawn beneath the label so the Semester 2 and 3 labels read cleanly
-    where they sit over translucent bands
-  - 'Block heights are derived from the flows (row sums leaving a column, column sums
-    entering the last), so conservation holds exactly: Semester 2 shows 145/110/95/30,
-    matching the summed bands on both sides'
-  - Blocks outlined in the page color and drawn above 0.55-alpha cosine-eased bands,
-    with sub-segments ordered by destination and source so sibling bands never cross
-  - Theme tokens threaded through every chrome element; Undecided takes the theme-adaptive
-    muted anchor, which fits its neutral role and reads in both themes
-  - Figure sized with the current size = (1600, 900) keyword and saved at px_per_unit
-    = 2
+  - Each block holds its name and count ('Car (330)') at fontsize 20, with the label
+    ink picked per fill by WCAG contrast (dark on green, lavender and ochre; light
+    on blue), so every label is readable on its block in both themes and no label
+    sits over a band
+  - 'Conservation holds exactly: every year totals 600 and inner blocks receive as
+    many as they pass on (Year 5: Car 290, Bus or rail 145, Bicycle 80, On foot 85
+    on both sides), with block heights read from the block size column'
+  - Sub-segments ordered by destination within a source block and by source within
+    a destination block, so bands that share a block never cross; 0.55-alpha cosine-eased
+    bands in the source category's color stay distinguishable on both pages
+  - Subtitle states what the heights count ('600 commuters by main way to work; number
+    of commuters in brackets'), and the four ways take Imprint positions 1-4 in canonical
+    order, identical in both renders
+  - Built from Makie primitives (poly! for bands and blocks, text! for labels) on
+    an Axis with theme tokens threaded through title, subtitle, tick labels and spine;
+    saved at px_per_unit = 2
   weaknesses:
-  - 'Suggestion: an explicit labelsize on the Legend would let the legend entries
-    match the 16 px semester headers.'
+  - 'Suggestion: the 0.6-wide blocks leave only 40 % of each column gap for the bands,
+    so the rare cross-way transitions run steep and close together; narrower blocks
+    would give the bands more room while the labels still fit.'
+  - 'Suggestion: x tick labels at 16 could step up slightly to balance the 20-pt block
+    labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold dark title 'alluvial-basic · julia · makie · anyplot.ai' centered at the top; Semester 1-4 column headers below a thin INK_SOFT bottom spine; 'Name (count)' labels at every block: left of Semester 1, right of Semesters 2, 3 and 4 (the middle-column labels sit over bands with a page-colored halo); horizontal 'Track' legend below. All text dark and readable.
-      Data: four stacked block columns — STEM #009E73 first, Business lavender #C475FD, Humanities blue #4467A3, Undecided muted grey #6B6A63; 0.55-alpha cosine-eased bands in the source category's color, widths equal to the flows; thin bands for rare transitions visible.
+      Chrome: bold dark title 'alluvial-basic · julia · makie · anyplot.ai' centered at the top with the INK_SOFT subtitle '600 commuters by main way to work; number of commuters in brackets' beneath; Year 1 / Year 3 / Year 5 / Year 7 under a thin bottom spine; no legend (each block names its way). All text dark and readable.
+      Data: four columns of wide stacked blocks — Car #009E73 first, Bus or rail lavender #C475FD, Bicycle blue #4467A3, On foot ochre #BD8233 — each labelled inside with name and count (Car 330→310→290→272, Bus or rail 120→135→145→152, Bicycle 70→75→80→86, On foot 80→80→85→90); dark label ink on green, lavender and ochre, light ink on blue. 0.55-alpha cosine-eased bands in the source way's color fill the gaps; thin bands for rare transitions visible; blocks outlined in the page color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same title, headers, labels at every block and legend in light ink; the halo under the middle-column labels is the dark page color, so the light text stays crisp over the bands. No dark-on-dark text.
-      Data: categorical colors identical to the light render; Undecided takes the dark muted anchor #A8A79F; bands blend darker on the dark page but stay distinguishable; brand green clearly visible.
+      Chrome: title, subtitle and year labels in light ink; spine light; no dark-on-dark text.
+      Data: block colors identical to the light render; block labels keep the same contrast-picked ink (dark on green/lavender/ochre, light on blue) and read clearly on their fills; bands blend darker on the dark page but remain distinguishable, thin bands still visible; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,58 +59,59 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, node labels 14, headers 16; every label readable in both
-          themes, halo keeps middle-column labels clear over bands
+        comment: Title 20, subtitle 16, ticks 16, block labels 20; contrast-picked
+          ink on every fill, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; crossing bands are permitted (C6)
+        comment: Labels sit inside their blocks; no text over bands or other text;
+          crossing bands permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Opaque blocks, 0.55-alpha bands distinguishable in both themes; hair-thin
+        comment: Opaque blocks, 0.55-alpha bands distinguishable on both pages; hair-thin
           rare bands permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue/grey also separate by lightness; no red-green
+        comment: Green/lavender/blue/ochre also separate by lightness; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the 3200x1800 canvas with labels and legend; nothing
-          cut off
+        comment: Diagram fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Semester headers name every time point; legend titled 'Track'
+        comment: Years name every column; subtitle states the unit (commuters)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'STEM #009E73 first, canonical Imprint order, Undecided on the muted
-          anchor (neutral role); #FAF8F1/#1A1A17 backgrounds'
+        comment: 'Car #009E73 first, Imprint positions 1-4 in order; #FAF8F1/#1A1A17
+          backgrounds; both renders theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline typography and hierarchy, nothing beyond it
+        comment: Label ink chosen per fill by WCAG contrast; clear title/subtitle/label
+          hierarchy with in-block labels replacing a legend
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -115,7 +123,7 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -132,20 +140,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All Notes and C1-C5 met; labels at every column (C4)
+        comment: 'Notes and C1-C5 met: chronological columns, consistent colors, proportional
+          bands, transparency, labels at every column, unit named in the subtitle'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights equal category counts, band widths equal flows, marks
-          at their values
+        comment: Block heights equal counts, band widths equal flows, marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title format; 'Track' legend matches the categories
+        comment: Exact title format; categories keyed by direct labels at every block
     data_quality:
       score: 15
       max: 15
@@ -155,22 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Retention, cross-track migration, shrinking Undecided, unequal block
-          heights
+        comment: Retention, migration between all ways, growing and shrinking blocks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible academic-track scenario
+        comment: Neutral, plausible commuter-mode panel
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked conservation: row sums of each move matrix equal the column''s
-          counts and column sums equal the next column''s (Semester 2: 145/110/95/30);
-          no Check values in the spec'
+        comment: 'Checked conservation: every year sums to 600; column sums of each
+          move matrix equal the next year''s row sums (Year 3: 310/135/75/80, Year
+          5: 290/145/80/85, Year 7: 272/152/86/90); no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -180,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down, no functions
+        comment: Top-down; rel_lum/contrast_with are short helpers above their first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,28 +223,25 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Figure/Axis/poly!/text!/Legend with PolyElement — correct, nothing
-          beyond
+        comment: Figure/Axis/poly!/text! — correct, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T15:09:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-25T21:20:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
-  - bezier-curves
+  - layer-composition
   patterns:
-  - iteration-over-groups
+  - data-generation
   - matrix-construction
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
