@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-25
@@ -114,7 +114,12 @@ for day in days:
         thickness = lay["mass"] / lay["rho"] * 100
         if lay["grain"] == "new snow" and age >= 6:
             lay["grain"] = "rounded grains"
-        if lay["grain"] in ("new snow", "rounded grains") and day.month in (11, 12) and height + thickness < 40:
+        if (
+            lay["grain"] in ("new snow", "rounded grains")
+            and age >= 7
+            and day.month in (11, 12)
+            and height + thickness < 40
+        ):
             lay["grain"] = "faceted crystals"  # thin early snowpack over cold ground
         if lay["grain"] == "faceted crystals" and height == 0 and age > 50:
             lay["grain"] = "depth hoar"
@@ -132,7 +137,7 @@ df[BOTTOM] = df.groupby(DATE)[TOP].shift(fill_value=0.0)  # each layer starts wh
 df = df.sort_values([DATE, BOTTOM]).reset_index(drop=True)
 profile_dates = pd.Series(df[DATE].unique())
 step = profile_dates.diff().median() if len(profile_dates) > 1 else pd.Timedelta(days=1)
-bands = df.assign(profile_end=df[DATE] + step)
+bands = df.assign(profile_end=df[DATE] + step, Day=df[DATE].dt.strftime("%d %b %Y"))  # Day: full date for the hover
 
 # Snow height outline: the top of the stack, with vertical edges where snow starts and ends
 snow_height = df.groupby(DATE)[TOP].max()
@@ -164,7 +169,7 @@ plot = (
         size=0.2,
         tooltips=layer_tooltips()
         .title(f"@{{{GRAIN}}}")
-        .line(f"@|@{{{DATE}}}")
+        .line("@|@{Day}")
         .line(f"@|@{{{LAYER}}}")
         .line(f"@|@{{{BOTTOM}}}")
         .line(f"@|@{{{TOP}}}"),
@@ -215,7 +220,7 @@ plot = (
     plot
     + scale_fill_manual(values=fills, breaks=grains, labels=legend_labels, name=GRAIN)
     + scale_color_manual(values=fills, breaks=grains, labels=legend_labels, name=GRAIN)
-    + scale_x_datetime(limits=[winter_start, winter_end], breaks=month_ticks, format="%b", expand=[0, 0])
+    + scale_x_datetime(limits=[winter_start, winter_end], breaks=month_ticks, format="%b", expand=[0.025, 0])
     + scale_y_continuous(limits=[0, y_top], expand=[0, 0])
     + labs(title=title, y="Height above ground (cm)")
     + ggsize(800, 450)
