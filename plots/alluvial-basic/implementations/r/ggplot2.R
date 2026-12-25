@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' alluvial-basic: Basic Alluvial Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-25
+#' Quality: pending | Updated: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
