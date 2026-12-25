@@ -12,44 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/edge-bund
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - Each link is a cubic scipy BSpline over the control path leaf, group, center,
-    group, leaf, pulled toward the straight chord by a BUNDLING constant of 0.85;
-    within-group links skip the center and stay as short loops near their arc (HVAC,
-    Site works), as the spec asks
-  - 'seaborn draws all the links in one sns.lineplot call over a tidy curve table
-    (units=''link'', estimator=None, sort=False), with hue mapped to the source trade
-    and size mapped to coordination issues (sizes=(0.35, 2.0)): native semantic mappings
-    instead of a per-link loop'
-  - Leaf names sit outside the circle and follow the radius, flipped on the left half
-    so none reads upside down; a colored arc in the group's color marks every trade,
-    and a two-slot gap separates neighbouring groups
-  - Two frameless legends in opposite corners (trade color top left, issue-count width
-    bottom right) stay clear of the circle and of each other in both themes
-  - Realistic, neutral scenario (construction clash coordination between seven trades,
-    47 components) built from an affinity matrix, so strong pairs such as Structure
-    to Site works and Electrical to Site works form visible bundles
-  - Theme tokens reach every chrome element; leaf dots have a page-colored outline,
-    and the Imprint group colors are identical in both renders
+    group, leaf, pulled toward the straight chord by BUNDLING = 0.85; within-group
+    links skip the center and stay as short loops near their arc (HVAC, Site works),
+    as the spec asks
+  - seaborn draws all links in one sns.lineplot over a tidy curve table (units='link',
+    estimator=None, sort=False), with hue mapped to the source trade and size mapped
+    to coordination issues (sizes=(0.35, 2.0))
+  - Leaf names sit outside the circle along the radius, flipped on the left half so
+    none reads upside down; a colored arc per trade sits just outside the leaf dots,
+    with a two-slot gap between neighbouring groups
+  - Two frameless legends in opposite corners (trade color top left titled 'Source
+    trade', issue-count width bottom right) stay clear of the circle, the leaf names
+    and each other in both themes
+  - Realistic, neutral construction-coordination scenario (seven trades, 47 components)
+    built from an affinity matrix, so strong trade pairs form visible bundles; theme
+    tokens reach every chrome element
   weaknesses:
-  - 'Suggestion: the title spans about 90 % of the canvas width at 9 pt; dropping
-    the descriptive prefix or trimming it would leave more breathing room.'
+  - 'DQ-01 (both): the link weights are drawn at random for every row (1-9 with p
+    0.35...0.04), so the widest curves (about 20 links at 6 and 9 issues) join arbitrary
+    component pairs such as an Access road curve into Structure, against the Notes
+    bullet that the widest links join leaves that plausibly belong together → give
+    the high issue counts to components that share a place (Solar PV-Roof membrane,
+    Ductwork-Floor slabs, Fan coils-Ceilings) and keep the rest at 1-3. Likely cause:
+    df[WEIGHT] = np.random.choice([1, 2, 3, 4, 6, 9], ...).'
   - 'Suggestion: ordering the trades around the circle by their affinity (for example
-    putting Structure next to Site works) would shorten the strongest bundles and
-    leave less crossing in the center.'
+    Structure next to Site works and Envelope) would shorten the strongest bundles
+    and leave less crossing in the center.'
+  - 'Suggestion: the width key shows 1, 4, 6, 9 from an even split of the range; keying
+    the levels the data carries (1, 3, 6, 9) would match the drawn links more directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas.
-      Chrome: title "Design Coordination Issues · edge-bundling-hierarchical · python · seaborn · anyplot.ai" in dark ink at the top, about 90 % of the width with no clipping; 47 leaf names in dark ink outside the circle, rotated along the radius and flipped on the left half; "Source trade" legend top left (7 thick colored line glyphs) and a "Coordination issues" width legend bottom right (1, 4, 6, 9). No axes, no grid. Everything is readable and nothing overlaps.
-      Data: seven trades, each with a colored arc and leaf dots: Site works #009E73 (first), HVAC #C475FD, Envelope #4467A3, Interiors #BD8233, Electrical #AE3030, Structure #2ABCCD, Plumbing #954477. About 180 translucent B-spline links (alpha 0.4), colored by source trade and wider for more issues, bend inward through group control points and the center; bundles visible, for example Structure fanning to Envelope/HVAC and the Site works to Electrical bundle; within-group links form short loops near their arc.
+      Chrome: title "Design Coordination Issues · edge-bundling-hierarchical · python · seaborn · anyplot.ai" in dark ink, about 90 % of the width with no clipping; 47 leaf names in dark ink outside the circle, rotated along the radius and flipped on the left half; frameless "Source trade" legend top left and a "Coordination issues" width key bottom right (1, 4, 6, 9). No axes, no grid. All text readable, nothing overlaps.
+      Data: seven trades with colored arcs and leaf dots: Site works #009E73 (first), HVAC #C475FD, Envelope #4467A3, Interiors #BD8233, Electrical #AE3030, Structure #2ABCCD, Plumbing #954477. About 180 translucent B-spline links (alpha 0.4) colored by source trade bend inward through group control points and the center; many links are drawn wide (weights up to 9 spread over random pairs), e.g. thick Site works curves from Access road into Structure and Electrical and thick Plumbing curves into Interiors. Within-group links form short loops near their arc.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, leaf names and legend text in light ink (#F0EFE8); the width-legend glyphs in light INK_SOFT. No dark-on-dark text anywhere.
-      Data: the categorical trade colors, arcs, dots and links are identical to the light render; the translucent links read well against the dark page, the thinnest weight-1 links stay faint but visible.
+      Chrome: title, leaf names and legend text in light ink; width-key glyphs in light INK_SOFT. No dark-on-dark text.
+      Data: trade colors, arcs, dots and links identical to the light render; the translucent links read well on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,7 +67,7 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 9 pt scaled for its length, leaf names 7.5
-          pt, legend 8/8.5 pt); all readable at full size in both themes
+          pt, legends 8/8.5 pt); all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,8 +80,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Thin translucent links fit the ~180-link density; leaf dots and arcs
-          clear; legend glyphs visible in both themes
+        comment: Thin translucent links (0.35-2.0 pt, alpha 0.4) fit the ~180-link
+          density; leaf dots, arcs and both legends' glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,8 +94,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, the circle with its labels fills it; legends tucked
-          into the free corners
+        comment: 2400x2400 square canvas; the circle with its radial labels fills
+          it, legends tucked into the free corners
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,8 +108,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order, first group #009E73; correct
-          page colors in both themes'
+        comment: 'Imprint positions 1-7 in canonical order, first group #009E73; #FAF8F1
+          / #1A1A17 pages; group colors identical in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -113,23 +118,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Colored group arcs with butt caps outside the leaf dots, page-colored
-          dot outlines, frameless legends placed in opposite corners
+        passed: false
+        comment: Colored group arcs with butt caps just outside the leaf dots, page-colored
+          dot outlines, frameless legends in opposite corners
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Leaf labels flipped on the left half so all read upright, consistent
-          radial offsets for dots, arcs and labels
+        passed: false
+        comment: Leaf labels flipped on the left half so every name reads upright;
+          consistent radial offsets for dots, arcs and labels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Affinity-driven data makes a few strong trade pairs stand out as
-          dense bundles against weak ones
+        passed: false
+        comment: Affinity matrix of its own makes strong trade pairs (Structure-Envelope,
+          Site works-Structure) stand out as dense bundles against weak ones
     spec_compliance:
       score: 15
       max: 15
@@ -139,7 +144,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical edge bundling on a circle
+        comment: Hierarchical edge bundling on one circle
       - id: SC-02
         name: Required Features
         score: 4
@@ -147,7 +152,8 @@ review:
         passed: true
         comment: 'Group gaps, radial leaf names, groups named by arc and legend, B-spline
           on leaf-group-center-group-leaf, within-group links skip the center, bundling
-          0.85, source-group color, translucency, width by weight: all present'
+          0.85, source-group color with ''Source trade'' key, translucency, width
+          key: all present (C1-C4, C6)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,29 +169,30 @@ review:
         comment: Title format correct with descriptive prefix; color and width both
           keyed
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Cross-group bundles, within-group loops, weight variation all shown
+        passed: false
+        comment: Cross-group bundles, within-group loops and weight variation shown,
+          but the widest links fall on random component pairs (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Construction design-coordination clashes between trades; neutral
-          and plausible
+        comment: Construction design-coordination issues between seven trades with
+          real component names; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 47 leaves in 7 groups and about 180 links, inside the spec's 30-80
-          / 5-8 / 80-300 ranges; issue counts 1-9
+        comment: 'Checked: 47 leaves in 7 groups and about 180 links, inside the spec''s
+          30-80 / 5-8 / 80-300 ranges; issue counts 1-9'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.seed(42), sorted rows
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -228,20 +235,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Tidy curve table drawn in one sns.lineplot with units, estimator=None
-          and sort=False; leaves via sns.scatterplot with hue
+        passed: false
+        comment: Tidy curve table drawn in one sns.lineplot with units='link', estimator=None,
+          sort=False; leaves via sns.scatterplot with hue
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: seaborn's size semantic with a sizes range maps weight to line width
           alongside the hue semantic
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-12-24T06:29:17Z'
+  last_kept:
+    pr: 23970
+    code: no_defect_improvement
+    note: '#23970 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - scipy

@@ -1,7 +1,7 @@
 """ anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-24
+Quality: 88/100 | Updated: 2026-12-25
 """
 
 import os
@@ -27,6 +27,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 BUNDLING = 0.85  # 0 = straight lines, 1 = curves pass exactly through the hierarchy points
 GROUP_RADIUS = 0.55  # radius of the group control points (leaves sit on the unit circle)
+ARC_RADIUS = 1.05  # group arcs lie just outside the leaf dots
+LABEL_RADIUS = 1.1  # leaf names start beyond the arcs
 GAP_SLOTS = 1.6  # empty leaf slots left between neighbouring groups
 
 
@@ -133,9 +135,31 @@ df = pd.DataFrame(
         SOURCE_GROUP: [module_package[i][1] for i in src_idx],
         TARGET: [module_package[i][0] for i in tgt_idx],
         TARGET_GROUP: [module_package[i][1] for i in tgt_idx],
-        WEIGHT: np.random.choice([1, 1, 1, 2, 2, 3, 4, 5], size=len(src_idx)),
+        WEIGHT: np.random.choice([1, 1, 1, 2, 2, 3], size=len(src_idx)),
     }
 )
+# The heaviest call paths join modules that plausibly call each other all the time
+heavy_calls = [
+    ("query_planner", "sql_adapter", 5),
+    ("sql_adapter", "conn_pool", 5),
+    ("rest_router", "auth_middleware", 5),
+    ("auth_middleware", "token_issuer", 4),
+    ("token_issuer", "session_store", 4),
+    ("dashboard", "chart_widget", 5),
+    ("cart_view", "rest_router", 5),
+    ("form_renderer", "rest_router", 4),
+    ("metrics_sink", "log_writer", 4),
+    ("config_loader", "json_parser", 5),
+    ("scheduler", "task_queue", 5),
+    ("worker_pool", "task_queue", 4),
+    ("rest_router", "rate_limiter", 4),
+    ("export_csv", "string_utils", 4),
+]
+heavy = pd.DataFrame(heavy_calls, columns=[SOURCE, TARGET, WEIGHT])
+heavy[SOURCE_GROUP] = heavy[SOURCE].map(dict(module_package))
+heavy[TARGET_GROUP] = heavy[TARGET].map(dict(module_package))
+is_heavy = pd.MultiIndex.from_frame(df[[SOURCE, TARGET]]).isin(pd.MultiIndex.from_frame(heavy[[SOURCE, TARGET]]))
+df = pd.concat([df[~is_heavy], heavy[df.columns]], ignore_index=True)
 
 # Plot: reads only df and the constants above
 links = df.dropna(subset=[SOURCE, SOURCE_GROUP, TARGET, TARGET_GROUP])
@@ -215,8 +239,8 @@ for leaf, angle in zip(leaf_group["leaf"], angles, strict=True):
     deg = np.degrees(angle) % 360
     flip = 90 < deg < 270
     ax.text(
-        1.045 * np.cos(angle),
-        1.045 * np.sin(angle),
+        LABEL_RADIUS * np.cos(angle),
+        LABEL_RADIUS * np.sin(angle),
         leaf,
         rotation=deg + 180 if flip else deg,
         rotation_mode="anchor",
@@ -226,11 +250,13 @@ for leaf, angle in zip(leaf_group["leaf"], angles, strict=True):
         color=INK_SOFT,
     )
 
-# Group arcs just inside the leaves, named in the legend
+# Group arcs just outside the leaves, between dots and names, named in the legend
 for g, rows in leaf_group.groupby("group", sort=False):
     span = np.unwrap(np.array([leaf_angle[leaf] for leaf in rows["leaf"]]))
     arc = np.linspace(span.min() - 0.02, span.max() + 0.02, 40)
-    ax.plot(0.965 * np.cos(arc), 0.965 * np.sin(arc), color=group_color[g], linewidth=3.2, solid_capstyle="round")
+    ax.plot(
+        ARC_RADIUS * np.cos(arc), ARC_RADIUS * np.sin(arc), color=group_color[g], linewidth=3.2, solid_capstyle="round"
+    )
 
 handles = [Line2D([], [], color=group_color[g], linewidth=3.2, label=g) for g in groups]
 leg = fig.legend(
@@ -271,8 +297,8 @@ wleg.get_title().set_color(INK)
 # Style
 title = "Module Calls by Package · edge-bundling-hierarchical · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=max(8, round(12 * 67 / len(title))), fontweight="medium", color=INK, pad=4)
-ax.set_xlim(-1.7, 1.7)
-ax.set_ylim(-1.58, 1.82)  # a little headroom for the group legend under the title
+ax.set_xlim(-1.75, 1.75)
+ax.set_ylim(-1.63, 1.87)  # a little headroom for the group legend under the title
 ax.set_aspect("equal")
 ax.axis("off")
 fig.subplots_adjust(left=0.01, right=0.99, bottom=0.01, top=0.95)
