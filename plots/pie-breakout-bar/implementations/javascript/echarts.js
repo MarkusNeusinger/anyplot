@@ -1,7 +1,7 @@
 // anyplot.ai
 // pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-25
+// Quality: 88/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const DARK_INK = "#1A1A17";
@@ -76,7 +76,8 @@ const barWidth = W * 0.1;
 const barLeft = cx + R + W * 0.14;
 const barTop = cy - barHeight / 2;
 // The page-colored borders (2 px on the slice, 1.5 px on the bar) eat into the colored area, so the lines end INSET px inside it
-const INSET = 2.5;
+const INSET = 4.5;
+const BAR_INSET = 6; // the bar's colored edge sits right of its grid edge, behind its page-colored border
 const cornerR = R - INSET;
 const cornerAngle = otherAngle / 2 - INSET / R;
 const cornerUpX = cx + explode + cornerR * Math.cos(cornerAngle);
@@ -174,14 +175,16 @@ chart.setOption({
   graphic: [
     {
       type: "line",
-      shape: { x1: cornerUpX, y1: cy - cornerUpY, x2: barLeft + INSET, y2: barTop + INSET },
+      shape: { x1: cornerUpX, y1: cy - cornerUpY, x2: barLeft + BAR_INSET, y2: barTop + INSET },
       style: { stroke: MUTED, lineWidth: 1.5 },
+      z: 10,
       silent: true,
     },
     {
       type: "line",
-      shape: { x1: cornerUpX, y1: cy + cornerUpY, x2: barLeft + INSET, y2: barTop + barHeight - INSET },
+      shape: { x1: cornerUpX, y1: cy + cornerUpY, x2: barLeft + BAR_INSET, y2: barTop + barHeight - INSET },
       style: { stroke: MUTED, lineWidth: 1.5 },
+      z: 10,
       silent: true,
     },
   ],
