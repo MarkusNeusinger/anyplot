@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-25
@@ -66,6 +66,11 @@ centre = (lo + hi) / 2
 x_min, ct_min = centre - span / 2
 x_max, ct_max = centre + span / 2
 
+# One round tick step (1, 2 or 5 times a power of ten) giving about eight ticks per axis
+raw_step = span / 8
+magnitude = 10 ** np.floor(np.log10(raw_step))
+tick_step = magnitude * min([1, 2, 5, 10], key=lambda m: abs(np.log(m * magnitude / raw_step)))
+
 
 def edge_point(dx, dct, reach=1.0):
     """Point where the ray from the origin along (dx, dct) leaves the window, scaled by reach."""
@@ -106,13 +111,16 @@ series.append(
 HIDDEN = {"r": 0}  # a vertex that carries no dot
 light_opts = {"stroke_style": {"width": 5}, "dots_size": 0}
 series.append(("Light line x = ct", [edge_point(-1, -1), edge_point(1, 1)], LIGHT, LIGHT, light_opts))
+series.append(("Light line x = -ct", [edge_point(1, -1), edge_point(-1, 1)], LIGHT, LIGHT, light_opts))
+# pygal prints a label down-right of its vertex, which is along this line; a vertex to its right clears it
+name_x, name_ct = edge_point(-1, 1, 0.8)
 series.append(
     (
-        "Light line x = -ct",
-        [edge_point(1, -1), {"value": edge_point(-1, 1, 0.8), "label": "light line  x = −ct"}, edge_point(-1, 1)],
+        "Light line name",
+        [{"value": (name_x + span * 0.03, name_ct), "label": "light line  x = −ct"}],
         LIGHT,
         LIGHT,
-        light_opts,
+        {"stroke": False, "dots_size": 0},
     )
 )
 
@@ -120,8 +128,7 @@ series.append(
 series.append(("x axis", [(x_min, 0), (x_max, 0)], INK, INK, {"stroke_style": {"width": 3}, "show_dots": False}))
 series.append(("ct axis", [(0, ct_min), (0, ct_max)], INK, INK, {"stroke_style": {"width": 3}, "show_dots": False}))
 
-# Tilted axes of the moving observer: ct' is x = beta*ct, x' is ct = beta*x; ticks every 2 primed units
-tick_step = 2
+# Tilted axes of the moving observer: ct' is x = beta*ct, x' is ct = beta*x; ticks every tick_step primed units
 x_axis_far = edge_point(1, BETA)
 ct_axis_far = edge_point(BETA, 1)
 x_ticks = np.arange(tick_step, 0.85 * x_axis_far[0] / GAMMA, tick_step)
@@ -141,7 +148,7 @@ series.append(
     (
         "ct' axis",
         [{"value": edge_point(-BETA, -1), "node": HIDDEN}]
-        + [{"value": (GAMMA * BETA * t, GAMMA * t), "label": f"{t:g}"} for t in ct_ticks]
+        + [{"value": (GAMMA * BETA * t, GAMMA * t)} for t in ct_ticks]
         + [
             {"value": edge_point(BETA, 1, 0.93), "label": f"ct′   v = {BETA:g}c", "node": HIDDEN},
             {"value": ct_axis_far, "node": HIDDEN},
@@ -149,6 +156,16 @@ series.append(
         OBSERVER,
         OBSERVER,
         {"stroke_style": {"width": 3}, "dots_size": 7},
+    )
+)
+# The ct' tick numbers go left of their dots, away from the light line x = ct that runs close on the right
+series.append(
+    (
+        "ct' ticks",
+        [{"value": (GAMMA * BETA * t - span * 0.06, GAMMA * t + span * 0.028), "label": f"{t:g}"} for t in ct_ticks],
+        OBSERVER,
+        OBSERVER,
+        {"stroke": False, "dots_size": 0},
     )
 )
 
@@ -262,8 +279,8 @@ style = Style(
     stroke_width_hover="inherit",
 )
 
-ticks = np.arange(np.ceil(x_min / 2) * 2, x_max + 1e-9, 2)
-ct_ticks_upright = np.arange(np.ceil(ct_min / 2) * 2, ct_max + 1e-9, 2)
+ticks = np.arange(np.ceil(x_min / tick_step) * tick_step, x_max + 1e-9, tick_step)
+ct_ticks_upright = np.arange(np.ceil(ct_min / tick_step) * tick_step, ct_max + 1e-9, tick_step)
 chart = pygal.XY(
     width=2400,
     height=2400,
