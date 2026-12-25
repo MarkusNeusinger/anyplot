@@ -1,7 +1,7 @@
 """anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-25
+Quality: pending | Updated: 2026-12-25
 """
 
 import os
