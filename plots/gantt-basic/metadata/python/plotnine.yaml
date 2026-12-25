@@ -2,51 +2,51 @@ library: plotnine
 language: python
 specification_id: gantt-basic
 created: '2025-12-27T19:21:04Z'
-updated: '2026-11-22T00:03:29Z'
+updated: '2026-12-25T21:41:49Z'
 generated_by: claude-sonnet
-workflow_run: 44964278220
+workflow_run: 51851432046
 issue: 2377
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - 'Idiomatic geom_segment Gantt: bars run exactly from start to end on a shared
     date axis, sorted by start date into a clean staircase'
+  - Monthly scale_x_datetime breaks labelled 'Mar 2026' ... 'Oct 2026', horizontal
+    and clear of each other, giving month and year at a glance
   - Full eight-position Imprint palette with scale_color_manual limits in data order,
-    so the legend reads Planning → Deployment in schedule order
-  - Theme tokens threaded through every chrome element; both renders readable with
-    identical data colors
-  - 'Adaptable structure: column constants and a self-contained Data block; the current-date
-    line is computed from the data'
+    so the legend reads Soil → Harvest in schedule order
+  - Theme tokens threaded through every chrome element, including the 'Today' label;
+    both renders readable with identical data colors
+  - 'Adaptable structure: column constants and a self-contained Data block, plot code
+    reads only df and the constants'
   weaknesses:
-  - 'VQ-05 (both): the legend entry ''Development'' runs into the right edge of the
-    legend frame, leaving no padding, while the frame itself sits about 20 px from
-    the canvas edge → keep at least a few px of padding inside the frame (for example
-    legend_key_spacing or a slightly smaller legend_text, -1 pt). Likely cause: legend_position=''right''
-    with the framed legend_background and no legend padding set.'
-  - 'Suggestion: the legend key backgrounds draw faint rectangles behind each swatch
-    (visible in the dark render); legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG)
-    would remove them.'
+  - 'CQ-04 (code): lines 120-121 and 129 build the monthly breaks with pd.date_range
+    and format each label with strftime in a list comprehension → scale_x_datetime(date_breaks="1
+    month", date_labels="%b %Y") gives the same ticks in one call. Likely cause: hand-rolled
+    month_starts list.'
+  - 'Suggestion: the style guide lists box frames around legends among the decorations
+    to consider removing; an unframed legend on ELEVATED_BG would read lighter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold dark title "gantt-basic · python · plotnine · anyplot.ai" centered; axis titles "Date" and "Task" in dark ink; task names and 45°-rotated ISO date ticks (2025-01-15 … 2025-03-15) in soft ink; subtle vertical grid; framed legend "Phase" on the right on an elevated background. All readable.
-      Data: 10 horizontal bars stepping down by start date: Requirements green #009E73 (Planning), UI Design and Backend Architecture purple (Design), Database Setup to Integration blue (Development), Testing and Documentation ochre (QA), Deployment red (Deployment). Dashed semi-transparent vertical today line at about Feb 12/13 crossing API and Frontend Development.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title 'gantt-basic · python · plotnine · anyplot.ai' centered at top; axis titles 'Date' and 'Task' in dark ink; task names and horizontal month ticks 'Mar 2026' ... 'Oct 2026' in soft ink, clear of each other; subtle vertical month grid; framed legend 'Work' (Soil, Sowing, Planting, Care, Harvest) on the right with even padding on an elevated fill. All readable.
+      Data: 12 bars stepping down by start date from 'Dig and loosen beds' (Mar 2) to 'Clear the beds' (Oct 5-17): Soil green #009E73, Sowing purple #C475FD, Planting blue #4467A3, Care ochre #BD8233, Harvest red #AE3030. Dashed semi-transparent vertical line at Jun 9 with 'Today' just right of its upper end, clear of bars; the line crosses 'Mulch and weed'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, ticks and task names in light grey; legend frame light grey on #242420. No dark-on-dark text; the 'Development' legend entry touches the legend frame's right edge, as in the light render.
+      Chrome: title, axis titles and 'Today' in light ink; task names and month ticks light grey; legend frame light grey on #242420. No dark-on-dark text.
       Data: bar colors identical to the light render; brand green clearly visible; dashed today line in light ink at the same position.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,36 +54,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit at the library prompt's reference (title 12, axis
-          titles 10, ticks 8, legend 9/8); INK/INK_SOFT text readable in both themes
+        comment: All sizes explicit (title 12, axis titles 10, ticks 8, legend 9/8,
+          Today label 9); INK/INK_SOFT text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated date ticks clear of each other; task labels one per row;
-          no text on data
+        comment: Horizontal month labels clear of each other; 'Today' sits in the
+          free space right of the line's upper end, clear of bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 bars at segment size 6 are prominent; legend swatches match the
+        comment: 12 bars at segment size 6 are prominent; legend swatches match the
           bar colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five Imprint hues, distinct in lightness and hue; category also readable
-          from row position
+        comment: Five Imprint hues distinct in hue and lightness; category also readable
+          from task names
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced plot area; the legend entry 'Development'
-          runs into the legend frame's right edge (defect line)
+        comment: Drawing fills the 3200x1800 canvas; legend near the plot with even
+          padding inside its frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,11 +95,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Full eight-position Imprint list, Planning (first category) #009E73,
-          canonical order; backgrounds #FAF8F1 / #1A1A17; data colors identical across
-          themes'
+        comment: 'Full Imprint list, first category Soil #009E73, canonical order;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -110,17 +109,18 @@ review:
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Y grid removed and x grid subtle as the style guide asks; nothing
-          beyond
+        comment: 'Beyond the spine/grid rules: horizontal month labels instead of
+          rotated dates, ''Today'' placed at the line''s top in the empty first-row
+          space, evenly padded legend'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Phase colors and today line are what the Notes prescribe; no further
+        passed: false
+        comment: Category colors and today line are what the Notes allow; no further
           hierarchy chosen
     spec_compliance:
       score: 15
@@ -131,29 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Basic Gantt: task bars, category color and the allowed current-date
-          line only'
+        comment: 'Basic Gantt: task bars, category color and the allowed labelled
+          current-date line only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: C1 bars start-to-end on a shared time axis; C2 sorted by start date,
-          staircase; C3 one thickness with gaps, legend per phase; C4 ISO date ticks
-          at half-month steps; C5 nothing beyond the basic variant
+          staircase; C3 one thickness with gaps, legend per category; C4 monthly ticks
+          'Mar 2026'...'Oct 2026' with the year; C5 nothing beyond the basic variant;
+          today line labelled 'Today'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = start/end, y = task; all bars inside the axis range, marks at
-          their dates
+        comment: x = start/end, y = task; marks at their dates, all inside the axis
+          range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'gantt-basic · python · plotnine · anyplot.ai'; legend 'Phase'
+        comment: Title 'gantt-basic · python · plotnine · anyplot.ai'; legend 'Work'
           with entries in schedule order
     data_quality:
       score: 15
@@ -164,24 +165,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlapping tasks, varied durations, five phases, parallel tasks
-          starting the same day
+        comment: Overlapping tasks, idle gaps, very different durations, five groups,
+          a category (Soil) recurring at the end
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software project schedule with real task names; neutral
+        comment: Vegetable garden season with plausible tasks and dates (planting
+          out after mid-May); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1-4 week tasks over ~11 weeks, plausible; no check values in the
-          spec; checked that the today line (midpoint, ~Feb 12/13) falls out of the
-          computation on line 108
+        comment: Tasks of 1.5 to 11 weeks over Mar 2-Oct 17, 2026; no Check values
+          in the spec; checked the today line at Jun 9, 2026 and month ticks from
+          the first start's month
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -189,8 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Six zones: tokens, column constants, Data block, Plot, Save; no
-          functions'
+        comment: Tokens, column constants, Data block, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every plotnine import used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Hand-built monthly breaks and labels where scale_x_datetime's date_breaks/date_labels
+          does it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,19 +232,19 @@ review:
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-22T00:00:07Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-25T21:38:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - reference-lines
+  - annotations
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - theme-adaptive
-  - minimal-chrome
+  - grid-styling
