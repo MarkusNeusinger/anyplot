@@ -2,9 +2,10 @@ library: muix
 language: javascript
 specification_id: area-daylight-twilight
 created: '2026-12-23T16:10:18Z'
-updated: '2026-12-24T17:53:29Z'
+updated: '2026-12-25T07:17:24Z'
 generated_by: claude-sonnet
-workflow_run: 51637195905
+adopted_from: adopt/daylight-bands (9366f0d058e9a7151f7d6d0888a82b2ea9e3a2d2)
+workflow_run: 51745377182
 issue: 22879
 language_version: 22.24.0
 library_version: 9.18.1
@@ -12,43 +13,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-dayl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-daylight-twilight/javascript/muix/plot-dark.html
-quality_score: 89
+quality_score: 90
 review:
   strengths:
-  - 'Range bands built the MUI X way: each level is a stacked pair of a transparent
-    base series and an area series, so the library draws every band from the data
-    and the bands nest without gaps from 00:00 to 24:00'
-  - Bands that stop or start occurring get an extra x column one minute before the
-    new date, so they close in one vertical edge at the lower edge instead of a slanted
-    needle
-  - 'Edge cases handled in the data mapping: a dusk after midnight continues from
-    00:00 of the next date, and where an event does not occur the level spans the
-    whole day, so the summer at 63.4° N shows civil twilight through midnight with
-    no night'
-  - Band colors are ordered steps of t.seqFields, oriented by luminance so night sits
-    on the dark end and daylight on the light end in both themes
-  - DST steps of one hour kept in every border on 30 March and 26 October; the title
-    names Åre, Sweden and Europe/Stockholm
-  - 'Hover text computed per date from what is actually painted: it names only the
-    visible band under the pointer with its clock range, and the x valueFormatter
-    uses the tick/tooltip location context'
+  - 'Nested bands are built natively from MUI X stacked area series: a transparent
+    base series plus a band series per level (stack: level-k), with a separate tail
+    series that continues a dusk after midnight from 00:00 of the next date, exactly
+    as the spec asks'
+  - Bands that start or stop occurring close in one clean vertical edge (an extra
+    column one minute before the next date), so no needle or triangle stands on the
+    lower edge in April or August
+  - 'Real NOAA solar-position computation for Åre (63.4° N) in Europe/Stockholm: civil
+    twilight runs through midnight in June, night and the deeper twilights vanish
+    and reopen, and both daylight saving steps show in every border; the same code
+    gives 06:27 sunrise on 21 March and 21:26 sunset on 21 June for Zurich, within
+    a minute of the check values'
+  - Bands use ordered steps of the Imprint fields ramp (t.seqFields) with night at
+    the dark end and daylight at the light end in both themes, and the orientation
+    is checked from the ramp's luminance
+  - Tooltip valueFormatter names only the bands visible on the hovered date with their
+    clock ranges (00:00 and 24:00 as limits), and the x-axis formatter uses ctx.location
+    to show month names at ticks and full dates in the tooltip
+  - Legend entries say what each twilight means (sun 12–18° below …), a subtitle frames
+    the ski and hiking seasons, and the y-axis title names CET / CEST
   weaknesses:
-  - 'Suggestion: the 72 px x-axis band leaves a wide gap between the month ticks and
-    the ''Date (2025)'' title; a smaller band would tighten the lower edge.'
-  - 'Suggestion: the page-colored quarter-day guides nearly vanish on the pale daylight
-    band in the light theme; a slightly higher opacity would keep them readable across
-    the whole day.'
+  - 'Suggestion: the title is scaled to about 17 px to fit its long prefix, the same
+    size as the 17 px subtitle; shortening the descriptive prefix would let the title
+    return to about 22 px and restore the hierarchy.'
+  - 'Suggestion: a faint hairline seam shows where adjacent band columns meet in late
+    July at the lower edge; a hairline stroke in the band''s own color would hide
+    it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: bold title "Åre, Sweden (63.4° N) · Europe/Stockholm · area-daylight-twilight · javascript · muix · anyplot.ai" top left (~55 % of width) with a grey subtitle; y-axis "Local clock time (CET / CEST)" with hourly ticks 00:00-24:00; x-axis month ticks Jan-Dec at the month starts and "Date (2025)"; horizontal legend at the bottom (Night, Astronomical twilight (sun 12-18° below), Nautical twilight (6-12° below), Civil twilight (0-6° below), Daylight). All text dark and readable.
-      Data: five nested filled bands in fields-ramp steps: dark violet night, deep blue astronomical, teal nautical, green civil, pale mint daylight. Daylight ~02:55-23:28 in June; from mid-April to mid-August night is absent and twilight runs through midnight, with dusk tails from 00:00 at the bottom. One-hour steps in all borders at the end of March and October. Where a band stops or starts (around 11 April, 26 April, 20 July, 13 August, 1 September) it closes in a vertical edge at the lower edge; only the short permitted dusk-tail slivers remain. Page-colored dashed guides at 06, 12, 18.
+      Background: warm off-white #FAF8F1 around and behind the chart.
+      Chrome: bold title "Åre, Sweden (63.4° N) · Europe/Stockholm · area-daylight-twilight · javascript · muix · anyplot.ai" with a grey subtitle; y-axis "Local clock time (CET / CEST)" with hourly ticks from 00:00 to 24:00; x-axis "Date (2025)" with month ticks at each month's 1st; horizontal legend at the bottom with square swatches. All text is dark and readable.
+      Data: five nested filled bands over 365 days in ordered steps of the Imprint fields ramp: night deep aubergine, astronomical twilight dark blue, nautical twilight teal, civil twilight #009E73-like green, daylight light mint. DST steps at the end of March and end of October in every border; from mid-April to late August night disappears and the deeper twilights close with vertical edges at the bottom; civil twilight fills midnight in June. Faint dashed page-coloured guides at 06:00, 12:00, 18:00.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, ticks, axis titles and legend in light ink, all readable; no dark-on-dark text.
-      Data: identical geometry; the bands take the dark-theme fields stops, night still at the dark end and daylight at the light end: dark olive night, dark green astronomical, brand green nautical, teal civil, pale lavender daylight. Neighbouring steps distinct; guides show as dark dashes on the light bands.
+      Chrome: title, subtitle, axis titles, tick labels and legend all in light ink, clearly readable; no dark-on-dark text.
+      Data: same band geometry; the bands use the dark-theme stops of the fields ramp (night olive-dark, astronomical dark green, nautical green, civil light teal, daylight pale lavender), still dark at night and light at daylight, as required for an ordered ramp with its own stops per theme.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,51 +65,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title ~18 px scaled to its length, subtitle 17 px,
-          ticks 15-16 px, axis titles 18 px, legend 17 px; all readable in both themes'
+        comment: Explicit font sizes; title, ticks, axis titles and legend readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend in its own band below the axis title
+        comment: No text collisions; bands are nested by design
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five bands and their legend swatches visible on both pages; swatches
-          match the band fills
+        comment: All five bands clearly visible; legend swatches match the fills in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monotone lightness steps; every neighbouring pair reads as two colors
-          in both themes
+        comment: Neighbouring ramp steps read as distinct colours in both themes;
+          luminance order carries the nesting
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the band field fills the canvas, axis labels
-          balanced, nothing overflows
+        comment: Chart fills the 3200x1800 canvas with header, axes and legend balanced;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Local clock time (CET / CEST)'' and ''Date (2025)'' are descriptive'
+        comment: '''Local clock time (CET / CEST)'' and ''Date (2025)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered steps of t.seqFields with the theme''s stops, night at the
-          dark end and daylight at the light end in both themes; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: Ordered steps of t.seqFields, night dark and daylight light in both
+          themes; correct page backgrounds
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -112,22 +116,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with the title size scaled to its length;
-          legend labels carry the degree ranges of each twilight
+        comment: Subtitle framing and legend entries that state each twilight's sun
+          depth add a typographic layer beyond the baseline; title shrunk to subtitle
+          size keeps it from more
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Page-colored dashed guides at 06/12/18 instead of an hourly grid;
-          MUI's area brightening filter removed so the ramp steps stay exact
+        comment: Quarter-day guides drawn in the page colour over the bands instead
+          of a full grid; MUI area brightening filter removed so the exact ramp steps
+          show; clean vertical band ends
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: High-latitude Åre chosen so the nightless summer with twilight through
-          midnight becomes the focal point; subtitle frames the ski and hiking seasons
+        comment: A high-latitude place chosen so twilight runs through midnight and
+          the deeper bands vanish and return, framed by the ski/hiking-season subtitle
     spec_compliance:
       score: 15
       max: 15
@@ -137,30 +143,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested filled bands over day of year x clock time
+        comment: Nested daylight/twilight bands over the year
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features met: month ticks, 00:00-24:00 hour ticks, gap-free
-          nested bands, ramp order in both themes, legend, DST steps, place and time
-          zone in title, dusk tails from 00:00, bands that stop or start close in
-          vertical edges, hover names only the visible band with its clock times'
+        comment: Hourly 00:00–24:00 axis, month ticks at the 1st, DST jumps kept,
+          place and zone in title, dusk-after-midnight tail, absent events left out,
+          no needles, tooltip with band clock ranges
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Y spans exactly 00:00-24:00 with hour ticks; x spans the year with
-          ticks at month starts; bands at their computed times
+        comment: Dates on x, clock time on y, every border at its computed value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix naming place and time
-          zone; legend names every band in nesting order
+        comment: Title prefix plus mandated format; legend names all five bands
     data_quality:
       score: 15
       max: 15
@@ -170,22 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All bands, both DST steps, dusk tails after midnight and the absence
-          of night at high latitude
+        comment: Shows DST steps, after-midnight dusk tails, and bands that stop and
+          start occurring at high latitude
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Åre, Sweden, 2025, computed with NOAA solar formulas; neutral
+        comment: Åre, Sweden, 2025, NOAA formulas — real and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Zurich check values do not apply to Åre; checked June daylight ~02:55-23:28
-          CEST, December sunset ~14:30 and DST steps on 30 March / 26 October in the
-          render, all from the computation
+        comment: 'Checked the same code for Zurich: sunrise 06:27 on 21 Mar (check
+          06:26) and sunset 21:26 on 21 Jun (check 21:26); Åre 21 Jun daylight 02:52–23:27
+          matches the render'
     code_quality:
       score: 10
       max: 10
@@ -195,14 +198,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> columns -> data -> plot -> component; nested helpers only
-          inside the Data block, short helpers above first use
+        comment: Imports → data IIFE → band intervals → series → Chart component;
+          helpers are short and above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic astronomical computation
+        comment: Deterministic computation
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,14 +217,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No available call replaces the solar computation; series built compactly
+        comment: Complexity matches the spec's edge cases (tails, absent events, clean
+          ends)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, window.ANYPLOT_SIZE, skipAnimation, v9
-          API
+        comment: Renders into the harness mount with skipAnimation; current v9 API
     library_mastery:
       score: 7
       max: 10
@@ -231,28 +234,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Range bands as stacked transparent-base + area series, utc scale
-          with tickInterval at month starts, axis label/tick styles
+        comment: Range bands via MUI X stack groups with a transparent base series;
+          utc scale with tickInterval at month starts
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Location-aware x valueFormatter (tick vs tooltip) and per-series
-          valueFormatter with dataIndex naming each visible band's clock range; ChartsReferenceLine
-          composition
+        comment: ChartsReferenceLine composed as children, axis valueFormatter switching
+          on ctx.location (tick vs tooltip), labelMarkType square legend marks, per-series
+          valueFormatter for the tooltip
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-12-24T17:49:39Z'
+  rendered_at: '2026-12-25T07:13:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - hover-tooltips
-  - html-export
+  - stacked-area
+  - legend
+  - custom-tooltip
+  - reference-lines
+  - subtitle
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - time-series
   styling:
-  - publication-ready
+  - theme-adaptive
+  - sequential-colormap
