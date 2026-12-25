@@ -73,11 +73,16 @@ const phaseSeries = phases.map((phase) => ({
       x: event.date,
       y: event.side.markerY,
       name: event.name,
+      dateText: new Date(event.date).toLocaleDateString("en-US", {
+        timeZone: "UTC", month: "short", day: "numeric", year: "numeric",
+      }),
       dataLabels: { y: event.side.labelY, verticalAlign: event.side.verticalAlign },
     })),
   dataLabels: {
     enabled: true,
-    format: "{point.name}",
+    formatter() {
+      return `${this.point.name}<br/><span style="font-size:14px;font-weight:400;fill:${t.inkSoft};color:${t.inkSoft}">${this.point.dateText}</span>`;
+    },
     align: "center",
     style: { color: t.ink, fontSize: "15px", fontWeight: "600", textOutline: "none" },
   },
