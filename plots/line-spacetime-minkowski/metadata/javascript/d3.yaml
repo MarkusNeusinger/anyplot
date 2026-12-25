@@ -2,9 +2,10 @@ library: d3
 language: javascript
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:40:02Z'
-updated: '2026-12-25T04:50:12Z'
+updated: '2026-12-25T07:24:47Z'
 generated_by: claude-opus
-workflow_run: 51725236732
+adopted_from: adopt/better-drafts (f05ca6eb802531ee069e6bff6fb88fb804471f2d)
+workflow_run: 51746385651
 issue: 22985
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,46 +13,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 89
 review:
   strengths:
-  - 'Every primed number is computed by toPrimed() with γ = 1/√(1−β²): Relay ping
-    (−1, 5) → (x′, ct′) = (−4.04, 6.35), both flares share ct′ = 2.31'
-  - The two green dashed projections run parallel to x′ and ct′ and end exactly on
-    the tilted axes at (γβct′, γct′) and (γx′, γβx′), marked with small green dots
-  - Tilted ticks sit at γ·k along each axis, so a primed unit is 1.29 times the upright
-    unit on the page, matching the spec's β = 0.5 check value
-  - 'Color separates the observers: upright axes and neutral projections in ink, the
-    tilted frame, its ticks, names, speed label, simultaneity line and Courier ship
-    in brand green'
-  - The line of simultaneity is found from the data by grouping events on ct′ rather
-    than placed by hand
-  - Page-coloured paint-order halos on every text keep labels legible where they cross
-    lines, in both themes
+  - 'Every primed number is computed from β through toPrimed(): Relay ping (−1, 5)
+    gives (x′, ct′) = (−4.04, 6.35) at β = 0.5, and both flares land on ct′ = 2.31,
+    so the line of simultaneity follows from the data and isn''t typed in'
+  - The tilted-axis ticks sit at unit(k) = (γk, γβk), so on the page they are spaced
+    1.29 times wider than the upright ticks, which is exactly the spec's √((1+β²)/(1−β²))
+    at β = 0.5
+  - The two green dashed projections end exactly on the ct′ and x′ axes at the event's
+    computed coordinates, each end marked with a small green dot. The upright projections
+    are dashed in the neutral ink, as the spec asks
+  - The Courier ship rides the ct′ axis in brand green at 6 px over the 2 px axis,
+    and the two outposts at rest are vertical worldlines in Imprint purple and blue,
+    each with a label rotated along its own line
+  - 'The color roles are cleanly separated: everything in the moving frame is brand
+    green, the upright axes and events are neutral ink, the light lines are ochre
+    and dashed with a single ''light: x = ct'' label, and the future and past cone
+    share one 6 % ink tint'
+  - A page-colored halo (paint-order stroke) on every text element keeps labels legible
+    where they cross lines, in both themes
+  - The x and ct domains are equalized so the square plot area keeps 45° light lines,
+    and a clipPath confines all the infinite lines to the plot square
   weaknesses:
-  - 'VQ-02 (both): the dashed light line x = −ct runs through the lower letters of
-    the rotated ''Outpost West'' label and the light line x = ct through the bottom
-    of ''Outpost East''; the line of simultaneity cuts between ''Flare'' and ''West''
-    → no text crossed by a line. Likely cause: worldline labels at a fixed 82 % of
-    the line length (lx/ly weights 0.18/0.82) and the Flare West label at a fixed
-    +34 px offset, independent of where the light and simultaneity lines pass.'
-  - 'Suggestion: draw the event markers and worldlines with selectAll().data().join()
-    instead of per-item append loops, the more idiomatic D3 pattern.'
+  - 'Suggestion: draw the tilted ticks with a d3.axisBottom on a rotated <g> (scale
+    stretched by the unit length) instead of the hand-placed tick lines and labels'
+  - 'Suggestion: build the event markers and worldlines with selectAll().data().join()
+    rather than append inside for-loops, which is the more idiomatic d3 pattern'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; future and past cone filled in one faint neutral tint, elsewhere unfilled.
-      Chrome: bold dark-ink title 'line-spacetime-minkowski · javascript · d3 · anyplot.ai'; upright x and ct axes through the origin in ink with grey ticks; axis titles 'Position x (light-years)' and 'Time ct (light-years)'; italic x and ct names; letter-spaced FUTURE, PAST, ELSEWHERE. All readable.
-      Data: ochre dashed light lines at 45° labeled 'light: x = ct'; brand green #009E73 tilted x′ and ct′ axes with wider ticks, names and 'v = 0.5c'; thick green Courier ship along ct′ labeled mid-line; lavender Outpost West and blue Outpost East whose rotated names are crossed at their lower ends by the dashed light lines; Relay ping with both coordinate pairs and dashed projections; Flare West label cut between 'Flare' and 'West' by the green simultaneity line; Flare East; simultaneity line 'simultaneous: ct′ = 2.31'.
+      Background: warm off-white #FAF8F1. The future and past light-cone regions carry a faint neutral tint; the elsewhere regions are unfilled.
+      Chrome: the title "line-spacetime-minkowski · javascript · d3 · anyplot.ai" is bold and dark, centered, and spans about 47 % of the width. The upright x and ct axes run through the origin in dark ink with gray tick labels from −6 to 8 and italic "x" and "ct" names. The axis titles read "Position x (light-years)" and "Time ct (light-years)". Region labels FUTURE, PAST and ELSEWHERE (left side) are letter-spaced. All of it is readable.
+      Data: two ochre dashed light lines cross at the origin at 45° and reach the edges, labeled once as "light: x = ct". The brand-green (#009E73) tilted x′ and ct′ axes have green ticks spaced wider than the upright ones, green italic names at their positive ends, and "v = 0.5c" next to ct′. The thick green Courier ship worldline runs along ct′. Outpost West is a vertical purple line at x = −5 and Outpost East a vertical blue line at x = 5. Three dark events: Flare West and Flare East sit on one green line of simultaneity labeled "simultaneous: ct′ = 2.31". Relay ping at (−1, 5) has green dashed projections to the ct′ axis (near 7.3) and the x′ axis (near −4.04), gray dashed projections to the upright axes, and a two-line coordinate label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; cone fill a slightly lighter neutral tint.
-      Chrome: title, axes, axis titles and region labels in light ink; no dark-on-dark text; halos switch to the dark page colour.
-      Data: categorical colors identical to the light render; event dots in light ink; the same three label crossings as in the light render.
+      Background: warm near-black #1A1A17, with the cone regions a slightly lighter tint.
+      Chrome: the title, axis titles, axis lines and tick labels are light. The region labels are light gray. There is no dark-on-dark text: the dark page-colored halos sit behind the text and don't reduce contrast.
+      Data: the green, ochre, purple and blue are identical to the light render. The event markers flip to light ink and the upright projection dashes to light gray. Everything is readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,76 +63,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (15–22 px); every label readable in both
-          themes thanks to page-coloured halos
+        comment: Explicit px sizes (title 22, axis titles 18, ticks 15, labels 15–22)
+          that are readable in both themes, with halos
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Light lines cross the Outpost West and Outpost East labels and the
-          simultaneity line cuts the Flare West label (defect line); halos keep them
-          readable
+        passed: true
+        comment: Labels stay clear of each other and of the marks, and the halos separate
+          text from the lines it crosses
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick worldlines (4.5/6 px), 10 px event dots, dashed light lines
-          and tilted ticks clearly visible in both themes
+        comment: Worldlines 4.5–6 px, events r = 10 with a page-colored ring, and
+          the dashed projections are clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender, blue and ochre are CVD-distinct; light lines also
-          differ by dash style
+        comment: Green, ochre, purple and blue plus ink are CVD-distinguishable, and
+          the light lines are also dashed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the 2400×2400 canvas with balanced margins;
-          nothing cut off
+        comment: The square plot area fills the 2400×2400 canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Position x (light-years) and Time ct (light-years), with units
+        comment: Position x (light-years) / Time ct (light-years)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green reserved for the tilted frame; worldlines Imprint 2
-          and 3, light lines Imprint 4; #FAF8F1 / #1A1A17 backgrounds'
+        comment: Brand green is reserved for the moving frame, the other Imprint colors
+          are used for worldlines, and the backgrounds are correct in both themes
     design_excellence:
-      score: 11
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: 'Letter-spaced region labels, bold italic axis names, primed coordinates
-          set in green under the ink unprimed ones: a typographic hierarchy beyond
-          the baseline'
+        passed: true
+        comment: 'A deliberate hierarchy: letter-spaced region labels, italic axis
+          names, a two-color coordinate block for the focus event'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Labels rotated along each worldline and the light line, paint-order
-          halos on all text, clip path keeping every line inside the square
+        passed: true
+        comment: Page-colored halos on all text, worldline names rotated along their
+          lines, projection ends marked with dots
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: The simultaneity pair and the projection follow the spec's Notes
-          and example; no hierarchy chosen beyond them
+        passed: true
+        comment: The simultaneity line is labeled with its computed ct′, which makes
+          the relativity-of-simultaneity point readable without explanation
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Minkowski diagram with light cone and tilted observer axes
+        comment: A Minkowski diagram with light cone and tilted frame
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 bullets present: filled cone, region labels,
-          named light line, x′/ct′ named with wider ticks and v = 0.5c, thicker green
-          worldline on ct′, two green dashed projections ending on the tilted axes,
-          dual-coordinate label, simultaneity line'
+        comment: 'All Notes and good-version bullets are met: 45° light lines to the
+          edges, cone tint, region labels, tilted axes with names, speed label, wider
+          tilted ticks, projections, simultaneity line, thicker observer worldline'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal scales, origin inside, all marks at their data values, light
-          lines at 45°
+        comment: Equal scales with the origin inside, and all marks sit at their data
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; every worldline, event and the light line directly
-          labeled
+        comment: The title format is correct, and all worldlines and events are labeled
+          directly
     data_quality:
       score: 15
       max: 15
@@ -171,23 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Moving observer, two rest worldlines, an off-axis projected event
-          and a simultaneous pair across the cone
+        comment: Moving observer, two objects at rest, a simultaneous pair and an
+          off-axis projection event
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Plausible teaching scenario in light-years: courier ship, outposts,
-          flares, relay ping'
+        comment: A plausible teaching scenario (courier ship, outposts, flares) with
+          neutral content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: γ = 1.1547; Relay ping (−1, 5) → (−4.04, 6.35); both flares
-          ct′ = 2.31; tilt atan(0.5) = 26.6° and tick factor γ√(1+β²) = 1.29 match
-          the β = 0.5 check values; all computed by toPrimed()'
+        comment: 'Checked: at β = 0.5 the tilt is atan(0.5) = 26.6° and the tilted
+          unit is γ·√(1+β²) = 1.29; Relay ping gives x′ = −4.04, ct′ = 6.35, and both
+          flares give ct′ = 2.31, all computed. The β = 0.8 check value does not apply
+          to this configuration'
     code_quality:
       score: 10
       max: 10
@@ -197,32 +198,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script with short helpers only
+        comment: Reads top to bottom. Only short helpers (toPrimed, exitAt, regionLabel,
+          dashed)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; all constants used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Transforms computed, not typed; appropriate complexity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, square directive,
-          no animation
+        comment: Mount-node contract, d3 7 API, harness saves PNG and HTML
     library_mastery:
       score: 5
       max: 10
@@ -231,39 +232,30 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: d3 scales, d3.line, d3.axis, d3.groups; per-item append loops rather
-          than data joins, so no raise
+        passed: true
+        comment: d3 scales, d3.axisBottom/axisLeft, d3.line and d3.groups; marks are
+          appended in loops instead of data joins
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.tickStep shared by upright and tilted ticks, SVG clipPath group,
-          transform-chained rotated labels
+        comment: A clipPath for the infinite lines, d3.tickStep shared by both frames,
+          SVG paint-order halos
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-25T04:47:01Z'
-  last_kept:
-    pr: 23828
-    code: regression
-    note: '#23828 was kept because the review found it worse than the live version
-      here: The Courier ship label, moved to 90 % of its line, is now crossed by the
-      green dashed projection line from Relay ping to the ct′ axis (''Courier ship''
-      label near ct′ ≈ 6.3, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-25T07:21:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
-  - layer-composition
-  - html-export
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - matrix-construction
+  dataprep: []
   styling:
   - publication-ready
   - alpha-blending
