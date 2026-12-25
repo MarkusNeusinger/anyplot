@@ -73,7 +73,7 @@ const data = (() => {
     };
     nodes.forEach((p, i) => {
       const prev = nodes[i - 1];
-      const ok = p && prev && keepEdge() && ![p, prev, [(p[0] + prev[0]) / 2, (p[1] + prev[1]) / 2]].some(inPark);
+      const ok = p && prev && keepEdge(p, prev) && ![p, prev, [(p[0] + prev[0]) / 2, (p[1] + prev[1]) / 2]].some(inPark);
       if (!ok) flush();
       if (p) run.push(p);
     });
@@ -108,21 +108,43 @@ const data = (() => {
 
   // Irregular old center: a jittered, rotated lattice with missing links and short, bent streets
   const rot = 0.35;
-  const lattice = d3.range(-8, 9).map((i) => d3.range(-8, 9).map((j) => {
+  const lattice = d3.range(-9, 10).map((i) => d3.range(-9, 10).map((j) => {
     const u = i * 66 + (rand() - 0.5) * 34;
     const v = j * 66 + (rand() - 0.5) * 34;
-    const p = [center[0] + u * Math.cos(rot) - v * Math.sin(rot), center[1] + u * Math.sin(rot) + v * Math.cos(rot)];
-    return dist(p) < ringR(angle(p)) - 25 ? p : null;
+    return [center[0] + u * Math.cos(rot) - v * Math.sin(rot), center[1] + u * Math.sin(rot) + v * Math.cos(rot)];
   }));
-  lattice.forEach((col) => addLine(col, "residential", 2, () => rand() < 0.8));
-  lattice[0].forEach((_, j) => addLine(lattice.map((col) => col[j]), "residential", 2, () => rand() < 0.8));
+  const insideRing = (p) => dist(p) < ringR(angle(p));
+  // Keep the nodes inside the ring road and cut every lane exactly where it meets the ring
+  const clipToRing = (line) => line.flatMap((p, i) => {
+    const prev = line[i - 1];
+    const next = line[i + 1];
+    if (!insideRing(p)) return [null];
+    const out = [p];
+    [prev, next].forEach((q) => {
+      if (!q || insideRing(q)) return;
+      let [a, b] = [p, q]; // a inside the ring, b outside
+      for (let s = 0; s < 24; s++) {
+        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (insideRing(m)) a = m; else b = m;
+      }
+      out[q === prev ? "unshift" : "push"](Object.assign([...a], { onRing: true }));
+    });
+    return out;
+  });
+  const laneEdge = (p, q) => p.onRing || q.onRing || rand() < 0.8; // a lane always reaches the ring road
+  lattice.forEach((col) => addLine(clipToRing(col), "residential", 2, laneEdge));
+  lattice[0].forEach((_, j) => addLine(clipToRing(lattice.map((col) => col[j])), "residential", 2, laneEdge));
 
   // Curved streets in rings around the center, east and north of it
   const arcAngles = d3.range(-15, 156, 5);
-  const inArcs = (p) => p[0] > 1200 && p[0] < SIZE && p[1] < SIZE && p[1] > northRoad(p[0]) + 60;
+  const GRID_EAST = d3.max(gx); // the four outer arcs run on to the grid quarter's east edge
+  const inArcs = (p, minX = 1200) => p[0] > minX && p[0] < SIZE && p[1] < SIZE && p[1] > northRoad(p[0]) + 60;
   [640, 740, 840, 940, 1040].forEach((r) => {
-    const nodes = arcAngles.map((a) => [center[0] + r * Math.cos(a * deg), center[1] + r * Math.sin(a * deg)]);
-    addLine(nodes.map((p) => (inArcs(p) ? p : null)), r === 840 ? "tertiary" : "residential", r === 840 ? 39 : 3);
+    const toGrid = r > center[0] - GRID_EAST;
+    const aEnd = toGrid ? Math.acos((GRID_EAST - center[0]) / r) / deg : 155;
+    const angles = toGrid ? [...d3.range(-15, aEnd, 5), aEnd] : arcAngles;
+    const nodes = angles.map((a) => [center[0] + r * Math.cos(a * deg), center[1] + r * Math.sin(a * deg)]);
+    addLine(nodes.map((p) => (inArcs(p, toGrid ? GRID_EAST - 1 : 1200) ? p : null)), r === 840 ? "tertiary" : "residential", r === 840 ? 39 : 3);
   });
   d3.range(-15, 156, 10).forEach((a) => {
     const nodes = [ringR(a * deg), 640, 740, 840, 940, 1040].map((r) => [center[0] + r * Math.cos(a * deg), center[1] + r * Math.sin(a * deg)]);
@@ -194,7 +216,7 @@ roadClasses.forEach((c) => {
 });
 
 // Title and caption
-const title = "Ashwell Street Plan · map-street-network · javascript · d3 · anyplot.ai";
+const title = "Velmarsh Street Plan · map-street-network · javascript · d3 · anyplot.ai";
 svg.append("text").attr("x", width / 2).attr("y", 44).attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", `${Math.round(22 * Math.min(1, 67 / title.length))}px`).style("font-weight", "600")
   .text(title);
