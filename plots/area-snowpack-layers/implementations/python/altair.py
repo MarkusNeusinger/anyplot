@@ -75,7 +75,7 @@ snowfalls = {  # day of the snowfall: (water equivalent in mm, fresh density in 
     "2025-03-19": (36, 115),
     "2025-03-30": (30, 120),
     "2025-04-12": (25, 130),
-    "2025-04-26": (18, 140),
+    "2025-04-26": (38, 140),
 }
 hoar_night = pd.Timestamp("2025-01-09")  # clear, cold night: surface hoar grows on the snow
 melt_start = pd.Timestamp("2025-04-02")
