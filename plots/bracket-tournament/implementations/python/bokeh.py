@@ -1,7 +1,7 @@
 """anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-25
+Quality: pending | Created: 2026-12-25
 """
 
 import os
