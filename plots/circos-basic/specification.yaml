@@ -10,6 +10,17 @@ updated: 2026-10-04T18:42:43Z
 issue: 3005
 suggested: MarkusNeusinger
 
+# The paper presents the tool and backs the description and the tracks that run along a segment. The book chapter backs
+# the arc length as the sum of a segment's connections and the ribbon color taken from the source.
+sources:
+  data: invented
+  references:
+    - title: "M. Krzywinski et al., Circos: An information aesthetic for comparative genomics, Genome Research 19, 1639 (2009)"
+      url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2752132/"
+      doi: "10.1101/gr.092759.109"
+    - title: "Z. Gu, Circular Visualization in R, chapter 14: The chordDiagram() function"
+      url: "https://jokergoo.github.io/circlize_book/book/the-chorddiagram-function.html"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
