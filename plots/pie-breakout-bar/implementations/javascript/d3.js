@@ -107,10 +107,10 @@ if (barRows.length) {
   const shade = (i) => (barRows.length === 1 ? base.formatHex()
     : d3.lab(base.l - 16 + (32 * i) / (barRows.length - 1), base.a, base.b).formatHex());
   const y = d3.scaleLinear().domain([0, otherValue]).range([0, barH]);
-  const stacked = barRows.map((d, i) => {
-    const top = barTop + y(d3.sum(barRows.slice(0, i), (r) => r[AMOUNT]));
-    return { name: d[SOURCE], value: d[AMOUNT], top, h: y(d[AMOUNT]), fill: shade(i) };
-  });
+  const ends = d3.cumsum(barRows, (d) => d[AMOUNT]); // running total at each segment's lower edge
+  const stacked = barRows.map((d, i) => ({
+    name: d[SOURCE], value: d[AMOUNT], top: barTop + y(ends[i] - d[AMOUNT]), h: y(d[AMOUNT]), fill: shade(i),
+  }));
   const barG = svg.append("g");
   barG.selectAll("rect").data(stacked).join("rect")
     .attr("x", barX).attr("y", (d) => d.top).attr("width", barW).attr("height", (d) => d.h)
