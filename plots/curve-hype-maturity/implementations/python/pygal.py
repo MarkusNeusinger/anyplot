@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-25
+Quality: 86/100 | Created: 2026-12-25
 """
 
 import math

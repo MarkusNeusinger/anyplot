@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: curve-hype-maturity
 created: '2026-12-25T10:21:59Z'
-updated: '2026-12-25T10:25:51Z'
+updated: '2026-12-25T10:32:06Z'
 generated_by: claude-opus
 workflow_run: 51768465343
 issue: 22988
@@ -12,54 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-hyp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'Each year class gets its own marker shape in pygal''s own series: circles are
-    pygal dots, and squares, diamonds and triangles are closed XY outlines whose miter-joined
-    stroke fills them, so pygal still draws every mark (lines 233-243)'
-  - 'Labels are placed by the curve''s slope and bend: left of the rising flank, right
-    of the falling one, above crests and below the trough, so no label sits on the
-    curve or on a marker in either render'
-  - Ramp steps at 0, 1/3, 2/3 and 1 of the theme's imprint_seq marks ramp, computed
-    from the full class list, so a class missing from the data keeps its color and
-    its legend row
-  - Phase names come from pygal x_labels given as dicts at each phase's midpoint,
-    which puts all five centered in one row between the axis and the Time title without
-    any hand-drawn text
-  - Curve, phase limits and markers stacked in the required order (limits, then curve,
-    then markers), the phase limits as one interrupted XY series with None breaks
-    (allow_interruptions)
-  - The legend sits in the free upper right of the plot with the 'Years to plateau'
-    title and all four classes in order, each with its color and shape; the illustrative-assessment
-    note sits in the empty lower right corner
+  - Every marker sits exactly on the curve at hype(position); only the labels move,
+    and their side follows the local slope and curvature so the steep flanks and the
+    trough stay clear
+  - Four marker shapes built as pygal XY outline series with miter-joined strokes,
+    so the year class reads by shape as well as by the imprint_seq marks-ramp step,
+    in both themes
+  - Phase names placed as pygal x_labels centered on each phase, with the muted phase-limit
+    lines drawn as one interrupted series behind the curve
+  - Per-point label dicts give the HTML tooltips the technology name for each marker
+  - 'Curve formula yields the required shape: peak inside Peak, minimum inside Trough,
+    plateau between the two in height'
   weaknesses:
-  - 'VQ-02 (both): the right end of the fourth phase-limit line (x = 0.76) runs into
-    the ''P'' of the note ''Positions are illustrative assessments'' in the lower
-    right corner → the note clear of the line by at least 10 px, for example by placing
-    it inside the Plateau phase or lowering the line''s end. Likely cause: the end-anchored
-    note at (1 - 12 px, 22 px) is about 1,000 px wide and reaches left past the phase
-    limit.'
-  - 'Suggestion: js=[] drops pygal''s tooltip script, so the HTML view loses hover
-    on the markers; keeping it would let readers see each technology''s class on hover.'
-  - 'Suggestion: the dark-theme steps for ''Under 2 years'' (olive) and ''2 to 5 years''
-    (green) are the closest pair; the shapes already separate them, but a slightly
-    thicker light outline on the markers would lift both off the near-black page.'
+  - 'SC-02 (both): the ''Positions are illustrative assessments'' note sits at the
+    bottom middle of the Recovery band, between two phase lines, while the Notes ask
+    for it in a corner of the plot area where it covers nothing → move it to the empty
+    lower-right corner of the Plateau band (or the lower-left), right- or left-aligned
+    to the plot edge. Likely cause: note_lo, note_hi chosen as the widest phase and
+    the note anchored ''middle'' at its center.'
+  - 'Suggestion: the ''Dynamic pricing'' label ends only a few px above the rising
+    curve; a slightly higher baseline would give it more air.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title "Hype Curve of Retail Technologies · curve-hype-maturity · python · pygal · anyplot.ai" in dark ink at top center (~70 % of the width); vertical axis title "Expectations", horizontal "Time"; no ticks, numbers or gridlines; a thin left axis line. Phase names Trigger, Peak, Trough, Recovery, Plateau in one row under the plot, each centered under its phase; four thin muted vertical phase limits. All text readable.
-      Data: one smooth near-black curve with a single peak in the Peak phase, a trough inside the Trough phase and a plateau between them in height inside the Plateau phase. 13 retail technologies as markers on the curve: green #009E73 circles (Under 2 years), teal squares (2 to 5), dark blue diamonds (5 to 10), deep purple triangles (Over 10). Labels in ink beside each marker: left of the rise, right of the fall, below the trough, above/below on the plateau. Legend "Years to plateau" in the upper right with four rows of colored shapes. Note "Positions are illustrative assessments" in the lower right; the x = 0.76 phase line touches its "P".
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "Hype Curve of Retail Technologies · curve-hype-maturity · python · pygal · anyplot.ai" in dark ink at top center; vertical axis title "Expectations", horizontal "Time"; phase names Trigger, Peak, Trough, Recovery, Plateau in one row under the plot, each centered in its band; no ticks, numbers or gridlines; four thin muted gray phase lines plus a left axis line. All text dark and readable.
+      Data: one smooth near-black curve with a single peak in the Peak band, a trough in the Trough band and a plateau in the Plateau band. 13 markers on the curve: green circles (Under 2 years, #009E73), teal squares (2 to 5), navy diamonds (5 to 10), dark purple triangles (Over 10). Technology labels in dark ink beside their markers, left of the rising flank, right of the falling flank, below the trough markers, above/below on the plateau. Legend "Years to plateau" in the upper right with shapes and colors in order. Note "Positions are illustrative assessments" at the bottom of the Recovery band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, phase names, labels, legend and note in light ink #F0EFE8, all readable; phase limits in a light muted gray; no dark-on-dark text.
-      Data: curve in light ink. Year classes take the dark stops of the imprint_seq marks ramp (an ordered scale, so its steps flip by design): olive circles (Under 2), #009E73-like green squares (2 to 5), light teal diamonds (5 to 10), pale lavender triangles (Over 10); shapes identical to the light render. Positions and labels identical to the light render.
+      Chrome: title, axis titles, phase names, labels and legend text in light ink (#F0EFE8); phase lines in light muted gray; no dark-on-dark text anywhere.
+      Data: curve in light ink; the ordered classes use the dark-theme stops of the imprint_seq marks ramp: olive circles (Under 2), green-teal squares (2 to 5), light cyan diamonds (5 to 10), pale lavender triangles (Over 10) — steps flip by theme as ordered categories should; shapes, positions and layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,52 +57,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 52, phase names 48, labels 38); all text
-          readable in both themes
+        comment: Title, axis titles, phase names and technology labels are explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No label on the curve, a marker or another label; the illustrative
-          note runs into the x = 0.76 phase line (defect line). Labels crossing phase
-          lines are allowed by the spec
+        comment: No label touches the curve, a marker, another label or the phase
+          names; labels crossing thin phase lines are permitted
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 13 sparse markers at ~44 px, prominent; legend glyphs match marker
-          color and shape in both themes
+        comment: 13 markers at 22 px radius, prominent; legend glyphs match marks
+          in color and shape in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring ramp steps read as distinct colors in both themes; shapes
-          double-encode the class
+        comment: Ramp steps distinct in both themes and doubled by four marker shapes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Curve spans the full width, legend and note use free corners, balanced
-          margins
+        comment: Curve, labels and legend fill the 3200x1800 canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Expectations / Time as the spec requires (units N/A)
+        comment: Expectations / Time as the spec asks; unitless by permission
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered classes at even steps 0, 1/3, 2/3, 1 of the theme's imprint_seq
-          marks ramp; curve in ink, phase lines muted; correct backgrounds
+        comment: Year classes at imprint_seq marks ramp positions 0, 1/3, 2/3, 1 with
+          theme stops; curve in ink, phase lines muted; correct page colors
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -120,24 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear hierarchy of curve weight (6 px) over phase lines (3 px), custom
-          filled polygon markers, legend integrated into the empty upper right rather
-          than outside the plot
+        comment: Consistent label size hierarchy and a legend set into the free upper
+          right of the plot, matching the label typography
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Slope- and bend-driven label placement keeps every label clear of
-          the curve; plateau labels alternate above/below; x-label offset tuned
+        comment: Label side chosen from the curve's local slope and curvature so labels
+          sit in open space on each flank
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed as the spec prescribes; no extra focal point chosen
+        passed: false
+        comment: Data shown as the Notes prescribe; no hierarchy chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,30 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hype curve with phases and labeled technology markers
+        comment: Hype curve with labeled markers placed by position
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Peak in Peak phase, trough in Trough phase, plateau levels off; five
-          phase names in one row; four muted phase lines behind curve; markers on
-          the curve above it; ink labels beside markers; ramp steps + shapes; legend
-          title and order; no ticks or grid; illustrative note
+        comment: All characteristic bullets met; the illustrative-assessments note
+          sits at the bottom middle of the Recovery band, not in a corner as the Notes
+          ask (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marker height is hype(position); no marker displaced; labels move,
-          markers never
+        comment: Every marker centered on the curve at hype(position); only labels
+          move
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title with descriptive prefix; legend 'Years to plateau'
-          with all four classes
+        comment: Title format correct with descriptive prefix; legend titled 'Years
+          to plateau', four classes in order with color and shape
     data_quality:
       score: 15
       max: 15
@@ -178,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 13 technologies, every phase populated, all four classes, mixed-class
-          neighbors (e.g. Live shopping / Virtual try-on), plateau members Under 2
-          years, none on a phase limit
+        comment: 13 technologies, every phase populated, all four classes, neighbors
+          in different classes (e.g. Cashierless stores / Drone parcel delivery)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Retail technologies with general terms, no products or companies
+        comment: Retail technologies under general names, no products or companies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible maturity judgments (click and collect on the plateau, drone
-          delivery over 10 years); no Check values in the spec
+        comment: 'Checked: peak at t=0.19 inside Peak (0.10-0.29), minimum near t=0.37
+          inside Trough (0.29-0.50), plateau ~0.68 between trough ~0.21 and peak ~1.2;
+          plateau technologies are Under 2 years; no position on a limit'
     code_quality:
       score: 10
       max: 10
@@ -203,14 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (ramp_color, hype, shape_points)
+        comment: Top to bottom; ramp_color, hype and shape_points are short helpers
           above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,14 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Placement logic is the needed complexity; polygon markers fill a
-          gap pygal has no call for
+        comment: Complexity serves pygal's missing marker shapes and label anchoring;
+          no algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, pygal 3 API
+        comment: plot-{THEME}.png and .html, current pygal 3 API
     library_mastery:
       score: 7
       max: 10
@@ -239,29 +224,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: XY chart with per-series stroke/show_dots, None-interrupted series,
-          value dicts with per-point formatters and print_values
+        comment: XY chart with per-value dicts (value, label, formatter, node) and
+          None interruptions via allow_interruptions for the phase lines and marker
+          outlines
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: x_labels as value dicts at phase midpoints, series-scoped inline
-          CSS for text anchors and stroke widths, per-value node attributes
-  verdict: REJECTED
+        comment: pygal inline css rules per series, per-point node attributes and
+          print_values with per-point formatters; per-point tooltip labels in the
+          HTML
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-67ce66181f
-  rendered_at: '2026-12-25T10:22:30Z'
+  rendered_at: '2026-12-25T10:28:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
