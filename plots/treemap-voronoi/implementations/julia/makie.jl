@@ -1,7 +1,7 @@
 # anyplot.ai
 # treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 89/100 | Created: 2026-12-24
+# Quality: 88/100 | Updated: 2026-12-25
 
 using CairoMakie
 using Colors
@@ -193,12 +193,26 @@ for g in eachindex(groups)
         # font size in data units, shrunk until the name fits the cell's width above and below the centre
         size = min(LABEL_MAX_SIZE, sqrt(share) * 0.3)
         room = minimum(chord_width(cell, cy + dy) for dy in (-size, 0.0, size))
-        size = min(size, 0.9 * room / (0.58 * length(name)))
-        size < LABEL_MIN_SIZE && continue
+        size_one = min(size, 0.9 * room / (0.58 * length(name)))
+        words = split(name)
+        if size_one >= LABEL_MIN_SIZE
+            size, shown, two_lines = size_one, name, false
+        else
+            # a name too long for one line goes on two, split at the space that balances the lines
+            length(words) < 2 && continue
+            cut = argmin([abs(length(join(words[1:k], " ")) - length(join(words[(k + 1):end], " "))) for k in 1:(length(words) - 1)])
+            first_line, second_line = join(words[1:cut], " "), join(words[(cut + 1):end], " ")
+            shown, two_lines = first_line * "\n" * second_line, true
+            room = minimum(chord_width(cell, cy + dy) for dy in (-1.8size, -0.9size, 0.0, 0.9size, 1.8size))
+            size = min(size, 0.9 * room / (0.58 * max(length(first_line), length(second_line))))
+            size < LABEL_MIN_SIZE && continue
+        end
         fill_lum = 0.2126 * shades[i].r^2.2 + 0.7152 * shades[i].g^2.2 + 0.0722 * shades[i].b^2.2
         label_ink = fill_lum > 0.2 ? INK_DARK : INK_LIGHT
-        text!(ax, cx, cy + 0.08size; text = name, align = (:center, :bottom), fontsize = size, markerspace = :data, color = label_ink, font = :bold)
-        text!(ax, cx, cy - 0.08size; text = @sprintf("%.1f%%", 100 * share), align = (:center, :top), fontsize = 0.9size, markerspace = :data, color = label_ink)
+        # the name block (one or two lines) and the share line are centred together on the cell centroid
+        lift = two_lines ? -0.5size : 0.0
+        text!(ax, cx, cy + 0.08size + lift; text = shown, align = (:center, :bottom), fontsize = size, markerspace = :data, color = label_ink, font = :bold, lineheight = 1.0)
+        text!(ax, cx, cy - 0.08size + lift; text = @sprintf("%.1f%%", 100 * share), align = (:center, :top), fontsize = 0.9size, markerspace = :data, color = label_ink)
     end
 end
 for cell in group_cells
