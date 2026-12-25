@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -25,7 +25,8 @@ from plotnine import (
     theme,
     theme_void,
 )
-from scipy import spatial
+from scipy import sparse, spatial
+from scipy.sparse import csgraph
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -40,6 +41,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 ROAD_CLASSES = ["primary", "secondary", "tertiary", "residential"]  # widest first
 ROAD_WIDTH = {"primary": 1.7, "secondary": 1.15, "tertiary": 0.7, "residential": 0.32}
+# The key draws its samples a little wider than asked; these sizes give the key the map's pixel widths
+KEY_WIDTH = {"primary": 1.7, "secondary": 1.03, "tertiary": 0.7, "residential": 0.22}
 AREA_COLORS = {"water": IMPRINT_PALETTE[2], "park": IMPRINT_PALETTE[0]}  # semantic: water → blue, grass → green
 AREA_ALPHA = 0.32 if THEME == "light" else 0.45  # quiet fills that still read on the dark page
 
@@ -197,9 +200,9 @@ samples = xy[cand[:, 0]][:, None] + np.linspace(0, 1, 9)[None, :, None] * (xy[ca
 free = cand[~crossing & ~blocked(samples).any(1)]
 
 # A few tertiary streets: shortest routes through the mesh between distant junctions
-lengths = np.linalg.norm(xy[free[:, 0]] - xy[free[:, 1]], axis=1)
-weights = np.full((len(xy), len(xy)), np.inf)
-weights[free[:, 0], free[:, 1]] = weights[free[:, 1], free[:, 0]] = lengths
+graph = sparse.csr_matrix(
+    (np.linalg.norm(xy[free[:, 0]] - xy[free[:, 1]], axis=1), (free[:, 0], free[:, 1])), shape=(len(xy),) * 2
+)
 meshed = np.unique(free)
 ends = [
     (ring_xy[5], ring_xy[23]),
@@ -212,19 +215,14 @@ ends = [
 tertiary_edges = set()
 for s_xy, t_xy in ends:
     s, t = (meshed[np.linalg.norm(xy[meshed] - np.asarray(e), axis=1).argmin()] for e in (s_xy, t_xy))
-    dist, pred, done = np.full(len(xy), np.inf), np.full(len(xy), -1), np.zeros(len(xy), bool)
-    dist[s] = 0
-    while not done[t] and np.isfinite(np.where(done, np.inf, dist).min()):  # Dijkstra
-        u = np.where(done, np.inf, dist).argmin()
-        done[u] = True
-        better = dist[u] + weights[u] < dist
-        dist[better], pred[better] = dist[u] + weights[u][better], u
+    dist, pred = csgraph.shortest_path(graph, directed=False, indices=s, return_predecessors=True)
+    if not np.isfinite(dist[t]):
+        continue
     route = [t]
-    while route[-1] != s and pred[route[-1]] >= 0:
+    while route[-1] != s:
         route.append(pred[route[-1]])
-    if route[-1] == s:
-        lines.append(("tertiary", route[::-1]))
-        tertiary_edges |= {tuple(sorted(e)) for e in zip(route[:-1], route[1:], strict=False)}
+    lines.append(("tertiary", route[::-1]))
+    tertiary_edges |= {tuple(sorted(e)) for e in zip(route[:-1], route[1:], strict=False)}
 
 # Residential streets: chain the remaining mesh edges where they run on nearly straight
 pool = {tuple(e) for e in map(tuple, free)} - tertiary_edges
@@ -346,7 +344,9 @@ plot = (
     + scale_size_manual(values=ROAD_WIDTH, limits=road_limits, labels=[c.capitalize() for c in road_limits])
     + scale_fill_manual(values=AREA_COLORS, limits=area_limits, labels=[c.capitalize() for c in area_limits])
     + guides(
-        size=guide_legend(title="Road class", order=1, override_aes={"color": INK}),
+        size=guide_legend(
+            title="Road class", order=1, override_aes={"color": INK, "size": [KEY_WIDTH[c] for c in road_limits]}
+        ),
         fill=guide_legend(title="Area", order=2),
     )
     + coord_fixed(ratio=1, xlim=(x_min, x_max), ylim=(bar_y - 0.02 * span, y_max), expand=False)
