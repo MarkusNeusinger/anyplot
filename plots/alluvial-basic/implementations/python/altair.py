@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-06
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-25
 """
 
 import os
@@ -14,7 +14,6 @@ from PIL import Image
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -140,25 +139,48 @@ nodes = pd.DataFrame(
 )
 
 # Bands: smoothstep ribbons from the right edge of one block to the left edge of the next
-out_y = {k: b["y"] for k, b in blocks.items()}
-in_y = {k: b["y"] for k, b in blocks.items()}
+# Bands that leave a block are stacked by the height of the block they enter, and bands that enter a block by
+# the height of the block they leave, so the bands of one block never cross each other
+drawn = edges[(edges[FLOW] > 0)].copy()
+drawn["src"] = list(zip(drawn["src_t"], drawn[CATEGORY], strict=True))
+drawn["tgt"] = list(zip(drawn["tgt_t"], drawn[NEXT_CATEGORY], strict=True))
+drawn = drawn[drawn["src"].isin(blocks) & drawn["tgt"].isin(blocks)]
+drawn["tgt_y"] = drawn["tgt"].map(lambda k: blocks[k]["y"])
+drawn["src_y"] = drawn["src"].map(lambda k: blocks[k]["y"])
+drawn["h_src"] = [f / out_share[k] * blocks[k]["h"] for f, k in zip(drawn[FLOW], drawn["src"], strict=True)]
+drawn["h_tgt"] = [f / in_share[k] * blocks[k]["h"] for f, k in zip(drawn[FLOW], drawn["tgt"], strict=True)]
+out_order = drawn.sort_values(["src", "tgt_y"])
+in_order = drawn.sort_values(["tgt", "src_y"])
+drawn["s0"] = (
+    out_order.groupby("src")["h_src"].cumsum() - out_order["h_src"] + out_order["src"].map(lambda k: blocks[k]["y"])
+)
+drawn["t0"] = (
+    in_order.groupby("tgt")["h_tgt"].cumsum() - in_order["h_tgt"] + in_order["tgt"].map(lambda k: blocks[k]["y"])
+)
+steps = [k / (CURVE_POINTS - 1) for k in range(CURVE_POINTS)]
 points = []
-band_rows = zip(edges["src_t"], edges[CATEGORY], edges["tgt_t"], edges[NEXT_CATEGORY], edges[FLOW], strict=True)
-for i, (src_t, party, tgt_t, next_party, flow) in enumerate(band_rows):
-    src, tgt = (src_t, party), (tgt_t, next_party)
-    if not (flow > 0 and src in blocks and tgt in blocks):
-        continue
-    h_src = flow / out_share[src] * blocks[src]["h"]
-    h_tgt = flow / in_share[tgt] * blocks[tgt]["h"]
-    s0, t0 = out_y[src], in_y[tgt]
-    out_y[src] += h_src
-    in_y[tgt] += h_tgt
+band_rows = zip(
+    drawn["src"], drawn["tgt"], drawn["s0"], drawn["t0"], drawn["h_src"], drawn["h_tgt"], drawn[FLOW], strict=True
+)
+for i, (src, tgt, s0, t0, h_src, h_tgt, flow) in enumerate(band_rows):
     x0, x1 = col_x[src[0]] + NODE_WIDTH / 2, col_x[tgt[0]] - NODE_WIDTH / 2
-    steps = [k / (CURVE_POINTS - 1) for k in range(CURVE_POINTS)]
     top_edge = [(x0 + u * (x1 - x0), s0 + u * u * (3 - 2 * u) * (t0 - s0)) for u in steps]
     bottom_edge = [(x0 + u * (x1 - x0), s0 + h_src + u * u * (3 - 2 * u) * (t0 + h_tgt - s0 - h_src)) for u in steps]
     for order, (x, y) in enumerate(top_edge + bottom_edge[::-1]):
-        points.append({"band": i, "party": party, "x": x, "y": y, "order": order, "voters": flow})
+        points.append(
+            {
+                "band": i,
+                "party": src[1],
+                "from_party": src[1],
+                "from_year": time_points[src[0]],
+                "to_party": tgt[1],
+                "to_year": time_points[tgt[0]],
+                "x": x,
+                "y": y,
+                "order": order,
+                "voters": flow,
+            }
+        )
 bands = pd.DataFrame(points)
 
 headers = pd.DataFrame({"x": col_x, "y": TOP - 12, "year": time_points})
@@ -166,7 +188,14 @@ headers = pd.DataFrame({"x": col_x, "y": TOP - 12, "year": time_points})
 x_scale = alt.Scale(domain=[0, WIDTH], nice=False)
 y_scale = alt.Scale(domain=[HEIGHT, 0], nice=False)
 
-LEGEND = alt.Legend(titleFontSize=11, labelFontSize=10, orient="right", symbolType="square", symbolSize=140)
+party_color = alt.Color(
+    "party:N", title=CATEGORY, sort=None, scale=alt.Scale(domain=categories, range=IMPRINT_PALETTE), legend=None
+)
+block_tooltip = [
+    alt.Tooltip("party:N", title=CATEGORY),
+    alt.Tooltip("year:N", title=TIME_POINT),
+    alt.Tooltip("total:Q", title=VALUE),
+]
 
 band_layer = (
     alt.Chart(bands)
@@ -174,15 +203,16 @@ band_layer = (
     .encode(
         x=alt.X("x:Q", scale=x_scale, axis=None),
         y=alt.Y("y:Q", scale=y_scale, axis=None),
-        color=alt.Color(
-            "party:N",
-            title=CATEGORY,
-            sort=None,
-            scale=alt.Scale(domain=categories, range=IMPRINT_PALETTE),
-            legend=LEGEND,
-        ),
+        color=party_color,
         detail="band:N",
         order="order:Q",
+        tooltip=[
+            alt.Tooltip("from_party:N", title=CATEGORY),
+            alt.Tooltip("from_year:N", title=TIME_POINT),
+            alt.Tooltip("to_party:N", title=NEXT_CATEGORY),
+            alt.Tooltip("to_year:N", title=NEXT_TIME_POINT),
+            alt.Tooltip("voters:Q", title=FLOW),
+        ],
     )
 )
 
@@ -194,18 +224,8 @@ node_layer = (
         x2="x2:Q",
         y=alt.Y("y:Q", scale=y_scale),
         y2="y2:Q",
-        color=alt.Color(
-            "party:N",
-            title=CATEGORY,
-            sort=None,
-            scale=alt.Scale(domain=categories, range=IMPRINT_PALETTE),
-            legend=LEGEND,
-        ),
-        tooltip=[
-            alt.Tooltip("party:N", title=CATEGORY),
-            alt.Tooltip("year:N", title=TIME_POINT),
-            alt.Tooltip("total:Q", title=VALUE),
-        ],
+        color=party_color,
+        tooltip=block_tooltip,
     )
 )
 
@@ -217,6 +237,7 @@ label_layer = (
         y=alt.Y("label_y:Q", scale=y_scale),
         text="party:N",
         color=alt.Color("ink:N", scale=None),
+        tooltip=block_tooltip,
     )
 )
 
@@ -235,13 +256,18 @@ chart = (
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         padding=10,
         background=PAGE_BG,
-        title=alt.Title(TITLE, fontSize=16, anchor="middle", color=INK, offset=8),
+        title=alt.Title(
+            TITLE,
+            subtitle="Heights count voters in thousands",
+            fontSize=16,
+            subtitleFontSize=12,
+            anchor="middle",
+            color=INK,
+            subtitleColor=INK_SOFT,
+            offset=8,
+        ),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
-    .configure_legend(
-        padding=8, cornerRadius=4, fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK
-    )
-    .interactive()
 )
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
