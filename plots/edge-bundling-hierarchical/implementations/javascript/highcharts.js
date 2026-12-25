@@ -248,7 +248,7 @@ Highcharts.chart("container", {
     verticalAlign: "top",
     x: 10,
     y: 90,
-    title: { text: "Module group · link color = source group", style: { color: t.ink, fontSize: "15px", fontWeight: "600" } },
+    title: { text: "Module group · link color = source group<br/>Wider link = more data feeds", style: { color: t.ink, fontSize: "15px", fontWeight: "600" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "400" },
     itemHoverStyle: { color: t.ink },
     symbolWidth: 28,
