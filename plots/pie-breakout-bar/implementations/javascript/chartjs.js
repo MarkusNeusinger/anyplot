@@ -73,6 +73,7 @@ const TOP = 96;
 const BOTTOM = 40;
 const side = size.height - TOP - BOTTOM;
 const LEFT = Math.round(size.width * 0.11);
+const BORDER = 2.5; // page-colored slice border (centered on the edge), plus a margin to reach the colored corner
 const EXPLODE = 56; // Chart.js `offset`; an arc moves out by a quarter of it
 const barFrac = Math.min(0.92, Math.max(0.8, 1.15 * Math.sin((otherDeg * Math.PI) / 360))); // bar height / pie diameter
 const yHalf = otherValue / barFrac / 2;
@@ -105,9 +106,12 @@ const annotate = {
     ctx.strokeStyle = MUTED;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(ox + r * Math.cos(startAngle), oy + r * Math.sin(startAngle));
+    // start inside the slice's colored corner: the page-colored border strips cover the geometric corner
+    const rIn = r - BORDER;
+    const aIn = BORDER / rIn;
+    ctx.moveTo(ox + rIn * Math.cos(startAngle + aIn), oy + rIn * Math.sin(startAngle + aIn));
     ctx.lineTo(barLeft, barTop);
-    ctx.moveTo(ox + r * Math.cos(endAngle), oy + r * Math.sin(endAngle));
+    ctx.moveTo(ox + rIn * Math.cos(endAngle - aIn), oy + rIn * Math.sin(endAngle - aIn));
     ctx.lineTo(barLeft, barBottom);
     ctx.stroke();
 
@@ -151,6 +155,36 @@ const annotate = {
   },
 };
 
+// Title and subtitle span the whole canvas, so they stand over pie and bar together
+const centerHeading = {
+  id: "centerHeading",
+  afterLayout(chart) {
+    chart.boxes
+      .filter((b) => b.position === "top" && b.options && b.options.text)
+      .forEach((b) => {
+        b.left = 0;
+        b.right = chart.width;
+      });
+  },
+};
+
+// The bar sits right of the chart area, where Chart.js ignores the pointer: hit-test it here
+const barHover = {
+  id: "barHover",
+  afterEvent(chart, args) {
+    if (args.inChartArea) return;
+    const { x, y } = args.event;
+    const hit = barRows
+      .map((_, i) => ({ datasetIndex: i + 1, index: 0 }))
+      .filter((a) => args.event.type !== "mouseout" && chart.getDatasetMeta(a.datasetIndex).data[0].inRange(x, y));
+    const before = chart.tooltip.getActiveElements().map((a) => a.datasetIndex).join();
+    if (before === hit.map((a) => a.datasetIndex).join()) return;
+    chart.tooltip.setActiveElements(hit, { x, y });
+    chart.setActiveElements(hit);
+    chart.update();
+  },
+};
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -174,7 +208,7 @@ new Chart(canvas, {
         data: [{ x: BAR_X, y: d[ITEMS] }],
         backgroundColor: barColors[i],
         borderColor: t.pageBg,
-        borderWidth: { top: 1.5, bottom: 0, left: 0, right: 0 },
+        borderWidth: { top: i === 0 ? 0 : 1.5, bottom: 0, left: 0, right: 0 }, // no strip above the top corner the line ends at
         borderSkipped: false,
         barThickness: Math.round(size.width * 0.14),
         stack: "breakout",
@@ -211,10 +245,11 @@ new Chart(canvas, {
       },
       tooltip: {
         callbacks: {
-          label: (c) => (c.dataset.type === "pie" ? `${c.label}: ${c.raw} (${pct(c.raw)})` : `${c.dataset.label}: ${c.raw.y} (${pct(c.raw.y)})`),
+          title: (items) => (items[0].dataset.type === "pie" ? items[0].label : items[0].dataset.label),
+          label: (c) => (c.dataset.type === "pie" ? `${c.raw} (${pct(c.raw)})` : `${c.raw.y} (${pct(c.raw.y)})`),
         },
       },
     },
   },
-  plugins: [annotate],
+  plugins: [annotate, centerHeading, barHover],
 });
