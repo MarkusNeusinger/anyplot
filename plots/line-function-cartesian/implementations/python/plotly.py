@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2026-12-25
@@ -90,21 +90,23 @@ x_lo, x_hi = min(0.0, np.nanmin(df[SPEED])), max(0.0, np.nanmax(df[SPEED]))
 x_pad = 0.12 * (x_hi - x_lo)
 x_range = [x_lo - x_pad, x_hi + x_pad]
 y_range = [-0.3 * A_MAX, A_MAX]
-span = x_range[1] - x_range[0]
+# The arrow symbol has its tip at the marker position, so each axis line ends exactly at its tip
+x_tip = x_range[1] - 0.012 * (x_range[1] - x_range[0])
+y_tip = y_range[1] - 0.02 * (y_range[1] - y_range[0])
 # The resonances lie between the pieces of the curve
 pieces = [piece for _, piece in df.groupby(SEGMENT, sort=True)]
 asymptotes = [(a[SPEED].max() + b[SPEED].min()) / 2 for a, b in zip(pieces[:-1], pieces[1:], strict=True)]
 
 fig = go.Figure()
 # Axis lines first, so that markers and curve lie whole on top; arrowheads on the positive side
-for xs, ys in [(x_range, [0, 0]), ([0, 0], y_range)]:
+for xs, ys in [([x_range[0], x_tip], [0, 0]), ([0, 0], [y_range[0], y_tip])]:
     fig.add_trace(
         go.Scatter(x=xs, y=ys, mode="lines", line={"color": INK, "width": 2}, hoverinfo="skip", cliponaxis=False)
     )
 fig.add_trace(
     go.Scatter(
-        x=[x_range[1] - 0.012 * span, 0],
-        y=[0, y_range[1] - 0.02 * (y_range[1] - y_range[0])],
+        x=[x_tip, 0],
+        y=[0, y_tip],
         mode="markers",
         marker={"symbol": "arrow", "size": 17, "angle": [90, 0], "color": INK},
         hoverinfo="skip",
@@ -177,21 +179,22 @@ for _, point in keys.iterrows():
         borderpad=3,
     )
 
-# Axis names: the speed below the tick labels, the amplitude beside the arrowhead of the vertical axis;
+# Axis names beside the arrowheads: the speed right of the horizontal tip, the amplitude right of the vertical one;
 # the horizontal axis itself is the line A = 0
 fig.add_annotation(
-    x=x_range[1],
+    x=x_tip,
     y=0,
-    text=SPEED,
+    text=SPEED.replace(" (", "<br>("),
     showarrow=False,
-    xanchor="right",
-    yanchor="top",
-    yshift=-36,
+    xanchor="left",
+    yanchor="middle",
+    align="left",
+    xshift=10,
     font={"size": 15, "color": INK},
 )
 fig.add_annotation(
     x=0,
-    y=y_range[1],
+    y=y_tip,
     text=AMPLITUDE.replace(" (", "<br>("),
     showarrow=False,
     xanchor="left",
@@ -228,7 +231,7 @@ fig.update_layout(
     autosize=False,
     width=800,
     height=450,
-    margin={"l": 30, "r": 30, "t": 60, "b": 30},
+    margin={"l": 30, "r": 140, "t": 60, "b": 30},  # the right margin holds the speed name
     title={"text": title, "font": {"size": round(16 * 67 / len(title)), "color": INK}, "x": 0.5, "xanchor": "center"},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
