@@ -13,6 +13,7 @@ suggested: MarkusNeusinger
 # The paper names the flaw of an edge that runs behind a node it does not join, which shows links that do not exist,
 # and cites a study that had to leave out seven drawings for it.
 sources:
+  data: invented
   references:
     - title: "C. Dunne and B. Shneiderman, Improving Graph Drawing Readability by Incorporating Readability Metrics: A Software Tool for Network Analysts, University of Maryland (2009)"
       url: "https://www.cs.umd.edu/users/ben/papers/Dunne2009Improving.pdf"

@@ -13,6 +13,7 @@ suggested: MarkusNeusinger
 # The first statement backs the bar that runs on after progression and an event after the end of treatment. The second
 # one backs how a response is dated and the pace of the scans.
 sources:
+  data: invented
   references:
     - title: "A. M. Tsimberidou et al., Trial Reporting in Immuno-Oncology (TRIO): An American Society of Clinical Oncology-Society for Immunotherapy of Cancer Statement, Journal for ImmunoTherapy of Cancer 6, 108 (2018)"
       url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6195705/"
