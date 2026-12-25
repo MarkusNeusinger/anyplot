@@ -15,31 +15,37 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Occlusion done the right way: each profile is a band! in the page color from
-    its baseline to the ridge, drawn north to south, so southern ridges hide the lines
+  - 'Occlusion done the right way: each run is a band! in the page color from its
+    baseline to the ridge, drawn north to south, so southern ridges hide the lines
     behind them in both themes'
   - DataAspect() makes 1 km east equal 1 km north on the page, so the exaggeration
-    note (computed from the data, 3.6x) is exact
-  - Lines break at the coast via run splitting on missing elevation, and the flooded
-    basin gives clean flat lake stretches
+    computed from the data (3.6x) is exact
+  - Lines break at the coast via run splitting on missing elevation; nothing is drawn
+    over the sea
   - One shared height scale; 64 profiles x 320 points, within the spec's range
-  - Fully theme-adaptive chrome with tokens; ridge color identical in both renders
+  - Fully theme-adaptive chrome via tokens; ridge color identical in both renders
   weaknesses:
-  - 'Suggestion: align the note''s left edge with the drawing''s west edge (or centre
-    it under the drawing) so it reads as part of the map rather than a page footer.'
+  - 'SC-02 (both): in the southern lake profiles the line steps up onto the flat water
+    from the west (x~830-920 of 2000 px) and steps down from it on the east (x~1005),
+    so the lake reads as a raised platform instead of filling a hollow (C4) → the
+    shore level with the water or higher on both sides. Likely cause: only the basin
+    interior is flooded to lake_level (line 48); the rim around it is left below the
+    water level.'
+  - 'Suggestion: align the note''s left edge with the drawing''s west edge so it reads
+    as part of the map rather than a page footer.'
   - 'Suggestion: tighten the vertical whitespace between the southernmost profile
     and the note.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title "Kestrel Pass · ridgeline-terrain-map · julia · makie · anyplot.ai" centred at top; two-line INK_SOFT note at bottom left stating the invented landscape and a 3.6x vertical exaggeration; no axes, ticks or gridlines. All readable.
-      Data: 64 west-to-east profiles in #009E73, stacked north to south on one height scale; page-colored fills hide lines behind nearer ridges; two massifs with a saddle, smaller hills NE and SW; profiles end at the coast; flat lake stretches in the south-centre.
+      Chrome: bold dark title "Kestrel Pass · ridgeline-terrain-map · julia · makie · anyplot.ai" centred at top; two-line INK_SOFT note at bottom left naming the landscape as invented (two massifs, the Kestrel Pass, a reservoir) and stating 3.6x vertical exaggeration; no axes, ticks or gridlines. All text readable.
+      Data: 64 west-to-east profiles in #009E73 on one height scale, page-colored fills hiding lines behind nearer ridges; two massifs with a saddle, smaller hills NE and SW; profiles end at the coast. Flat lake stretches in the south-centre; in the southern lake profiles the line steps up onto the flat from the west (x~830-920 of 2000 px) and steps down on the east (x~1005), so the water looks like a raised platform.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: near-white title, light grey note; no dark-on-dark text.
-      Data: identical #009E73 ridge lines; page-colored (dark) fills keep the occlusion working.
+      Data: identical #009E73 ridge lines; dark page-color fills keep the occlusion working.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,7 +57,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20 pt and note 14 pt explicitly set, readable in both themes
+        comment: Title 20 pt and note 14 pt set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -63,34 +69,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 1.6 px lines suit 64 dense profiles; clearly visible in both themes
+        comment: 1.6 px lines suit 64 dense profiles; crowded slopes still read as
+          separate lines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single ink color, high contrast on both surfaces
+        comment: Single ink color with high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing spans almost the full width (width-limited by the 1:1 aspect);
+        comment: Drawing spans nearly the full width (limited by the 1:1 aspect);
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec forbids them); title and notes descriptive
+        comment: N/A for axes (the spec forbids them); title and notes descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 lines, correct backgrounds, both renders theme-correct'
+        comment: '#009E73 lines, #FAF8F1 / #1A1A17 backgrounds, both renders theme-correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -98,24 +105,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Single-ink Joy Division look with a bold title over a soft two-line
-          note
+        comment: Single-ink Joy Division look; title size scaled to its length, bold
+          title over a soft two-line note
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Style-guide baseline; note at canvas edge rather than aligned to
-          the drawing
+        comment: Note placed in the layout grid with a tightened rowgap; generous
+          whitespace around the drawing
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: Landscape designed around a named pass between two massifs and a
-          reservoir, named in the note
+          lake, named in the note
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -126,11 +133,12 @@ review:
         comment: Ridge map of stacked elevation profiles
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Page-color fills, north-to-south drawing, coast breaks, flat lake,
-          no axes, invented and exaggeration notes, shared height scale
+        passed: false
+        comment: 'C4 missed: in the southern lake profiles the line steps up onto
+          the water from the west and down on the east (defect line); all other features
+          present'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,20 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peaks, saddle, coast with sea, separate headland, lake all shown
+        comment: Peaks, saddle, coast with sea on all sides, separate headland and
+          a flat lake
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented, neutral mountain island with a pass and reservoir
+        comment: Invented, neutral mountain island with a pass and a reservoir; natural-looking
+          relief
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peaks around 2.5 km, 80 x 36 km area; checked exaggeration = PEAK_RISE*spacing/top_km
-          with DataAspect, so 3.6x is the true page ratio
+        comment: Peaks about 2.5 km on an 80 x 36 km island; checked exaggeration
+          = PEAK_RISE*spacing/top_km under DataAspect, so the stated 3.6x is the true
+          page ratio
     code_quality:
       score: 10
       max: 10
@@ -188,7 +199,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (Colors, Printf, Statistics, DataFrames, Random)
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -210,18 +221,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: band!/lines! per run, hidedecorations!/hidespines!, Label in the
-          layout grid with rowgap!
+        comment: band!/lines! per coastal run, hidedecorations!/hidespines!, Label
+          in the layout grid with rowgap!
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: DataAspect() used so the computed exaggeration is exact on the page
+        comment: DataAspect() makes the computed exaggeration exact on the page
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
   rendered_at: '2026-12-24T00:58:10Z'
+  last_kept:
+    pr: 23743
+    code: regression
+    note: '#23743 was kept because the review found it worse than the live version
+      here: The smooth natural relief around the lake is replaced by a ring of flat-topped
+      plateaus with vertical cliffs on their outer side, which reads as an artificial
+      rampart and adds flat stretches that look. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:
