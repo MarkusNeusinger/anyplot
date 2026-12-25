@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-25
 """
 
 import math
@@ -48,18 +48,18 @@ SPEED = "Wind Speed (m/s)"  # role: speed
 FREQUENCY = "Frequency (%)"  # role: frequency
 
 # Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
-# Simulated airport wind climatology over a year: share of observations (%) per direction and speed bin
-# (N/S dominance, minimal calm winds); the 40 shares sum to ~100%
+# Simulated airfield on a windy island: share of hours (%) per direction and speed bin; the 40 shares
+# sum to exactly 100% (33 / 42 / 19 / 5 / 1 per speed bin), N and S dominate and hold most strong winds
 speed_bins = ["0-5", "5-10", "10-15", "15-20", "20+"]
 frequencies = {
-    "N": [4.8, 6.0, 4.3, 1.9, 0.7],
-    "NE": [4.3, 3.6, 1.9, 0.7, 0.2],
-    "E": [3.6, 2.9, 1.4, 0.5, 0.0],
-    "SE": [4.3, 3.6, 2.2, 1.0, 0.2],
-    "S": [5.3, 6.7, 4.5, 2.2, 1.0],
-    "SW": [4.8, 4.3, 2.4, 1.2, 0.5],
-    "W": [3.6, 2.9, 1.4, 0.5, 0.0],
-    "NW": [4.3, 3.6, 1.9, 0.7, 0.2],
+    "N": [4.2, 6.6, 4.2, 1.6, 0.4],
+    "NE": [3.9, 4.6, 1.4, 0.3, 0.0],
+    "E": [2.6, 3.4, 0.8, 0.1, 0.0],
+    "SE": [4.0, 4.6, 1.6, 0.3, 0.0],
+    "S": [5.6, 7.3, 4.6, 1.7, 0.4],
+    "SW": [4.9, 5.4, 2.4, 0.5, 0.1],
+    "W": [3.8, 4.4, 1.6, 0.2, 0.0],
+    "NW": [4.0, 5.7, 2.4, 0.3, 0.1],
 }
 df = pd.DataFrame(
     {
@@ -88,8 +88,9 @@ speed_colors = [
 # Radial scale from the tallest stack: rings at round steps, spokes and labels just beyond
 top = np.nanmax(table.sum(axis=1).to_numpy())
 ring_step = next(s * 10**e for e in range(-9, 10) for s in (1, 2, 5) if top / (s * 10**e) <= 4)
-grid_radii = np.arange(ring_step, top, ring_step).tolist()
-spoke_len = top * 1.07
+ring_max = math.ceil(top / ring_step - 1e-9) * ring_step  # outermost ring, at or beyond the longest spoke
+grid_radii = np.arange(ring_step, ring_max + ring_step / 2, ring_step).tolist()
+spoke_len = ring_max
 label_radius = spoke_len * 1.1
 limit = spoke_len * 1.2
 
@@ -139,8 +140,8 @@ label_df = pd.DataFrame(
     ]
 )
 
-# Ring labels run radially inside the gap between the shortest sector and its counterclockwise
-# neighbour, so they sit on blank background clear of every wedge
+# Ring labels stand upright inside the gap between the shortest sector and its counterclockwise
+# neighbour, so they sit on blank background clear of every wedge and both spokes
 shortest = table.sum(axis=1).idxmin()
 freq_label_angle = dir_angles[shortest] + sector / 2
 freq_label_df = pd.DataFrame(
@@ -160,14 +161,7 @@ plot = (
         aes(x="x", y="y", fill="speed", group="wedge_id"), data=wedge_df, color=PAGE_BG, size=0.3, alpha=0.95
     )
     + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=11, fontweight="bold", color=INK)
-    + geom_text(
-        aes(x="x", y="y", label="label"),
-        data=freq_label_df,
-        size=8,
-        angle=math.degrees(freq_label_angle),
-        color=INK_SOFT,
-        fontweight="bold",
-    )
+    + geom_text(aes(x="x", y="y", label="label"), data=freq_label_df, size=8, color=INK_SOFT, fontweight="bold")
     + geom_text(aes(x="x", y="y", label="label"), data=axis_label_df, size=9, color=INK_SOFT, fontstyle="italic")
     + scale_fill_manual(values=speed_colors, limits=speed_order, name=SPEED, guide=guide_legend(reverse=False))
     + scale_x_continuous(limits=(-limit, limit))

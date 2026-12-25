@@ -12,35 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - Ordered speed bins take five discrete steps of the imprint_seq marks ramp with
     each theme's stops, calm to strong, kept in order in the legend
   - Ring labels and the 'Frequency (%)' title run along the spoke of the shortest
-    sector, beyond its tip, so they stay clear of the wedges on other data too
-  - Stacked wedges built in one vectorized numpy pass and drawn as a layered Altair
-    chart with shared x/y encodings and thin page-colored separators
+    sector, beyond its tip, clear of the wedges
   - 'Theme chrome correct in both renders: #FAF8F1 / #1A1A17 backgrounds, light-on-dark
     text, elevated legend box'
   - HTML output carries native tooltips with direction, speed bin and formatted frequency
-  - Column constants and a replaceable Data block make the chart adaptable to a user's
-    wind table
   weaknesses:
+  - 'DQ-01 (both): every direction carries the same speed mix (all spokes show the
+    same bin proportions, >12 m/s on each), so the rose cannot show the spec''s ''speed
+    mix that differs by direction, the strongest winds coming mainly from one or two
+    sides'' → draw speeds per sector so the strongest winds come mainly from the prevailing
+    one or two directions. Likely cause: speeds = np.random.weibull(2, n_samples)
+    * 8 independent of direction.'
   - 'Suggestion: Altair''s mark_arc with theta/theta2 and radius/radius2 encodings
-    (linear radius scale) could draw the stacked wedges natively instead of hand-built
-    mark_line polygons.'
+    could draw the stacked wedges natively instead of hand-built mark_line polygons.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centred bold title 'windrose-basic · python · altair · anyplot.ai' in near-black; bold N/NE/E/SE/S/SW/W/NW rim labels; soft-grey bold ring labels 5%/10%/15%/20% left-aligned along the E spoke beyond the E wedge's tip, bold 'Frequency (%)' title above them; subtle grey rings and spokes; boxed horizontal legend 'Wind speed (m/s)' at the bottom with 0-3 … >12 m/s. All readable, no collisions.
-      Data: eight 30-degree stacked wedges with north at the top, five speed bins in steps of the imprint_seq marks ramp from brand green #009E73 through teal and deep blue to dark violet, separated by thin page-colored lines; W, SW and NW dominate, NE/E/SE short.
+      Chrome: centred bold title 'windrose-basic · python · altair · anyplot.ai' in near-black; bold N/NE/E/SE/S/SW/W/NW rim labels; soft-grey bold ring labels 5%/10%/15%/20% left-aligned along the E spoke beyond the E wedge's tip, bold 'Frequency (%)' above them; subtle grey rings and spokes; boxed horizontal legend 'Wind speed (m/s)' with 0-3 ... >12 m/s at the bottom. All readable, no collisions.
+      Data: eight 30-degree stacked wedges, north at the top; W (~21%), NW and SW dominate, NE/E/SE short; five speed steps from brand green #009E73 to dark violet, every spoke with the same proportions of each bin including >12 m/s; thin page-colored separators.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, rim labels and axis title in light cream, ring labels and legend labels in light grey, legend box on the elevated dark fill with a light frame; no dark-on-dark text.
-      Data: same wedges; the ordered speed steps use the dark marks ramp (olive, brand green, teal, light blue, pale blue), as allowed for ordered categories; separators switch to the dark page color.
+      Chrome: title, rim labels and axis title in light cream, ring and legend labels in light grey, legend box on the elevated dark fill; no dark-on-dark text.
+      Data: identical wedges; the ordered speed steps use the dark marks ramp (olive, brand green, teal, light blue, pale blue); separators switch to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,35 +53,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 22, compass labels 24 bold, ring labels 16 bold, axis title
-          18, legend 16/14: all readable at full size in both themes'
+        comment: 'Title 22, compass labels 24 bold, ring labels 16 bold, scale title
+          18, note 16, legend 16/14: all readable at full size in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Ring labels run left-aligned along the E spoke beyond the E sector's
-          tip, clear of every wedge; no collisions
+        comment: Ring labels left-aligned along the E spoke beyond the E wedge's tip,
+          'Frequency (%)' above them; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Opaque wedges with page-colored separators clearly visible; legend
-          swatches match the wedges in both themes
+        comment: Opaque wedges with page-colored separators; thin open-bin segments
+          still visible; legend swatches match the wedges in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adjacent bins separated in lightness; no red-green sole signal
+        comment: Neighbouring speed steps differ clearly in lightness in both themes;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, rose centred under a centred title, legend
-          at the bottom; nothing cut off
+        comment: Square 2400x2400 canvas, rose under the title, legend at the bottom;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,8 +96,7 @@ review:
         max: 2
         passed: true
         comment: 'Five ordered speed bins in discrete steps of the imprint_seq marks
-          ramp (light: green to dark violet; dark: olive to pale blue), theme backgrounds
-          correct'
+          ramp per theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -112,15 +113,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Raised by one: thin page-colored separators between stacked segments
-          and ring labels placed by the data away from the wedges'
+        comment: 'Raised by one: page-colored separators between stacked segments
+          and ring labels placed by the data along the shortest sector'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the lopsided rose speaks for itself, no hierarchy
-          chosen beyond that
+        comment: Data displayed; the lopsided trade-wind rose speaks for itself, no
+          hierarchy chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -130,53 +131,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked polar wind rose, no unasked layers (C5)
+        comment: Stacked polar wind rose, no unasked layers (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 eight equal 30-degree sectors, N at top, clockwise, compass rim
-          labels; C2 radial % rings from zero; C3 five stacked speed bins in the same
-          order; C4 one color per bin with a range legend
+        comment: C1 eight equal sectors, N at top, compass rim labels; C2 rings from
+          zero to 20% near the ~21% W spoke, labels off the spokes; C3 five stacked
+          bins; C4 ordered ramp with ranged legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Wedge radii are the cumulative bin percentages; rings start at zero
-          at the centre
+        comment: Segment radii are the cumulative bin percentages; rings start at
+          zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend labels give each speed range
+        comment: Mandated title; legend gives every bin's range with unit
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 'All aspects shown: prevailing directions, spread of speeds, rare
-          sectors'
+        passed: false
+        comment: Prevailing W/SW/NW shown, but every direction carries the same speed
+          mix (one Weibull for all sectors), so the rose cannot show where the strong
+          winds come from (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'One year of hourly station data with a prevailing south-westerly/westerly
-          regime and Weibull speeds: plausible and neutral'
+        comment: 'One year of hourly winds with a prevailing south-westerly/westerly
+          regime: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Speeds 0 to about 20 m/s, sector shares 5–20 %: sensible; no Check
-          values in the spec'
+        comment: 'Speeds 0 to about 20 m/s, sector shares 2-22%: sensible; the spec
+          has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, theme tokens, data, plot, save read top to bottom; no functions
+        comment: Imports, tokens, constants, data, plot, save read top to bottom;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,20 +201,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (PIL for the canvas fit block)
+        comment: All imports used (PIL for the canvas fit)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized data generation and wedge construction; no algorithm written
-          out that a call replaces
+        comment: Vectorized data generation and polygon construction; no defect named
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (fit to 2400x2400) and plot-{THEME}.html with
+        comment: Saves plot-{THEME}.png fitted to 2400x2400 and plot-{THEME}.html,
           current API
     library_mastery:
       score: 5
@@ -222,19 +224,24 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: layered alt.Chart with shared x/y encodings and a nominal
-          fill scale; wedges are mark_line filled polygons rather than mark_arc'
+        comment: 'Default: layered alt.Chart with shared x/y encodings; wedges are
+          filled mark_line polygons rather than mark_arc'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: 'Raised by one: native tooltips with direction, speed bin and formatted
-          frequency in the HTML output'
+          frequency in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
   rendered_at: '2026-12-03T01:23:41Z'
+  last_kept:
+    pr: 24056
+    code: no_defect_improvement
+    note: '#24056 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - pillow

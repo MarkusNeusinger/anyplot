@@ -1,7 +1,7 @@
 // anyplot.ai
 // windrose-basic: Wind Rose Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-25
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -52,6 +52,12 @@ const rampAt = (stops, x) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
+// Rings every 3 %, out to the first ring that contains the longest spoke
+const ringStep = 3;
+const spokeTotals = directions.map((dir) => data.filter((d) => d[DIRECTION] === dir).reduce((a, d) => a + d[FREQUENCY], 0));
+const ringMax = Math.ceil(Math.max(...spokeTotals) / ringStep) * ringStep;
+const ringValues = Array.from({ length: ringMax / ringStep }, (_, i) => (i + 1) * ringStep);
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -62,6 +68,9 @@ chart.setOption({
     left: "center",
     top: 20,
     textStyle: { color: t.ink, fontSize: 26, fontWeight: "bold" },
+    subtext: "Wind from each direction (% of hours)",
+    subtextStyle: { color: t.inkSoft, fontSize: 18 },
+    itemGap: 8,
   },
   legend: {
     bottom: 20,
@@ -71,7 +80,7 @@ chart.setOption({
     itemWidth: 18,
     itemHeight: 14,
   },
-  polar: { center: ["50%", "52%"], radius: "62%" },
+  polar: { center: ["50%", "54%"], radius: "78%" },
   angleAxis: {
     type: "category",
     data: directions,
@@ -89,13 +98,14 @@ chart.setOption({
   },
   radiusAxis: {
     type: "value",
-    splitNumber: 4,
-    z: 10,
-    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
+    max: ringMax,
+    interval: ringStep,
+    axisLabel: { show: false },
+    axisTick: { show: false },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: speeds.map((speed, j) => ({
+  series: [...speeds.map((speed, j) => ({
     name: `${speed} m/s`,
     type: "bar",
     coordinateSystem: "polar",
@@ -108,4 +118,23 @@ chart.setOption({
       borderWidth: 1,
     },
   })),
+  // Ring labels stand upright on the NE-ENE boundary (index 2.5), just inside each ring so the outer one clears the compass labels, on a page-colored backing
+  {
+    type: "scatter",
+    coordinateSystem: "polar",
+    silent: true,
+    symbolSize: 0,
+    z: 10,
+    data: ringValues.map((v) => [v - 0.45, 2.5, v]),
+    label: {
+      show: true,
+      formatter: (p) => `${p.value[2]}%`,
+      color: t.inkSoft,
+      fontSize: 14,
+      backgroundColor: t.pageBg,
+      padding: [2, 4],
+      borderRadius: 3,
+    },
+  },
+  ],
 });
