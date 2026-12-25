@@ -6,10 +6,9 @@
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
-// native polar chart type isn't available. We build the wind rose's stacked
-// polar wedges with the core SVG renderer's built-in `arc` primitive (the
-// same donut-slice geometry pie charts use internally) instead — the same
-// renderer-overlay technique the radar-basic implementation uses.
+// native polar chart type isn't available. Each stacked wedge is a core pie
+// series instead: one ring segment per direction and speed bin, sized by its
+// cumulative radius. Grid rings, compass labels and the legend are annotation.
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
@@ -95,55 +94,80 @@ const speedColors = SPEED_BINS.map((_, k) => rampAt(t.seqMarks, SPEED_BINS.lengt
 const TITLE = "windrose-basic · javascript · highcharts · anyplot.ai";
 const titleFs = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length))) + "px";
 
-// --- Chart (empty core chart used as a canvas for the renderer overlay) ----
-const chart = Highcharts.chart("container", {
-  chart: {
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    margin: [120, 70, 90, 70],
-  },
-  credits: { enabled: false },
-  title: { text: TITLE, style: { color: t.ink, fontSize: titleFs, fontWeight: "600" } },
-  subtitle: { text: "Wind from each direction (% of hours)", style: { color: t.inkSoft, fontSize: "17px" } },
-  xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
-  yAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
-  legend: { enabled: false },
-  tooltip: {
-    enabled: true,
-    backgroundColor: t.elevatedBg,
-    borderColor: t.grid,
-    style: { color: t.ink },
-    formatter() {
-      const p = this.point.custom;
-      return `<b>${p.direction}, ${p.speedBin}: ${p.value.toFixed(1)}%</b>`;
-    },
-  },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
-
-// Fix the (visible: false) axes to a known pixel-space extent so a real
-// scatter series can be data-bound at the same polar-projected coordinates
-// the renderer overlay uses below — the PNG stays untouched while the
-// interactive HTML gets genuine hoverable Highcharts points.
-chart.xAxis[0].setExtremes(0, chart.plotWidth, false);
-chart.yAxis[0].setExtremes(0, chart.plotHeight, false);
-
 // --- Geometry ----------------------------------------------------------------
-const cx = chart.plotLeft + chart.plotWidth / 2;
-const cy = chart.plotTop + chart.plotHeight / 2;
-const outerR = Math.min(chart.plotWidth, chart.plotHeight) / 2 - 60;
+// The plot area follows from the mount size and the chart margins.
+const MARGIN = [120, 70, 90, 70];
+const plotW = window.ANYPLOT_SIZE.width - MARGIN[1] - MARGIN[3];
+const plotH = window.ANYPLOT_SIZE.height - MARGIN[0] - MARGIN[2];
+const outerR = Math.min(plotW, plotH) / 2 - 60;
 
 const RING_STEP = Math.max(1, Math.round(maxTotal / 3.4)); // percentage points per grid ring
 const maxRing = Math.ceil((maxTotal * 1.15) / RING_STEP) * RING_STEP;
 const radiusFor = (value) => (value / maxRing) * outerR;
 
-// Angle 0 (North) points straight up; sectors proceed clockwise like a
-// compass. `renderer.arc` uses 0 = right, -PI/2 = up, increasing clockwise.
+// Angle 0 (North) points straight up; sectors proceed clockwise like a compass.
 const sectorWidth = (2 * Math.PI) / n;
-const wedgeGap = sectorWidth * 0.08;
 const angleOf = (i) => -Math.PI / 2 + i * sectorWidth;
+
+// --- Stacked rose segments as core pie series ---------------------------------
+// A pie series draws its slices at one radius. One series per (direction,
+// speed bin) therefore holds one colored slice (its sector) between two
+// transparent ones that fill the rest of the circle; `size` / `innerSize` set the cumulative outer / inner radius.
+const hidden = { color: "transparent", borderWidth: 0, enableMouseTracking: false };
+const roseSeries = [];
+DIRECTIONS.forEach((direction, i) => {
+  let cumulative = 0;
+  freq[i].forEach((value, k) => {
+    roseSeries.push({
+      type: "pie",
+      name: SPEED_BINS[k],
+      size: 2 * radiusFor(cumulative + value),
+      innerSize: 2 * radiusFor(cumulative),
+      center: ["50%", "50%"],
+      startAngle: -180 / n,
+      endAngle: 360 - 180 / n,
+      borderColor: t.pageBg,
+      borderWidth: 1,
+      dataLabels: { enabled: false },
+      animation: false,
+      states: { inactive: { opacity: 1 }, hover: { halo: null, brightness: 0.08 } },
+      data: [
+        { y: i, ...hidden },
+        { y: 1, color: speedColors[k], custom: { direction, speedBin: SPEED_BINS[k], value } },
+        { y: n - 1 - i, ...hidden },
+      ].filter((pt) => pt.y > 0),
+    });
+    cumulative += value;
+  });
+});
+
+// --- Chart ---------------------------------------------------------------------
+const chart = Highcharts.chart("container", {
+  chart: {
+    backgroundColor: "transparent",
+    animation: false,
+    style: { fontFamily: "inherit" },
+    margin: MARGIN,
+  },
+  credits: { enabled: false },
+  title: { text: TITLE, style: { color: t.ink, fontSize: titleFs, fontWeight: "600" } },
+  subtitle: { text: "Wind from each direction (% of hours)", style: { color: t.inkSoft, fontSize: "17px" } },
+  legend: { enabled: false },
+  tooltip: {
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink },
+    formatter() {
+      const p = this.point.options.custom;
+      return p ? `<b>${p.direction}, ${p.speedBin}: ${p.value.toFixed(1)}%</b>` : false;
+    },
+  },
+  plotOptions: { pie: { allowPointSelect: false, slicedOffset: 0 }, series: { animation: false } },
+  series: roseSeries,
+});
+
+const cx = chart.plotLeft + chart.plotWidth / 2;
+const cy = chart.plotTop + chart.plotHeight / 2;
 
 // --- Radial grid rings + scale labels -----------------------------------------
 // Rings and their labels sit above the wedges so every scale value stays
@@ -189,63 +213,6 @@ DIRECTIONS.forEach((label, i) => {
       fontFamily: "inherit",
     })
     .add();
-});
-
-// --- Stacked wedge segments + invisible tooltip anchors -----------------------
-const points = [];
-const wedges = [];
-DIRECTIONS.forEach((direction, i) => {
-  const start = angleOf(i) - sectorWidth / 2 + wedgeGap / 2;
-  const end = angleOf(i) + sectorWidth / 2 - wedgeGap / 2;
-  const midAngle = (start + end) / 2;
-  let cumulative = 0;
-
-  freq[i].forEach((value, k) => {
-    const rInner = radiusFor(cumulative);
-    const rOuter = radiusFor(cumulative + value);
-    wedges.push(
-      chart.renderer
-        .arc(cx, cy, rOuter, rInner, start, end)
-        .attr({ fill: speedColors[k], stroke: t.pageBg, "stroke-width": 1, zIndex: 2 })
-        .add()
-    );
-
-    const midR = (rInner + rOuter) / 2;
-    const px = cx + midR * Math.cos(midAngle);
-    const py = cy + midR * Math.sin(midAngle);
-    points.push({
-      x: px - chart.plotLeft,
-      y: chart.plotTop + chart.plotHeight - py,
-      color: speedColors[k],
-      custom: { direction, speedBin: SPEED_BINS[k], value },
-    });
-    cumulative += value;
-  });
-});
-
-chart.addSeries(
-  {
-    type: "scatter",
-    name: "Frequency",
-    enableMouseTracking: true,
-    stickyTracking: false,
-    animation: false,
-    marker: {
-      enabled: false,
-      radius: 10,
-      states: { hover: { enabled: true, radius: 10, lineWidth: 0 } },
-    },
-    data: points,
-  },
-  false
-);
-chart.redraw();
-
-// Hovering anywhere on a segment shows the tooltip of its data point.
-wedges.forEach((wedge, idx) => {
-  wedge
-    .on("mouseover", () => chart.tooltip.refresh(chart.series[0].points[idx]))
-    .on("mouseout", () => chart.tooltip.hide(0));
 });
 
 // --- Legend (speed-bin ramp) --------------------------------------------------
