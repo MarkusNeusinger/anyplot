@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-25
@@ -42,7 +42,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Constants: grain types of the International Classification for Seasonal Snow on the Ground,
+# Constangrain types of the International Classification for Seasonal Snow on the Ground,
 # in the classification's order, with their codes and the convention's colors as Imprint allows
 GRAIN_CODES = {
     "New snow": "PP",
@@ -135,7 +135,7 @@ for day in days:
             lay["grain"] = "Depth hoar" if day >= pd.Timestamp("2026-01-05") else "Faceted crystals"
         if idx == 1 and pd.Timestamp("2025-12-12") <= day and lay["grain"] == "Rounded grains":
             lay["grain"] = "Faceted crystals"
-        if melt_season and depth_total > 0 and above / depth_total < wet_front and lay["grain"] != SURFACE_HOAR:
+        if melt_season and depth_total > 0 and above / depth_total < wet_front and lay["age"] >= 3:
             lay["grain"] = "Melt forms"
             lay["rho_max"] = 540.0
         above += lay["mass"] / lay["rho"]
@@ -259,7 +259,12 @@ plot = (
     plot
     + scale_fill_manual(values=colors, limits=grains, labels=legend_names, name=GRAIN)
     + scale_color_manual(values=colors, limits=grains, guide=None)
-    + scale_x_datetime(limits=(first_day, last_day), date_breaks="1 month", date_labels="%b", expand=(0, 0))
+    + scale_x_datetime(
+        limits=(first_day - pd.Timedelta(days=12), last_day),  # lead-in keeps the first month label off the 0 tick
+        breaks=pd.date_range(first_day, last_day, freq="MS"),
+        date_labels="%b",
+        expand=(0, 0),
+    )
     + scale_y_continuous(limits=(0, top_cm * 1.2), expand=(0, 0))
     + guides(fill=guide_legend(ncol=1))
     + labs(title=title, x=DATE, y="Height above ground (cm)")
