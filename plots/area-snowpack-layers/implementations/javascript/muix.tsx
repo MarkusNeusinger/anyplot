@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-25
+// Quality: pending | Created: 2026-12-25
 //# anyplot-orientation: landscape
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
