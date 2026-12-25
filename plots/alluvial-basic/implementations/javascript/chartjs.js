@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-25
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -94,6 +94,10 @@ const luminance = (hex) => {
 };
 const labelInk = (fill) => (luminance(fill) > 0.18 ? "#1A1A17" : "#FAF8F1");
 
+// Hit-test shapes of the bands, rebuilt on every draw, and the hovered label.
+const bandShapes = [];
+let hover = null;
+
 // --- Flow ribbons: bezier bands for each actual tier-to-tier transition -----
 const alluvialFlows = {
   id: "alluvialFlows",
@@ -102,6 +106,7 @@ const alluvialFlows = {
     const numTiers = tiers.length;
     ctx.save();
     ctx.globalAlpha = 0.45;
+    bandShapes.length = 0;
 
     for (let gap = 0; gap < numColumns - 1; gap++) {
       const flowMatrix = flows[gap];
@@ -128,11 +133,14 @@ const alluvialFlows = {
       const leftCursor = leftSpan.map(([top]) => top);
       const rightCursor = rightSpan.map(([top]) => top);
 
-      for (let from = 0; from < numTiers; from++) {
+      // Blocks stack bottom-up (tier 0 lowest), so walking tiers from the top
+      // down keeps each block's bands in the vertical order of their other
+      // ends and none of them cross inside a block.
+      for (let from = numTiers - 1; from >= 0; from--) {
         const rowTotal = flowMatrix[from].reduce((sum, v) => sum + v, 0);
         const leftHeight = leftSpan[from][1] - leftSpan[from][0];
 
-        for (let to = 0; to < numTiers; to++) {
+        for (let to = numTiers - 1; to >= 0; to--) {
           const amount = flowMatrix[from][to];
           if (amount === 0) continue;
 
@@ -153,6 +161,16 @@ const alluvialFlows = {
           const midX = (lx + rx) / 2;
 
           ctx.fillStyle = tiers[from].color;
+          const shape = new Path2D();
+          shape.moveTo(lx, lTop);
+          shape.bezierCurveTo(midX, lTop, midX, rTop, rx, rTop);
+          shape.lineTo(rx, rBot);
+          shape.bezierCurveTo(midX, rBot, midX, lBot, lx, lBot);
+          shape.closePath();
+          bandShapes.push({
+            shape,
+            text: `${tiers[from].name} → ${tiers[to].name}: ${amount} students`,
+          });
           ctx.beginPath();
           ctx.moveTo(lx, lTop);
           ctx.bezierCurveTo(midX, lTop, midX, rTop, rx, rTop);
@@ -178,6 +196,51 @@ const alluvialFlows = {
         ctx.fillText(`${tier.name} · ${tier.values[col]}`, bar.x, (bar.y + bar.base) / 2);
       });
     });
+    ctx.restore();
+  },
+  // Hover: name the block or band under the pointer with its count.
+  afterEvent(chart, args) {
+    const e = args.event;
+    let next = null;
+    if (e.type !== "mouseout" && args.inChartArea) {
+      tiers.forEach((tier, i) => {
+        chart.getDatasetMeta(i).data.forEach((bar, col) => {
+          const half = bar.width / 2;
+          if (e.x >= bar.x - half && e.x <= bar.x + half && e.y >= Math.min(bar.y, bar.base) && e.y <= Math.max(bar.y, bar.base)) {
+            next = { x: e.x, y: e.y, text: `${tier.name}, ${semesters[col]}: ${tier.values[col]} students` };
+          }
+        });
+      });
+      if (!next) {
+        const band = bandShapes.find((b) => chart.ctx.isPointInPath(b.shape, e.x, e.y));
+        if (band) next = { x: e.x, y: e.y, text: band.text };
+      }
+    }
+    if ((next && next.text) !== (hover && hover.text) || (next && hover && (next.x !== hover.x || next.y !== hover.y))) {
+      hover = next;
+      args.changed = true;
+    }
+  },
+  afterDraw(chart) {
+    if (!hover) return;
+    const { ctx, chartArea } = chart;
+    ctx.save();
+    ctx.font = "600 16px sans-serif";
+    const w = ctx.measureText(hover.text).width + 24;
+    const h = 34;
+    const x = Math.min(Math.max(hover.x + 14, chartArea.left), chart.width - w - 4);
+    const y = Math.max(hover.y - h - 10, 4);
+    ctx.fillStyle = t.elevatedBg;
+    ctx.strokeStyle = t.inkSoft;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = t.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(hover.text, x + 12, y + h / 2);
     ctx.restore();
   },
 };
@@ -218,6 +281,7 @@ new Chart(canvas, {
       legend: {
         position: "bottom",
         labels: { color: t.ink, font: { size: 16 }, boxWidth: 18, padding: 20 },
+        onClick: () => {},
       },
       tooltip: { enabled: false },
     },
@@ -237,7 +301,7 @@ new Chart(canvas, {
         border: { display: false },
         title: {
           display: true,
-          text: "Students in tier",
+          text: "Students (stacked)",
           color: t.ink,
           font: { size: 16 },
         },

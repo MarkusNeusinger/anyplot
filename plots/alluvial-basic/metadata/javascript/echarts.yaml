@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: alluvial-basic
 created: '2026-09-02T11:10:49Z'
-updated: '2026-12-16T19:53:31Z'
+updated: '2026-12-25T21:09:44Z'
 generated_by: claude-sonnet
-workflow_run: 49888589375
+workflow_run: 51847493853
 issue: 1878
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/echarts/plot-dark.png
@@ -15,30 +15,31 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-
 quality_score: 86
 review:
   strengths:
-  - 'Ordered performance tracks colored as steps of one Imprint ramp: brand green
-    on Advanced through the theme''s grey midpoint to matte red on Needs Support'
-  - Native sankey with nodeAlign 'justify' and per-time-point node ids gives a strict
-    alluvial layout with bands only between neighboring semesters
-  - lineStyle color 'source' with opacity 0.45 ties each band to its origin and keeps
-    crossings readable in both themes
-  - Bold semester headers and direct category labels at every block; the lowest label
-    sits below its block, clear of arriving bands
+  - Native sankey with per-time-point node ids and nodeAlign 'justify' gives a strict
+    alluvial layout with bands only between neighboring seasons
+  - layoutIterations 0 keeps the crafts in the same order in every column, and bands
+    leaving or entering a block never cross each other
+  - Nominal crafts in Imprint positions 1-4, bands colored by source with opacity
+    0.45, readable in both themes
+  - Every block labelled 'name · count' clear of all bands, plus a subtitle stating
+    that heights and numbers count people
   - emphasis.focus 'adjacency' highlights a node's flows on hover in the HTML view
-  - 'Data conserved: 300 students at every semester'
+  - 'Data conserved: 300 crafters per season and every middle block passes on as many
+    as it receives'
   weaknesses:
-  - 'Suggestion: a thin page-colored text border on node labels would keep them crisp
-    where band ends pass near them.'
+  - 'Suggestion: a thin page-colored text border on block labels would keep them crisp
+    in the HTML view when hover emphasis dims neighboring bands.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'alluvial-basic · javascript · echarts · anyplot.ai' centered at top, bold Semester 1-4 headers above four justified columns, category labels at every block (Needs Support below its block); all dark text, readable
-      Data: ordered tracks as ramp steps - Advanced brand green #009E73, Proficient muted green-grey, Developing grey-brown, Needs Support matte red #AE3030; translucent bands (opacity 0.45) colored by source, crossings readable
+      Chrome: bold title 'alluvial-basic · javascript · echarts · anyplot.ai' centered, inkSoft subtitle 'Main craft of 300 hobby crafters in each season; heights and numbers count people', bold Autumn/Winter/Spring/Summer headers above four justified columns, 'name · count' labels at every block (Embroidery below its block); all dark text, readable, none touching a band
+      Data: Knitting #009E73, Crochet purple, Sewing blue, Embroidery ochre (Imprint 1-4) as opaque blocks; translucent bands (opacity 0.45) colored by source; same craft order in every column; Knitting peaks at 110 in Winter, Crochet 115 and Sewing 110 lead in Summer
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, headers and labels in light ink, all readable, no dark-on-dark
-      Data: Advanced and Needs Support identical to light; the two middle steps follow the dark theme's grey midpoint, as ordered-category steps should; bands darker over the dark page but distinguishable
+      Chrome: title, subtitle, headers and block labels in light ink, all readable, no dark-on-dark
+      Data: block colors identical to the light render; bands darker over the dark page but each still distinguishable, crossings readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,28 +51,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, bold 16 px semester headers and 16 px category labels
-          set explicitly; all readable in both themes
+        comment: Title 22 px, subtitle 16 px, bold 16 px season headers and 16 px
+          block labels set explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Category labels sit in the node gaps above their blocks (Needs Support
-          below); no text collides with text or bands
+        comment: 64 px node gaps hold every 'name · count' label clear of all bands
+          (checked at full size); lowest labels sit below their blocks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks and translucent bands (opacity 0.45) clearly visible in both
-          themes; the thinnest 15-student bands stay readable
+        comment: Blocks opaque, bands at opacity 0.45 visible in both themes; the
+          2-person bands are hair-thin, which the spec permits
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Every block carries a direct category label, so the green-red ramp
+        comment: Four distinct Imprint hues, each block directly labelled, so color
           is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
@@ -85,15 +86,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; column headers name the semesters and labels name the tracks
+        comment: N/A axes; season headers name the time points and the subtitle states
+          that heights and numbers count people
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered tracks as steps of one ramp: brand green Advanced, theme
-          grey midpoint from divMarks, matte red Needs Support; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Nominal crafts take Imprint positions 1-4 in order, starting with
+          #009E73; identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -102,23 +103,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Three-level typographic hierarchy chosen beyond the baseline: title,
-          bold semester headers, regular category labels'
+        passed: true
+        comment: 'Four-level hierarchy chosen beyond the baseline: bold title, inkSoft
+          subtitle, bold season headers, regular block labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Lowest block's label placed below it, clear of the bands arriving
-          from above; generous 36 px node gaps carry the labels
+        comment: Node gap widened so labels fit between blocks without touching bands;
+          lowest block's label placed below it
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the track ordering is the style guide's rule, no
-          hierarchy chosen beyond it
+        comment: Data displayed; the seasonal story is in the data, no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -129,27 +130,28 @@ review:
         max: 5
         passed: true
         comment: 'Strict alluvial: justified sankey columns, links only between neighboring
-          semesters, no unasked layers'
+          seasons, no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'Notes and C1-C5 met: ordered columns, proportional bands, consistent
-          category colors, headers and labels in every column, transparency'
+          colors, headers and labels in every column, transparency, unit stated in
+          the subtitle'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights and band widths follow the values; vertical order is
-          the library's layout
+        comment: Block heights and band widths follow the values; layoutIterations
+          0 keeps the crafts in data order in every column
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; direct category labels act as the key
+        comment: Title format exact; direct block labels act as the key
     data_quality:
       score: 15
       max: 15
@@ -159,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stable, improving and declining transitions over three intervals;
-          blocks grow and shrink
+        comment: Stayers and movers between all categories over three intervals; blocks
+          grow and shrink
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible student performance tracks over four semesters
+        comment: Neutral, plausible invented hobby-craft panel
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in the data: 300 students at every semester; inbound equals
-          outbound per category at semesters 2 and 3'
+        comment: 'Checked in the data: 300 per season; inbound equals outbound for
+          every Winter and Spring block (e.g. Winter Knitting 110 in, 110 out)'
     code_quality:
       score: 10
       max: 10
@@ -183,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: role constants, data (with the derived block size),
-          nodes/links, option; rampAt is a short helper'
+        comment: 'Top to bottom: role constants, data with derived block size, nodes/links,
+          option; small helpers only'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,10 +220,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Long-form rows mapped to sankey nodes/links, lineStyle color 'source',
-          nodeAlign 'justify', per-node label position and a formatter decoding node
-          ids
+        passed: true
+        comment: Native sankey with per-time-point node ids, nodeAlign 'justify',
+          lineStyle color 'source', per-node label position and a formatter decoding
+          node ids
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -231,18 +233,18 @@ review:
           the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-16T19:50:40Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-25T21:05:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - sankey
-  - html-export
+  - annotations
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
-  - aggregation
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - minimal-chrome
