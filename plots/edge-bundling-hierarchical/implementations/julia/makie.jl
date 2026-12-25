@@ -38,13 +38,13 @@ function bspline(points, steps = 20)
 end
 
 # Columns: set these to your table's column names
-const SOURCE = "Artist"                    # role: source
-const SOURCE_GROUP = "Artist genre"        # role: source_group
-const TARGET = "Collaborator"              # role: target
-const TARGET_GROUP = "Collaborator genre"  # role: target_group
-const WEIGHT = "Joint tracks"              # role: weight
+const SOURCE = "Inviting artist"                    # role: source
+const SOURCE_GROUP = "Inviting genre"        # role: source_group
+const TARGET = "Guest artist"              # role: target
+const TARGET_GROUP = "Guest genre"  # role: target_group
+const WEIGHT = "Guest tracks"              # role: weight
 
-# Data: replace this block with your own table, for example df = CSV.read("collaborations.csv", DataFrame)
+# Data: replace this block with your own table, for example df = CSV.read("guest_appearances.csv", DataFrame)
 Random.seed!(42)
 roster = [
     "Jazz" => ["Odile Brask", "Teo Marchetti", "Nkem Afolabi", "Juno Halvorsen", "Rafe Okonjo", "Siv Lindqvist", "Calder Moss"],
@@ -55,22 +55,23 @@ roster = [
     "Folk" => ["Hollis Fenn", "Wren Ashby", "Elsie Marrow", "Abel Thorne", "Ruth Calloway", "Fen & Fiddle", "Owen Larkspur"],
     "Classical" => ["Aurelia Strand", "Kasimir Volk", "Noor Halabi", "Ilse Brandauer", "Viktor Seles", "Hana Okubo", "Lorcan Reyes"],
 ]
-# chance that two artists of these genres recorded together (symmetric, genres in roster order)
+# chance that an artist of the row genre invites an artist of the column genre (genres in roster order);
+# the matrix is not symmetric: Soul and Pop invite far more often than they are invited back
 affinity = [
-    0.30 0.22 0.10 0.03 0.02 0.02 0.06
-    0.22 0.30 0.20 0.03 0.10 0.02 0.01
-    0.10 0.20 0.32 0.12 0.10 0.01 0.00
-    0.03 0.03 0.12 0.30 0.20 0.02 0.06
-    0.02 0.10 0.10 0.20 0.30 0.08 0.02
-    0.02 0.02 0.01 0.02 0.08 0.30 0.12
-    0.06 0.01 0.00 0.06 0.02 0.12 0.28
+    0.14 0.05 0.03 0.01 0.01 0.01 0.03
+    0.30 0.14 0.10 0.02 0.04 0.01 0.01
+    0.04 0.16 0.14 0.05 0.03 0.00 0.00
+    0.01 0.01 0.12 0.14 0.06 0.01 0.02
+    0.01 0.05 0.22 0.12 0.14 0.04 0.01
+    0.01 0.01 0.00 0.01 0.12 0.14 0.06
+    0.03 0.00 0.00 0.04 0.01 0.01 0.12
 ]
 artists = [(name, g, genre) for (g, (genre, names)) in enumerate(roster) for name in names]
 rows = NamedTuple[]
-for i in eachindex(artists), j in (i + 1):length(artists)
-    a, b = artists[i], artists[j]
-    rand() < affinity[a[2], b[2]] || continue
-    src, dst = rand(Bool) ? (a, b) : (b, a)
+for i in eachindex(artists), j in eachindex(artists)
+    i == j && continue
+    src, dst = artists[i], artists[j]
+    rand() < affinity[src[2], dst[2]] || continue
     push!(rows, (s = src[1], sg = src[3], t = dst[1], tg = dst[3], w = rand(1:5)))
 end
 df = DataFrame(
@@ -109,11 +110,14 @@ weights = Float64.(coalesce.(links[!, WEIGHT], NaN))
 w_lo, w_hi = extrema(filter(!isnan, weights))
 link_width(w) = isnan(w) ? 0.8 : 0.8 + 3.2 * (w - w_lo) / max(w_hi - w_lo, eps())
 
-title = "Artist Collaborations by Genre · edge-bundling-hierarchical · julia · makie · anyplot.ai"
+title = "Guest Appearances by Genre · edge-bundling-hierarchical · julia · makie · anyplot.ai"
 fig = Figure(size = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
 ax = Axis(
     fig[1, 1];
     title = title,
+    subtitle = "Links take the color of the inviting artist's genre",
+    subtitlecolor = INK_SOFT,
+    subtitlesize = 16,
     titlesize = round(Int, 20 * 67 / length(title)),
     titlecolor = INK,
     titlegap = 16,
