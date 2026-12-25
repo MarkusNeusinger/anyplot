@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-25
+// Quality: 88/100 | Updated: 2026-12-25
 
 const t = window.ANYPLOT_TOKENS;
 
