@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: flowchart-basic
 created: '2026-12-24T16:26:48Z'
-updated: '2026-12-24T16:36:13Z'
-generated_by: claude-opus
-workflow_run: 51623595644
+updated: '2026-12-25T07:12:36Z'
+generated_by: claude-sonnet
+workflow_run: 51744529035
 issue: 22978
 language_version: 22.24.0
 library_version: 9.18.1
@@ -17,42 +17,37 @@ review:
   strengths:
   - 'All four step types drawn as the spec asks: stadium start/end, rectangles for
     process steps, diamonds for decisions, one size per type computed from the longest
-    text of that type, every label horizontal and fully inside its shape in both renders'
-  - Main path (Truck arrives → … → Goods received into stock) runs straight down one
-    center line with evenly spaced centers; side branches sit in their own columns
-    left and right
-  - Every arrow is orthogonal, starts on a shape border and ends with its arrowhead
-    tip on the next border; the rejoin from 'Call the carrier dispatcher' enters 'Unload
-    the pallets' on its right side while the yes-exit enters from the top, so the
-    join cannot be read as a crossing
-  - The 'no' loop from 'Count matches the note?' runs on its own vertical track between
-    the columns and enters 'Count the cartons' with its own arrowhead; no arrow crosses
-    another or a shape
-  - Exit answers stand right beside their corner, main-path 'yes' always at the bottom
-    corner; color encodes only step type (Imprint positions 1-4), with tinted fills
-    and saturated outlines identical across themes
-  - 'Arrow count derived from the rows: 1 start + 5 process steps + 3 decisions x
-    2 answers = 12 arrows, and 12 are drawn'
-  - 'Library draws every shape and arrow through MUI X composition: ChartsContainer
-    with stacked AreaPlot/LinePlot band series on per-shape x axes, labels placed
-    through useXScale/useYScale in a child component'
+    text of that type, every label horizontal and inside its shape in both renders'
+  - Main path (Truck arrives at the dock -> ... -> Goods received into stock) runs
+    straight down one center line with evenly spaced centers; side branches in their
+    own columns left and right
+  - Every arrow is orthogonal from a shape border to an arrowhead tip on the next
+    border; the rejoin from the right column enters 'Unload the pallets' on its right
+    side while the yes-exit enters from the top, so the join cannot be read as a crossing
+  - The 'no' loop from 'Count matches the note?' runs on its own vertical track and
+    enters 'Count the cartons' with its own arrowhead; no arrow crosses another arrow
+    or a shape
+  - Color encodes only the step type (Imprint positions 1-4) as tinted fills with
+    saturated outlines, identical across themes
+  - 'MUI X draws every shape and arrow as series: ChartsContainer with stacked AreaPlot/LinePlot
+    band series on per-shape x axes, labels placed through useXScale/useYScale'
   weaknesses:
   - 'Suggestion: the two-line break kicks in at 14 characters, so short labels such
-    as ''Unload the pallets'' and ''Pallets intact?'' wrap although they would fit
-    on one line; a width-based threshold would keep them on one line.'
+    as ''Pallets intact?'' wrap although they would fit on one line; a width-based
+    threshold would keep them on one line.'
   - 'Suggestion: the decision diamonds are considerably wider than the rectangles;
-    sizing the diamond from the wrapped text width alone would tighten the main column.'
+    sizing them from the wrapped text width would tighten the main column.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: centered bold title "Inbound Freight Receiving · flowchart-basic · javascript · muix · anyplot.ai" (~56 % width) in dark ink; step labels in dark ink at ~16 CSS px, bold "yes"/"no" exit answers; all readable.
-      Data: 11 steps on a 3-column grid. Start stadium in #009E73 (tinted fill, green outline), process rectangles in Imprint purple, decision diamonds in Imprint blue, end stadiums in ochre. Main path of 8 shapes down the center column; "Call the carrier dispatcher" right of "Booking found?" rejoins "Unload the pallets" on its right side; "Photograph the damage" → "Shipment refused" in the left column; "no" loop from "Count matches the note?" back to "Count the cartons" on its own track. Arrows in dark gray ink with filled triangular heads, tips on the borders.
+      Chrome: centered bold title "Inbound Freight Receiving · flowchart-basic · javascript · muix · anyplot.ai" (~56 % width) in dark ink; step labels in dark ink, bold "yes"/"no" exit answers; all readable.
+      Data: 11 steps on a 3-column grid. Start stadium in #009E73 (tinted fill, green outline), process rectangles in Imprint purple, decision diamonds in Imprint blue, end stadiums in ochre. Main path of 8 shapes down the center column; "Get the booking from the carrier" right of "Booking found?" rejoins "Unload the pallets" on its right side; "Photograph the damage" -> "Shipment refused" in the left column; "no" loop from "Count matches the note?" back to "Count the cartons" on its own track. Dark gray arrows with filled triangular heads, tips on the borders.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, step labels and exit answers in light ink, all readable; no dark-on-dark text.
-      Data: identical shape outlines and hues (green, purple, blue, ochre) as the light render, fills darkened tints; arrows and arrowheads in light gray ink, clearly visible.
+      Data: identical outline hues (green, purple, blue, ochre) as the light render with darkened tinted fills; arrows and arrowheads in light gray ink, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,49 +59,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title ~20 px, step labels 16 px, exit answers 15 px bold; readable
-          in both themes
+        comment: Title 15-22 CSS px bold, step labels 16 px medium, exit answers 15
+          px bold, all set explicitly; dark ink on the tinted fills and light ink
+          in the dark render, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text touches a line or another text; exit answers sit clear of
-          their arrows
+        comment: No text touches a line, a shape border or another text; exit answers
+          sit beside their corners clear of the arrows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Shapes, 2.5 px arrows and filled arrowheads clearly visible on both
-          backgrounds
+        comment: Shapes with saturated 2.5 px outlines, 2.5 px arrows and filled arrowheads
+          clearly visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Step types told apart by shape as well as color; yes/no by words,
-          not red/green
+        comment: Step types told apart by shape as well as hue; yes/no told apart
+          by words, not red/green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well filled, balanced margins, nothing cut off
+        comment: Square canvas used top to bottom, three columns spread across the
+          width; empty space beside the main path is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec forbids them); descriptive title prefix and readable
-          step texts
+        comment: N/A for axes (the spec forbids them); descriptive title prefix and
+          readable step texts
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Start #009E73, then Imprint positions 2-4 for process, decision,
-          end; identical in both themes; correct backgrounds'
+        comment: 'Start #009E73, then Imprint positions 2-4 (#C475FD, #4467A3, #BD8233)
+          for process, decision, end; identical in both themes; #FAF8F1 / #1A1A17
+          backgrounds, theme-correct ink'
     design_excellence:
       score: 11
       max: 20
@@ -116,15 +114,17 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Tinted 20 % fills with saturated outlines per type and a typographic
-          hierarchy (medium labels, bold exit answers) beyond the baseline
+        comment: 'Beyond the baseline: 20 % tinted fills under saturated outlines
+          per type, and a typographic hierarchy (bold title, medium step labels, bold
+          exit answers)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Even vertical rhythm, symmetric column spacing, round line joins,
-          arrowheads seated exactly on borders, exit answers consistently offset
+        comment: 'Beyond the baseline: even vertical rhythm, symmetric column spacing,
+          round line joins, arrowheads seated exactly on borders, exit answers at
+          one consistent offset'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,28 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic flowchart, no unasked layers
+        comment: Basic flowchart with stadium, rectangle and diamond shapes; no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: shapes per type,
-          straight evenly spaced main path, orthogonal arrows border to border, exits
-          from own corners with answers beside them, join on a different side, loop
-          on its own track'
+        comment: 'All Notes and ''A good version shows'' bullets met: one size per
+          type, straight evenly spaced main path, orthogonal arrows border to border,
+          exits from own corners with answers beside them, main-path exit at the bottom,
+          rejoin on a different side, loop on its own track'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout follows the row/column fields; every edge from the rows drawn
+        comment: Layout follows the row/column fields; every edge of the rows drawn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; no legend needed (shapes
+        comment: Title format correct with descriptive prefix; no legend needed (shapes
           name the types)
     data_quality:
       score: 15
@@ -172,7 +173,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 11 steps, 3 decisions, a rejoining branch, a loop and two ends
+        comment: 11 steps, 8 on the main path, 3 decisions, a rejoining branch, a
+          loop with a way out and two ends
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +186,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Check value: 1 start + 5 process + 3x2 decision exits = 12 arrows;
-          12 drawn, counted from the rows in code (edges)'
+        comment: 'Checked the arrow count rule: 1 start + 5 process steps + 3 decisions
+          x 2 answers = 12 arrows, 12 drawn (edges computed from the rows); the rejoining
+          branch''s last step ''Get the booking from the carrier'' does the missing
+          thing before Unload the pallets'
     code_quality:
       score: 10
       max: 10
@@ -195,14 +199,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-to-bottom: tokens, columns, data, layout, series, component;
-          short helpers port/addBand/colorOf; StepText is the muix composition child'
+        comment: 'Top to bottom: tokens, columns, data, layout, series, component;
+          short helpers port/addBand/colorOf; StepText is the muix layer component
+          reading the chart''s hooks'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,14 +219,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; no available call replaced
+        comment: No fake UI; nothing an available call computes is written out
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component, skipAnimation, sized to ANYPLOT_SIZE;
-          harness saves outputs
+          harness saves plot-{theme}.png/html
     library_mastery:
       score: 5
       max: 10
@@ -232,28 +237,30 @@ review:
         max: 5
         passed: true
         comment: Composition API (ChartsContainer + AreaPlot + LinePlot) with series
-          data; shapes as stacked bands are a workaround rather than a native mark
+          data; shapes as stacked band series are a workaround rather than a native
+          mark
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-shape x axes by id, useXScale/useYScale hooks in a child component,
-          sx selectors on data-series attributes
+        comment: One x axis per shape by id, useXScale/useYScale in a child layer
+          component, sx selectors on data-series attributes
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-12-24T16:33:13Z'
+  rendered_at: '2026-12-25T07:08:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-shapes
   - annotations
   - layer-composition
+  - patches
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
