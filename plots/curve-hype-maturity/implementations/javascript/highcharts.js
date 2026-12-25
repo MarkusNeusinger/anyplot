@@ -1,8 +1,7 @@
 // anyplot.ai
 // curve-hype-maturity: Technology Hype Curve with Maturity Phases
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-12-25
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F";
