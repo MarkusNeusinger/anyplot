@@ -15,22 +15,22 @@ A spectrogram displaying time-frequency representation of a signal as a heatmap.
 
 - `signal` (numeric array) - time-domain signal values
 - `sample_rate` (numeric) - sampling frequency in Hz
-- Size: 1000-50000 samples for clear visualization
-- Example: chirp signal with increasing frequency, audio waveform, or vibration data
+- Size: several thousand to about 50,000 samples, so that both axes are finely resolved
+- Example: an invented recording of one real kind of source, named in the title or subtitle, with the pitches, harmonics, pulses or pauses that are believable for that source, over a fainter background noise
 
 ## Notes
 
 - Use a sequential colormap, so that a stronger magnitude always stands out more from the page
-- Include colorbar with power/amplitude units (dB scale often preferred)
-- Label axes clearly: time (seconds) on x-axis, frequency (Hz) on y-axis
-- Consider log scale for frequency axis when spanning multiple octaves
+- Include a color bar that names the quantity and its unit; decibels are usual and read best with the strongest level at 0 dB or with a label that says what 0 dB stands for (such as dB re peak); an absolute power density keeps its "per Hz", as in dB/Hz or dB re 1 µV²/Hz
+- Label the axes with their units: time on the x-axis, frequency on the y-axis, in units that suit the signal (such as ms, s or min; Hz or kHz)
+- A linear frequency axis is the usual choice; a logarithmic one suits signals that are read in octaves, such as musical notes, and then starts above 0 Hz
 - Window size and overlap affect time-frequency resolution trade-off
 
 ## What a good version looks like
 
-- A good version shows: time in seconds on the x axis and frequency in Hz on the y axis, both labeled as the Notes ask, with every time-frequency cell at its time and frequency; a logarithmic frequency axis, if used as the Notes suggest, has ticks that show it.
-- A good version shows: a sequential colormap for the magnitude and a color bar that names the quantity and its unit, as the Notes ask, in decibels where that scale is used.
-- A good version shows: a magnitude range on which weaker structure, where the signal has any, shows beside the strong components instead of vanishing into a uniform field.
-- A good version shows: a window that resolves the signal's features in both time and frequency, so a steady tone reads as a narrow horizontal ridge and a sweep as a continuous track, not as coarse blocks.
+- A good version shows: time on the x axis and frequency on the y axis, each with its unit and enough round ticks to read a value off, and every cell at its frequency and at the time of its window's center; the signal is not squeezed into the bottom of the frequency axis, and a logarithmic axis has ticks that show it.
+- A good version shows: a sequential colormap for the magnitude and a color bar that names the quantity and its unit, in decibels where that scale is used.
+- A good version shows: a magnitude range on which most of the background noise, where there is any, lies in the lower half of the color scale, the strong components stand out clearly from it, and weaker components, where the signal has any, still show instead of vanishing into a uniform field.
+- A good version shows: a window that fits the signal, so that its main features come out clearly, not as coarse blocks: for example a steady tone as a narrow line, a sweep as a continuous track, or a quick pulse as a narrow mark in time.
 - A good version shows: the basic variant's single time-frequency image: besides the color bar the Notes ask for, no waveform or spectrum panel alongside, reference lines or frequency markers, highlighted regions or bands, callouts on components, or overlaid tracks.
-- Expected, not a defect: sharp events smeared along time or pure tones smeared along frequency (the resolution trade-off the Notes name), a noise floor filling the background, large regions near the low end of the scale, and vertical streaks at abrupt onsets.
+- Expected, not a defect: a little smearing of sharp events along time or of pure tones along frequency (the resolution trade-off the Notes name), a noise floor filling the background, quiet regions near the low end of the scale, vertical streaks at abrupt onsets, and a short empty strip at either end of the time axis.

@@ -10,6 +10,15 @@ updated: 2026-10-04T18:42:43Z
 issue: 2021
 suggested: MarkusNeusinger
 
+# The paper made heatmaps with a cluster tree common in genomics. It backs red for high gene expression (its low end is
+# green), the tree whose branch lengths show how similar the rows are, and columns in time order without a tree.
+sources:
+  data: invented
+  references:
+    - title: "M. B. Eisen et al., Cluster analysis and display of genome-wide expression patterns, Proceedings of the National Academy of Sciences 95, 14863 (1998)"
+      url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC24541/"
+      doi: "10.1073/pnas.95.25.14863"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

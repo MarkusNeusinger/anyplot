@@ -10,6 +10,15 @@ updated: 2026-07-01T01:06:42Z
 issue: 990
 suggested: MarkusNeusinger
 
+# The paper describes the layout most tools still offer, a refinement of the spring embedder by Eades (1984): linked
+# nodes attract, all nodes repel, and the moves get finer until the layout settles.
+sources:
+  data: invented
+  references:
+    - title: "T. M. J. Fruchterman and E. M. Reingold, Graph drawing by force-directed placement, Software: Practice and Experience 21, 1129 (1991)"
+      url: "https://www.reingold.co/force-directed.pdf"
+      doi: "10.1002/spe.4380211102"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

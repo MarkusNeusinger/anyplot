@@ -10,13 +10,6 @@ updated: "2026-12-23T06:54:10Z"
 issue: 22986
 suggested: MarkusNeusinger
 
-# Where the idea came from, and the literature the values follow
-sources:
-  data: invented
-  references:
-    - title: "Single-elimination tournament"
-      url: "https://en.wikipedia.org/wiki/Single-elimination_tournament"
-
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
