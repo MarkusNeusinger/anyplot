@@ -4,6 +4,8 @@
 // Quality: 82/100 | Updated: 2026-12-25
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { AreaPlot } from "@mui/x-charts/LineChart";
+import { BarPlot } from "@mui/x-charts/BarChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -162,42 +164,35 @@ const flows = (() => {
   return result;
 })();
 
-function AlluvialFlows() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-  return (
-    <g data-drawing-container>
-      {flows.map((f, i) => {
-        const x1 = xScale(timePoints[f.step]) + NODE_W / 2;
-        const x2 = xScale(timePoints[f.step + 1]) - NODE_W / 2;
-        const midX = (x1 + x2) / 2;
-        const ySrcTop = yScale(f.srcTop);
-        const ySrcBottom = yScale(f.srcBottom);
-        const yDstTop = yScale(f.dstTop);
-        const yDstBottom = yScale(f.dstBottom);
-        return (
-          <path
-            key={`flow-${i}`}
-            d={`M ${x1} ${ySrcTop} C ${midX} ${ySrcTop}, ${midX} ${yDstTop}, ${x2} ${yDstTop} L ${x2} ${yDstBottom} C ${midX} ${yDstBottom}, ${midX} ${ySrcBottom}, ${x1} ${ySrcBottom} Z`}
-            fill={categoryColor[f.from]}
-            fillOpacity={0.55}
-            stroke={categoryColor[f.from]}
-            strokeOpacity={0.55}
-            strokeWidth={1}
-          />
-        );
-      })}
-    </g>
-  );
-}
+// Blocks are stacked bars; each band is its own stack of a transparent spacer
+// and a bump-curved area that runs between two neighboring columns
+const nodeSeries = [...categories].reverse().map((cat) => ({
+  type: "bar",
+  id: `node-${cat}`,
+  stack: "nodes",
+  color: categoryColor[cat],
+  data: populations.map((pop) => (pop[cat] > 0 ? pop[cat] : null)),
+}));
+const bandSeries = flows.flatMap((f, i) => {
+  const ends = (left, right) =>
+    timePoints.map((_, k) =>
+      k === f.step ? left : k === f.step + 1 ? right : null,
+    );
+  const common = { type: "line", stack: `band-${i}`, area: true, curve: "bumpX", showMark: false };
+  return [
+    { ...common, id: `gap-${i}`, color: "transparent", data: ends(f.srcBottom, f.dstBottom) },
+    { ...common, id: `band-${i}`, color: categoryColor[f.from], data: ends(f.value, f.value) },
+  ];
+});
+const series = [...bandSeries, ...nodeSeries];
 
-function AlluvialNodes() {
+function AlluvialLabels() {
   const xScale = useXScale();
   const yScale = useYScale();
   return (
     <g data-drawing-container>
       {timePoints.map((timePoint, colIndex) => {
-        const cx = xScale(timePoint);
+        const cx = xScale(timePoint) + xScale.bandwidth() / 2;
         const isFirst = colIndex === 0;
         const isLast = colIndex === timePoints.length - 1;
         return categories.map((cat) => {
@@ -222,15 +217,6 @@ function AlluvialNodes() {
             : midY;
           return (
             <React.Fragment key={`${timePoint}-${cat}`}>
-              <rect
-                x={cx - NODE_W / 2}
-                y={yTop}
-                width={NODE_W}
-                height={segmentH}
-                fill={categoryColor[cat]}
-                stroke={t.pageBg}
-                strokeWidth={1.5}
-              />
               {isLast && (
                 <text
                   x={cx + NODE_W / 2 + 10}
@@ -352,12 +338,13 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={chartHeight}
-        series={[]}
+        series={series}
         margin={{ top: 20, bottom: 20, left: 40, right: 150 }}
         xAxis={[
           {
             id: "time",
-            scaleType: "point",
+            scaleType: "band",
+            categoryGapRatio: 0.95,
             data: timePoints,
             position: "top",
             disableLine: true,
@@ -376,10 +363,15 @@ export default function Chart() {
           },
         ]}
         skipAnimation
+        sx={{
+          "& .MuiLineChart-area": { fillOpacity: 0.55 },
+          "& .MuiBarChart-element": { stroke: t.pageBg, strokeWidth: 1.5 },
+        }}
       >
         <ChartsXAxis axisId="time" />
-        <AlluvialFlows />
-        <AlluvialNodes />
+        <AreaPlot />
+        <BarPlot />
+        <AlluvialLabels />
       </ChartsContainer>
     </div>
   );
