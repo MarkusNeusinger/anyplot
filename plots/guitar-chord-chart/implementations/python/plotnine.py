@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-25
@@ -15,6 +15,7 @@ from plotnine import (
     element_text,
     facet_wrap,
     geom_point,
+    geom_rect,
     geom_segment,
     geom_text,
     ggplot,
@@ -138,9 +139,14 @@ frets_grid = pd.DataFrame(
     {CHORD: np.repeat(chords, FRETS_SHOWN + 1), "y": -np.tile(np.arange(FRETS_SHOWN + 1.0), len(chord_order))}
 )
 at_nut = frets_grid[CHORD].map(start).astype(float).eq(1) & frets_grid["y"].eq(0)
-frets_grid = frets_grid.assign(
-    left=np.where(at_nut, -0.03, 0.0), right=np.where(at_nut, last_x + 0.03, last_x), nut=at_nut
-)
+frets_grid = frets_grid.assign(left=0.0, right=last_x, nut=at_nut)
+# The nut grows upward from the top line, so the space below it stays a full fret space
+NUT_HEIGHT = 0.12
+nut_bar = pd.DataFrame(
+    {CHORD: chords[at_nut[at_nut].index.map(lambda i: i // (FRETS_SHOWN + 1))], "left": -0.03, "right": last_x + 0.03}
+).assign(bottom=0.0, top=NUT_HEIGHT)
+# Chord names centered over the strings, above the open and muted marks
+chord_names = pd.DataFrame({CHORD: chords, "label": chord_order, "x": last_x / 2, "y": 1.5})
 fret_label = pd.DataFrame({CHORD: chords, "label": [f"{int(start[c])} fr" for c in chord_order]})
 fret_label = fret_label[[start[c] > 1 for c in chord_order]].assign(x=-0.75, y=-0.5)
 
@@ -158,7 +164,7 @@ plot = (
     ggplot()
     + geom_segment(aes(x="x", xend="x", y="top", yend="bottom"), strings_grid, color=INK, size=0.6)
     + geom_segment(aes(x="left", xend="right", y="y", yend="y"), frets_grid[~frets_grid["nut"]], color=INK, size=0.6)
-    + geom_segment(aes(x="left", xend="right", y="y", yend="y"), frets_grid[frets_grid["nut"]], color=INK, size=2.6)
+    + geom_rect(aes(xmin="left", xmax="right", ymin="bottom", ymax="top"), nut_bar, fill=INK, color=INK, size=0.3)
     + geom_segment(
         aes(x="x", xend="xend", y="y", yend="y", color="name"),
         barre_layer,
@@ -171,13 +177,14 @@ plot = (
     + geom_text(aes("x", "y", label="num"), numbers[light_text], color=LIGHT_INK, size=7.5, fontweight="bold")
     + geom_point(aes("x", "y", shape="state"), above, size=4.2, color=INK, fill="none", stroke=1.1)
     + geom_text(aes("x", "y", label="label"), fret_label, color=INK_SOFT, size=8.5, ha="right")
+    + geom_text(aes("x", "y", label="label"), chord_names, color=INK, size=11, fontweight="bold")
     + geom_text(aes("x", "y", label="note"), sounding, color=INK_MUTED, size=8)
     + facet_wrap(CHORD, ncol=4)
     + scale_fill_manual(values=finger_colors, name=FINGER)
     + scale_color_manual(values=finger_colors, guide=None)
     + scale_shape_manual(values={STATE_OPEN: "o", STATE_MUTED: "x"}, name="Above the grid")
     + scale_x_continuous(limits=(-1.75, last_x + 0.6), expand=(0, 0))
-    + scale_y_continuous(limits=(-FRETS_SHOWN - 0.75, 1.0), expand=(0, 0))
+    + scale_y_continuous(limits=(-FRETS_SHOWN - 0.75, 1.9), expand=(0, 0))
     + guides(
         fill=guide_legend(order=1, override_aes={"size": DOT_SIZE, "color": PAGE_BG}),
         shape=guide_legend(order=2, override_aes={"size": 4.2}),
@@ -193,7 +200,7 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_title=element_text(size=12, color=INK, weight="bold", ha="center"),
         plot_subtitle=element_text(size=9, color=INK_SOFT, ha="center"),
-        strip_text=element_text(size=11, color=INK, weight="bold", margin={"b": 2}),
+        strip_text=element_blank(),
         strip_background=element_blank(),
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
