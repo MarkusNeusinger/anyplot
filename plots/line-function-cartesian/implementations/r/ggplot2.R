@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: pending | Updated: 2026-12-25
+#' Quality: 87/100 | Updated: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
