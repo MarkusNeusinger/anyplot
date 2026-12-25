@@ -113,8 +113,11 @@ the encodings stay unchanged and the line bound holds; then the tolerance and
 the criterion floor apply as to any merge, but without the lift an applied
 change request otherwise gives the floor, and the merge carries the code
 ``change_request_identity``. A visible improvement the review lists, or
-renders beyond the bound, need a carrier as before. What remains is a visible
-change under the bound that the review does not list.
+renders beyond the bound, need a carrier as before, with one exception: where
+not one pixel changed in either theme (``renders_unchanged``), a listed
+improvement that carries nothing doesn't close the path, because it can only
+lie beside the picture. What remains is a visible change under the bound that
+the review does not list.
 
 The *score floor* (``below_score_floor``) comes before all of this: a live
 file re-scored below ``SCORE_FLOOR`` is not good enough to be protected, so a
@@ -1666,14 +1669,27 @@ def render_identity_why(inp: GateInput) -> str | None:
     return None
 
 
+def renders_unchanged(inp: GateInput) -> bool:
+    """The render pair shows not one changed pixel in either theme (``core.render_identity`` counts every one).
+
+    Stricter than ``render_identity_why``, whose bound leaves room for a small
+    visible change. At zero there is none, so whatever the review lists lies
+    beside the picture, such as the hover texts or legend clicks of the page.
+    """
+    return render_identity_why(inp) is None and all(
+        inp.adapt.pair["identity"][theme]["fraction"] == 0 for theme in ADAPT_THEMES
+    )
+
+
 def change_request_problem(inp: GateInput, result: GateResult) -> str | None:
     """Why a change request the review confirms applied does not carry, or None when it carries.
 
     A change request may ask for a change only the code shows, such as
     boundaries read from columns instead of a constant, or a table in the
     shape the spec's Data asks for. The review confirms it and lists no visible
-    improvement (``_judge`` asks this only then), so nothing carries. Better
-    code is an improvement even when the picture stays the same
+    improvement, or only ones that carry nothing on renders without a changed
+    pixel (``renders_unchanged``; ``_judge`` asks this only then), so nothing
+    carries. Better code is an improvement even when the picture stays the same
     (``docs/decisions/2026-12-04-better-code-counts-as-an-improvement.md``), so
     the confirmed request carries where the gate also measures the picture
     close to unchanged: the render pair within ``IDENTITY_BOUND`` in both themes
@@ -3163,10 +3179,12 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     # bound (``change_request_problem``). The tolerance and the floor below apply
     # to it, the floor without the change request's lift when nothing else carries.
     # A counted adapt route keeps its own code and floor (``_adapt_instead``). The
-    # path only opens where the review lists nothing visible: a small visible change
-    # can stay inside the identity bound (new labels, a callout), and such a change
-    # needs a carrier, not the request alone.
-    claimed = change_request_claim(inp, payload) and not visible and not (adapt is not None and adapt.counted)
+    # path opens where the review lists nothing visible: a small visible change can
+    # stay inside the identity bound (new labels, a callout), and such a change
+    # needs a carrier, not the request alone. Without one changed pixel there is no
+    # such change, so a listed improvement that carries nothing doesn't close it.
+    nothing_visible = not visible or (not carriers and renders_unchanged(inp))
+    claimed = change_request_claim(inp, payload) and nothing_visible and not (adapt is not None and adapt.counted)
     request_why = change_request_problem(inp, result) if claimed else None
     request = claimed and request_why is None
     if request_why:

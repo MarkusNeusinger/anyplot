@@ -147,7 +147,10 @@ when the data scenario and the encodings are unchanged and the line bound
 holds; the tolerance applies, and the criterion floor applies without the lift
 an applied change request otherwise gives it. The merge carries the code
 `change_request_identity`, a repair code like `merge`. A listed visible
-improvement, or renders beyond the bound, still need a carrier.
+improvement, or renders beyond the bound, still need a carrier. The exception
+is a pair without one changed pixel in either theme (`renders_unchanged`):
+there a listed improvement that carries nothing, such as a corrected hover
+text, doesn't close the path.
 Before all of these, the score floor (`below_score_floor`): a predecessor
 re-scored below `SCORE_FLOOR` (50) loses to any new version that scores at
 least 50, with the code `score_floor`, also a repair code. No listed
