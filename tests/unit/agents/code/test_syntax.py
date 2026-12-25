@@ -8,7 +8,7 @@ from agents.anyplot.code import data_code, edits, syntax, validate
 from agents.anyplot.code.syntax import MAX_NAME_PARTS, parse_python
 from agents.anyplot.schemas import MAX_CODE_CHARS
 
-from .conftest import cpu_seconds_under
+from ..cpu_time import cpu_seconds_under
 
 
 LONG_NAME = "a" + ".a" * MAX_NAME_PARTS

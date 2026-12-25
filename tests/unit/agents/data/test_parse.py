@@ -49,6 +49,8 @@ from agents.anyplot.schemas import (
 from core.spec_roles import DataRole
 from tests.libraries import import_library
 
+from ..cpu_time import cpu_seconds_under
+
 
 # Named escapes keep invisible and combining characters visible in the source.
 ZWSP = "\N{ZERO WIDTH SPACE}"
@@ -931,22 +933,18 @@ class TestPythonLiterals:
 
     @pytest.mark.parametrize("depth", [60, 100_000])
     def test_a_deeply_nested_literal_is_refused_before_evaluation(self, depth: int) -> None:
-        started = time.perf_counter()
-
-        assert error_code("[" * depth + "]" * depth) == "unparseable"
-        assert time.perf_counter() - started < 1.0
+        with cpu_seconds_under(1):
+            assert error_code("[" * depth + "]" * depth) == "unparseable"
 
     @pytest.mark.parametrize("depth", [2_000, 20_000])
     def test_closing_brackets_inside_a_string_cannot_hide_the_nesting(self, depth: int) -> None:
         """A string of `]` drove the first guard's count negative; the readers then recursed to a RecursionError."""
-        started = time.perf_counter()
         evasion = '["' + "]" * depth + '", ' + "[" * depth + "]" * depth + "]"
 
-        with pytest.raises(ParseError) as caught:
+        with cpu_seconds_under(1), pytest.raises(ParseError) as caught:
             parse_dataset(evasion)
         assert caught.value.code == "unparseable"
         assert "50 levels" in caught.value.message
-        assert time.perf_counter() - started < 1.0
 
     def test_an_assignment_without_a_literal_is_delimited_text(self) -> None:
         # `x = 5` is a header line without rows, so the route hands it to the transcriber.

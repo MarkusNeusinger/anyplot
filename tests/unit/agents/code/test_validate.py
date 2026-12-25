@@ -47,7 +47,8 @@ from agents.anyplot.schemas import MAX_CODE_CHARS
 from core.palette import IMPRINT
 from tests.libraries import REQUIRE_LIBRARIES_ENV, import_library, libraries_required
 
-from .conftest import CATALOGUE_FILES, CODE_LIBRARIES, cpu_seconds_under
+from ..cpu_time import cpu_seconds_under
+from .conftest import CATALOGUE_FILES, CODE_LIBRARIES
 
 
 HEADER = """import os

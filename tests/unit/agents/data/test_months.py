@@ -1,10 +1,10 @@
 """Tests for agents/anyplot/data/months.py: a month and a year in one cell."""
 
-import time
-
 import pytest
 
 from agents.anyplot.data.months import month_order, month_year
+
+from ..cpu_time import cpu_seconds_under
 
 
 @pytest.mark.parametrize(
@@ -57,10 +57,8 @@ def test_no_month_and_year(cell: str) -> None:
 )
 def test_a_run_of_separators_costs_linear_time(cell: str) -> None:
     """CodeQL `py/polynomial-redos`: a lazy name before a run of separators took quadratic time in the regex it replaced."""
-    started = time.monotonic()
-
-    assert month_year(cell) is None
-    assert time.monotonic() - started < 1
+    with cpu_seconds_under(1):
+        assert month_year(cell) is None
 
 
 @pytest.mark.parametrize(
