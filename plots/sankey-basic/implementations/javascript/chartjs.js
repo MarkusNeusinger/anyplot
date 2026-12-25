@@ -42,15 +42,7 @@ const links = data
   .filter((d) => d[SOURCE] != null && d[TARGET] != null && d[FLOW] != null && d[FLOW] > 0 && d[SOURCE] !== d[TARGET])
   .map((d) => ({ source: String(d[SOURCE]), target: String(d[TARGET]), value: d[FLOW] }));
 const names = [...new Set(links.flatMap((l) => [l.source, l.target]))];
-const nodes = new Map(names.map((name) => [name, { name, inSum: 0, outSum: 0, stage: 0, ins: [], outs: [] }]));
-links.forEach((l) => {
-  const s = nodes.get(l.source);
-  const g = nodes.get(l.target);
-  s.outSum += l.value;
-  g.inSum += l.value;
-  s.outs.push(l);
-  g.ins.push(l);
-});
+const nodes = new Map(names.map((name) => [name, { name, stage: 0, ins: [], outs: [] }]));
 for (let pass = 0; pass < names.length; pass++) {
   links.forEach((l) => {
     nodes.get(l.target).stage = Math.max(nodes.get(l.target).stage, nodes.get(l.source).stage + 1);
@@ -58,77 +50,110 @@ for (let pass = 0; pass < names.length; pass++) {
 }
 // Pure sinks sit in the last stage, so every end use lines up on the right
 const lastStage = Math.max(...[...nodes.values()].map((n) => n.stage));
+const senders = new Set(links.map((l) => l.source));
 nodes.forEach((n) => {
-  if (n.outs.length === 0) n.stage = lastStage;
+  if (!senders.has(n.name)) n.stage = lastStage;
 });
-const columns = [...Array(lastStage + 1)].map((_, s) => [...nodes.values()].filter((n) => n.stage === s));
 
-// Vertical scale: the fullest column fills the height minus the gaps between its nodes
-const NODE_GAP = 0.035;
-const NODE_WIDTH = 0.014;
-nodes.forEach((n) => (n.size = Math.max(n.inSum, n.outSum)));
-const scale = Math.min(...columns.map((c) => (1 - NODE_GAP * (c.length - 1)) / c.reduce((a, n) => a + n.size, 0)));
-
-// Order each later column by the mean height of the flows feeding it, then stack it centered
-columns.forEach((col, s) => {
-  if (s > 0) {
-    col.forEach((n) => {
-      n.rank = n.ins.reduce((a, l) => a + l.value * nodes.get(l.source).mid, 0) / n.inSum;
-    });
-    col.sort((a, b) => b.rank - a.rank);
-  }
-  const height = col.reduce((a, n) => a + n.size * scale, 0) + NODE_GAP * (col.length - 1);
-  let top = 1 - (1 - height) / 2;
-  col.forEach((n) => {
-    n.x = lastStage === 0 ? 0 : s / lastStage;
-    n.top = top;
-    n.bottom = top - n.size * scale;
-    n.mid = (n.top + n.bottom) / 2;
-    top = n.bottom - NODE_GAP;
+// A flow that skips stages travels through a pass-through item in each stage it crosses,
+// which takes its own place in the column and so keeps the flow clear of the nodes there
+links.forEach((l) => {
+  const from = nodes.get(l.source);
+  const to = nodes.get(l.target);
+  const passing = [];
+  for (let s = from.stage + 1; s < to.stage; s++) passing.push({ stage: s, size: l.value, dummy: true, ins: [], outs: [] });
+  l.chain = [from, ...passing, to];
+  l.segs = l.chain.slice(1).map((b, i) => ({ from: l.chain[i], to: b, value: l.value }));
+  l.segs.forEach((sg) => {
+    sg.from.outs.push(sg);
+    sg.to.ins.push(sg);
   });
 });
+const sumOf = (segs) => segs.reduce((a, sg) => a + sg.value, 0);
+nodes.forEach((n) => (n.size = Math.max(sumOf(n.ins), sumOf(n.outs))));
+const items = [...nodes.values(), ...links.flatMap((l) => l.chain.filter((i) => i.dummy))];
+const columns = [...Array(lastStage + 1)].map((_, s) => items.filter((i) => i.stage === s));
+
+// Vertical scale: the fullest column (nodes plus the flows passing through) fills the height minus its gaps;
+// middle columns leave room beside each node for its label
+const NODE_GAP = 0.035;
+const LABEL_GAP = 0.11;
+const FLOW_GAP = 0.004;
+const NODE_WIDTH = 0.014;
+const gapOf = (a, b, s) => (a.dummy && b.dummy ? FLOW_GAP : s > 0 && s < lastStage ? LABEL_GAP : NODE_GAP);
+const gapBudget = (col, s) => {
+  const wide = Math.min(col.length - 1, 2 * col.filter((i) => !i.dummy).length);
+  return wide * gapOf({}, {}, s) + (col.length - 1 - wide) * FLOW_GAP;
+};
+const scale = Math.min(...columns.map((c, s) => (1 - gapBudget(c, s)) / c.reduce((a, n) => a + n.size, 0)));
+
+// Order each later column by the mean height of the flows feeding it (ties by where they go), then stack it centered;
+// a second pass uses the first pass's heights for those ties
+for (let pass = 0; pass < 2; pass++) {
+  columns.forEach((col, s) => {
+    if (s > 0) {
+      col.forEach((n) => {
+        n.rank = n.ins.reduce((a, sg) => a + sg.value * sg.from.mid, 0) / sumOf(n.ins);
+        n.down = n.outs.length ? n.outs.reduce((a, sg) => a + sg.value * (sg.to.mid ?? 0.5), 0) / sumOf(n.outs) : 0;
+      });
+      col.sort((a, b) => b.rank - a.rank || b.down - a.down);
+    }
+    const height = col.reduce((a, n, i) => a + n.size * scale + (i > 0 ? gapOf(col[i - 1], n, s) : 0), 0);
+    let top = 1 - (1 - height) / 2;
+    col.forEach((n, i) => {
+      if (i > 0) top -= gapOf(col[i - 1], n, s);
+      n.x = lastStage === 0 ? 0 : s / lastStage;
+      n.top = top;
+      n.bottom = top - n.size * scale;
+      n.mid = (n.top + n.bottom) / 2;
+      top = n.bottom;
+    });
+  });
+}
 
 // Link ports: outgoing flows stack by target height, incoming flows by source height
-nodes.forEach((n) => {
+items.forEach((n) => {
   let y = n.top;
-  [...n.outs].sort((a, b) => nodes.get(b.target).mid - nodes.get(a.target).mid).forEach((l) => {
-    l.y0 = y;
-    y -= l.value * scale;
+  [...n.outs].sort((a, b) => b.to.mid - a.to.mid).forEach((sg) => {
+    sg.y0 = y;
+    y -= sg.value * scale;
   });
   y = n.top;
-  [...n.ins].sort((a, b) => nodes.get(b.source).mid - nodes.get(a.source).mid).forEach((l) => {
-    l.y1 = y;
-    y -= l.value * scale;
+  [...n.ins].sort((a, b) => b.from.mid - a.from.mid).forEach((sg) => {
+    sg.y1 = y;
+    y -= sg.value * scale;
   });
 });
 
 // Imprint palette: one position per sending node, in order of appearance; pure sinks take the soft ink
-const senders = names.filter((name) => nodes.get(name).outs.length > 0);
-const colorOf = (name) => (nodes.get(name).outs.length > 0 ? t.palette[senders.indexOf(name)] : t.inkSoft);
+const sendersInOrder = names.filter((name) => senders.has(name));
+const colorOf = (name) => (senders.has(name) ? t.palette[sendersInOrder.indexOf(name)] : t.inkSoft);
 const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
 
-// Each link is a ribbon: an upper and a lower smoothstep curve, the lower filled up to the upper
+// Each link is a ribbon: an upper and a lower smoothstep curve through its pass-through items, the lower filled up to the upper
 const STEPS = 48;
+const xOut = (n) => n.x + (n.dummy ? 0 : NODE_WIDTH / 2);
+const xIn = (n) => n.x - (n.dummy ? 0 : NODE_WIDTH / 2);
 const datasets = [];
 links.forEach((l) => {
-  const xa = nodes.get(l.source).x + NODE_WIDTH / 2;
-  const xb = nodes.get(l.target).x - NODE_WIDTH / 2;
   const w = l.value * scale;
-  const edge = (offset) =>
-    [...Array(STEPS + 1)].map((_, k) => {
+  l.edge = l.segs.flatMap((sg, j) =>
+    [...Array(STEPS + 1)].flatMap((_, k) => {
+      if (j > 0 && k === 0) return [];
       const u = k / STEPS;
       const e = u * u * (3 - 2 * u);
-      return { x: xa + (xb - xa) * u, y: l.y0 - offset + (l.y1 - l.y0) * e };
-    });
+      return [{ x: xOut(sg.from) + (xIn(sg.to) - xOut(sg.from)) * u, y: sg.y0 + (sg.y1 - sg.y0) * e }];
+    })
+  );
   const label = `${l.source} → ${l.target}: ${l.value}`;
   const color = colorOf(l.source);
-  datasets.push({ label, data: edge(0), borderWidth: 0, pointRadius: 0, pointHitRadius: 6, fill: false, order: 2 });
+  l.ds = datasets.length;
+  datasets.push({ label, data: l.edge, borderWidth: 0, pointRadius: 0, fill: false, order: 2 });
   datasets.push({
     label,
-    data: edge(w),
+    data: l.edge.map((p) => ({ x: p.x, y: p.y - w })),
     borderWidth: 0,
     pointRadius: 0,
-    pointHitRadius: 6,
     backgroundColor: alpha(color, isDark ? 0.7 : 0.5),
     fill: "-1",
     order: 2,
@@ -139,6 +164,7 @@ links.forEach((l) => {
 nodes.forEach((n) => {
   const xs = [n.x - NODE_WIDTH / 2, n.x + NODE_WIDTH / 2];
   const label = `${n.name}: ${n.size.toFixed(1)}`;
+  n.ds = datasets.length;
   datasets.push({ label, data: xs.map((x) => ({ x, y: n.top })), borderWidth: 0, pointRadius: 0, fill: false, order: 1 });
   datasets.push({
     label,
@@ -153,11 +179,10 @@ nodes.forEach((n) => {
 
 // The vertical span [bottom, top] a ribbon covers at x, or null where it does not pass
 const ribbonAt = (l, x) => {
-  const xa = nodes.get(l.source).x + NODE_WIDTH / 2;
-  const xb = nodes.get(l.target).x - NODE_WIDTH / 2;
-  if (x < xa || x > xb) return null;
-  const u = (x - xa) / (xb - xa);
-  const top = l.y0 + (l.y1 - l.y0) * u * u * (3 - 2 * u);
+  const i = l.edge.findIndex((p, k) => k < l.edge.length - 1 && x >= p.x && x <= l.edge[k + 1].x);
+  if (i < 0) return null;
+  const [p, q] = [l.edge[i], l.edge[i + 1]];
+  const top = p.y + (q.y - p.y) * (q.x === p.x ? 0 : (x - p.x) / (q.x - p.x));
   return [top - l.value * scale, top];
 };
 
@@ -215,20 +240,50 @@ const nodeLabels = {
   },
 };
 
-const title = `U.S. Energy Flow · sankey-basic · javascript · chartjs · anyplot.ai`;
+const title = `National Energy Flow · sankey-basic · javascript · chartjs · anyplot.ai`;
+// Hover: a tooltip only over a bar or a ribbon, nothing over the empty page
+Chart.Interaction.modes.sankeyHit = (chart, e) => {
+  if (!e || e.x == null) return [];
+  const px = chart.scales.x.getValueForPixel(e.x);
+  const py = chart.scales.y.getValueForPixel(e.y);
+  const pick = (ds) => {
+    const pts = datasets[ds].data;
+    const idx = pts.reduce((best, p, k) => (Math.abs(p.x - px) < Math.abs(pts[best].x - px) ? k : best), 0);
+    return [{ element: chart.getDatasetMeta(ds).data[idx], datasetIndex: ds, index: idx }];
+  };
+  const bar = [...nodes.values()].find((n) => Math.abs(px - n.x) <= NODE_WIDTH / 2 && py >= n.bottom && py <= n.top);
+  if (bar) return pick(bar.ds);
+  const link = [...links].reverse().find((l) => {
+    const r = ribbonAt(l, px);
+    return r && py >= r[0] && py <= r[1];
+  });
+  return link ? pick(link.ds) : [];
+};
+
+// Leaving the plot area (title, margins) closes the tooltip too
+const hoverReset = {
+  id: "hoverReset",
+  afterEvent(chart, args) {
+    if (!args.inChartArea && chart.tooltip.getActiveElements().length) {
+      chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+      args.changed = true;
+    }
+  },
+};
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
   type: "line",
   data: { datasets },
-  plugins: [nodeLabels],
+  plugins: [nodeLabels, hoverReset],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: { left: 150, right: 190, top: 10, bottom: 10 } },
-    interaction: { mode: "nearest", intersect: false },
+    interaction: { mode: "sankeyHit", intersect: false },
     plugins: {
       title: {
         display: true,
@@ -245,7 +300,6 @@ new Chart(canvas, {
         bodyColor: t.ink,
         borderColor: t.grid,
         borderWidth: 1,
-        filter: (item, i, items) => items.findIndex((o) => o.dataset.label === item.dataset.label) === i,
         callbacks: { title: () => "", label: (item) => item.dataset.label },
       },
     },
