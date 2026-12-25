@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: area-snowpack-layers
 created: '2026-12-25T08:30:26Z'
-updated: '2026-12-25T08:41:31Z'
-generated_by: claude-opus
-workflow_run: 51754565247
+updated: '2026-12-25T09:38:33Z'
+generated_by: claude-sonnet
+workflow_run: 51763177145
 issue: 22987
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,41 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-snow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'A real snowpack model drives the data: thickness = mass / density × 100. The
-    30 mm first snowfall at 95 kg/m³ comes out at about 31 cm, which matches the spec''s
-    check value. Density only rises and mass only falls, so no layer ever thickens'
-  - Each layer-date is one geom_rect filled and stroked in its own grain color. Bands
-    stay continuous with no seams, and grain changes (new snow to rounded grains,
-    to faceted, to depth hoar, to melt forms) switch color in place
-  - The 1.5 cm surface hoar layer is drawn at its true thickness in lavender, set
-    against cyan and ochre neighbors. Its label 'Surface hoar, buried 15 Jan' sits
-    in open sky, with a thin leader that ends on the band
-  - The snow-height outline is built as a stepped path with vertical edges where snow
-    starts and ends, in INK, so it reads clearly in both themes
-  - Grain colors follow the convention as the Notes map it to Imprint. The legend
-    gives words with codes in classification order
-  - layer_tooltips names grain type, date, layer number and both edges in the HTML
-    output
+  - 'A real snowpack model drives the data: thickness = mass / density x 100; the
+    30 mm first snowfall at 95 kg/m3 comes out at about 31 cm, matching the spec''s
+    check value, and since density only rises and mass only falls no layer ever thickens'
+  - Each layer-date is one geom_rect filled and stroked in its own grain color, so
+    bands stay continuous without seams and grain changes switch color in place
+  - The 1.5 cm surface hoar layer is drawn at true thickness in lavender against cyan
+    and ochre neighbours; its label 'Surface hoar, buried 15 Jan' sits in open sky
+    with a thin leader ending on the band
+  - The snow-height outline is a stepped path in INK with vertical edges where snow
+    starts and ends, reading clearly in both themes
+  - Every snowfall, the first one too, now lies as green new snow for its first days
+    before rounding or faceting
+  - layer_tooltips names grain type, full date, layer number and both edges in the
+    HTML output
   weaknesses:
-  - 'Suggestion: an unlabeled June boundary at the right edge of the date axis could
-    carry a ''Jun'' tick so the empty post-melt span reads as a month'
+  - 'Suggestion: the leader line crosses the green 15 Jan snowfall band on its way
+    down; a label placed later in the winter would give it a shorter path to the band'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, with subtle horizontal grid lines at 50 cm steps.
-      Chrome: the title "Havbrekka Ridge, 1,080 m · winter 2024/25 · area-snowpack-layers · python · letsplot · anyplot.ai" sits top-left in dark ink and fills about 70 % of the width. The y title "Height above ground (cm)" and the ticks 0–250 are readable. Month ticks run Nov–May across Nov 1 to Jun 1. The "Grain type" legend box on the right lists six types as words with their codes. The callout box "Surface hoar, buried 15 Jan" has a dark leader line down to the band at about 58 cm in late January. Everything is readable.
-      Data: stacked layer rectangles from 0 cm up to a stepped near-black snow-height outline. Snowfalls add green new-snow layers with vertical edges, and those layers turn ochre (rounded grains) as they settle. Early-winter layers are cyan (faceted) over a thin blue depth-hoar base from January. The thin lavender surface hoar band sinks from about 90 cm to about 48 cm and lasts until the April melt. Melt forms (red) take over from the top through April–May until the snow is gone in mid-May. First series new snow = #009E73.
+      Background: warm off-white #FAF8F1 with subtle horizontal grid lines every 50 cm.
+      Chrome: title "Havbrekka Ridge, 1,080 m · winter 2024/25 · area-snowpack-layers · python · letsplot · anyplot.ai" top-left in dark ink at about 74 % of the width; y title "Height above ground (cm)", ticks 0-250, month ticks Nov-Jun with a small inset so '0' and 'Nov' sit clear of each other; 'Grain type' legend on the right with six types in words plus codes; callout 'Surface hoar, buried 15 Jan' with a dark leader to the band at about 58 cm in late January. All readable.
+      Data: stacked per-date rects from 0 up to a stepped near-black snow-height outline. The 14 Nov snowfall is green new snow for six days, then rounded for a day and faceted (cyan); later snowfalls add green layers that turn ochre. Thin blue depth hoar at the base from January; thin lavender surface hoar band sinking from about 85 cm to about 48 cm until the April melt; red melt forms take over from the top until the snow is gone in mid-May. First series new snow = #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with faint light grid lines.
-      Chrome: the title, y title, ticks, legend text and callout text are all light, with no dark-on-dark anywhere. The legend and callout boxes use the elevated dark surface. The snow-height outline and the leader line flip to light ink.
-      Data: the grain-type colors are identical to the light render (green, ochre, cyan, blue, lavender, red). The lavender surface hoar band stays visible.
+      Background: warm near-black #1A1A17 with faint light grid lines.
+      Chrome: title, y title, ticks, legend and callout text all light; legend and callout boxes on the elevated dark surface; outline and leader flip to light ink. No dark-on-dark.
+      Data: grain colors identical to the light render (green, ochre, cyan, blue, lavender, red); the lavender band stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,75 +54,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 11, axis 12, ticks 10, legend 10/11, label
-          size 6 ≈ 12 px). Readable in both themes
+        comment: Explicit sizes (title 11, axis titles 12, ticks 10, legend 10/11,
+          callout size 6); every text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. The callout sits in open sky
+        comment: No text collisions; '0' and 'Nov' now sit clear of each other at
+          the lower-left corner; the callout sits in open sky
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bands, thin surface hoar band and outline clearly visible. Legend
-          swatches match the fills
+        comment: Bands, the thin surface hoar band and the ink outline are clearly
+          visible; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighboring grain colors are distinct. The surface hoar label supports
-          CVD readers, as the spec intends
+        comment: Neighbouring grain colors are distinct; the surface hoar label carries
+          the weak layer for CVD readers as the spec intends
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800. The plot fills the canvas, with the legend at the right
-          and modest headroom
+        comment: 3200x1800, the stack fills the panel with the legend at the right
+          and headroom for the callout
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Height axis in cm. Month ticks make the date axis self-explanatory
+        comment: Height axis in cm; month ticks make the date axis self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Convention mapping as in the Notes (PP green, FC cyan, DH blue, SH
-          lavender, RG ochre, MF red). Theme backgrounds correct
-      score: 30
+        comment: Convention mapped to Imprint as the Notes ask (PP green, RG ochre,
+          FC cyan, DH blue, SH lavender, MF red); theme backgrounds correct in both
+          renders
     design_excellence:
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Elevated-surface legend and callout boxes, a compact title scaled
-          to its length, and a clear ink outline over the colored strata
+        passed: false
+        comment: Elevated-surface legend and callout boxes, a title scaled to its
+          length, a heavy ink outline over flat strata
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Seamless rect bands with same-color strokes, zero axis expansion,
-          x grid dropped for a y-only grid, ticks removed
+        passed: false
+        comment: Same-color strokes make the per-date rects seamless; x grid dropped
+          for a y-only grid on a step chart; headroom sized for the callout
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: The model includes a cold-spell faceting of the old surface under
-          the hoar, so the weak layer sits on a realistic faceted bed
-      score: 11
+        passed: false
+        comment: The weak-layer callout is what the Notes prescribe; no hierarchy
+          chosen beyond it
     spec_compliance:
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,31 +132,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Date × height layer stack by grain type
+        comment: Date x height layer stack by grain type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Outline, vertical start edges, one step style throughout, true-thickness
-          hoar with label and leader, grain changes, words in the legend, title with
-          station and winter: all present'
+        comment: Ink outline with vertical start edges, one step style throughout,
+          true-thickness hoar with label and leader ending on the band, grain changes
+          in place, words plus codes in the legend, title names station and winter
+          (C1-C4, C6 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Height from 0, date axis covers the whole winter with the empty margins
-          kept
+        comment: Height from 0 with no gaps; date axis spans the whole winter with
+          the empty margins kept; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title prefix plus mandated suffix. Legend 'Grain type' in words with
-          codes
-      score: 15
+        comment: Descriptive prefix plus the mandated suffix; legend 'Grain type'
+          in words with codes
     data_quality:
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,24 +165,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Snowfall jumps, settling, burial, metamorphism, spring melt from
-          the top: all shown'
+        comment: Snowfall jumps, settling, burial of the hoar, metamorphism (PP->RG->FC->DH,
+          ->MF), spring melt from the top
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: An invented coastal ridge station with a plausible winter
+        comment: Invented coastal ridge station; every snowfall now lies as new snow
+          for its first days before it rounds or facets
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check value verified: thickness = mass/rho×100 gives 30 mm at 95
-          kg/m³ ≈ 31.6 cm, read as about 30 cm on 14 Nov. Hoar 2.4/160 = 1.5 cm. Peak
-          about 235 cm is plausible'
-      score: 15
+        comment: 'Checked: thickness = mass/rho*100, 30 mm at 95 kg/m3 = 31.6 cm,
+          read as about 30 cm on 14 Nov; hoar 2.4/160 = 1.5 cm; peak about 235 cm
+          plausible'
     code_quality:
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -187,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,49 +209,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate for a layer model. The outline needs its vertical edges,
-          which geom_step does not draw
+        comment: Appropriate for a layer model; the outline needs its vertical edges
+          to 0, which geom_step does not draw
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
-      score: 10
+        comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Grammar layers (geom_rect, geom_path, geom_segment, geom_label) with
-          manual scales and scale_x_datetime month breaks
+          manual fill/color scales and scale_x_datetime month breaks
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips with title and named lines for each band in the HTML
-          output
-      score: 7
+        passed: false
+        comment: layer_tooltips with a grain-type title and named lines for each band
+          in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
-  rendered_at: '2026-12-25T08:38:20Z'
+  rendered_at: '2026-12-25T09:34:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
+  - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep:
-  - time-series
   - cumulative-sum
+  - time-series
   styling:
-  - publication-ready
+  - grid-styling

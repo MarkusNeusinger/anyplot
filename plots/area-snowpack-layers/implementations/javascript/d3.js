@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-25
+// Quality: 88/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -40,7 +40,7 @@ const data = (() => {
   const nDays = 212; // 1 Nov 2024 to 31 May 2025
   const storms = new Map([
     [5, 22], [17, 14], [25, 8], [32, 26], [43, 34], [50, 9], [56, 30], [64, 10], [72, 46], [85, 18],
-    [95, 40], [101, 8], [108, 28], [114, 12], [120, 36], [127, 9], [133, 24], [147, 20], [161, 14],
+    [95, 40], [101, 8], [108, 28], [114, 12], [120, 36], [127, 9], [133, 24], [147, 20], [161, 36],
   ]); // day after 1 Nov -> new snow (cm)
   const hoarDay = 69; // clear nights before the 12 Jan storm grow surface hoar
   const coldSpell = 92; // a clear, cold spell facets the snow surface
@@ -65,7 +65,7 @@ const data = (() => {
       const top = bottom;
       bottom -= (100 * l.mass) / l.rho;
       l.age += 1;
-      if (wetDepth > 0 && top >= snowHeight - wetDepth) l.type = "Melt forms";
+      if (wetDepth > 0 && top >= snowHeight - wetDepth && !(l.type === "New snow" && l.age <= 4)) l.type = "Melt forms";
       else if (l.type === "New snow" && day < 61 && snowHeight < 70 && bottom < 40 && l.age > 6) l.type = "Faceted crystals";
       else if (l.type === "New snow" && day === coldSpell && i === layers.length - 1) l.type = "Faceted crystals";
       else if (l.type === "New snow" && l.age > 7) l.type = "Rounded grains";
