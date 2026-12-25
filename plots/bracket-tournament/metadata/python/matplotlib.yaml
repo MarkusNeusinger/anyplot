@@ -1,0 +1,267 @@
+library: matplotlib
+language: python
+specification_id: bracket-tournament
+created: '2026-12-25T06:20:26Z'
+updated: '2026-12-25T06:29:35Z'
+generated_by: claude-opus
+workflow_run: 51737767895
+issue: 22986
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 89
+review:
+  strengths:
+  - Slot width comes from the measured longest bold name and score (Text.get_window_extent
+    with the canvas renderer), so 'Northshore Orcas 14' and every other slot fit with
+    no truncation and all slots share one width, as the Notes ask
+  - 'Layout is computed from round and match only (col_x, center_y): every match sits
+    exactly centered between its two feeders, and the right-angled connectors leave
+    at the slot seam and end at the middle of the winner''s slot with no gap'
+  - 'Champion''s path is continuous in brand green #009E73 from Saltmarsh WPC''s first
+    slot through every connector to a rounded FancyBboxPatch champion box with a 14
+    % green tint. All other borders and lines stay in neutral INK_MUTED'
+  - 'Every check value holds: 15 matches, the champion wins 4, first-round seeds sum
+    to 17 (1–16, 8–9, 5–12, 4–13, 6–11, 3–14, 7–10, 2–15), and seeds 1 and 2 stand
+    in opposite halves. All three level matches carry correctly oriented shootout
+    notes (3–4, 4–5, 3–2 pen.)'
+  - Winners are bold in INK and losers in INK_MUTED at normal weight. Tiebreak notes
+    are placed on the side away from the connector's turn, so no note meets a line.
+    Both themes thread every token through, including a dark-surface champion box
+  - The water polo cup scenario is plausible (shootouts decide level water polo matches,
+    scores of 4–15 goals), uses invented club names, and includes upsets (9 beats
+    8, 12 beats 5, 4 beats 1)
+  weaknesses:
+  - 'Suggestion: seed numbers could be set a step smaller than the 6.5 pt names (about
+    5.5 pt) so that they read as the ''small number before the name'' at a glance,
+    not only through the muted ink.'
+  - 'Suggestion: the final''s ''3–2 pen.'' note could sit directly beside the final''s
+    level score rather than under the lower slot, to tie the decision to the score
+    more tightly.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas; slots filled in the elevated #FFFDF6 tone.
+      Chrome: title "Lakeside Summer Water Polo Cup · bracket-tournament · python · matplotlib · anyplot.ai" in dark ink at ~70 % width, subtitle in INK_SOFT naming 16 seeded teams, goals, penalty shootouts and the encoding; bold round headers (Round of 16, Quarterfinals, Semifinals, Final, Champion) over a thin muted rule. No axes, ticks or grid. All text readable.
+      Data: 15 matches as two stacked equal slots (seed · name left, score right), winners bold dark ink, losers muted grey; grey right-angled connectors; the champion's path (Saltmarsh WPC) outlined and connected in brand green #009E73 to a rounded, green-tinted champion box. Italic notes "3–4 pen.", "4–5 pen.", "3–2 pen." beside the level matches.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; slots in the elevated #242420 tone.
+      Chrome: title in light ink, subtitle and round headers in light-grey INK_SOFT, all clearly readable; no dark-on-dark text anywhere.
+      Data: identical layout; winners bold in near-white, losers in light muted grey, both readable; neutral connectors in light grey; the champion's path and box border in the same brand green #009E73 as the light render, with the box tint dark green and its label in light ink.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All sizes set explicitly (names 6.5 pt, headers 8 pt, title scaled
+          to 9 pt for its long prefix); every name, seed, score and note reads clearly
+          at full size in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text touches another text or a line; tiebreak notes sit on the
+          side away from the connector turn
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Slot borders, connectors and the 1.6 pt green path all clearly visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single highlight hue plus bold/muted weight; no red-green signal;
+          strong contrast in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Canvas gate passed (3200x1800); the bracket and champion box span
+          the width with balanced margins, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (no axes by spec); round headers and the subtitle are
+          reader text naming the unit (goals)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Brand green #009E73 only for the champion''s path; neutral tokens
+          elsewhere; correct theme backgrounds'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: elevated slot fill, a thin header rule, italic
+          tiebreak notes, a rounded tinted champion box and a deliberate type hierarchy
+          (bold headers, bold winners, muted seeds/losers)'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Slot width measured from rendered text, seed column right-aligned,
+          notes placed away from each connector's turn, centered composition computed
+          from total width
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Adds a Champion column header and a subtitle that doubles as the
+          encoding key (bold winners, green path), beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Left-to-right single-elimination bracket with a champion box; no
+          third-place match or extra layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes bullet and all four ''A good version shows'' bullets
+          met: equal slots, seeds before names, odd-match winner on top, centered
+          matches, right-angled seam-to-slot connectors, round names, score unit subtitle,
+          tiebreak notes, bold/muted, continuous green path, no line crosses a name'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Layout computed from round and match (col_x/center_y); every winner
+          appears in the correct slot of the next round
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title '{Descriptive} · bracket-tournament · python · matplotlib ·
+          anyplot.ai'; subtitle explains the bold and green encodings
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 16 seeded teams, three level matches decided on penalties (including
+          the final), upsets, a champion's path through 4 rounds
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented water polo cup with plausible club names and goal counts;
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 15 matches; champion wins 4; first-round seed sums all
+          17; seeds 1 and 2 in opposite halves; higher score always on the winner'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only short helpers (text_width, col_x, center_y, same)
+          above their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; no hand-rolled algorithm a call replaces
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'; current
+          API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Figure-inch data coordinates on a full-figure axes, Rectangle patches
+          and Line2D connectors drawn by matplotlib; renderer-based text measurement
+          drives the layout
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Text.get_window_extent with the canvas renderer for exact slot sizing,
+          FancyBboxPatch round boxstyle, va='center_baseline' alignment
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-25T06:26:08Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - patches
+  patterns:
+  - explicit-figure
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
