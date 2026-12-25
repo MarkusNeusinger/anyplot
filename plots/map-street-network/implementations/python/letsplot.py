@@ -1,7 +1,7 @@
 """anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 85/100 | Created: 2026-12-24
+Quality: pending | Created: 2026-12-24
 """
 
 import os
