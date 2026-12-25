@@ -65,10 +65,46 @@ for (let a = 0; a < data.length - 1; a += stretchSize) {
     data: data.slice(a, b + 1).map((d) => ({ x: d[LON], y: d[LAT], seq: d[SEQUENCE] })),
     color: rampAt(t.seqMarks, (elapsedMin(a) + elapsedMin(b)) / 2 / totalMin),
     lineWidth: 3.5,
+    zIndex: 2,
     marker: { enabled: false, states: { hover: { enabled: true, radius: 5 } } },
     showInLegend: false,
   });
 }
+
+// Quiet basemap: terrain contours around a ridge and a lake outline, fitted to the route's extent
+const lats = data.map((d) => d[LAT]);
+const lons = data.map((d) => d[LON]);
+const latMin = Math.min(...lats);
+const latMax = Math.max(...lats);
+const lonMin = Math.min(...lons);
+const lonMax = Math.max(...lons);
+const latPad = (latMax - latMin) * 0.12;
+const lonPad = (lonMax - lonMin) * 0.12;
+const kmLat = 1 / 111;
+const kmLon = 1 / (111 * Math.cos((((latMin + latMax) / 2) * Math.PI) / 180));
+const ring = (cLon, cLat, rKm, squash, tilt) =>
+  Array.from({ length: 61 }, (_, k) => {
+    const a = (k / 60) * 2 * Math.PI;
+    const wobble = 1 + 0.12 * Math.sin(3 * a + tilt) + 0.07 * Math.cos(5 * a);
+    const dx = rKm * wobble * Math.cos(a);
+    const dy = rKm * wobble * squash * Math.sin(a);
+    return [cLon + dx * kmLon * Math.cos(tilt) - dy * kmLon * Math.sin(tilt), cLat + dx * kmLat * Math.sin(tilt) + dy * kmLat * Math.cos(tilt)];
+  });
+const ridgeLon = lonMax - (lonMax - lonMin) * 0.18;
+const ridgeLat = latMin + (latMax - latMin) * 0.3;
+const basemap = [
+  ...[0.35, 0.7, 1.05, 1.4, 1.75].map((r, k) => ({ name: `Contour ${k}`, data: ring(ridgeLon, ridgeLat, r, 0.7, 0.5), lineWidth: 1.5 })),
+  ...[0.5, 0.9, 1.3].map((r, k) => ({ name: `Ridge ${k}`, data: ring(lonMin + (lonMax - lonMin) * 0.2, latMax - (latMax - latMin) * 0.12, r, 0.8, -0.4), lineWidth: 1.5 })),
+  { name: "Lake", data: ring(lonMin + (lonMax - lonMin) * 0.3, latMin + (latMax - latMin) * 0.12, 0.28, 0.6, 0.3), lineWidth: 2.5 },
+].map((s) => ({
+  type: "line",
+  ...s,
+  color: t.grid,
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  showInLegend: false,
+  zIndex: 0,
+}));
 
 const start = data[0];
 const finish = data[data.length - 1];
@@ -82,7 +118,7 @@ Highcharts.chart("container", {
     type: "line",
     backgroundColor: "transparent",
     animation: false,
-    zoomType: "xy",
+    zooming: { type: "xy" },
     style: { fontFamily: "inherit" },
     spacingRight: 150,
     events: {
@@ -125,6 +161,8 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
+    min: lonMin - lonPad,
+    max: lonMax + lonPad,
     title: { text: "Longitude (°)", style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -133,6 +171,8 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value:.3f}" },
   },
   yAxis: {
+    min: latMin - latPad,
+    max: latMax + latPad,
     title: { text: "Latitude (°)", style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -153,6 +193,7 @@ Highcharts.chart("container", {
     series: { animation: false, cropThreshold: Infinity },
   },
   series: [
+    ...basemap,
     ...stretches,
     {
       type: "scatter",
