@@ -144,6 +144,8 @@ function TechnologyLabels() {
     marks.some(([mx, my]) => mx > b[0] - MARKER_R - pad && mx < b[2] + MARKER_R + pad && my > b[1] - MARKER_R - pad && my < b[3] + MARKER_R + pad) ||
     boxes.some((o) => b[0] < o[2] + 4 && b[2] > o[0] - 4 && b[1] < o[3] + 2 && b[3] > o[1] - 2) ||
     b[0] < left + 4 || b[2] > left + width - 4 || b[1] < top + 2 || b[3] > top + height - 4;
+  const boxGap = (b: number[], px: number, py: number) =>
+    Math.hypot(Math.max(b[0] - px, 0, px - b[2]), Math.max(b[1] - py, 0, py - b[3]));
   const order = points.map((_, i) => i).sort((a, b) => marks[a][1] - marks[b][1]);
   const placed = order.map((i) => {
     const [mx, my] = marks[i];
@@ -164,6 +166,9 @@ function TechnologyLabels() {
         const by0 = Math.abs(dy) < 0.2 ? ay - lineH / 2 : dy > 0 ? ay : ay - lineH;
         const box = [bx0, by0, bx0 + w, by0 + lineH];
         if (hitsBox(box, 3)) continue;
+        // A label without a leader must stand clearly closer to its own marker than to any other
+        const ownGap = boxGap(box, mx, my);
+        if (dist === 0 && marks.some(([ox, oy], j) => j !== i && boxGap(box, ox, oy) < ownGap + 14)) continue;
         const near = [Math.min(Math.max(mx, box[0]), box[2]), Math.min(Math.max(my, box[1]), box[3])];
         const len = Math.hypot(near[0] - mx, near[1] - my);
         const start = [mx + ((near[0] - mx) / len) * (MARKER_R + 2), my + ((near[1] - my) / len) * (MARKER_R + 2)];
