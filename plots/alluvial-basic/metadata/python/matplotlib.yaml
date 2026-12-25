@@ -2,55 +2,52 @@ library: matplotlib
 language: python
 specification_id: alluvial-basic
 created: '2025-12-24T22:21:18Z'
-updated: '2026-11-20T00:18:26Z'
+updated: '2026-12-25T21:14:08Z'
 generated_by: claude-sonnet
-workflow_run: 44643617775
+workflow_run: 51848103409
 issue: 1878
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Exact 3200x1800 canvas with a length-scaled title that carries the full mandated
-    format including the language segment
+  - Exact 3200x1800 canvas with a length-scaled title carrying the full mandated format,
+    prefixed with what the heights count
   - Bands are cubic-Bezier PathPatches whose widths are proportional to flow, attached
-    to the blocks they leave and enter, with flows that conserve into the next column's
-    block values
-  - Consistent Imprint colors per party at every time point (positions 1-4 in canonical
-    order) with translucent bands that stay distinguishable in both themes
+    to the blocks they leave and enter, stacked in category order so bands of one
+    block never cross
+  - Each block label picks the dark or light ink that contrasts more with its fill,
+    so every label is readable in both themes
+  - 'Data conserves exactly: every column sums to 1,000 and every inner block has
+    equal inflow and outflow'
+  - Consistent Imprint colors per category (positions 1-4 in canonical order) with
+    translucent bands that stay distinguishable in both themes
   - 'Adaptable structure: column constants, a tidy one-row-per-band DataFrame and
     a plot zone that reads only df'
-  - Legend placed as one row below the diagram, clear of every mark
   weaknesses:
-  - 'VQ-02 (both): the 2012 ''Independent (50K)'' label is wider than its 50K block
-    and runs over the block edges onto the outgoing bands → keep the label inside
-    its block''s slot (wrap it like the other thin blocks, or drop the value for blocks
-    under about 0.5 units high). Likely cause: the one-line label branch `height <
-    0.5` keeps name and value on one 7 pt bold line.'
-  - 'DQ-02 (both): the parties are labelled ''Party A'', ''Party B'', ''Party C''
-    → fictional but named parties (for example ''Green Alliance'', ''Labour Union'',
-    ''Civic Party''). Likely cause: the `parties` list.'
-  - 'Suggestion: block labels could take the theme-adaptive INK only where it contrasts
-    with the fill and a page-colored label on the darker fills.'
+  - 'Suggestion: rename the leftover `parties` list to `formats`, so the code matches
+    the music-format story.'
+  - 'Suggestion: guard the column total against zero so a table with an empty time
+    point does not divide by zero (line 98).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 canvas.
-      Chrome: title "Voter Migration 2012-2024 · alluvial-basic · python · matplotlib · anyplot.ai" in dark ink at the top, about 65 % of the width; bold dark column headers 2012, 2016, 2020, 2024; dark bold block labels "Party A (450K)" etc. in each block; one-row legend centred at the bottom in an elevated frame with soft-ink text. All readable.
-      Data: four columns of stacked blocks (Party A #009E73 bottom, Party B #C475FD, Party C #4467A3, Independent #BD8233 top) with heights proportional to voters; Bezier bands at alpha 0.4 in the source party's color between neighbouring columns, widths proportional to flow, from thick stable flows to hair-thin transitions. The 2012 "Independent (50K)" label is wider than its thin block and spills onto the bands.
+      Chrome: title '1,000 Music Listeners by Main Format · alluvial-basic · python · matplotlib · anyplot.ai' in dark ink at the top, about 67 % of the width; bold dark year headers 2012, 2015, 2018, 2021 above the columns; a one-row legend (Radio, CDs, Downloads, Streaming) centred at the bottom in an elevated frame with soft-ink text. All readable.
+      Data: four columns of stacked outlined blocks (Radio #009E73 at the bottom, CDs #C475FD, Downloads #4467A3, Streaming #BD8233 at the top) with heights proportional to the counts; Streaming grows from 120 to 560 and CDs fall from 340 to 130. Each block carries its name over its plain count in bold, inside the block: dark ink on green, purple and ochre, light ink on blue. Bezier bands at alpha 0.4 in the source category's color connect neighbouring columns, from thick stable flows to hair-thin transitions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, headers and block labels flip to light ink #F0EFE8, legend text soft light ink on a #242420 frame; no dark-on-dark text. All readable.
-      Data: block and band colors identical to the light render; translucent bands read darker over the near-black page but remain distinguishable; brand green clearly visible.
+      Chrome: title and year headers flip to light ink #F0EFE8; legend text in soft light ink on a #242420 frame; block outlines soft light grey. No dark-on-dark chrome.
+      Data: block and band colors identical to the light render; block labels keep the ink that contrasts with each fill (dark on green, purple and ochre, light on blue), all readable; translucent bands read darker over the near-black page but stay distinguishable; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,75 +55,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12 pt scaled to length, headers 12 pt bold,
-          block labels 7 pt bold, legend 8 pt); all text readable in both themes,
-          no dark-on-dark
+        comment: Explicit sizes (title 12 pt scaled to length, year headers 12 pt
+          bold, block labels 7.5 pt bold, legend 8 pt); every block label takes whichever
+          of dark or light ink contrasts more with its fill, so it is readable in
+          both themes. No dark-on-dark text
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The 2012 'Independent (50K)' label is wider than its block and runs
-          onto the outgoing bands (defect line)
+        comment: Every name-over-count label stays inside its block, including the
+          smallest block (2012 Streaming, 120); no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks with outlines, bands at alpha 0.4 distinguishable in both
-          themes; legend swatches visible
+        comment: Outlined blocks, bands at alpha 0.4 distinguishable in both themes,
+          legend swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues of distinct families, labels at every block as
-          redundant encoding
+        comment: Four Imprint hues from distinct families, with labels at every block
+          as a second cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, title about 65 % of the width, diagram fills the
-          canvas, legend below the data
+        comment: 3200x1800 canvas; the diagram fills the width, the title sits at
+          about 67 % of the width, the legend is below the data
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Year column headers and block labels with units (K voters); no axes
-          by design
+        comment: Year headers above the columns; the title says the heights count
+          music listeners (1,000)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in canonical order, first series #009E73,
-          backgrounds #FAF8F1 / #1A1A17, theme-correct chrome'
+        comment: 'Imprint positions 1-4 in canonical order, first category #009E73,
+          backgrounds #FAF8F1 / #1A1A17, chrome correct for each theme'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes)
-          and nothing decided beyond it
+        passed: true
+        comment: 'A clear type hierarchy: large bold year headers over a medium-weight
+          title and bold two-line block labels whose ink is picked per fill by computed
+          contrast'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: A one-row legend centred below the diagram and clear of the marks;
-          block labels switch to a single line when a block is too thin for two
+        comment: A one-row framed legend centred under the diagram, even block gaps,
+          and every label centred inside its block clear of the border
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: The data is displayed, with no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,32 +135,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single basic alluvial diagram, no highlights or extra layers
+        comment: A single basic alluvial diagram, with no highlights or extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 columns in chronological order with value-proportional blocks;
-          C2 bands between neighbours only, width proportional to flow; C3 consistent
-          category colors with translucent bands; C4 headers and labels in every column;
-          C5 no extra emphasis
+        comment: C1 columns in chronological order, block heights proportional to
+          value, bands filling block sides; C2 bands only between neighbouring columns,
+          width proportional to flow, no crossing at a shared block (ordered stacking);
+          C3 the same color per category in every column, translucent bands; C4 year
+          headers, labels in every column; C5 nothing extra
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights and band widths proportional to values; inflows match
-          the next column's block values
+        comment: Block heights and band widths proportional to the values; inflow
+          equals outflow at every inner block
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Voter Migration 2012-2024 · alluvial-basic · python · matplotlib
-          · anyplot.ai''; legend entries match categories'
+        comment: '''1,000 Music Listeners by Main Format · alluvial-basic · python
+          · matplotlib · anyplot.ai''; legend entries match the categories'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,22 +169,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 time points, 4 categories, large stable flows and hair-thin transitions,
-          growing and shrinking blocks
+        comment: 4 time points and 4 categories, large stable flows next to hair-thin
+          transitions, blocks that grow and shrink
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible fictional voter migration, but parties labelled 'Party
-          A'-'Party C' (defect line)
+        comment: Invented panel of music listeners by main format (Radio, CDs, Downloads,
+          Streaming); plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Thousands of voters, totals 1000K per election; checked flow conservation
-          2012->2016 (column sums 420/350/150/80 equal 2016 block values)
+        comment: 'Checked: columns 2012/2015/2018/2021 each sum to 1,000; Streaming
+          120->250->420->560; CDs 340->250->180->130; inflow equals outflow for every
+          2015 and 2018 block (260/250/240/250, 220/180/180/420); smallest block 120'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script with column constants, Data and Plot zones
+        comment: Linear script with column constants, a Data zone and a Plot zone;
+          luminance/contrast are short helpers placed above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,19 +208,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Flow matrices instead of 48 hand-typed dict entries; no fake UI
+        comment: Flow matrices expand into the tidy df; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400, current API
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches tight; uses
+          the current API
     library_mastery:
       score: 4
       max: 10
@@ -228,31 +231,33 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct Path/PathPatch and Rectangle patches with pandas groupby;
-          nothing beyond the default
+        comment: Path/PathPatch with CURVE4 Bezier codes and Rectangle patches, Axes
+          methods, a pandas groupby; the default for this route
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Bezier PathPatch is the call any matplotlib alluvial would use; nothing
+        comment: Bezier PathPatch is what any matplotlib alluvial would use; nothing
           beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-d922b380f3
-  rendered_at: '2026-11-20T00:14:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-25T21:10:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - custom-legend
   - patches
+  - custom-legend
+  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   - matrix-construction
-  dataprep:
   - groupby-aggregation
+  - explicit-figure
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
