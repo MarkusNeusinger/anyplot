@@ -1,7 +1,7 @@
 """ anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-25
+Quality: 87/100 | Created: 2026-12-25
 """
 
 import os
@@ -55,7 +55,7 @@ matches = [
     (1, 7, "Calathea", "Boston Fern", 12, 18, "Boston Fern", "", 7, 10),
     (1, 8, "Snake Plant", "Prayer Plant", 22, 8, "Snake Plant", "", 2, 15),
     (2, 1, "Monstera", "Rubber Plant", 20, 10, "Monstera", "", 1, 9),
-    (2, 2, "Aloe Vera", "Fiddle-leaf Fig", 14, 14, "Fiddle-leaf Fig", "8–6 in re-vote", 12, 4),
+    (2, 2, "Aloe Vera", "Fiddle-leaf Fig", 15, 15, "Fiddle-leaf Fig", "14–16 in re-vote", 12, 4),
     (2, 3, "Pothos", "ZZ Plant", 13, 17, "ZZ Plant", "", 3, 6),
     (2, 4, "Boston Fern", "Snake Plant", 11, 19, "Snake Plant", "", 10, 2),
     (3, 1, "Monstera", "Fiddle-leaf Fig", 17, 13, "Monstera", "", 1, 4),
@@ -158,7 +158,7 @@ headers = pd.DataFrame(
     }
 )
 y_top = -0.55
-headers["y"] = y_top + 0.12
+headers["y"] = slots["y0"].min() - 0.27  # just above the first boxes, clear of their borders
 
 # Level scores: how the match was decided, right under its score
 notes = layout.loc[layout[TIEBREAK].fillna("").astype(str) != ""].copy() if TIEBREAK in layout else layout.iloc[0:0]
@@ -186,6 +186,7 @@ connectors = (
     )
 )
 
+slot_tip = [alt.Tooltip("team:N", title="Entry"), alt.Tooltip("score:N", title=SCORE_UNIT.capitalize())]
 slot_boxes = (
     alt.Chart(slots)
     .mark_rect()
@@ -198,11 +199,14 @@ slot_boxes = (
         fillOpacity=alt.condition(alt.datum.on_path, alt.value(0.16), alt.value(1.0)),
         stroke=alt.Stroke("stroke:N", scale=None),
         strokeWidth=alt.condition(alt.datum.on_path, alt.value(2.6), alt.value(1.0)),
-        tooltip=[alt.Tooltip("team:N", title="Entry"), alt.Tooltip("score:N", title=SCORE_UNIT.capitalize())],
+        tooltip=slot_tip,
     )
 )
 
-slot_base = alt.Chart(slots).encode(y=alt.Y("ym:Q", scale=y_scale, axis=None), color=alt.Color("ink:N", scale=None))
+# The text layers carry the same tooltip, so the hover box opens over seed, name and score too
+slot_base = alt.Chart(slots).encode(
+    y=alt.Y("ym:Q", scale=y_scale, axis=None), color=alt.Color("ink:N", scale=None), tooltip=slot_tip
+)
 seeds = slot_base.mark_text(align="left", baseline="middle", fontSize=8).encode(
     x=alt.X("seed_x:Q", scale=x_scale, axis=None), text="seed:N", color=alt.value(INK_MUTED)
 )
@@ -300,4 +304,5 @@ if _img.size != (TW, TH):
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
     _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
-chart.save(f"plot-{THEME}.html")
+# The hover box takes vega-tooltip's light or dark theme to match the page
+chart.save(f"plot-{THEME}.html", embed_options={"tooltip": {"theme": THEME}})
