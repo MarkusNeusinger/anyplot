@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeline-basic: Event Timeline
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-25
@@ -94,7 +94,8 @@ for i in reversed(range(len(events))):
     ]
     row[i] = 1 + max(under, default=0)
 stem = [s * r * ROW_GAP for s, r in zip(side, row, strict=True)]
-span = max(row) * ROW_GAP + 0.8
+span_up = max((r for r, s in zip(row, side, strict=True) if s > 0), default=1) * ROW_GAP + 0.8
+span_down = max((r for r, s in zip(row, side, strict=True) if s < 0), default=1) * ROW_GAP + 0.8
 
 title = "City Tram History · timeline-basic · python · pygal · anyplot.ai"
 title_size = max(44, round(66 * min(1.0, 67 / len(title))))
@@ -127,7 +128,7 @@ chart = pygal.DateLine(
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    range=(-span, span),
+    range=(-span_down, span_up),
     xrange=(tick_dates[0], tick_dates[-1]),
     x_value_formatter=lambda d: str(d.year),
     x_label_rotation=0,
@@ -146,6 +147,8 @@ chart = pygal.DateLine(
         # Labels start at their connector end; the frame line at the plot's left edge carries no data, so it is hidden
         "inline:.axis.x text{transform:translate(0,-24px)}",
         "inline:.text-overlay text.label{text-anchor:start}.axis > .line{stroke-opacity:0}",
+        # pygal's generic .reactive rule sets stroke-width 1 on every path and beats the series width, so repeat it
+        "inline:.series.serie-0 .line{stroke-width:10px !important}.series.serie-1 .line,.series.serie-2 .line{stroke-width:6px !important}",
     ],
 )
 chart.x_labels = tick_dates
@@ -165,7 +168,7 @@ chart.add(None, connectors, stroke=True, show_dots=False, stroke_style={"width":
 
 ticks = []
 for d in tick_dates:
-    ticks += [(d, -span), (d, -span + 0.15), None]
+    ticks += [(d, -span_down), (d, -span_down + 0.15), None]
 chart.add(None, ticks, stroke=True, show_dots=False, stroke_style={"width": 6})
 
 for kind in kinds:
