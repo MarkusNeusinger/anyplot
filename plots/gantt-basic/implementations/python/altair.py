@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-basic: Basic Gantt Chart
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-22
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-25
 """
 
 import os
@@ -36,53 +36,53 @@ END = "End"  # role: end
 df = pd.DataFrame(
     {
         TASK: [
-            "Project Planning",
-            "Requirements Analysis",
-            "System Architecture",
-            "UI/UX Design",
-            "Database Design",
-            "Backend Development",
-            "Frontend Development",
-            "API Development",
-            "Unit Testing",
-            "Integration Testing",
-            "UAT & Bug Fixes",
-            "Documentation",
-            "Deployment Prep",
+            "Bridge inspection",
+            "Repair design",
+            "Tender and contract",
+            "Traffic detour",
+            "Scaffolding",
+            "Steel repair",
+            "Formwork and rebar",
+            "New concrete",
+            "Waterproofing",
+            "Asphalt paving",
+            "Railings",
+            "Road markings and signs",
+            "Load test",
         ],
-        PHASE: ["Planning"] * 2 + ["Design"] * 3 + ["Development"] * 3 + ["Testing"] * 3 + ["Deployment"] * 2,
+        PHASE: ["Planning"] * 3 + ["Site Setup"] * 2 + ["Structure"] * 3 + ["Surface"] * 3 + ["Reopening"] * 2,
         START: pd.to_datetime(
             [
-                "2024-01-02",
-                "2024-01-05",
-                "2024-01-22",
-                "2024-01-29",
-                "2024-02-05",
-                "2024-02-19",
-                "2024-02-26",
-                "2024-03-11",
-                "2024-03-25",
-                "2024-04-08",
-                "2024-04-22",
-                "2024-04-15",
-                "2024-05-01",
+                "2026-03-02",
+                "2026-03-23",
+                "2026-04-27",
+                "2026-06-01",
+                "2026-06-08",
+                "2026-06-29",
+                "2026-08-03",
+                "2026-08-17",
+                "2026-09-21",
+                "2026-10-01",
+                "2026-10-05",
+                "2026-10-19",
+                "2026-10-31",
             ]
         ),
         END: pd.to_datetime(
             [
-                "2024-01-18",
-                "2024-01-25",
-                "2024-02-12",
-                "2024-02-16",
-                "2024-02-22",
-                "2024-04-08",
-                "2024-04-15",
-                "2024-03-29",
-                "2024-04-22",
-                "2024-04-29",
-                "2024-05-10",
-                "2024-05-03",
-                "2024-05-13",
+                "2026-03-23",
+                "2026-05-02",
+                "2026-05-25",
+                "2026-06-15",
+                "2026-06-29",
+                "2026-08-08",
+                "2026-08-17",
+                "2026-09-21",
+                "2026-10-01",
+                "2026-10-13",
+                "2026-10-26",
+                "2026-10-26",
+                "2026-11-05",
             ]
         ),
     }
@@ -92,7 +92,7 @@ df = pd.DataFrame(
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 task_order = df.sort_values(START, kind="stable")[TASK].tolist()
 phases = df[PHASE].drop_duplicates().tolist()
-span_days = (df[END].max() - df[START].min()).days
+year = df[START].min().year
 
 chart = (
     alt.Chart(df)
@@ -101,13 +101,15 @@ chart = (
         x=alt.X(
             START.translate(ESCAPE),
             type="temporal",
-            title="Project timeline",
+            title=f"Project timeline ({year})",
             axis=alt.Axis(
-                format="%b %d",
-                labelFontSize=10,
+                format="%b",
+                labelFontSize=12,
                 titleFontSize=12,
-                labelAngle=-45,
-                tickCount=max(4, span_days // 7),
+                labelAngle=0,
+                labelPadding=6,
+                tickCount="month",
+                tickSize=8,
                 domainColor=INK_SOFT,
                 tickColor=INK_SOFT,
             ),
@@ -136,9 +138,13 @@ chart = (
         ],
     )
     .properties(
-        width=550,
-        height=350,
-        title=alt.Title(text="gantt-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", offset=12),
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
+        title=alt.Title(
+            text="Bridge Repair · gantt-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", offset=12
+        ),
         background=PAGE_BG,
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
@@ -152,12 +158,11 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 # Pad (never crop) to the 3200 x 1800 target canvas
 TARGET_W, TARGET_H = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TARGET_W or img.height > TARGET_H:
-    # Other data can widen labels or legend; scale the whole render down so nothing is clipped
-    fit = min(TARGET_W / img.width, TARGET_H / img.height)
-    img = img.resize((int(img.width * fit), int(img.height * fit)), Image.Resampling.LANCZOS)
-canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
-canvas.paste(img, ((TARGET_W - img.width) // 2, (TARGET_H - img.height) // 2))
-canvas.save(f"plot-{THEME}.png")
+if img.size != (TARGET_W, TARGET_H):
+    fit = min(1.0, TARGET_W / img.width, TARGET_H / img.height)
+    img = img.resize((round(img.width * fit), round(img.height * fit)), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
+    canvas.paste(img, ((TARGET_W - img.width) // 2, (TARGET_H - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
 
 chart.interactive().save(f"plot-{THEME}.html")

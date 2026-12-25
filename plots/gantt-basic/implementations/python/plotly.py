@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-basic: Basic Gantt Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-25
 """
 
 import os
@@ -34,64 +34,73 @@ CATEGORY = "Category"  # role: category
 df = pd.DataFrame(
     {
         TASK: [
-            "Requirements Analysis",
-            "System Design",
-            "Database Design",
-            "UI/UX Design",
-            "Backend Development",
-            "Frontend Development",
-            "API Integration",
-            "Unit Testing",
-            "Integration Testing",
-            "User Acceptance Testing",
-            "Documentation",
-            "Deployment & Launch",
+            "Casting",
+            "Set Design",
+            "Music Rehearsals",
+            "Chorus Rehearsals",
+            "Staging Rehearsals",
+            "Costume Making",
+            "Prop Building",
+            "Lighting Programming",
+            "Technical Rehearsals",
+            "Dress Rehearsals",
+            "Performances",
         ],
         START: pd.to_datetime(
             [
-                "2025-01-06",
-                "2025-01-13",
-                "2025-01-27",
-                "2025-01-27",
-                "2025-02-03",
-                "2025-02-10",
-                "2025-03-03",
-                "2025-03-10",
-                "2025-03-24",
-                "2025-04-01",
-                "2025-03-17",
-                "2025-04-07",
+                "2026-02-02",
+                "2026-02-09",
+                "2026-03-09",
+                "2026-03-23",
+                "2026-04-20",
+                "2026-03-02",
+                "2026-04-06",
+                "2026-05-11",
+                "2026-05-25",
+                "2026-06-01",
+                "2026-06-06",
             ]
         ),
         END: pd.to_datetime(
             [
-                "2025-01-17",
-                "2025-01-31",
-                "2025-02-07",
-                "2025-02-14",
-                "2025-03-14",
-                "2025-03-21",
-                "2025-03-21",
-                "2025-03-28",
-                "2025-04-04",
-                "2025-04-11",
-                "2025-04-11",
-                "2025-04-18",
+                "2026-03-06",
+                "2026-04-04",
+                "2026-04-30",
+                "2026-05-08",
+                "2026-05-22",
+                "2026-04-24",
+                "2026-05-08",
+                "2026-05-16",
+                "2026-05-30",
+                "2026-06-06",
+                "2026-06-27",
             ]
         ),
-        CATEGORY: ["Planning"] * 2 + ["Design"] * 2 + ["Development"] * 3 + ["Testing"] * 3 + ["Deployment"] * 2,
+        CATEGORY: ["Planning"] * 2 + ["Rehearsals"] * 3 + ["Workshops"] * 3 + ["On Stage"] * 3,
     }
 )
 
 # Plot: reads only df and the constants above
-df = df.sort_values(START, kind="stable").reset_index(drop=True)
+categories = list(df[CATEGORY].unique())
+df = df.sort_values(
+    [CATEGORY, START], key=lambda c: c.map(categories.index) if c.name == CATEGORY else c, kind="stable"
+)
+df = df.reset_index(drop=True)
 today = df[START].min() + (df[END].max() - df[START].min()) * TODAY_SHARE
 
-title = "Software Development Project · gantt-basic · python · plotly · anyplot.ai"
+title = "Opera Production · gantt-basic · python · plotly · anyplot.ai"
 title_size = round(16 * 67 / len(title)) if len(title) > 67 else 16
 
-fig = px.timeline(df, x_start=START, x_end=END, y=TASK, color=CATEGORY, color_discrete_sequence=IMPRINT_PALETTE)
-fig.update_yaxes(autorange="reversed")
+fig = px.timeline(
+    df,
+    x_start=START,
+    x_end=END,
+    y=TASK,
+    color=CATEGORY,
+    color_discrete_sequence=IMPRINT_PALETTE,
+    category_orders={CATEGORY: categories},
+)
+fig.update_yaxes(autorange="reversed", categoryorder="array", categoryarray=df[TASK])
 
 # Current-date line, spanning the full plot height
 fig.add_shape(
@@ -125,7 +134,7 @@ fig.update_layout(
     height=450,
     title={"text": title, "font": {"size": title_size, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Date", "font": {"size": 12, "color": INK}},
+        "title": {"text": f"Date ({df[START].min().year})", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickformat": "%b %d",
         "showgrid": True,

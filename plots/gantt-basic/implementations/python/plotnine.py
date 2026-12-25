@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-basic: Basic Gantt Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-25
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import pandas as pd
 from plotnine import (
     aes,
+    annotate,
     element_blank,
     element_line,
     element_rect,
@@ -18,6 +19,7 @@ from plotnine import (
     ggplot,
     labs,
     scale_color_manual,
+    scale_x_datetime,
     scale_y_discrete,
     theme,
     theme_minimal,
@@ -38,62 +40,70 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 TASK = "Task"  # role: task
 START = "Start"  # role: start
 END = "End"  # role: end
-CATEGORY = "Phase"  # role: category
+CATEGORY = "Work"  # role: category
 
 # Data: replace this block with your own table, for example df = pd.read_csv("schedule.csv")
 df = pd.DataFrame(
     {
         TASK: [
-            "Requirements",
-            "UI Design",
-            "Backend Architecture",
-            "Database Setup",
-            "API Development",
-            "Frontend Development",
-            "Integration",
-            "Testing",
-            "Documentation",
-            "Deployment",
+            "Dig and loosen beds",
+            "Spread compost",
+            "Raise tomato seedlings",
+            "Sow carrots and beans",
+            "Plant out tomatoes",
+            "Plant out squash",
+            "Mulch and weed",
+            "Summer watering",
+            "Harvest beans and carrots",
+            "Harvest tomatoes",
+            "Harvest squash",
+            "Clear the beds",
         ],
         START: pd.to_datetime(
             [
-                "2025-01-06",
-                "2025-01-13",
-                "2025-01-13",
-                "2025-01-20",
-                "2025-01-27",
-                "2025-02-03",
-                "2025-02-17",
-                "2025-02-24",
-                "2025-03-03",
-                "2025-03-10",
+                "2026-03-02",
+                "2026-03-16",
+                "2026-03-23",
+                "2026-04-20",
+                "2026-05-18",
+                "2026-05-25",
+                "2026-06-01",
+                "2026-06-15",
+                "2026-07-06",
+                "2026-08-03",
+                "2026-09-14",
+                "2026-10-05",
             ]
         ),
         END: pd.to_datetime(
             [
-                "2025-01-17",
-                "2025-01-31",
-                "2025-01-24",
-                "2025-02-07",
-                "2025-02-21",
-                "2025-02-28",
-                "2025-03-07",
-                "2025-03-14",
-                "2025-03-14",
-                "2025-03-21",
+                "2026-03-20",
+                "2026-04-03",
+                "2026-05-15",
+                "2026-05-08",
+                "2026-05-29",
+                "2026-06-05",
+                "2026-07-03",
+                "2026-08-31",
+                "2026-08-14",
+                "2026-10-02",
+                "2026-10-09",
+                "2026-10-17",
             ]
         ),
         CATEGORY: [
-            "Planning",
-            "Design",
-            "Design",
-            "Development",
-            "Development",
-            "Development",
-            "Development",
-            "QA",
-            "QA",
-            "Deployment",
+            "Soil",
+            "Soil",
+            "Sowing",
+            "Sowing",
+            "Planting",
+            "Planting",
+            "Care",
+            "Care",
+            "Harvest",
+            "Harvest",
+            "Harvest",
+            "Soil",
         ],
     }
 )
@@ -104,14 +114,19 @@ df = df.sort_values(START, kind="stable")
 tasks = df[TASK].dropna().unique().tolist()
 df[TASK] = pd.Categorical(df[TASK], categories=tasks, ordered=True)
 
-# Current date marker: the midpoint of the schedule
-today = df[START].min() + (df[END].max() - df[START].min()) / 2
+# Fixed reference date, an assumed one inside the season
+today = pd.Timestamp("2026-06-09")
+
+# One tick per month, from the month of the first start
+month_starts = pd.date_range(df[START].min().to_period("M").to_timestamp(), df[END].max(), freq="MS")
 
 plot = (
     ggplot(df, aes(x=START, xend=END, y=TASK, yend=TASK, color=CATEGORY))
     + geom_segment(size=6)
     + geom_vline(xintercept=today, linetype="dashed", color=INK, size=0.75, alpha=0.5)
+    + annotate("text", x=today + pd.Timedelta(days=2), y=tasks[0], label="Today", ha="left", size=9, color=INK)
     + scale_color_manual(values=IMPRINT_PALETTE, limits=df[CATEGORY].unique().tolist())
+    + scale_x_datetime(breaks=list(month_starts), labels=[d.strftime("%b %Y") for d in month_starts])
     + scale_y_discrete(limits=tasks[::-1])
     + labs(title="gantt-basic · python · plotnine · anyplot.ai", x="Date")
     + theme_minimal()
@@ -122,12 +137,14 @@ plot = (
         plot_title=element_text(size=12, face="bold", color=INK),
         axis_title_x=element_text(size=10, color=INK),
         axis_title_y=element_text(size=10, color=INK),
-        axis_text_x=element_text(size=8, rotation=45, ha="right", color=INK_SOFT),
+        axis_text_x=element_text(size=8, color=INK_SOFT),
         axis_text_y=element_text(size=8, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT, size=0.25),
         legend_title=element_text(size=9, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_margin=9,
         legend_position="right",
         panel_grid_major_y=element_blank(),
         panel_grid_minor=element_blank(),
