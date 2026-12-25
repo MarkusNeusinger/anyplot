@@ -2343,10 +2343,13 @@ jobs:
           echo "uploaded=true" >> $GITHUB_OUTPUT
           echo "::notice::Uploaded plot-light + plot-dark (+responsive variants)"
 
-          # Upload HTML for interactive libraries (one per theme)
+          # Upload HTML for interactive libraries (one per theme). The charset
+          # is named because lets-plot writes a page without one, and a
+          # browser then shows the title's "·" as "Â·". impl-merge's copy
+          # to production keeps the type.
           for theme in light dark; do
             if [ -f "$IMPL_DIR/plot-${theme}.html" ]; then
-              gsutil -h "Cache-Control:public, max-age=604800" cp "$IMPL_DIR/plot-${theme}.html" "${STAGING_PATH}/plot-${theme}.html"
+              gsutil -h "Cache-Control:public, max-age=604800" -h "Content-Type:text/html; charset=utf-8" cp "$IMPL_DIR/plot-${theme}.html" "${STAGING_PATH}/plot-${theme}.html"
               gsutil acl ch -u AllUsers:R "${STAGING_PATH}/plot-${theme}.html" 2>/dev/null || true
               echo "html_url_${theme}=${PUBLIC_URL}/plot-${theme}.html" >> $GITHUB_OUTPUT
             fi
