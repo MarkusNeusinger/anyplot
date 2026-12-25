@@ -147,7 +147,7 @@ eventGroups.each(function (d) {
     .attr("y", dateY)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
+    .style("font-size", "14px")
     .text(formatDate(d.date));
 });
 
