@@ -1,7 +1,7 @@
 """anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-25
+Quality: pending | Created: 2026-12-25
 """
 
 import os
