@@ -107,6 +107,7 @@ const rows = data
 const times = [...new Set(rows.map((r) => r.time))].sort((a, b) => a - b);
 const step = d3.median(d3.pairs(times, (a, b) => b - a)) ?? 86400000;
 const nextTime = new Map(times.map((tm, i) => [tm, Math.min(times[i + 1] ?? Infinity, tm + step)]));
+const snowHeightAt = d3.rollup(rows, (v) => d3.max(v, (r) => r.top), (r) => r.time);
 
 // Colors: known grain types keep their convention color, others take the unused Imprint hues
 const known = new Map(GRAIN_TYPES.map((g) => [g.name, g]));
@@ -125,7 +126,7 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 const firstTime = times[0];
 const lastTime = nextTime.get(times[times.length - 1]);
 const x = d3.scaleUtc().domain([d3.utcMonth.floor(new Date(firstTime)), d3.utcMonth.ceil(new Date(lastTime))]).range([0, iw]);
-const maxHeight = d3.max(rows, (r) => r.top);
+const maxHeight = d3.max(snowHeightAt.values());
 const y = d3.scaleLinear().domain([0, maxHeight * 1.12]).nice().range([ih, 0]);
 
 // Grid and axes
@@ -177,7 +178,7 @@ g.append("g").selectAll("path").data(segments).join("path")
 // Snow height: the top of the stack as a neutral-ink outline, rising from the ground at the first snow
 const heightRuns = [];
 for (const tm of times) {
-  const h = d3.max(rows.filter((r) => r.time === tm), (r) => r.top);
+  const h = snowHeightAt.get(tm);
   const run = heightRuns[heightRuns.length - 1];
   if (!run || run.end !== tm) heightRuns.push({ points: [{ time: tm, top: 0 }], end: null });
   const last = heightRuns[heightRuns.length - 1];
@@ -193,7 +194,6 @@ g.append("g").selectAll("path").data(heightRuns).join("path")
   .attr("stroke", t.ink).attr("stroke-width", 2.6).attr("stroke-linejoin", "round");
 
 // Surface hoar label: names the first buried surface hoar layer, with a leader line ending on the band
-const snowHeightAt = new Map(times.map((tm) => [tm, d3.max(rows.filter((r) => r.time === tm), (r) => r.top)]));
 const hoarRows = rows.filter((r) => r.grain === SURFACE_HOAR).sort((a, b) => a.time - b.time);
 const buried = hoarRows.filter((r) => snowHeightAt.get(r.time) > r.top + 0.5);
 if (buried.length) {
