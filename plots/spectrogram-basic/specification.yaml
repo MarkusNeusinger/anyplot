@@ -10,8 +10,8 @@ updated: 2026-05-15T07:17:22Z
 issue: 2927
 suggested: MarkusNeusinger
 
-# The paper that introduced this chart. It backs the choice of a window that fits the signal (p. 37) and the linear
-# frequency axis with a logarithmic one for music (p. 45).
+# The 1946 description of the sound spectrograph, the machine that drew the early charts of this kind. It backs the
+# choice of a window that fits the signal (p. 37) and the linear frequency axis with a logarithmic one for music (p. 45).
 sources:
   references:
     - title: "W. Koenig, H. K. Dunn, L. Y. Lacy, The Sound Spectrograph, Journal of the Acoustical Society of America 18, 19 (1946)"
