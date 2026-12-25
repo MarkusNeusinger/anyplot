@@ -10,6 +10,14 @@ updated: 2025-12-24T22:09:44Z
 issue: 1876
 suggested: MarkusNeusinger
 
+# The paper describes the plot under this name.
+sources:
+  data: invented
+  references:
+    - title: "M. Allen et al., Raincloud plots: a multi-platform tool for robust data visualization, Wellcome Open Research 4, 63 (2019, revised 2021)"
+      url: "https://doi.org/10.12688/wellcomeopenres.15191.2"
+      doi: "10.12688/wellcomeopenres.15191.2"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
