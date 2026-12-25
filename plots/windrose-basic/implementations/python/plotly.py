@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-25
+Quality: 87/100 | Updated: 2026-12-25
 """
 
 import os
@@ -42,10 +42,11 @@ np.random.seed(42)
 n_observations = 1095
 direction_weights = np.array([0.05, 0.05, 0.08, 0.10, 0.12, 0.20, 0.25, 0.15])  # N, NE, E, SE, S, SW, W, NW
 sector = np.random.choice(8, size=n_observations, p=direction_weights)
+speed_scale = np.array([4.5, 4.5, 5.0, 5.0, 5.5, 7.0, 8.0, 6.0])  # m/s; the strongest winds come from SW and W
 df = pd.DataFrame(
     {
         DIRECTION: (sector * 45 + np.random.uniform(-20, 20, n_observations)) % 360,
-        SPEED: np.random.weibull(2.0, n_observations) * 6,
+        SPEED: np.random.weibull(2.0, n_observations) * speed_scale[sector],
     }
 )
 
@@ -113,7 +114,7 @@ fig.update_layout(
             "tickmode": "array",
             "tickvals": ring_values,
             "ticktext": [f"{v:g}%" if v >= LABEL_FROM else "" for v in ring_values],
-            "range": [0, r_max],
+            "range": [0, r_max * 1.06],  # the outer frame circle stays clear of the last ring label
             "showline": False,
             "gridcolor": GRID,
         },

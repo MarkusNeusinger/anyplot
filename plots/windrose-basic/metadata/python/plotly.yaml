@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: windrose-basic
 created: '2025-12-24T22:16:28Z'
-updated: '2026-12-25T23:06:42Z'
+updated: '2026-12-25T23:14:18Z'
 generated_by: claude-sonnet
-workflow_run: 51860928191
+workflow_run: 51861970731
 issue: 1880
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Idiomatic stacked go.Barpolar wind rose: one trace per speed bin with barmode=''stack'',
@@ -26,32 +26,22 @@ review:
   - Theme tokens threaded through all chrome; per-trace hovertemplate gives direction,
     bin and share in the HTML view
   weaknesses:
-  - 'VQ-02 (both): the ''25%'' ring label sits on the outermost ring, where the polar
-    area''s frame circle runs straight through its digits → keep every ring label
-    off lines, e.g. let range extend past the last labelled ring (about +1-2%) or
-    leave the outermost ring unlabelled. Likely cause: radialaxis range=[0, r_max]
-    with r_max equal to the last tick value 25.'
-  - 'DQ-01 (code): every direction draws its speeds from the same Weibull(2)·6 distribution,
-    so the speed mix is identical in every spoke and the strongest winds do not come
-    mainly from one or two sides as the spec''s Data example asks → give each sector
-    its own speed scale (stronger in the prevailing W/SW sectors). Likely cause: SPEED
-    generated independently of sector.'
   - 'Suggestion: align the legend title ''Wind Speed'' with the entries'' baseline.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'windrose-basic · python · plotly · anyplot.ai' in dark ink at top; compass labels N..NW in INK around the rim; ring labels 10%-25% in INK_SOFT upright between N and NE; top-left note 'Wind from each direction (% of days)'; subtle grey rings and spokes; boxed horizontal 'Wind Speed' legend with 0-3 ... >12 m/s below. All readable; the '25%' label is crossed by the outer frame circle.
-      Data: eight spokes, W longest (~23%), SW (~21%), NW (~16%), N/NE/E short; each stacked into five opaque segments green #009E73 -> teal -> blue -> navy -> plum (>12 m/s hairline), divided by hairline page-colored lines, zero at the centre. First step is #009E73.
+      Chrome: title 'windrose-basic · python · plotly · anyplot.ai' in dark ink at top; compass labels N..NW in INK around the rim; ring labels 10%-25% in INK_SOFT upright between N and NE, the 25% label clear of the outer frame circle; top-left note 'Wind from each direction (% of days)'; subtle grey rings and spokes; boxed horizontal 'Wind Speed' legend with 0-3 ... >12 m/s below. All readable.
+      Data: eight spokes, W longest (~23%), SW (~20%), NW (~15%), N/NE/E short; each stacked into five opaque segments green #009E73 -> teal -> blue -> navy -> plum; the plum >12 m/s band is wide on W and visible on SW, hairline or absent elsewhere. Hairline page-colored dividers, zero at the centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, compass labels, ring labels, note and legend text all in light ink; legend on the elevated dark surface with a light border. No dark-on-dark text.
-      Data: same geometry; the ordered speed steps use the dark SEQ_MARKS stops (olive #6F7E20 -> green #009E73 -> light teal -> light blue -> lavender), as the ordered-category rule asks; dividers near-black. Brand green visible.
+      Data: same geometry; the ordered speed steps use the dark SEQ_MARKS stops (olive #6F7E20 -> green #009E73 -> light teal -> light blue -> lavender), as the ordered-category rule asks; near-black dividers. Brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,16 +49,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 15, compass 16, ticks 11, legend 10, note
-          12 at scale 4); every text readable in both themes
+        comment: All sizes explicit (title 15, compass 16, ring ticks 11, legend 10,
+          note 12 at scale 4); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The '25%' ring label is crossed by the outer frame circle of the
-          polar area (defect line); 10-20% labels sit on free ring room between N
-          and NE
+        passed: true
+        comment: No text collisions; ring labels 10-25% sit on free ring room and
+          the range reaches past the 25% ring so the frame circle stays clear of it
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -81,8 +70,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Five SEQ_MARKS steps are distinguishable neighbour to neighbour in
-          both themes; no red-green signal
+        comment: Five SEQ_MARKS steps distinguishable neighbour to neighbour in both
+          themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -95,15 +84,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compass labels, '% of days' unit in the top-left note, legend entries
-          in m/s
+        comment: Compass labels, '% of days' unit in the top-left note and on ring
+          labels, legend entries in m/s
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Speed bins in even opaque steps of the theme''s SEQ_MARKS ramp (light
-          green->navy->plum, dark olive->green->lavender); backgrounds #FAF8F1 / #1A1A17'
+          green->navy->plum, dark olive->green->lavender), first step #009E73 in light;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -112,14 +102,15 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Clear type hierarchy: INK compass labels at 16 over INK_SOFT ring
-          labels at 11, elevated legend box, a quiet top-left scale note'
+        passed: true
+        comment: 'Type hierarchy chosen beyond baseline: INK compass labels at 16
+          over INK_SOFT ring labels at 11, a quiet top-left scale note, elevated legend
+          box'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Hairline page-colored dividers, no polar hole so zero sits at the
           centre, ring labels only from 10% on, placed upright in the empty N/NE gap
       - id: DE-03
@@ -145,7 +136,7 @@ review:
         passed: true
         comment: 8 equal sectors centred on their direction, N top, clockwise; rings
           from zero in %; 5 stacked bins in fixed order; legend with ranges and unit;
-          scale note; no zero-speed calms in the data
+          scale note; no zero-speed calms in the data so no calm line needed
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,17 +152,16 @@ review:
         comment: Title 'windrose-basic · python · plotly · anyplot.ai'; legend 'Wind
           Speed' with readable m/s ranges
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Lopsided prevailing W/SW rose, but every direction draws speeds from
-          the same Weibull, so the speed mix does not differ by direction (defect
-          line)
+        passed: true
+        comment: 'Lopsided prevailing W/SW rose with a speed mix that differs by direction:
+          W and SW carry the >12 m/s bin, N/NE/E almost none'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Weibull k=2, scale 6 m/s daily means (mean ~5.3 m/s), >12 m/s rare;
-          shares up to ~23%; no Check values in the spec
+        comment: Weibull k=2 daily means with per-sector scales 4.5-8 m/s, >12 m/s
+          rare outside W/SW; shares up to ~23%; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -220,7 +210,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png and write_html plot-{THEME}.html
+        comment: write_image plot-{THEME}.png and write_html plot-{THEME}.html, current
+          Plotly 7 API
     library_mastery:
       score: 6
       max: 10
@@ -229,7 +220,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Stacked go.Barpolar traces with barmode='stack', categorical angular
           axis with categoryarray, sample_colorscale over the positioned SEQ_MARKS
           stops, tickvals/ticktext ring control
@@ -238,12 +229,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Per-trace hovertemplate with two-decimal shares for the HTML view;
-          radialaxis angle/tickangle to stand the ring labels upright
+        comment: Per-trace hovertemplate with direction, bin and two-decimal share
+          in the HTML view; radialaxis angle/tickangle to stand the ring labels upright
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-25T23:02:04Z'
+  rendered_at: '2026-12-25T23:11:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -254,10 +245,10 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - matrix-construction
+  - iteration-over-groups
   dataprep:
   - binning
-  - normalization
   styling:
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling
