@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-hype-maturity: Technology Hype Curve with Maturity Phases
-// Library: d3 | JavaScript
-// Quality: pending | Created: 2026-12-25
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
