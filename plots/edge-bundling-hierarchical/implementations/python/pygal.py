@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-25
@@ -33,10 +33,11 @@ LINK_ALPHA = 0.38
 CURVE_SAMPLES = 40
 ARC_RADIUS = 1.035  # the group arcs ring the leaves just outside them
 VIEW_RADIUS = 1.62  # room outside the circle for the leaf names
-PLOT_ASPECT = 1906 / 2254  # width / height of pygal's plot area on this canvas, so the circle stays round
-# the legend column takes the left 464 px, so the circle's center sits at this share of the plot width
-# times two, putting it in the middle of the 2400 px canvas rather than of the plot area
-CENTER_SHARE = 2 * (1200 - 464) / 1906
+LABEL_OFFSET = 56  # px from a leaf dot to the start of its name, clear of the group arc
+CANVAS = 2400
+MARGIN = 30
+SPACING = 24
+LEGEND_BOX = 40
 
 
 def to_rgba(hex_color, alpha):
@@ -206,7 +207,12 @@ for src, tgt, weight in zip(df[SOURCE], df[TARGET], df[WEIGHT], strict=True):
 title = "edge-bundling-hierarchical · python · pygal · anyplot.ai"
 
 # chart: one titled arc series per group feeds the legend; untitled leaf and link series stay out of it
-series_colors = [group_color[g] for g in groups] * 2 + [to_rgba(group_color[g], LINK_ALPHA) for g, _ in links]
+leaf_order = [leaf for group in groups for leaf in members[group]]
+series_colors = (
+    [group_color[g] for g in groups]
+    + [group_color[leaf_group[leaf]] for leaf in leaf_order]
+    + [to_rgba(group_color[g], LINK_ALPHA) for g, _ in links]
+)
 style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -227,25 +233,65 @@ style = Style(
     opacity=1,
 )
 
+# plot area: pygal sizes the legend column by its text estimate (0.6 x font size per character)
+# and gives the title and the one-line caption a font size plus spacing each
+legend_width = SPACING + 0.6 * style.legend_font_size * max(len(g) for g in groups) + LEGEND_BOX
+plot_left = MARGIN + legend_width
+plot_width = CANVAS - plot_left - MARGIN
+plot_height = CANVAS - 2 * (MARGIN + SPACING + style.title_font_size)
+# equal units per pixel keep the circle round; the circle's center sits in the middle of the canvas
+units_per_px = 2 * VIEW_RADIUS / plot_height
+center_x = CANVAS / 2 - plot_left  # in the plot area's pixels
+
+# leaf names: pygal prints each name one font size right of and below its dot (plus a third for the
+# baseline); one CSS matrix per name moves it LABEL_OFFSET px out along its baseline and turns it onto
+# its radius about the dot, flipped on the left half so it reads outward
+font = style.value_font_size
+label_rules = []
+for index, leaf in enumerate(leaf_order, start=len(groups)):
+    deg = math.degrees(leaf_angle[leaf]) % 360
+    flip = 90 < deg < 270
+    turn = math.radians(-deg + 180 if flip else -deg)
+    c, s = math.cos(turn), math.sin(turn)
+    px, py = center_x + leaf_xy[leaf][0] / units_per_px, (VIEW_RADIUS - leaf_xy[leaf][1]) / units_per_px
+    dx, dy = (-LABEL_OFFSET if flip else LABEL_OFFSET) - font, -font
+    tx = px - c * px + s * py + c * dx - s * dy
+    ty = py - s * px - c * py + s * dx + c * dy
+    label_rules.append(
+        f".serie-{index} text.label {{ text-anchor: {'end' if flip else 'start'}; fill: {INK_SOFT} !important;"
+        f" transform: matrix({c:.4f}, {s:.4f}, {-s:.4f}, {c:.4f}, {tx:.1f}, {ty:.1f}); }}"
+    )
+label_css = " ".join(label_rules)
+
 chart = pygal.XY(
-    width=2400,
-    height=2400,
+    width=CANVAS,
+    height=CANVAS,
     style=style,
     title=title,
+    # the key line under the circle; pygal wraps an x title past about 45 characters at this size
+    x_title="Color = sending area · width = signals/cycle",
+    xrange=(-center_x * units_per_px, (plot_width - center_x) * units_per_px),
+    range=(-VIEW_RADIUS, VIEW_RADIUS),
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    xrange=(-VIEW_RADIUS * PLOT_ASPECT * CENTER_SHARE, VIEW_RADIUS * PLOT_ASPECT * (2 - CENTER_SHARE)),
-    range=(-VIEW_RADIUS, VIEW_RADIUS),
     allow_interruptions=True,
     print_labels=True,
-    legend_box_size=40,
-    margin=30,
-    spacing=24,
+    legend_box_size=LEGEND_BOX,
+    margin=MARGIN,
+    spacing=SPACING,
     show_minor_x_labels=False,
     tooltip_border_radius=6,
     truncate_legend=-1,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # inline rules carry no chart id, so they need !important to outrank pygal's own #chart rules;
+        # the caption (pygal's x title) is set smaller and softer than the chart title
+        f"inline:.title:not(.plot_title) {{ font-size: 40px !important; fill: {INK_SOFT} !important; }}",
+        f"inline:{label_css}",
+    ],
 )
 
 for group in groups:
@@ -258,56 +304,12 @@ for group in groups:
         show_dots=False,
     )
 
-for group in groups:
-    chart.add(None, [{"value": leaf_xy[leaf], "label": leaf} for leaf in members[group]], stroke=False, dots_size=8)
+# one series per leaf, so each printed name has its own .serie-N selector for the CSS below
+for leaf in leaf_order:
+    chart.add(None, [{"value": leaf_xy[leaf], "label": leaf}], stroke=False, dots_size=8)
 
 for (_group, width), points in links.items():
     chart.add(None, points, stroke_style={"width": width, "linecap": "round"}, show_dots=False)
-
-# rotate each leaf label to follow its radius, outside the circle
-leaf_label_angle = {leaf: math.degrees(a) for leaf, a in leaf_angle.items()}
-
-
-def rotate_leaf_labels(root):
-    """Turn each printed leaf name onto its radius, reading outward."""
-    for text in root.iter():
-        if not str(text.tag).endswith("text") or text.get("class") != "label" or text.text not in leaf_label_angle:
-            continue
-        deg = leaf_label_angle[text.text]
-        x, y = float(text.get("x")) - style.value_font_size, float(text.get("y")) - style.value_font_size * 4 / 3
-        flip = 90 < deg % 360 < 270
-        offset = 44
-        lx = x + offset * math.cos(math.radians(deg))
-        ly = y - offset * math.sin(math.radians(deg))
-        text.set("x", f"{lx:.1f}")
-        text.set("y", f"{ly + style.value_font_size / 3:.1f}")
-        text.set("text-anchor", "end" if flip else "start")
-        text.set("style", f"fill: {INK_SOFT}; font-size: {style.value_font_size}px")
-        rotation = -deg + 180 if flip else -deg
-        text.set("transform", f"rotate({rotation:.1f} {lx:.1f} {ly:.1f})")
-    return root
-
-
-# one line under the circle, centered on the canvas, explaining link color and width
-CAPTION = "Link color = area that sends the signals · wider link = more signals per cycle"
-CAPTION_SIZE = 40
-
-
-def add_caption(root):
-    """Write the key line as a single, unwrapped text centered under the circle."""
-    svg_ns = root.tag[: root.tag.index("}") + 1] if root.tag.startswith("{") else ""
-    text = root.makeelement(f"{svg_ns}text", {})
-    text.text = CAPTION
-    text.set("x", "1200")
-    text.set("y", "2350")
-    text.set("text-anchor", "middle")
-    text.set("style", f"fill: {INK_SOFT}; font-size: {CAPTION_SIZE}px")
-    root.append(text)
-    return root
-
-
-chart.add_xml_filter(rotate_leaf_labels)
-chart.add_xml_filter(add_caption)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
