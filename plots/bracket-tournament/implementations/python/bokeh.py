@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-25
@@ -106,8 +106,8 @@ df = pd.DataFrame(
             "Ashmead's Kernel",
             "Ashmead's Kernel",
         ],
-        TIEBREAK: [None, "4–2 re-taste", None, None, None, None, None, None]
-        + [None, None, "3–1 re-taste", None, None, None, None],
+        TIEBREAK: [None, "5–7 re-taste", None, None, None, None, None, None]
+        + [None, None, "8–4 re-taste", None, None, None, None],
         SEED_A: [1, 8, 5, 4, 6, 3, 7, 2, 1, 12, 6, 10, 1, 6, 1],
         SEED_B: [16, 9, 12, 13, 11, 14, 10, 15, 9, 4, 3, 2, 4, 2, 2],
     }
@@ -328,7 +328,13 @@ p.text(
     text_baseline="middle",
 )
 
-p.add_tools(HoverTool(renderers=[slot_glyph], tooltips=[("Variety", "@team"), ("Seed", "@seed"), ("Votes", "@score")]))
+# Hover box: an HTML card in the variety names' size and the page's own colors (it covers the box's padding)
+card = (
+    f"<div style='margin:-6px;padding:16px 22px;font-size:27pt;line-height:1.5;color:{INK};"
+    f"background:{ELEVATED_BG};border:2px solid {INK_MUTED}'>"
+    "<b>@team</b><br>Seed @seed · Votes @score</div>"
+)
+p.add_tools(HoverTool(renderers=[slot_glyph], tooltips=card))
 
 # Style
 p.title.text_font_size = "50pt"
