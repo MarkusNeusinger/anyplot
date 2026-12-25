@@ -38,27 +38,31 @@ const DIRECTION = "Wind Direction (deg)"  # role: direction
 const SPEED = "Wind Speed"                # role: speed
 
 # Data
-# Simulated year of hourly wind observations at a coastal weather station,
-# with a prevailing southwesterly flow plus a uniform background component.
+# Simulated year of hourly wind observations at a coastal weather station:
+# a prevailing southwesterly flow, a sheltered northeast-to-east side, and
+# the strongest winds arriving mainly from the southwest.
 Random.seed!(42)
 n_obs = 8000
-prevailing_deg = 225.0
 
-n_prevailing = round(Int, 0.40 * n_obs)
-n_background = n_obs - n_prevailing
-directions = mod.(
-    vcat(
-        prevailing_deg .+ 45.0 .* randn(n_prevailing),
-        360.0 .* rand(n_background),
-    ),
-    360.0,
-)
+# Share of hours per compass sector (N, NE, E, SE, S, SW, W, NW), in percent
+sector_share = [8.0, 3.0, 3.0, 8.0, 16.0, 27.0, 18.0, 17.0]
+sector_count = round.(Int, sector_share ./ 100 .* n_obs)
 
-alignment = max.(cosd.(directions .- prevailing_deg), 0.0)
-speeds = clamp.(
-    3.5 .+ 4.0 .* abs.(randn(n_obs)) .+ 5.0 .* alignment .* rand(n_obs),
-    0.2, 30.0,
-)
+# Share of hours per speed bin (0-5, 5-10, 10-15, 15+ m/s): southwest vs. the rest
+bin_probs_sw = [0.30, 0.378, 0.238, 0.084]
+bin_probs_rest = [0.45, 0.45, 0.09, 0.01]
+
+directions = Float64[]
+speeds = Float64[]
+for (k, count) in enumerate(sector_count)
+    center = (k - 1) * 45.0
+    append!(directions, mod.(center .+ 45.0 .* (rand(count) .- 0.5), 360.0))
+    probs = k == 6 ? bin_probs_sw : bin_probs_rest
+    bin = [something(findfirst(>=(rand()), cumsum(probs)), 4) for _ in 1:count]
+    lows = [0.1, 5.0, 10.0, 15.0]
+    widths = [4.9, 5.0, 5.0, 0.0]
+    append!(speeds, [lows[b] + (b < 4 ? widths[b] * rand() : 8.0 * rand()^2) for b in bin])
+end
 
 df = DataFrame(DIRECTION => directions, SPEED => speeds)
 
@@ -93,7 +97,11 @@ ax = Axis(
     title = title_str,
     titlesize = 27,
     titlecolor = INK,
-    titlegap = 22,
+    titlegap = 14,
+    subtitle = "Wind from each direction (% of hours)",
+    subtitlesize = 21,
+    subtitlecolor = INK_SOFT,
+    subtitlegap = 10,
     backgroundcolor = PAGE_BG,
     aspect = DataAspect(),
 )
@@ -154,7 +162,7 @@ for k in 1:n_rings
     text!(
         ax, r * cos(gap_angle), r * sin(gap_angle);
         text = "$(round(Int, r))%",
-        fontsize = 12, color = INK_SOFT, align = (:center, :center),
+        fontsize = 17, color = INK_SOFT, align = (:center, :center),
     )
 end
 
@@ -164,7 +172,7 @@ for d in 0:(n_dirs - 1)
     label_r = r_axis_max * 1.12
     text!(
         ax, label_r * cos(a), label_r * sin(a);
-        text = dir_labels[d + 1], fontsize = 16, color = INK, align = (:center, :center),
+        text = dir_labels[d + 1], fontsize = 22, color = INK, align = (:center, :center),
     )
 end
 
@@ -181,9 +189,9 @@ Legend(
     tellwidth = false, tellheight = false, halign = :right, valign = :top,
     margin = (0, 24, 0, 24),
     titlecolor = INK, labelcolor = INK_SOFT,
-    titlesize = 15, labelsize = 13,
+    titlesize = 21, labelsize = 18,
     backgroundcolor = ELEVATED_BG, framevisible = false,
-    patchsize = (16, 16), rowgap = 6,
+    patchsize = (22, 22), rowgap = 8,
 )
 
 # --- Save -------------------------------------------------------------------
