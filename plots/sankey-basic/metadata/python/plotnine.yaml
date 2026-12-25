@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: sankey-basic
 created: '2025-12-23T19:44:19Z'
-updated: '2026-12-02T14:25:19Z'
+updated: '2026-12-25T20:44:54Z'
 generated_by: claude-sonnet
-workflow_run: 46901179848
+workflow_run: 51844807515
 issue: 810
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/plotnine/plot-dark.png
@@ -18,31 +18,31 @@ review:
   - 'Sankey built from plotnine layers: geom_polygon ribbons grouped per flow and
     geom_rect node bars, with one scale_fill_manual keyed by node name serving both
     layers'
-  - Link widths and node heights exactly proportional to the values; node totals match
-    the link sums on both sides
-  - 'Imprint palette in canonical order with #009E73 first; neutral INK_SOFT target
-    bars let the source colors carry each flow end to end'
-  - Value labels sampled at a fixed point near the source on each flow's own ribbon,
-    before the crossings begin
-  - Theme tokens thread through title, node labels, value labels and captions; both
-    renders fully legible
+  - Link widths and bar heights exactly proportional to the values; every node total
+    equals its link sum (Members 920, Day guests 560, Schools 380, Club teams 440;
+    Gym 590, Pool 670, Climbing wall 460, Sports hall 580; 2,300 in all)
+  - Every node names its amount with its unit in a two-line label ('Members' over
+    '920 visits'), so even the 60- and 70-visit flows can be read
+  - Each source's ribbons stacked in target order and each target's in source order,
+    so no two links leaving or entering the same bar cross
+  - Neutral INK_SOFT target bars let the Imprint source colors (#009E73 first) carry
+    every flow end to end; bars outlined in the page color
+  - Theme tokens thread through title, node labels and stage captions; both renders
+    fully legible
   weaknesses:
-  - 'Suggestion: the ''Sources'' / ''Sectors'' captions sit about 140 px below the
-    lowest bar; bringing them closer to the columns would tie them to the nodes they
-    name.'
-  - 'Suggestion: show node totals in the node labels so the 8 TWh Renewables->Commercial
-    flow, which has no value label, can still be read.'
+  - 'Suggestion: set the totals line of each node label in regular weight below the
+    bold name, so the name and its amount read as two levels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'Energy Flow · sankey-basic · python · plotnine · anyplot.ai' centered at top (~70% width); bold dark node labels Coal/Gas/Nuclear/Renewables right-aligned left of the source bars and Industrial/Commercial/Residential left-aligned right of the target bars; gray 'Sources'/'Sectors' captions below each column. All readable.
-      Data: source bars Coal #009E73, Gas #C475FD, Nuclear #4467A3, Renewables #BD8233; three dark-gray (INK_SOFT) target bars; nine translucent (alpha 0.44) Hermite ribbons colored by source. Bold value labels 35, 15, 25, 20, 15, 18, 12, 12 stand in one column near the source side, each on its own ribbon before the crossings (the 8 TWh flow unlabelled).
+      Chrome: bold dark title 'Visits per Week · sankey-basic · python · plotnine · anyplot.ai' centered at top (~72% width); soft-gray bold captions 'Visitors' and 'Facilities' directly above their columns; two-line bold dark node labels ('Members / 920 visits', 'Day guests / 560 visits', 'Schools / 380 visits', 'Club teams / 440 visits') right-aligned left of the source bars and ('Gym / 590 visits', 'Pool / 670 visits', 'Climbing wall / 460 visits', 'Sports hall / 580 visits') left-aligned right of the target bars. All readable, nothing clipped.
+      Data: source bars Members #009E73, Day guests #C475FD, Schools #4467A3, Club teams #BD8233; four dark-gray INK_SOFT target bars, all bars outlined in the page color; ten translucent (alpha 0.44) smooth ribbons colored by source, widths 60 to 520 visits, no numbers on the links.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, node labels and value labels in light off-white; captions light gray; target bars flip to light gray with white outlines. No dark-on-dark text.
-      Data: source bar colors identical to the light render; ribbons read darker (same alpha over the dark page) but every link and crossing stays distinguishable, including the Nuclear blue links.
+      Chrome: title and node labels in light off-white, captions light gray; target bars flip to light gray. No dark-on-dark text.
+      Data: source bar colors identical to the light render; ribbons read darker (same alpha over the dark page), the Schools blue the darkest, but every link and every crossing stays distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,52 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12 pt, node labels 9, value labels 7, captions
-          8); all text readable at full size in both themes; INK/INK_SOFT tokens flip
-          correctly
+        comment: Explicit sizes (title 12 pt, node labels 9, captions 8); all text
+          readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value labels sit at t=0.2 on their own ribbon, before the crossings
-          start; node labels clear of links; no text collisions
+        comment: Node labels sit outside the bars clear of every link; captions above
+          the columns; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbons at alpha 0.44 visible in both themes, the thin 8 TWh link
-          included; node bars framed
+        comment: Ribbons at alpha 0.44 visible in both themes, the thin 60- and 70-visit
+          links included
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues, no red-green sole signal; node labels carry identity
-          besides color
+        comment: Imprint hues, no red-green sole signal; labels carry identity besides
+          color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram spans most of the 3200x1800 canvas; labels and captions inside
-          it; nothing cut off
+        comment: Diagram spans the 3200x1800 canvas; every label whole inside it
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes hidden as appropriate for a Sankey; 'Sources' / 'Sectors' stage
-          captions name the columns
+        comment: Axes hidden as appropriate; 'Visitors' / 'Facilities' captions name
+          the stages; unit 'visits' in every node label
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Coal = #009E73, then Imprint positions 2-4; target bars in INK_SOFT
-          neutral; backgrounds #FAF8F1 / #1A1A17; categorical colors identical across
-          themes'
+        comment: 'Members = #009E73, then Imprint positions 2-4; neutral INK_SOFT
+          targets; backgrounds #FAF8F1 / #1A1A17; colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -110,21 +107,21 @@ review:
         max: 8
         passed: false
         comment: Neutral INK_SOFT target bars so the source hues alone carry identity;
-          bold outward node labels; smooth Hermite ribbons
+          two-line name-and-total labels; soft-ink stage captions
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Each source's ribbons stacked in target order to limit crossings;
-          labels placed outward beside each column; even node gaps
+        comment: Ribbons stacked in target/source order to avoid crossings at the
+          bars; page-colored bar outlines; captions tied to their columns
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Neutral targets make the colored sources the focal point; the Coal->Industrial
-          band dominates through width alone
+        comment: Neutral targets make the colored visitor groups the focal point;
+          Members->Gym dominates through width alone
     spec_compliance:
       score: 15
       max: 15
@@ -140,10 +137,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 widths proportional, bars as tall as their links, no self-links;
-          C2 staged layout; C3 every node labelled clear of links; C4 source colors
-          carried by links, translucency keeps crossings readable; C5 single basic
-          diagram
+        comment: C1 widths proportional, bars as tall as their links; C2 staged, no
+          crossings at a bar; C3 every node labelled clear of links, totals with unit
+          'visits'; C4 source colors carried by links; C5 single basic diagram
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -156,7 +152,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: '''Energy Flow · sankey-basic · python · plotnine · anyplot.ai'';
+        comment: '''Visits per Week · sankey-basic · python · plotnine · anyplot.ai'';
           no legend needed, nodes directly labelled'
     data_quality:
       score: 15
@@ -167,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multi-target sources, crossing links, nodes of different size, a
-          thin flow
+        comment: Multi-target sources, crossing links, nodes of different size, thin
+          flows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Energy sources to consumption sectors in TWh, neutral
+        comment: Weekly visits to a leisure center by visitor group and facility,
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: No Check values in the spec; checked node totals equal link sums
-          (Coal 50, Gas 60, Nuclear 30, Renewables 20; Industrial 60, Commercial 46,
-          Residential 54)
+          and the total is 2,300
     code_quality:
       score: 10
       max: 10
@@ -192,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top level: Imports -> Constants -> Data -> Plot -> Save; no functions'
+        comment: Imports -> Constants -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,7 +224,7 @@ review:
         max: 5
         passed: false
         comment: 'Layered grammar: geom_polygon with group aesthetic, geom_rect, one
-          scale_fill_manual keyed by name serving both layers'
+          scale_fill_manual keyed by name'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -237,20 +233,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T14:21:58Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-25T20:41:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  - bezier-curves
   patterns:
+  - data-generation
   - iteration-over-groups
-  - groupby-aggregation
   dataprep:
+  - groupby-aggregation
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
