@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' alluvial-basic: Basic Alluvial Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 84/100 | Updated: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
@@ -19,32 +19,32 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Constants
-SEMANTIC    <- c(Undeclared = INK_MUTED)  # undecided majors read as "other"
-NODE_WIDTH  <- 0.055                      # half-width of a block, in stage units
-GAP_SHARE   <- 0.015                      # gap between stacked blocks, share of the largest column
+NODE_WIDTH  <- 0.22    # half-width of a block, in stage units
+GAP_SHARE   <- 0.02    # gap between stacked blocks, share of the largest column
 
 # Columns: set these to your table's column names
-TIME_POINT    <- "Academic year"       # role: time_point
-CATEGORY      <- "Major"               # role: category
-NEXT_CATEGORY <- "Major next year"     # role: extra
-VALUE         <- "Students in major"   # role: value
-FLOW          <- "Students switching"  # role: flow
+TIME_POINT    <- "Year"            # role: time_point
+CATEGORY      <- "Main crop"       # role: category
+NEXT_CATEGORY <- "Main crop next year"  # role: extra
+VALUE         <- "Fields"          # role: value
+FLOW          <- "Fields moving"   # role: flow
 
-# Data: replace this block with your own table, for example df <- read.csv("transitions.csv", check.names = FALSE)
+# Data: replace this block with your own table, for example df <- read.csv("rotations.csv", check.names = FALSE)
 # One row per band between neighbouring years; the last year has one row per block and no band.
 set.seed(42)
-majors <- c("STEM", "Business", "Arts", "Undeclared")
-years  <- c("Year 1", "Year 2", "Year 3")
-# rows = major this year, columns = major next year
+crops <- c("Wheat", "Rapeseed", "Maize", "Beans")
+years <- c("Year 1", "Year 2", "Year 3", "Year 4")
+# rows = main crop this year, columns = main crop next year (every year totals 200 fields)
 moves <- list(
-  matrix(c(350, 30, 20, 20,  40, 300, 10, 30,  10, 20, 100, 20,  60, 30, 10, 150), nrow = 4, byrow = TRUE),
-  matrix(c(380, 40, 20, 20,  20, 320, 20, 20,  15, 20, 90, 15,  40, 25, 15, 140), nrow = 4, byrow = TRUE)
+  matrix(c(34, 22, 28,  6,   28,  0,  6,  2,   15,  9, 22, 12,   11,  3,  2,  0), nrow = 4, byrow = TRUE),
+  matrix(c(33, 21, 27,  7,   25,  0,  6,  3,   14, 11, 19, 14,   14,  2,  4,  0), nrow = 4, byrow = TRUE),
+  matrix(c(30, 19, 29,  8,   27,  0,  7,  0,   10, 10, 16, 20,   17,  3,  4,  0), nrow = 4, byrow = TRUE)
 )
 bands <- bind_rows(lapply(seq_along(moves), function(s) {
   tibble::tibble(
     !!TIME_POINT    := years[s],
-    !!CATEGORY      := rep(majors, each = 4),
-    !!NEXT_CATEGORY := rep(majors, times = 4),
+    !!CATEGORY      := rep(crops, each = length(crops)),
+    !!NEXT_CATEGORY := rep(crops, times = length(crops)),
     !!FLOW          := as.vector(t(moves[[s]]))
   )
 })) |>
@@ -53,7 +53,7 @@ bands <- bind_rows(lapply(seq_along(moves), function(s) {
   ungroup()
 last_year <- tibble::tibble(
   !!TIME_POINT    := years[length(years)],
-  !!CATEGORY      := majors,
+  !!CATEGORY      := crops,
   !!NEXT_CATEGORY := NA_character_,
   !!FLOW          := NA_real_,
   !!VALUE         := colSums(moves[[length(moves)]])
@@ -65,7 +65,6 @@ time_levels <- unique(df[[TIME_POINT]])
 cat_levels  <- unique(df[[CATEGORY]])
 
 CATEGORY_COLORS <- setNames(IMPRINT_PALETTE[seq_along(cat_levels)], cat_levels)
-CATEGORY_COLORS[names(SEMANTIC)[names(SEMANTIC) %in% cat_levels]] <- SEMANTIC[names(SEMANTIC) %in% cat_levels]
 
 df <- df |>
   mutate(
@@ -86,7 +85,7 @@ blocks <- blocks |>
 
 # Bands: each flow leaves its block and enters the target block, stacked inside both
 flows <- df |>
-  filter(!is.na(target)) |>
+  filter(!is.na(target), .data[[FLOW]] > 0) |>
   transmute(row_id = row_number(), stage_from = stage, stage_to = stage + 1,
             category, target, size = .data[[FLOW]])
 
@@ -117,26 +116,15 @@ smooth_band <- function(f, n = 40) {
   tibble::tibble(
     row_id   = f$row_id,
     category = f$category,
-    x        = f$stage_from + t,
+    x        = f$stage_from + NODE_WIDTH + t * (1 - 2 * NODE_WIDTH),
     ymin     = f$y0_from + w * (f$y0_to - f$y0_from),
     ymax     = f$y1_from + w * (f$y1_to - f$y1_from)
   )
 }
 ribbons <- bind_rows(lapply(seq_len(nrow(flows)), function(i) smooth_band(flows[i, ])))
 
-# Category names beside the first and the last column
-first_stage <- min(blocks$stage)
-last_stage  <- max(blocks$stage)
+# Crop names sit inside their own blocks, in every year
 block_labels <- blocks |>
-  filter(stage %in% c(first_stage, last_stage)) |>
-  mutate(
-    y     = (ymin + ymax) / 2,
-    x     = if_else(stage == first_stage, stage - NODE_WIDTH - 0.03, stage + NODE_WIDTH + 0.03),
-    hjust = if_else(stage == first_stage, 1, 0)
-  )
-# Inner columns have flows on both sides, so their names sit on the block itself
-inner_labels <- blocks |>
-  filter(!stage %in% c(first_stage, last_stage)) |>
   mutate(y = (ymin + ymax) / 2, x = as.numeric(stage))
 
 p <- ggplot() +
@@ -149,26 +137,22 @@ p <- ggplot() +
     data = blocks,
     aes(xmin = stage - NODE_WIDTH, xmax = stage + NODE_WIDTH,
         ymin = ymin, ymax = ymax, fill = category),
-    color = PAGE_BG, linewidth = 0.6
-  ) +
-  geom_text(
-    data = block_labels,
-    aes(x = x, y = y, label = category, hjust = hjust),
-    size = 4, color = INK
+    color = NA
   ) +
   geom_label(
-    data = inner_labels,
+    data = block_labels,
     aes(x = x, y = y, label = category),
-    size = 3.6, color = INK, fill = PAGE_BG, linewidth = 0,
-    label.padding = unit(0.18, "lines")
+    size = 3.2, color = INK, fill = PAGE_BG, linewidth = 0,
+    label.padding = unit(0.15, "lines")
   ) +
   scale_fill_manual(values = CATEGORY_COLORS, guide = "none") +
   scale_x_continuous(
     breaks = seq_along(time_levels), labels = time_levels,
-    expand = expansion(mult = c(0.18, 0.18))
+    expand = expansion(add = 0.3)
   ) +
   scale_y_continuous(expand = expansion(mult = c(0.02, 0.04))) +
-  labs(title = "alluvial-basic · r · ggplot2 · anyplot.ai", x = NULL, y = NULL) +
+  labs(title = "alluvial-basic · r · ggplot2 · anyplot.ai",
+       subtitle = "200 fields by main crop; block height = number of fields", x = NULL, y = NULL) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -179,6 +163,7 @@ p <- ggplot() +
     axis.ticks       = element_blank(),
     axis.text.x      = element_text(color = INK_SOFT, size = 10),
     plot.title       = element_text(color = INK, size = 12),
+    plot.subtitle    = element_text(color = INK_SOFT, size = 10),
     plot.margin      = margin(12, 20, 10, 20)
   )
 
