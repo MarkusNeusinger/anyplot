@@ -26,13 +26,13 @@ A bullet chart displays a single measure against qualitative ranges and a target
 - The target marker should be a thin contrasting line (often black) perpendicular to the bar
 - Horizontal orientation is most common; vertical can be used when space requires it
 - Consider adding the actual value as a text label for precise reading
-- Several bullets share one scale when they compare related metrics. Metrics in different units each get an own axis from zero, or share a percentage scale whose title says what 100 % is
+- Several bullets share one scale when they compare related metrics or are percentages themselves. Metrics in different units each get an own axis from zero, or are converted to a shared percentage scale whose title says what 100 % is
 
 ## What a good version looks like
 
 - A good version shows: a measure bar, narrower than the bands behind it, extending from zero to the actual value on a linear scale, so its length stays proportional to the value.
 - A good version shows: the target as a thin marker line perpendicular to the measure bar at the target value, contrasting with both the bar and the bands in both themes.
 - A good version shows: the qualitative bands as grayscale shades in a steady light-to-dark progression behind the bar, each ending at its threshold and distinguishable from its neighbors and from the page in both themes.
-- A good version shows: several bullets, if drawn, stacked with their labels beside them and aligned on one common scale where they compare related metrics. The title of a shared percentage scale says percent of what, and names the goal or target only where every target marker sits at the hundred mark.
+- A good version shows: several bullets, if drawn, stacked with their labels beside them and aligned on one common scale where they compare related metrics. Where other units were converted to a shared percentage scale, its title says percent of what, and calls it the goal only where every target marker sits at the hundred mark.
 - A good version shows: the basic variant's three layers per bullet (bands, measure bar and target marker), with the actual-value label the Notes allow, one measure-bar color throughout, and no reference lines besides the target marker, highlights, color change by performance, callouts, trend line or extra series.
 - Expected, not a defect: the target marker drawn across the measure bar, a measure that falls short of or passes the target, and bands with no color bar or legend entry, since their shading marks qualitative ranges, not a measured value.
