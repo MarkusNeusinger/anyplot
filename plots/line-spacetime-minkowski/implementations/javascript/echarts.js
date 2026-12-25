@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-25
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 89/100 | Created: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
