@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:30:48Z'
-updated: '2026-12-25T04:36:31Z'
+updated: '2026-12-25T04:45:47Z'
 generated_by: claude-opus
 workflow_run: 51722960307
 issue: 22985
@@ -12,53 +12,54 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - 'Every primed number falls out of the Lorentz transform in code: Meteor C reads
-    (x′, ct′) = (−3.1, 7.9), matching γ(2 − 0.6·7.5) = −3.125 and γ(7.5 − 0.6·2) =
-    7.875, and both dashed projections end exactly on the x′ axis at (−3.9, −2.3)
-    and on the ct′ axis at (5.9, 9.8)'
-  - Tilted-axis ticks sit at (γt, γβt), so one primed unit is 1.458× an upright unit
-    on the page, exactly the spec's √((1+β²)/(1−β²)) factor
-  - Flare A and Flare B are found to be simultaneous by grouping on computed ct′,
-    and the green line parallel to x′ through both carries the label ct′ = 3.0
-  - Square 1590×1590 px plot area with xrange and range sized to one span, so the
-    light lines run at exactly 45° and the origin sits inside with past room below
-  - 'Color separates the two observers cleanly: brand green only for the tilted axes,
-    their ticks, the speed label, the simultaneity line and the Kestrel worldline;
-    ochre light lines; neutral-ink upright axes'
-  - 'Uses pygal''s own idioms: per-value dicts with label and node, print_labels for
-    direct labels, value_colors for each label''s color, per-series stroke_style with
-    dasharray, and a formatter that gives x/ct tooltips in the HTML'
-  - Both themes are threaded through the Style tokens; the future and past cones share
-    one translucent neutral fill and the elsewhere regions stay clear
+  - 'Every primed number is computed from x′ = γ(x − βct), ct′ = γ(ct − βx): Meteor
+    C (2, 7.5) gives (−3.125, 7.875), and both dashed green projections end exactly
+    on the x′ axis at (−3.9, −2.3) and on the ct′ axis at (5.9, 9.8)'
+  - Tilted-axis ticks are placed at γ·(1, β)·t, so one primed unit is 1.46× the upright
+    unit, which is the √((1+β²)/(1−β²)) factor at β = 0.6
+  - Flare A (−5, −0.6) and Flare B (7, 6.6) share ct′ = 3.0. The data is chosen so
+    the simultaneity line falls out of the computation, and the code draws it in observer
+    green
+  - The Kestrel probe worldline runs along the ct′ axis at width 12 against the axis's
+    3, in the tilted-axes green, and Earth's worldline is likewise much thicker than
+    the upright ct axis
+  - Square 1590×1590 px plot area with equal scales, so both light lines run at exactly
+    45° and meet the plot edges
+  - 'Uses pygal idioms: per-series stroke_style with a dasharray for the projections,
+    per-value dicts with label and node attributes plus print_labels for direct labelling,
+    Style stroke_width=''inherit'' so each series keeps its own width, and an XY formatter
+    for the HTML tooltips'
+  - 'Color separates the two observers cleanly: brand green is used only for the tilted
+    axes, their ticks, the speed label, the projections and the simultaneity line,
+    while the upright axes stay in neutral ink and the light lines are ochre'
   weaknesses:
-  - 'VQ-02 (both): two labels sit on lines: the ct′ tick label ''2'' lies on the ochre
-    light line x = ct at about (2.0, 2.2), and the ''l'' of ''light line x = −ct''
-    starts on the light line it names → clear each label of its line by at least about
-    10 px. Likely cause: the ct′ tick labels'' fixed placement below-right of each
-    tick dot, and the light-line label vertex at edge_point(-1, 1, 0.8), which puts
-    the text''s start on the line.'
-  - 'Suggestion: move the coordinate block next to Meteor C, or link the two with
-    a leader, so the reader does not have to match the label to its event by name.'
-  - 'Suggestion: pygal''s 0-value axis lines run about 30 px past the plot frame at
-    the right and the top; ending them at the frame would tidy the corners.'
+  - 'DQ-02 (both): the event ''Meteor C'' sits 2 light-years from Earth in interstellar
+    space, but a meteor is an atmospheric event, so the label does not fit the scenario
+    → rename it to an event that can happen there (for example a comet outburst or
+    a beacon flash). Likely cause: the OBJECT list in the Data block.'
+  - 'Suggestion: put the both-observer coordinate readout next to Meteor C instead
+    of in the top-left corner block, so the reader does not have to match the two
+    by name.'
+  - 'Suggestion: use the true minus sign (−) in the coordinate readout ''(−3.1, 7.9)''
+    to match the light-line label, which already uses it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas; a square 1590×1590 px plot area with faint dashed grid lines every 2 light-years.
-      Chrome: monospace title 'line-spacetime-minkowski · python · pygal · anyplot.ai' at about 90 % width; axis titles 'Position x (light-years)' and 'Time ct (light-years)'; tick labels −6…8 and −4…10, all in dark ink and fully readable.
-      Data: ochre light lines x = ±ct cross at the origin at 45° and reach the plot edges, labeled once 'light line x = −ct'. The future and past cones share a light neutral fill, labeled FUTURE and PAST, with ELSEWHERE on both sides. Thin black upright axes run through the origin. Green (#009E73) tilted x′ and ct′ axes have tick dots labeled 2/4/6 at a wider spacing and names x′ and 'ct′ v = 0.6c'. The thick green Kestrel probe worldline runs along ct′ from the origin to Verdant. The thick blue Earth worldline (x = 0) and the purple Verdant worldline (x = 5.8) are vertical. Red events Flare A, Flare B and Meteor C: a green simultaneity line labeled 'ct′ = 3.0' passes through both flares. Two green dashed projections from Meteor C end on the x′ and ct′ axes. A top-left block gives Meteor C's (x, ct) = (2.0, 7.5) and (x′, ct′) = (−3.1, 7.9). Minor overlaps: the ct′ tick '2' sits on the light line, and the light-line label starts on its line.
+      Background: warm off-white #FAF8F1. The future and past cones are tinted a subtle warm grey; the elsewhere regions are unfilled.
+      Chrome: the title "line-spacetime-minkowski · python · pygal · anyplot.ai" in dark ink spans about 90 % of the width and is not clipped. The axis titles "Position x (light-years)" and "Time ct (light-years)" and the ticks −6…8 and −4…10 are dark and readable. The grid is faint, and the upright x and ct axes are thin dark lines through the origin.
+      Data: two ochre light lines cross at the origin at 45° and reach the plot edges, named once as "light line x = −ct". The tilted x′ and ct′ axes are thin brand-green #009E73 lines with green tick dots and labels (2, 4, 6), named "x′" and "ct′ v = 0.6c". The thick green Kestrel probe worldline runs along ct′, Earth is a thick blue vertical line at x = 0, and Verdant is a thick purple vertical line at x = 5.8. Three red event dots: Flare A, Flare B and Meteor C. A green simultaneity line ct′ = 3.0 runs through Flares A and B. Green dashed projections lead from Meteor C to both tilted axes. The corner readout gives (x, ct) = (2.0, 7.5) and (x′, ct′) = (−3.1, 7.9). The region labels FUTURE, PAST and ELSEWHERE (twice) are in muted ink.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; the cone fill reads as a slightly lighter warm grey.
-      Chrome: the title, axis titles and tick labels are in light ink (#F0EFE8) and fully readable, with no dark-on-dark text. The upright axes flip to light ink.
-      Data: the categorical colors are identical to the light render: green observer elements, ochre light lines, blue Earth, purple Verdant, red events. The region labels are light grey and readable, and brand green stays clearly visible. Same layout and the same two minor label/line overlaps.
+      Background: warm near-black #1A1A17, with the cone tint a slightly lighter warm grey.
+      Chrome: the title, axis titles, tick labels and upright axes are all light ink and readable, with no dark-on-dark text. The grid is faint but visible.
+      Data: the categorical colors are identical to the light render (green observer, ochre light lines, blue Earth, purple Verdant, red events). Brand green reads well, and the region labels are light grey and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,48 +67,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 44 px labels and a 66 px title on 2400 px; all readable in both themes
+        comment: All text is set explicitly (title 66, ticks and labels 44) and is
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: ct′ tick '2' on the light line x = ct; the light-line label starts
-          on its line (defect line)
+        comment: No text collides with other text or with marks; the ct′ tick numbers
+          sit left of their dots, away from the light line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Worldlines are thick, axes thin, events 16 px; everything distinct
+        comment: Worldlines at width 12 stand out against the axes at 3; event dots
+          are prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/ochre/blue/purple/red are distinct, with direct labels as a
-          second cue
+        comment: Green, ochre, blue, purple and red are distinct; the events differ
+          from the lines by shape as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the square canvas and nothing is cut off
+        comment: Square 2400×2400 canvas with a square plot area that uses the canvas
+          well; the title is at about 90 % of the width and not clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Quantity and unit on both axes
+        comment: Position x (light-years) / Time ct (light-years)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green reserved for the moving observer; Imprint colors elsewhere;
-          theme backgrounds correct
+        comment: Brand green is reserved for the moving observer; the other colors
+          are Imprint; the backgrounds are correct per theme
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -115,21 +119,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear typographic hierarchy: muted uppercase region names, ink event
-          names, colored line names, and a separate coordinate block'
+        comment: A clear weight hierarchy (thick worldlines, thin axes, muted all-caps
+          region labels) and a corner readout set apart from the marks
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Cone outlines suppressed so only the light lines bound the fill;
-          line widths graded axis < light line < worldline
+        comment: 'Label placement chosen deliberately: ct′ tick numbers moved off
+          the light-line side, rest worldlines named at their foot and moving ones
+          at their head'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Data displayed as the spec requires; no extra hierarchy chosen
+        comment: The data itself tells the story (the probe ends exactly on Verdant's
+          worldline, and the flares are simultaneous for the probe), with the projection
+          readout as the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -139,30 +146,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Minkowski diagram with light cone and tilted axes
+        comment: A Minkowski diagram with a light cone and tilted axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: filled cones, region labels,
-          light lines named once, tilted axes named with the speed label, thicker
-          worldlines on the axes, dashed projections, coordinate label, wider tilted
-          ticks, simultaneity line'
+        comment: Light lines, the cone tint, region labels, tilted axes named at their
+          ends, the v label, thick worldlines on the axes, dashed projections, tick
+          spacing, the simultaneity line and the both-observer coordinates are all
+          present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal scales; marks at their values; origin inside
+        comment: Equal scales with the origin inside; marks at their values; tilt
+          tan = 0.6
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; every line and event directly labeled
+        comment: The title is in the correct format; every series is labelled directly,
+          and no legend is needed
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,23 +179,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rest worldlines, a moving worldline, simultaneous events, and an
-          off-axis event in the future cone
+        comment: Rest worldlines, a moving worldline on ct′, simultaneous events and
+          a projected event
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Probe to a fictional exoplanet 5.8 ly away at 0.6c; plausible and
-          neutral
+        comment: The probe and exoplanet scenario is plausible, but 'Meteor C' does
+          not fit an event in interstellar space (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked at β = 0.6: Meteor C x′ = −3.125, ct′ = 7.875 (label −3.1,
-          7.9); flares ct′ = 3.0; tilted tick factor 1.458; arrival ct = 9.67. The
-          spec''s check values at β = 0.5/0.8 do not apply to this configuration'
+        comment: 'Checked against the code and the render: γ = 1.25; Meteor C → (−3.125,
+          7.875); Flares A and B → ct′ = 3.0; a tilted unit is 1.458× the upright
+          unit; the β = 0.5 and 0.8 check values are not in this configuration, and
+          the same formula reproduces them'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +206,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear; one short edge_point helper above its first use
+        comment: Top-down; edge_point is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,21 +218,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No hand-rolled replacement for an available call
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and .html with the current pygal 3 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -230,19 +240,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with per-value dicts (label, node), value_colors and per-series
-          stroke_style
+        comment: One XY chart, data through chart.add, per-value dicts with label
+          and node, print_labels, an XY formatter
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: print_labels for direct labels, a dasharray stroke_style, and a per-series
-          formatter for HTML tooltips
-  verdict: REJECTED
+        comment: Per-series stroke_style dasharray, Style stroke_width='inherit' for
+          per-series widths, per-value node attributes, and SVG tooltips in the HTML
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
-  rendered_at: '2026-12-25T04:33:00Z'
+  rendered_at: '2026-12-25T04:42:03Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,3 +267,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
