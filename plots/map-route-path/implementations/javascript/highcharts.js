@@ -1,8 +1,7 @@
 // anyplot.ai
 // map-route-path: Route Path Map
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2026-12-25
 
 const t = window.ANYPLOT_TOKENS;
 
