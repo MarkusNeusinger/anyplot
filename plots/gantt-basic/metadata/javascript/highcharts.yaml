@@ -12,29 +12,28 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - 'The library draws the data: a transparent offset series plus one stacked bar
-    series per category on a datetime value axis (reversedStacks: false) gives true
-    start-to-end task bars from the core bundle alone'
-  - 'Imprint category colors in canonical order (Planning #009E73 first), identical
-    across themes, with theme-token chrome and the colour scheme pinned via palette.colorScheme'
-  - Tasks ordered by start date in a clear staircase with each name on its own row;
-    overlaps and the very short Product Launch bar read cleanly
-  - The time-axis title 'Project Timeline (2026)' carries the year that the %b %e
-    ticks omit, and the horizontal bold 14px 'Status check' label reads at once beside
-    its dashed line
+    series per phase on a datetime value axis (reversedStacks: false) gives true start-to-end
+    task bars from the core bundle alone'
+  - 'Imprint phase colors in canonical order (Planning #009E73 first), identical across
+    themes, with theme-token chrome and palette.colorScheme pinned'
+  - Tasks ordered by start date in a clean staircase; overlaps and the very short
+    Product Launch bar read clearly
   - Tooltip formatter uses Highcharts.dateFormat to show task, phase and the full
     date range in the HTML output
   weaknesses:
-  - 'Suggestion: weekly date ticks (tickInterval of 7 days) would lighten the 41 rotated
-    two-day ticks and let them run horizontally.'
+  - 'SC-02 (both): the time axis carries 41 rotated ticks, one every two days from
+    Jan 2 to Mar 23, too many to read easily (C4) → weekly ticks (about 12) that can
+    run horizontally. Likely cause: the default datetime tickInterval on the yAxis,
+    with no tickInterval set.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white matching #FAF8F1.
-      Chrome: bold dark title 'gantt-basic · javascript · highcharts · anyplot.ai' centered; 11 task names on the left in soft ink; rotated %b %e date ticks every two days from Jan 2 to Mar 23; axis title 'Project Timeline (2026)'; centered category legend at the bottom; dashed dark 'Status check' line at Feb 15 with a horizontal bold 14px label to its right near the top. All text readable.
-      Data: Planning #009E73, Design violet, Development blue, Testing amber, Launch red in canonical Imprint order; 24px bars with clear row gaps, staircase ordering by start date.
+      Chrome: bold dark title 'gantt-basic · javascript · highcharts · anyplot.ai' centered; 11 task names on the left in soft ink; 41 rotated %b %e date ticks every two days from Jan 2 to Mar 23 with a dense gridline at each; axis title 'Project Timeline (2026)'; centered phase legend at the bottom; dashed dark 'Status check' line at Feb 15 with a bold label to its right near the top. All text readable.
+      Data: Planning #009E73, Design violet, Development blue, Testing amber, Launch red in canonical Imprint order; 24px bars with clear row gaps in a start-date staircase.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -52,47 +51,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, ticks/legend 14px, axis title 16px, status label bold
-          14px; all readable in both themes
+        comment: Title 22px, ticks and legend 14px, axis title 16px; rotated ticks
+          still readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the status label sits clear in the empty space
-          right of the line
+        comment: No text collisions; the 'Status check' label sits clear right of
+          its line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24px bars with visible row gaps, legend dots match the bars in both
+        comment: 24px bars with clear row gaps; legend dots match the bars in both
           themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; category also implied by row labels
+        comment: Imprint palette, CVD-safe; phase also readable from task names
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, well filled, nothing clipped or overflowing
+        comment: 3200x1800 landscape, well filled, nothing cut off; axis padded 3
+          days each side
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Project Timeline (2026)'' names the year the ticks omit'
+        comment: '''Project Timeline (2026)'' names the axis and the year'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Planning #009E73, canonical order, correct surfaces, colors identical
-          across themes'
+        comment: 'Planning #009E73 first, canonical Imprint order, correct surfaces,
+          colors identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -101,9 +101,9 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: explicit type scale and theme tokens, nothing
-          beyond it'
+          beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -116,10 +116,10 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Chronological order and the status line the Notes ask for; no hierarchy
-          beyond them
+        comment: Chronological order and the status line; no hierarchy beyond the
+          Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -127,22 +127,20 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Gantt timeline of horizontal bars; only the permitted current-date
-          line added
+        comment: Gantt bars only, plus the permitted current-date line
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'One bar per task, start-date order, category colors with legend,
-          date ticks, status line: Notes and C1-C5 met'
+        passed: false
+        comment: 'C4 missed: 41 rotated ticks every two days are not few enough to
+          read easily (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars start and end at their dates via offset + duration stack; axis
-          fitted with 3-day padding
+        comment: Bars start and end at their dates via offset + duration stack
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,13 +162,13 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral software-launch project
+        comment: Plausible, neutral software-launch project
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations 2-25 days over ~2.5 months; no Check values in the spec
+        comment: No Check values in the spec; durations 2-25 days over about 2.5 months
     code_quality:
       score: 10
       max: 10
@@ -218,19 +216,25 @@ review:
         max: 5
         passed: true
         comment: 'Raised: stacked bar with reversedStacks:false and a transparent
-          base series is the idiomatic core-bundle timeline on a datetime axis with
-          a format string'
+          base series on a datetime axis is the idiomatic core-bundle timeline, with
+          format strings for ticks'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised: tooltip formatter using Highcharts.dateFormat for the date
           range in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
   rendered_at: '2026-12-16T12:23:05Z'
+  last_kept:
+    pr: 24020
+    code: regression
+    note: '#24020 was kept because the review found it worse than the live version
+      here: data scenario replaced on a -basic spec (data and labels of both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
