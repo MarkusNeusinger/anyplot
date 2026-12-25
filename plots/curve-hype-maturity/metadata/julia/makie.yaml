@@ -2,7 +2,7 @@ library: makie
 language: julia
 specification_id: curve-hype-maturity
 created: '2026-12-25T10:31:17Z'
-updated: '2026-12-25T10:35:42Z'
+updated: '2026-12-25T10:46:49Z'
 generated_by: claude-opus
 workflow_run: 51770014364
 issue: 22988
@@ -12,48 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-hyp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - Phase names come from the Axis itself via xticks = (phase_centers, PHASE_NAMES)
-    with ticks hidden, so the five names sit centered under their phases in one row
-    between the axis and the 'Time' title
-  - Year classes take the four even steps 0, 1/3, 2/3, 1 of the theme's ANYPLOT_SEQ_MARKS
-    ramp plus one marker shape each, and the legend keeps all four classes in order
-    through MarkerElement entries built from the full level list
-  - Curve formula (narrow bell plus slow logistic) gives a single peak inside Peak,
-    the trough inside Trough and a plateau between the two in height; phase lines
-    in the muted anchor are drawn first, so they sit behind the curve and markers
-  - 'Labels are placed in screen space from ax.scene.viewport: short muted leader
-    lines, names left of the rising flank and right of the falling one, no label on
-    the curve, a marker or the phase names, in both themes'
-  - 'Chrome threads the theme tokens throughout: warm page backgrounds, INK text,
-    an elevated legend panel with a faint frame, and an italic note in the empty lower-right
-    corner'
+  - Phase names are drawn as the x-axis tick labels at the phase centers (xticks =
+    (phase_centers, PHASE_NAMES)), so they sit in one row between the axis and the
+    'Time' title without manual text placement
+  - Year classes take the exact theme stops of the imprint_seq marks ramp at 0, 1/3,
+    2/3, 1, each with its own marker shape; the legend is built from MarkerElement
+    entries for all four classes, so a class missing from the data keeps its color
+    and entry
+  - 'Label placement works in screen pixels via ax.scene.viewport and leaves every
+    marker exactly on the curve: all 15 labels are clear of the curve, markers, other
+    labels and the phase names, and the short muted leader lines cross nothing'
+  - The curve formula puts the peak (t=0.20) inside Peak, the trough minimum (about
+    t=0.38) inside Trough and levels off inside Plateau; all positions keep clear
+    of the four phase limits
+  - 'Theme tokens carry through all chrome: both renders are fully legible, the legend
+    sits on the elevated surface with a subtle ink frame, and the illustrative-assessment
+    note is italic in INK_SOFT in the empty bottom-right corner'
   weaknesses:
-  - 'CQ-03 (code): `using Makie` is redundant next to `using CairoMakie`, which already
-    re-exports Makie, and no Makie-qualified name is used → drop the line. Likely
-    cause: line 7.'
-  - 'CQ-04 (code): the IMPRINT_PALETTE constant (lines 20–23) is never used; the year
-    classes take the ANYPLOT_SEQ_MARKS ramp → delete it. Likely cause: the categorical
-    palette block carried over from the library template.'
-  - 'Suggestion: try Makie 0.24''s `annotation!` recipe, which places labels with
-    connector lines automatically, before keeping the roughly 80-line hand-written
-    placement search (lines 136–213).'
-  - 'Suggestion: the title, auto-shrunk to about 15 pt for the long descriptive prefix,
-    is smaller than the 17 pt axis titles; a shorter prefix would let it keep the
-    20 pt reference.'
+  - 'Suggestion: the scaled title fills only about 38 % of the plot width; a slightly
+    shorter descriptive prefix would let it keep a larger font'
+  - 'Suggestion: the upper-right quarter of the plot above the plateau is empty; a
+    lower YHI headroom factor would give the curve more of the canvas height'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 for both the figure and the axis area.
-      Chrome: The title "Hype Curve of Teaching Technologies · curve-hype-maturity · julia · makie · anyplot.ai" is centered at the top in dark ink. The axis titles "Expectations" (vertical) and "Time" (horizontal) carry no ticks, numbers or gridlines. The phase names Trigger, Peak, Trough, Recovery and Plateau sit in one row under the axis, each centered in its phase. Left and bottom spines are soft ink, and four thin gray vertical lines run the full plot height. The legend on the right, "Years to plateau", sits on an elevated panel with a faint frame. The italic note "Positions are illustrative assessments" is in the lower-right corner. All text is readable.
-      Data: a dark-gray curve (#4A4A44) with a single sharp peak in the Peak phase, its trough in the Trough phase, and a slow rise to a plateau that levels off in Plateau. 15 markers sit on the curve: circles in #009E73 (Under 2 years), teal squares (2 to 5), blue triangles (5 to 10) and dark purple diamonds (Over 10). Labels are dark ink, tied to the markers by short gray leader lines. Near the peak they sit left of the rising flank and right of the falling one, and none overlaps anything.
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: title "Hype Curve of Teaching Technologies · curve-hype-maturity · julia · makie · anyplot.ai" centered at top in dark ink; y-axis title "Expectations", x-axis title "Time"; phase names Trigger, Peak, Trough, Recovery, Plateau centered in one row under the time axis; no numeric ticks or gridlines; left and bottom spines only; four thin muted vertical phase lines run the full plot height. Legend "Years to plateau" right of the plot on the elevated surface. Italic note "Positions are illustrative assessments" in the bottom-right corner. All text readable.
+      Data: one smooth dark-gray curve rising from a low start to a single peak in the Peak phase, falling to a trough in the Trough phase, then rising gently to a plateau. 15 markers on the curve: Under 2 years brand green #009E73 circles, 2 to 5 years teal squares, 5 to 10 years deep blue triangles, Over 10 years dark violet diamonds. Labels in dark ink beside each marker with short muted leaders, left of the rising flank, right of the falling one.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: The title, axis titles, phase names, legend text and labels are all light ink and clearly readable; there is no dark-on-dark text. The phase lines and spines are light gray and subtle but visible. The legend panel is the elevated #242420.
-      Data: The curve is light gray (#B8B7B0). The year classes take the dark stops of the sequential marks ramp, as ordered categories should: olive circles (Under 2), green #009E73 squares (2 to 5), light teal triangles (5 to 10) and pale lavender diamonds (Over 10). Shapes and positions are identical to the light render, and the layout and label placement are the same.
+      Chrome: title, axis titles, phase names, legend text and the note all in light ink and clearly readable; phase lines a lighter muted gray; no dark-on-dark text.
+      Data: curve in light gray; the ordered classes take the dark marks-ramp stops (olive circles, green-teal squares, light teal triangles, pale blue diamonds) as the style guide requires for ordered categories; same positions, shapes and label layout as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,53 +58,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (phase names 16, axis titles 17, labels 15, legend
-          15/16); all text readable in both themes
+        comment: Explicit sizes (title scaled by length, axis titles 17, phase names
+          16, labels 15, note 13); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label touches the curve, a marker, another label, the phase names
-          or the note
+        comment: No label touches the curve, a marker, another label or the phase
+          names; label crossings of thin phase lines are allowed by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 sparse markers at 20 px with page-colored outlines; legend glyphs
-          match the marks in both themes
+        comment: 15 markers at size 20 with page-colored outline; legend glyphs match
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring ramp steps read as distinct colors in both themes, and
-          each class has its own shape too
+        comment: Classes separated by color and shape; neighbouring ramp steps distinct
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The drawing fills the 3200x1800 canvas well, with the legend at the
-          right; nothing is cut off
+        comment: Plot area fills the canvas, legend outside right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles 'Expectations' and 'Time' as the spec asks; unitless
-          by design
+        comment: '''Expectations'' and ''Time'' as the spec asks; no units needed'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered classes at steps 0, 1/3, 2/3, 1 of the theme's imprint_seq
-          marks ramp; curve in ink, phase lines in muted; backgrounds correct in both
-          themes
+        comment: Ordered classes in imprint_seq marks-ramp steps 0, 1/3, 2/3, 1 with
+          the theme's stops; correct backgrounds
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -119,24 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: an elevated legend panel with a faint frame
-          and padding, an italic secondary note, and phase names in full ink at tick
-          size to set a clear hierarchy'
+        comment: 'Typographic hierarchy chosen: phase names larger than the style-guide
+          tick size, italic soft-ink note, elevated legend surface with a 15 % ink
+          frame'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Leader lines are short and consistently offset, labels are balanced
-          to the open side of each flank, the legend gap is tuned with colgap!, and
-          the curve is heavier than the phase lines
+        comment: Consistent label gaps with very short leaders, two-line fallback
+          kept unused where names fit, legend vertically centered with a set column
+          gap
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: The data is displayed as the Notes prescribe; no focal point chosen
-          beyond them
+        comment: Heavy 3 px curve against 1 px phase guides and leaders makes the
+          curve the focal element
     spec_compliance:
       score: 15
       max: 15
@@ -146,28 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hype curve with technologies as points on it
+        comment: Hype curve with markers on it
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets present: phase names
-          and lines, no fills, markers on the curve, ramp plus shapes, legend order,
-          leaders, note, Plateau techs Under 2 years, mixed neighbors'
+        comment: 'All Notes and ''A good version shows'' bullets met: phase row, four
+          full-height phase lines, no fills, legend order, note, no ticks'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marker height computed from hype_curve(position); only labels move
+        comment: Markers sit exactly on hype_curve(position); only labels move
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus the mandated title; legend titled 'Years
-          to plateau' with four ordered entries
+        comment: Title format correct with descriptive prefix; legend titled 'Years
+          to plateau' with the four classes in order
     data_quality:
       score: 15
       max: 15
@@ -177,25 +166,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15 technologies, every phase populated, all four year classes, crowded
-          peak and flanks exercised
+        comment: 15 technologies, every phase populated, all four classes, differing
+          neighbours (e.g. AI essay feedback vs Generative AI tutors), plateau items
+          Under 2 years
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Teaching technologies with general terms (MOOCs in the trough, lecture
-          capture on the plateau); plausible and neutral
+        comment: Teaching technologies, general terms, no products
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values; verified peak (~0.20) inside Peak 0.12–0.28, trough
-          inside Trough 0.28–0.47, plateau between trough and peak height, no position
-          on a limit
+        comment: 'Checked: curve max at t=0.20 inside Peak (0.12-0.28), minimum near
+          t=0.38 inside Trough (0.28-0.47), plateau between trough and peak; no position
+          within 0.025 of a limit'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,31 +192,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; only short geometry helpers
+        comment: Top-to-bottom script; only short geometry helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data and placement
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Redundant `using Makie` (defect line)
+        passed: true
+        comment: CairoMakie, DataFrames, Colors all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE constant (defect line)
+        passed: true
+        comment: Label placement search is the spec's collision rule; Makie has no
+          built-in label repel
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png at px_per_unit = 2 with the current API
+        comment: Saves plot-$(THEME).png with px_per_unit = 2
     library_mastery:
       score: 6
       max: 10
@@ -237,31 +227,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axis xticks tuple for phase names, vlines!, linesegments! with Point2f
-          pairs, Legend built from MarkerElement, colgap!
+        comment: Axis xticks used for phase names, vlines!, per-class scatter!, linesegments!
+          for leaders
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Uses ax.scene.viewport for screen-space label layout and text! with
-          space = :relative for the corner note
-  verdict: REJECTED
+        comment: Uses ax.scene.viewport for pixel-space layout and MarkerElement legend
+          entries independent of plotted data
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-25T10:32:17Z'
+  rendered_at: '2026-12-25T10:44:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - manual-ticks
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
+  - minimal-chrome
