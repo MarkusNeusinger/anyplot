@@ -2,53 +2,58 @@ library: pygal
 language: python
 specification_id: timeline-basic
 created: '2025-12-29T22:48:52Z'
-updated: '2026-11-09T07:48:40Z'
-generated_by: claude-opus
-workflow_run: 42579795263
+updated: '2026-12-25T23:52:40Z'
+generated_by: claude-sonnet
+workflow_run: 51865892855
 issue: 2443
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Event markers sit at their true dates on a single horizontal DateLine axis, so
-    the uneven gaps (e.g. the long Apr–Jun stretch) read as real time between milestones
-  - Labels alternate above and below the axis with two connector lengths, so even
-    the close Jan 15 / Feb 10 pair never collides
-  - 'Two-tier label typography: event name in INK, its short date in INK_SOFT directly
-    beneath/above, giving each stem a clear hierarchy'
-  - 'Phases colored in canonical Imprint order (Planning #009E73 first) with a bottom
+    the 1890s and 1920s clusters and the 25–28-year gaps read as real time
+  - A computed row assignment alternates sides and drops a later label one row when
+    it would stand under an earlier one, so no connector crosses a label and every
+    name stays next to its own connector
+  - 'Two-tier labels: event name in INK with its year in INK_SOFT right at the connector
+    end, all at the 44 px tick size'
+  - 'Kinds colored in canonical Imprint order (Line opened #009E73 first) with a bottom
     legend whose solid swatches match the markers in both themes'
-  - Theme tokens threaded through pygal's Style, so all chrome flips cleanly while
-    data colors stay identical
-  - 'Native pygal interactivity: per-point labels feed the HTML tooltips, and allow_interruptions
-    with None separators draws all connectors as one series'
+  - Theme tokens threaded through pygal's Style so all chrome flips while data colors
+    stay identical
+  - Per-value formatter dicts give each marker its own HTML tooltip, e.g. 'First line
+    opens, 1887'
   weaknesses:
-  - 'VQ-01 (both): the event names, the chart''s primary content, render at 38 px,
-    smaller than the 44 px month ticks, and shrink to about 5 px in the 400 px thumbnail
-    → at least 44 px (+6 px). Likely cause: value_label_font_size=38.'
-  - 'VQ-05 (both): the short x-axis title ''Milestone date'' renders at about 57 px,
-    noticeably larger than the 44 px tick labels, and the bottom legend sits only
-    about 20 px below it, so axis title and legend crowd the bottom edge → axis title
-    at about 44–48 px (−10 px) with more clearance above the legend. Likely cause:
-    pygal draws x_title at title_font_size (computed 57), and margin=60 leaves no
-    gap between x_title and the bottom legend.'
-  - 'Suggestion: center the five legend entries under the axis instead of spreading
+  - 'VQ-03 (both): the time line and the connectors render about 1–2 px wide in a
+    faint grey (#A2A19A on the light page, about 2:1), far below the 10 px and 6 px
+    the code asks for, so the backbone reads weak beside the 24 px markers → a visibly
+    thick time line (~10 px) and connectors (~6 px) in solid INK_SOFT. Likely cause:
+    stroke_style={''width'': 10} is not reaching the rendered paths (pygal''s series
+    CSS keeps stroke-width at its default); set the width in Style/css rules for those
+    series.'
+  - 'VQ-05 (both): range=(-span, span) reserves three label rows below the axis while
+    only two are used, leaving an empty band of about 250 px between the lowest labels
+    (Electric trams, Harbour line closes) and the date ticks, plus about 150 px empty
+    under the legend → fit the lower limit to the rows used below (e.g. range=(-(max
+    lower row) * ROW_GAP - 0.8, span)) so the drawing fills the canvas. Likely cause:
+    span computed from max(row) over both sides.'
+  - 'Suggestion: center the three legend entries under the axis instead of spreading
     them in fixed left-aligned columns across the full width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, full canvas 3200x1800.
-      Chrome: title "Software Project Milestones · timeline-basic · python · pygal · anyplot.ai" in dark ink, ~83% of width, fully visible; month ticks Jan 2024–Nov 2024 along the bottom; x-axis title "Milestone date"; no y labels, no grid. All text dark on light and readable.
-      Data: thin gray horizontal axis line from Jan 15 to Oct 20 with 8 circular markers at their dates; gray stems alternate up/down with two lengths; each stem ends in the event name (ink) plus short date (soft ink). Markers colored by phase: Planning #009E73 (2), Design #C475FD, Development #4467A3 (2), Testing #BD8233 (2), Deployment #AE3030; legend at the bottom with matching solid swatches.
+      Background: warm off-white #FAF8F1 over the full 3200x1800 canvas.
+      Chrome: title "City Tram History · timeline-basic · python · pygal · anyplot.ai" in dark ink at the top, about 80% of the width; short tick marks with year labels 1880–2040 every 20 years in a row below the labels; three-entry legend (Line opened, New trams, Line closed) along the bottom; no axis title, no grid. All text dark on light and readable.
+      Data: thin grey horizontal time line from 1887 to 2025 with 12 round 24 px markers at their dates, colored Line opened #009E73, New trams #C475FD, Line closed #4467A3; thin grey connectors alternate up and down, staggered over up to three rows; each ends in the event name (ink) with its year (soft ink) left-anchored at the connector. Clusters at 1887–1899, 1924–1931, 1958/1963, 1991/1994 and long gaps between. Empty band between the lowest labels and the tick row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, event names, month ticks, axis title and legend text in light ink; dates in lighter-soft gray; stems and axis line in muted gray, all visible. No dark-on-dark text.
+      Chrome: title, event names, tick labels and legend text in light ink; years in soft light grey; time line, connectors and tick marks in muted grey, visible but thin. No dark-on-dark text.
       Data: marker and legend colors identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,54 +63,56 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; event names at 38 px are smaller
-          than ticks and small in the thumbnail (defect line)
+        comment: 'Every size set explicitly: title 66 px-capped, event names, years,
+          ticks and legend all at 44 px; all text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating sides plus two stem lengths keep every label clear, including
-          the close Jan/Feb pair
+        comment: Row-staggering keeps every name and year clear of other labels and
+          connectors, including the 1887–1899 and 1924–1931 clusters
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 8 sparse events with prominent 24 px markers; stems visible; legend
-          swatches solid and matching
+        comment: 12 markers at 24 px are prominent and legend swatches match; the
+          time line and connectors render only about 1–2 px in a faint grey (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five distinct Imprint hues plus legend and per-event text labels;
-          color is never the sole signal
+        comment: Green, purple and blue are well separated and every event carries
+          a text label, so hue is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Canvas 3200x1800; x-axis title oversized relative to ticks and legend
-          crowded right under it (defect line)
+        comment: Symmetric y range leaves an empty band of about 250 px between the
+          lowest labels and the date ticks (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Milestone date'' axis title; month-year ticks; no value axis needed'
+        comment: 'N/A for an axis title: year ticks are self-describing and the title
+          names the story; no value axis needed'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Phases in canonical Imprint order starting #009E73; backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes'
+        comment: 'Kinds in canonical Imprint order starting #009E73; backgrounds #FAF8F1/#1A1A17;
+          data colors identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,21 +120,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-tier label typography (name in INK, date in INK_SOFT) beyond
-          the baseline
+        comment: Two-tier labels (name in INK, year in INK_SOFT) left-anchored at
+          each connector end, a quiet monochrome scaffold against which only the category
+          dots carry color
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Axis line trimmed to the event span, frame line hidden via inline
-          CSS, guides off, staggered stem lengths
+        comment: Row assignment computed so no connector crosses a label, axis line
+          trimmed to the event span, frame line hidden by inline CSS, short custom
+          tick marks instead of a full axis
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed clearly; no hierarchy beyond the Notes' phase coloring
+        comment: Data displayed clearly; no hierarchy chosen beyond the category coloring
+          the Notes allow
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +147,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal event timeline with markers, stems and labels only; no
-          unasked layers
+        comment: Horizontal event timeline of markers, connectors and labels only;
+          no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation, alternating labels, month/year date format,
-          category colors with legend; all good-version bullets met
+        comment: Horizontal, labels alternate above/below, staggered rows where events
+          crowd, year printed at each event, category colors with legend; C1–C5 all
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at true dates on a DateLine axis; only label offsets (layout)
-          vary
+        comment: Markers at their true dates on a DateLine axis; only label rows vary,
+          which carry no value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title prefix + mandated format; legend lists the five phases by name
+        comment: '''City Tram History · timeline-basic · python · pygal · anyplot.ai'';
+          legend names the three kinds'
     data_quality:
       score: 15
       max: 15
@@ -168,21 +180,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Uneven spacing, multiple categories, both label sides and stem levels
-          shown
+        comment: Uneven spacing with tight clusters (1893–1899, 1924–1931) and gaps
+          over 20 years, three kinds, both label sides and several rows shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software project milestones
+        comment: Invented but comprehensible city tram history, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 8 events over ~9 months, within the 5–50 range; dates read off the
-          axis match the data
+        comment: 'Checked: printed years match the data and the markers'' positions
+          against the 20-year ticks; electric trams 1893, light rail 1991, battery
+          trams 2025 are plausible'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +205,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, Imports → Data → Plot → Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,15 +223,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Connectors as one interrupted series; label series is the pygal way
-          to place text
+        comment: Label row layout is a short loop no available call provides; connectors
+          and ticks as interrupted series
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal 3
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -228,28 +240,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.DateLine with xrange, x_value_formatter, allow_interruptions
-          and print_labels
+        comment: pygal.DateLine with xrange, x_value_formatter, allow_interruptions,
+          print_labels and per-point label dicts
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Inline CSS injection via css=[... 'inline:...'] and per-point label
-          dicts feeding pygal's HTML tooltips
+        comment: Per-value formatter dicts give each marker its own HTML tooltip ('First
+          line opens, 1887'); inline CSS rules re-anchor labels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-9afec7eaef
-  rendered_at: '2026-11-09T07:45:58Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-25T23:48:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
-  - html-export
   - hover-tooltips
-  - layer-composition
+  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:

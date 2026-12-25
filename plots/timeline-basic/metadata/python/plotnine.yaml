@@ -2,42 +2,41 @@ library: plotnine
 language: python
 specification_id: timeline-basic
 created: '2025-12-29T22:49:17Z'
-updated: '2026-12-03T15:43:11Z'
+updated: '2026-12-25T23:49:22Z'
 generated_by: claude-sonnet
-workflow_run: 47140584743
+workflow_run: 51865780842
 issue: 2443
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - Markers sit at their exact dates on a single horizontal axis, with labels alternating
-    above and below on connectors and staggered in two tiers so no neighbouring labels
-    collide
-  - scale_x_datetime with date_breaks='3 months' and date_labels='%b %Y' gives month-year
-    ticks suited to a one-year timeline
-  - 'Imprint palette in data order via scale_color_manual(limits=groups), so Planning
-    gets #009E73 and the legend follows the project''s phase order'
-  - Theme tokens threaded through all chrome; both renders fully readable on the 3200x1800
-    canvas
+  - Every marker sits at its exact date on one horizontal axis; the four spring events
+    within four weeks keep their true spacing
+  - Each event's name with its date ('Apr 17') stands right beyond its own marker,
+    alternating above and below in two stem tiers with no collisions
+  - Month tick marks Feb to Nov sit right under the lowest names, in place of a grid,
+    with the year in the axis title 'Date (2026)'
+  - 'Imprint palette in data order via scale_color_manual(limits=groups), Flowers
+    #009E73 first; theme tokens make both renders fully readable'
   weaknesses:
-  - 'Suggestion: the empty band between the lowest labels and the date ticks could
-    be tightened slightly by taking the y limits closer to the outer label tier.'
+  - 'Suggestion: a slightly heavier weight for the event names than for their dates
+    would separate the two lines of each label.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct; canvas 3200x1800
-      Chrome: title 'timeline-basic · python · plotnine · anyplot.ai' centred in dark ink; x-axis title 'Date'; quarterly ticks Jan 2024 .. Jan 2025 in soft ink; faint vertical grid; frameless 'Phase' legend at the bottom on an elevated panel (Planning, Development, Testing, Release); all text readable
-      Data: dark-grey timeline axis, 12 markers on grey connectors alternating above/below in two stem tiers; Planning #009E73, Development #C475FD, Testing #4467A3, Release #BD8233; event labels at the marker ends, no collisions
+      Chrome: title 'Garden Year · timeline-basic · python · plotnine · anyplot.ai' centred in dark ink; month ticks Feb..Nov with short tick marks right below the lowest labels; axis title 'Date (2026)'; no grid; frameless 'Kind' legend at the bottom on the elevated panel (Flowers, Animals, Harvest, Weather); all text readable
+      Data: dark-grey time line, 12 markers on grey connectors alternating above/below in two stem tiers; Flowers #009E73, Animals #C475FD, Harvest #4467A3, Weather #BD8233; two-line labels (name, date like 'Apr 17') beyond each marker, no collisions in the April cluster
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct
-      Chrome: title, axis title, ticks and legend in light ink, all readable; no dark-on-dark; legend panel #242420
-      Data: marker colors identical to the light render; axis line and connectors in light soft ink
+      Chrome: title, axis title, ticks, labels and legend in light ink, all readable; no dark-on-dark; legend panel #242420
+      Data: marker colors identical to the light render; time line and connectors in light soft ink
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,47 +48,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis title 10 pt, ticks and event labels about 8 pt;
+        comment: Title 12 pt, axis title 10 pt, ticks, event names and dates 8 pt;
           all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels alternate above/below on two staggered tiers; no collisions,
-          including the close Performance Tuning / Release Candidate pair
+        comment: Two-line labels alternate above/below in two stem tiers; the four
+          spring events (Apr 9 to May 7) keep every name clear of the others and of
+          the connectors
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 12 markers at size 4 with thin connectors, clearly visible; legend
-          glyphs visible on both backgrounds
+          glyphs visible on both legend panels
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues, every event also labelled directly
+        comment: Four distinct Imprint hues, every event also named directly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; the timeline fills the width and the labels use
-          the vertical space
+        comment: 3200x1800; the axis spans the width, the panel ends right below the
+          lowest names, legend centred at the bottom
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' axis with month-year ticks; no value axis by design'
+        comment: '''Date (2026)'' with month ticks; no value axis by design'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in data order, Planning #009E73 first; backgrounds #FAF8F1
+        comment: 'Imprint in data order, Flowers #009E73 first; backgrounds #FAF8F1
           / #1A1A17; colors identical across themes'
     design_excellence:
       score: 9
@@ -100,22 +100,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint palette;
+        comment: 'The style-guide baseline: theme tokens, explicit sizes, Imprint;
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Two-tier stem staggering chosen so neighbouring labels sit at different
-          heights; frameless legend on an elevated panel
+        comment: Labels set beyond their markers in two tiers and a panel cropped
+          to the outermost names, so the month ticks sit right under the lowest labels
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Events displayed chronologically; no hierarchy chosen beyond the
-          Notes
+        comment: Events shown chronologically; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -126,27 +125,28 @@ review:
         max: 5
         passed: true
         comment: Horizontal event timeline with markers, connectors and labels; category
-          color is allowed by the Notes; no unasked layers
+          color allowed by the Notes; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 markers at dates, C2 alternating connected labels, C3 'Mon YYYY'
-          quarterly ticks, C4 phase legend, C5 basic scope
+        comment: C1 markers at their dates, C2 alternating labels at their own markers,
+          C3 dates printed with each event plus month ticks, C4 Kind legend, C5 basic
+          scope
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their exact dates; only label offsets vary, which C6 permits
+        comment: Markers at their exact dates; only stem lengths vary, which C6 permits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'timeline-basic · python · plotnine · anyplot.ai'; legend 'Phase'
-          with readable entries
+        comment: '''Garden Year · timeline-basic · python · plotnine · anyplot.ai'';
+          legend ''Kind'' with readable entries'
     data_quality:
       score: 15
       max: 15
@@ -156,20 +156,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Uneven spacing, four categories, 12 events across a year
+        comment: 'Uneven spacing: four events within four weeks in spring, a gap from
+          late June to late August; four categories'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral software-project milestones with plausible names
+        comment: Invented garden year with plausible, neutral nature events, each
+          a moment rather than an activity
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 events over 2024 at plausible intervals; the spec has no Check
-          values
+        comment: 12 events Feb 3 to Oct 26, 2026 in plausible seasonal order; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -205,16 +207,16 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400; current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Grammar layering with per-layer data= subsets and scale_x_datetime(date_breaks='3
-          months', date_labels='%b %Y') for the date axis
+        passed: false
+        comment: Grammar layering with per-layer data= subsets and scale_x_datetime;
+          the default idioms
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -223,16 +225,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T15:39:15Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-25T23:45:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  patterns: []
-  dataprep:
-  - time-series
+  - manual-ticks
+  patterns:
+  - data-generation
+  dataprep: []
   styling:
   - minimal-chrome
-  - grid-styling

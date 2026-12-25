@@ -12,36 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - Markers sit at their exact dates on one horizontal axis; alternating sides plus
-    two label tiers per side keep all 12 event labels clear of each other
-  - 'Theme tokens threaded through every chrome element: readable in both renders,
-    data colors identical across themes'
-  - Imprint palette in canonical order with a native alt.Legend titled 'Phase'
+  - Markers sit at their exact dates on one horizontal axis; alternation plus two
+    tiers per side keep all 12 labels clear
+  - Theme tokens threaded through every chrome element; Imprint colors identical in
+    both renders with a native alt.Legend titled 'Phase'
   - Idiomatic alt.layer composition over shared scales, mark_rule y/y2 stems, page-colored
     marker halo
-  - Formatted tooltips (date, event, phase) and .interactive() zoom/pan in the HTML
-    output
-  - 45-day padding on the date domain keeps the first and last labels inside the canvas
+  - Formatted tooltips and .interactive() zoom/pan in the HTML output
   weaknesses:
-  - 'Suggestion: the date ticks sit on a separate axis well below the timeline rule;
-    placing the month ticks on the timeline itself would shorten the eye travel from
-    marker to date.'
-  - 'Suggestion: the month-year tick labels have room to stay horizontal; dropping
-    the -45° rotation would read faster.'
+  - 'DQ-01 (both): the 12 milestones fall at nearly monthly intervals (16-45 days
+    apart), so the timeline shows no cluster and no gap clearly longer than the others,
+    which the spec''s Data asks for → dates with a few close together and at least
+    one clearly longer gap. Likely cause: the evenly stepped date list.'
+  - 'Suggestion: the month ticks have room to stay horizontal; dropping the -45° rotation
+    would read faster.'
+  - 'Suggestion: naming the project in a title prefix would tell the story the Data
+    example asks for.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: bold dark title "timeline-basic · python · altair · anyplot.ai" centered at top; horizontal legend "Phase" at top-left (Planning, Development, Testing, Release); bottom date axis titled "Date" with month ticks Dec 2023 - Jan 2025 rotated -45° in soft ink; no y-axis, no grid. All text dark on light and readable.
-      Data: a thick soft-ink timeline rule at the vertical middle; 12 events with colored stems and circles (page-colored halo) alternating above/below at two heights; bold dark event labels beyond each marker. Planning #009E73, Development #C475FD, Testing #4467A3, Release #BD8233. No label collisions, nothing clipped.
+      Chrome: bold dark title 'timeline-basic · python · altair · anyplot.ai' centered at top; horizontal legend 'Phase' (Planning, Development, Testing, Release) top-left; bottom axis titled 'Date' with month ticks Dec 2023 - Jan 2025 rotated -45°; no y-axis, no grid. All text dark on light and readable.
+      Data: thick soft-ink time line at mid-height; 12 software-project milestones in 2024 at nearly monthly intervals, colored stems and haloed circles alternating above/below at two heights, bold event labels beyond each marker. Planning #009E73, Development #C475FD, Testing #4467A3, Release #BD8233. No collisions, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend title and event labels in light ink #F0EFE8; ticks, legend labels and the timeline rule in light soft ink; no dark-on-dark text anywhere.
-      Data: identical positions and identical Imprint colors to the light render; brand green #009E73 clearly visible; only chrome flipped.
+      Chrome: title, legend title and labels in light ink; ticks, legend labels and time line in light soft ink; no dark-on-dark text.
+      Data: identical positions and Imprint colors to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,75 +53,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, axis title 12, ticks 10, event
-          labels 10 bold, legend 11/12 at scale 4); every element readable in both
-          themes
+        comment: Sizes set explicitly (title 16, labels 10 bold, ticks 10, axis title
+          12, legend 11/12 at scale 4); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating sides plus two label tiers per side keep all 12 labels
-          clear of each other and of the markers
+        comment: Alternation plus two tiers per side keep all 12 labels clear of each
+          other and of markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse events drawn as prominent circles with a page-colored halo;
-          stems and legend glyphs visible in both themes
+        comment: 12 sparse events as prominent circles with page-colored halo; stems
+          and legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4, distinct under CVD; category also readable
-          from labels
+        comment: Imprint positions 1-4, distinct under CVD
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, title ~43% wide, nothing cut
-          off; edge labels fit thanks to the 45-day domain padding
+        comment: 3200x1800, balanced margins, nothing cut off; 45-day domain padding
+          keeps edge labels inside
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Date axis titled 'Date' with month-year ticks; legend titled 'Phase'
+        comment: Axis titled 'Date' with month-year ticks; legend 'Phase'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category #009E73, Imprint order; #FAF8F1 / #1A1A17 backgrounds;
+        comment: 'First category #009E73, Imprint order; theme backgrounds correct;
           data colors identical across themes'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Two label tiers per side give a staggered rhythm beyond the plain
-          alternation the Notes ask for; bold event labels over soft-ink ticks set
-          a clear hierarchy
+        passed: false
+        comment: 'Bold labels over soft-ink ticks: the style-guide baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-colored halo separates each marker from its stem; date domain
-          padded by 45 days so the first and last labels sit inside the frame
+        passed: false
+        comment: Two label tiers per side give a staggered rhythm; page-colored halo
+          on markers
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Phases shown by color as the Notes allow; no focal point chosen beyond
+        comment: Phases shown by color as the Notes allow; no hierarchy chosen beyond
           that
     spec_compliance:
       score: 15
@@ -139,33 +135,32 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 markers at their dates on one horizontal axis; C2 labels alternate
-          above/below next to their markers; C3 '%b %Y' monthly ticks; C4 one color
-          per phase with legend; C5 no extra layers
+        comment: C1 markers at dates; C2 labels alternate above/below; C3 monthly
+          '%b %Y' ticks with tick marks; C4 legend per phase; C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = date; vertical offsets are layout only (C6); all 12 events inside
-          the axis range
+        comment: x = date; vertical offsets layout only; all 12 events inside the
+          domain
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'timeline-basic · python · altair · anyplot.ai'; legend 'Phase'
-          with readable entries
+        comment: '''timeline-basic · python · altair · anyplot.ai''; legend ''Phase'''
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Uneven spacing, four categories, 12 events across a year
+        passed: false
+        comment: Four phases and 12 events, but spacing is nearly monthly (16-45 days),
+          with no gap clearly longer than the others (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +172,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 12 events in 2024 within the spec's 5-50; no Check values in the
-          Notes
+        comment: 12 events in 2024 within 5-50; no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,8 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script in the six-zone layout with column constants and the
-          full eight-position palette
+        comment: 'Flat script: tokens, columns, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,8 +206,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png padded to 3200x1800 + plot-{THEME}.html; Altair
-          6 API
+        comment: plot-{THEME}.png padded to 3200x1800 + html; Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -223,19 +215,24 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: alt.layer composition over shared x/y scales, rule with y/y2 for
-          stems, alt.Legend configured on the encoding, configure_* chrome
+        passed: false
+        comment: alt.layer over shared scales, mark_rule y/y2 stems, alt.Legend on
+          the encoding, configure_* chrome
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Formatted tooltips and .interactive() zoom/pan in the HTML output
+        comment: Formatted tooltips and .interactive() zoom/pan in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
   rendered_at: '2026-11-21T00:57:23Z'
+  last_kept:
+    pr: 24080
+    code: no_defect_improvement
+    note: '#24080 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - pillow

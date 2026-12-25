@@ -2,45 +2,45 @@ library: echarts
 language: javascript
 specification_id: timeline-basic
 created: '2026-09-09T20:03:22Z'
-updated: '2026-12-14T18:43:29Z'
+updated: '2026-12-25T23:52:24Z'
 generated_by: claude-sonnet
-workflow_run: 49362572979
+workflow_run: 51866111112
 issue: 2443
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Imprint palette in canonical order with Planning on #009E73; categorical colors
-    identical across light and dark, only chrome flips'
-  - Alternating above/below labels on stems keep all 10 event labels clear of each
-    other while markers stay at their true dates
-  - Two-tier ECharts rich-text labels (bold event name, soft date) give each event
-    a clear reading hierarchy
-  - True ECharts time axis with UTC handling and month-year tick formatting suited
-    to a one-year span
-  - Themed item tooltip (elevatedBg, name + phase + date) adds detail in the HTML
-    output
+  - 'Imprint palette in canonical order with Concert on #009E73, drawn at full opacity
+    so markers and legend circles show the exact colors, identical in light and dark'
+  - Alternating above/below labels keep all 11 names and dates clear of each other
+    and of the connectors, including the dense 2006-2010 cluster, while markers stay
+    at their true dates
+  - Two-tier ECharts rich-text labels (bold name, month-year date at the year-tick
+    size) make each event's date readable without the axis
+  - Connectors as a markLine inside each category series, so one legend click hides
+    a kind's markers, names and connectors together
+  - Tick-marked year ruler just below the lowest labels on a UTC time axis; themed
+    item tooltip adds the full date in the HTML output
   weaknesses:
-  - 'Suggestion: placing the month ticks closer to the baseline would make dates easier
-    to read off for each stem.'
-  - 'Suggestion: the auto-scaled title (22 × 67/77 ≈ 19 px) could stay at the 22 px
-    reference since the long title still fits.'
+  - 'Suggestion: the end labels ''First Concert'' and ''Farewell Tour Starts'' sit
+    close to the canvas edge; a little more horizontal padding would give them more
+    air.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Product Launch Roadmap · timeline-basic · javascript · echarts · anyplot.ai' in dark ink centered at top; legend (Planning, Development, Testing, Launch) with round swatches below it; month-year tick labels (Jan 2025 ... Jan 2026) in soft gray along the bottom; all readable.
-      Data: dark-gray horizontal baseline across the middle, ten vertical stems alternating up and down, each ending in an 18 px circle with a page-colored ring; colors green #009E73 (Planning), lavender (Development), blue (Testing), ochre (Launch). Bold event names with smaller gray dates sit beyond each marker; no collisions. The drawing spans the canvas height: upper labels start ~120 px below the legend, date ticks sit ~100 px (of 1125 displayed) above the bottom edge.
+      Chrome: title 'Career of The Tin Herons · timeline-basic · javascript · echarts · anyplot.ai' in dark ink centered at top; legend (Concert, Record, Line-up) with round swatches below it; a horizontal baseline across the middle and a separate date ruler near the bottom with tick marks and year labels 2006-2024 in soft gray; all readable.
+      Data: 11 fully opaque 20 px markers on gray connectors alternating up and down: green #009E73 (Concert), lavender #C475FD (Record), blue #4467A3 (Line-up). Bold event names with month-year dates in full ink beyond each marker; dense cluster 2006-2010, empty stretch 2011-2016, then six events to 2024. No collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend text, event names and tick labels in light ink/soft gray; no dark-on-dark text anywhere.
-      Data: same four categorical colors as the light render; baseline and stems flip to a light gray. Layout identical to light.
+      Chrome: title, legend text, event names, dates and year labels in light ink/soft gray; baseline, connectors and ruler flip to light gray; no dark-on-dark text.
+      Data: same three categorical colors as the light render at full opacity; layout identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,51 +53,51 @@ review:
         max: 8
         passed: true
         comment: All text explicitly sized (title ~19 px auto-scaled for the 77-char
-          title, legend 16, ticks 14, event names 14 bold, dates 12) and readable
-          in both themes
+          title, legend 16, event names 18 bold, dates and year ticks 16) and readable
+          at full strength in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'Alternating above/below labels: no text collides with other text
-          or marks across all 10 events'
+        comment: Alternating labels; no name touches another name, a connector or
+          a marker across all 11 events, including the 2006-2010 cluster
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 18 px markers with a page-colored ring, clear stems and baseline
-          for 10 sparse events; legend swatches match the markers in both themes
+        comment: 20 px fully opaque markers for 11 sparse events; connectors end under
+          the marker instead of shining through; legend circles match the markers
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical colors are CVD-safe; category is also named in
-          the legend
+        comment: Imprint green/lavender/blue are CVD-safe; kind also named in the
+          legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Drawing fills the canvas height: stems and labels reach from below
-          the legend to just above the date ticks; nothing cut off'
+        comment: Drawing spans the canvas from below the legend to the date ruler;
+          outermost labels inside the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No value axis by design (spec permission C6); time axis ticks formatted
-          as month + year; descriptive title prefix
+        comment: No value axis by design (C6); year ticks on the time ruler; descriptive
+          title prefix names the story
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Planning = #009E73, then #C475FD, #4467A3, #BD8233 in canonical
-          order, identical in both renders; backgrounds #FAF8F1 / #1A1A17, chrome
-          theme-correct'
+        comment: 'Concert #009E73, Record #C475FD, Line-up #4467A3 in canonical order
+          at full opacity, identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -107,22 +107,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Two-tier rich-text labels (bold ink event name over smaller inkSoft
-          date) set a typographic hierarchy beyond the baseline
+        comment: Two-tier rich-text labels (bold 18 px name over a 16 px date sized
+          to match the year ticks) give a deliberate typographic hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored ring around each marker separates it from its stem;
-          axis ticks and split lines removed to keep the time axis quiet
+        comment: Tick-marked year ruler set just beyond the lowest labels, with the
+          baseline left clean; 200-day padding keeps the end labels balanced inside
+          the canvas
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed chronologically; no hierarchy chosen beyond the Notes
-          (default)
+        comment: Data displayed chronologically; the career gap reads from the data,
+          no hierarchy chosen beyond the Notes (default)
     spec_compliance:
       score: 15
       max: 15
@@ -132,29 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct event timeline: markers on a single horizontal time axis,
-          no unasked layers (C5)'
+        comment: Event timeline on one horizontal time axis; markers, labels and connectors
+          only (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alternating labels (C2), stems as connectors, month/year date format
-          (C3), category colors with legend (C4) all present
+        comment: Alternating labels (C2), dates printed at each event to the month
+          plus year ticks (C3), category colors with legend (C4), markers at their
+          dates (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers sit at their dates on a true time axis; spacing is the time
-          between events (C1); full range shown
+        comment: Markers sit at their dates on a true UTC time axis; full range shown
+          with padding
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Product Launch Roadmap · timeline-basic · javascript · echarts
-          · anyplot.ai' matches the format; legend names each phase
+        comment: '''Career of The Tin Herons · timeline-basic · javascript · echarts
+          · anyplot.ai''; legend names each kind'
     data_quality:
       score: 15
       max: 15
@@ -164,22 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows dates, event names, categories and uneven spacing across a
-          year
+        comment: Dates, names, three kinds, uneven spacing with a dense 2006-2010
+          cluster and a 6.5-year gap
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral product-launch roadmap with specific milestone
-          names
+        comment: Plausible, neutral invented band career with specific event names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 events over 2025, inside the 5-50 range; checked Jan 15, Jun 9
-          and Dec 10 labels against marker positions on the axis
+        comment: 11 events (5-50); checked Mar 2006 just after the 2006 tick, Feb
+          2017 just after 2017, May 2024 a third into 2024, and the Aug 2010 - Feb
+          2017 gap of about 6.5 years on the axis
     code_quality:
       score: 10
       max: 10
@@ -189,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: column constants, Data block, Plot, setOption;
-          no entry-point functions'
+        comment: Column constants, Data block, Plot, setOption top to bottom; no entry-point
+          function
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Stem construction with null breaks is compact; no fake UI, nothing
-          a named call replaces
+        comment: Connectors as per-series markLine; no fake UI, nothing a named call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,27 +219,28 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, current ECharts 6 API'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Correct ECharts composition (time axis with useUTC, silent line series
-          for baseline and stems, per-category scatter series); default
+        comment: Connectors as a markLine inside each category's scatter series, so
+          the legend toggles markers, labels and connectors together; time axis with
+          useUTC and minInterval
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Per-datum rich-text label formatter ({name|…}{date|…} styles) is
-          an ECharts-specific feature
+          ECharts-specific
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:40:38Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-25T23:48:27Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,4 +254,3 @@ impl_tags:
   - time-series
   styling:
   - minimal-chrome
-  - edge-highlighting

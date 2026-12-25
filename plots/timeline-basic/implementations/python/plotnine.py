@@ -1,7 +1,7 @@
 """ anyplot.ai
 timeline-basic: Event Timeline
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-25
 """
 
 import os
@@ -46,69 +46,78 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Column constants
 DATE = "Date"  # role: date
 EVENT = "Event"  # role: event
-CATEGORY = "Phase"  # role: category
+KIND = "Kind"  # role: category
 
 # Data: replace this block with your own table, for example df = pd.read_csv("events.csv")
 df = pd.DataFrame(
     {
         DATE: pd.to_datetime(
             [
-                "2024-01-08",
-                "2024-02-15",
-                "2024-03-08",
-                "2024-04-12",
-                "2024-05-20",
-                "2024-06-10",
-                "2024-07-18",
-                "2024-08-05",
-                "2024-09-22",
-                "2024-10-15",
-                "2024-11-08",
-                "2024-12-20",
+                "2026-02-03",
+                "2026-03-06",
+                "2026-04-09",
+                "2026-04-17",
+                "2026-04-24",
+                "2026-05-07",
+                "2026-06-02",
+                "2026-06-24",
+                "2026-08-22",
+                "2026-09-08",
+                "2026-09-29",
+                "2026-10-26",
             ]
         ),
         EVENT: [
-            "Project Kickoff",
-            "Requirements Complete",
-            "Architecture Review",
-            "Backend Alpha",
-            "Frontend Alpha",
-            "Integration Testing",
-            "Beta Release",
-            "User Acceptance",
-            "Performance Tuning",
-            "Security Audit",
-            "Release Candidate",
-            "Production Launch",
+            "First snowdrop",
+            "Frogspawn",
+            "First tulip",
+            "Rhubarb pulled",
+            "Hedgehog seen",
+            "Late frost",
+            "First strawberries",
+            "Roses at peak",
+            "Summer storm",
+            "Apple harvest",
+            "Swallows leave",
+            "First frost",
         ],
-        CATEGORY: [
-            "Planning",
-            "Planning",
-            "Planning",
-            "Development",
-            "Development",
-            "Testing",
-            "Development",
-            "Testing",
-            "Development",
-            "Testing",
-            "Release",
-            "Release",
+        KIND: [
+            "Flowers",
+            "Animals",
+            "Flowers",
+            "Harvest",
+            "Animals",
+            "Weather",
+            "Harvest",
+            "Flowers",
+            "Weather",
+            "Harvest",
+            "Animals",
+            "Weather",
         ],
     }
 )
 
 # Plot
-groups = df[CATEGORY].unique().tolist()
+groups = df[KIND].unique().tolist()
 
-# Alternate label positions above and below the axis
-side = pd.Series([1 if i % 2 == 0 else -1 for i in range(len(df))], index=df.index)
-# Stagger the stem length per side so neighbouring labels sit at different heights
-tier = pd.Series([(i // 2) % 2 for i in range(len(df))], index=df.index)
-df["y_point"] = side * (0.25 + 0.3 * tier)
-df["y_label"] = side * (0.4 + 0.3 * tier)
-df_above = df[side == 1]
-df_below = df[side == -1]
+# Alternate label positions above and below the axis, stagger the stem length per side
+order = pd.Series(range(len(df)), index=df.index)
+side = (1 - 2 * (order % 2)).astype(float)
+tier = (order // 2 + 1) % 2
+STEM, LABEL_GAP, TIER_STEP = 0.25, 0.1, 0.5
+df["y_point"] = side * (STEM + TIER_STEP * tier)
+df["y_label"] = side * (STEM + LABEL_GAP + TIER_STEP * tier)
+df["label"] = df[EVENT] + "\n" + df[DATE].dt.strftime("%b ") + df[DATE].dt.day.astype(str)
+df_above = df[side > 0]
+df_below = df[side < 0]
+
+# Month ticks sit right below the lowest names; the panel ends there
+LABEL_HEIGHT = 0.42
+y_low = df["y_label"].min() - LABEL_HEIGHT
+y_high = df["y_label"].max() + LABEL_HEIGHT
+first_month = df[DATE].min().to_period("M").start_time
+month_ticks = pd.date_range(first_month, df[DATE].max() + pd.offsets.MonthBegin(1), freq="MS")
 
 pad = pd.Timedelta(days=25)
 axis_line = pd.DataFrame({"x0": [df[DATE].min() - pad], "x1": [df[DATE].max() + pad]})
@@ -119,15 +128,20 @@ plot = (
     + geom_segment(aes(x=DATE, xend=DATE, y=0, yend="y_point"), color=INK_SOFT, size=0.5, alpha=0.6)
     # Timeline axis line
     + geom_segment(aes(x="x0", xend="x1", y=0, yend=0), data=axis_line, color=INK_SOFT, size=1.0, inherit_aes=False)
-    # Event points on the timeline
-    + geom_point(aes(x=DATE, y="y_point", color=CATEGORY), size=4)
-    # Event labels above and below the axis
-    + geom_text(data=df_above, mapping=aes(x=DATE, y="y_label", label=EVENT), size=8, color=INK, va="bottom")
-    + geom_text(data=df_below, mapping=aes(x=DATE, y="y_label", label=EVENT), size=8, color=INK, va="top")
+    # Event points beyond the connectors
+    + geom_point(aes(x=DATE, y="y_point", color=KIND), size=4)
+    # Event names with their dates, right beyond the markers
+    + geom_text(data=df_above, mapping=aes(x=DATE, y="y_label", label="label"), size=8, color=INK, va="bottom")
+    + geom_text(data=df_below, mapping=aes(x=DATE, y="y_label", label="label"), size=8, color=INK, va="top")
     + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
-    + scale_x_datetime(date_breaks="3 months", date_labels="%b %Y")
-    + scale_y_continuous(limits=(-0.95, 0.95))
-    + labs(title="timeline-basic · python · plotnine · anyplot.ai", y="")
+    + scale_x_datetime(
+        breaks=list(month_ticks),
+        labels=lambda ticks: [t.strftime("%b") for t in ticks],
+        limits=(df[DATE].min() - pad, df[DATE].max() + pad),
+        expand=(0, 0),
+    )
+    + scale_y_continuous(limits=(y_low, y_high), expand=(0, 0))
+    + labs(title="Garden Year · timeline-basic · python · plotnine · anyplot.ai", x="Date (2026)", y="")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -136,13 +150,13 @@ plot = (
         plot_title=element_text(size=12, ha="center", color=INK),
         axis_title_x=element_text(size=10, color=INK),
         axis_text_x=element_text(size=8, color=INK_SOFT),
+        axis_ticks_major_x=element_line(color=INK_SOFT, size=0.6),
+        axis_ticks_length_major_x=4,
         axis_text_y=element_blank(),
         axis_ticks_major_y=element_blank(),
         axis_line_y=element_blank(),
-        panel_grid_major_y=element_blank(),
-        panel_grid_minor_y=element_blank(),
-        panel_grid_major_x=element_line(color=INK_SOFT, alpha=0.1, size=0.3),
-        panel_grid_minor_x=element_blank(),
+        panel_grid_major=element_blank(),
+        panel_grid_minor=element_blank(),
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_title=element_text(size=9, color=INK),
