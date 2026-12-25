@@ -2,9 +2,10 @@ library: pygal
 language: python
 specification_id: edge-bundling-hierarchical
 created: '2026-12-24T06:44:50Z'
-updated: '2026-12-25T01:16:56Z'
+updated: '2026-12-25T07:26:44Z'
 generated_by: claude-sonnet
-workflow_run: 51699514163
+adopted_from: adopt/better-drafts (f05ca6eb802531ee069e6bff6fb88fb804471f2d)
+workflow_run: 51744871039
 issue: 22902
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,46 +13,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/edge-bund
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - Every link is a clamped cubic B-spline (scipy BSpline) over leaf, group, centre,
-    group, leaf, straightened by BUNDLING = 0.85; links inside one group use leaf,
-    group, leaf only and stay as short loops near their arc.
-  - 'The links go into pygal as real XY series: allow_interruptions=True with None
-    separators batches all curves of one (source group, width) pair into one series.'
-  - Thick butt-capped group arcs in the Imprint colours ring the leaves with a clear
-    gap before each group and match the legend and link colours; rgba links at 0.38
-    alpha make dense bundles read darker.
-  - Leaf names are rotated onto their radius outside the circle and flipped on the
-    left half to read outward; none collides in either render.
-  - A single centred caption under the circle states that link colour is the sending
-    area and that a wider link means more signals per cycle.
-  - 'Theme tokens reach every element: all text reads on #FAF8F1 and on #1A1A17, and
-    the categorical colours are identical in both renders.'
+  - 'Real hierarchical edge bundling: each link is a clamped cubic scipy BSpline through
+    leaf → group node → center → group node → leaf, straightened by BUNDLING = 0.85,
+    and intra-area links bend through their own group node only, so they stay as short
+    loops near their leaves (visible at Final assembly and Quality lab)'
+  - pygal's allow_interruptions with None separators packs all curves of one source
+    area and width into a single series, keeping the SVG compact while each series
+    carries its own stroke_style width and rgba transparency
+  - Leaf names are printed with pygal's print_labels and turned onto their radius
+    with one inline CSS matrix per series, flipped on the left half so all 51 names
+    read outward and sit clear of the group arcs in both the PNG and the HTML
+  - Group arcs ring the leaves just outside them in the same Imprint colors as the
+    links and the legend, with a visible gap before every group
+  - 'A plausible directional scenario (signals between stations of a car plant, oriented
+    from supplying area to using area) with the widest links inside an area or between
+    neighbouring areas in the flow, and a caption that states both encodings: color
+    = sending area, width = signals/cycle'
+  - 'Theme tokens threaded through every text element: the caption and leaf names
+    in INK_SOFT, the title in INK, readable on both surfaces'
   weaknesses:
-  - 'DQ-01 (both): link weights are drawn at random per link (1-4), independent of
-    which stations they join, and source/target are picked at random, so the widest
-    links include pairs that do not plausibly belong together, such as paint_mixer
-    sending a width-4 link to weld_vision, and the link direction does not reliably
-    run from a station to one that uses its signals → draw the widest weights only
-    for pairs inside one area or between flow neighbours (e.g. press -> body welding,
-    logistics -> final assembly) and orient each pair from the supplying station to
-    the consuming one. Likely cause: np.random.choice([1, 1, 1, 2, 2, 3, 4]) in the
-    rows loop, unrelated to affinity.'
-  - 'Suggestion: a per-value formatter on the leaf dots would make the HTML tooltip
-    show the station''s area instead of raw layout coordinates.'
+  - 'Suggestion: the areas sit on the circle in the order they first appear in the
+    data (Final assembly, Paint shop, Body welding, Utilities, Press shop, Quality
+    lab, Logistics); placing them in the production flow (Logistics, Press shop, Body
+    welding, Paint shop, Final assembly, Quality lab) would turn the neighbour-heavy
+    links into short arcs around the ring and make the flow legible at a glance.'
+  - 'Suggestion: the caption is centered on the plot area, which the legend column
+    shifts right, so it sits about 170 px right of the canvas center under a circle
+    that is centered; centering it on the canvas would align it with the circle.'
+  - 'Suggestion: a three-step width key (1, 2, 4 signals/cycle) beside the area legend
+    would let a reader read a link''s weight instead of only its relative width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
-      Chrome: dark title 'edge-bundling-hierarchical · python · pygal · anyplot.ai' at the top; top-left legend with 7 groups (Final assembly, Logistics, Quality lab, Paint shop, Press shop, Utilities, Body welding); 48 rotated leaf names in soft grey outside the circle; one grey caption centred under the circle: 'Link color = area that sends the signals · wider link = more signals per cycle'. All text readable, nothing clipped.
-      Data: 7 thick group arcs with gaps, leaf dots, about 190 translucent B-spline links coloured by source group, Final assembly #009E73 first then canonical Imprint order; bundles merge through the centre, intra-group links loop near their arcs, wider strokes for heavier links.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas.
+      Chrome: title "edge-bundling-hierarchical · python · pygal · anyplot.ai" in dark ink across the top (~85% of width); area legend top-left with seven swatches (Final assembly green, Logistics purple, Quality lab blue, Press shop ochre, Utilities red, Body welding cyan, Paint shop plum); 51 leaf names in soft dark grey outside the circle, rotated along their radius and flipped on the left half; caption "Color = sending area · width = signals/cycle" at the bottom. All readable, no overlaps.
+      Data: seven thick group arcs just outside the leaf dots with clear gaps between groups; 190 translucent B-spline links in the source area's color, bundled through the center (plum Paint shop and purple Logistics bundles most prominent), intra-area links as short loops near their group; widths vary with weight. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend in light ink, leaf names and caption in light grey; no dark-on-dark text.
-      Data: arc, dot and link colours identical to the light render; translucent bundles read denser against the dark page.
+      Chrome: title and legend text in light ink, leaf names and caption in light grey; no dark-on-dark text anywhere.
+      Data: arcs, dots, legend swatches and link colors identical to the light render; translucent links still separate into distinguishable bundles on the dark surface; Quality lab blue arc remains visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,49 +67,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 62, legend 44, leaf names 36, caption 40 px, all set explicitly
-          and readable in both themes
+        comment: Font sizes set explicitly at the library prompt's sizes (title 62
+          to avoid a wrap, legend 44, leaf names 36, caption 40); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; links overlapping near the centre are permitted
-          by the spec
+        comment: Leaf names clear of each other and of the arcs; legend and caption
+          clear of the circle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Translucent 3-11 px links, visible leaf dots, legend swatches match
-          the arcs
+        comment: Translucent 3-11 px links fit the 190-link density; dots and arcs
+          clearly visible; legend swatches match the arcs
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Seven distinct Imprint hues with group arcs and positions as a second
-          cue; red-green never the sole signal
+        comment: Seven Imprint hues on both surfaces, groups also identified by position
+          and arc; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The circle and its labels fill the square canvas, the caption sits
-          in the band under it; nothing cut off
+        comment: Circle with labels fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; group and leaf names are text for a reader
+        comment: No axes by design; the caption names both encodings in reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
-          backgrounds, theme-correct text'
+        comment: 'First group #009E73, Imprint order for the rest; #FAF8F1 / #1A1A17
+          backgrounds; colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -114,22 +118,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Thick butt-capped group arcs form a ring key matching the legend,
-          with leaf dots and a calm grey label hierarchy beyond the baseline
+        passed: true
+        comment: 'Beyond baseline: a three-level text hierarchy (title INK, caption
+          smaller in INK_SOFT, leaf names soft) and arcs as thick butt-capped rings
+          framing the leaves'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Leaf labels on the left half flipped to read outward, evenly offset
-          from the arcs; arcs drawn just outside the leaf dots
+        passed: true
+        comment: 'Beyond baseline: tuned label offset that clears the arcs, gap share
+          before each group, round link caps and a link alpha that keeps bundles separable'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data shown, no focal point chosen beyond the spec
+        comment: Data displayed; group order on the circle follows data appearance,
+          no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,56 +145,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical edge bundling on one circle
+        comment: Hierarchical edge bundling with B-splines through the hierarchy
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Group gaps, rotated outside labels, arcs plus legend, leaf-group-centre-group-leaf
-          B-splines at 0.85, source-group colours with alpha, weight as width, short
-          intra-group curves, and the caption naming colour = sending area and width
-          = signals per cycle; C1-C4 and C6 met
+        comment: Groups with gaps, rotated leaf names outside, legend, bundling 0.85,
+          intra-group links steered by their group only, source-group color with caption,
+          width explained, arcs outside the leaves
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves start and end exactly on their leaves; clamped B-splines stay
-          inside their control hull
+        comment: Every curve starts and ends on its leaves; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names every group; the caption keys link colour
-          and width
+        comment: Mandated title; legend names the areas; caption says color = sending
+          area
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 48 leaves, 7 groups, 190 links, weights 1-4, intra- and inter-group
-          links; but weights are drawn at random per link, so widest links such as
-          paint_mixer -> weld_vision join stations that do not plausibly belong together
-          (defect line)
+        passed: true
+        comment: Dense and sparse bundles, intra-group loops, varied weights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Car-plant stations and areas: plausible and neutral'
+        comment: Car-plant station signals, neutral and plausible, directional from
+          supplying to using area
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 48 leaves, 7 groups, 190 links, inside the spec''s ranges;
-          no Check values in the Notes'
+        comment: 51 leaves in 7 groups and 190 links, inside 30-80 / 5-8 / 80-300;
+          weights 1-4 signals per cycle
     code_quality:
       score: 10
       max: 10
@@ -198,8 +200,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; to_rgba is a short helper and the XML filters are
-          callbacks handed to add_xml_filter
+        comment: Imports → Data → Plot → Save; only a short to_rgba helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,55 +212,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every import used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Curves from scipy BSpline; nothing written out that a call computes
+        comment: scipy BSpline for the curves instead of a hand-written spline
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with the pygal 3 API
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.XY series batch all curves of one (group, width) with allow_interruptions
-          and None separators; per-value label dicts with print_labels; colours through
-          Style
+        passed: true
+        comment: pygal.XY with allow_interruptions (None separators), per-series stroke_style,
+          print_labels, Style object
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Per-series stroke_style dicts set width and linecap; pygal's HTML
-          tooltips
+        passed: true
+        comment: pygal's inline css option to rotate printed labels in both SVG and
+          PNG, interruptions to pack many curves per series, native HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
-  rendered_at: '2026-12-25T01:13:24Z'
-  last_kept:
-    pr: 23764
-    code: no_defect_improvement
-    note: '#23764 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-67ce66181f
+  rendered_at: '2026-12-25T07:23:44Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
+  - bezier-curves
+  - custom-legend
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
+  - minimal-chrome
+  - publication-ready
