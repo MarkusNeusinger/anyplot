@@ -1,0 +1,253 @@
+library: ggplot2
+language: r
+specification_id: bracket-tournament
+created: '2026-12-25T06:46:36Z'
+updated: '2026-12-25T06:50:07Z'
+generated_by: claude-opus
+workflow_run: 51741354778
+issue: 22986
+language_version: 4.6.1
+library_version: 4.0.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/r/ggplot2/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/r/ggplot2/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 84
+review:
+  strengths:
+  - 'Layout is computed from round and match alone (x = round, y = -(match - 0.5)
+    * 2^(round - 1)): every match sits exactly centered between its two feeders, and
+    the connector endpoints (y1) come from the same formula, so each line ends at
+    the vertical middle of the slot its winner fills without a gap'
+  - 'Champion''s path is unbroken in brand green: the slot border plus a 14 % tint
+    in every round, the connectors between them, and a short link from the final''s
+    slot junction into a CHAMPION box that names The Low Tides; every other rule and
+    connector uses muted INK_SOFT'
+  - 'Winner/loser contrast is clear in both themes: bold INK name and score for the
+    winner, regular INK_SOFT for the loser; seeds are small numbers before the names
+    and the subtitle explains them'
+  - Both level votes (388–388, 402–402) carry an italic 'jury 3–2' / 'jury 4–1' note
+    right-aligned directly under their match
+  - 'Data satisfies every check value: 15 matches for 16 teams, the champion wins
+    4, first-round seeds sum to 17 (1–16, 8–9, 5–12, 4–13, 3–14, 6–11, 7–10, 2–15)
+    and seeds 1 and 2 stand in different halves'
+  - 'Idiomatic layered ggplot2: tidy data frames for slots, connectors and headers
+    drawn with geom_rect/geom_path/geom_text, filter() to split path and non-path
+    layers, theme_void() for the axis-free canvas'
+  weaknesses:
+  - 'Suggestion: the slot text (names and scores at geom_text size 2.35 ≈ 6.7 pt)
+    could go up to about 8 pt, since the slots have spare width and the canvas has
+    room'
+  - 'Suggestion: the CHAMPION box could also show the final score or the number of
+    wins, giving the endpoint of the path a little more context'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, slots filled with the elevated #FFFDF6 surface.
+      Chrome: bold dark title "Riverside Battle of the Bands · bracket-tournament · r · ggplot2 · anyplot.ai" (~77 % of width), a soft-grey subtitle explaining the votes, the jury and the seeds, and bold round headers "Round of 16", "Quarterfinals", "Semifinals", "Final" above their columns. No axes, ticks or grid. All text readable.
+      Data: 16-team left-to-right bracket, 15 matches as pairs of equal slots with seed, name (left) and score (right). Winners bold in dark ink, losers muted grey. Grey right-angled connectors; the champion's path (The Low Tides, seed 3) in #009E73: green-bordered, lightly tinted slots in all four rounds, green connectors, and a green CHAMPION box right of the final. Italic "jury 3–2" and "jury 4–1" notes under the two tied matches.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, slots on the elevated #242420 surface.
+      Chrome: title, round headers and winner text in light ink #F0EFE8; subtitle, seeds, losers and jury notes in light grey #B8B7B0. Nothing is dark-on-dark.
+      Data: identical layout; the brand green #009E73 path, slot borders and champion box are identical to the light render and read clearly. Neutral slot rules and connectors are muted light grey.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title scaled to 10 pt for the 77-char title, headers bold, slot text
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No collisions; jury notes sit in the gap under their match, connectors
+          never cross a name
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Slot rules and connectors visible but quiet; path lines heavier at
+          1.1
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Single highlight color plus bold/muted text; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Bracket fills the 3200x1800 canvas; empty space around the final
+          is permitted
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A axes; round headers and subtitle explain columns and scores
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Brand green only for the champion's path; correct backgrounds in
+          both themes
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Elevated slot surface, small-caps-style CHAMPION eyebrow over a large
+          champion name, a clear type hierarchy from headers to seeds
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Mitre-joined connectors, tinted path slots, tie notes right-aligned
+          to the slot edge
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The champion's path is the spec's own focal point; nothing chosen
+          beyond it
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Knockout bracket, left to right
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Equal slots, seeds, round names, subtitle on scores, tie notes,
+          bold/muted, champion box, computed layout: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Winners feed the correct slot (odd match -> upper); every match centered
+          between its feeders
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format with descriptive prefix; no legend needed, the subtitle
+          explains the seeds
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 16 teams, seeds, two level votes, upsets (9 over 8, 12 over 5, 10
+          over 7)
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented battle of the bands with audience votes and jury tiebreaks
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 15 matches, champion wins 4, first-round seed sums 17,
+          seeds 1 and 2 in different halves, higher score always advances'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only a short score_text helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: ggplot2, dplyr, ragg all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout from round and match by formula, no hand-placed coordinates
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png via ragg, 8x4.5 in at 400 dpi
+    library_mastery:
+      score: 4
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Layered geoms over tidy data frames, dplyr filters per layer; standard
+          usage
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-25T06:47:06Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - annotations
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
+  - edge-highlighting
