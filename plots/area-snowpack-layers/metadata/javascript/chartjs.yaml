@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: area-snowpack-layers
 created: '2026-12-25T08:38:12Z'
-updated: '2026-12-25T08:42:06Z'
-generated_by: claude-opus
-workflow_run: 51755750046
+updated: '2026-12-25T09:40:18Z'
+generated_by: claude-sonnet
+workflow_run: 51763513694
 issue: 22987
 language_version: 22.24.0
 library_version: 4.6.1
@@ -16,45 +16,42 @@ quality_score: 87
 review:
   strengths:
   - 'The layers are Chart.js floating bars ({x, y: [bottom, top]}) in one dataset
-    per grain type, with categoryPercentage/barPercentage 1 and inflateAmount 1, so
-    each layer forms one continuous, seam-free band from day to day and the date axis
-    keeps the snow-free days as empty space'
-  - 'The snow-height outline is a mixed-chart line dataset with stepped: ''middle'',
-    so it lines up with the daily bar edges and rises along the vertical edge of each
-    new layer; it uses the ink token and reads well in both themes'
-  - The data comes from a real daily snowpack model in which each layer keeps its
-    mass and settles toward a higher density, with thickness = 100·mass/density. Snowfall
-    jumps, slow settling, the spring melt from the top, faceting into depth hoar near
-    the ground and the new snow → rounded grains → melt forms changes all follow from
-    it
-  - The surface hoar layer (2.2 kg/m² at 120 kg/m³ ≈ 1.8 cm, settling to about 0.7
-    cm) is drawn at its true thickness in lavender, stands out against the ochre around
-    it, and is followed from its burial on 12 Jan down to about 30 cm; the label's
-    leader line ends in a dot on the band
-  - The grain-type colors follow the convention as the Notes ask (PP brand green,
-    RG ochre, FC cyan, DH blue, SH lavender, MF matte red), and the legend shows the
-    words with their two-letter codes
-  - Tooltip callbacks report the grain type, layer number and bottom–top heights in
-    the HTML view
+    per grain type with barPercentage/categoryPercentage 1 and inflateAmount 1, so
+    each layer is one continuous, seam-free band and the snow-free days stay on the
+    axis as empty space'
+  - The surface hoar dataset takes a lower order and draws on top, so the 1-2 cm weak
+    layer shows its full data thickness as an unbroken lavender band from its burial
+    on 12 Jan down to about 30 cm
+  - 'The snow-height outline is a line dataset with stepped: ''middle'' in the ink
+    token; it rises along each new layer''s vertical edge and reads well in both themes'
+  - The data come from a daily snowpack model in which each layer keeps its mass and
+    settles to a higher density (thickness = 100*mass/density), producing the snowfall
+    jumps, settling, faceting into depth hoar and the melt from the top
+  - Vertical gridlines stand exactly at the first of each month, on their labels,
+    and the two-line weak-layer label is placed clear of them with a vertical leader
+    ending in a dot on the band
+  - Tooltip callbacks report grain type, layer number and bottom-top heights in the
+    HTML view
   weaknesses:
-  - 'Suggestion: the leader line from ''Surface hoar, buried 12 Jan'' runs about 100
-    cm down through the February new-snow band and nearly follows the vertical edge
-    of the 16 Feb snowfall; putting the label lower, in the open ochre area beside
-    the band, would shorten the leader'
-  - 'Suggestion: the x-axis title ''Date'' adds little under month ticks that already
-    show the year; a title such as ''Date (winter 2025/26)'' or none at all would
-    also work'
+  - 'CQ-04 (code): the monthGrid plugin (lines 156-175, about 20 lines) redraws the
+    month gridlines by hand, although the x-axis grid draws exactly these lines when
+    its offset is off, since a tick whose callback returns null hides its gridline
+    → replace the plugin with x.grid: { offset: false, color: t.grid } and drop it
+    from plugins. Likely cause: grid display: false plus a custom beforeDatasetsDraw
+    plugin.'
+  - 'Suggestion: a reader-facing x-axis title such as ''Date (winter 2025/26)'' would
+    add more than ''Date'' under month ticks that already carry the year.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; subtle grey horizontal grid every 20 cm and vertical grid lines on month ticks only.
-      Chrome: bold title "Lärchenkopf Ski Area 1,950 m, Winter 2025/26 · area-snowpack-layers · javascript · chartjs · anyplot.ai" at top center; legend row below it (Snow height line, New snow (PP), Rounded grains (RG), Faceted crystals (FC), Depth hoar (DH), Surface hoar (SH), Melt forms (MF)); y-axis "Height above ground (cm)" 0–140; x-axis "Date" with ticks Nov 2025 … May 2026. All text is dark and readable.
-      Data: daily stacked floating bars from 0 cm, starting about 10 Nov. Brand green #009E73 new snow sits on top after each snowfall and turns ochre as it rounds; a cyan faceted base turns blue depth hoar near the ground; a thin lavender surface hoar band starts around 6 Jan near 57 cm, is buried on 12 Jan and sinks to about 30 cm; matte red melt forms spread down from the top from late March until the snow is gone in early May. A near-black stepped snow-height outline runs along the top (peaks about 130 cm in mid-March). Bold label "Surface hoar, buried 12 Jan" near the top, with a thin ink leader line that ends in a dot on the band. Empty axis space before 10 Nov and after early May.
+      Background: warm off-white #FAF8F1 page; subtle grey horizontal grid every 20 cm and vertical gridlines exactly at the first of each month, centred on the month labels.
+      Chrome: bold title "Lärchenkopf Ski Area 1,950 m, Winter 2025/26 · area-snowpack-layers · javascript · chartjs · anyplot.ai"; legend row (Snow height, New snow (PP), Rounded grains (RG), Faceted crystals (FC), Depth hoar (DH), Surface hoar (SH), Melt forms (MF)); y-axis "Height above ground (cm)" 0-140; x-axis "Date" with Nov 2025 ... May 2026. All text dark and readable.
+      Data: daily stacked floating bars from 0 cm from about 10 Nov; brand green #009E73 new snow on top after each snowfall turning ochre; cyan faceted base turning blue depth hoar near the ground; a lavender surface hoar band forms near 57 cm in early January, is buried 12 Jan and sinks to about 30 cm as a clearly visible unbroken band; matte red melt forms from late March until the snow is gone in early May. Near-black stepped snow-height outline (peak about 130 cm mid-March). Bold two-line label "Surface hoar, / buried 12 Jan" above the mid-January peak with a vertical ink leader ending in a dot on the band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; faint grid lines.
-      Chrome: title, legend, axis titles and ticks in light ink, all readable; no dark-on-dark text. The snow-height outline, the leader line, its dot and the label turn light ink.
-      Data: the grain-type colors are the same as in the light render (green, ochre, cyan, blue, lavender, red); only the chrome changes. Brand green stays clearly visible.
+      Background: warm near-black #1A1A17; faint grid.
+      Chrome: title, legend, axis titles and ticks in light ink, all readable; no dark-on-dark. Outline, leader, dot and label in light ink.
+      Data: grain-type colors identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,21 +63,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 15 px scaled to its length, legend 15,
-          ticks 14, axis titles 16, label 16 bold); all text readable in both themes
+        comment: Explicit sizes (title scaled to its length, legend 15, ticks 14,
+          axis titles 16, label 16 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the leader line crosses bands but no text
+        comment: No text collisions; the two-line label sits clear of gridlines, outline
+          and bands
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Daily bands full-width with no seams; the thin surface hoar band
-          is visible; legend swatches match the fills
+        comment: Daily bands full-width and seam-free; the thin surface hoar band
+          is clearly visible; legend glyphs match the fills and the outline
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -93,8 +91,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The plot fills the landscape canvas; empty space after the melt is
-          permitted
+        comment: The stack fills the landscape canvas; empty space after the melt
+          is permitted (C5)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,11 +104,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions mapped as the Notes ask (PP #009E73, SH lavender,
-          RG ochre, FC cyan, DH blue, MF matte red); theme-correct backgrounds and
-          chrome'
+        comment: 'PP #009E73, SH lavender, RG ochre, FC cyan, DH blue, MF matte red
+          as the Notes map them; #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -118,16 +115,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear hierarchy: bold ink outline over muted fills, a bold callout,
-          a title font scaled to the long title'
+        comment: Bold ink outline over flat fills as the clear top layer, a bold two-line
+          callout, and a title font scaled to the long title
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Grid lines only on month ticks, seam-free bands through inflateAmount,
-          outline steps aligned with the bar edges, the label placed above the highest
-          snow surface under its width
+        comment: Vertical gridlines only at month starts, centred on the month labels;
+          seam-free bands via inflateAmount; the label placed by a search that keeps
+          it off gridlines and snowfall edges
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -150,25 +147,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes bullet and every ''A good version shows:'' bullet is
-          met: model-based data, gap-free stack, ink outline, vertical starting edges,
-          labelled surface hoar with a leader ending on the band, color changes on
-          one date, words+codes legend, axis from 0 cm in cm, month ticks, title with
-          station and winter'
+        comment: 'Every Notes and ''A good version shows:'' bullet met: model data,
+          gap-free stack, ink outline, vertical starting edges, surface hoar at true
+          thickness with a leader ending on the band, one-date color changes, words+codes
+          legend, cm axis from 0, month ticks, station and winter in the title'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Y from 0 at the ground; x spans Nov–May including the snow-free days;
-          marks at their values
+        comment: Y from 0 at the ground; x spans Nov-May incl. snow-free days; marks
+          at their values; month gridlines sit on their labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title format; the legend names every
-          grain type in words
+        comment: Descriptive prefix + mandated title; legend names every grain type
+          in words with codes
     data_quality:
       score: 15
       max: 15
@@ -178,25 +174,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Snowfall jumps, settling, a buried weak layer, metamorphism (PP→RG,
-          FC→DH) and a spring melt from the top are all shown
+        comment: Snowfall jumps, settling, a buried weak layer, PP->RG, FC->DH, and
+          spring melt from the top
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented ski-area study plot at 1,950 m, plausible and neutral
+        comment: Invented ski-area study plot at 1,950 m, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values: thickness = 100·mass/density with mass conserved until
-          melt (30 kg/m² at 100 → 30 cm, at 300 → 10 cm follows from the formula);
-          the surface hoar is about 1.8 cm on formation; peak height about 130 cm
-          is plausible'
+        comment: 'Checked: thickness = 100*mass/density computed in the model with
+          mass kept until melt, so 30 kg/m2 at 100 -> 30 cm and at 300 -> 10 cm follow;
+          surface hoar 2.2 kg/m2 at 120 kg/m3 = 1.8 cm on formation, read off the
+          axis at about 1.8 cm; peak about 130 cm'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -204,14 +200,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → data IIFE in the Data block → plot; one Chart.js plugin
-          for the label and short helpers
+        comment: Constants -> Data IIFE -> plot; the label logic lives in a Chart.js
+          plugin object
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic model, no randomness
+        comment: Deterministic model
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,10 +216,11 @@ review:
         comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Complexity fits the model; nothing a library call replaces
+        passed: false
+        comment: 'The monthGrid plugin (lines 156-175) re-implements what the x-axis
+          grid draws natively with grid.offset: false (defect line)'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -240,27 +237,31 @@ review:
         max: 5
         passed: true
         comment: Mixed bar+line chart with floating bars ({x, y:[lo,hi]}) as the data
-          model and category-axis tick callbacks
+          model and category tick callbacks
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: Floating-range bars, stepped:'middle' line, inflateAmount for seam-free
-          bands, rich tooltip callbacks
+          bands, dataset order to keep the weak layer on top, legend sort, rich tooltip
+          callbacks
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-25T08:38:48Z'
+  rendered_at: '2026-12-25T09:36:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
   styling:
-  - publication-ready
+  - grid-styling
