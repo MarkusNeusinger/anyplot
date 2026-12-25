@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: sankey-basic
 created: '2026-12-21T22:39:33Z'
-updated: '2026-12-21T22:48:57Z'
-generated_by: claude-opus
-workflow_run: 50915919568
+updated: '2026-12-25T22:16:00Z'
+generated_by: claude-sonnet
+workflow_run: 51855043692
 issue: 810
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 89
 review:
   strengths:
   - 'Chart.js draws the data: every link is a pair of line datasets, the lower filled
-    to the upper with fill: ''-1'', and every node a filled band'
-  - 'Correct staged layout from the records: stages by longest path, sinks aligned
-    right, bars as tall as max(in, out), link widths constant along their length'
-  - Outgoing and incoming ports sorted by the opposite node's height, so links leaving
-    one bar for one stage never cross
+    to the upper with fill: ''-1'', and every node bar a filled band between two line
+    datasets'
+  - 'Correct staged layout from the records: stages by longest path, pure sinks aligned
+    right, bars as tall as max(in, out), link widths constant along their length,
+    smoothstep curves that never overshoot'
+  - Flows that skip the Electricity stage run through pass-through lanes above or
+    below its bar, so only Electricity's own flows touch it
+  - Outgoing and incoming ports sorted by the opposite end's height, so links leaving
+    one bar for one stage never cross (Renewables -> Residential above Renewables
+    -> Industrial)
   - 'Links carry their source''s Imprint color end to end (Renewables #009E73 first);
     neutral sink bars; translucency 0.5 light / 0.7 dark keeps crossings distinguishable'
-  - Clear label hierarchy, the middle label placed into a ribbon-free gap, unit in
-    the subtitle
+  - 'Clear label hierarchy: bold node name over a soft-ink total, unit in the subtitle,
+    the middle label placed into a ribbon-free gap below its bar'
+  - 'Custom Chart.Interaction mode and Tooltip positioner: hover names the exact ribbon
+    or bar under the pointer with its value and nothing over empty page'
   weaknesses:
-  - 'SC-02 (both): six flows that skip the middle stage (Renewables -> Transportation,
-    Natural Gas -> Transportation, Coal -> Industrial, Petroleum -> Residential/Commercial/Industrial)
-    run across and behind the Electricity bar, so they read as entering it (spec Notes
-    bullet 2) -> route each skip-stage flow above, below or between the middle stage''s
-    bars. Likely cause: each link is one smoothstep curve straight from source to
-    sink with no pass-through position in the middle column.'
-  - 'DQ-02 (both): the title prefix ''U.S. Energy Flow'' names a real country over
-    invented numbers -> a neutral prefix such as ''National Energy Flow''. Likely
-    cause: the title string.'
-  - 'Suggestion: the 0.2 Petroleum -> Electricity and 0.9 Coal -> Industrial links
-    are hairlines; a dataset where every flow is at least about 1 unit would make
-    each source''s fan easier to trace.'
+  - 'Suggestion: the 0.2 Petroleum -> Electricity link is a hairline; a dataset where
+    every flow is at least about 1 unit would make each source''s fan easier to trace.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: bold title "U.S. Energy Flow · sankey-basic · javascript · chartjs · anyplot.ai", soft-ink subtitle "Energy flow (quadrillion BTU)"; source labels left of their bars, "Electricity 35.7" below the middle bar, sink labels right of their dark neutral bars. All text dark and readable; no label touches a link.
-      Data: source bars in Imprint order (green #009E73, blue, ochre, red, cyan), Electricity purple, translucent ribbons in source colors. Flows that skip Electricity (Renewables and Natural Gas to Transportation, Coal and Petroleum to Industrial, Petroleum to Residential and Commercial) run straight across the Electricity bar and its ribbons, so they read as if entering it. Petroleum -> Transportation the dominant straight band along the bottom.
+      Chrome: bold title "National Energy Flow · sankey-basic · javascript · chartjs · anyplot.ai" (~43 % of the width), soft-ink subtitle "Energy flow (quadrillion BTU)"; source names with totals left of their bars (Renewables 11.5, Natural Gas 31.5, Nuclear 8.0, Coal 9.9, Petroleum 35.0), "Electricity 35.7" below the middle bar in a ribbon-free gap, sink names right of dark neutral bars (Residential 12.0, Commercial 8.9, Conversion Losses 22.8, Industrial 25.7, Transportation 26.5). All text dark and readable; no label touches a link.
+      Data: source bars in Imprint order (green #009E73, blue, ochre, red, cyan), Electricity purple, translucent ribbons in source colors. Flows that skip Electricity now pass through lanes above the bar (to Residential and Commercial, at the top) or below it (to Industrial and Transportation), never across it. Petroleum -> Transportation is the dominant band along the bottom; Electricity -> Conversion Losses the dominant purple band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, names in light ink, totals in light soft ink; no dark-on-dark text; sink bars light neutral grey.
-      Data: identical categorical hues as the light render, ribbons at alpha 0.7; the same skip-stage flows cross the Electricity bar. Brand green clearly visible.
+      Chrome: title, subtitle, node names in light ink, totals in light soft ink; no dark-on-dark text; sink bars light neutral grey.
+      Data: identical categorical hues as the light render, ribbons at alpha 0.7; same lane routing around the Electricity bar. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -104,7 +101,7 @@ review:
         comment: 'First source #009E73, Imprint order, sinks neutral ink, #FAF8F1
           / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -116,19 +113,20 @@ review:
           sink bars so the source hues alone carry the categories
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Ports sorted by opposite-node height, barycentric column order, middle
+        comment: Ports sorted by opposite-end height, barycentric column order, middle
           label placed into a ribbon-free gap, theme-tuned link alpha
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed clearly; no hierarchy chosen beyond the layout
+        comment: Neutral sink bars make the source hues the focal layer; no further
+          hierarchy
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,19 +137,19 @@ review:
         comment: Basic three-stage Sankey, no added layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Labels clear of links, no self-links, distinct source colors, translucency,
-          links leaving one bar for one stage do not cross; but six flows that skip
-          Electricity run across and behind its bar (defect line)
+        passed: true
+        comment: 'All Notes and good-version bullets met: skip-stage flows pass in
+          lanes above or below the Electricity bar, labels clear of links, no self-links,
+          distinct source colors carried by links, translucency, no same-stage crossings'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Link widths proportional to value along their length; bars as tall
-          as max(in, out)
+          as max(in, out); smoothstep curves without overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,7 +158,7 @@ review:
         comment: Mandated title with descriptive prefix; sources keyed by direct labels
           on same-colored bars
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,18 +170,19 @@ review:
           dominant and small flows
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Energy flow is a neutral topic, but the title names a real country
-          (U.S.) over invented numbers (defect line)
+        passed: true
+        comment: Neutral energy-flow scenario under a generic 'National Energy Flow'
+          title
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Checked Electricity in 6.5+12+8+9+0.2 = 35.7 = out 5+4.6+3.3+22.8;
-          node totals in the render match the data; no Check values in the Notes
+          Industrial 2.5+10+0.9+9+3.3 = 25.7; rendered totals match; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -193,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short layout helpers and an inline Chart.js plugin
-          the library asks for
+        comment: Top to bottom; short layout helpers, an inline Chart.js plugin and
+          interaction hooks the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Layout must be computed, Chart.js has no sankey in the runtime; nothing
-          a library call replaces
+        comment: 'Layout must be computed: chartjs-chart-sankey is not installed in
+          the runtime; nothing a library call replaces'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,30 +235,22 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Relative fill (fill: ''-1'') to build bands, dataset order, tooltip
-          filter and callbacks for one tooltip per link'
+        comment: 'Relative fill (fill: ''-1'') to build bands, a registered custom
+          Chart.Interaction mode and Tooltip positioner for shape-exact hover'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-21T22:45:56Z'
-  last_kept:
-    pr: 23992
-    code: regression
-    note: '#23992 was kept because the review found it worse than the live version
-      here: Two links leaving one bar for the same stage now cross: Renewables ->
-      Industrial starts above Renewables -> Residential and crosses it on the way
-      to the sinks; in the predecessor Renewables'' outgoing. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-25T22:12:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
+  - layer-composition
   - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
