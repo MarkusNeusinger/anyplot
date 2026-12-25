@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-25
+Quality: 88/100 | Created: 2026-12-25
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, SingleIntervalTicker, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -95,8 +95,8 @@ p.line([-reach, reach], [-reach, reach], line_color=LIGHT_COLOR, line_width=5)
 p.line([-reach, reach], [reach, -reach], line_color=LIGHT_COLOR, line_width=5)
 
 # Upright axes through the origin in the neutral ink
-p.add_layout(Span(location=0, dimension="height", line_color=INK, line_width=3))
-p.add_layout(Span(location=0, dimension="width", line_color=INK, line_width=3))
+p.add_layout(Span(location=0, dimension="height", line_color=INK, line_width=3, level="underlay"))
+p.add_layout(Span(location=0, dimension="width", line_color=INK, line_width=3, level="underlay"))
 
 # Tilted axes of the moving observer: ct' is x = beta*ct, x' is ct = beta*x
 p.line([-BETA * reach, BETA * reach], [-reach, reach], line_color=OBSERVER_COLOR, line_width=3)
@@ -105,7 +105,8 @@ p.line([-reach, reach], [-BETA * reach, BETA * reach], line_color=OBSERVER_COLOR
 # Tilted-axis ticks: one primed unit is sqrt((1+b^2)/(1-b^2)) times longer on the page
 tick_len = 0.06 * half
 magnitude = 10 ** np.floor(np.log10(half / 7))
-tick_step = next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= half / 7)  # a round 1-2-5 step
+# One round 1-2-5 step, shared by the upright and the tilted axes (2 for the sample)
+tick_step = next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= half / 7)
 for k in np.arange(np.floor(-2 * half / tick_step), np.ceil(2 * half / tick_step) + 1) * tick_step:
     if np.isclose(k, 0):
         continue
@@ -254,9 +255,10 @@ for tp, group in event_rows.groupby(event_rows["ct_prime"].round(6)):
                 y=BETA * (x_range[1] - 0.03 * half) + tp / GAMMA,
                 text=f"simultaneous, ct′ = {tp:g}",
                 angle=np.arctan(BETA),
-                y_offset=-12,
+                x_offset=-12 * np.sin(np.arctan(BETA)),  # perpendicular, above the line
+                y_offset=12 * np.cos(np.arctan(BETA)),
                 text_align="right",
-                text_baseline="top",
+                text_baseline="bottom",
                 text_color=OBSERVER_COLOR,
                 text_font_size="24pt",
                 text_font_style="bold",
@@ -272,9 +274,10 @@ event_glyphs = p.scatter(
     x=POSITION, y=TIME, source=events_source, size=38, fill_color="color", line_color=INK, line_width=3
 )
 for _, ev in event_rows.iterrows():
-    # Label on the side away from the origin
-    right = ev[POSITION] >= 0
-    above = ev[POSITION] < 0
+    # Labels without boxes: straight above the point and ending at it for an event left of the
+    # ct' axis; for an event right of the axis, beside it under the simultaneity line and
+    # above the x' axis
+    right = ev[POSITION] >= BETA * ev[TIME]
     p.add_layout(
         Label(
             x=ev[POSITION],
@@ -283,15 +286,12 @@ for _, ev in event_rows.iterrows():
                 f"{ev[OBJECT]}\n(x, ct) = ({ev[POSITION]:g}, {ev[TIME]:g})\n"
                 f"(x′, ct′) = ({ev['x_prime']:.2f}, {ev['ct_prime']:.2f})"
             ),
-            x_offset=34 if right else -34,
-            y_offset=24 if above else -10,
+            x_offset=16 if right else 6,
+            y_offset=-22 if right else 34,
             text_align="left" if right else "right",
-            text_baseline="bottom" if above else "top",
+            text_baseline="top" if right else "bottom",
             text_color=INK,
-            text_font_size="24pt",
-            background_fill_color=ELEVATED_BG,
-            background_fill_alpha=0.85,
-            padding=8,
+            text_font_size="20pt",
         )
     )
 p.add_tools(
@@ -312,6 +312,7 @@ p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = INK_SOFT
 for axis in (p.xaxis, p.yaxis):
+    axis.ticker = SingleIntervalTicker(interval=tick_step)
     axis.axis_label_text_font_size = "42pt"
     axis.major_label_text_font_size = "34pt"
     axis.axis_label_text_color = INK
