@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 90/100 | Created: 2026-12-25
@@ -51,6 +51,7 @@ DARK_INK, LIGHT_INK = "#1A1A17", "#F0EFE8"
 # Constants
 FRETS_SHOWN = 4  # fret spaces in every diagram
 FINGER_NAMES = {1: "1 index", 2: "2 middle", 3: "3 ring", 4: "4 little"}
+BARRE_CAP = 8.0  # round ends of a barre, as wide as the bar itself
 NO_FINGER = "no finger given"  # outside the key, drawn in the scale's grey
 OPEN, MUTED = "Open string", "Not played"
 OPEN_MIDI = {6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64}  # standard tuning E2 A2 D3 G3 B3 E4
@@ -129,6 +130,14 @@ barres["ink"] = barres["finger_name"].map(finger_ink).fillna(INK)
 barre_keys = set(zip(barres[CHORD], barres[FINGER], strict=True))
 dots = pressed[[(c, f) not in barre_keys for c, f in zip(pressed[CHORD], pressed[FINGER], strict=True)]]
 barre_ends = pd.concat([barres.assign(x=barres["x0"]), barres.assign(x=barres["x1"])])
+# Hover rows of a barre: every string it presses, naming the chord, its strings, fret and finger
+under = pressed[[(c, f) in barre_keys for c, f in zip(pressed[CHORD], pressed[FINGER], strict=True)]].copy()
+reach = barres.assign(
+    strings=lambda b: (
+        (n_strings - b["x0"]).astype(int).astype(str) + "–" + (n_strings - b["x1"]).astype(int).astype(str)
+    )
+)
+under = under.merge(reach[[CHORD, FINGER, "strings"]], on=[CHORD, FINGER])
 
 # Open and unplayed strings above the top line
 unpressed = d[d[FRET] <= 0].copy()
@@ -153,6 +162,9 @@ frets = frets[(frets["y"] < 0) | (frets["base"] > 1)]
 nuts = grid[grid["base"] == 1].assign(x0=-0.02, x1=last + 0.02, y=0.06)  # sits on the top line
 fret_marks = grid[grid["base"] > 1].assign(label=lambda g: g["base"].astype(str) + " fr", x=-0.42, y=-0.5)
 
+# Chord names sit above each grid, centered between string 6 and string 1
+names = grid.assign(x=last / 2, y=1.5)
+
 title = "Last Ferry Home (invented song) · guitar-chord-chart · python · letsplot · anyplot.ai"
 title_size = round(16 * min(1.0, 67 / len(title)))
 
@@ -165,11 +177,18 @@ plot = (
     + geom_segment(
         aes(x="x0", y="y", xend="x1", yend="y", color="finger_name"),
         data=barres,
-        size=8.9,
+        size=BARRE_CAP,
         show_legend=False,
         tooltips="none",
     )
-    + geom_point(aes(x="x", y="y", color="finger_name"), data=barre_ends, size=8.0, show_legend=False, tooltips="none")
+    + geom_point(
+        aes(x="x", y="y", color="finger_name"),
+        data=barre_ends,
+        shape=16,
+        size=BARRE_CAP,
+        show_legend=False,
+        tooltips="none",
+    )
     + geom_point(
         aes(x="x", y="y", fill="finger_name"),
         data=dots,
@@ -177,7 +196,23 @@ plot = (
         size=8.0,
         color=PAGE_BG,
         stroke=0.6,
-        tooltips=layer_tooltips().title(f"@{{{CHORD}}}").line(f"@|@{{{STRING}}}").line(f"@|@{{{FRET}}}"),
+        tooltips=layer_tooltips()
+        .title(f"@{{{CHORD}}}")
+        .line(f"@|@{{{STRING}}}")
+        .line(f"@|@{{{FRET}}}")
+        .line("Finger|@finger_name"),
+    )
+    + geom_point(
+        aes(x="x", y="y"),
+        data=under,
+        shape=16,
+        size=BARRE_CAP,
+        alpha=0,
+        tooltips=layer_tooltips()
+        .title(f"@{{{CHORD}}}")
+        .line("Barre on strings|@strings")
+        .line(f"@|@{{{FRET}}}")
+        .line("Finger|@finger_name"),
     )
     + geom_point(aes(x="x", y="y", shape="state"), data=unpressed, size=4.6, stroke=1.4, color=INK)
     + geom_text(aes(x="x", y="y", label="note"), data=sounding, size=4.6, color=INK_SOFT)
@@ -192,6 +227,7 @@ for ink in (DARK_INK, LIGHT_INK):
 
 plot = (
     plot
+    + geom_text(aes(x="x", y="y", label=CHORD), data=names, size=7.5, color=INK, fontface="bold", tooltips="none")
     + facet_wrap(CHORD, ncol=(len(chords) + 1) // 2, order=0)
     + scale_fill_manual(
         values=list(finger_color.values()), limits=list(finger_color), breaks=list(FINGER_NAMES.values()), name=FINGER
@@ -200,7 +236,7 @@ plot = (
     + scale_shape_manual(values=[1, 4], limits=[OPEN, MUTED], name="Above the nut")
     + guides(fill=guide_legend(override_aes={"size": 5}), shape=guide_legend(override_aes={"size": 4}))
     + scale_x_continuous(limits=[-1.25, last + 0.5], expand=[0, 0])
-    + scale_y_continuous(limits=[-FRETS_SHOWN - 1.0, 1.0], expand=[0, 0])
+    + scale_y_continuous(limits=[-FRETS_SHOWN - 1.0, 2.0], expand=[0, 0])
     + labs(title=title, x="", y="")
     + ggsize(800, 450)
     + theme(
@@ -212,7 +248,7 @@ plot = (
         axis_line=element_blank(),
         axis_title=element_blank(),
         strip_background=element_blank(),
-        strip_text=element_text(color=INK, size=15, face="bold"),
+        strip_text=element_blank(),
         plot_title=element_text(color=INK, size=title_size, hjust=0.5),
         legend_position="bottom",
         legend_box="horizontal",
