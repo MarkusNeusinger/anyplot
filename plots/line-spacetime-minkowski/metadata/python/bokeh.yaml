@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:15:48Z'
-updated: '2026-12-25T04:20:16Z'
+updated: '2026-12-25T04:30:13Z'
 generated_by: claude-opus
 workflow_run: 51721797591
 issue: 22985
@@ -12,53 +12,55 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Every primed number is computed from x′ = γ(x − β·ct), ct′ = γ(ct − β·x): Bulk
-    order placed at (2, 4) reads (x′, ct′) = (−0.50, 3.50), the spec''s own example
-    at β = 0.6, and both price signals land on ct′ = 2.75'
-  - Tilted-axis ticks are placed at γ·k along the x′ and ct′ lines, so one primed
-    unit is 1.458× the upright unit, matching √((1+β²)/(1−β²)) at β = 0.6
-  - Both dashed projections of Bulk order placed end exactly on the tilted axes (at
-    (2.625, 4.375) on ct′ and (−0.625, −0.375) on x′), and the simultaneity line through
-    Price signals A and B is drawn and named in plain words
-  - 'Clear observer color split: everything belonging to the moving observer is brand
-    green, the upright axes are neutral ink, and the light lines take their own ochre;
-    the freighter worldline on the ct′ axis is drawn thicker in green, the Trade hub
-    worldline thicker over the ct axis'
-  - Bokeh ColumnDataSource with HoverTool shows each event's coordinates for both
-    observers in the HTML view; Span and Label annotation models carry the axes and
-    direct labels
-  - 'Theme tokens threaded through all chrome; both renders read cleanly on #FAF8F1
-    and #1A1A17'
+  - 'Every primed number is computed from the Lorentz transform: Bulk order placed
+    at (2, 4) gives (x′, ct′) = (−0.50, 3.50), which matches the spec''s check example,
+    and both price signals land on ct′ = 2.75 exactly'
+  - Tilted-axis ticks sit at (γk, γβk) and (γβk, γk), so a primed unit is about 1.46
+    times as long on the page as an upright one, the factor the spec requires at β
+    = 0.6
+  - Dashed projections run parallel to the tilted axes and end exactly on the x′ and
+    ct′ axes at each event's computed coordinates
+  - The plot area is square with equal scales (13.4 light-years each way), so both
+    light lines run at 45° to the edges, and the future and past share one neutral
+    tint
+  - 'Strict color roles: brand green is used only for the moving observer''s axes,
+    ticks, worldline, speed label, projections and simultaneity line; the light lines
+    are amber; the upright axes are neutral ink'
+  - 'Idiomatic bokeh: a ColumnDataSource drives the event scatter with a field-mapped
+    fill color, Span draws the infinite upright axes, Range1d pins the square view,
+    and a HoverTool shows both observers'' coordinates in the HTML'
+  - Rotated direct labels sit along the worldlines, the light line and the simultaneity
+    line, so the plot needs no legend
   weaknesses:
-  - 'VQ-02 (both): the PAST region label sits on the freighter worldline/ct′ axis,
-    whose thick green line runs through the final T; the simultaneity label ''ct′
-    = 2.75'' is crossed by the ochre x = −ct light line; the Price signal B label
-    box covers a stretch of the x = ct light line and the simultaneity line → region
-    and line labels clear of every data line. Likely cause: PAST placed at x = −0.3·half,
-    y = 0.75·t_range[0] without checking the ct′ line, and the simultaneity label
-    anchored at the left view edge.'
-  - 'Suggestion: placing the ct′ and ct axis names a little below the top frame would
-    keep them from touching the plot outline.'
-  - 'Suggestion: upright tick step 2 beside tilted tick step 1 makes the 1.46× unit
-    stretch harder to compare at a glance; a common step on both would show it directly.'
+  - 'VQ-02 (both): the ''Bulk order placed'' label box (background alpha 0.85) covers
+    the ct′ axis tick label ''3'' at about (2.25, 3.75), so the ct′ axis reads 1,
+    2, 4, 5 with a gap → nothing covers that tick label, which needs about 40 px of
+    room right of the ct′ axis there. Likely cause: the event label at x_offset=34,
+    text_baseline=''top'' extends left-down over the ct′ tick labels; place event
+    labels clear of the tilted-axis tick labels, or move the event within the data.'
+  - 'Suggestion: the axis names ''ct'' and ''ct′'' touch the top plot frame; lowering
+    axis_t_top a little would give them breathing room.'
+  - 'Suggestion: the Trade hub worldline''s blue #4467A3 has low contrast on the dark
+    background; a lighter Imprint position for the at-rest worldline would read more
+    easily in dark mode.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 plot and border; future and past cones carry a faint neutral tint, elsewhere unfilled.
-      Chrome: title "Interstellar Freight Run · line-spacetime-minkowski · python · bokeh · anyplot.ai" in dark ink spanning ~88% width; axis titles "Position x (light-years)" and "Time ct (light-years)"; tick labels −4…8 and −2…8 in soft ink; all readable. Upright axes x and ct drawn through the origin in ink with bold italic names.
-      Data: ochre light lines x = ±ct at 45°, labeled "light, x = ±ct"; green tilted x′ and ct′ axes with green ticks 1–7 and −1…−3 and bold names; thick green Cargo freighter worldline along ct′ labeled "(v = 0.6c)"; thick blue Trade hub worldline over the ct axis and thick purple Outpost market at x = 6; three events (red Bulk order placed, cyan Price signal A, plum Price signal B) with labels giving (x, ct) and (x′, ct′); green dashed projections to the tilted axes; green simultaneity line ct′ = 2.75 through A and B. FUTURE, PAST, ELSEWHERE labeled in muted caps. PAST label is crossed by the green worldline.
+      Background: warm off-white #FAF8F1. The future and past cones carry a faint neutral tint; the elsewhere regions are unfilled.
+      Chrome: the title "Interstellar Freight Run · line-spacetime-minkowski · python · bokeh · anyplot.ai" is dark and bold at about 88 % of the width. Axis titles "Position x (light-years)" and "Time ct (light-years)" and the tick labels −4…8 and −2…8 are dark and readable. The grid is very subtle.
+      Data: amber light lines x = ±ct cross at the origin at 45° and run to the edges, labeled "light, x = ±ct". Neutral upright axes are named "ct" and "x". Green #009E73 tilted axes are named "ct′" and "x′", with green ticks spaced wider than the upright ones (x′: −3…6, ct′: −2…7, but ct′ tick label "3" is hidden behind the Bulk order label box). A thick green Cargo freighter worldline runs along ct′ with "(v = 0.6c)". Thick vertical worldlines: Trade hub (blue, along the ct axis) and Outpost market (purple, at x = 6), both "(at rest)". Three events (red Bulk order placed, cyan Price signal A, plum Price signal B) carry labels with (x, ct) and (x′, ct′), and green dashed projections lead to both tilted axes. A thin green simultaneity line "simultaneous, ct′ = 2.75" runs through A and B. Region labels FUTURE, PAST and ELSEWHERE are in muted gray.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, cone tint slightly lighter.
-      Chrome: title, axis titles and ticks in light ink, upright axes white; no dark-on-dark text; label boxes use the dark elevated surface with light text.
-      Data: identical categorical colors to the light render (green observer, ochre light, blue, purple, red, cyan, plum); event outlines flip to light ink. Blue Trade hub label is darker but readable.
+      Background: warm near-black #1A1A17. The cone tint is a slightly lighter neutral.
+      Chrome: the title, axis titles and tick labels are light (#F0EFE8 / #B8B7B0) and readable. The upright axes are light ink; there is no dark-on-dark text. Event label boxes use the elevated dark surface with light text.
+      Data: the categorical colors are identical to the light render (green observer, amber light lines, blue/purple worldlines, red/cyan/plum events). Brand green is clearly visible. The blue Trade hub label is readable but lower in contrast.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,34 +68,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly; every label readable in both themes
+        comment: All font sizes are set explicitly (title, 42pt/34pt axes, 24–44pt
+          labels); all text is readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: PAST label crossed by the freighter worldline, simultaneity label
-          crossed by a light line, Price signal B box over the light line (defect
-          line)
+        comment: The Bulk order label box hides the ct′ tick label '3' (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick worldlines, large outlined event markers, visible dashed projections
+        comment: Thick worldlines, 38 px event markers with outlines, and clear dashed
+          projections
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Observer green, ochre light lines and neutral axes are distinguishable;
-          no red-green sole signal
+        comment: Roles are separated by hue and line weight; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the square canvas; nothing cut off
+        comment: A square plot area that fills the 2400×2400 canvas; nothing is cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,8 +107,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First Imprint color #009E73 for the moving observer, Imprint colors
-          for the rest, correct backgrounds in both themes'
+        comment: Green is reserved for the moving observer; the other elements use
+          Imprint positions; both backgrounds are theme-correct
     design_excellence:
       score: 11
       max: 20
@@ -116,23 +118,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond the baseline: bold italic axis names,
-          muted caps region labels, coordinate labels on elevated boxes'
+        comment: 'A deliberate hierarchy: bold-italic axis names, line weights by
+          role (9 px worldlines > 5 px light > 3 px axes > 2 px simultaneity), and
+          elevated label boxes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Tick marks drawn perpendicular to the tilted axes with labels offset
-          per axis and labels rotated along their worldlines; held back by the label
-          collisions
+        comment: Labels rotated along their lines (worldlines, light line, simultaneity
+          line); event labels placed away from the origin
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Simultaneity line named in words ('simultaneous for the freighter'),
-          turning the relativity of simultaneity into the focal point
+        comment: The simultaneity line is labeled with its ct′ value, so the reader
+          gets the conclusion at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +144,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Minkowski diagram with light cone and tilted observer axes
+        comment: A Minkowski diagram with a light cone and tilted axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: equal scales,
-          filled future/past, region labels, tilted axes named at ends in green, speed
-          label, thicker on-axis worldlines, dashed projections ending on the axes,
-          wider tilted ticks, simultaneity line'
+        comment: Light lines named once, neutral cone tint, region labels, tilted
+          axes named at their positive ends, v = 0.6c, wider tilted ticks, dashed
+          projections, dual-coordinate labels, and the simultaneity line are all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values; origin inside with room on every side
+        comment: Equal scales on a square area, the origin inside with room on every
+          side, and marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; light lines named once; worldlines and events
-          directly labeled
+        comment: The title format is correct with a descriptive prefix; every object
+          is direct-labeled
     data_quality:
       score: 15
       max: 15
@@ -174,22 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Moving observer, two objects at rest, an off-axis event, a pair simultaneous
-          in the primed frame but not in the unprimed
+        comment: A moving observer, two objects at rest, an event inside the future
+          cone, and two events simultaneous in S′ but not in S
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional interstellar freight run, neutral
+        comment: A fictional interstellar freight scenario; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: (2,4)→(−0.50,3.50), (−2,1)→(−3.25,2.75), (6,5.8)→(3.15,2.75)
-          at β=0.6, and tilted unit 1.458×; spec check values at β=0.5/0.8 do not
-          apply to β=0.6'
+        comment: Checked (2, 4) → (−0.50, 3.50); A → (−3.25, 2.75) and B → (3.15,
+          2.75), all computed by the code; tick spacing factor √(1.36/0.64) ≈ 1.46.
+          The spec's check values at β = 0.5 and 0.8 don't apply to β = 0.6
     code_quality:
       score: 10
       max: 10
@@ -199,7 +201,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Reads top to bottom with no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,21 +213,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity matches the geometry
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html + plot-{THEME}.png via the Selenium pattern
+        comment: Saves plot-{THEME}.html and a Selenium screenshot plot-{THEME}.png,
+          as the library prompt asks
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -233,19 +236,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: figure + Range1d, Span and Label annotation models, ColumnDataSource-driven
-          scatter with field color
+        comment: A ColumnDataSource with field-mapped fill_color for the events, Span
+          for the infinite upright axes, and Range1d for the square view
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: HoverTool on the event CDS with formatted primed coordinates in the
-          HTML
-  verdict: REJECTED
+        passed: true
+        comment: A HoverTool with both observers' coordinates from source columns,
+          and angled Label annotations along the lines
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
-  rendered_at: '2026-12-25T04:16:56Z'
+  rendered_at: '2026-12-25T04:26:59Z'
 impl_tags:
   dependencies:
   - selenium
@@ -253,12 +256,11 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
-  - manual-ticks
+  - custom-legend
   patterns:
+  - data-generation
   - columndatasource
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
-  - grid-styling
+  - publication-ready
