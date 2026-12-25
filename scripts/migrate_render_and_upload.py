@@ -57,6 +57,9 @@ PROJECT_PYTHON = REPO_ROOT / ".venv" / "bin" / "python"
 
 GCS_BUCKET = "anyplot-images"
 CACHE_HEADER = "Cache-Control:public, max-age=604800"
+# Named as in impl-generate's upload step: some libraries write a page without
+# a charset, which a browser then misreads.
+HTML_TYPE_HEADER = "Content-Type:text/html; charset=utf-8"
 
 FILE_EXT_BY_LANGUAGE: dict[str, str] = {"python": ".py", "r": ".R", "julia": ".jl"}
 
@@ -294,7 +297,7 @@ def upload_to_staging(preview: Path, staging: str) -> None:
     for theme in ("light", "dark"):
         html = preview / f"plot-{theme}.html"
         if html.is_file():
-            _gsutil(["-h", CACHE_HEADER, "cp", str(html), f"{staging}/plot-{theme}.html"])
+            _gsutil(["-h", CACHE_HEADER, "-h", HTML_TYPE_HEADER, "cp", str(html), f"{staging}/plot-{theme}.html"])
             _gsutil(["acl", "ch", "-u", "AllUsers:R", f"{staging}/plot-{theme}.html"], check=False)
 
 
