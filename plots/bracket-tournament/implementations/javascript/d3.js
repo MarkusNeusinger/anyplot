@@ -157,7 +157,7 @@ slot
   .attr("y", slotH / 2)
   .attr("dy", "0.35em")
   .attr("fill", INK_MUTED)
-  .style("font-size", "11px")
+  .style("font-size", "13px")
   .text((d) => d.seed);
 slot
   .append("text")
@@ -185,10 +185,10 @@ g.selectAll("text.tiebreak")
   .data(matches.filter((d) => d[TIEBREAK] != null && d[TIEBREAK] !== ""))
   .join("text")
   .attr("x", (d) => xLeft(d[ROUND]) + slotW)
-  .attr("y", (d) => yMid(d[ROUND], d[MATCH]) + slotH + 15)
+  .attr("y", (d) => yMid(d[ROUND], d[MATCH]) + slotH + 17)
   .attr("text-anchor", "end")
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
+  .style("font-size", "14px")
   .style("font-style", "italic")
   .text((d) => `Level · ${d[TIEBREAK]}`);
 
@@ -214,10 +214,10 @@ if (champion != null && finalMatch) {
     .attr("stroke-width", 3.5);
   g.append("text")
     .attr("x", xc + slotW / 2)
-    .attr("y", yc - 6)
+    .attr("y", yc - 7)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .style("letter-spacing", "0.12em")
     .text("CHAMPION");
   g.append("text")
