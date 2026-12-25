@@ -115,11 +115,20 @@ const spans = levels.map(([dawn, dusk], k) => rows.map((d) => {
   // a dusk before its dawn, or before noon when the dawn is missing, falls after midnight
   const wraps = b != null && b < (a ?? 12);
   return { lo: a ?? 0, hi: wraps || b == null ? 24 : b, wrap: wraps ? b : null };
+}).map((s, i, all) => {
+  // a dawn after a date that the band filled has no dusk before it, so the band still fills this date from 00:00
+  const before = all[i - 1];
+  return before?.lo === 0 && before.hi === 24 && before.wrap == null && s.lo > 0 ? { ...s, lo: 0 } : s;
 }));
 // the part after midnight sits at 00:00 of the next date; it opens and closes in one clean vertical end
 const carry = (k, i) => spans[k][i - 1]?.wrap ?? 0;
 const DAY_MS = 86400000;
 const EDGE_MS = 60000;
+// where the start of a band leaves 00:00, it holds its old value up to the new date, like the part after midnight
+const upperPart = (k) => spans[k].flatMap((s, i, all) => [
+  ...(all[i - 1]?.lo === 0 && s.lo > 0 ? [{ ...all[i - 1], x: xs[i] - EDGE_MS }] : []),
+  { ...s, x: xs[i] },
+]);
 const lowerEdge = (k) => {
   const w = xs.map((_, i) => carry(k, i));
   return w.flatMap((v, i) => [
@@ -158,10 +167,10 @@ const datasets = [];
 for (let k = levels.length - 1; k >= 0; k--) {
   const color = stepColor(k + 1);
   const lowerIndex = datasets.length;
-  datasets.push({ ...line, label: "", data: spans[k].map((s, i) => ({ x: xs[i], y: s.lo })), fill: false });
+  datasets.push({ ...line, label: "", data: upperPart(k).map((s) => ({ x: s.x, y: s.lo })), fill: false });
   datasets.push({
     ...line, label: BAND_NAMES[k], backgroundColor: color, borderColor: color, fill: lowerIndex,
-    data: spans[k].map((s, i) => ({ x: xs[i], y: s.hi, from: s.lo })),
+    data: upperPart(k).map((s) => ({ x: s.x, y: s.hi, from: s.lo })),
   });
   datasets.push({
     ...line, label: "", backgroundColor: color, borderColor: color, fill: "origin", data: lowerEdge(k),
