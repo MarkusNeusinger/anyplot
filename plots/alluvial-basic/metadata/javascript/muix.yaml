@@ -248,6 +248,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
   rendered_at: '2026-12-25T21:11:38Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 24016
+    code: regression
+    note: '#24016 was kept because the review found it worse than the live version
+      here: The diagram no longer spans the canvas width: Q1 moved about 220 px (CSS)
+      right of the left plot edge and every band became shorter, leaving ~13 % of
+      the width empty (left side of the diagram, both re. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
