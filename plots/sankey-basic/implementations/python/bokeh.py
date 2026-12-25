@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -40,28 +40,35 @@ PADDING_Y = 5
 SWEEPS = 4  # barycenter passes over both columns
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: source
-TARGET = "Sector"  # role: target
-VALUE = "Energy (TWh)"  # role: value
+SOURCE = "Find type"  # role: source
+TARGET = "Destination"  # role: target
+VALUE = "Boxes"  # role: value
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
+# Invented boxes of finds from one excavation, sent on to four destinations
 df = pd.DataFrame(
     {
-        SOURCE: ["Coal", "Coal", "Gas", "Gas", "Gas", "Nuclear", "Nuclear", "Hydro", "Hydro", "Solar", "Solar"],
+        SOURCE: ["Pottery"] * 4 + ["Animal bone"] * 3 + ["Roof tile"] * 3 + ["Flint"] * 4 + ["Metal"] * 3,
         TARGET: [
-            "Industrial",
-            "Residential",
-            "Residential",
-            "Commercial",
-            "Industrial",
-            "Industrial",
-            "Commercial",
-            "Residential",
-            "Commercial",
-            "Residential",
-            "Commercial",
+            "Museum store",
+            "Lab study",
+            "Reburied",
+            "Conservation",
+            "Museum store",
+            "Lab study",
+            "Reburied",
+            "Museum store",
+            "Lab study",
+            "Reburied",
+            "Museum store",
+            "Lab study",
+            "Reburied",
+            "Conservation",
+            "Museum store",
+            "Lab study",
+            "Conservation",
         ],
-        VALUE: [25, 10, 30, 20, 15, 18, 12, 8, 7, 5, 6],
+        VALUE: [70, 35, 20, 5, 25, 30, 10, 10, 5, 60, 30, 15, 5, 5, 10, 10, 45],
     }
 )
 
@@ -117,14 +124,28 @@ def stack_nodes(order, totals, x):
 source_nodes = stack_nodes(ordered_sources, source_totals, 0)
 target_nodes = stack_nodes(ordered_targets, target_totals, 100 - NODE_WIDTH)
 
-# Track flow offsets for stacking flows at each node
-source_offsets = dict.fromkeys(sources, 0.0)
-target_offsets = dict.fromkeys(targets, 0.0)
+# Stack the links at every bar in the order of the bars at their other end, so links
+# that share a bar never cross: ranks give each flow its slot, bottom of the bar first.
+source_rank = {n: i for i, n in enumerate(ordered_sources)}
+target_rank = {n: i for i, n in enumerate(ordered_targets)}
+y_in_source, y_in_target = {}, {}
+for src in sources:
+    rows = df[df[SOURCE] == src].sort_values(by=TARGET, key=lambda c: c.map(target_rank))
+    offset = 0.0
+    for idx, value in zip(rows.index, rows[VALUE], strict=True):
+        y_in_source[idx] = offset
+        offset += value / source_totals[src] * source_nodes[src]["height"]
+for tgt in targets:
+    rows = df[df[TARGET] == tgt].sort_values(by=SOURCE, key=lambda c: c.map(source_rank))
+    offset = 0.0
+    for idx, value in zip(rows.index, rows[VALUE], strict=True):
+        y_in_target[idx] = offset
+        offset += value / target_totals[tgt] * target_nodes[tgt]["height"]
 
 # Build flow ribbons as bezier patches so the HoverTool can read each flow
 flow_xs, flow_ys = [], []
 t = np.linspace(0, 1, 60)
-for src, tgt, value in zip(df[SOURCE], df[TARGET], df[VALUE], strict=True):
+for idx, src, tgt, value in zip(df.index, df[SOURCE], df[TARGET], df[VALUE], strict=True):
     src_node = source_nodes[src]
     tgt_node = target_nodes[tgt]
 
@@ -132,15 +153,12 @@ for src, tgt, value in zip(df[SOURCE], df[TARGET], df[VALUE], strict=True):
     tgt_flow_height = value / target_totals[tgt] * tgt_node["height"]
 
     x0 = src_node["x"] + NODE_WIDTH
-    y0_bottom = src_node["y"] + source_offsets[src]
+    y0_bottom = src_node["y"] + y_in_source[idx]
     y0_top = y0_bottom + src_flow_height
 
     x1 = tgt_node["x"]
-    y1_bottom = tgt_node["y"] + target_offsets[tgt]
+    y1_bottom = tgt_node["y"] + y_in_target[idx]
     y1_top = y1_bottom + tgt_flow_height
-
-    source_offsets[src] += src_flow_height
-    target_offsets[tgt] += tgt_flow_height
 
     cx0 = x0 + (x1 - x0) * 0.4
     cx1 = x0 + (x1 - x0) * 0.6
@@ -158,18 +176,18 @@ flow_cds = ColumnDataSource(
         "flow_source": df[SOURCE].tolist(),
         "flow_target": df[TARGET].tolist(),
         "flow_value": df[VALUE].tolist(),
+        "tip": [f"{s} → {g}: {v} boxes" for s, g, v in zip(df[SOURCE], df[TARGET], df[VALUE], strict=True)],
         "flow_color": [source_colors[s] for s in df[SOURCE]],
     }
 )
 
 # Nodes (sources + targets) as one ColumnDataSource for hover + rendering
-all_nodes = [(n, "Supply", source_nodes[n], source_colors[n]) for n in ordered_sources] + [
-    (n, "Demand", target_nodes[n], NEUTRAL) for n in ordered_targets
+all_nodes = [(n, SOURCE, source_nodes[n], source_colors[n]) for n in ordered_sources] + [
+    (n, TARGET, target_nodes[n], NEUTRAL) for n in ordered_targets
 ]
 nodes_cds = ColumnDataSource(
     {
-        "name": [n for n, _, _, _ in all_nodes],
-        "role": [r for _, r, _, _ in all_nodes],
+        "tip": [f"{n}: {d['value']} boxes" for n, _, d, _ in all_nodes],
         "x_min": [d["x"] for _, _, d, _ in all_nodes],
         "x_max": [d["x"] + NODE_WIDTH for _, _, d, _ in all_nodes],
         "y_min": [d["y"] for _, _, d, _ in all_nodes],
@@ -183,7 +201,7 @@ nodes_cds = ColumnDataSource(
 p = figure(
     width=3200,
     height=1800,
-    title="sankey-basic · python · bokeh · anyplot.ai",
+    title="Excavation Finds · sankey-basic · python · bokeh · anyplot.ai",
     # Generous L/R x_range margin — Label text clips at the frame/range boundary,
     # not the canvas edge, so overflow room must live in x_range, not min_border_*.
     x_range=(-33, 137),
@@ -221,10 +239,12 @@ node_renderer = p.quad(
     line_width=2,
 )
 
-p.add_tools(
-    HoverTool(renderers=[flow_renderer], tooltips=[("Flow", "@flow_source → @flow_target"), (VALUE, "@flow_value")])
+# Hover text is as large as the node labels and takes the theme's colors
+hover_html = (
+    f'<div style="font-size:34pt;font-family:helvetica;color:{INK};background:{PAGE_BG};padding:6px 12px">@tip</div>'
 )
-p.add_tools(HoverTool(renderers=[node_renderer], tooltips=[("Node", "@name (@role)"), ("Total", "@total")]))
+p.add_tools(HoverTool(renderers=[flow_renderer], tooltips=hover_html))
+p.add_tools(HoverTool(renderers=[node_renderer], tooltips=hover_html))
 
 # Node labels — source labels sit left of the bars, target labels right of them
 for name, _, node, _ in all_nodes:
@@ -233,7 +253,7 @@ for name, _, node, _ in all_nodes:
         Label(
             x=node["x"] - 1.5 if on_left else node["x"] + NODE_WIDTH + 1.5,
             y=node["y"] + node["height"] / 2,
-            text=f"{name} ({node['value']} TWh)",
+            text=f"{name} ({node['value']} boxes)",
             text_font_size="34pt",
             text_align="right" if on_left else "left",
             text_baseline="middle",
