@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -14,7 +14,6 @@ from PIL import Image
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -22,24 +21,23 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Energy source"  # role: source
-TARGET = "Sector"  # role: target
-VALUE = "Energy flow (units)"  # role: value
+SOURCE = "Instrument"  # role: source
+TARGET = "Research field"  # role: target
+VALUE = "Observing time (h)"  # role: value
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
 flows = [
-    ("Coal", "Residential", 20),
-    ("Coal", "Commercial", 15),
-    ("Coal", "Industrial", 45),
-    ("Gas", "Residential", 35),
-    ("Gas", "Commercial", 25),
-    ("Gas", "Industrial", 30),
-    ("Nuclear", "Residential", 15),
-    ("Nuclear", "Commercial", 20),
-    ("Nuclear", "Industrial", 15),
-    ("Renewable", "Residential", 25),
-    ("Renewable", "Commercial", 20),
-    ("Renewable", "Transport", 10),
+    ("Optical camera", "Galaxies", 340),
+    ("Optical camera", "Stars", 130),
+    ("Optical camera", "Solar System", 90),
+    ("Infrared camera", "Galaxies", 180),
+    ("Infrared camera", "Exoplanets", 120),
+    ("Infrared camera", "Stars", 75),
+    ("Spectrograph", "Galaxies", 250),
+    ("Spectrograph", "Exoplanets", 280),
+    ("Spectrograph", "Stars", 250),
+    ("Polarimeter", "Stars", 45),
+    ("Polarimeter", "Solar System", 130),
 ]
 df = pd.DataFrame(flows, columns=[SOURCE, TARGET, VALUE])
 
@@ -53,7 +51,7 @@ node_width = 18
 node_padding = 6
 fill_ratio = 0.84  # leaves headroom so the last node never brushes the view edge
 margin = 8
-label_pad = 105  # room outside each node column for its label
+label_pad = 112  # room outside each node column for its label
 curve_points = 40
 
 sources = df[SOURCE].unique().tolist()
@@ -79,6 +77,7 @@ source_colors = {name: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, name in 
 nodes_data = []
 for name in sources + targets:
     is_source = name in source_totals
+    totals_for = source_totals if is_source else target_totals
     pos = positions[name]
     nodes_data.append(
         {
@@ -90,6 +89,7 @@ for name in sources + targets:
             "color": source_colors[name] if is_source else INK,
             "label_x": -8 if is_source else layout_w + 8,
             "label_y": pos["y"] + pos["height"] / 2,
+            "total_text": f"{totals_for[name]:,.0f} h",
             "total": source_totals[name] if is_source else target_totals[name],
             "side": "source" if is_source else "target",
         }
@@ -125,7 +125,7 @@ flows_df = pd.DataFrame(band_rows)
 x_scale = alt.Scale(domain=[-label_pad, layout_w + label_pad])
 y_scale = alt.Scale(domain=[0, layout_h])
 
-# Flow polygons colored by source; a square legend swatch reads as a filled band
+# Flow polygons colored by source; the whole filled area carries the tooltip
 links_chart = (
     alt.Chart(flows_df)
     .mark_line(filled=True, opacity=0.55, strokeWidth=0)
@@ -138,10 +138,15 @@ links_chart = (
             title=SOURCE,
             sort=None,
             scale=alt.Scale(domain=sources, range=list(source_colors.values())),
-            legend=alt.Legend(titleFontSize=10, labelFontSize=10, orient="right", symbolType="square", symbolSize=120),
+            legend=None,
         ),
         detail="flow_id:N",
         order="order:Q",
+        tooltip=[
+            alt.Tooltip(SOURCE.translate(ESCAPE), type="nominal", title=SOURCE),
+            alt.Tooltip(TARGET.translate(ESCAPE), type="nominal", title=TARGET),
+            alt.Tooltip(VALUE.translate(ESCAPE), type="quantitative", title=VALUE),
+        ],
     )
 )
 
@@ -159,17 +164,18 @@ nodes_chart = (
     )
 )
 
-# Labels sit outside the node columns: sources left of the left nodes, targets right of the right nodes
+# Labels sit outside the node columns: the name in bold over the node total, sources left, targets right
 label_layers = [
     alt.Chart(nodes_df[nodes_df["side"] == side])
-    .mark_text(fontSize=12, fontWeight="bold", align=align, baseline="middle")
+    .mark_text(fontSize=size, fontWeight=weight, align=align, baseline="middle", dy=dy)
     .encode(
         x=alt.X("label_x", type="quantitative", scale=x_scale, axis=None),
         y=alt.Y("label_y", type="quantitative", scale=y_scale, axis=None),
-        text="name:N",
-        color=alt.value(INK),
+        text=field,
+        color=alt.value(INK if field == "name:N" else INK_SOFT),
     )
     for side, align in (("source", "right"), ("target", "left"))
+    for field, size, weight, dy in (("name:N", 13, "bold", -8), ("total_text:N", 12, "normal", 9))
 ]
 
 chart = (
@@ -182,7 +188,7 @@ chart = (
         background=PAGE_BG,
         title=alt.Title(
             text="sankey-basic · python · altair · anyplot.ai",
-            subtitle="Energy Flow from Sources to Sectors",
+            subtitle="Observing Hours per Year from Instruments to Research Fields",
             fontSize=16,
             subtitleFontSize=13,
             anchor="middle",
@@ -191,9 +197,6 @@ chart = (
         ),
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
-    .configure_legend(
-        padding=10, cornerRadius=4, fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK
-    )
 )
 
 # Save: PNG fitted to the exact 3200x1800 canvas, never cropped
