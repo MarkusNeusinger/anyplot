@@ -12,226 +12,226 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marke
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Real interaction now implemented via onClick/onHover: clicking a cluster re-runs
-    buildClusters at a tighter CLUSTER_RADIUS_DEG/3 over just that cluster''s members
-    and recentres the view (applyView), and clicking empty space resets to the full
-    continental view — the spec''s zoom-dependent clustering and click-to-expand requirements
-    are genuinely functional in the interactive HTML output, not faked.'
-  - Hover now drives a live spiderLinesPlugin connecting the hovered cluster centroid
-    to every member point, directly matching the spec's 'spider lines when hovering
-    over clusters' suggestion, with a pointer cursor swap for affordance.
-  - US basemap outline is now smoothed via quadratic-curve-through-midpoints instead
-    of raw straight segments, reading as a legitimate basemap rather than a jagged
-    polygon, in both themes.
-  - Axis titles now carry explicit unit suffixes ('Longitude (°)' / 'Latitude (°)')
-    matching the degree-suffixed tick labels.
-  - Deterministic, seeded synthetic data (LCG) with a plausible multi-hub retail scenario;
-    correct Imprint palette assignment (Flagship=#009E73 first, Standard/Outlet following
-    canonical order) and fully theme-correct chrome in both renders.
+  - 'Real interaction in the HTML: onClick re-runs buildClusters at a third of the
+    radius over the clicked cluster''s members and refits the scales with an animated
+    chart.update() (applyView), and a click on empty space resets the continental
+    view, so click-to-expand and smooth zoom transitions genuinely work.'
+  - onHover drives a spiderLinesPlugin from the hovered cluster's centroid to each
+    member store plus a pointer cursor, matching the Notes' spider-line suggestion;
+    tooltip callbacks name the count and the click hint.
+  - Cluster markers sit at their members' centroid with sqrt-scaled radii (20 to 80
+    stores), so the largest groups stand out, and each carries its count centred on
+    the marker.
+  - 'Bubble datasets per category carry the data natively: Flagship #009E73 first,
+    Standard and Outlet in Imprint order, a circle-style legend at the bottom, and
+    theme tokens for all chrome in both renders.'
+  - Each metro hub carries its own store-type mix, so regions differ in their dominant
+    category (Flagship coasts, Standard Midwest, Outlet Denver and Atlanta), a regional
+    story beyond the Notes.
+  - The basemap is a smoothed US outline filled with the elevated token and stroked
+    in soft ink at 0.6 alpha, quieter than the markers in both themes.
   weaknesses:
-  - Title still occupies only ~35-36% of canvas width at font size 24 for a 55-char
-    string — well under the ~70-85% expected for the mandated title format; grow the
-    title font size for better visual weight (this was flagged in the prior review
-    and not addressed this attempt).
-  - The 'zoom-dependent' clustering is really a discrete click-to-drill re-cluster
-    (radius / 3 per click, reset on empty-space click) rather than a continuous zoom-level
-    response — reasonable given Chart.js has no native map/zoom widget, but it does
-    not literally track a zoom level.
-  - 'DQ-01/DE-03: the static PNG only shows one clustering state, so cluster splitting/merging
-    and the hover spider-lines/click-drill story are only demonstrable in the HTML
-    detail view, not the gallery thumbnail — acceptable per the interactive-library
-    fairness rule, but still limits the at-a-glance storytelling of the static preview.'
-  - Gridlines (0.5px, low alpha) are present across the whole map area and add minor
-    visual clutter over the landmass fill; consider dropping the cartesian grid entirely
-    for a cleaner basemap look.
+  - 'VQ-01 (both): the white 15 px count labels on the lavender Standard clusters
+    (#C475FD, the 35, 70, 55 and 40 markers) reach only about 2.9:1 contrast and read
+    faint beside the counts on green and blue → a count ink with at least 4.5:1 on
+    every fill, e.g. the dark ink token on the lavender fill or a darker text on all
+    markers. Likely cause: clusterCountPlugin sets ctx.fillStyle = "#FFFFFF" for every
+    category.'
+  - 'Suggestion: the end ticks -128°, -63° and 23° fall off the 10°/5° step and crowd
+    their neighbours; round FULL_BOUNDS (e.g. -130 to -60, 20 to 50) so every tick
+    sits on the step.'
+  - 'Suggestion: state or regional boundary lines would give the basemap more geographic
+    context than the single outline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec - not pure white.
-      Chrome: Title "map-marker-clustered · javascript · chartjs · anyplot.ai" in dark ink at top (though narrow relative to canvas width); "Longitude (°)"/"Latitude (°)" axis titles now carry unit suffixes; degree-suffixed tick labels; bottom legend (Flagship/Standard/Outlet) fully readable. All chrome clearly legible against the light background.
-      Data: Eight bubbles over a smoothed US outline at real metro locations, colored green (#009E73, Flagship), lavender (#C475FD, Standard), or blue (#4467A3, Outlet) by dominant category, each with a bold white count label centered inside (e.g. "35", "65", "80"). First series confirmed #009E73. Bubble radii scale with sqrt(cluster count).
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1 page; the US outline is filled with a slightly lighter elevated tone and stroked in soft grey ink. A subtle 0.5 px cartesian grid runs across the plot area.
+      Chrome: title "map-marker-clustered · javascript · chartjs · anyplot.ai" in dark ink at the top, about 36 % of the width; axis titles "Longitude (°)" and "Latitude (°)" in dark ink; degree-suffixed tick labels (-128° … -63°, 23° … 50°) in soft ink; bottom legend Flagship / Standard / Outlet with circle swatches. All readable.
+      Data: eight cluster bubbles at the metro centroids (Seattle 35, Los Angeles 65, Denver 20, Dallas 55, Chicago 70, Atlanta 25, New York 80, Miami 40), sized by sqrt(count), filled by dominant category: Flagship #009E73 (first series), Standard lavender, Outlet blue, each with a thin page-colored border and a white bold count centred inside. The white counts on lavender are lower in contrast than on green and blue.
+      Legibility verdict: PASS (count labels on lavender faint but readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec - not pure black.
-      Chrome: Title, axis titles (with unit suffixes), tick labels, and legend text all flip to light ink and remain fully readable. US outline renders as a dark charcoal fill with a lighter grey stroke, still distinguishable from the page background. No dark-on-dark failures found.
-      Data: Bubble fill colors (green/lavender/blue) and white count labels are pixel-identical to the light render - only chrome flipped, confirming Imprint palette consistency across themes.
+      Background: warm near-black #1A1A17 page; the US outline is a slightly lighter charcoal fill with a mid-grey stroke, distinct from the page; faint grid lines visible.
+      Chrome: title, axis titles, tick labels and legend text flip to light ink and read clearly; no dark-on-dark text anywhere.
+      Data: bubble fills (green, lavender, blue) and white count labels identical to the light render; bubble borders flip to the dark page color. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: Fonts explicitly set and legible in both themes; title still on the
-          small side (~35% width) for its length, unchanged from attempt 1
+        comment: Font sizes explicitly set; chrome readable in both themes; white
+          count labels on the lavender Standard clusters reach only about 2.9:1 (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text or data elements in either render
+        comment: No text collisions; bubbles are well apart
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bubble radii scale with sqrt(count), readable count labels; generic
-          sizing curve
+        comment: Eight large bubbles clearly visible; legend circle swatches match
+          the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe green/lavender/blue trio, white borders/text add contrast
+        comment: Green / lavender / blue trio is CVD-distinguishable; borders separate
+          marks from the basemap
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Map fills most of canvas, balanced margins; graticule lines slightly
-          busy over the landmass
+        comment: The map fills the plot area with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Axis titles now include unit suffixes: ''Longitude (°)'' / ''Latitude
-          (°)'' - fixed from attempt 1'
+        comment: Longitude (°) / Latitude (°) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Flagship=#009E73 first, canonical Imprint order, theme-correct chrome
-          in both renders
+        comment: 'Flagship #009E73 first, Imprint order, theme-correct backgrounds
+          and chrome in both renders'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: US outline now smoothed via quadratic-curve-through-midpoints instead
-          of raw jagged segments - a real improvement over attempt 1, still not publication-level
-          cartography
+        passed: true
+        comment: The style-guide baseline with explicit type hierarchy; nothing decided
+          clearly beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Legend, subtle grid, clean bubble borders, smoother basemap fill/stroke;
-          graticule still adds some clutter
+        comment: Page-colored bubble rings and a basemap fill in the elevated token
+          with a 0.6-alpha stroke, quieter than the markers; a subtle cartesian grid
+          kept over the map
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Bubble size and per-hub category mix add hierarchy; the zoom-dependent
-          clustering story now genuinely exists but only surfaces via interaction
-          in the HTML, not the static PNG
+        passed: true
+        comment: Hub-specific store-type mixes make regions differ in their dominant
+          category, with count-scaled bubbles as the hierarchy
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Bubble-chart pseudo-map now backed by real click-driven re-clustering
-          and hover spider-lines, closely matching the clustered-marker-map pattern
-          within Chart.js's capabilities
+        comment: 'Clustered marker map: count bubbles over a basemap, with real click-driven
+          re-clustering'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cluster counts, category coloring, click-to-expand re-clustering,
-          animated zoom transition (HTML), and hover spider-lines are all now implemented
-          - fixed from attempt 1
+        comment: Counts on clusters, animated transitions on drill-down, category
+          colors with dominant category, click-to-zoom, hover spider lines, basemap;
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude/latitude correctly mapped, full continental-US extent shown
+        comment: Longitude on x, latitude on y; each cluster at its members' centroid;
+          full continental extent
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches exactly, legend labels match categories
+        comment: Title format exact; legend names the three categories
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Varying cluster sizes and mixed dominant categories across hubs;
-          cluster splitting/merging only visible interactively, not in the static
-          PNG
+        comment: Clusters with counts from 20 to 80, three dominant categories across
+          regions; one zoom level is permitted (C6), and the data has no isolated
+          store, so lone markers are not owed
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral retail store-locator scenario across real US metros
+        comment: Neutral retail store-locator across real US metros, store types Flagship/Standard/Outlet
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible store counts and factually consistent metro coordinates
+        comment: 'Checked hub coordinates against the real metros (Seattle 47.6/-122.3,
+          NYC 40.7/-74.0, Miami 25.8/-80.2): correct; 390 stores within the 100-5000
+          range'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Straightforward flow with a few justified helper functions for clustering/interaction
-          logic
+        comment: Top to bottom; short helpers, a pure clustering/layout computation,
+          Chart.js plugin objects and callbacks are not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed 42)
+        comment: Seeded makeLcg(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No stray imports, browser globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean greedy clustering plus real interaction handlers, no fake UI/functionality
+        comment: Clustering written out is allowed (no JS clustering available); interaction
+          is real, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false at init, current bubble
-          API
+        comment: 'Mount-node contract, animation: false at creation, current Chart.js
+          4 bubble API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -239,17 +239,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct bubble type plus idiomatic beforeDatasetsDraw/afterDatasetsDraw
-          plugin hooks and onClick/onHover callbacks
+        comment: Bubble datasets per category, beforeDatasetsDraw/afterDatasetsDraw
+          plugin hooks, scale getPixelForValue
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Custom canvas-drawing plugins combined with onClick/onHover interaction
-          API now drive genuine cluster-expand and spider-line behavior - fixed from
-          attempt 1
+        comment: onClick/onHover interaction API with animated chart.update() re-clustering
+          and tooltip callbacks
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  last_kept:
+    pr: 23787
+    code: no_visible_improvement
+    note: '#23787 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
