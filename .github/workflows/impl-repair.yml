@@ -859,10 +859,11 @@ jobs:
             gsutil -m acl ch -u AllUsers:R "${STAGING_PATH}/plot-light*" "${STAGING_PATH}/plot-dark*" 2>/dev/null || true
           fi
 
-          # Interactive libraries: upload both theme HTML files
+          # Interactive libraries: upload both theme HTML files, with the
+          # charset named, as in impl-generate's upload step
           for theme in light dark; do
             if [ -f "$IMPL_DIR/plot-${theme}.html" ]; then
-              gsutil -h "Cache-Control:public, max-age=604800" cp "$IMPL_DIR/plot-${theme}.html" "${STAGING_PATH}/plot-${theme}.html"
+              gsutil -h "Cache-Control:public, max-age=604800" -h "Content-Type:text/html; charset=utf-8" cp "$IMPL_DIR/plot-${theme}.html" "${STAGING_PATH}/plot-${theme}.html"
               gsutil acl ch -u AllUsers:R "${STAGING_PATH}/plot-${theme}.html" 2>/dev/null || true
             fi
           done
