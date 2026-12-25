@@ -2,7 +2,7 @@ library: highcharts
 language: javascript
 specification_id: guitar-chord-chart
 created: '2026-12-25T02:18:16Z'
-updated: '2026-12-25T02:21:36Z'
+updated: '2026-12-25T02:26:26Z'
 generated_by: claude-opus
 workflow_run: 51707440769
 issue: 22984
@@ -12,45 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/guitar-ch
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 90
 review:
   strengths:
-  - 'Correct chord-diagram anatomy in all eight diagrams: a thick nut for F, B♭, C,
-    C7, Dm and Am, a thin top line with ''3 fr'' / ''5 fr'' beside the first space
-    for Gm and Dm (barre), every string carrying exactly one state'
-  - Barres are Highcharts line series with round linecaps at 2×dot radius, linkedTo
-    the finger scatter series so the legend toggles dot and barre together; the finger
-    number appears once inside each barre
-  - Sounding note names are computed from the tuning with a spelling function that
-    follows the chord (B♭ in B♭, Gm and C7, never A♯), all verified correct
-  - A custom 'cross' marker registered on SVGRenderer.prototype.symbols keeps the
-    unplayed-string mark a native Highcharts marker, so it also appears in the single
-    key
-  - Finger colors follow Imprint order (1 green, 2 purple, 3 blue, 4 ochre), identical
-    in every diagram, the key and both themes; strings in ink with frets in soft ink
-    give the grid a quiet hierarchy
-  - An invented song subtitle ties the chart to a songbook use case, and the Dm /
-    Dm (barre) pair shows the open-vs-barre comparison the spec names
-  - Native tooltips report chord, string, fret, sounding note and finger in the HTML
-    view
+  - 'Every diagram follows the convention exactly: low E on the left, a thick nut
+    on the chords that fit from the nut (F, B♭, C, C7, Dm, Am), and a thin top line
+    with ''3 fr'' / ''5 fr'' beside the first space for Gm and Dm (barre), the chosen
+    4-fret grid identical in all eight diagrams'
+  - Barres are derived from the data (one finger, several strings, one fret) and drawn
+    as round-capped Highcharts line series with the finger number once in the middle,
+    never reaching the muted strings in B♭ and Dm (barre)
+  - 'Note names below the sounding strings are computed from the tuning and spelled
+    by chord degree (B♭ in B♭, Gm and C7); the check values hold: C sounds C E G C
+    E, F barre sounds F C F A C F'
+  - Finger colors are the Imprint positions 1-4 in canonical order, the same in every
+    diagram and in the single legend, which also explains the hollow circle and the
+    registered custom 'cross' symbol
+  - Barre series are linkedTo their finger's dot series, so one legend entry toggles
+    a finger's dots and barres together; a tooltip formatter gives string, fret, sounding
+    note and finger name in the HTML
+  - Chart-level context of an invented song in F ties the eight chords together and
+    pairs the open Dm with its barre version at 5 fr, as the spec's applications describe
   weaknesses:
-  - 'CQ-04 (code): the hand-written luminance/contrast function textOn (lines 34–42)
-    computes a dark or light text color for each finger fill, which Highcharts computes
-    natively → dataLabels style color "contrast" on the finger series and delete textOn.
-    Likely cause: textOn(fingerColor(i)) in the dataLabels style.'
-  - 'Suggestion: the note-name row at 15 px could move up to 16 px to match the fret
-    labels and legend.'
+  - 'Suggestion: a slightly darker or white finger-number color on the ring-finger
+    blue would raise its contrast above the near-3.8:1 that Highcharts'' ''contrast''
+    black gives there.'
+  - 'Suggestion: the fret lines in inkSoft and the strings in ink could share one
+    weight difference instead of a color difference, closer to printed chord books.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "guitar-chord-chart · javascript · highcharts · anyplot.ai" in dark ink, centered, about 35% of the width; soft-ink subtitle naming the invented song; bold chord names above each diagram; "3 fr" / "5 fr" in soft ink left of the first space; note names below the strings; a legend at the bottom (1 index, 2 middle, 3 ring, 4 little, open string, string not played). All readable. No axes or ticks.
-      Data: 8 equal diagrams in a 4×2 grid, six strings and four frets each. Thick black nut on F, B♭, C, C7, Dm, Am; thin top line on Gm (3 fr) and Dm (barre) (5 fr). Green round-ended barres with "1" on F (all six strings), B♭ (strings 5–1), Gm (all six) and Dm barre (5–1). Dots colored by finger: 1 #009E73, 2 purple, 3 blue, 4 ochre, finger numbers inside in a contrasting color. Hollow circles and crosses above the nut, clear of the chord names.
+      Background: warm off-white #FAF8F1, no white panel.
+      Chrome: bold title "guitar-chord-chart · javascript · highcharts · anyplot.ai" at the top center with the subtitle "Chords of “Raise the Roof Beam”, an invented work song in F"; bold chord names F, B♭, C, C7 (top row) and Dm, Am, Gm, Dm (barre) (bottom row) centered above their diagrams; '3 fr' and '5 fr' in soft ink left of the first space of Gm and Dm (barre); note names in soft ink under each sounding string; one legend at the bottom: 1 index, 2 middle, 3 ring, 4 little, open string, string not played. No axes, ticks or gridlines. All text dark on light and readable.
+      Data: eight equal 6-string × 4-fret diagrams in a 4×2 grid; thick black nut on the six open-position chords, thin top line on the two moved ones. Dots colored by finger: 1 #009E73 green, 2 lavender, 3 blue, 4 ochre, with dark finger numbers inside. Green round-capped barres at fret 1 in F (6→1) and B♭ (5→1), at 3 fr in Gm (6→1) and at 5 fr in Dm (barre) (5→1). Hollow circles and crosses above the nut, clear of top line and chord name.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, chord names, legend text, note names, fret labels all in light ink and readable; the nut, strings, circles and crosses flip to light ink. No dark-on-dark text.
-      Data: finger colors identical to the light render (green, purple, blue, ochre); the brand green barres read well; the numbers inside the dots stay legible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, chord names, strings, nut and the circles/crosses flip to light ink; fret lines, fret numbers and note names in light soft ink. No dark-on-dark text anywhere.
+      Data: finger colors identical to the light render (green, lavender, blue, ochre), brand green barres clearly visible; finger numbers stay dark on the colored dots and read in both themes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,74 +61,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sized explicitly and readable in both themes; the finger
-          numbers contrast with their fills
+        comment: Title 22px, chord names 24px, legend 16px, notes 15px, all readable
+          in both themes; finger numbers read on every dot fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: circles and crosses clear of the nut and the chord
-          names, fret labels clear of the barres'
+        comment: No text collisions; circles and crosses clear of the nut and the
+          chord names
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dots and barres are about 80% of a fret space and clear of the fret
-          lines; legend glyphs match the marks in both themes
+        comment: Dots and barres fill most of their space without touching fret lines;
+          legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Finger is also given by the number inside each dot, so color is never
-          the only signal
+        comment: Finger is redundantly encoded by the number inside each dot; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800; the grid fills the canvas with balanced margins
+        comment: 4×2 grid uses the 3200×1800 canvas evenly; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none, by the spec); chord names and the key are text
-          for a reader
+        comment: N/A axes (none by spec); chord names, fret labels and descriptive
+          subtitle are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Finger 1 is #009E73, then Imprint order; ink chrome; correct theme
-          backgrounds'
+        comment: 'Fingers 1-4 = Imprint positions 1-4 with #009E73 first; ink chrome;
+          correct backgrounds in both themes'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Typographic hierarchy (bold chord names, soft-ink note names and
-          fret labels) and strings in ink against frets in soft ink
+        comment: 'Clear hierarchy beyond baseline: bold chord names, ink strings over
+          soft-ink frets, page-colored dot outlines separating dots from strings,
+          soft-ink note names'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Page-colored ring around each dot separates it from the strings;
-          consistent spacing between name, mute/open row, grid and note row
+        comment: Fret labels right-aligned to the first space, symbols spaced evenly
+          between nut and name, consistent cell centering
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Chord set chosen as the chords of an invented song in F, with Dm
-          open next to Dm barre for comparison
+        comment: Chart framed as the chord set of one invented song in F, pairing
+          open Dm with its barre version at 5 fr
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Grid of chord diagrams as small multiples
+        comment: Small multiples of chord diagrams
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Nut vs thin top line with ''N fr'', centered dots with numbers,
-          one state per string, round-ended barres numbered once, single key with
-          fingers, circle and cross: all present'
+        comment: Nut vs N fr, dots centered in spaces, one state per string, round-ended
+          barres numbered once, key for fingers/circle/cross, proper ♭ signs all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Low E on the left; every dot in the middle of its fret space on its
-          string
+        comment: Strings 6→1 left to right, every dot at its string and fret
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; the key names all four fingers and both string symbols
+        comment: Mandated title; one legend names the four fingers, open string and
+          string not played
     data_quality:
       score: 15
       max: 15
@@ -170,25 +169,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 chords incl. four barres, unplayed strings, two fret-numbered chords,
-          open strings
+        comment: Barre chords (F, B♭, Gm, Dm barre), unplayed strings (C, Dm, B♭...),
+          fret-numbered chords (Gm 3 fr, Dm 5 fr), open and barre version of Dm
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real chord voicings for an invented song, named as invented
+        comment: Real chord shapes of a song in F; the song is invented and named
+          as such
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values: (1) C shows C E G C E, computed; (2) F barre shows
-          F C F A C F, computed; (3) C♯m not in the chart, but the same rule holds
-          for Gm at ''3 fr'' and Dm barre at ''5 fr''. All other note rows also checked
-          correct and spelled with ♭'
+        comment: 'Checked: C sounds C E G C E (check 1), F barre sounds F C F A C
+          F (check 2), computed by spell() from OPEN_MIDI; check 3 (C♯m) not in the
+          chosen chords. B♭, Gm, C7, Dm (barre) notes also verified'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,32 +195,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers above first use
+        comment: Top to bottom; spell, lineSeries and textSeries are short helpers
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; global Highcharts
+        comment: No imports; Highcharts global
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: textOn (lines 34–42) hand-rolls what dataLabels color "contrast"
-          computes (defect line)
+        passed: true
+        comment: Note spelling needs its own computation; custom symbol via SVGRenderer.symbols
+          is the documented route
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled, current API'
+        comment: 'Renders into #container, animation off, current Highcharts 13 API'
     library_mastery:
       score: 7
       max: 10
@@ -231,30 +231,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Hidden axes set to plot-area pixels, series factories, null-separated
-          line series, plotOptions for animation/clip
+        comment: Line and scatter series with null-separated paths, cropThreshold,
+          linkedTo grouping, dataLabels with color 'contrast'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom marker symbol registered on SVGRenderer.prototype.symbols,
-          linkedTo coupling barre lines to finger series in the legend, round linecap
-          barres, tooltip formatter
-  verdict: REJECTED
+        comment: Registers a custom 'cross' marker via Highcharts.SVGRenderer.prototype.symbols;
+          linkedTo legend toggling of barres with dots; tooltip formatter
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-25T02:18:47Z'
+  rendered_at: '2026-12-25T02:23:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - faceting
-  - annotations
+  - small-multiples
+  - custom-legend
   - hover-tooltips
-  - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
+  - minimal-chrome
