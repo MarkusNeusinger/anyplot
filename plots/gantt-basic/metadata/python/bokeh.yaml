@@ -2,55 +2,52 @@ library: bokeh
 language: python
 specification_id: gantt-basic
 created: '2025-12-27T19:24:09Z'
-updated: '2026-11-22T00:01:08Z'
+updated: '2026-12-25T21:46:55Z'
 generated_by: claude-sonnet
-workflow_run: 44963809961
+workflow_run: 51851553865
 issue: 2377
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - One hbar renderer per category with legend_label, so bokeh builds the titled 'Phase'
+  - Task names sit on a native FactorRange categorical y-axis, so each name is at
+    its own row and the plot area starts just before the first task
+  - One hbar renderer per phase with legend_label, so bokeh builds the titled 'Phase'
     legend natively
-  - 'Theme tokens threaded through title, axis, grid and legend: both renders read
-    cleanly'
-  - Tasks sorted by start date, giving a clear staircase from Planning to Deployment
-  - Canvas exactly 3200x1800 with toolbar disabled and CDP viewport override
+  - HoverTool with an HTML template and datetime formatters shows task, phase and
+    dates in the HTML at the size of the task names
+  - FixedTicker every two weeks from the first Monday plus 'Timeline (2026)' give
+    an even, readable time axis with the year
+  - 'Theme tokens threaded through title, axes, grid, legend and page background:
+    both renders read cleanly to the canvas edge'
   weaknesses:
-  - 'VQ-05 (both): the x-range starts about 24 % of the span before the first task
-    (≈ Dec 10) to make room for task names drawn as data-space text, so the Jan 01
-    gridline and the axis run under the labels → put the names on a categorical y-axis
-    (FactorRange of task names, y tick labels) and start the x-range at the first
-    start date minus a few days. Likely cause: Range1d(df[START].min() - span * 0.24,
-    …) plus p.text labels.'
-  - 'VQ-06 (both): neither the axis title ''Timeline'' nor the ticks ''Jan 01'' …
-    ''Apr 01'' state the year 2025 → axis title such as ''Date (2025)'' or a year
-    in the tick format. Likely cause: x_axis_label=''Timeline'' with formatter ''%b
-    %d''.'
-  - 'Suggestion: weekly minor ticks or gridlines would make each bar''s start and
-    end easier to read than four monthly ticks.'
-  - 'Suggestion: a month-only tick format (''%b'') would drop the redundant ''01''
-    on monthly ticks.'
+  - 'VQ-05 (both): the longest task name ''Equipment delivery'' starts about 6 px
+    from the left canvas edge while the right margin is about 60 px → at least 40
+    px of clearance on the left (+34 px). Likely cause: min_border_left=90 is below
+    the width bokeh needs for the 30pt y tick labels, so the border is sized flush
+    to the label; raise min_border_left to about 380 or add yaxis.major_label_standoff.'
+  - 'Suggestion: a month label on the first tick of each month would make the biweekly
+    ''Mar 02''/''Mar 16'' rhythm easier to scan.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: bold title 'gantt-basic · python · bokeh · anyplot.ai' top left (~40% width); task names right-aligned left of the bars in dark ink; x-axis ticks 'Jan 01', 'Feb 01', 'Mar 01', 'Apr 01' in INK_SOFT; italic axis title 'Timeline'; faint vertical gridlines at month starts; legend top right titled 'Phase' on an elevated box. All text readable.
-      Data: 12 horizontal bars in staircase order by start date; Planning #009E73, Development #C475FD, Testing #4467A3, Deployment #BD8233; uniform thickness with clear row gaps.
+      Chrome: bold title 'New Packaging Line · gantt-basic · python · bokeh · anyplot.ai' top left (~62% width); 12 task names as y tick labels in dark ink left of the plot area ('Equipment delivery' starts ~6 px from the left edge, fully visible); x ticks 'Jan 05' … 'Jul 06' every two weeks in INK_SOFT with '2026' under the first tick; italic axis title 'Timeline (2026)'; faint vertical gridlines at the ticks; legend top right titled 'Phase' on an elevated box. All text readable.
+      Data: 12 horizontal bars in staircase order by start date; Preparation #009E73, Installation #C475FD, Testing and Start-up #4467A3; uniform thickness with clear row gaps; overlaps visible (Floor works/Power upgrade, Machine/Conveyor setup, Conveyor/Wiring).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
+      Background: warm near-black #1A1A17 to the canvas edge, no light border line.
       Chrome: title, task names, ticks, axis title and legend all in light ink; no dark-on-dark text; gridlines subtle; legend box #242420.
       Data: bar colors identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -58,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis title 42pt, ticks 34pt, task names 32pt, legend
-          30pt; all readable in both themes
+        comment: Title 50pt, axis title 42pt, ticks 34pt, task names and legend 30pt,
+          all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -72,53 +69,53 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 bars at height 0.62 with clear gaps; legend swatches visible in
-          both themes
+        comment: 12 bars at height 0.62 with clear row gaps; legend swatches visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues, distinct under CVD; no red-green pairing
+        comment: Three Imprint hues, distinct under CVD; no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: x-range padded 24% before the first task so the task labels sit inside
-          the plot area; the Jan 01 gridline runs through the labels (defect line)
+        comment: Drawing fills the canvas, but the longest task name 'Equipment delivery'
+          starts about 6 px from the left canvas edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis title 'Timeline' and ticks 'Jan 01' never state the year 2025
-          (defect line)
+        passed: true
+        comment: Axis title 'Timeline (2026)' states the year; task names on the y-axis
+          need no title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in order, first #009E73; backgrounds #FAF8F1
-          / #1A1A17; chrome flips correctly'
+        comment: 'Imprint positions 1-3 in order, first #009E73; backgrounds #FAF8F1
+          / #1A1A17 to the canvas edge; chrome flips correctly'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: clean typography and theme tokens, nothing
-          beyond'
+        passed: true
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint palette;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Page-colored bar outlines separate touching bars cleanly and the
-          hidden y-axis leaves a tidy label column
+        comment: Spine and grid rules met (no y-axis line, faint x-grid); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,28 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt chart, task bars only
+        comment: Correct Gantt chart, task bars only (C5 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal bars on a datetime axis, date formatting, category colors,
-          start-date order, row gaps (C1-C5 met); no current-date line, not applicable
-          to a 2025 schedule
+        comment: Bars on a datetime axis, biweekly ticks, year given (C4), start-date
+          order (C2), one thickness with gaps and a phase legend (C3); no current-date
+          line, which the Notes only allow
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each bar runs from its start to its end date
+        comment: Each bar runs from its start to its end; x-range is the data plus
+          4 days each side; ticks every two weeks on Mondays
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'gantt-basic · python · bokeh · anyplot.ai'; legend titled
-          'Phase' with readable entries
+        comment: Title 'New Packaging Line · gantt-basic · python · bokeh · anyplot.ai';
+          legend titled 'Phase' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -166,20 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlapping tasks, varied durations, four phases
+        comment: Overlapping tasks (Floor works/Power upgrade, Machine/Conveyor setup),
+          a one-week task, three phases
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible software project with specific task names
+        comment: Comprehensible invented packaging-line installation plan with specific
+          task names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked Requirements Analysis Jan 06-17 and Training Apr 07-18 against
-          the axis; durations 1-5 weeks plausible; no Check values in the spec
+        comment: Checked Layout planning Jan 05-19 and Ramp-up Jun 15-Jul 10 against
+          the axis; durations 1-4 weeks plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -207,7 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One vectorized p.text call, legend_label per renderer
+        comment: One hbar per category with legend_label, FixedTicker from pd.date_range;
+          nothing to trim
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,38 +216,39 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'Default: ColumnDataSource per category, legend_label, datetime axis
-          formatter'
+        passed: true
+        comment: Task names on a native FactorRange categorical y-axis instead of
+          data-space text; ColumnDataSource per group with legend_label
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: 'Default: nothing beyond the library prompt'
+        passed: true
+        comment: HoverTool with an HTML tooltip template and datetime formatters written
+          for task, phase and dates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T23:55:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-25T21:42:34Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - hover-tooltips
   - html-export
-  - annotations
+  - manual-ticks
   patterns:
-  - iteration-over-groups
   - columndatasource
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
-  - minimal-chrome
   - edge-highlighting
   - grid-styling

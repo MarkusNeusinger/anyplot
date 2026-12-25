@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: gantt-basic
 created: '2026-09-05T02:43:08Z'
-updated: '2026-12-13T18:23:59Z'
+updated: '2026-12-25T21:40:42Z'
 generated_by: claude-sonnet
-workflow_run: 49145940837
+workflow_run: 51851190171
 issue: 2377
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/echarts/plot-dark.png
@@ -16,33 +16,39 @@ quality_score: 84
 review:
   strengths:
   - 'Canonical ECharts Gantt pattern: a custom series whose renderItem maps [start,
-    end] through api.coord and clips with echarts.graphic.clipRectByRect'
-  - 'One series per phase gives a native legend with Imprint colors in canonical order,
-    Design first in #009E73'
-  - Tasks ordered by start date form a clear staircase; the dashed amber current-date
-    markLine is the only extra the Notes ask for
-  - Both themes are fully legible with theme tokens threaded through title, legend,
-    axis names, ticks and grid
+    end] through api.coord, sizes rows with api.size and clips with echarts.graphic.clipRectByRect,
+    so every bar sits exactly at its dates'
+  - 'One series per phase gives a native, clickable legend with Imprint colors in
+    canonical order, Writing first in #009E73'
+  - Even two-week tick rhythm anchored on the Monday plan start (Mar 2, Mar 16, ...),
+    so most bars start on a gridline, with the year given once in the axis title 'Date
+    (2026)'
+  - The current-date markLine sits on its own series outside the legend, so hiding
+    a phase never hides it; its horizontal 'Today, May 14' label above the plot is
+    clear of all bars
+  - 'Both themes fully legible: theme tokens threaded through title, legend, axis
+    names, ticks, grid and the dashed ink-colored today line'
   - 'Adaptable structure: column constants, one Data block of ISO-string records,
-    categories derived from the data, useUTC on the time axis'
+    categories derived from the data with new Set, axis limits and tick step computed
+    from the data span'
   weaknesses:
-  - 'Suggestion: the ECharts time axis places month-boundary ticks next to the weekly
-    ones (Sep, 5, 8 and Oct, 6, 8); an explicit weekly interval (minInterval / splitNumber)
-    would give an even tick rhythm'
-  - 'Suggestion: the ''Task'' axis name floats above the label column; placing it
-    level with the first row or dropping it in favor of the self-explanatory task
-    names would tidy the top-left corner'
+  - 'Suggestion: the x axis is a value axis with a hand formatter; ECharts'' type:
+    "time" axis is the library prompt''s default for dates and could carry the labels
+    natively if it can be anchored on the plan start.'
+  - 'Suggestion: the gridline at the padded axis end (Jun 29) breaks the two-week
+    rhythm by one short step; ending the axis on the next tick would keep the grid
+    even.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'gantt-basic · javascript · echarts · anyplot.ai' centered in dark ink; legend (Design, Development, Testing, Deployment) below it; y-axis name 'Task' above the label column; 12 task names right-aligned on the y-axis; x-axis date ticks (8, 15, 22, 29, Sep, 5, 8, ... Nov, 5) with bold month labels and an x-axis title 'Date'. Subtle vertical gridlines only. All text readable.
-      Data: 12 horizontal bars in a start-date staircase: Design #009E73 green, Development violet, Testing blue, Deployment ochre (Imprint order). Dashed amber 'Today' line at Sep 5 crossing Backend API and Database Migration, with a small vertical 'Today' label near the bottom.
+      Chrome: title 'Short Film · gantt-basic · javascript · echarts · anyplot.ai' centered in dark ink; legend (Writing, Pre-production, Filming, Post-production) below it; y-axis name 'Task' above the label column; 13 task names right-aligned; x-axis ticks every two weeks 'Mar 2, Mar 16, Mar 30, Apr 13, Apr 27, May 11, May 25, Jun 8, Jun 22' above the axis title 'Date (2026)'. Subtle vertical gridlines only. All text readable.
+      Data: 13 horizontal bars in a start-date staircase: Writing #009E73 green, Pre-production violet, Filming blue, Post-production ochre (Imprint order). Dashed dark-ink 'Today' line at May 14 crossing Principal Photography, with the horizontal label 'Today, May 14' above the plot area. Colour Grading and Score Recording start the same day; Final Mix short and last.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend, 'Task' and 'Date' axis names, task names and date ticks all in light ink; grid lines subtle dark grey. No dark-on-dark text.
-      Data: bar colors identical to the light render (green, violet, blue, ochre); amber today line clearly visible.
+      Chrome: title, legend, 'Task' and 'Date (2026)' axis names, task names and date ticks all in light ink; grid lines subtle dark grey; the today line and its label flip to light ink. No dark-on-dark text.
+      Data: bar colors identical to the light render (green, violet, blue, ochre).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,52 +60,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, ticks 13-14, axis titles 16 explicitly set; all text readable
-          in both themes
+        comment: Title 22, legend and ticks 14, axis names and today label 16, all
+          explicitly set; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the Today label sits beside the line clear of
-          the bars
+        comment: No text collisions; the today label sits above the plot clear of
+          bars and the 'Task' name
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 bars at 60% of row height, clearly visible with gaps; legend swatches
-          match bar colors in both themes
+        comment: 13 bars at 60% of row height with clear gaps; legend swatches match
+          bar colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues on a CVD-safe palette, no red-green as
-          sole signal
+        comment: Four distinct Imprint hues, CVD-safe; the ink today line contrasts
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas with balanced margins, nothing
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' on the time axis and ''Task'' on the category axis; a time
-          axis carries no unit, so the descriptive titles are complete'
+        comment: '''Date (2026)'' and ''Task'' are descriptive and give the year'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Design=#009E73 first, then canonical Imprint order; amber anchor
-          for the date line; #FAF8F1/#1A1A17 backgrounds with theme-correct chrome'
+        comment: 'Writing=#009E73 first, then canonical Imprint order; #FAF8F1/#1A1A17
+          backgrounds with theme-correct chrome'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -110,16 +115,17 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The spine and grid rules met (vertical-only grid), nothing beyond
+        comment: 'Grid density chosen for this chart: a two-week grid anchored on
+          the Monday plan start, so most bars begin exactly on a gridline'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The today line is asked for by the Notes; no hierarchy chosen beyond
+        comment: The today line is the one the Notes allow; no hierarchy chosen beyond
           them
     spec_compliance:
       score: 15
@@ -130,28 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Gantt chart: one horizontal bar per task on a time axis; only the
-          Notes'' current-date line and category colors added'
+        comment: 'Gantt chart: one horizontal bar per task on a time axis; only phase
+          colors and the Notes'' current-date line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Time x-axis, date ticks, category coloring with legend, start-date
-          ordering (C2 staircase), today line, gaps between rows: all present'
+        comment: C1 bars at their dates, C2 start-date staircase, C3 one thickness
+          with gaps and a phase legend, C4 even two-week ticks with month names and
+          the year, C5 nothing beyond the allowed extras
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars span start to end at their dates on the shared time axis; all
-          12 tasks shown
+        comment: Bars span start to end on the shared axis; axis limits from the data;
+          all 13 tasks shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend names the four phases
+        comment: '''Short Film · gantt-basic · javascript · echarts · anyplot.ai'';
+          legend names the four phases'
     data_quality:
       score: 15
       max: 15
@@ -161,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlapping tasks, varied durations including a short launch task,
-          sequential phases
+        comment: Overlapping tasks, an idle gap before filming, durations from 5 to
+          26 days, parallel post-production tasks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral software-project schedule with real task names
+        comment: Neutral, plausible short-film production plan with real task names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations of 4 days to ~1 month over a 3-month project are plausible;
-          no Check values in the spec
+        comment: 'Checked: all starts are Mondays (Mar 2 ... Jun 22, 2026), durations
+          5-26 days, rehearsals before filming, final mix last; no Check values in
+          the spec'
     code_quality:
       score: 10
       max: 10
@@ -185,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot top to bottom; renderTaskBar is an ECharts
-          renderItem callback, not scored
+        comment: Columns -> Constants -> Data -> Plot top to bottom; renderTaskBar
+          is an ECharts renderItem, not scored; formatDay is a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -210,34 +219,33 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, useUTC with a time axis, no
-          explicit size or devicePixelRatio
+        comment: Mount-node contract, animation:false, useUTC, current ECharts 6 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'Custom series with renderItem, api.coord/api.size, encode mapping
-          and echarts.graphic.clipRectByRect: the canonical ECharts Gantt pattern'
+        comment: Custom series with renderItem and encode is canonical, but dates
+          run on a value axis with a hand formatter instead of the native time axis
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Custom series renderItem with clipRectByRect and a series markLine
-          are ECharts-specific
+        comment: Custom series renderItem with api.coord/api.size and echarts.graphic.clipRectByRect,
+          plus a markLine on a legend-free series
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:20:54Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-25T21:36:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - manual-ticks
   - annotations
   - html-export
   patterns:
