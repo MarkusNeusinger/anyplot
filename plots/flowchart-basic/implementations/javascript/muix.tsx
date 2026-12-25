@@ -38,7 +38,7 @@ const data = [
   { [STEP_ID]: "S7", [LABEL]: "Count matches the note?", [STEP_TYPE]: "decision", [NEXT_STEP]: "S8", [EXIT_LABEL]: "yes", [ROW]: 7, [COLUMN]: 2 },
   { [STEP_ID]: "S7", [LABEL]: "Count matches the note?", [STEP_TYPE]: "decision", [NEXT_STEP]: "S6", [EXIT_LABEL]: "no", [ROW]: 7, [COLUMN]: 2 },
   { [STEP_ID]: "S8", [LABEL]: "Goods received into stock", [STEP_TYPE]: "end", [NEXT_STEP]: null, [EXIT_LABEL]: null, [ROW]: 8, [COLUMN]: 2 },
-  { [STEP_ID]: "S9", [LABEL]: "Call the carrier dispatcher", [STEP_TYPE]: "process", [NEXT_STEP]: "S4", [EXIT_LABEL]: null, [ROW]: 3, [COLUMN]: 3 },
+  { [STEP_ID]: "S9", [LABEL]: "Get the booking from the carrier", [STEP_TYPE]: "process", [NEXT_STEP]: "S4", [EXIT_LABEL]: null, [ROW]: 3, [COLUMN]: 3 },
   { [STEP_ID]: "S10", [LABEL]: "Photograph the damage", [STEP_TYPE]: "process", [NEXT_STEP]: "S11", [EXIT_LABEL]: null, [ROW]: 5, [COLUMN]: 1 },
   { [STEP_ID]: "S11", [LABEL]: "Shipment refused", [STEP_TYPE]: "end", [NEXT_STEP]: null, [EXIT_LABEL]: null, [ROW]: 6, [COLUMN]: 1 },
 ];
