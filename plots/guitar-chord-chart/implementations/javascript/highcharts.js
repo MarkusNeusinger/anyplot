@@ -30,16 +30,6 @@ const spell = (midi, chordName) => {
   return LETTERS[letter] + ACCIDENTAL[acc] + (Math.floor((midi - acc) / 12) - 1);
 };
 
-// dark or light text, whichever contrasts more with a fill
-const textOn = (hex) => {
-  const lin = (k) => {
-    const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const lum = 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
-  return (lum + 0.05) / 0.0601 >= 0.991 / (lum + 0.05) ? "#1A1A17" : "#FAF8F1";
-};
-
 // Columns: set these to your data's column names
 const CHORD = "Chord";  // role: chord
 const STRING = "String";  // role: string
@@ -183,7 +173,7 @@ Highcharts.chart("container", {
       id: `finger-${f}`, type: "scatter", name: `${f} ${FINGER_NAMES[f] ?? "finger"}`, data: dots[f], color: fingerColor(i),
       marker: { symbol: "circle", radius: dotR, lineWidth: 2, lineColor: t.pageBg },
       dataLabels: { enabled: true, format: `${f}`, align: "center", verticalAlign: "middle", y: 0, crop: false, overflow: "allow",
-        style: { color: textOn(fingerColor(i)), fontSize: `${Math.round(dotR * 1.15)}px`, fontWeight: "700", textOutline: "none" } },
+        style: { color: "contrast", fontSize: `${Math.round(dotR * 1.15)}px`, fontWeight: "700", textOutline: "none" } },
     })),
     { type: "scatter", name: "pressed", data: dots.none, color: t.ink, showInLegend: dots.none.length > 0,
       marker: { symbol: "circle", radius: dotR, lineWidth: 2, lineColor: t.pageBg } },
