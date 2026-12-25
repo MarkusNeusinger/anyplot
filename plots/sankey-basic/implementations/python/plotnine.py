@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -44,32 +44,25 @@ X_RIGHT = 0.90  # x of the target column
 NODE_WIDTH = 0.06
 NODE_GAP = 0.03
 HEIGHT_SCALE = 0.8  # share of the panel height that the flows fill
-CAPTION_Y = -0.05  # y of the "Sources" / "Sectors" captions
-MIN_LABEL_SHARE = 0.0625  # flows below this share of the total get no value label
+CAPTION_GAP = 0.05  # distance of the column captions above the top of the bars
 N_POINTS = 50  # samples along each ribbon
-LABEL_T = 0.2  # share of the span where value labels sit: near the source, ribbons are still stacked and do not cross
+UNIT = "visits"  # what the node totals count
+SOURCE_CAPTION = "Visitors"
+TARGET_CAPTION = "Facilities"
 
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
 TARGET = "Target"  # role: target
-VALUE = "Flow (TWh)"  # role: value
+VALUE = "Visits per week"  # role: value
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
 df = pd.DataFrame(
     {
-        SOURCE: ["Coal", "Gas", "Gas", "Nuclear", "Renewables", "Coal", "Gas", "Nuclear", "Renewables"],
-        TARGET: [
-            "Industrial",
-            "Commercial",
-            "Industrial",
-            "Commercial",
-            "Commercial",
-            "Residential",
-            "Residential",
-            "Residential",
-            "Residential",
-        ],
-        VALUE: [35, 20, 25, 18, 8, 15, 15, 12, 12],
+        SOURCE: ["Members", "Members", "Members", "Day guests", "Day guests", "Day guests"]
+        + ["Schools", "Schools", "Club teams", "Club teams"],
+        TARGET: ["Gym", "Pool", "Climbing wall", "Climbing wall", "Pool", "Gym"]
+        + ["Pool", "Sports hall", "Sports hall", "Climbing wall"],
+        VALUE: [520, 240, 160, 240, 250, 70, 180, 200, 380, 60],
     }
 )
 
@@ -127,6 +120,7 @@ for src in sources:
             "ymin": pos["y_bottom"],
             "ymax": pos["y_top"],
             "label_x": pos["x"] - 0.02,
+            "label": f"{src}\n{source_totals[src]:,} {UNIT}",
             "label_y": (pos["y_top"] + pos["y_bottom"]) / 2,
             "side": "source",
             "node": src,
@@ -143,6 +137,7 @@ for tgt in targets:
             "ymin": pos["y_bottom"],
             "ymax": pos["y_top"],
             "label_x": pos["x"] + 0.02,
+            "label": f"{tgt}\n{target_totals[tgt]:,} {UNIT}",
             "label_y": (pos["y_top"] + pos["y_bottom"]) / 2,
             "side": "target",
             "node": tgt,
@@ -153,7 +148,6 @@ nodes_df = pd.DataFrame(node_data)
 
 # Build flow polygons (curved paths between nodes)
 flow_polygons = []
-flow_labels = []
 flow_x_left = x_left + node_width
 flow_x_right = x_right - node_width
 n_points = N_POINTS
@@ -193,37 +187,20 @@ for src in sources:
         for j in range(len(x_polygon)):
             flow_polygons.append({"x": x_polygon[j], "y": y_polygon[j], "flow_id": f"{src}_{tgt}", "origin": src})
 
-        # Sample the label position from a point that lies on this flow's own ribbon
-        t_label = LABEL_T
-        label_idx = int(round(t_label * (n_points - 1)))
-        label_x = x_top[label_idx]
-        label_y = (y_top[label_idx] + y_bottom[n_points - 1 - label_idx]) / 2
-        flow_labels.append({"x": label_x, "y": label_y, "value": str(val), "share": val / total_flow})
-
 flows_df = pd.DataFrame(flow_polygons)
-flow_labels_df = pd.DataFrame(flow_labels)
 
 # Style and compose the plot
+caption_y = nodes_df["ymax"].max() + CAPTION_GAP
 plot = (
     ggplot()
     # Flow polygons with transparency
     + geom_polygon(flows_df, aes(x="x", y="y", group="flow_id", fill="origin"), alpha=0.44)
     # Node rectangles
-    + geom_rect(nodes_df, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="node"), color="white", size=0.5)
-    # Flow value labels (only for larger flows to avoid clutter)
-    + geom_text(
-        flow_labels_df[flow_labels_df["share"] >= MIN_LABEL_SHARE],
-        aes(x="x", y="y", label="value"),
-        ha="center",
-        va="center",
-        size=7,
-        color=INK,
-        fontweight="bold",
-    )
+    + geom_rect(nodes_df, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="node"), color=PAGE_BG, size=0.8)
     # Source labels (right-aligned)
     + geom_text(
         nodes_df[nodes_df["side"] == "source"],
-        aes(x="label_x", y="label_y", label="name"),
+        aes(x="label_x", y="label_y", label="label"),
         ha="right",
         size=9,
         color=INK,
@@ -232,15 +209,15 @@ plot = (
     # Target labels (left-aligned)
     + geom_text(
         nodes_df[nodes_df["side"] == "target"],
-        aes(x="label_x", y="label_y", label="name"),
+        aes(x="label_x", y="label_y", label="label"),
         ha="left",
         size=9,
         color=INK,
         fontweight="bold",
     )
     + scale_fill_manual(values={**source_colors_map, **target_colors_map})
-    + labs(title="Energy Flow · sankey-basic · python · plotnine · anyplot.ai", x="", y="")
-    + coord_cartesian(xlim=(-0.02, 1.02))
+    + labs(title="Visits per Week · sankey-basic · python · plotnine · anyplot.ai", x="", y="")
+    + coord_cartesian(xlim=(-0.12, 1.12), ylim=(nodes_df["ymin"].min() - 0.03, caption_y + 0.04))
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -253,10 +230,10 @@ plot = (
         legend_position="none",
     )
     + annotate(
-        "text", x=x_left + node_width / 2, y=CAPTION_Y, label="Sources", size=8, color=INK_SOFT, fontweight="bold"
+        "text", x=x_left + node_width / 2, y=caption_y, label=SOURCE_CAPTION, size=8, color=INK_SOFT, fontweight="bold"
     )
     + annotate(
-        "text", x=x_right - node_width / 2, y=CAPTION_Y, label="Sectors", size=8, color=INK_SOFT, fontweight="bold"
+        "text", x=x_right - node_width / 2, y=caption_y, label=TARGET_CAPTION, size=8, color=INK_SOFT, fontweight="bold"
     )
 )
 
