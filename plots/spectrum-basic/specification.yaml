@@ -10,14 +10,6 @@ updated: 2026-05-14T09:04:46Z
 issue: 2926
 suggested: MarkusNeusinger
 
-# The report explains what the height of a peak and of the noise floor mean in a spectrum and in a spectral density,
-# and why a decibel needs its reference (sections 6.2 and 9).
-sources:
-  data: invented
-  references:
-    - title: "G. Heinzel, A. Rüdiger, R. Schilling, Spectrum and spectral density estimation by the Discrete Fourier transform (DFT), including a comprehensive list of window functions and some new flat-top windows, Max-Planck-Institut für Gravitationsphysik (2002)"
-      url: "https://dcc-llo.ligo.org/LIGO-T1400010/public"
-
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
