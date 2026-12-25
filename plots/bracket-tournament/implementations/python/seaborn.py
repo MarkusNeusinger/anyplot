@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: pending | Created: 2026-12-25
+Quality: 85/100 | Created: 2026-12-25
 """
 
 import os
