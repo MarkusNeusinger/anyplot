@@ -1,7 +1,7 @@
 """ anyplot.ai
 timeline-basic: Event Timeline
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-25
 """
 
 import os
@@ -118,31 +118,43 @@ sns.scatterplot(
 for i, row in df.iterrows():
     reach = side[i] * (0.5 if i % 4 < 2 else 0.8)
     ax.plot([row[DATE], row[DATE]], [0, reach], color=palette[row[CATEGORY]], linewidth=1.3, zorder=2)
-    ax.annotate(
-        row[EVENT],
-        xy=(row[DATE], reach),
-        xytext=(0, 4 * side[i]),
-        textcoords="offset points",
-        ha="center",
-        va="bottom" if side[i] > 0 else "top",
-        fontsize=8,
-        fontweight="bold",
-        color=INK,
-    )
+    # Name in bold, date in regular weight right under it, on both sides of the axis
+    date_text = f"{row[DATE].day} {row[DATE]:%b %Y}"
+    name_gap, date_gap = (4 + 11, 4) if side[i] > 0 else (4, 4 + 11)
+    for text, weight, gap, ink in ((row[EVENT], "bold", name_gap, INK), (date_text, "normal", date_gap, INK_SOFT)):
+        ax.annotate(
+            text,
+            xy=(row[DATE], reach),
+            xytext=(0, gap * side[i]),
+            textcoords="offset points",
+            ha="center",
+            va="bottom" if side[i] > 0 else "top",
+            fontsize=8,
+            fontweight=weight,
+            color=ink,
+        )
 
 span = df[DATE].max() - df[DATE].min()
 ax.set_xlim(df[DATE].min() - span * 0.07, df[DATE].max() + span * 0.07)
-ax.set_ylim(-1.15, 1.15)
+ax.set_ylim(-1.3, 1.3)
 ax.set_yticks([])
 ax.set_ylabel("")
 ax.set_xlabel("")
 sns.despine(ax=ax, left=True, bottom=True)
 
 ax.xaxis.set_major_locator(mdates.MonthLocator(interval=2))
+ax.xaxis.set_minor_locator(mdates.MonthLocator())
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
-ax.tick_params(axis="x", labelsize=8, length=0, pad=6)
+ax.tick_params(axis="x", which="major", labelsize=8, length=6, width=1.2, pad=6)
+ax.tick_params(axis="x", which="minor", length=4, width=1.2)
 
-ax.set_title("timeline-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
+ax.set_title(
+    "Building a House · timeline-basic · python · seaborn · anyplot.ai",
+    fontsize=12,
+    fontweight="medium",
+    color=INK,
+    pad=10,
+)
 ax.legend(
     title=CATEGORY,
     title_fontsize=8,
