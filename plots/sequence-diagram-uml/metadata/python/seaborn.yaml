@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: sequence-diagram-uml
 created: '2026-12-24T10:31:30Z'
-updated: '2026-12-24T10:35:18Z'
-generated_by: claude-opus
-workflow_run: 51565393315
+updated: '2026-12-25T19:21:25Z'
+generated_by: claude-sonnet
+workflow_run: 51834890104
 issue: 22975
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,41 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-diagram-uml/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Activation bars are derived from the data as a call stack (reply_to closes the
-    open call), so the 8 bars, the nesting (Water pump 6–7 inside Irrigation valve
-    5–8 inside Farm controller 1–11) and the short async/self-call bars all fall out
+    open call), so the 8 bars, the nesting (Water pump 6-7 inside Irrigation valve
+    5-8 inside Farm controller 1-11) and the short async/self-call bars all fall out
     of the computation
   - 'Message kinds are a seaborn semantic mapping: sns.lineplot with units=''id'',
     style=Kind and a dashes dict draws all message lines in one call, replies dashed'
-  - Every arrow starts and ends at the facing edge of the innermost running bar, so
-    no arrowhead hides under a bar; self calls leave the running bar's right edge
-    and end on a nested bar offset by half a bar width with an ink edge
-  - Page-colored text patches interrupt the lifelines behind 'zone 4 open', 'irrigation
-    started' and 'compute water need', keeping the words readable
+  - Every arrow starts and ends at the facing edge of the innermost running bar; self
+    calls leave the running bar's right edge and end on a nested bar offset by half
+    a bar width that starts just above the arrow tip
+  - Page-colored text patches interrupt the lifelines behind 'compute water need',
+    'zone 4 open' and 'irrigation started', keeping the words readable
   - Name boxes on the elevated surface with participant-colored borders repeat the
     bar colors in canonical Imprint order; all chrome uses theme tokens and reads
     well in both themes
-  - Long descriptive title prefix is handled by scaling the title fontsize by 67/len(title)
   weaknesses:
-  - 'Suggestion: the step-1 text ''low moisture'' sits almost against the bottom of
-    the name boxes; starting the first step slightly lower would give the top row
-    more air.'
-  - 'Suggestion: the self-call loops are small next to the 8 pt texts; a slightly
-    wider loop would read more clearly as a loop.'
+  - 'Suggestion: a little more vertical air between each self-call text and the next
+    message''s text would keep the two from reading as a two-line label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no axes, ticks or grid.
-      Chrome: title "Field Irrigation Run · sequence-diagram-uml · python · seaborn · anyplot.ai" in dark ink, centred, fully visible; six name boxes (Soil sensor, Farm controller, Weather service, Irrigation valve, Water pump, Farmer app) on a light elevated fill with colored borders; message texts and key in dark ink — all readable.
-      Data: evenly spaced dashed lifelines; activation bars in Imprint order (green #009E73 Soil sensor, purple Farm controller, blue Weather service, ochre Irrigation valve, red Water pump, cyan Farmer app). Calls solid with filled heads, the async 'irrigation started' solid with open head, replies dashed with open heads; two self-call loops on Farm controller with nested offset bars; key "call / async message / reply" bottom right below the lifelines.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: title 'Field Irrigation Run · sequence-diagram-uml · python · seaborn · anyplot.ai' in dark ink, about 71% of the width; six name boxes (Soil sensor, Farm controller, Weather service, Irrigation valve, Water pump, Farmer app) on an elevated fill with Imprint-colored borders; message texts and key in dark ink; 'low moisture' stands about one text height below the boxes, whose borders are complete. All readable.
+      Data: evenly spaced dashed lifelines; bars green #009E73 (Soil sensor), purple, blue, ochre, red, cyan in canonical order; calls solid with filled heads, async 'irrigation started' solid with open head, replies dashed with open heads; two self-call loops on Farm controller with nested offset bars, loop texts level with the loop tops; key 'call / async message / reply' bottom right below the lifelines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, message texts, name-box texts and key in light ink; name boxes on #242420 elevated fill; lifelines light grey dashed; no dark-on-dark text anywhere.
-      Data: bar colors identical to the light render; arrows and arrowheads flip to light ink; bar edges light ink, nested bars clearly visible.
+      Chrome: title, message texts, box texts and key in light ink; name boxes on #242420 with the same colored borders; lifelines light grey dashed; no dark-on-dark text.
+      Data: bar colors identical to the light render; arrows, heads and bar edges flip to light ink; nested bars clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,46 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt scaled for the long prefix, texts 8 pt, name boxes 8.5
-          pt; readable in both themes
+        comment: Title scaled from 12 pt for the long prefix, message texts and key
+          8 pt, name boxes 8.5 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text on bars or boxes; lifelines interrupted behind crossing texts
+        comment: No text on bars or boxes; the first text keeps a clear gap to the
+          name boxes; lifelines interrupted behind crossing texts
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, nested bars, arrowheads and key samples clearly visible in
-          both themes
+        comment: Bars, nested bars with ink edges, arrowheads and key samples clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Kinds told by line style and arrowhead, color only identifies participants
+        comment: Message kind told by line style and arrowhead alone; color only identifies
+          participants
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the 3200x1800 canvas, key below, nothing cut off
+        comment: Diagram fills the 3200x1800 canvas, key below the lifelines, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by spec (N/A); descriptive title prefix
+        comment: No axes by spec (N/A); descriptive title prefix 'Field Irrigation
+          Run'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'One Imprint color per participant in canonical order, first #009E73;
-          theme backgrounds correct'
+        comment: 'One Imprint color per participant in canonical order starting #009E73;
+          #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
       score: 10
       max: 20
@@ -108,14 +108,15 @@ review:
         max: 8
         passed: true
         comment: Name boxes on the elevated surface with participant-colored borders,
-          medium-weight title and bold Key label give a clear typographic hierarchy
+          medium-weight title and bold Key label give a clear hierarchy beyond the
+          baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Key aligned under the right-hand lifelines in a single row with soft-ink
-          labels; tight text patches; otherwise baseline
+        comment: Tight page-colored text patches, key set in one row under the right-hand
+          lifelines with soft-ink labels
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,8 +139,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: boxes, ordered lifelines,
-          three arrow kinds with key, call-stack bars, async short bar, self-call
+        comment: 'All Notes and A-good-version bullets met: ordered boxes and lifelines,
+          three arrow kinds with key, call-stack bars, short async bar, self-call
           loops with offset nested bars, arrows at bar edges, lifeline breaks behind
           text'
       - id: SC-03
@@ -164,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three kinds, two self calls, three-level nesting
+        comment: All three kinds, two self calls, three-level nesting, starter bar
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible farm irrigation run with concrete messages
+        comment: Plausible farm irrigation run with concrete, consistent messages
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: 7 non-reply rows give 7 bars plus the starter bar, computed
-          from the data; Water pump 6-7 lies within Irrigation valve 5-8 within Farm
-          controller 1-11'
+          from the call stack; 11 arrows; Water pump 6-7 lies within Irrigation valve
+          5-8 within Farm controller 1-11'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; one short head() helper above its use
+        comment: Top to bottom; one short head() helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,18 +213,18 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800, no bbox_inches
+        comment: Saves plot-{THEME}.png at 3200x1800
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: sns.lineplot with units/estimator=None for lifelines and messages;
-          bars and heads through matplotlib
+        comment: sns.lineplot with units and estimator=None draws lifelines and all
+          message lines from long-form frames
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -234,18 +235,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-24T10:32:08Z'
+  rendered_at: '2026-12-25T19:17:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready
+  - edge-highlighting

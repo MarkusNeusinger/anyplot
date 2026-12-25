@@ -10,6 +10,13 @@ updated: 2026-08-05T00:00:00Z
 issue: 1880
 suggested: MarkusNeusinger
 
+# The one-page guide defines the reading rule of the chart: a spoke points to where the wind blew from, and its
+# length is how often it blew from there.
+sources:
+  references:
+    - title: "U.S. Environmental Protection Agency, How to Read a Wind Rose"
+      url: "https://www.epa.gov/sites/default/files/2019-01/documents/how_to_read_a_wind_rose.pdf"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

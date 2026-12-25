@@ -2,39 +2,40 @@ library: highcharts
 language: javascript
 specification_id: sankey-basic
 created: '2026-07-25T12:11:38Z'
-updated: '2026-12-15T02:09:57Z'
+updated: '2026-12-25T20:41:04Z'
 generated_by: claude-sonnet
-workflow_run: 49443354775
+workflow_run: 51844207135
 issue: 810
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - 'Faithful Sankey geometry: ribbon thickness and node-bar heights share one TWh
     scale, so every link keeps its value along its whole length and both columns conserve
     760 TWh'
-  - 'Highcharts draws the data: each flow is a stacked `area` pair (transparent base
+  - 'Highcharts draws the data: each flow is a stacked area pair (transparent base
     on the bezier centre line plus a constant-thickness band) and node bars are stacked
-    `column` series, so no renderer drawing is needed in the core bundle'
-  - Node labels with totals sit in the outer margins via column dataLabels, clear
-    of every ribbon, and double as direct labels for the source colors
+    column series, the core bundle having no sankey module'
+  - Node labels with totals and unit sit in the outer margins via column dataLabels,
+    clear of every ribbon, and double as direct labels for the source colors
   - 'Theme-adaptive chrome correct in both renders: Imprint source colors identical,
     sink bars and text flip with the ink token'
-  - 'Native interactivity for the HTML view: per-ribbon tooltips and inactive-state
-    dimming of the other ribbons on hover'
+  - 'Native interactivity tuned for the HTML view: only the ribbon under the pointer
+    is named with its value (stickyTracking off, trackByArea), and node bars and labels
+    stay at full strength while the other ribbons fade'
   weaknesses:
   - 'Suggestion: a slightly stronger ink edge on the ribbons would separate the thin
     20 TWh links in the dark render''s crossing zone a little more.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "sankey-basic · javascript · highcharts · anyplot.ai" centered at top with a gray subtitle naming unit and encoding; source labels (Solar & Wind · 190, Coal · 190, Natural Gas · 240, Nuclear · 140 TWh) right-aligned left of their bars, sink labels (Residential 280, Commercial 180, Industrial 260, Transportation 40 TWh) left of nothing, right of the near-black sink bars. All text dark on light, clear of ribbons, nothing clipped.
-      Data: 14 translucent bezier ribbons colored by source: Solar & Wind #009E73, Coal lavender, Natural Gas blue, Nuclear ochre (Imprint 1-4), each with a faint ink edge; widths match the node bars on both ends.
+      Chrome: bold dark title 'sankey-basic · javascript · highcharts · anyplot.ai' centered at top, gray subtitle naming unit (TWh) and encoding; source labels (Solar & Wind · 190, Coal · 190, Natural Gas · 240, Nuclear · 140 TWh) right-aligned left of their bars, sink labels (Residential 280, Commercial 180, Industrial 260, Transportation 40 TWh) right of the near-black sink bars. All text dark on light, clear of ribbons, nothing clipped.
+      Data: 14 translucent bezier ribbons colored by source: Solar & Wind #009E73, Coal lavender, Natural Gas blue, Nuclear ochre (Imprint 1-4), each with a faint ink edge; ribbon widths match the node bars at both ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,7 +54,7 @@ review:
         max: 8
         passed: true
         comment: 'Title 22px, subtitle and node labels 14px, set explicitly; dark
-          ink on #FAF8F1, light ink on #1A1A17, readable in both renders'
+          ink on #FAF8F1, light ink on #1A1A17, every label readable in both renders'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,14 +67,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 14 ribbons and 8 node bars clearly visible; even the 20 TWh flows
-          read as distinct bands
+        comment: 14 ribbons and 8 node bars clearly visible in both themes; even the
+          20 TWh flows read as distinct bands
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/lavender/blue/ochre are CVD-distinct; no red-green
+        comment: Imprint green, lavender, blue and ochre are CVD-distinct; no red-green
           sole signal
       - id: VQ-05
         name: Layout & Canvas
@@ -87,40 +88,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; subtitle states the unit (TWh); node labels carry
-          totals with units; no axes needed
+        comment: Mandated title; subtitle states the unit (TWh) and the encoding;
+          node labels carry totals with units; no axes needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First source Solar & Wind = #009E73, then Imprint 2-4 in order;
+        comment: 'First source Solar & Wind = #009E73, then Imprint 2-4 in order,
           identical across themes; backgrounds #FAF8F1 / #1A1A17; sink bars follow
           the ink token'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: The style-guide baseline (title/subtitle hierarchy, explicit sizes,
-          Imprint palette), nothing beyond it
+        comment: 'Beyond the baseline: a quiet title/subtitle hierarchy and node labels
+          in one ''Name · total TWh'' form aligned outward on both sides, sink bars
+          in neutral ink so source hue alone carries color'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: 'Beyond the baseline: a faint ink edge on every translucent ribbon
-          keeps bands separable in the crossing zone; rounded node bars with labels
-          aligned outward'
+          keeps bands separable in the crossing zone; consistent node gaps and rounded
+          bars'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -138,21 +140,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: source/target/value flows, distinct source colors carried by the
-          links, translucency, no self-loops, labels clear of links; C1-C5 met
+        comment: Source/target/value flows, distinct source colors carried by the
+          links, translucency, no self-loops, labels clear of links, amounts with
+          unit; C1-C5 met (no skipped stage in a two-stage layout)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ribbon thickness and bar heights share one value scale; both columns
-          conserve 760 TWh
+        comment: Ribbon thickness and bar heights share one TWh scale; ribbons keep
+          constant thickness; same-bar links do not cross
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches `sankey-basic · javascript · highcharts · anyplot.ai`;
+        comment: Title matches 'sankey-basic · javascript · highcharts · anyplot.ai';
           node labels name every colored source, so no legend is needed
     data_quality:
       score: 15
@@ -164,7 +167,7 @@ review:
         max: 6
         passed: true
         comment: Four sources fanning to four sinks with crossings, very different
-          widths, a sink fed by only three sources
+          widths (20-120 TWh), a sink fed by only two sources
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,7 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Flows of 20-120 TWh are plausible; totals conserve (760 in, 760 out)
+        comment: 'Checked: sources 190+190+240+140 = 760 TWh, sinks 280+180+260+40
+          = 760 TWh; Residential 90+40+90+60 = 280; labels match the data'
     code_quality:
       score: 10
       max: 10
@@ -213,10 +217,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', …) mount contract, animation off, ready
-          signal set
+        comment: Highcharts.chart('container', ...) mount contract, animation off,
+          ready signal set
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -224,30 +228,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Library draws the data: stacked `area` series (transparent base
-          + constant-thickness band per flow) and stacked `column` series for the
-          node bars, with column dataLabels for the node names; a repurposing of stacking
-          rather than a native sankey, so the default'
+        comment: 'Highcharts draws the data: stacked area pairs per flow and stacked
+          column series for the node bars, with column dataLabels; a repurposing of
+          stacking rather than a native sankey, so the default'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: 'Native series interactivity for the HTML: per-ribbon tooltips with
-          trackByArea and states.inactive dimming of the other ribbons on hover'
+        comment: 'Native series interactivity configured per type: trackByArea with
+          stickyTracking off so only the ribbon under the pointer is named, a hover
+          state for the ribbon, states.inactive fading the other ribbons while column
+          bars and their labels keep full opacity'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:06:33Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-25T20:36:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - html-export
+  - bezier-curves
   - layer-composition
+  - hover-tooltips
   patterns:
-  - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending

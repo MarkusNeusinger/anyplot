@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: treemap-voronoi
 created: '2026-12-24T08:28:17Z'
-updated: '2026-12-24T08:32:23Z'
-generated_by: claude-opus
-workflow_run: 51544772445
+updated: '2026-12-25T19:39:37Z'
+generated_by: claude-sonnet
+workflow_run: 51836304498
 issue: 22896
 language_version: 1.13.5
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-v
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - 'Implements the iterative power-diagram layout the Notes ask for: half-plane clipping
@@ -23,30 +23,27 @@ review:
   - 'Each group is a shade family of one Imprint hue derived in LCHab, the largest
     item darkest, identical in both renders; Bike opens on #009E73'
   - Labels sized in data units (markerspace = :data) and shrunk to the cell's chord
-    width, with label ink picked from the fill's luminance, so every drawn label fits
-    its cell and reads on its fill
-  - Legend carries each discipline's share of the season and the subtitle states the
-    732-hour total, so both hierarchy levels can be read without arithmetic
+    width, wrapped onto two balanced lines when a name is too long, with label ink
+    picked from the fill's luminance
+  - Legend carries each discipline's share and the subtitle states the 732-hour total,
+    so both hierarchy levels read without arithmetic
   - No axes, ticks or gridlines (hidedecorations!, hidespines!), with DataAspect keeping
     the 240-sided circle round
   weaknesses:
-  - 'Suggestion: Track intervals (2.5 %) stays unlabeled while the smaller Trail runs
-    (1.9 %) carries a label, because its name is too long for the cell''s width; a
-    two-line name or a shorter display name would identify that mid-sized cell.'
-  - 'Suggestion: the four unlabeled cells (Track intervals, Plyometrics, Foam rolling,
-    Race-pace rehearsals) cannot be identified from the static render; a compact list
-    of them under the legend would complete the key.'
+  - 'Suggestion: the three unlabeled cells (Plyometrics, Foam rolling, Race-pace rehearsals)
+    cannot be identified from the static render; a compact list of them under the
+    legend would complete the key.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
       Chrome: bold title "Triathlon Season Training Volume · treemap-voronoi · julia · makie · anyplot.ai" with a softer subtitle (732 training hours, cell area = share of the season); no axes, ticks or gridlines; horizontal legend "Discipline" at the bottom with shares (Bike 44%, Run 23%, Swim 15%, Strength 8%, Mobility 7%, Racing 3%). All text dark and readable.
-      Data: a circle with a thin grey outline completely filled with 22 convex polygon cells in 6 group regions separated by thick page-colored gutters; items separated by thin light borders. Bike in shades of #009E73 (largest region, upper left), Run in purples, Swim in blues, Strength in browns, Mobility in reds, Racing in cyans. 18 cells carry a bold name over a percentage, ink switched dark/light by fill luminance; four small cells unlabeled.
+      Data: a circle with a thin grey outline completely filled with 22 convex polygon cells in 6 group regions separated by thick page-colored gutters; items split by thin light borders. Bike in shades of #009E73 (largest region, upper left), Run in purples, Swim in blues, Strength in browns, Mobility in reds, Racing in cyans. 19 cells carry a bold name over a percentage, ink switched dark/light by fill luminance; Track intervals (2.5%) is labeled on two lines ("Track / intervals") with its share, clear of its borders; three small cells (Plyometrics, Foam rolling, Race-pace rehearsals, all below 1.5%) unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle and legend labels in light ink, all readable; circle outline in light grey. No dark-on-dark text.
-      Data: cell fills and shades identical to the light render; group gutters and item borders now in the dark page color; label inks unchanged and readable on every fill; brand green clearly visible.
+      Data: cell fills and shades identical to the light render; group gutters and item borders in the dark page color; label inks unchanged and readable on every fill; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,71 +55,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, legend and cell labels explicitly sized and readable
-          in both themes; label ink follows fill luminance
+        comment: Title 20, subtitle 15, legend 16 and data-space cell labels all explicitly
+          sized and readable in both themes; label ink switches by fill luminance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels fitted to cell chord width
+        comment: No text collisions; every label fitted to its cell's chord width
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, thick group gutters and thin item borders visible in both
-          themes; legend swatches visible
+        comment: Cells, thick group gutters, thin item borders and legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hue families with labels; color is not the sole signal
+        comment: Distinct hue families with direct labels; color is never the sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the square canvas; legend sits below; nothing clipped
+        comment: Circle fills the square 2400x2400 canvas with the legend below; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design; descriptive title prefix and subtitle with the
-          total and the encoding
+        comment: No axes by design; descriptive title prefix and a subtitle stating
+          the 732 hours and the encoding
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint hues in canonical order, Bike #009E73 first; correct backgrounds;
-          data colors identical across themes'
+        comment: 'Imprint hues in canonical order, Bike opens on #009E73; #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Bold name over regular share, subtitle stating total and encoding,
-          luminance-switched label ink
+        passed: false
+        comment: 'Beyond baseline: bold name over regular share, luminance-switched
+          label ink, subtitle carrying total and encoding'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Page-colored gutters for group borders instead of dark lines, thin
-          ink-soft circle outline, labels sized to each cell's chord width
+        passed: false
+        comment: 'Beyond baseline: page-colored gutters as group borders, thin ink-soft
+          circle outline, labels sized to each cell''s chord width'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Legend carries the group shares and the largest item in each family
+        passed: false
+        comment: Legend carries each group's share and the largest item in each family
           is the darkest shade
     spec_compliance:
       score: 15
@@ -133,30 +132,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Iterative weighted Voronoi (power diagram) treemap in a 240-sided
+        comment: Iterative weighted Voronoi (power diagram) treemap inside a 240-sided
           circle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Top-down two-level layout with a fixed seed, convex cells filling
-          the circle, thicker group borders, shade families, legend naming groups,
-          name + share in large cells, no axes
+        comment: Top-down two-level layout with fixed seed, convex cells filling the
+          circle, thicker group borders, shade families, legend naming groups, name
+          + share in large cells, Track intervals now labeled on two lines so no cell
+          whose name fits stays bare beside a smaller labeled one, no axes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cell areas visibly track values (Endurance rides 16.4% largest, Long
-          rides 11.2% next); layout-positioned type
+        comment: Cell areas track values (Endurance rides 16.4% largest, Long rides
+          11.2% next); layout-positioned type, positions carry no data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format with descriptive prefix; legend labels are the group
-          names with shares
+        comment: Title format with descriptive prefix; legend 'Discipline' names each
+          group with its share
     data_quality:
       score: 15
       max: 15
@@ -166,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '6 groups, 2-5 items each, 22 items: groups of very different size
-          show both hierarchy levels'
+        comment: 6 groups, 2-5 items each, 22 items; groups of very different size
+          show both hierarchy levels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,9 +180,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 732 hours per season with plausible per-session splits; percentages
-          computed from the values; no Check values in the Notes; the 1 % area-error
-          target was not measured
+        comment: 732 hours per season with plausible session splits; shares computed
+          from value; no Check values in the Notes; the 1% area-error target was not
+          measured, only judged visually
     code_quality:
       score: 10
       max: 10
@@ -192,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Pure geometry/layout helpers above use, then data, plot and save
-          top to bottom
+        comment: Pure geometry/layout helpers above their use, then columns, data,
+          plot and save top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,7 +218,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png
+        comment: Saves plot-$(THEME).png with current CairoMakie API
     library_mastery:
       score: 6
       max: 10
@@ -228,29 +228,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: poly! for cells, text! with markerspace = :data, DataAspect, hidedecorations!/hidespines!,
-          Legend with PolyElement in its own grid cell
+        comment: poly! per cell, text! with markerspace = :data, DataAspect, hidedecorations!/hidespines!,
+          Legend with PolyElement in its own grid row
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Data-space font sizes (markerspace = :data) that scale labels with
-          cell geometry; Colors.jl LCHab shading
+          cell geometry; Colors.jl LCHab shade derivation
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-24T08:29:22Z'
+  rendered_at: '2026-12-25T19:36:09Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - patches
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - normalization
   styling:

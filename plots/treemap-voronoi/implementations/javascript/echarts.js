@@ -1,7 +1,7 @@
 // anyplot.ai
 // treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-24
+// Quality: 87/100 | Updated: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -137,7 +137,7 @@ const height = chart.getHeight();
 const title = "City Arts Grants · treemap-voronoi · javascript · echarts · anyplot.ai";
 const titleSize = Math.round(22 * Math.min(1, 67 / title.length));
 const radius = Math.min(width - 80, height - 190) / 2;
-const center = [width / 2, 82 + radius];
+const center = [width / 2, 104 + radius];
 const circle = Array.from({ length: CIRCLE_SIDES }, (_, k) => {
   const angle = -Math.PI / 2 + (2 * Math.PI * k) / CIRCLE_SIDES;
   return [center[0] + radius * Math.cos(angle), center[1] + radius * Math.sin(angle)];
@@ -159,12 +159,15 @@ const cellsByGroup = disciplines.map((g, gi) => {
     const share = `${((100 * d[GRANT]) / total).toFixed(1)} %`;
     const words = d[PROGRAM].split(" ");
     const half = Math.ceil(words.length / 2);
-    const nameOptions = [[d[PROGRAM]], words.length > 1 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : null].filter(Boolean);
+    const wrapped = words.length > 1 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : null;
+    // label tiers: full size first; the smallest cells step down so that every cell with room carries name and share
+    const tiers = [14, 12, 10.5].flatMap((size) => [[d[PROGRAM]], wrapped].filter(Boolean).map((lines) => ({ lines, size })));
     const roomY = centredRoom(poly, centroid, [0, 1]) * 0.85;
-    const nameLines = nameOptions.find((lines) => {
-      const halfHeight = 9 * (lines.length + 1) + 4;
+    const nameLines = tiers.find(({ lines, size }) => {
+      const lineHeight = (18 * size) / 14;
+      const halfHeight = (lineHeight * (lines.length + 1)) / 2 + 4;
       const roomX = Math.min(...[-halfHeight, 0, halfHeight].map((dy) => centredRoom(poly, [centroid[0], centroid[1] + dy], [1, 0]))) * 0.9;
-      return Math.max(...lines.map((s) => textWidth(s, "bold 14px sans-serif")), textWidth(share, "13px sans-serif")) <= roomX
+      return Math.max(...lines.map((s) => textWidth(s, `bold ${size}px sans-serif`)), textWidth(share, `${size - 1}px sans-serif`)) <= roomX
         && 2 * halfHeight <= roomY;
     });
     return { name: d[PROGRAM], value: d[GRANT], share, poly, centroid, fill, nameLines,
@@ -176,7 +179,8 @@ chart.setOption({
   animation: false,
   color: t.palette,
   backgroundColor: "transparent",
-  title: { text: title, left: "center", top: 26, textStyle: { color: t.ink, fontSize: titleSize, fontWeight: 600 } },
+  title: { text: title, left: "center", top: 26, textStyle: { color: t.ink, fontSize: titleSize, fontWeight: 600 },
+    subtext: `${GRANT} · total ${total.toLocaleString("en-US")}`, subtextStyle: { color: t.inkSoft, fontSize: 17 }, itemGap: 8 },
   legend: {
     data: disciplines, bottom: 34, icon: "circle", itemWidth: 16, itemHeight: 16, itemGap: 26,
     textStyle: { color: t.ink, fontSize: 16 },
@@ -197,10 +201,10 @@ chart.setOption({
         const label = c.nameLines ? [{
           type: "text", x: c.centroid[0], y: c.centroid[1], silent: true,
           style: {
-            text: [...c.nameLines.map((s) => `{n|${s}}`), `{p|${c.share}}`].join("\n"),
+            text: [...c.nameLines.lines.map((s) => `{n|${s}}`), `{p|${c.share}}`].join("\n"),
             align: "center", verticalAlign: "middle", fill: c.ink,
-            rich: { n: { fontSize: 14, fontWeight: "bold", lineHeight: 18, fill: c.ink },
-                    p: { fontSize: 13, lineHeight: 18, fill: c.ink } },
+            rich: { n: { fontSize: c.nameLines.size, fontWeight: "bold", lineHeight: (18 * c.nameLines.size) / 14, fill: c.ink },
+                    p: { fontSize: c.nameLines.size - 1, lineHeight: (18 * c.nameLines.size) / 14, fill: c.ink } },
           },
         }] : [];
         return { type: "group", children: [

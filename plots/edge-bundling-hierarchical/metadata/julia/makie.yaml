@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: edge-bundling-hierarchical
 created: '2026-12-24T07:03:51Z'
-updated: '2026-12-24T07:08:12Z'
-generated_by: claude-opus
-workflow_run: 51530038330
+updated: '2026-12-25T19:12:01Z'
+generated_by: claude-sonnet
+workflow_run: 51833187821
 issue: 22902
 language_version: 1.13.5
 library_version: 0.24.16
@@ -12,49 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/edge-bund
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/edge-bundling-hierarchical/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Faithful hierarchical bundling: a hand-written clamped cubic B-spline (lines
-    30-38) runs through leaf, group control point (r = 0.45), center, group, leaf,
-    with BUNDLING = 0.85 blending toward the straight line, so the curves start and
-    end exactly on the leaf dots and Jazz–Soul, Soul–Hip-Hop and Hip-Hop–Pop links
-    visibly merge into shared bundles'
-  - Links inside one group (the Folk and Pop loops especially) go through that group's
-    control point only and stay as short curves near their arc, as the spec asks
-  - Link width maps 'Joint tracks' (0.8 to 4.0 px), links are drawn thinnest first
-    so strong collaborations sit on top, and a frameless axislegend with LineElement
-    entries keys the widths in both themes
-  - 'Clear group structure: a two-slot gap after each genre, a thick 6 px arc in the
-    genre''s Imprint color just outside the leaf dots, bold group names in the same
-    color, and leaf names rotated along the radius with the left half flipped so no
-    name reads upside down'
-  - The affinity matrix gives a believable collaboration network with strong and weak
-    genre pairs (Jazz–Soul high, Hip-Hop–Classical near zero), so the bundles tell
-    a story instead of looking like uniform noise
-  - 'Theme tokens are applied throughout: page-colored outlines on the leaf dots,
-    INK_SOFT leaf names and legend labels, INK title, both renders readable'
+  - 'Faithful hierarchical bundling: a clamped cubic B-spline (lines 30-38) runs through
+    leaf, group control point (r = 0.45), center, group, leaf, blended toward the
+    straight line with BUNDLING = 0.85, so curves end exactly on the leaf dots and
+    Soul-Jazz, Pop-Hip-Hop and Hip-Hop-Soul links merge into visible bundles'
+  - 'A directed relation (inviting artist to guest) with the subtitle ''Links take
+    the color of the inviting artist''s genre'' tells the reader which end gives the
+    color, and the asymmetric affinity makes the direction visible: the lavender Soul
+    and red Pop bundles dominate the links into Jazz and Hip-Hop'
+  - Links inside one genre pass only that genre's control point and stay as short
+    loops near their arc (Jazz, Folk, Electronic)
+  - Link width maps 'Guest tracks' (0.8 to 4 px), thin links are drawn first so strong
+    ones sit on top, and a frameless axislegend with LineElement entries keys the
+    widths in both themes
+  - 'Clear group structure: a two-slot gap after each genre, a 6 px arc in the genre''s
+    Imprint color just outside the leaf dots, bold group names in the same hue, and
+    leaf names rotated along the radius with the left half flipped'
+  - 'Theme tokens throughout: page-colored outlines on the leaf dots, INK title, INK_SOFT
+    subtitle, leaf names and legend labels; both renders readable'
   weaknesses:
-  - 'Suggestion: the group names sit at one shared radius sized to the longest leaf
-    name, which leaves ''Pop'' and ''Jazz'' floating well beyond their arcs; a per-group
-    radius (from that group''s longest name) would tie each name closer to its arc.'
-  - 'Suggestion: the title is scaled down to about 15 px for its descriptive prefix
-    and fills only about half the width; the prefix is optional, and the plain mandated
-    title at the 20 px reference would give the header more presence.'
-  - 'Suggestion: the links are drawn with one lines! call per link (about 150 plots);
+  - 'Suggestion: the group names share one radius sized to the longest leaf name,
+    which leaves ''Electronic'' and ''Jazz'' floating well beyond their arcs; a per-group
+    radius would tie each name closer to its arc.'
+  - 'Suggestion: weights are drawn uniformly from 1-5 regardless of the genre pair;
+    tying the larger guest-track counts to the high-affinity pairs would make the
+    widest links the most plausible ones.'
+  - 'Suggestion: the links are drawn with one lines! call per link (about 135 plots);
     a single lines! call with NaN-separated paths and per-vertex colors and widths
     would be lighter and more Makie-idiomatic.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas; axes and spines hidden.
-      Chrome: bold near-black title "Artist Collaborations by Genre · edge-bundling-hierarchical · julia · makie · anyplot.ai" centered at the top; 48 leaf names in dark grey (INK_SOFT) rotated along the radius outside the circle, the left half flipped so no name is upside down; seven bold genre names in their group color (Jazz, Hip-Hop, Soul, Pop, Classical, Folk, Electronic); a frameless "Joint tracks" width key (1, 3, 5) at the bottom right. All text readable, none clipped or overlapping.
-      Data: seven genres with a visible gap between them, each marked by a 6 px arc in its Imprint color (Jazz #009E73 first, then #C475FD Hip-Hop, #4467A3 Soul, #BD8233 Pop, #AE3030 Classical, #2ABCCD Folk, #954477 Electronic); small leaf dots with page-colored outlines; translucent (alpha 0.38) B-spline links colored by source genre, widths 0.8-4 px by joint tracks; bundles visibly form between Jazz-Soul, Hip-Hop-Pop, Soul-Hip-Hop, while in-group links (Folk, Pop) loop near their own arc.
+      Chrome: bold near-black title "Guest Appearances by Genre · edge-bundling-hierarchical · julia · makie · anyplot.ai" centered at the top with a soft grey subtitle "Links take the color of the inviting artist's genre"; 49 leaf names in INK_SOFT rotated along the radius outside the circle, the left half flipped so none reads upside down; seven bold genre names in their group color (Jazz, Soul, Hip-Hop, Electronic, Pop, Folk, Classical); a frameless "Guest tracks" width key (1, 3, 5) at the bottom right. All text readable, none clipped or overlapping.
+      Data: seven genres with a visible gap between them, each marked by a 6 px arc just outside the leaf dots in its Imprint color (Jazz #009E73 first, then #C475FD Soul, #4467A3 Hip-Hop, #BD8233 Electronic, #AE3030 Pop, #2ABCCD Folk, #954477 Classical); small leaf dots with page-colored outlines; translucent (alpha 0.38) B-spline links colored by the inviting genre, 0.8-4 px wide by guest tracks; bundles form from Soul into Jazz, from Pop into Hip-Hop and Electronic, and from Hip-Hop into Soul, while in-genre links loop near their own arc.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink (#F0EFE8), leaf names and legend labels in light grey (#B8B7B0), legend title light; no dark-on-dark text anywhere. Width key line samples drawn in light grey and visible.
-      Data: genre arcs, dots, group names and link colors use the identical Imprint hues as the light render; the translucent links read slightly dimmer on the dark page (Electronic and Classical most), but every bundle and its end groups stay distinguishable, and brand green Jazz stays clearly visible.
+      Chrome: title in light ink (#F0EFE8), subtitle, leaf names and legend labels in light grey (#B8B7B0), width-key line samples light grey and visible; no dark-on-dark text anywhere.
+      Data: arcs, dots, group names and links use the identical Imprint hues as the light render; the translucent links read a little dimmer on the dark page (Classical rose most), but every bundle and its end groups stay distinguishable and brand green Jazz stays clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,51 +66,53 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (leaf names 12, group names 17 bold, legend
-          12/13); all text readable in both themes, no dark-on-dark
+          12/13, title scaled to its length); every text readable in both themes,
+          no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or marks; link overlap near the center
-          is permitted by the spec
+          is permitted by the spec (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin translucent links suit ~150 links; leaf dots, arcs and width-key
-          line samples visible in both themes
+        comment: Thin translucent links (alpha 0.38, 0.8-4 px) suit about 135 links;
+          leaf dots, arcs and width-key line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Groups are also identified by position and direct labels, so color
-          is never the sole signal
+        comment: Groups are identified by position and direct labels as well as color,
+          so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas suits the radial layout; circle with labels fills the
-          canvas, nothing clipped; canvas gate passed
+        comment: Square canvas suits the radial layout; circle with leaf names and
+          group names fills the canvas, nothing clipped; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden); legend title 'Joint tracks' and genre names
-          are readable text
+        comment: N/A for axes (hidden); width-key title and genre names are readable
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group Jazz in #009E73, the other genres in canonical Imprint
-          order; #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
+        comment: 'First genre (Jazz) in #009E73, the others in canonical Imprint order;
+          #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly, data colors identical
+          across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -119,23 +120,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold group names in their
-          own hue, soft-ink leaf names, page-colored outlines on the leaf dots'
+        comment: 'Beyond baseline: bold group names in their own hue against soft-ink
+          leaf names, page-colored outlines on the leaf dots, a quiet INK_SOFT line
+          under the title'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Arcs offset just outside the leaf dots, two-slot gaps between groups,
-          group-name radius computed from the longest leaf name, left-half labels
-          flipped for reading
+          group-name radius computed from the longest leaf name, left-half names flipped
+          so none reads upside down
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Links drawn thinnest first so strong collaborations sit on top, and
-          the affinity matrix gives clearly strong vs. weak genre pairs
+        comment: 'Links drawn thinnest first so strong links sit on top: a hierarchy
+          the implementation chose itself'
     spec_compliance:
       score: 15
       max: 15
@@ -145,32 +147,34 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical edge bundling with leaves on a circle and B-spline links
-          through the hierarchy
+        comment: 'Hierarchical edge bundling: leaves on a circle, B-spline links along
+          leaf-group-center-group-leaf'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'All Notes and ''A good version shows'' bullets met: group gaps,
-          rotated leaf names outside, group names at arcs, smooth curves leaf-group-center-group-leaf,
-          in-group links steered by the group alone, strength 0.85, source-group color
-          with alpha, weight as width, hierarchy not drawn'
+          rotated names outside, group names at arcs, arcs outside the leaves, smooth
+          curves leaf-group-center-group-leaf, in-group links steered by their group,
+          strength 0.85, source-group color with alpha and the subtitle ''Links take
+          the color of the inviting artist''s genre'', weight as width with a key,
+          hierarchy not drawn'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves start and end exactly on their leaves; leaf positions follow
-          group order
+        comment: Curves start and end exactly on their leaf dots; leaf positions follow
+          group order; no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Artist Collaborations by Genre · edge-bundling-hierarchical
-          · julia · makie · anyplot.ai' in the allowed prefixed form; groups directly
-          labelled at their arcs; width key present
+        comment: Title in the allowed prefixed form '{Descriptive Title} · edge-bundling-hierarchical
+          · julia · makie · anyplot.ai'; groups labelled directly at their arcs; width
+          key present
     data_quality:
       score: 15
       max: 15
@@ -180,23 +184,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows cross-group bundles, in-group short loops, strong and weak
+        comment: Shows cross-group bundles, short in-group loops, strong and weak
           group pairs and weighted widths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Invented artists in seven real genres collaborating on joint tracks:
-          plausible and neutral'
+        comment: 'Invented artists in seven real genres: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 48 leaves in 7 groups with about 150 links, inside the spec's 30-80
-          / 5-8 / 80-300 ranges; weights 1-5 joint tracks; no Check values in the
-          spec
+        comment: 49 leaves in 7 groups with about 135 directed links, inside the spec's
+          30-80 / 5-8 / 80-300 ranges; 1-5 guest tracks; asymmetric affinity (Soul
+          and Pop invite more than they are invited back) matches the comment; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -219,7 +223,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, DataFrames, Random, Statistics all used
+        comment: CairoMakie, Colors, DataFrames, Random, Statistics (mean, quantile)
+          all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -232,8 +237,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) with Figure(size=(1200,1200));
-          current Makie 0.24 API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) with Figure(size
+          = (1200, 1200)); current Makie 0.24 API
     library_mastery:
       score: 5
       max: 10
@@ -243,34 +248,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Standard lines!/scatter!/text!, DataAspect and hidedecorations!;
-          one lines! call per link instead of a single NaN-separated call keeps it
-          at the default
+        comment: Standard lines!/scatter!/text!, DataAspect, hidedecorations!/hidespines!;
+          one lines! call per link keeps it at the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: axislegend with custom LineElement entries for the width key and
-          colorant string macros
+        comment: axislegend with custom LineElement entries for a width key, a Makie
+          legend-element idiom beyond the mandated blocks
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-24T07:04:52Z'
+  rendered_at: '2026-12-25T19:07:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - annotations
   - custom-legend
-  - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
+  - explicit-figure
   dataprep:
-  - normalization
+  - interpolation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

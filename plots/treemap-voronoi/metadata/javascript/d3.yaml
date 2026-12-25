@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: treemap-voronoi
 created: '2026-12-24T08:40:48Z'
-updated: '2026-12-24T08:44:36Z'
-generated_by: claude-opus
-workflow_run: 51545762999
+updated: '2026-12-25T19:40:54Z'
+generated_by: claude-sonnet
+workflow_run: 51837222132
 issue: 22896
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,50 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-v
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'A true iterative power-diagram layout: each cell is the region clipped by one
+  - 'A true iterative power-diagram layout: each cell is its region clipped by one
     half-plane per other site, with Lloyd-style centroid moves and area-driven weights
-    until the summed area error is under 0.4 % of the region; the hierarchy is built
-    top-down (groups in the circle, then items in each group cell) with a fixed LCG
-    seed'
-  - 'Area shares check out in the render: Drivers 890/4830 = 18.4 %, Diesel 610/4830
-    = 12.6 %, Truck leasing 420/4830 = 8.7 %, Hub rent 260/4830 = 5.4 %, all computed
-    from the value column'
-  - Group borders are 7 px gaps in the page color over 1.6 px item borders, so the
-    seven group regions read at once in both themes, and the circle is a 180-sided
-    polygon outlined in INK_SOFT
-  - 'Each group takes one Imprint position and its items run from a darker to a lighter
-    shade of that hue by rank, with Personnel on #009E73; text ink is picked per fill
-    by WCAG contrast, so every label is readable in both themes'
-  - 'Labels are fitted with getBBox and the cell''s chords: a label is shrunk by up
-    to a fifth to fit and otherwise dropped, so no label crosses a cell border'
-  - 'Idiomatic d3: data joins for cells, group outlines and legend entries, d3.group
-    for the hierarchy, d3.polygonArea/polygonCentroid/polygonContains for the geometry,
-    d3.interpolateRgb for the shade ramps and d3.line with curveLinearClosed for the
-    paths'
-  - Realistic, neutral logistics-company cost basket (7 cost areas, 27 items, 4,830
-    thousand EUR per month) with the group shares in the legend
+    until the summed area error is under 0.4 % of the region; built top-down with
+    a fixed LCG seed'
+  - 'Area shares check out in the render: Drivers 890/4830 = 18.4 %, Diesel 12.6 %,
+    Hub rent 5.4 %, Personnel 31.5 %, all computed from the value column'
+  - Group borders are 7 px page-colored gaps over 1.6 px item borders, so the seven
+    regions read at once in both themes; the circle is a 180-sided polygon outlined
+    in INK_SOFT
+  - 'Each group takes one Imprint position with Personnel on #009E73, and its items
+    run from darker to lighter by rank; text ink is picked per fill by WCAG contrast'
+  - Label fitting searches the cell for a spot where the whole name-and-share block
+    clears the borders by 7 px, wraps a two-word name at its most balanced space and
+    shrinks at most 20 %, so every label stays near 12 px or larger and the smallest
+    cells stay bare
+  - Native d3 pointer events drive a hover box in the theme's elevated background
+    naming the item, cost area, monthly cost and share
+  - Realistic, neutral logistics-company cost basket (7 cost areas, 26 items, 4,830
+    thousand EUR per month) with group shares in the legend
   weaknesses:
-  - 'Suggestion: the three smallest cells (AdBlue, Parking, Ferry & tunnel fees) come
-    out as narrow wedges along the circle edge; starting seeds spread farther apart
-    inside each group region would make them more compact.'
-  - 'Suggestion: mid-sized cells such as Vehicle insurance (2.0 %) stay unlabeled
-    while smaller ones such as Telematics (1.0 %) carry a label, because the fit test
-    reads the cell''s width at the label rows; a label anchored at the widest chord
-    would label the larger cells first.'
+  - 'Suggestion: the narrow cyan Parking wedge and the AdBlue sliver along the rim
+    could be made more compact with starting seeds spread farther apart inside each
+    group region.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: bold title "treemap-voronoi · javascript · d3 · anyplot.ai" centered on top, a subtitle in INK_SOFT "Monthly cost (thousand EUR) by cost area and cost item · total 4,830 · cell area ∝ cost", a thin dark outline around the circle, and a two-row legend at the bottom (Personnel 31.5 %, Fuel & Energy 17.1 %, Fleet 19.5 %, Subcontracting 11.2 %, Warehousing 9.1 %, Road & Tolls 6.7 %, IT & Admin 5.0 %). No axes or gridlines. All text is dark on the page and readable.
-      Data: a circle filled with convex polygon cells; seven group regions separated by thick page-colored gaps, item cells by thin ones. Personnel in #009E73 shades (Drivers 18.4 % the dark-green heptagon in the middle), Fuel & Energy in purple shades (Diesel 12.6 %), Fleet in blue shades (Truck leasing 8.7 %), Subcontracting in ochre shades, Warehousing in red shades, Road & Tolls in cyan shades, IT & Admin in mauve shades. Larger cells carry the item name in bold and the share below it, in dark or light ink chosen per fill; small cells stay unlabeled. No gaps, overlaps or cells outside the circle.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
+      Chrome: bold dark title "treemap-voronoi · javascript · d3 · anyplot.ai" centered on top, INK_SOFT subtitle "Monthly cost (thousand EUR) by cost area and cost item · total 4,830 · cell area ∝ cost", thin dark circle outline, two-row legend at the bottom (Personnel 31.5%, Fuel & Energy 17.1%, Fleet 19.5%, Subcontracting 11.2%, Warehousing 9.1%, Road & Tolls 6.7%, IT & Admin 5.0%). No axes or gridlines. All text readable.
+      Data: circle filled with convex polygon cells; seven group regions separated by thick page-colored gaps, items by thin ones. Personnel in #009E73 shades (Drivers 18.4% dark-green heptagon at the center), Fuel & Energy purple (Diesel 12.6%), Fleet blue (Truck leasing 8.7%), Subcontracting ochre, Warehousing red, Road & Tolls cyan, IT & Admin mauve. 22 of 26 cells carry name and share in dark or light ink per fill; the four smallest (Routing software 0.8%, Packaging 0.9%, Parking 0.6%, AdBlue 0.5%) stay bare. Office & admin, Customs brokerage, Vehicle insurance, Forklifts & handling, EV charging and Ferry & tunnel fees are wrapped on two lines; the smallest labels are near 12-13 px. No gaps, overlaps or spill outside the circle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, subtitle and legend labels light, the circle outline in a light INK_SOFT; group gaps and item borders now in the dark page color. No dark-on-dark text anywhere.
-      Data: the same layout and identical group colors and shades as the light render; cell labels keep the same per-fill ink choice and stay readable.
+      Chrome: title, subtitle and legend in light ink, circle outline light INK_SOFT; group gaps and item borders in the dark page color. No dark-on-dark text.
+      Data: identical layout, group colors and shades as the light render; cell labels keep the per-fill ink and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,49 +60,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (24 title, 16 subtitle/legend, 15/14 cell labels)
-          at the library's reference; per-fill WCAG ink keeps cell labels readable
-          in both themes
+        comment: Explicit px sizes (24 title, 16 subtitle/legend, 16/15 cell labels)
+          and per-fill WCAG ink; the smallest shrunk labels (EV charging, Ferry &
+          tunnel fees, Telematics) stay near 12-13 px and read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels are fitted to their cells or dropped; nothing collides
+        comment: Labels are placed only where the whole name-and-share block clears
+          the cell borders by a 7 px margin; no text collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, borders and legend swatches clear in both themes
+        comment: Cells, 1.6 px item borders, 7 px group gaps and legend swatches clear
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Groups are separated by thick gaps as well as hue; shades within
-          a group are distinct
+        comment: Groups are separated by thick gaps and named in the legend as well
+          as by hue; rank shades within a group distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the square canvas with the legend below; nothing cut
-          off
+        comment: Circle fills the square canvas with title above and legend below;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (no axes by spec); the subtitle names the measure with
-          unit
+        comment: N/A for axes (none by spec); subtitle names the measure with its
+          unit, Monthly cost (thousand EUR)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group #009E73, groups in Imprint order, shades derived per
-          group hue; theme backgrounds correct'
+        comment: 'First group #009E73, groups in Imprint order, shades derived from
+          each group hue; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -118,23 +113,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Rank-ordered shades within each hue, bold name over a lighter share,
-          and a subtitle carrying the total: typography and hierarchy decided beyond
-          the baseline'
+        passed: false
+        comment: 'Rank-ordered dark-to-light shades within each hue, bold name over
+          regular share, per-fill WCAG ink, subtitle carrying the total: hierarchy
+          decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Group borders drawn as page-colored gaps instead of ink lines, labels
-          centered on the widest chord and scaled to fit
+        passed: false
+        comment: Group borders as page-colored gaps instead of ink lines, labels fitted
+          with a border margin and wrapped at the most balanced space, thin INK_SOFT
+          circle outline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Darkest shade on each group's largest item draws the eye to the cost
+        passed: false
+        comment: Darkest shade on each group's largest item pulls the eye to the cost
           drivers; group shares in the legend
     spec_compliance:
       score: 15
@@ -151,9 +147,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Top-down two-level layout, fixed seed, area error under 1 %, thicker
-          group borders, color family per group with legend, labels with share in
-          large cells, no axes
+        comment: Top-down two-level layout, fixed seed, area error under 0.4 %, thicker
+          group borders, color family per group with legend, name and share in larger
+          cells, hover with item, group, value and share, no axes; C1-C4 and C6 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -165,7 +161,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names all seven groups
+        comment: Mandated title; legend names all seven groups with their shares
     data_quality:
       score: 15
       max: 15
@@ -181,14 +177,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Logistics company monthly cost basket, neutral
+        comment: Logistics company monthly cost basket, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked Drivers 18.4 %, Diesel 12.6 %, Truck leasing 8.7 %, Hub rent
-          5.4 % against value/4830; group shares sum to 100 %
+        comment: Checked Drivers 890/4830 = 18.4 %, Diesel 610/4830 = 12.6 %, Hub
+          rent 260/4830 = 5.4 %, Personnel 1520/4830 = 31.5 % in the render; shares
+          computed from value
     code_quality:
       score: 10
       max: 10
@@ -198,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Geometry and layout helpers above their use; plot code reads top
-          to bottom
+        comment: Geometry, layout and label-fit helpers above their first use; plot
+          code reads top to bottom; the hover callback is passed to .on
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,8 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3 has no power diagram; the half-plane clipping is what the spec
-          describes, and d3.polygon* is used for area, centroid and containment
+        comment: d3 has no power diagram; half-plane clipping is what the spec describes,
+          d3.polygon* used for area, centroid and containment
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,37 +223,39 @@ review:
         passed: true
         comment: Mount-node contract, d3 v7 API, no animation
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Data joins, d3.group, d3.sort, d3.line with curveLinearClosed, d3.interpolateRgb
-          shade ramps
+        passed: false
+        comment: Data joins for cells, group outlines and legend, d3.group, d3.sort,
+          d3.cross, d3.least, d3.line with curveLinearClosed, d3.interpolateRgb shade
+          ramps
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: d3-polygon geometry and getBBox-based label fitting in the live SVG
+        passed: false
+        comment: d3-polygon geometry, live SVG text measurement (getComputedTextLength)
+          for label fitting, d3 pointer events driving a themed hover box
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-24T08:41:24Z'
+  rendered_at: '2026-12-25T19:37:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
+  - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - hierarchical-layout
+  - hierarchical-data
   styling:
-  - custom-colormap
   - publication-ready

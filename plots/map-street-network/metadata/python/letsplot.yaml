@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: map-street-network
 created: '2026-12-24T05:11:47Z'
-updated: '2026-12-24T05:16:09Z'
-generated_by: claude-opus
-workflow_run: 51513891357
+updated: '2026-12-25T18:46:59Z'
+generated_by: claude-sonnet
+workflow_run: 51829952415
 issue: 22884
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,49 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-stree
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - 'Three street patterns read at a glance: a rectangular grid quarter in the north-west
     (every fourth line Secondary, every second Tertiary), an irregular old center
-    of short, bent streets inside a slightly lobed Primary ring road with an inner
-    Tertiary lane ring around a hill park, and seven Primary radials leaving the ring,
-    plus a Secondary outer arc'
-  - 'The width hierarchy is clear: Primary 2.0, Secondary 1.25, Tertiary 0.75 and
-    Residential 0.35 are told apart in both renders, and the per-class layer loop
-    draws the higher classes on top of the lower ones'
-  - Exactly three Primary radials cross the river as bridges, and every other street
-    stops at the riverbank; water and parks are opaque blends of Imprint blue and
-    green into the page, quiet in both themes, and the legend keys match the drawn
-    fills
-  - 'Figure-ground: all streets share one ink token (#1A1A17 on light, #F0EFE8 on
-    dark), so width alone carries the road class, as the spec asks'
-  - coord_fixed(ratio=1) with limits taken from the data keeps the blocks unstretched;
-    the scale bar's length (500 m) is computed from the data span as a 1/2/5 step
-    and drawn with end ticks
-  - The subtitle says the city is invented and generated from a fixed seed; the descriptive
-    prefix 'Meridian street network' sits in front of the mandated title
-  - 'Idiomatic lets-plot grammar: geom_polygon for the areas, geom_path grouped by
-    feature id with scale_size_manual(limits=...) driving an ordered width legend,
-    and scale_fill_manual for the area key'
+    of short bent streets inside a lobed Primary ring with an inner Tertiary lane
+    ring around a hill park, and seven Primary radials plus a Secondary outer arc'
+  - The width hierarchy Primary 2.0 / Secondary 1.25 / Tertiary 0.75 / Residential
+    0.35 reads in both themes, and the per-class layer loop draws higher classes on
+    top
+  - Exactly three Primary radials cross the river as bridges; water and parks are
+    opaque blends of Imprint blue and green, quiet in both themes, and the legend
+    keys match the fills
+  - All streets share one ink token, so width alone carries the road class, as the
+    spec asks
+  - coord_fixed(ratio=1) keeps blocks unstretched; the 500 m scale bar is computed
+    from the data span as a 1/2/5 step
+  - 'The street graph is pruned to one network: dangling edges are dropped iteratively
+    and components that never reach a main road are removed, so every street runs
+    on to another street, the river bank or the map edge'
+  - 'Idiomatic lets-plot grammar: geom_polygon for areas, geom_path grouped by feature
+    id with scale_size_manual(limits=...) for an ordered width legend, scale_fill_manual
+    for the area key'
   weaknesses:
-  - 'Suggestion: a few short street fragments float with no link to the network (a
-    small loop near the top edge east of the grid, a cross near the bottom-right corner);
-    filtering out components that do not touch the main graph would tighten the figure-ground.'
-  - 'Suggestion: the map takes about 80 % of the canvas height, with a band below
-    the scale bar; widening the y-range a little, or moving the legend below, would
-    let the map fill the square canvas a bit more.'
+  - 'CQ-04 (code): lines 259-267 hand-write connected-component labelling with an
+    np.minimum.at fixed-point loop → scipy.sparse.csgraph.connected_components on
+    a coo_matrix of the edges, then keep the labels that contain a main-road vertex
+    (about -7 lines). Likely cause: the component pass written out instead of the
+    SciPy call.'
+  - 'Suggestion: the band below the scale bar could be trimmed by widening the y-range
+    a little so the map fills more of the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, with no white strips (the gggrid wrap paints the fixed-aspect margins).
-      Chrome: the title "Meridian street network · map-street-network · python · letsplot · anyplot.ai" is in dark ink at about 83 % of the width, with a muted grey subtitle "An invented observatory town, generated from a fixed random seed — no real map data". Axes, ticks and grid are hidden. Two framed legends on the right ("Area": Water and Park swatches; "Road class": Primary, Secondary, Tertiary and Residential line samples of decreasing width) sit on the elevated #FFFDF6 surface. A "500 m" scale bar with end ticks is at the bottom left. All text is readable.
-      Data: near-black streets. A rectangular grid quarter in the NW with a small green park, a circular old center inside a thick ring road with an inner lane ring around a green hill park, seven thick radials, a secondary outer arc, an organic suburban network, a pale blue river across the south crossed by three primary radials, and a green riverside park in the SE. Parks are a quiet blend of #009E73 and water a quiet blend of #4467A3.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no white strips.
+      Chrome: title "Quorlind street network · map-street-network · python · letsplot · anyplot.ai" in dark ink at about 84 % of the width, muted grey subtitle "An invented observatory town, generated from a fixed random seed — no real map data". Axes, ticks and grid hidden. Framed "Area" (Water, Park) and "Road class" (Primary, Secondary, Tertiary, Residential line samples of decreasing width) legends on the elevated #FFFDF6 surface at the right; "500 m" scale bar with end ticks at the bottom left. All text readable.
+      Data: near-black streets: a rectangular grid quarter in the NW with a small park, an irregular old center inside a thick lobed ring road with an inner lane ring around a round hill park, seven thick radials now running on to the map edge, a secondary outer arc, an organic suburban network with closed blocks and no loose stubs, a pale blue river crossed by three primary radials, a green riverside park, and in the SE corner three tertiary cross streets from the radial to the east edge tied by a north-south street.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the whole canvas.
-      Chrome: the title is light (#F0EFE8) and the subtitle muted light grey. The legend frames are on #242420 with light text, and the scale bar and its label are light. There is no dark-on-dark text anywhere.
-      Data: the streets flip to light ink, as the figure-ground token intends. The water and park fills are the same Imprint blue and green blended into the dark page (dark navy and dark green), still quiet and still distinct from the streets. The geometry is identical to the light render.
+      Chrome: light title, muted light subtitle, legend frames on #242420 with light text, light scale bar and label. No dark-on-dark text.
+      Data: identical geometry; the streets flip to the light ink token; water and park fills are the same Imprint blue and green blended into the dark page (navy and dark green), quiet and distinct from the streets.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,50 +65,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 13, subtitle 10, legend 10–11, scale label about 12 px; all
-          readable in both themes
+        comment: Title 13, subtitle 10, legend 10-11 and the scale label are set explicitly
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with the map; the legends sit
-          outside the map
+        comment: No text collides with text or streets; both legends and the scale
+          bar sit off the map
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Four width steps stay distinguishable; thin residential streets are
-          visible in both themes; the legend glyphs match the marks
+        comment: The four width steps stay distinct in both themes; thin residential
+          streets are visible; legend line samples and swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Road class is shown by width alone; blue and green fills are CVD-safe
-          and quiet
+        comment: Road class is carried by width alone; the blue water and green park
+          fills are CVD-safe and quiet
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The square canvas suits the roughly square map; nothing is clipped;
-          the canvas gate passed
+        comment: The square canvas suits the square map with the legends at the right;
+          nothing is clipped; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes are hidden as the spec asks; the descriptive title, subtitle
-          and legend titles are text for a reader
+        comment: Axes are hidden as the spec asks; title, subtitle and legend titles
+          are text for a reader
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint green for parks and Imprint blue for water (semantic), blended
-          opaque; theme backgrounds correct; ink-token streets
+        comment: 'Semantic Imprint blue (water) and green (park) blended opaque into
+          the page; streets in the ink token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -119,24 +118,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: a muted subtitle hierarchy under the title,
-          fills blended to an opaque 34 % so the legend keys match exactly, elevated
-          legend panels'
+        comment: 'Beyond the baseline: a muted subtitle under the title, area fills
+          blended to an opaque 34 % so the legend keys match exactly, elevated legend
+          panels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: A scale bar with end ticks and a computed 1/2/5 length, round joins
-          closed by vertex dots, a slightly lobed ring for an organic feel
+        comment: A slightly lobed ring road for an organic feel, and end ticks on
+          the computed 1/2/5 scale bar
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Chose a focal hierarchy: the hill park at the exact center, framed
-          by the inner lane ring and the primary ring road, which draws the eye to
-          the old center the radials leave'
+        comment: 'A chosen focal point: the hill park at the exact center, framed
+          by the inner lane ring and the primary ring road that the radials leave'
     spec_compliance:
       score: 15
       max: 15
@@ -152,24 +150,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets are met: invented-city note,
-          mixed patterns, equal aspect and scale bar, width by class with higher classes
-          on top, shared vertices, three bridges, areas below the streets, hidden
-          axes, a key for both, one street color, round joins'
+        comment: 'Every Notes and ''A good version shows'' bullet is met: invented-city
+          note, mixed patterns, equal aspect and scale bar, width by class drawn in
+          class order, three primary bridges, areas below streets, hidden axes, one
+          key for both, one street ink, and the network is one connected graph'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: East/north in meters on coord_fixed ratio 1; limits taken from the
-          data; all features shown
+        comment: East/north metres on coord_fixed(ratio=1) with limits from the data;
+          all features shown at their positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with a descriptive prefix; the Area and Road class
-          legends have readable labels in width order
+        comment: Mandated title with the descriptive prefix 'Quorlind street network';
+          Area and Road class legends with readable labels in width order
     data_quality:
       score: 15
       max: 15
@@ -179,23 +177,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid, irregular old center, ring road, radials, river with bridges,
-          three parks and dense residential texture
+        comment: Grid quarter, irregular old center, ring road, seven radials, outer
+          arc, river with bridges, three parks, dense residential texture
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: An invented observatory town, clearly fictional and neutral
+        comment: An invented observatory town with an invented name, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Extent of about 3.2 km and blocks of 100x125 m in the grid, with
-          a 500 m scale bar computed from the data span; plausible street spacing
+        comment: About 3.2 km extent, 100x125 m grid blocks, a 500 m scale bar computed
+          from the data span; plausible street spacing
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -203,9 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the helpers (ring_radius, river_y, polar, in_areas,
-          crosses, jittered) are pure math or layout helpers in the Data block, and
-          the drawing is at the top level
+        comment: Top to bottom; ring_radius, river_y, polar, in_areas, crosses, jittered
+          and blend are short math/layout helpers; the drawing is at the top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,18 +217,18 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: The generator is long but every block shows in the render; the graph
-          pruning uses scipy Delaunay and cKDTree; no fake UI
+        passed: false
+        comment: Lines 259-267 hand-write connected-component labelling that scipy.sparse.csgraph.connected_components
+          computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; current
-          lets-plot 4 API
+          lets-plot API
     library_mastery:
       score: 4
       max: 10
@@ -241,32 +238,29 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Grammar-of-graphics layers with group=, scale_size_manual and scale_fill_manual,
-          coord_fixed; the round joins are a geom_point workaround rather than a native
-          line join
+        comment: Grammar-of-graphics layers with group=, scale_size_manual(limits=)
+          and scale_fill_manual, coord_fixed; round joins are a geom_point workaround
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates (the gggrid wrap
-          is the prompt's canvas recipe; tooltips are switched off)
+          is the prompt's canvas recipe)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
-  rendered_at: '2026-12-24T05:12:42Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-25T18:43:00Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - layer-composition
-  - custom-legend
+  - annotations
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready

@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: treemap-voronoi
 created: '2026-12-24T08:37:20Z'
-updated: '2026-12-24T08:41:00Z'
-generated_by: claude-opus
-workflow_run: 51546281800
+updated: '2026-12-25T19:34:11Z'
+generated_by: claude-sonnet
+workflow_run: 51836422194
 issue: 22896
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,95 +12,101 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-v
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-voronoi/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - A real iterative power-diagram layout (centroid moves plus weight scaling, half-plane
-    clipping per other seed) built top-down with a fixed LCG seed; recomputed area
-    errors are about 0.19 % at the discipline level and 0.17–0.20 % inside every discipline,
-    far inside the 1 % tolerance
+    clipping per other seed) built top-down with a fixed LCG seed, so groups and items
+    match their target areas
   - One ECharts custom series per discipline, so the native legend, the per-item tooltip
-    (program, grant, share) and legend toggling all bind to the real data with no
-    extra wiring
+    (discipline, program, grant, share) and legend toggling all bind to the real data
   - Item fills are shades of the group's Imprint hue blended toward the two surface
-    tones, identical in both themes, with the largest program in each discipline on
+    tones, identical in both themes, with the largest program of each discipline on
     the deepest shade
-  - Label ink is chosen per cell by WCAG contrast against the fill and labels are
-    only placed where a measured name-and-share block fits inside the polygon, so
-    every drawn label is legible and none crosses a border
-  - Discipline borders are 6 px page-colored gaps against 1.5 px item borders, which
-    reads as a clear two-level hierarchy on both surfaces
+  - Label ink is chosen per cell by WCAG contrast against the fill, and labels are
+    only placed where a measured name-and-share block fits, stepping down in size
+    so every cell with room carries its name and share
+  - The subtitle 'Annual grant (thousand EUR) · total 10,540' states the quantity
+    and unit the areas encode
+  - Discipline borders are 6 px page-colored gaps against 1.5 px item borders, a clear
+    two-level hierarchy on both surfaces
   weaknesses:
-  - 'Suggestion: the seven unlabeled small cells (e.g. Community choirs, Poetry prize)
-    could carry a short share-only label where the name does not fit, so every cell''s
-    share is readable in the static render.'
-  - 'Suggestion: the 180-sided circle edge and the 400-iteration layout could note
-    their tolerance in a constant comment so readers adapting the data know where
-    accuracy is set.'
+  - 'VQ-01 (both): the stepped-down labels of New music ensemble and Dance education
+    are drawn at 10.5 px bold with a 9.5 px share (Community choirs at about 12/11
+    px), below the 14/13 px of the other cell labels and the 14 px label reference,
+    and the shares read small beside them → keep the smallest tier at 12/11 px or
+    above (+1.5 px) where the cell allows. Likely cause: the 10.5 entry in the label
+    tiers [14, 12, 10.5].'
+  - 'Suggestion: the remaining bare cells (Poetry prize, Translation grants, Documentary
+    grants) could carry a share-only label where the name does not fit.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: centered bold title "City Arts Grants · treemap-voronoi · javascript · echarts · anyplot.ai" in dark ink; legend at the bottom (Music, Theatre, Visual arts, Film & media, Dance, Literature) with circle swatches and dark text; no axes or gridlines.
-      Data: a large circle filled with convex polygon cells, six discipline regions separated by thick page-colored gaps, items separated by thin light lines. Music is the first group in #009E73 shades (Symphony orchestra 13.8 %, Opera house 12.1 %, Music schools 4.0 %, Jazz festival 2.9 %), Theatre in purple shades, Visual arts blue, Film & media ochre, Dance red, Literature cyan. Larger cells carry bold name + share; seven small cells stay unlabeled.
+      Chrome: centered bold title 'City Arts Grants · treemap-voronoi · javascript · echarts · anyplot.ai' in dark ink, a soft-ink subtitle 'Annual grant (thousand EUR) · total 10,540' below it with a clear gap to the circle; legend at the bottom (Music, Theatre, Visual arts, Film & media, Dance, Literature) with circle swatches and dark text; no axes or gridlines. All readable.
+      Data: a large circle filled with convex polygon cells; six discipline regions separated by 6 px page-colored gaps, items by thin light lines. Music is first in #009E73 shades, then Theatre purple, Visual arts blue, Film & media ochre, Dance red, Literature cyan. Larger cells carry bold name + share; Community choirs (1.7 %), New music ensemble (1.5 %) and Dance education (1.2 %) now carry smaller wrapped names and shares; Street theatre festival, Documentary grants, Translation grants and Poetry prize stay unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend text in light ink, fully readable; no dark-on-dark text.
-      Data: cell fills identical to the light render; group gaps and item lines now near-black (page color). Label ink is picked per cell by contrast, so e.g. Opera house switches to dark ink on its mid-green fill and remains readable; all other labels readable.
+      Chrome: title, subtitle and legend text in light ink, fully readable; no dark-on-dark text.
+      Data: cell fills identical to the light render; group gaps and item lines switch to near-black page color. Label ink picked per cell by contrast (e.g. Opera house in dark ink on mid-green); every label readable, the small 10.5 px labels included.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Explicit sizes (title 22, labels 14/13, legend 16 at 2x); every label
-          contrast-checked against its fill in both themes
+        passed: false
+        comment: Sizes set explicitly (title 22, subtitle 17, labels 14/13, legend
+          16) and every label contrast-picked; the stepped-down labels of the smallest
+          cells (10.5/9.5 px) read small beside the 14 px labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels placed only where the measured text block fits inside the
-          cell; no collisions
+        comment: Labels placed only where a measured name-and-share block fits inside
+          the polygon; no text collisions, no label crossing a border
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, item lines and thick group gaps visible; legend swatches match
-          group hues
+        comment: Cells, 1.5 px item lines and 6 px group gaps visible in both themes;
+          legend circles match the group hues
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct hues plus names in legend and cells; neighbouring shades
-          within a group separable
+        comment: Six distinct Imprint hues, every group named in the legend and items
+          named in their cells; neighbouring shades inside a group separable
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the square canvas with balanced title and legend margins
+        comment: Circle fills the square canvas with balanced title and legend margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec forbids them); descriptive title prefix and legend
+        comment: No axes (spec forbids them); subtitle 'Annual grant (thousand EUR)
+          · total 10,540' names the quantity and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Groups in Imprint order starting #009E73; shades are tints/shades
-          of each Imprint hue; correct backgrounds in both themes'
+        comment: 'Groups in Imprint order starting #009E73; item shades blend each
+          hue toward the two surface tones, identical in both themes; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
       score: 12
       max: 20
@@ -109,23 +115,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Shade families blended toward the two surface tones and contrast-picked
-          label ink, beyond the baseline
+        passed: false
+        comment: 'Beyond the baseline: item shade families blended toward the two
+          surface tones and label ink picked per cell by WCAG contrast'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Page-colored 6 px group gaps vs 1.5 px item lines; measured label
-          fitting with two-line wrap
+        passed: false
+        comment: 'Beyond the baseline: page-colored 6 px group gaps against 1.5 px
+          item lines, and measured label fitting with a two-line wrap'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Deepest shade assigned to the largest program of each group, giving
-          an in-group hierarchy
+        passed: false
+        comment: The deepest shade goes to the largest program of each discipline,
+          a chosen in-group hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -135,26 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Weighted Voronoi (power diagram) treemap in a 180-sided circle
+        comment: Iterative weighted Voronoi (power diagram) treemap in a 180-sided
+          circle that reads as a circle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Top-down hierarchy, fixed seed, thicker group borders, shade families,
-          legend, name + share in large cells, no axes
+          legend, name + share in large cells, no axes; subtitle says what the areas
+          show; every cell whose name fits is labelled
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Recomputed errors: 0.19 % groups, 0.17-0.20 % items per group'
+        comment: Seeded power-diagram layout with centroid moves and weight scaling
+          to a 0.2 % error target; layout-positioned type, no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with prefix; legend names every group
+        comment: Title in the required format with a descriptive prefix; legend names
+          every discipline
     data_quality:
       score: 15
       max: 15
@@ -164,19 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 groups, 26 items, 3-6 items per group, wide size range
+        comment: 6 groups, 26 items, 3-6 items per group, grants from 50 to 1,450
+          so both large and small cells appear
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible municipal arts budget with concrete program names
+        comment: Plausible municipal arts budget with concrete program names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Grants 50-1450 kEUR; shares computed from value and sum to 100 %
+        comment: Grants 50-1,450 thousand EUR; checked total 10,540 and shares (Symphony
+          orchestra 13.8 %, Community choirs 1.7 %, Photo biennial 1.3 %) recomputed
+          from value
     code_quality:
       score: 10
       max: 10
@@ -186,14 +199,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, short helpers above first use, data block, plot block;
-          renderItem as the library asks
+        comment: Constants, short layout helpers above first use, data block, plot
+          block; renderItem as the library asks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG layout
+        comment: Seeded LCG (LAYOUT_SEED = 7) drives the layout
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,14 +218,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ECharts has no Voronoi treemap; the written-out power diagram is
-          what the spec asks
+        comment: ECharts has no Voronoi treemap; the half-plane power diagram is what
+          the spec's Notes describe
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, current ECharts 6 API
+        comment: 'Renders into #container, animation false, current ECharts 6 API'
     library_mastery:
       score: 6
       max: 10
@@ -221,29 +234,42 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Custom series per group with renderItem, native legend and item tooltip
-          bound to series data
+        passed: false
+        comment: 'Beyond the default: one custom series per discipline with renderItem,
+          so the native legend and item tooltip bind to real series data'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Rich-text label styles and custom-series graphics; legend toggles
-          hide whole groups in HTML
+        comment: 'Beyond the default: rich-text label styles inside custom-series
+          graphics; legend toggling hides a discipline''s cells together with their
+          labels'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-31aae1068e
-  rendered_at: '2026-12-24T08:38:00Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-25T19:30:42Z'
+  last_kept:
+    pr: 23983
+    code: regression
+    note: '#23983 was kept because the review found it worse than the live version
+      here: New music ensemble (1.5 %) lost its name-and-share label and is now bare
+      while the smaller Dance education (1.2 %) and Photo biennial (1.3 %) stay labelled,
+      against the Notes'' labelling rule (pale gre. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
+  - patches
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
+  - groupby-aggregation
   - normalization
   styling:
-  - publication-ready
+  - minimal-chrome
+  - edge-highlighting
