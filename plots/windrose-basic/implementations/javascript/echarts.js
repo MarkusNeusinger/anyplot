@@ -1,7 +1,7 @@
 // anyplot.ai
 // windrose-basic: Wind Rose Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-25
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
