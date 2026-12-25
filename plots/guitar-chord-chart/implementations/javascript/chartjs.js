@@ -93,7 +93,10 @@ chords.forEach((chord, k) => {
       const finger = group[0][FINGER];
       const [lo, hi] = [Math.min(...group.map((d) => d[STRING])), Math.max(...group.map((d) => d[STRING]))];
       const info = { chord, finger, fret: group[0][FRET], span: `strings ${hi}–${lo}` };
-      (barres[finger] ??= []).push({ x: sx(hi), y: fy(info.fret), ...info }, { x: sx(lo), y: fy(info.fret), ...info }, GAP);
+      // hover points every quarter string spacing, so the text answers along the whole bar
+      const steps = (hi - lo) * 4;
+      const along = Array.from({ length: steps + 1 }, (_, i) => ({ x: sx(hi) + (i / steps) * (sx(lo) - sx(hi)), y: fy(info.fret), ...info }));
+      (barres[finger] ??= []).push(...along, GAP);
       group.forEach((d) => covered.add(d));
       texts.push({ x: (sx(hi) + sx(lo)) / 2, y: fy(info.fret), text: String(finger), align: "center", size: 17,
         weight: "bold", color: textOn(fingerColor(finger)) });
@@ -127,7 +130,7 @@ const unit = (chart) => {
 const dotRadius = (ctx) => 0.34 * unit(ctx.chart);
 const markRadius = (ctx) => 0.2 * unit(ctx.chart);
 const lineSet = (points, width) => ({ data: points, showLine: true, pointRadius: 0, pointHoverRadius: 0,
-  borderColor: t.ink, borderWidth: width, structural: true, order: 2 }); // higher order paints first, under the marks
+  borderColor: t.ink, borderWidth: width, pointHitRadius: 0, structural: true, order: 2 }); // higher order paints first, under the marks
 
 const fingers = [...new Set([...Object.keys(dots), ...Object.keys(barres)].map(Number))].sort((a, b) => a - b);
 const datasets = [
@@ -140,7 +143,7 @@ const datasets = [
     borderCapStyle: "round",
     structural: false,
     order: 1,
-    pointHitRadius: 18,
+    pointHitRadius: dotRadius,
   })),
   ...fingers.filter((f) => dots[f]).map((f) => ({
     label: f ? `${f} ${FINGER_NAMES[f] ?? "finger"}` : "Pressed, finger not given",
@@ -184,6 +187,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "nearest", intersect: true },
     layout: { padding: { left: 24, right: 24, top: 4, bottom: 8 } },
     scales: {
       x: { display: false, min: -1.9, max: (cols - 1) * COL_PITCH + 6.0 },
@@ -196,12 +200,16 @@ new Chart(canvas, {
         font: { size: 16 }, padding: { bottom: 6 } },
       legend: {
         position: "bottom",
+        onClick: () => {}, // the key only explains; a click changes nothing
+        onHover: () => {},
         labels: { color: t.ink, font: { size: 16 }, usePointStyle: true, padding: 26,
           filter: (item, chartData) => chartData.datasets[item.datasetIndex].inKey === true },
       },
       tooltip: {
         filter: (item) => !item.dataset.structural,
+        usePointStyle: true,
         callbacks: {
+          labelPointStyle: (item) => ({ pointStyle: item.raw.span ? "rectRounded" : "circle", rotation: 0 }),
           label: (item) => {
             const p = item.raw;
             if (p.span) return `${p.chord}: barre, finger ${p.finger} at fret ${p.fret}, ${p.span}`;

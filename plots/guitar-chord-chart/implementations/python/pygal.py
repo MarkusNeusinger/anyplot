@@ -1,7 +1,7 @@
 """ anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-25
+Quality: 89/100 | Created: 2026-12-25
 """
 
 import math
@@ -37,6 +37,11 @@ def ink_on(fill):
     rgb = [int(fill[i : i + 2], 16) / 255 for i in (1, 3, 5)]
     lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
     return "#F0EFE8" if 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] < 0.2 else "#1A1A17"
+
+
+def finger_text(finger):
+    """Hover text for a finger: its number and name."""
+    return f"finger {int(finger)} ({FINGER_NAMES.get(int(finger), 'other')})"
 
 
 # Columns: set these to your table's column names
@@ -108,7 +113,14 @@ for k, chord in enumerate(chords):
             y = top - (fret - base + 0.5)
             ends = (sx[grp[STRING].max()], sx[grp[STRING].min()])
             barres.setdefault(int(finger), []).extend([(ends[0], y), (ends[1], y), None])
-            dots.setdefault(int(finger), []).append({"value": ((ends[0] + ends[1]) / 2, y)})
+            tip = f"{chord} · strings {int(grp[STRING].max())}–{int(grp[STRING].min())} · fret {int(fret)} · {finger_text(finger)}"
+            # the hover text reaches the whole bar: invisible-by-colour dots every quarter string, the number once
+            steps = int(round((ends[1] - ends[0]) * 4))
+            for t in range(steps + 1):
+                point = {"value": (ends[0] + t / 4, y), "formatter": lambda _, tip=tip: tip}
+                if t == steps // 2 and steps % 2 == 0:
+                    point["label"] = str(int(finger))
+                dots.setdefault(int(finger), []).append(point)
 
     spell = FLAT_NAMES if FLAT_SIGN in str(chord) else SHARP_NAMES
     for _, r in rows.iterrows():
@@ -123,7 +135,14 @@ for k, chord in enumerate(chords):
         if fret == 0:
             open_marks.append({"value": (sx[s], top + 0.57)})
         elif pd.notna(r[FINGER]) and (int(r[FINGER]), fret) not in barre_keys:
-            dots.setdefault(int(r[FINGER]), []).append({"value": (sx[s], top - (fret - base + 0.5))})
+            tip = f"{chord} · string {int(s)} · fret {fret} · {finger_text(r[FINGER])}"
+            dots.setdefault(int(r[FINGER]), []).append(
+                {
+                    "value": (sx[s], top - (fret - base + 0.5)),
+                    "label": str(int(r[FINGER])),
+                    "formatter": lambda _, tip=tip: tip,
+                }
+            )
 
 # Series: (title, values, line width or None for dots, dot size, color, text color); no title, no key entry
 fingers = sorted(set(FINGER_NAMES) | set(dots))
@@ -135,7 +154,7 @@ series += [
         f"{f} {FINGER_NAMES[f]}" if f in FINGER_NAMES else None,
         dots.get(f, []),
         None,
-        37,
+        36,
         finger_color[f],
         ink_on(finger_color[f]),
     )
@@ -156,11 +175,11 @@ index = {s[0]: i for i, s in enumerate(series) if s[0]}
 VALUE_FS, NAME_FS, SMALL_FS = 44, 64, 40
 label_rules = [
     f".serie-{i} text.label{{text-anchor:middle;font-size:{fs}px !important;"
-    f"font-weight:{'bold' if fs == NAME_FS else 'normal'};"
+    f"font-weight:{'bold' if fs != SMALL_FS else 'normal'};"
     f"transform:translate(-{VALUE_FS}px,{-VALUE_FS * 0.833 + 0.36 * fs:.0f}px)}}"
     for i, s in enumerate(series)
-    if s[3] == 1
-    for fs in [NAME_FS if s[1] is name_marks else SMALL_FS]
+    if s[3] >= 1 and s[1] is not open_marks
+    for fs in [NAME_FS if s[1] is name_marks else SMALL_FS if s[3] == 1 else VALUE_FS]
 ]
 line_rules = [
     f".serie-{i} .line{{stroke-width:{s[2]}px !important;stroke-opacity:1 !important;"
@@ -176,15 +195,15 @@ key_rules = [
     for key in (OPEN_KEY, MUTE_KEY)
     if key in index
 ]
-value_rule = (
-    f".text-overlay text.value{{text-anchor:middle;font-weight:bold;"
-    f"transform:translate(-{VALUE_FS}px,-{VALUE_FS * 0.97:.0f}px)}}"
-)
+# printed numbers come from the labels; the value text (the hover text) stays out of the picture
+# and the pointer reaches the dots through the text layer and never the key
+value_rule = ".text-overlay text.value{display:none}"
+pointer_rule = ".text-overlay, .legends, .legends *{pointer-events:none !important}"
 open_rule = (
     f".serie-{index.get(OPEN_KEY, -1)} .dot{{fill:{PAGE_BG} !important;stroke:{INK} !important;"
     "stroke-width:7px !important}"
 )
-css_text = "\n".join([value_rule, open_rule, *label_rules, *line_rules, *hidden_rules, *key_rules])
+css_text = "\n".join([value_rule, pointer_rule, open_rule, *label_rules, *line_rules, *hidden_rules, *key_rules])
 
 style = Style(
     background=PAGE_BG,
@@ -231,12 +250,7 @@ chart = pygal.XY(
 )
 for name, values, width, size, _, _ in series:
     chart.add(
-        name,
-        values,
-        stroke=width is not None,
-        show_dots=width is None,
-        dots_size=max(size, 1),
-        formatter=lambda _, n=name: n.split()[0] if n and n[0].isdigit() else "",
+        name, values, stroke=width is not None, show_dots=width is None, dots_size=max(size, 1), formatter=lambda _: ""
     )
 
 # Save
