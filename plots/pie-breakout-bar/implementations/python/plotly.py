@@ -1,7 +1,7 @@
 """ anyplot.ai
 pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-25
+Quality: 85/100 | Created: 2026-12-25
 """
 
 import os
@@ -26,8 +26,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 N_BAR = 4  # how many of the smallest categories move into the bar
 OTHER_LABEL = "Other"
-# Shade range of the bar segments: negative mixes toward black, positive toward white
-SHADE_RANGE = (0.35, -0.45) if THEME == "light" else (-0.30, 0.50)
+# Shade range of the bar segments, the same in both themes: top lightest; negative mixes toward black, positive toward white
+SHADE_RANGE = (0.32, -0.32)
 
 
 def mix(hex_color, t):
@@ -99,7 +99,7 @@ annotations = []
 start = -np.degrees(half)
 for i, (name, value, share) in enumerate(zip(pie_rows[MATERIAL], pie_rows[FINDS], pie_rows["share"], strict=True)):
     span = share * 3.6
-    theta = np.radians(np.linspace(start, start - span, int(span * 3) + 2))
+    theta = np.radians(np.linspace(start, start - span, int(span * 8) + 2))
     xs = np.concatenate([[0], radius * np.cos(theta), [0]])
     ys = np.concatenate([[0], radius * np.sin(theta), [0]])
     color = IMPRINT_PALETTE[i]
@@ -110,7 +110,7 @@ for i, (name, value, share) in enumerate(zip(pie_rows[MATERIAL], pie_rows[FINDS]
             fill="toself",
             mode="lines",
             fillcolor=color,
-            line={"color": line_sep, "width": 2},
+            line={"color": line_sep, "width": 2, "simplify": False},
             hoveron="fills",
             text=f"{name}: {value:,.0f} ({share:.1f}%)",
             hoverinfo="text",
@@ -132,7 +132,7 @@ for i, (name, value, share) in enumerate(zip(pie_rows[MATERIAL], pie_rows[FINDS]
     start -= span
 
 # Merged slice, pulled out toward the bar
-theta = np.linspace(-half, half, 60)
+theta = np.linspace(-half, half, int(np.degrees(2 * half) * 8) + 2)
 xs = np.concatenate([[explode], explode + radius * np.cos(theta), [explode]])
 ys = np.concatenate([[0], radius * np.sin(theta), [0]])
 fig.add_trace(
@@ -142,7 +142,7 @@ fig.add_trace(
         fill="toself",
         mode="lines",
         fillcolor=other_color,
-        line={"color": line_sep, "width": 2},
+        line={"width": 0, "simplify": False},
         hoveron="fills",
         text=f"{OTHER_LABEL}: {bar_rows[FINDS].sum():,.0f} ({other_share:.1f}%)",
         hoverinfo="text",
@@ -166,6 +166,7 @@ outside = []
 for j, (name, value, share) in enumerate(zip(bar_rows[MATERIAL], bar_rows[FINDS], bar_rows["share"], strict=True)):
     seg = bar_height * share / other_share
     y0, y1 = top - seg, top
+    seg_top = top
     fig.add_trace(
         go.Scatter(
             x=[bar_x0, bar_x0 + bar_width, bar_x0 + bar_width, bar_x0, bar_x0],
@@ -173,7 +174,7 @@ for j, (name, value, share) in enumerate(zip(bar_rows[MATERIAL], bar_rows[FINDS]
             fill="toself",
             mode="lines",
             fillcolor=shades[j],
-            line={"color": line_sep, "width": 1.5},
+            line={"width": 0},
             hoveron="fills",
             text=f"{name}: {value:,.0f} ({share:.1f}% of all)",
             hoverinfo="text",
@@ -193,6 +194,15 @@ for j, (name, value, share) in enumerate(zip(bar_rows[MATERIAL], bar_rows[FINDS]
         )
     else:
         outside.append(((y0 + y1) / 2, label))
+    if j > 0:
+        fig.add_shape(
+            type="line",
+            x0=bar_x0,
+            x1=bar_x0 + bar_width,
+            y0=seg_top,
+            y1=seg_top,
+            line={"color": line_sep, "width": 1.5},
+        )
     top = y0
 
 # Labels of segments too small for their text: right of the bar, spread apart, with a leader line
@@ -223,6 +233,7 @@ for (y_mid, label), y_text in zip(outside, placed, strict=True):
     )
 
 # Connector lines from the merged slice's rim corners to the bar's near corners
+# Connector lines end exactly on the colored corners (the shapes have no outline to cut them off)
 for sign in (1, -1):
     fig.add_shape(
         type="line",
