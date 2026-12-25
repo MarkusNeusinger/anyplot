@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-25
+Quality: 84/100 | Updated: 2026-12-25
 """
 
 import os
@@ -115,7 +115,7 @@ p = figure(
     tools="",
     toolbar_location=None,
     min_border_bottom=200,
-    min_border_left=90,
+    min_border_left=430,
     min_border_top=110,
     min_border_right=60,
 )
