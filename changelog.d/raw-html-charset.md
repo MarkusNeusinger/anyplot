@@ -6,3 +6,4 @@
   chord name turned into three stray letters. `impl-generate` and
   `impl-repair` now upload every interactive page as
   `text/html; charset=utf-8`. The detail page on the site was never affected.
+  (#23802)
