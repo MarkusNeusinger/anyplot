@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-24
@@ -29,6 +29,7 @@ CALL, ASYNC, REPLY = "call", "async", "reply"  # the three UML message kinds
 BAR_W = 0.07  # activation bar width, in lifeline spacings
 SHORT_BAR = 0.55  # length of an async or self-call bar, in steps: ends before the next step
 LOOP_W, LOOP_H = 0.16, 0.32  # self-call loop size, in lifeline spacings and steps
+FIRST_Y = 1.3  # height of step 1: leaves one text height of air under the name boxes
 
 
 def head(ax, tip, back, kind):
@@ -67,7 +68,7 @@ rows = [
     (6, "Irrigation valve", "Water pump", "start pump", CALL, None),
     (7, "Water pump", "Irrigation valve", "pressure ok", REPLY, 6),
     (8, "Irrigation valve", "Farm controller", "zone 4 open", REPLY, 5),
-    (9, "Farm controller", "Farm controller", "log water use", CALL, None),
+    (9, "Farm controller", "Farm controller", "log start time", CALL, None),
     (10, "Farm controller", "Farmer app", "irrigation started", ASYNC, None),
     (11, "Farm controller", "Soil sensor", "watering", REPLY, 1),
 ]
@@ -83,15 +84,16 @@ lane = {p: i for i, p in enumerate(participants)}
 hue = {
     p: IMPRINT_PALETTE[i] if len(participants) <= len(IMPRINT_PALETTE) else IMPRINT_PALETTE[0] for p, i in lane.items()
 }
-y_of = {s: i + 1 for i, s in enumerate(msgs[STEP])}  # evenly spaced heights, in step order
-last_y = len(msgs)
+y_of = {s: i + FIRST_Y for i, s in enumerate(msgs[STEP])}  # evenly spaced heights, in step order
+first_y = FIRST_Y
+last_y = FIRST_Y + len(msgs) - 1
 
 # Activation bars from the call stack: a reply closes the call it answers
 bars = []  # [participant, level, start, end]
 open_bar = {}  # call step -> bar index
 starter = msgs.loc[0, SENDER]
 starter_rows = msgs[(msgs[SENDER] == starter) | (msgs[RECEIVER] == starter)]
-bars.append([starter, 0, 1, y_of[starter_rows[STEP].iloc[-1]]])
+bars.append([starter, 0, first_y, y_of[starter_rows[STEP].iloc[-1]]])
 
 arrows = []  # (x0, y0, x1, y1, kind, text, self_call)
 for _, m in msgs.iterrows():
@@ -210,10 +212,10 @@ for x0, y0, x1, y1, kind, text, self_call in arrows:
         head(ax, (x1, y1), (x1 + 0.02, y1), kind)
         ax.text(
             x0 + LOOP_W + 0.03,
-            (y0 + y1) / 2,
+            y0 - 0.02,
             text,
             ha="left",
-            va="center",
+            va="top",
             fontsize=8,
             color=INK,
             zorder=5,
