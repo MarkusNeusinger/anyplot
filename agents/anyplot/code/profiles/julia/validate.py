@@ -22,6 +22,9 @@ SECURITY rules (rule ids in parentheses):
   (`unsafe_*`, `redirect_*`), refused as any identifier: a callee, a value handed on
   (`map(run, cmds)`), a binding, and the member after a `.` on a module or on any value
   (`Base.run`, `x.Base.run`), because a property chain can reach a module at run time.
+  A member that is neither a name nor an operator (an interpolated or a string one) is
+  refused too, because the list could not be compared with it. A package's macro
+  (`Makie.@lift`, `Makie.L"x^2"`) is held against the lists of macros below.
   The list holds process starts (`run`, `pipeline`, `Cmd`, `success`, `detach`, the
   environment helpers `withenv`, `setenv`, `addenv`), the environment itself (`ENV`,
   except in the theme statement), file and stream I/O (`open` in any mode, `read`,
@@ -131,6 +134,7 @@ from ...treesitter import (
     jl_assignment,
     jl_bindings,
     jl_callee,
+    jl_dotted,
     jl_macro_name,
     jl_macro_string,
     jl_named,
@@ -602,6 +606,8 @@ class _Scan:
                 self.check_macro(node)
             elif kind in ("prefixed_string_literal", "prefixed_command_literal"):
                 self.check_string_macro(node)
+            elif kind == "field_expression":
+                self.check_member(node)
             elif kind == "command_literal":
                 self.add("banned-call", "a command literal starts a process; the plot runs none", node)
             elif kind in _IMPORTS:
@@ -736,6 +742,21 @@ class _Scan:
         if name in SAVE_NAMES or base_name(name) == SAVE_NAME:
             if not self.is_protected_save(node):
                 self.add("savefig-target", "the plot is saved only by the final save", node)
+
+    def check_member(self, node: Node) -> None:
+        """The member after a `.` is written as a name or an operator, so that `check_identifier` can compare it with the
+        denied names. A macro of a package (`Makie.@lift`, `Makie.L"x^2"`) has its own list: `check_macro` reads the
+        first with its module, and `check_string_macro` the second without, so its module is checked here."""
+        owner, member = jl_named(node)[0], jl_named(node)[-1]
+        if member.type == "macro_identifier":
+            return
+        if member.type == "prefixed_string_literal" and jl_dotted(self.source, owner) in MODULE_ROOTS:
+            return
+        member = jl_unwrap(member)
+        if member.type == "quote_expression" and len(jl_named(member)) == 1:
+            member = jl_unwrap(jl_named(member)[0])
+        if member.type != "identifier" and member.type != "operator":
+            self.add("banned-name", "the member after a '.' is a name, never computed or a string", node)
 
     def check_macro(self, node: Node) -> None:
         name = jl_macro_name(self.source, node)

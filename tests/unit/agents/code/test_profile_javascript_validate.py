@@ -350,6 +350,33 @@ def test_refused_in_a_muix_module(body: str) -> None:
     assert security(body, "muix"), body
 
 
+@pytest.mark.parametrize(
+    ("library", "body"),
+    [
+        pytest.param("chartjs", r"const c = f.con\u0073tructor;", id="member"),
+        pytest.param("chartjs", r"const c = f?.con\u{73}tructor;", id="member behind ?., braced escape"),
+        pytest.param("chartjs", r"const { con\u0073tructor: c } = f;", id="destructured key"),
+        pytest.param("chartjs", r"const { con\u0073tructor } = f;", id="shorthand destructured key"),
+        pytest.param("chartjs", r"Object.assign(el, { inner\u0048TML: name });", id="object key"),
+        pytest.param("chartjs", r"f\u0065tch('/x');", id="free name"),
+        pytest.param("chartjs", r"const sc\u006fre = 1;", id="a harmless name"),
+        pytest.param("d3", r"d3.js\u006fn('/x');", id="loader"),
+        pytest.param("muix", r"const p = { dangerouslySetInner\u0048TML: x };", id="muix object key"),
+    ],
+)
+def test_a_name_written_with_an_escape_is_refused(library: str, body: str) -> None:
+    """The engine reads an escaped name as its letters while every rule compares the letters in the source."""
+    refused = [finding for finding in security(body, library) if "written with a \\u escape" in finding.message]
+    assert [finding.rule for finding in refused] == ["banned-name"]
+
+
+@pytest.mark.parametrize(
+    "body", [r"const dash = 'a \u2013 b';", r"const label = `n \u2265 ${1}`;", r"const r = /\u2013/;"]
+)
+def test_an_escape_in_a_text_passes(body: str) -> None:
+    assert security(body) == []
+
+
 def test_a_banned_import_carries_a_closed_label() -> None:
     findings = security('import fs from "fs";\nimport x from "patient-records";', "muix")
 
