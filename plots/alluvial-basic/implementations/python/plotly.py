@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-25
@@ -93,7 +93,7 @@ size = np.array([sent.get((w, g), received.get((w, g), 0)) for w in winters for 
 
 # Every column holds the same total, so one set of heights puts all columns level, top and bottom
 plot_h = 450 - 85 - 30
-plot_w = 800 - 90 - 90
+plot_w = 800 - 40 - 40
 pad = 22
 heights = size.reshape(n_winters, n_grounds)
 scale = (plot_h - pad * (n_grounds - 1)) / heights[0].sum() / plot_h
@@ -171,7 +171,7 @@ fig.update_layout(
     font=dict(size=11, color=INK),
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    margin=dict(l=90, r=90, t=85, b=30),
+    margin=dict(l=40, r=40, t=85, b=30),
     showlegend=False,
     xaxis=dict(visible=False),
     yaxis=dict(visible=False),
