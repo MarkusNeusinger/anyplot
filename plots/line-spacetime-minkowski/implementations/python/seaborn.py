@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-25
@@ -143,8 +143,9 @@ ax.text(
     va="bottom",
     transform_rotates_text=True,
 )
-ax.text(0, hi * 0.88, "FUTURE", color=INK_MUTED, fontsize=10, fontweight="bold", ha="right", va="center")
-ax.text(lo * 0.55, lo * 0.82, "PAST", color=INK_MUTED, fontsize=10, fontweight="bold", ha="center", va="center")
+# Region names sit inside their cone, between the ct axis and the lines that bound it
+ax.text(lo * 0.5, hi * 0.88, "FUTURE", color=INK_MUTED, fontsize=10, fontweight="bold", ha="center", va="center")
+ax.text(-lo * 0.45, lo * 0.82, "PAST", color=INK_MUTED, fontsize=10, fontweight="bold", ha="center", va="center")
 ax.text(hi * 0.88, lo * 0.35, "ELSE-\nWHERE", color=INK_MUTED, fontsize=10, fontweight="bold", ha="center")
 
 # Upright axes x and ct through the origin, neutral ink, with unit ticks
@@ -176,7 +177,7 @@ for n in np.arange(np.ceil(lo / gamma / tick_unit), np.floor(hi / gamma / tick_u
             pc - 3.2 * tick_len / norm,
             f"{k:g}".replace("-", "−"),
             color=BRAND,
-            fontsize=7,
+            fontsize=8,
             ha="center",
             va="center",
         )
@@ -190,7 +191,7 @@ for n in np.arange(np.ceil(lo / gamma / tick_unit), np.floor(hi / gamma / tick_u
             pc + 3.2 * tick_len * BETA / norm,
             f"{k:g}".replace("-", "−"),
             color=BRAND,
-            fontsize=7,
+            fontsize=8,
             ha="center",
             va="center",
         )
@@ -246,7 +247,7 @@ for name in others:
     start = worldlines[worldlines[OBJECT] == name].iloc[0]
     ax.text(
         start[POSITION] + 0.012 * span,
-        max(start[TIME], lo) + 0.01 * span,
+        lo + 0.01 * span,  # from the bottom edge, clear of the x axis and the light lines
         name,
         color=line_colors[name],
         fontsize=8,
@@ -265,7 +266,7 @@ for ct_prime, group in events.groupby(events["ct_prime"].round(6)):
             BETA * (gamma * BETA * ct_prime + 0.025 * span) + ct_prime / gamma - 0.012 * span,
             f"same ct′ = {ct_prime:g}",
             color=BRAND,
-            fontsize=7,
+            fontsize=8,
             rotation=np.degrees(np.arctan(BETA)),
             rotation_mode="anchor",
             ha="left",
@@ -287,7 +288,7 @@ sns.scatterplot(
     data=events, x=POSITION, y=TIME, color=INK, marker="o", s=110, edgecolor=PAGE_BG, linewidth=1.2, ax=ax, zorder=6
 )
 # Event labels sit on the side away from the ct' axis, boxed so the lines behind stay apart
-label_box = {"boxstyle": "round,pad=0.25", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.82}
+label_box = {"boxstyle": "round,pad=0.25", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.94}
 for _, ev in events.iterrows():
     right = ev[POSITION] > BETA * ev[TIME]
     dx = 8 if right else -8
@@ -298,7 +299,7 @@ for _, ev in events.iterrows():
         xytext=(dx, 7),
         textcoords="offset points",
         color=INK,
-        fontsize=7.5,
+        fontsize=8,
         ha=ha,
         va="bottom",
         bbox=label_box,
@@ -310,7 +311,7 @@ for _, ev in events.iterrows():
         xytext=(dx, 4),
         textcoords="offset points",
         color=BRAND,
-        fontsize=7.5,
+        fontsize=8,
         fontweight="bold",
         ha=ha,
         va="top",
