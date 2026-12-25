@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 84/100 | Created: 2026-12-25
+Quality: 88/100 | Created: 2026-12-25
 """
 
 import math
@@ -72,16 +72,16 @@ df = pd.DataFrame(
         TECHNOLOGY: [
             "Gene-edited drought crops",
             "Robotic weeding swarms",
-            "Vertical farm towers",
-            "Food traceability ledgers",
+            "AI crop advisors",
+            "Autonomous tractors",
             "Drone crop spraying",
-            "Cultivated meat",
-            "Insect protein feed",
+            "Perennial grain crops",
+            "Vertical farm towers",
             "Soil carbon farming credits",
-            "Biological nitrogen inoculants",
+            "Nitrogen microbes for maize",
             "Variable-rate seeding",
             "Satellite crop monitoring",
-            "Autonomous tractors",
+            "Camera spot spraying",
             "GPS auto-steering",
             "Soil moisture sensors",
         ],
@@ -89,7 +89,7 @@ df = pd.DataFrame(
         YEARS: [
             "Over 10 years",
             "5 to 10 years",
-            "5 to 10 years",
+            "2 to 5 years",
             "5 to 10 years",
             "2 to 5 years",
             "Over 10 years",
@@ -98,7 +98,7 @@ df = pd.DataFrame(
             "5 to 10 years",
             "2 to 5 years",
             "Under 2 years",
-            "5 to 10 years",
+            "2 to 5 years",
             "Under 2 years",
             "Under 2 years",
         ],
@@ -266,7 +266,9 @@ p = figure(
 
 # Phase limits behind everything else
 for limit in PHASE_LIMITS:
-    p.add_layout(Span(location=limit, dimension="height", line_color=INK_MUTED, line_width=2.5, line_alpha=0.7))
+    p.add_layout(
+        Span(location=limit, dimension="height", line_color=INK_MUTED, line_width=2.5, line_alpha=0.7, level="underlay")
+    )
 
 p.line(curve_x, curve_y, line_color=INK, line_width=6)
 
@@ -292,8 +294,16 @@ for i, year_class in enumerate(YEAR_CLASSES):
     marker_renderers.append(renderer)
     legend_items.append(LegendItem(label=year_class, renderers=[renderer]))
 
+# Hover box: an HTML card in the size of the technology names and the page's own colors, over the box's padding
 p.add_tools(
-    HoverTool(renderers=marker_renderers, tooltips=[(TECHNOLOGY, f"@{{{TECHNOLOGY}}}"), (YEARS, f"@{{{YEARS}}}")])
+    HoverTool(
+        renderers=marker_renderers,
+        tooltips=(
+            f"<div style='margin:-6px;padding:16px 22px;font-size:{LABEL_PT:d}pt;line-height:1.4;color:{INK};"
+            f"background:{ELEVATED_BG};border:2px solid {INK_MUTED}'>"
+            f"<b>@{{{TECHNOLOGY}}}</b><br>{YEARS}: @{{{YEARS}}}</div>"
+        ),
+    )
 )
 
 for (align, baseline), part in labels.groupby(["align", "baseline"], sort=False):
