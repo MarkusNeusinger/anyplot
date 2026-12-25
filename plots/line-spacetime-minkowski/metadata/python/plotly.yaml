@@ -1,0 +1,265 @@
+library: plotly
+language: python
+specification_id: line-spacetime-minkowski
+created: '2026-12-25T04:15:17Z'
+updated: '2026-12-25T04:26:50Z'
+generated_by: claude-opus
+workflow_run: 51721405684
+issue: 22985
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/plotly/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'Every primed number is computed: to_moving()/from_moving() apply the Lorentz
+    transform; the event labels (e.g. Encore relay buoy (1.5, 5.5) → (x′, ct′) = (−2.25,
+    5.75)) and the ct′ = 2.00 simultaneity value match a hand check at β = 0.6'
+  - The tilted-axis ticks are placed through the inverse transform, so their page
+    spacing is about 1.46× the upright spacing, the factor √((1+β²)/(1−β²)) the spec
+    asks for
+  - Equal scales come from plotly's scaleanchor='x', scaleratio=1 with constrain='domain',
+    so the light lines run at exactly 45° on a square plot area with the origin inside
+    and room for the past
+  - 'Strict color roles: brand green only for the tilted axes, their ticks, the ct′
+    worldline, the speed label, the simultaneity line and the dashed projections;
+    upright axes in neutral ink; light lines in ochre, named once along the line'
+  - Both dashed projections from the Encore relay buoy run parallel to the tilted
+    axes and end with markers exactly on the ct′ axis (4.31, 7.19) and the x′ axis
+    (−2.81, −1.69)
+  - Worldlines along an axis (Earth studio on ct, Cadenza on ct′) are drawn at width
+    5 over the 1.5-wide axes, and their names are written along the lines with textangle
+  - In the HTML, hovertemplate with customdata shows each worldline and event in both
+    frames at once
+  weaknesses:
+  - 'VQ-02 (both): the event label boxes sit on data lines: the Orion Dome premiere
+    box covers about 1 light-year of the dashed projection line toward the x′ axis
+    and the corner of the ct′ = 2 simultaneity line, and the Lyra Hall premiere box
+    covers the upper end of the simultaneity line and a piece of the light line x
+    = ct → no label box over a data line. Likely cause: fixed box anchors (xanchor=''center''
+    with yshift=12 for Orion Dome, xshift=9 to the right of Lyra Hall at x = 6) placed
+    without regard to the lines through that area.'
+  - 'Suggestion: unlabeled odd ticks on the tilted axes could carry a label too, so
+    a reader can count tilted units as easily as upright ones.'
+  - 'Suggestion: a lighter fill or a transparent bgcolor on the event label boxes
+    would let the lines behind them show through.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1; square 2400x2400 canvas with a square plot area; future and past cones lightly filled in one neutral grey tint, elsewhere unfilled.
+      Chrome: title "line-spacetime-minkowski · python · plotly · anyplot.ai" centred in dark ink; axis titles "Position x (light-years)" and "Time ct (light-years)"; ticks −4 to 8 on both axes in soft ink; subtle grid; upright x and ct axes drawn through the origin in near-black ink and named "x" and "ct". FUTURE, PAST and two ELSEWHERE labels (the left one rotated up the edge) in muted caps. All text readable.
+      Data: two ochre light lines at 45° named "light, x = ±ct"; green tilted ct′ and x′ axes with green tick marks (labels 2, 4, 6, −2) and bold green "ct′"/"x′" names at their positive ends; a thick green Tour ship Cadenza worldline along ct′, labeled "Tour ship Cadenza · v = 0.6c"; thick purple Earth studio (along ct) and blue Lyra Hall (x = 6) vertical worldlines with rotated direct labels; a green "same ct′ = 2.00" line through the red-diamond events Orion Dome premiere and Lyra Hall premiere; green dashed projections from the Encore relay buoy ending on both tilted axes; each event has a red-bordered box with (x, ct) and (x′, ct′). The Orion Dome and Lyra Hall boxes cover pieces of the dashed, simultaneity and light lines. First categorical color #009E73 is the moving observer.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, cone fill a slightly lighter warm grey.
+      Chrome: title, axis titles, ticks, region labels and the x/ct names in light ink; upright axes off-white; grid subtle. No dark-on-dark text; label boxes use the elevated dark surface with light text.
+      Data: identical categorical colors to the light render — green tilted elements, ochre light lines, purple and blue worldlines, red events; the blue Lyra Hall label is slightly lower in contrast but readable. Same label boxes covering the same line segments.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 28
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All fonts explicit at the plotly reference sizes (title 16, axis
+          titles 12, ticks 10); all text readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 4
+        max: 6
+        passed: true
+        comment: Event label boxes cover parts of the dashed projection line, the
+          simultaneity line and a light line (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Lines, thick worldlines, diamonds and tick marks clearly visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, ochre, purple, blue and red are well separated; events also
+          differ by shape
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas, square plot area fills it well; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Quantity and unit on both axes
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Brand green reserved for the moving observer; Imprint colors for
+          the rest; correct backgrounds in both themes
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Muted small-caps region labels, color-matched direct labels written
+          along the worldlines, elevated label boxes with event-red borders: a typographic
+          hierarchy beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Left ELSEWHERE rotated up the narrow wedge, PAST moved clear of the
+          ct′ ticks, alternate tilted ticks labeled to avoid crowding; held back by
+          boxes sitting on lines
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The full-coordinates callout pulled to the free upper left and the
+          'same ct′' label make the relativity of simultaneity the focal story
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Minkowski diagram with light cone and tilted axes
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: 45° light lines
+          to the edges, one neutral cone tint, region labels, tilted axes named at
+          positive ends, v = 0.6c in green, thicker worldlines on axes, dashed projections
+          ending on the tilted axes, both-frame labels, wider tilted ticks, simultaneity
+          line'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Equal scales via scaleanchor; marks at their values; readable ticks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; every worldline, event and line class directly labeled
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Rest worldlines, moving worldline, simultaneous events, an off-axis
+          event with projections, past and future visible
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Fictional interstellar tour scenario, neutral, coherent units
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values are for β = 0.5/0.8 and do not apply at β = 0.6; verified
+          by hand: (1.5, 5.5) → (−2.25, 5.75), (−2, 0.4) → (−2.80, 2.00), (6, 5.2)
+          → (3.60, 2.00), tilted unit ≈ 1.46× upright, all computed in code'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only two short transform helpers
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Complexity matches the many required elements; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html, square write_image
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: graph_objects traces for every line, fill='toself' cones, scaleanchor/constrain
+          for equal aspect, annotations with textangle
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: customdata + hovertemplate showing both frames in the HTML; line-ns/line-ew
+          marker symbols as tilted tick marks
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-25T04:23:06Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - alpha-blending
