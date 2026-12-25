@@ -17,7 +17,7 @@ A QR (Quick Response) code visualization that encodes text or URL data into a sq
 - `content` (string) - The text, URL, or data to encode in the QR code
 - `error_correction` (string) - Error correction level: L (7%), M (15%), Q (25%), H (30%)
 - Size: Single input string, typically up to 4,296 alphanumeric characters
-- Example: "https://pyplots.ai" or "BEGIN:VCARD\nVERSION:3.0\nN:Doe;John..."
+- Example: "https://anyplot.ai" or "BEGIN:VCARD\nVERSION:3.0\nN:Doe;John..."
 
 ## Notes
 
