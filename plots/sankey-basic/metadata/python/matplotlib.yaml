@@ -2,61 +2,47 @@ library: matplotlib
 language: python
 specification_id: sankey-basic
 created: '2025-12-23T19:45:16Z'
-updated: '2026-12-02T14:32:32Z'
+updated: '2026-12-25T20:43:24Z'
 generated_by: claude-sonnet
-workflow_run: 46902584350
+workflow_run: 51844575475
 issue: 810
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - 'Uses matplotlib.sankey.Sankey idiomatically: one diagram per hub chained with
-    prior/connect, and the labels and node-bar positions read from the texts and tips
-    that finish() returns'
-  - 'Data-driven construction: hubs, inflows and outflows are derived from the df
-    edge list; link widths and node-bar lengths share one computed scale'
-  - Every leaf node now ends in a bar as wide as its link, and both hubs (Generation,
-    Grid) are named
-  - 'Theme-correct chrome in both renders: INK text on #FAF8F1 / #1A1A17, brand green
-    #009E73 for the generation stage and Imprint lavender #C475FD for distribution,
-    identical across themes'
-  - 'Realistic, balanced energy-flow data: 300 TWh in = 100 TWh losses + 200 TWh to
-    the grid; 55+45+80+20 = 200'
+  - Every node, the CDN edge hub included, is a bar as tall as the larger of its inflow
+    and outflow, computed from the edge list
+  - Bands built as one closed cubic Bezier Path per edge (PathPatch with CURVE4 codes),
+    stacked in bar order so no two bands of one stage cross
+  - 'Each origin keeps its own Imprint color from #009E73 on, carried by its band;
+    the neutral middle stage keeps those hues the only saturated color'
+  - Labels name each node with its total and unit, placed outside the outer stages
+    and above the middle bar, clear of every band in both themes
+  - 'Data-driven stage assignment and layout: the plot reads only df and the constants,
+    so another edge list works unchanged'
   weaknesses:
-  - 'VQ-02 (both): the top of the ''es'' in the ''Losses'' label runs about 5 px into
-    the Losses node bar (text from y≈1470, bar to y≈1475 in the 3200×1800 render)
-    → clear the bar by at least 15 px (about −0.05 diagram units further down). Likely
-    cause: LOSS_NUDGE = (-0.4, -0.2) has too small a dy for the node bar now drawn
-    at the tip.'
-  - 'SC-02 (both): the hub nodes Generation and Grid have no node bar (C1: each node
-    as a bar as tall as its links), and the ''Generation'' label sits on top of the
-    green link instead of clear of it (C3) → draw a bar at each hub junction as tall
-    as its joining link and place the Generation label beside it, off the link. Likely
-    cause: the Rectangle loop runs only for labelled arrow ends, and HUB_NUDGES[0]
-    = (-1.05, 0.0) lands the label on the merged generation link.'
-  - 'Suggestion: per-source link colors (Coal, Natural Gas, Nuclear, Renewables in
-    Imprint positions 1–4) would let each source be followed separately to the Generation
-    hub.'
+  - 'Suggestion: a slightly larger gap between the CDN edge label and the top of its
+    bar would separate it more clearly from the band rising to Cached replies.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'sankey-basic · python · matplotlib · anyplot.ai' in dark ink at the top centre; bold dark labels with TWh values for Renewables, Nuclear, Natural Gas, Coal, Losses, Industrial, Transport, Commercial and Residential, plus the hub names 'Generation' (printed on the green link) and 'Grid' (in the gap between the Industrial and Transport links). No axes. All text readable.
-      Data: brand-green #009E73 (alpha 0.85) generation stage: Natural Gas enters from the left, Coal from below, Nuclear and Renewables from above, merging and sending Losses 100 TWh down and 200 TWh right into the lavender #C475FD grid stage, which fans out to Industrial and Transport (up), Commercial (right) and Residential (down). Each labelled arrow end now carries a solid node bar as wide as its link; the hubs have none. The top of the 'Losses' label touches its node bar by about 5 px.
+      Chrome: title 'Web Requests per Day · sankey-basic · python · matplotlib · anyplot.ai' in dark ink at the top centre; node labels with name and total ('48 million') at 10 pt: Browsers, Mobile app, Partner API, Crawlers left of the origin bars, Cached replies, App servers, Redirects, Blocked right of the outcome bars, 'CDN edge 108 million' above the middle bar. No axes. All text readable and clear of the bands.
+      Data: origin bars in #009E73, #C475FD, #4467A3, #BD8233 with translucent bands of the same hues curving into the gray CDN edge bar; four gray translucent bands fan out to gray outcome bars. Bands stack in bar order, no crossings within a stage.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title and labels in light ink #F0EFE8, all readable, including 'Generation' on the green link; no dark-on-dark text.
-      Data: identical geometry, node bars and the same green and lavender hues (they read slightly deeper where the 0.85 alpha blends with the dark page); same Losses label/bar contact.
+      Chrome: same title and labels in light ink #F0EFE8, all readable; no dark-on-dark text.
+      Data: identical geometry and the same four origin hues (bands read deeper where alpha 0.62 blends with the dark page); the middle stage switches to the dark theme's lighter muted gray, as theme chrome.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,76 +50,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt and bold 18 pt node labels set explicitly; INK text readable
-          in both themes, including 'Generation' on the green link
+        comment: Title 11 pt (length-scaled per the library prompt) and 10 pt node
+          labels set explicitly; INK text readable on both backgrounds
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Losses' label runs about 5 px into its node bar (defect line);
-          all other labels clear
+        passed: true
+        comment: 'No collisions: origin labels left of their bars, outcome labels
+          right, the CDN edge label above its bar clear of the bands leaving its top'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Links and node bars clearly visible; the 20 TWh Transport link is
-          thin but visible (permitted by the spec)
+        comment: Bars and translucent bands clearly visible in both themes; the 6
+          million Blocked band is thin but distinct
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender stages with strong contrast on both surfaces;
-          no red-green signal
+        comment: Imprint hues plus neutral gray, good contrast on both surfaces; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the 3200x1800 canvas with balanced margins; nothing
-          clipped
+        comment: Three stages fill the 16:9 canvas with even margins; nothing cut
+          off; title and labels in proportion
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (hidden for a flow diagram); every node label carries its
-          value with the TWh unit
+        comment: N/A axes (hidden for a flow diagram); title names what is counted
+          and every label carries its unit (million)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, Imprint position 2 #C475FD second; #FAF8F1 / #1A1A17
-          backgrounds; data colors identical across themes'
+        comment: 'Origins in Imprint positions 1-4 starting with #009E73; middle stage
+          in the INK_MUTED neutral; #FAF8F1 / #1A1A17 backgrounds; data colors identical
+          across themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'The style-guide baseline: bold node labels in Imprint colors, nothing
-          typographic beyond it'
+        comment: 'Above default: a two-line name/total label hierarchy in one restrained
+          size, and a muted neutral middle stage that keeps the four origin hues as
+          the only saturated color'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Per-flow label offsets are what C3 asks for; no refinement beyond
-          the baseline
+        comment: 'Above default: hair-thin node bars, labels aligned flush to their
+          bar side per stage, generous even gaps between bars of a stage'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Two stages displayed; no focal hierarchy chosen beyond the data
+        comment: 'Default: the flow is displayed; the gray middle stage was set by
+          the change request, not chosen by the implementation'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,28 +130,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Sankey diagram, single connected flow, no unasked layers
+        comment: 'Correct basic Sankey: one diagram, bars, links, labels; no unasked
+          layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Hub nodes Generation and Grid have no bar (C1), and the Generation
-          label sits on its link (C3) (defect line)
+        passed: true
+        comment: Every node has a bar as tall as max(in, out) incl. the CDN edge hub
+          (C1); stages left to right, no crossings within a stage (C2); labels with
+          totals and unit beside/above bars (C3); per-origin link colors with alpha
+          0.62 (C4); nothing beyond the basic variant (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Link widths and bar lengths from one computed scale; marks at their
-          values, only labels are offset
+        comment: Band widths and bar heights share one vertical scale; bands stacked
+          at their bars in order; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'sankey-basic · python · matplotlib · anyplot.ai';
-          nodes directly labelled, the two stage colors are explained by those labels
+        comment: Title 'Web Requests per Day · sankey-basic · python · matplotlib
+          · anyplot.ai' matches the format; nodes directly labelled, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -172,21 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Several sources, a hub, a loss branch and a fan-out to four sectors:
-          merge, split and fan-out all shown'
+        comment: Several origins merge into a middle node that splits into several
+          destinations, with clearly larger and smaller flows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world energy-flow scenario in TWh
+        comment: Plausible, neutral web-traffic scenario (daily requests through a
+          CDN edge)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code and labels: 120+90+60+30 = 300 = 100 losses + 200
-          grid; 55+45+80+20 = 200'
+        comment: 'Checked in code and labels: 48+36+14+10 = 108 = 58+36+8+6; CDN edge
+          label reads 108 million'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Imports, data, plot, save top to bottom; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,14 +201,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (Rectangle for node bars)
+        comment: All imports used (os, plt, pd, PathPatch, Rectangle, Path)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Appropriate complexity: a data-driven hub loop builds the stages
-          from df'
+        comment: 'Appropriate complexity: stage assignment, stacking and one cubic
+          Bezier band per edge, no dead code'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,35 +216,37 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png with default bbox_inches; current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: false
-        comment: 'Above default: Sankey add() with prior/connect chaining across diagrams,
-          and the diagrams'' texts and tips from finish() drive label and bar placement'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: 'Above default: matplotlib''s own Sankey flow-arrow model (orientations,
-          pathlengths, radius/shoulder, multi-diagram connect), not found in other
-          libraries'
+        comment: 'Default: matplotlib patches on the Axes (PathPatch, Rectangle) driven
+          by the data'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Above default: matplotlib''s Path with CURVE4 codes builds each
+          band as one closed cubic Bezier outline'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T14:29:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-25T20:39:52Z'
 impl_tags:
   dependencies: []
   techniques:
+  - bezier-curves
   - patches
-  - annotations
   patterns:
+  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
