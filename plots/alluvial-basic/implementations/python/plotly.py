@@ -1,7 +1,7 @@
 """anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-25
+Quality: pending | Updated: 2026-12-25
 """
 
 import os
