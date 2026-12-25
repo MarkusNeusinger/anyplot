@@ -141,7 +141,7 @@ Highcharts.chart("container", {
   colors: t.palette,
   title: { text: title, style: { color: t.ink, fontSize: `${titleSize}px`, fontWeight: "600" } },
   subtitle: {
-    text: `An invented island, computed from Gaussian peaks and smooth noise — not a real place · ${northings.length} west-to-east profiles`,
+    text: "An invented island, not a real place",
     style: { color: t.inkSoft, fontSize: "15px" },
   },
   caption: {
