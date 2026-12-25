@@ -1,7 +1,7 @@
 # anyplot.ai
 # gantt-basic: Basic Gantt Chart
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 84/100 | Updated: 2026-12-25
 
 using CairoMakie
 using Colors
@@ -21,33 +21,36 @@ IMPRINT_PALETTE = [
 ]
 
 # Constants
-TODAY = Date(2026, 3, 10)  # the current date the chart marks with a vertical line
+TODAY = Date(2026, 4, 9)  # the assumed current date the chart marks with a vertical line
 
 # Columns: set these to your table's column names
 const TASK = "Task"             # role: task
 const START = "Start date"      # role: start
 const END = "End date"          # role: end
-const CATEGORY = "Category"     # role: category
+const CATEGORY = "Phase"        # role: category
 
 # Data: replace this block with your own table, for example df = CSV.read("plan.csv", DataFrame)
 df = DataFrame(
     TASK => [
-        "Requirements Gathering", "System Design", "Database Architecture",
-        "Backend Development", "Frontend Development", "API Integration",
-        "Unit Testing", "Integration Testing", "User Acceptance Testing",
-        "Production Deployment",
+        "Cryostat", "Optics", "Electronics", "Detector",
+        "Cooling", "Calibration", "Image quality",
+        "Shipping", "Mounting", "On-sky tests", "Science verification",
     ],
     START => Date.([
-        "2026-01-05", "2026-01-12", "2026-01-26", "2026-02-02", "2026-02-16",
-        "2026-03-02", "2026-03-16", "2026-03-23", "2026-03-30", "2026-04-06",
+        "2026-01-12", "2026-01-26", "2026-02-09", "2026-02-23",
+        "2026-03-09", "2026-03-23", "2026-04-06",
+        "2026-05-04", "2026-05-25", "2026-06-08", "2026-06-22",
     ]),
     END => Date.([
-        "2026-01-16", "2026-01-30", "2026-02-06", "2026-03-06", "2026-03-13",
-        "2026-03-20", "2026-03-27", "2026-04-03", "2026-04-10", "2026-04-17",
+        "2026-02-09", "2026-03-02", "2026-03-09", "2026-03-23",
+        "2026-03-30", "2026-04-20", "2026-05-04",
+        "2026-05-25", "2026-06-08", "2026-06-29", "2026-07-11",
     ]),
     CATEGORY => [
-        "Planning", "Planning", "Development", "Development", "Development",
-        "Development", "Testing", "Testing", "Testing", "Deployment",
+        "Assembly", "Assembly", "Assembly", "Assembly",
+        "Lab testing", "Lab testing", "Lab testing",
+        "Shipping and Commissioning", "Shipping and Commissioning",
+        "Shipping and Commissioning", "Shipping and Commissioning",
     ],
 )
 
@@ -56,11 +59,10 @@ tasks = df[!, TASK]
 n_tasks = length(tasks)
 start_nums = Dates.value.(df[!, START])
 end_nums = Dates.value.(df[!, END])
-durations = end_nums .- start_nums
 y_positions = collect(n_tasks:-1:1)  # first task plotted at the top
 categories = unique(df[!, CATEGORY])
 
-title_str = "Software Launch Plan · gantt-basic · julia · makie · anyplot.ai"
+title_str = "Telescope Camera Build · gantt-basic · julia · makie · anyplot.ai"
 title_fontsize = length(title_str) > 67 ? round(Int, 20 * 67 / length(title_str)) : 20
 
 fig = Figure(
@@ -69,14 +71,14 @@ fig = Figure(
     backgroundcolor = PAGE_BG,
 )
 
-month_starts = firstdayofmonth(minimum(df[!, START])):Month(1):lastdayofmonth(maximum(df[!, END]))
+tick_dates = minimum(df[!, START]):Week(2):maximum(df[!, END])
 
 ax = Axis(
     fig[1, 1];
     title             = title_str,
     titlesize         = title_fontsize,
     titlecolor        = INK,
-    xlabel            = "Date",
+    xlabel            = "Date (2026)",
     ylabel            = TASK,
     xlabelsize        = 14,
     ylabelsize        = 14,
@@ -96,7 +98,7 @@ ax = Axis(
     xgridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
     ygridvisible      = false,
     yticks            = (y_positions, tasks),
-    xticks            = (Dates.value.(month_starts), Dates.format.(month_starts, "u yyyy")),
+    xticks            = (Dates.value.(tick_dates), Dates.format.(tick_dates, "u d")),
 )
 
 for (i, cat) in enumerate(categories)
@@ -112,25 +114,14 @@ for (i, cat) in enumerate(categories)
 end
 
 today_num = Dates.value(TODAY)
-for i in 1:n_tasks
-    label_x = end_nums[i] + 2
-    if label_x - 2 <= today_num <= label_x + 5  # keep the label clear of the Today line
-        label_x = today_num + 2
-    end
-    text!(
-        ax, label_x, y_positions[i];
-        text = "$(durations[i])d", color = INK_SOFT, fontsize = 12, align = (:left, :center),
-    )
-end
-
-vlines!(ax, [today_num]; color = INK_SOFT, linestyle = :dash, linewidth = 2)
+vlines!(ax, [today_num]; color = INK, linestyle = :dash, linewidth = 2)
 text!(
-    ax, today_num + 2, n_tasks + 0.75;
-    text = "Today", color = INK_SOFT, fontsize = 13, align = (:left, :bottom),
+    ax, today_num + 1, n_tasks + 0.75;
+    text = "Today", color = INK, fontsize = 13, align = (:left, :bottom),
 )
 
 ylims!(ax, 0.3, n_tasks + 1.3)
-xlims!(ax, minimum(start_nums) - 8, maximum(end_nums) + 14)
+xlims!(ax, minimum(start_nums) - 7, maximum(end_nums) + 7)
 
 Legend(
     fig[1, 2], ax, CATEGORY;
