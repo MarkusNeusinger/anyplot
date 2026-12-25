@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
-Library: altair | Python 3.14
-Quality: pending | Created: 2026-12-25
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-25
 """
 
 import os
