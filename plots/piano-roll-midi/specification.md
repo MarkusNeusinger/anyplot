@@ -26,7 +26,7 @@ A grid-based visualization of musical notes over time, as seen in digital audio 
 - Background rows should alternate shading to distinguish black keys from white keys on a piano
 - Vertical grid lines should mark beat divisions (quarter notes) with stronger lines at measure boundaries
 - Color scale for velocity should use a sequential colormap from soft (piano) to loud (forte), or a diverging one around a middle velocity
-- Dynamic names, if written, fit the velocity: pp about 33, p 49, mp 64, mf 80, f 96, ff 112; otherwise the ends of the scale can simply read soft and loud
+- Dynamic names, if written, sit near the velocity they usually stand for: pp about 33, p 49, mp 64, mf 80, f 96, ff 112 (one step more or less is fine); otherwise the ends of the scale can simply read soft and loud
 - The pitch range displayed should auto-fit to the data with a small margin, not show all 128 MIDI notes
 
 ## What a good version looks like

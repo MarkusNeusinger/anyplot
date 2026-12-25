@@ -16,7 +16,7 @@ An engineering stress-strain curve visualizes the relationship between applied s
 - `strain` (numeric) — engineering strain (dimensionless), typically ranging from 0 to 0.5
 - `stress_mpa` (numeric) — engineering stress in megapascals (MPa)
 - Size: 100-500 data points sampled from a tensile test
-- Example: Tensile test data for a metal such as mild steel: a straight elastic line, a nearly flat yield plateau, strain hardening that rises steeply at first and flattens to a smooth maximum at the UTS, and necking in which the stress falls faster and faster until fracture
+- Example: Tensile test data for a metal such as mild steel: a straight elastic line, a nearly flat yield plateau where the metal has one (an aluminum alloy has none), strain hardening that rises steeply at first and levels off to a rounded maximum at the UTS, and necking in which the stress falls faster and faster until fracture
 
 ## Notes
 

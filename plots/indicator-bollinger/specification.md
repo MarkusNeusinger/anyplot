@@ -33,7 +33,7 @@ A Bollinger Bands chart displays price data with a volatility envelope consistin
 
 - A good version shows: the price drawn prominently as a line or as candlesticks, as the Notes ask, with the three bands overlaid on the same price axis, every line at its computed value on every date.
 - A good version shows: the upper and lower bands in one shared color with a semi-transparent fill between them, as the Notes ask, so the price and the middle band stay visible through the fill in both themes.
-- A good version shows: a middle band that is clearly visible, as the Notes ask, running midway between the upper and lower bands and told apart from the price, for instance by a dashed or dotted stroke; a legend or labels name the price and the bands.
+- A good version shows: a middle band that is clearly visible, as the Notes ask, running midway between the upper and lower bands and told apart from the price, for instance by a dashed or dotted stroke; a legend, labels or a subtitle say what the price line, the middle band and the outer bands are.
 - A good version shows: the period and the standard deviation multiple noted in the chart when they differ from the standard parameters, as the Notes ask.
 - A good version shows: a band width panel or a squeeze annotation, if drawn as the Notes allow, that agrees with where the bands actually narrow and leaves the price and bands uncovered.
 - Expected, not a defect: bands that narrow in quiet stretches and widen in volatile ones, a price that touches, rides or briefly pierces a band, bands that lag sharp moves, and bands that begin only where a full averaging period is available.
