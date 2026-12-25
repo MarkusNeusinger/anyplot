@@ -1,7 +1,7 @@
 """anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 80/100 | Updated: 2026-12-25
+Quality: pending | Updated: 2026-12-25
 """
 
 import os
