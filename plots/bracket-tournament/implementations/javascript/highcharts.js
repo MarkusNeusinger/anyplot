@@ -133,7 +133,7 @@ matches.forEach((d) => {
   });
   borders.push(...rect(p.x0, p.y - slotH, p.x1, p.y + slotH), [p.x0, p.y], [p.x1, p.y], null);
   if (d[PLAYOFF] != null && d[PLAYOFF] !== "") {
-    notes.push({ x: p.x0 + 4, y: p.y + slotH + 12, name: d[PLAYOFF] });
+    notes.push({ x: p.x0 + 4, y: p.y + slotH + 14, name: d[PLAYOFF] });
   }
 
   // Connector: from where the two slots meet to the middle of the slot the winner fills
@@ -197,7 +197,7 @@ const textSeries = (points, extra) => ({
   },
 });
 const noteSeries = textSeries(
-  notes.map((n) => ({ ...n, align: "left", size: 12, weight: "400", color: t.inkSoft })),
+  notes.map((n) => ({ ...n, align: "left", size: 14, weight: "400", color: t.inkSoft })),
   { style: { textOutline: "none", fontStyle: "italic" } },
 );
 
