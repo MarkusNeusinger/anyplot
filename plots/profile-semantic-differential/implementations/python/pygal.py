@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 profile-semantic-differential: Semantic Differential Profile (Polarity Profile)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-23
@@ -129,13 +129,28 @@ chart = pygal.XY(
     margin_left=60,
     margin_right=60,
     spacing=40,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.axis.x text { transform: translate(0, 26px); }",
+        "inline:.axis.y text { transform: translate(-14px, 0); }",
+        "inline:.axis.y2 text { transform: translate(14px, 0); }",
+    ],
 )
 
 # Groups after the first sit on the secondary axis, whose range spans the same rows,
 # so the right-hand axis labels each row with its right-pole word.
 # Decreasing marker sizes keep coinciding markers of different groups visible.
 for i, course in enumerate(table.columns):
-    points = [None if pd.isna(rating) else (float(rating), row_y[order]) for order, rating in table[course].items()]
+    points = [
+        None
+        if pd.isna(rating)
+        else {
+            "value": (float(rating), row_y[order]),
+            "label": f"{left_word[row_y[order]]} ↔ {right_word[row_y[order]]}",
+        }
+        for order, rating in table[course].items()
+    ]
     chart.add(str(course), points, secondary=i > 0, dots_size=max(8, 26 - 7 * i), allow_interruptions=True)
 
 # Save
