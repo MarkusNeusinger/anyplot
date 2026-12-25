@@ -15,39 +15,42 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const DIRECTION = "Wind direction (deg)"; // role: direction
 const SPEED = "Wind speed bin (m/s, lower bound)"; // role: speed
-const FREQUENCY = "Frequency (% of observations)"; // role: frequency
+const FREQUENCY = "Frequency (% of hours)"; // role: frequency
 const SPEED_UNIT = "m/s";
 
-// Data: hourly wind observations at a coastal station, one year, pre-aggregated
-// into 16 direction sectors x 4 speed bins. The 16 direction totals sum to 100%.
+// Data: one invented year of hourly winds in a river valley running northwest to
+// southeast, pre-aggregated into 16 direction sectors x 4 speed bins. The 16
+// direction totals sum to 100%. The valley channels the wind: NW and SE are the
+// longest spokes, NE, ENE, SW and WSW are nearly empty, and most strong (6+ m/s)
+// winds blow from WNW to NNW.
 const data = (() => {
-  const compassCount = 16;
-  const lowerBounds = [0, 5, 10, 15];
-  // Prevailing wind out of the WSW (index 11), tapering off with angular distance.
-  const prevailing = 11;
-  const sigma = 3.1;
-  const weights = Array.from({ length: compassCount }, (_, i) => {
-    const dist = Math.min(Math.abs(i - prevailing), compassCount - Math.abs(i - prevailing));
-    return 0.35 + Math.exp(-(dist * dist) / (2 * sigma * sigma));
-  });
-  const weightSum = weights.reduce((sum, w) => sum + w, 0);
-  const totals = weights.map((w) => (w / weightSum) * 100);
-  const maxWeightedTotal = Math.max(...totals);
-  // Speed-bin mix shifts toward the higher bins where the wind blows hardest.
-  const calmMix = [0.55, 0.32, 0.11, 0.02];
-  const strongMix = [0.1, 0.28, 0.38, 0.24];
-  const rows = [];
-  totals.forEach((total, i) => {
-    const strength = total / maxWeightedTotal;
-    lowerBounds.forEach((lower, k) => {
-      rows.push({
-        [DIRECTION]: (i * 360) / compassCount,
-        [SPEED]: lower,
-        [FREQUENCY]: (calmMix[k] + (strongMix[k] - calmMix[k]) * strength) * total,
-      });
-    });
-  });
-  return rows;
+  const lowerBounds = [0, 2, 4, 6];
+  // share of hours (%) from each direction, per speed bin (0-2, 2-4, 4-6, 6+ m/s), N first, clockwise
+  const shares = [
+    [2.4, 1.7, 1.0, 0.5], // N
+    [1.5, 1.0, 0.6, 0.2], // NNE
+    [1.2, 0.7, 0.4, 0.1], // NE
+    [1.0, 0.6, 0.4, 0.1], // ENE
+    [1.6, 1.2, 0.8, 0.3], // E
+    [3.2, 2.7, 1.8, 0.5], // ESE
+    [4.6, 3.9, 2.4, 0.7], // SE
+    [3.9, 3.3, 2.1, 0.5], // SSE
+    [2.2, 1.6, 0.9, 0.3], // S
+    [1.7, 1.2, 0.7, 0.2], // SSW
+    [1.2, 0.8, 0.5, 0.1], // SW
+    [1.0, 0.7, 0.4, 0.1], // WSW
+    [2.2, 1.6, 1.0, 0.4], // W
+    [2.4, 2.8, 2.6, 1.7], // WNW
+    [2.8, 3.6, 4.1, 3.3], // NW
+    [2.7, 3.1, 3.0, 2.2], // NNW
+  ];
+  return shares.flatMap((bins, i) =>
+    bins.map((value, k) => ({
+      [DIRECTION]: (i * 360) / shares.length,
+      [SPEED]: lowerBounds[k],
+      [FREQUENCY]: value,
+    }))
+  );
 })();
 
 // Plot: reads only data and the constants above
@@ -98,10 +101,11 @@ const chart = Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [110, 70, 90, 70],
+    margin: [120, 70, 90, 70],
   },
   credits: { enabled: false },
   title: { text: TITLE, style: { color: t.ink, fontSize: titleFs, fontWeight: "600" } },
+  subtitle: { text: "Wind from each direction (% of hours)", style: { color: t.inkSoft, fontSize: "17px" } },
   xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
   yAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
   legend: { enabled: false },
@@ -112,7 +116,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink },
     formatter() {
       const p = this.point.custom;
-      return `<b>${p.direction}</b><br/>${p.speedBin}: ${p.value.toFixed(1)}% of observations`;
+      return `<b>${p.direction}, ${p.speedBin}: ${p.value.toFixed(1)}%</b>`;
     },
   },
   plotOptions: { series: { animation: false } },
@@ -144,15 +148,21 @@ const angleOf = (i) => -Math.PI / 2 + i * sectorWidth;
 // --- Radial grid rings + scale labels -----------------------------------------
 // Rings and their labels sit above the wedges so every scale value stays
 // legible; each label carries a page-colored backing to read over the data.
-const ringLabelAngle = angleOf(0) + sectorWidth / 2; // between N and NNE, clear of cardinal labels
+const ringLabelAngle = angleOf(2.5); // between NE and ENE, where the spokes are shortest
 for (let level = RING_STEP; level <= maxRing; level += RING_STEP) {
   const r = radiusFor(level);
   chart.renderer.circle(cx, cy, r).attr({ stroke: t.grid, "stroke-width": 1, fill: "none", zIndex: 3 }).add();
-  chart.renderer
-    .label(`${level}%`, cx + r * Math.cos(ringLabelAngle) + 2, cy + r * Math.sin(ringLabelAngle) - 16, "rect", null, null, false)
-    .attr({ fill: t.pageBg, padding: 2, r: 3, zIndex: 4 })
-    .css({ fontSize: "12px", color: t.inkSoft, fontFamily: "inherit" })
+  // the label sits just outside its ring, centered on the ring-label angle
+  const ringLabel = chart.renderer
+    .label(`${level}%`, 0, 0, "rect", null, null, false)
+    .attr({ fill: t.pageBg, padding: 3, r: 3, zIndex: 4 })
+    .css({ fontSize: "14px", color: t.inkSoft, fontFamily: "inherit" })
     .add();
+  const box = ringLabel.getBBox();
+  ringLabel.attr({
+    x: cx + (r + 22) * Math.cos(ringLabelAngle) - box.width / 2,
+    y: cy + (r + 22) * Math.sin(ringLabelAngle) - box.height / 2,
+  });
 }
 
 // --- Direction spokes + compass labels ----------------------------------------
@@ -183,6 +193,7 @@ DIRECTIONS.forEach((label, i) => {
 
 // --- Stacked wedge segments + invisible tooltip anchors -----------------------
 const points = [];
+const wedges = [];
 DIRECTIONS.forEach((direction, i) => {
   const start = angleOf(i) - sectorWidth / 2 + wedgeGap / 2;
   const end = angleOf(i) + sectorWidth / 2 - wedgeGap / 2;
@@ -192,10 +203,12 @@ DIRECTIONS.forEach((direction, i) => {
   freq[i].forEach((value, k) => {
     const rInner = radiusFor(cumulative);
     const rOuter = radiusFor(cumulative + value);
-    chart.renderer
-      .arc(cx, cy, rOuter, rInner, start, end)
-      .attr({ fill: speedColors[k], stroke: t.pageBg, "stroke-width": 1, zIndex: 2 })
-      .add();
+    wedges.push(
+      chart.renderer
+        .arc(cx, cy, rOuter, rInner, start, end)
+        .attr({ fill: speedColors[k], stroke: t.pageBg, "stroke-width": 1, zIndex: 2 })
+        .add()
+    );
 
     const midR = (rInner + rOuter) / 2;
     const px = cx + midR * Math.cos(midAngle);
@@ -227,6 +240,13 @@ chart.addSeries(
   false
 );
 chart.redraw();
+
+// Hovering anywhere on a segment shows the tooltip of its data point.
+wedges.forEach((wedge, idx) => {
+  wedge
+    .on("mouseover", () => chart.tooltip.refresh(chart.series[0].points[idx]))
+    .on("mouseout", () => chart.tooltip.hide(0));
+});
 
 // --- Legend (speed-bin ramp) --------------------------------------------------
 const chipSize = 14;
