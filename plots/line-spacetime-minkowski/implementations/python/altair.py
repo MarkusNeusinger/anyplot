@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-25
@@ -166,23 +166,33 @@ unit_on_page = np.sqrt((1 + BETA**2) / (1 - BETA**2))
 raw_step = span / unit_on_page / 10
 magnitude = 10 ** np.floor(np.log10(raw_step))
 tick_step = magnitude * next(c for c in (1, 2, 5, 10) if c * magnitude >= raw_step)
+# x of the rest worldlines (constant position): a ct′ label just left of one moves to the axis's left side
+rest_x = [g[X].iloc[0] for _, g in df[df[KIND] == WORLDLINE].groupby(OBJECT) if np.ptp(g[X]) < EPS]
 ticks_rows = []
 for k in range(-int(np.ceil(far / tick_step)), int(np.ceil(far / tick_step)) + 1):
     if k == 0:
         continue
-    for axis_name, (tx, tct) in (("ct′", boost(0.0, k * tick_step)), ("x′", boost(k * tick_step, 0.0))):
+    for axis_name, is_time_axis, (tx, tct) in (
+        ("ct′", True, boost(0.0, k * tick_step)),
+        ("x′", False, boost(k * tick_step, 0.0)),
+    ):
         inside = x_lo + 0.02 * span < tx < x_hi - 0.06 * span and ct_lo + 0.02 * span < tct < ct_hi - 0.06 * span
         if inside:
-            ticks_rows.append({X: tx, CT: tct, "axis": axis_name, "label": f"{k * tick_step:g}".replace("-", "−")})
-tilt_ticks = pd.DataFrame(ticks_rows, columns=[X, CT, "axis", "label"])
+            crowded = is_time_axis and any(0 < rx - tx < 0.04 * span for rx in rest_x)
+            ticks_rows.append(
+                {X: tx, CT: tct, "axis": axis_name, "side": crowded, "label": f"{k * tick_step:g}".replace("-", "−")}
+            )
+tilt_ticks = pd.DataFrame(ticks_rows, columns=[X, CT, "axis", "side", "label"])
 tick_marks = (
     alt.Chart(tilt_ticks)
     .mark_point(shape="circle", filled=True, size=38, color=IMPRINT_PALETTE[0], opacity=1)
     .encode(x=x_enc, y=y_enc)
 )
+# ct′ labels sit right of the axis, or up-left where a rest worldline runs just to the right;
+# x′ labels sit below, shifted left
 tick_labels = alt.layer(
     *[
-        alt.Chart(tilt_ticks[tilt_ticks["axis"] == axis_name])
+        alt.Chart(tilt_ticks[(tilt_ticks["axis"] == axis_name) & (tilt_ticks["side"] == side)])
         .mark_text(
             color=PAGE_BG if halo else IMPRINT_PALETTE[0],
             stroke=PAGE_BG if halo else None,
@@ -196,7 +206,12 @@ tick_labels = alt.layer(
         )
         .encode(x=x_enc, y=y_enc, text="label:N")
         for halo in (True, False)
-        for axis_name, align, dx, dy in (("ct′", "left", 8, 4), ("x′", "center", 5, 15))
+        for axis_name, side, align, dx, dy in (
+            ("ct′", True, "right", -9, -6),
+            ("ct′", False, "left", 8, 4),
+            ("x′", True, "center", -7, 16),
+            ("x′", False, "center", -7, 16),
+        )
     ]
 )
 
@@ -313,14 +328,24 @@ event_points = (
         ],
     )
 )
-# Labels on the far side from the ct axis: above-left of events at x < 0; for the others,
-# right of the event just below the x′ axis, clear of the tilted axes and the light line
-label_ct = np.where(events[X] < 0, events[CT], BETA * events[X] - 0.05 * span)
+# Events at x < 0: label just left of the ct axis and above the event, where the future cone is
+# wide enough to keep the light line off the text; for the others, right of the event just below
+# the x′ axis, clear of the tilted axes and the light line
+LIFT = 0.17 * span
+label_ct = np.where(events[X] < 0, events[CT] + LIFT, BETA * events[X] - 0.05 * span)
+label_x = np.where(events[X] < 0, 0.0, events[X])
 event_labels = events.copy()
 event_labels[CT] = label_ct
+event_labels[X] = label_x
+# Thin leaders from the lifted labels down to their events
+leaders = events[events[X] < 0].assign(x_end=lambda d: d[X], ct_end=lambda d: d[CT] + LIFT - 0.025 * span)
+leaders[CT] = leaders[CT] + 0.015 * span
+leader_layer = (
+    alt.Chart(leaders).mark_rule(color=INK_SOFT, strokeWidth=1).encode(x=x_enc, y=y_enc, x2=x2_enc, y2=y2_enc)
+)
 event_text = alt.layer(
     *[
-        alt.Chart(event_labels[(event_labels[X] < 0) == left])
+        alt.Chart(event_labels[(events[X] < 0) == left])
         .mark_text(
             fontSize=12,
             align="right" if left else "left",
@@ -356,6 +381,7 @@ chart = (
         worldline_layer,
         tick_labels,
         wl_label_layer,
+        leader_layer,
         event_points,
         event_text,
     )
