@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Created: 2026-12-25
+#' Quality: pending | Created: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
