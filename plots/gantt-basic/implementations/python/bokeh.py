@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Range1d
+from bokeh.models import ColumnDataSource, FactorRange, FixedTicker, HoverTool, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -36,116 +36,120 @@ CATEGORY = "Phase"  # role: category
 df = pd.DataFrame(
     {
         TASK: [
-            "Requirements Analysis",
-            "System Design",
-            "Database Schema",
-            "Backend API",
-            "Frontend UI",
-            "Integration",
-            "Unit Testing",
-            "System Testing",
-            "User Acceptance",
-            "Documentation",
-            "Deployment",
-            "Training",
+            "Layout planning",
+            "Old line removal",
+            "Floor works",
+            "Power upgrade",
+            "Equipment delivery",
+            "Machine setup",
+            "Conveyor setup",
+            "Wiring",
+            "Dry-run testing",
+            "Safety inspection",
+            "Operator training",
+            "Ramp-up",
         ],
         START: pd.to_datetime(
             [
-                "2025-01-06",
-                "2025-01-13",
-                "2025-01-27",
-                "2025-02-03",
-                "2025-02-10",
-                "2025-03-03",
-                "2025-02-17",
-                "2025-03-17",
-                "2025-03-24",
-                "2025-03-10",
-                "2025-04-01",
-                "2025-04-07",
+                "2026-01-05",
+                "2026-01-19",
+                "2026-02-02",
+                "2026-02-16",
+                "2026-03-02",
+                "2026-03-16",
+                "2026-04-06",
+                "2026-04-20",
+                "2026-05-11",
+                "2026-05-25",
+                "2026-06-01",
+                "2026-06-15",
             ]
         ),
         END: pd.to_datetime(
             [
-                "2025-01-17",
-                "2025-01-31",
-                "2025-02-07",
-                "2025-02-28",
-                "2025-03-14",
-                "2025-03-21",
-                "2025-03-14",
-                "2025-03-28",
-                "2025-04-04",
-                "2025-04-04",
-                "2025-04-11",
-                "2025-04-18",
+                "2026-01-19",
+                "2026-02-09",
+                "2026-03-02",
+                "2026-03-09",
+                "2026-03-16",
+                "2026-04-13",
+                "2026-04-27",
+                "2026-05-18",
+                "2026-05-25",
+                "2026-06-01",
+                "2026-06-15",
+                "2026-07-10",
             ]
         ),
         CATEGORY: [
-            "Planning",
-            "Planning",
-            "Development",
-            "Development",
-            "Development",
-            "Development",
-            "Testing",
-            "Testing",
-            "Testing",
-            "Deployment",
-            "Deployment",
-            "Deployment",
+            "Preparation",
+            "Preparation",
+            "Preparation",
+            "Preparation",
+            "Installation",
+            "Installation",
+            "Installation",
+            "Installation",
+            "Testing and Start-up",
+            "Testing and Start-up",
+            "Testing and Start-up",
+            "Testing and Start-up",
         ],
     }
 )
 
 # Plot: reads only df and the constants above
-ROW = "row"
 df = df.sort_values([START, CATEGORY]).reset_index(drop=True)
-df[ROW] = len(df) - 1 - df.index  # first task on top
 categories = list(df[CATEGORY].unique())
-span = df[END].max() - df[START].min()
+pad = pd.Timedelta(days=4)
 
-title = "gantt-basic · python · bokeh · anyplot.ai"
+title = "New Packaging Line · gantt-basic · python · bokeh · anyplot.ai"
 p = figure(
     width=3200,
     height=1800,
     title=title,
     x_axis_type="datetime",
-    x_axis_label="Timeline",
-    x_range=Range1d(df[START].min() - span * 0.24, df[END].max() + span * 0.03),
-    y_range=Range1d(-0.6, len(df) - 0.4),
+    x_axis_label="Timeline (2026)",
+    x_range=Range1d(df[START].min() - pad, df[END].max() + pad),
+    y_range=FactorRange(*reversed(list(df[TASK]))),  # first task on top
     tools="",
     toolbar_location=None,
-    min_border_bottom=160,
-    min_border_left=60,
+    min_border_bottom=200,
+    min_border_left=90,
     min_border_top=110,
     min_border_right=60,
 )
 
 # One bar per task, one renderer per category so the legend names each color
+bars = []
 for i, cat in enumerate(categories):
     rows = ColumnDataSource(df[df[CATEGORY] == cat])
-    p.hbar(
-        y=ROW,
-        left=START,
-        right=END,
-        height=0.62,
-        source=rows,
-        fill_color=IMPRINT_PALETTE[i],
-        line_color=PAGE_BG,
-        line_width=2,
-        legend_label=str(cat),
+    bars.append(
+        p.hbar(
+            y=TASK,
+            left=START,
+            right=END,
+            height=0.62,
+            source=rows,
+            fill_color=IMPRINT_PALETTE[i],
+            line_color=PAGE_BG,
+            line_width=2,
+            legend_label=str(cat),
+        )
     )
 
-# Task names at the left of each row
-p.text(
-    x=df[START].min() - span * 0.015,
-    y=df[ROW],
-    text=df[TASK],
-    text_font_size="32pt",
-    text_align="right",
-    text_baseline="middle",
-    text_color=INK,
+# Hover text as large as the task names
+row_style = f"font-size:30pt; color:{INK}; font-family:sans-serif; padding:4px 10px"
+p.add_tools(
+    HoverTool(
+        renderers=bars,
+        tooltips=(
+            f'<div style="{row_style}"><b>@{{{TASK}}}</b><br>'
+            f"{CATEGORY}: @{{{CATEGORY}}}<br>"
+            f"@{{{START}}}{{%b %d, %Y}} to @{{{END}}}{{%b %d, %Y}}</div>"
+        ),
+        formatters={f"@{{{START}}}": "datetime", f"@{{{END}}}": "datetime"},
+    )
 )
 
 # Style
@@ -160,7 +164,13 @@ p.xaxis.major_tick_line_color = INK_SOFT
 p.xaxis.minor_tick_line_color = None
 p.xaxis.formatter.days = "%b %d"
 p.xaxis.formatter.months = "%b %d"
-p.yaxis.visible = False
+p.xaxis.formatter.years = "%b %d"
+fortnights = pd.date_range(df[START].min(), df[END].max(), freq="14D")
+p.xaxis.ticker = FixedTicker(ticks=[int(t.timestamp() * 1000) for t in fortnights])
+p.yaxis.major_label_text_font_size = "30pt"
+p.yaxis.major_label_text_color = INK
+p.yaxis.axis_line_color = None
+p.yaxis.major_tick_line_color = None
 p.xgrid.grid_line_color = INK
 p.xgrid.grid_line_alpha = 0.15
 p.ygrid.grid_line_color = None
@@ -203,6 +213,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
