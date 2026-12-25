@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-25
@@ -131,14 +131,19 @@ for name, x, y, s, b in sorted(
 ):
     if pd.isna(name) or pd.isna(x):
         continue
+    width = len(name) * CHAR_WIDTH
     if b < CREST:
         label_x, dy, ha, va, corner = x, 16, "center", "bottom", (0.5, 0)
-    elif s > STEEP:
+    elif s > STEEP and x - 0.02 - width >= 0.005:
         label_x, dy, ha, va, corner = x - 0.02, 4, "right", "center", (1, 0.5)
-    elif s < -STEEP:
+    elif s > STEEP:
+        # No room left of the flank before the axis: go below the curve, on the right
+        label_x, dy, ha, va, corner = x + 0.02, -8, "left", "top", (0, 1)
+    elif s < -STEEP and x + 0.02 + width <= 0.995:
         label_x, dy, ha, va, corner = x + 0.02, 4, "left", "center", (0, 0.5)
+    elif s < -STEEP:
+        label_x, dy, ha, va, corner = x - 0.02, -8, "right", "top", (1, 1)
     else:
-        width = len(name) * CHAR_WIDTH
         start = min(max(x - width / 2, row_end, 0.005), 0.995 - width)
         row_end = start + width + 0.015
         label_x, dy, ha, va = start, -20, "left", "top"
