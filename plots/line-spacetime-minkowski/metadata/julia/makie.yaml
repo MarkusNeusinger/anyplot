@@ -2,7 +2,7 @@ library: makie
 language: julia
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:41:23Z'
-updated: '2026-12-25T04:45:36Z'
+updated: '2026-12-25T04:54:55Z'
 generated_by: claude-opus
 workflow_run: 51724476153
 issue: 22985
@@ -12,59 +12,55 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - 'Every primed number is computed from boost()/unboost() at β = 0.6: Flash A (10,
-    30) → (x′, ct′) = (−10, 30) and Flash B (40, 48) → (14, 30) are correct, and the
-    line of equal ct′ = 30 passes exactly through both flashes'
-  - Tilted-axis ticks are placed by unboost() at 20 primed units, so they sit √((1+β²)/(1−β²))
-    ≈ 1.46 times farther apart than the upright ticks, as the spec requires
-  - 'Brand green is reserved for the moving observer: tilted axes, their names, ticks,
-    the speed label, the simultaneity line and the dashed projections; the upright
-    axes are neutral ink and the light lines a dotted amber of their own'
-  - Worldlines along an axis are drawn thicker than it (proton 6 px on the 1.6 px
-    ct′ axis, nozzle 5 px on the ct axis), both rest-frame objects are vertical, and
-    all labels are direct
-  - 'Realistic, self-consistent scenario: a 234 MeV therapy proton really travels
-    at β ≈ 0.6 (γ = 1.25), with distances in cm and a cm-of-light-travel time axis'
-  - 'Idiomatic Makie: DataAspect() with equal limits for the square 45° geometry,
-    poly! cone fills, rotated text! along lines, and textlabel! boxes for the event
-    coordinates'
+  - 'Every primed number is computed from boost(): Flash A (10, 30) → (x′, ct′) =
+    (−10, 30) and Flash B (40, 48) → (14, 30), both verified, and the green line of
+    equal ct′ = 30 passes exactly through both flashes'
+  - Tilted ticks are placed with unboost(), so one primed unit is 1.458 times longer
+    on the page (ct′ = 20 sits at (15, 25), 29.2 page units from the origin), exactly
+    the √((1+β²)/(1−β²)) factor the spec asks for
+  - 'Physically exact scenario: a 234 MeV proton has γ = 1.25, i.e. β = 0.6, so the
+    treatment-room story matches the chosen speed; the axis title even converts the
+    cm of light travel to 33 ps'
+  - 'Clear two-observer color split: upright axes in INK, tilted axes, their names,
+    ticks, speed label and the simultaneity line all in brand green, light lines in
+    a dotted ochre of their own'
+  - Coordinate labels use Makie's textlabel! recipe (elevated background, rounded
+    corners, thin outline) in a column at the left edge, clear of the worldlines,
+    with dotted neutral leaders
+  - DataAspect() with identical limits and ticks on both axes keeps the light lines
+    at exactly 45 degrees on the square plot area
+  - Both themes thread every chrome element through the PAGE_BG/INK/INK_SOFT/ELEVATED_BG
+    tokens; the event markers' page-colored stroke and the cone tint adapt per theme
   weaknesses:
-  - 'SC-02 (both): the FUTURE region label is missing in both renders: it is placed
-    at x = −0.42·hi ≈ −38, outside the x limits (lo ≈ −31.6), so the axis clips it
-    away; the spec requires future, past and elsewhere each labeled inside their region
-    → put it inside the future cone, for example at (0.15·hi, 0.93·hi) between the
-    ct axis and the light line. Likely cause: text!(ax, -0.42 * hi, 0.93 * hi; text
-    = "FUTURE") uses a negative x fraction that falls outside the plot.'
-  - 'VQ-02 (both): the opaque coordinate boxes cover data: the Flash A box hides the
-    Treatment nozzle worldline from about ct = 31 to 37, and the Flash B box hides
-    the proton worldline from about ct = 49 to 55 → place each box where no worldline
-    runs, for example to the right of Flash A and to the right of Flash B. Likely
-    cause: textlabel! with text_align = (:right, :bottom) and offset = (-12, 10) for
-    every event.'
-  - 'Suggestion: the green ct′ tick label 60 sits right on the blue Patient isocenter
-    line; offsetting the ct′ tick labels to the other side of the axis would keep
-    them clear.'
-  - 'Suggestion: the dashed projection from Flash A to the ct′ axis runs under the
-    solid simultaneity line and is invisible; a light-signal worldline or a third
-    event off that line would show both dashed projections.'
+  - 'SC-02 (both): for both flashes the dashed line parallel to the x′ axis, which
+    should lead to the ct′ axis, lies exactly on the solid ct′ = 30 simultaneity line,
+    so no dashed projection onto the ct′ axis is visible for any event → at least
+    one event off the axes whose dashed line to the ct′ axis is visible on its own.
+    Likely cause: the only events are the two simultaneous flashes; a third event
+    (the spec allows up to 4) not on the ct′ = 30 line would show both dashed projections.'
+  - 'Suggestion: the ct′ tick label "60" and its tick sit right against the Patient
+    isocenter worldline; a data range that keeps the isocenter line off the tick would
+    read more cleanly.'
+  - 'Suggestion: the hand-rolled nice-tick step (lines 66–69) could come from Makie''s
+    WilkinsonTicks / Makie.get_tickvalues.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400×2400 canvas, square plot area with equal x/ct scales; future and past cones filled in one light neutral grey tint, elsewhere open.
-      Chrome: title "Proton Therapy Beam at 0.6c · line-spacetime-minkowski · julia · makie · anyplot.ai" in dark bold ink; axis titles "Position x (cm)" and "Time ct (cm of light travel, 1 cm ≈ 33 ps)"; grey tick labels −20…80; upright x and ct axes through the origin in dark ink, labeled x and ct; no grid. All readable.
-      Data: green (#009E73) ct′ and x′ axes through the origin with green tick marks at primed 20-unit steps, green names ct′/x′; thick green Proton worldline with rotated label "Proton, v = 0.6c"; dotted amber light lines labeled "light, x = ct"; purple Treatment nozzle (along the ct axis, thicker) and blue Patient isocenter vertical worldlines with direct labels; two dark event dots Flash A and Flash B with boxed coordinates (10, 30)/(−10, 30) and (40, 48)/(14, 30); solid green line "simultaneous for the proton, ct′ = 30" through both flashes; green dashed projections ending on the x′ axis with small dots. Region labels PAST and two ELSEWHERE in bold grey; FUTURE label missing (clipped outside the x limits). The Flash A and Flash B boxes cover short pieces of the nozzle and proton worldlines.
+      Background: warm off-white #FAF8F1, 2400×2400 square; future and past cones lightly filled in one neutral grey tint, elsewhere regions unfilled.
+      Chrome: title "Proton Therapy Beam at 0.6c · line-spacetime-minkowski · julia · makie · anyplot.ai" bold dark, about half the width; axis titles "Position x (cm)" and "Time ct (cm of light travel, 1 cm ≈ 33 ps)" dark; tick labels −20…80 on both axes in dark grey; no grid, left and bottom spines only. Upright x and ct axes drawn through the origin in near-black ink, named in italics at their positive ends. FUTURE, PAST and two ELSEWHERE labels in bold dark grey inside their regions. All text readable.
+      Data: brand green #009E73 tilted ct′ and x′ axes (named ct′ and x′ in bold italic green), green tick marks with labels 20/40/60 and −20, the thick green Proton worldline along ct′ labelled "Proton, v = 0.6c", and a green line of equal ct′ = 30 labelled "simultaneous for the proton, ct′ = 30" through both flashes. Light lines x = ±ct dotted ochre, labelled "light, x = ct". Vertical worldlines: Treatment nozzle (lavender, on the ct axis, thicker than it) and Patient isocenter (blue, x = 45). Two black event dots (Flash A at (10, 30), Flash B at (40, 48)) with green dashed projections to the x′ axis ending in small green dots; their dashed lines toward the ct′ axis coincide with the solid simultaneity line. Coordinate boxes on the left: Flash A (x, ct) = (10, 30), (x′, ct′) = (−10, 30); Flash B (40, 48), (14, 30).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; cone tint a slightly lighter warm grey.
-      Chrome: title, axis titles and upright axes in light ink, tick labels light grey; label boxes on #242420 with light text and light outline. No dark-on-dark text anywhere.
-      Data: identical colors to the light render (green tilted frame, amber light lines, purple and blue worldlines); event dots flip to light ink with a dark outline. Same missing FUTURE label and same box-over-worldline overlaps.
+      Background: warm near-black #1A1A17; cone tint a slightly lighter warm grey, clearly visible.
+      Chrome: title, axis titles, upright axes and the x/ct names in light ink; tick labels and region labels in light grey; coordinate boxes on the dark elevated surface with light text and light outline. No dark-on-dark text anywhere.
+      Data: green, lavender, blue and ochre identical to the light render; event dots flip to light ink with a dark stroke; brand green remains clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -72,47 +68,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly; every label readable in both themes
+        comment: All font sizes set explicitly at or above the makie reference (ticks
+          13, axis titles 16, region labels 17); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Flash A and Flash B coordinate boxes hide pieces of the nozzle and
-          proton worldlines (defect line)
+        passed: true
+        comment: No text collides with text or data; rotated labels sit beside their
+          lines, coordinate boxes clear of the worldlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Worldlines thick, events prominent with outlines, dotted light lines
-          clear
+        comment: Worldlines thick, axes thin, events 17 px with outline; all visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs amber vs purple vs blue distinct; light lines also differ
-          by dotted style
+        comment: Green, lavender, blue and ochre well separated; light lines also
+          differ by dotted style
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot fills the square canvas, nothing cut off
+        comment: Square canvas, square plot area fills it; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Quantity and unit on both axes
+        comment: Quantity and unit on both axes, with the cm-to-ps conversion
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint green reserved for the tilted frame, other Imprint hues for
-          other worldlines, theme backgrounds correct
+        comment: Brand green reserved for the moving observer, other Imprint hues
+          for the rest, correct backgrounds in both themes
     design_excellence:
       score: 11
       max: 20
@@ -122,23 +119,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate type hierarchy: italic axis names, bold-italic primed
-          names, bold small-caps-like region labels in soft ink, elevated coordinate
+        comment: 'Considered hierarchy beyond the baseline: bold small-caps region
+          labels in soft ink, bold-italic axis names, elevated rounded coordinate
           boxes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Line labels rotated to run along their lines; label boxes with rounded
-          corners and theme-elevated fill
+        comment: Labels rotated along their lines, coordinate boxes aligned in one
+          left column with dotted leaders, line weights graded (axes 1.6, worldlines
+          5–6)
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The thick green proton worldline with its rotated speed label is
-          the focal element; the simultaneity line is labeled in plain words
+        comment: A physically exact proton-therapy story (234 MeV → γ = 1.25) that
+          gives the simultaneity line a concrete meaning
     spec_compliance:
       score: 14
       max: 15
@@ -148,28 +146,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Minkowski diagram with light cone and tilted frame
+        comment: Minkowski diagram with light cone and tilted moving-observer axes
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: FUTURE region label clipped outside the plot (defect line); all other
-          Notes and good-version bullets met
+        comment: 'All Notes and good-version bullets met except one: the dashed projections
+          toward the ct′ axis lie on the solid simultaneity line and are not visible
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Equal scales, origin inside with room on all sides, marks at their
-          values
+          data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; every line directly
-          labeled, light lines named once
+        comment: Correct title with descriptive prefix; light lines named once, worldlines
+          and events directly labelled
     data_quality:
       score: 15
       max: 15
@@ -179,23 +178,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rest objects, moving observer, two events simultaneous in the moving
-          frame but not at rest, projections, primed ticks
+        comment: Light cone, both frames, tilted ticks, objects at rest, moving observer,
+          two simultaneous-for-the-proton events
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Proton therapy beam; 234 MeV proton has β ≈ 0.6
+        comment: Proton therapy beam, neutral and physically consistent
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: tilt tan = 0.6 (31°), primed tick spacing factor ≈ 1.46,
-          Flash A (−10, 30) and Flash B (14, 30) computed by boost(); the spec''s
-          β = 0.5/0.8 check values are for other configurations, but the same formulas
-          produce them'
+        comment: 'Checked: primed coordinates (−10, 30) and (14, 30) from γ = 1.25;
+          ct′ axis slope 0.6; tick spacing factor 1.458. The spec''s β = 0.5 / 0.8
+          check values do not apply at β = 0.6'
     code_quality:
       score: 10
       max: 10
@@ -229,7 +227,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png") with current API
+        comment: Saves plot-$(THEME).png at px_per_unit = 2
     library_mastery:
       score: 6
       max: 10
@@ -239,19 +237,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: DataAspect() with limits! for exact 45° light lines, poly! for the
-          cones, Axis attribute styling
+        comment: DataAspect(), limits!, Axis attributes for all chrome, poly!/lines!/text!
+          with rotation and pixel offsets
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: textlabel! (recent Makie recipe) for boxed coordinate labels; tuple
-          linestyle (:dot, :dense)
-  verdict: REJECTED
+        comment: Makie's textlabel! recipe with background, cornerradius and padding
+          for the coordinate boxes
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-25T04:42:22Z'
+  rendered_at: '2026-12-25T04:51:22Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,9 +257,8 @@ impl_tags:
   - manual-ticks
   - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - edge-highlighting
