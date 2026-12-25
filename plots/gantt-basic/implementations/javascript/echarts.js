@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-basic: Basic Gantt Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-25
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
