@@ -158,7 +158,7 @@ p <- ggplot() +
             size = 2.9, fontface = "bold") +
   # sounding notes below the strings
   geom_text(data = notes, aes(x = x, y = -N_FRETS - 0.5, label = note),
-            colour = INK_SOFT, size = 2.4) +
+            colour = INK_SOFT, size = 2.9) +
   facet_wrap(vars(chord), nrow = n_rows, ncol = n_cols) +
   scale_colour_identity() +
   scale_linewidth_identity() +
@@ -186,7 +186,7 @@ p <- ggplot() +
     panel.spacing.y   = unit(8, "pt"),
     legend.position   = "bottom",
     legend.box        = "horizontal",
-    legend.title      = element_text(colour = INK, size = 8, face = "bold"),
+    legend.title      = element_text(colour = INK, size = 10, face = "bold"),
     legend.text       = element_text(colour = INK_SOFT, size = 8),
     legend.key        = element_rect(fill = PAGE_BG, colour = NA),
     legend.background = element_rect(fill = PAGE_BG, colour = NA),
