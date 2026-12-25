@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -87,11 +87,6 @@ for day_index, day in enumerate(days):
     if day == hoar_night and layers:
         formed += 1
         layers.append({"n": formed, "mass": 2.6, "rho": 150.0, "grain": "Surface hoar", "born": day})
-    if key in snowfalls:
-        swe, rho0 = snowfalls[key]
-        swe *= np.random.uniform(0.9, 1.1)
-        formed += 1
-        layers.append({"n": formed, "mass": swe, "rho": float(rho0), "grain": "New snow", "born": day})
     melting = day >= melt_start
     if melting and layers:
         melt_mm = 3.0 + 0.32 * (day - melt_start).days + np.random.uniform(-1.5, 1.5)
@@ -101,6 +96,12 @@ for day_index, day in enumerate(days):
             melt_mm -= removed
             if layers[-1]["mass"] < 0.3:
                 layers.pop()
+    # Snow that falls in spring arrives dry and whole, and melts from the next day on
+    if key in snowfalls:
+        swe, rho0 = snowfalls[key]
+        swe *= np.random.uniform(0.9, 1.1)
+        formed += 1
+        layers.append({"n": formed, "mass": swe, "rho": float(rho0), "grain": "New snow", "born": day})
     # Settling and metamorphism, from the top down so each layer knows the load above it
     load = 0.0
     total_cm = sum(layer["mass"] / layer["rho"] * 100 for layer in layers)
@@ -110,12 +111,18 @@ for day_index, day in enumerate(days):
         thickness = layer["mass"] / layer["rho"] * 100
         top_cm, height = height, height - thickness
         age = (day - layer["born"]).days
-        rho_max = 520.0 if melting else 380.0
+        # The meltwater front moves down from the surface; fresh snow of the last days stays dry
+        wet = melting and (layer["grain"] == "Melt forms" or (total_cm - top_cm <= wet_depth and age >= 3))
+        rho_max = 520.0 if wet else 380.0
         if layer["grain"] == "Surface hoar":
             rho_max = 230.0
         rate = min(0.18, 0.025 + 0.0007 * load)
-        layer["rho"] += (rho_max - layer["rho"]) * rate * (1.6 if melting else 1.0)
-        if melting and total_cm - top_cm <= wet_depth:
+        if wet:
+            rate = min(0.45, rate * 2.5)  # wet snow settles fast
+        elif melting:
+            rate = 0.0  # dry layers keep their thickness until the meltwater reaches them
+        layer["rho"] += (rho_max - layer["rho"]) * rate
+        if wet:
             layer["grain"] = "Melt forms"
         elif layer["grain"] == "New snow" and age >= 6:
             layer["grain"] = "Rounded grains"
@@ -134,6 +141,7 @@ df = pd.DataFrame(rows, columns=[DATE, LAYER, BOTTOM, TOP, GRAIN])
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 GRAIN_LABEL = "Grain"
 SEGMENT = "Segment"
+GRID_STEP = 20  # height gridlines every 20 cm; the label sits halfway between two of them
 
 # Each layer is one band whose edges run straight from profile to profile. Where its grain type
 # changes, the earlier colour runs up to that date and the new colour starts there, so no seam opens.
@@ -184,7 +192,7 @@ if not hoar.empty:
             {
                 DATE: [target[DATE]],
                 "band_mid": [(target[BOTTOM] + target[TOP]) / 2],
-                "label_y": [top_cm * 1.1],
+                "label_y": [GRID_STEP * np.ceil(top_cm / GRID_STEP) + GRID_STEP / 2],
                 "text": [f"Surface hoar, buried {buried.day} {buried.strftime('%b')}"],
             }
         )
@@ -251,7 +259,7 @@ if annotation is not None:
     )
     label = (
         alt.Chart(annotation)
-        .mark_text(align="left", baseline="bottom", dx=5, dy=-2, fontSize=11, fontWeight="bold", color=INK)
+        .mark_text(align="left", baseline="middle", dx=5, fontSize=11, fontWeight="bold", color=INK)
         .encode(x=alt.X(DATE.translate(ESCAPE), type="temporal"), y=alt.Y("label_y:Q", scale=y_scale), text="text:N")
     )
     parts += [leader, leader_end, label]
