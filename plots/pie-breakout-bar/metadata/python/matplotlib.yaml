@@ -1,0 +1,254 @@
+library: matplotlib
+language: python
+specification_id: pie-breakout-bar
+created: '2026-12-25T00:06:05Z'
+updated: '2026-12-25T00:09:20Z'
+generated_by: claude-opus
+workflow_run: 51690632814
+issue: 22983
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - The connectors read the merged wedge's own theta1/theta2 and moved center from
+    the patches ax.pie returns, so they meet the exploded slice's rim corners exactly
+    and end at the bar's near corners without crossing
+  - ax.pie with startangle=other_deg/2 and counterclock=False points the middle of
+    the merged slice straight at the bar and runs the other slices clockwise, largest
+    first, from its lower edge; the angle is computed, not hard-coded
+  - 'The bar is one ax.bar call with computed bottoms: segments fill it completely,
+    largest on top, at heights proportional to value, 1.7 units tall (taller than
+    the slice''s corner gap, shorter than the 2-unit diameter)'
+  - Segment shades come from the merged slice's own HLS hue at stepped lightness,
+    so all four neighbours stay distinct and none fades into either page; pie label
+    ink is picked per fill by WCAG contrast (light on blue and red, dark on green,
+    purple and amber)
+  - 'Shares add up as the spec asks: 4.8 + 3.5 + 2.4 + 1.6 = 12.3 % on the merged
+    slice, all labels at one decimal; the cutoff rule moves ties with the last moved
+    category into the bar too'
+  weaknesses:
+  - 'Suggestion: the bar labels could sit closer to their segments, or inside the
+    two tallest segments in label ink, so that the right edge of the layout is tighter'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, the same across the whole canvas.
+      Chrome: title "311 Requests by Reason · pie-breakout-bar · python · matplotlib · anyplot.ai" in dark ink, about 72 % of the width; no axes, ticks, gridlines or legend. All slice and segment labels readable.
+      Data: round pie on the left. Waste pickup 31.7 % in #009E73 (bottom), Noise 24.6 % purple, Potholes 18.6 % blue, Parking 12.7 % amber, and the merged slice "Other reasons 12.3 %" in #AE3030, pulled out slightly and pointing right. Two thin gray connectors run from its rim corners to the upper and lower left corners of an upright stacked bar in four red shades: Streetlight outage 4.8 % (lightest, top), Graffiti removal 3.5 %, Tree maintenance 2.4 %, Abandoned vehicle 1.6 % (darkest, bottom). Labels sit right of the bar at each segment's height; page-colored separator lines between segments and slices.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and bar labels in light ink #F0EFE8, readable; no dark-on-dark text. Connectors in light gray #A8A79F, still thin and neutral.
+      Data: slice and segment colors identical to the light render; only the page, the separator lines (now near-black) and the text outside the marks flip. The inside labels keep their contrast-chosen inks. #009E73 reads well.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 10 pt scaled to its length, labels 9 pt); per-fill
+          label ink on slices; readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches a connector, a slice edge or another label
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All slices and segments clearly visible; the thinnest segment (1.6
+          %) is still a readable band
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Neighbouring red shades differ clearly in lightness; separator lines
+          help further
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Pie fills the height; pie, bar and labels spread across the width;
+          nothing clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec asks for none); descriptive title prefix and
+          readable category names
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Largest slice #009E73, then Imprint in canonical order; merged slice
+          takes the next position (#AE3030); correct page colors in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Above the baseline: name and share stacked inside the slices with
+          wrapped names, and inks chosen by contrast per fill'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored separator lines on slices and segments, and a left-aligned
+          label column next to the bar
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Shows the breakout the spec asks for, with no focal point chosen
+          beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A bar of pie with an upright stacked bar to the right of a round
+          pie
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes and good-version bullet is met: rotation, clockwise
+          order, connectors from the rim corners, bar height between the corner gap
+          and the diameter, largest segment on top, hue-derived shades, labels with
+          name and share, no axes or legend'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Slice angles and segment heights proportional to value; aspect equal
+          keeps the circle true
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the required format with a prefix; direct labels instead
+          of a legend, as the spec requires
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 8 categories, 4 in the pie and 4 in the bar; the small shares become
+          readable in the bar
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A city's 311 service requests by reason, which is plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'The Check values apply to the club example, which this file does
+          not use. Checked against its own data: merged slice 5900/47900 = 12.3 %,
+          segments 4.8 + 3.5 + 2.4 + 1.6 = 12.3; slice angle and bar heights are computed
+          in the code'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom; two short color helpers above their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png with current API calls
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ax.pie with startangle, counterclock, explode and wedgeprops, and
+          ax.bar with bottom/align for the stack
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Reads the Wedge patches' theta1/theta2/center to anchor the connectors
+          on the exploded slice
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-25T00:06:34Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - cumulative-sum
+  styling:
+  - publication-ready
+  - edge-highlighting
