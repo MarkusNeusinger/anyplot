@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-25
@@ -161,6 +161,10 @@ chart = pygal.Radar(
     inner_radius=0.05,
     truncate_legend=-1,
     margin=90,
+    margin_top=120,
+    margin_bottom=120,
+    margin_left=28,
+    margin_right=28,
     spacing=30,
     show_y_guides=True,
     show_x_guides=False,
