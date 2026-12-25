@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -82,18 +82,19 @@ near_surface_facets = (pd.Timestamp("2025-01-04"), pd.Timestamp("2025-01-11"))
 crust_day = pd.Timestamp("2025-02-21")  # warm spell wets the surface, refreezes as a crust
 melt_onset = pd.Timestamp("2025-04-01")
 
+layer_count = 0  # layer numbers are issued once and never reused
 layers = []  # each: number, mass, density, grain, formed
 rows = []
 wetting_front = 0.0
 for day in days:
     key = day.strftime("%Y-%m-%d")
     if day == hoar_night and layers:
-        layers.append({"n": len(layers) + 1, "mass": 2.4, "rho": 150.0, "grain": "surface hoar", "formed": day})
+        layer_count += 1
+        layers.append({"n": layer_count, "mass": 2.4, "rho": 150.0, "grain": "surface hoar", "formed": day})
     if key in snowfalls:
         swe, rho0 = snowfalls[key]
-        layers.append(
-            {"n": len(layers) + 1, "mass": float(swe), "rho": float(rho0), "grain": "new snow", "formed": day}
-        )
+        layer_count += 1
+        layers.append({"n": layer_count, "mass": float(swe), "rho": float(rho0), "grain": "new snow", "formed": day})
 
     # Spring melt removes mass from the top of the stack
     if day >= melt_onset:
@@ -108,8 +109,14 @@ for day in days:
 
     # Settling: density rises with the load of the snow above, faster for fresh snow
     overburden = 0.0
+    depth = 0.0  # snow above the layer's top, in cm
     wet = day >= melt_onset
     for layer in reversed(layers):
+        layer_depth = depth
+        depth += layer["mass"] / layer["rho"] * 100
+        if wet and layer_depth >= wetting_front:
+            overburden += layer["mass"]
+            continue  # dry bands stay level until the meltwater reaches them
         rho_max = 520.0 if wet else 420.0
         rate = 0.012 + 0.0006 * overburden + (0.05 if layer["rho"] < 150 else 0.0)
         if layer["grain"] == "surface hoar":
@@ -124,14 +131,15 @@ for day in days:
         thick = layer["mass"] / layer["rho"] * 100
         top = edge + thick
         age = (day - layer["formed"]).days
-        if layer["grain"] == "new snow" and age >= 6:
+        if layer["grain"] == "new snow" and age >= 7:
             layer["grain"] = "rounded grains"
-        if cold_spell[0] <= day <= cold_spell[1] and height < 60 and age >= 1:
+        if cold_spell[0] <= day <= cold_spell[1] and height < 60 and age >= 7:
             layer["grain"] = "faceted crystals"
         surface_layer = idx == len(layers) - 1 or layers[-1]["grain"] == "surface hoar" and idx == len(layers) - 2
         if (
             near_surface_facets[0] <= day <= near_surface_facets[1]
             and surface_layer
+            and age >= 7
             and layer["grain"] != "surface hoar"
         ):
             layer["grain"] = "faceted crystals"
