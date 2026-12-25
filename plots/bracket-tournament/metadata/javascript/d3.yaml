@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: bracket-tournament
 created: '2026-12-25T06:54:21Z'
-updated: '2026-12-25T07:03:06Z'
-generated_by: claude-opus
-workflow_run: 51742533565
+updated: '2026-12-25T18:16:08Z'
+generated_by: claude-sonnet
+workflow_run: 51827011789
 issue: 22986
 language_version: 22.24.0
 library_version: 7.9.2
@@ -17,36 +17,35 @@ review:
   strengths:
   - Slot width is measured from the longest bold name and score with getComputedTextLength,
     so 'Pumped hydro storage' and 'Grid-scale batteries' fit with their scores in
-    equal-width slots and nothing is cut off
-  - Layout is computed from round and match (yMid centres each match between its feeders,
-    xLeft per round column); connectors are right-angled d3.path elbows that leave
-    at the slot seam and end at the middle of the slot the winner fills
-  - Champion's path is unbroken in brand green from Heat pumps' first slot through
-    every match to the champion box; links and slots on the path are sorted last in
-    the join so green is never drawn under a grey line
-  - Winner/loser text hierarchy (bold ink vs normal muted ink), tabular-nums scores,
-    and italic 'Level · 4–1 jury vote' notes directly under each level match
+    equal-width slots
+  - 'Layout is computed from round and match: xLeft per round column, yMid centres
+    each match between its feeders, and d3.path elbows leave at the slot seam and
+    end at the middle of the slot the winner fills'
+  - Champion's path is unbroken in brand green from Heat pumps' first slot to the
+    champion box; on-path links and slots are sorted last in the join so no grey line
+    covers the green
+  - Winner/loser hierarchy (bold ink vs normal muted ink) with tabular-nums scores;
+    both level notes give the jury vote in slot order and agree with the winner
   - 'Check values hold: 15 matches, the champion wins 4, every first-round seed pair
-    adds up to 17, and seeds 1 and 2 are in different halves'
-  - 'Idiomatic d3: selectAll().data().join() for slots, links, tiebreak notes and
-    round labels; theme tokens threaded through all chrome so both renders read cleanly'
+    adds up to 17, seeds 1 and 2 in different halves'
+  - Idiomatic d3 data joins for links, slots, notes and round labels, with theme tokens
+    threaded through all chrome
   weaknesses:
-  - 'Suggestion: the empty band under the last Round of 16 match and above the Final
-    column could be tightened a little by reducing margin.bottom, so the bracket fills
-    more of the canvas height'
   - 'Suggestion: the seed numbers (13 px muted) could take tabular-nums like the scores,
-    so one- and two-digit seeds line up in the column'
+    so one- and two-digit seeds line up'
+  - 'Suggestion: the empty band under the last Round of 16 match could be trimmed
+    by a smaller margin.bottom so the bracket fills a little more height'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; slots filled with the slightly lighter elevated surface.
-      Chrome: title "Climate Tech of the Year · bracket-tournament · javascript · d3 · anyplot.ai" in dark ink, centered; muted subtitle "Scores are public votes in thousands · seeds before the names · the champion's path in green"; round names Round of 16, Quarterfinals, Semifinals, Final above their columns. No axes or grid. All text readable.
-      Data: 16-team left-to-right bracket, 15 matches. Each match is two touching equal slots with muted seed, name left, score right; winners bold dark ink, losers muted regular. Neutral grey right-angled connectors. Heat pumps' path (slots + links) in brand green #009E73 from Round of 16 through the final (45–45, "Level · 3–2 jury vote") to a green CHAMPION box naming Heat pumps. Second level match "Level · 4–1 jury vote" under Green hydrogen vs Direct air capture.
+      Background: warm off-white #FAF8F1; slots on the slightly lighter elevated surface.
+      Chrome: title 'Climate Tech of the Year · bracket-tournament · javascript · d3 · anyplot.ai' in dark ink, centred; muted subtitle 'Scores are audience votes · seeds before the names · the champion's path in green'; round names Round of 16, Quarterfinals, Semifinals, Final above their columns with clear space below the subtitle. No axes or grid. All text readable.
+      Data: 16-candidate left-to-right bracket, 15 matches of two touching equal slots (muted seed, name left, score right); winners bold dark ink, losers muted regular. Neutral grey right-angled connectors. Heat pumps' slots and links in brand green #009E73 from the Round of 16 through the final (45–45, italic note 'Level · 2–3 jury vote' under it) to a green CHAMPION box naming Heat pumps; second note 'Level · 4–1 jury vote' under Green hydrogen vs Direct air capture, nearer its own match than the next.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; slots on a slightly lighter elevated surface.
-      Chrome: title, subtitle and round names in light ink; no dark-on-dark text anywhere; loser names and seeds in light muted grey stay readable.
-      Data: identical layout; the brand green #009E73 path and champion box are identical to the light render; connectors and slot borders in a light muted grey.
+      Chrome: title, subtitle, round names and notes in light ink; no dark-on-dark text; loser names and seeds in a light muted grey stay readable.
+      Data: identical layout; the brand green path and champion box are identical to the light render; connectors and slot borders in a light muted grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,48 +57,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Names and scores 15 px, round names 16 px, title 22 px scaled; all
-          readable in both themes
+        comment: Names and scores 15 px, round names 16 px, title 22 px scaled, notes
+          14 px, seeds 13 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; tiebreak notes sit clear below their matches; no line
-          crosses a name
+        comment: No text collisions; the level notes sit clear below their matches,
+          nearer their own match than the next; no line crosses a name
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Slot borders, connectors and the 4 px green path clearly visible
-          in both themes
+        comment: Slot borders, 1.6 px neutral connectors and the 4 px green path clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single highlight hue plus weight contrast; no red-green signal
+        comment: One highlight hue plus weight contrast; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Bracket plus champion box spans the canvas width; empty space toward
-          the final is permitted by the spec
+        comment: Bracket plus champion box spans the canvas width and height; growing
+          space toward the final is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by spec; round names and a subtitle stating what scores count
+        comment: No axes by spec; round names and a subtitle stating what the scores
+          count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint position 1 #009E73 used only for the champion''s path; neutral
-          greys elsewhere; correct backgrounds in both themes'
+        comment: 'Imprint position 1 #009E73 only on the champion''s path; neutral
+          greys elsewhere; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -109,20 +109,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: tabular-nums scores, letter-spaced small-caps style CHAMPION
-          label over a bold name, elevated-surface slot fill'
+        comment: 'Raised: tabular-nums scores, letter-spaced CHAMPION kicker over
+          a bold name, elevated-surface slot fill, italic level notes'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Raised: slot width measured from text, consistent 12 px inner padding,
-          highlighted elements z-sorted above grey lines so the path never breaks'
+        comment: 'Raised: slot width measured from the text, consistent 12 px inner
+          padding, highlighted slots and links z-sorted above grey lines so the path
+          never breaks'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Focal point is the spec-prescribed champion's path; no hierarchy
           chosen beyond the Notes
     spec_compliance:
@@ -134,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Knockout bracket, left to right, no extra matches
+        comment: Knockout bracket, left to right, no third-place match or extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Equal touching slots, seeds, odd-match winner in upper slot, centred
-          matches, right-angled connectors at slot middles, round names, subtitle,
-          tiebreak notes, bold/muted, champion path and box: all present'
+        comment: 'Equal touching slots, seeds before names, odd-match winner in the
+          upper slot, centred matches, right-angled connectors to slot middles, round
+          names clear of the subtitle, level notes, bold/muted text, champion path
+          and box: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Positions computed from round and match
+        comment: Columns and vertical positions computed from round and match (xLeft,
+          yMid)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct with descriptive prefix; subtitle explains the
-          green highlight
+          green highlight; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -165,21 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 seeded teams, upsets (9 over 8, 11 over 6), two level matches
+        comment: 16 seeded candidates, upsets (9 over 8, 11 over 6), two level matches
           with decisions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented public vote on climate technologies; neutral, plausible
+        comment: Invented audience vote on climate technologies; kinds of thing keep
+          real names as the spec allows; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 15 matches, champion wins 4, first-round seed pairs sum
-          to 17, seeds 1 and 2 in different halves, higher score always advances'
+        comment: 'Checked: 15 matches, champion wins 4, first-round seed pairs all
+          sum to 17, seeds 1 and 2 in different halves, higher score always advances,
+          both jury notes in slot order agree with the winner (4–1 upper, 2–3 lower)'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only small helpers (textWidth, xLeft, yMid, fmtScore)
+        comment: Top to bottom; only short helpers (textWidth, xLeft, yMid, fmtScore)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -213,7 +218,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; harness saves; d3 v7 API'
+        comment: 'Renders into #container; harness saves plot-{theme}.png/html; d3
+          v7 API'
     library_mastery:
       score: 6
       max: 10
@@ -223,26 +229,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised: data joins with .join() for slots, links, notes and labels;
-          d3.sort/d3.max/d3.range/d3.format'
+        comment: 'Raised: selectAll().data().join() for links, slots, notes and round
+          labels; d3.sort/d3.max/d3.range/d3.format'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Raised: d3.path for connector elbows and SVG getComputedTextLength
-          measurement to size slots'
+        passed: false
+        comment: 'Raised: d3.path builds the connector elbows'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-25T07:00:05Z'
+  rendered_at: '2026-12-25T18:12:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
