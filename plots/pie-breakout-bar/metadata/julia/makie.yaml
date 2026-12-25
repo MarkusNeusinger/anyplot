@@ -1,0 +1,255 @@
+library: makie
+language: julia
+specification_id: pie-breakout-bar
+created: '2026-12-25T00:38:19Z'
+updated: '2026-12-25T00:55:17Z'
+generated_by: claude-opus
+workflow_run: 51694605768
+issue: 22983
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - Native pie! with offset = -merged_angle/2 turns the merged slice's middle straight
+    at the bar, and offset_radius pulls out only that slice; the connector lines start
+    at its moved rim corners (EXPLODE added to x), so both touch slice and bar and
+    do not cross
+  - 'Bar shades are derived from the merged slice''s Imprint #BD8233 hue in LCHab
+    (L 36 to 74), dark on top to light at the bottom, each neighbor clearly distinct
+    and none fading into either page'
+  - Label ink per fill is chosen by WCAG contrast, so Beverages, Household and Personal
+    care get light ink and the lighter fills dark ink, readable in both themes
+  - Every label gives name and one-decimal share of the whole; the segments (5.8 +
+    4.4 + 3.3 + 2.0) add up to Other 15.5%, all computed from the data
+  - Bar height is computed from the merged slice's chord (1.7 vs chord 0.94, under
+    the 2.0 diameter) and centered on the pie's middle height; DataAspect keeps the
+    pie a true circle
+  - A subtitle with the unit and total explains that the bar has its own scale, without
+    any axis, gridline or legend
+  weaknesses:
+  - 'Suggestion: the gap between the pie and the bar is wider than the connectors
+    need; moving bar_x0 a little closer would let the pie and bar grow slightly on
+    the canvas.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks, grid or legend.
+      Chrome: bold title "Supermarket Sales by Department · pie-breakout-bar · julia · makie · anyplot.ai" and a soft-ink subtitle "Annual sales (million USD), total 45.1 · the bar splits the Other slice at its own scale", both dark and readable.
+      Data: a true-circle pie: Fresh food 40.8% (#009E73) at the lower part, Packaged grocery 27.9% (#C475FD), Beverages 15.7% (#4467A3), and the pulled-out Other 15.5% (#BD8233) pointing right. Two thin muted gray connectors run from the slice's rim corners to the top and bottom left corners of an upright stacked bar: Household 5.8% (darkest brown, top), Personal care 4.4%, Pet care 3.3%, Seasonal 2.0% (light amber, bottom), separated by thin page-colored lines. Label inks contrast with each fill.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle in soft light ink, both readable; no dark-on-dark text.
+      Data: slice and segment colors identical to the light render; separators switch to the dark page color, connectors to the lighter muted tone and remain visible. In-slice labels keep the contrast-chosen inks and stay readable; brand green is clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly; all labels, title and subtitle readable
+          in both themes, label ink chosen by contrast with each fill
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with other text, slice edges or the connector lines
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Slices, segments and thin connectors all clearly visible in both
+          themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Distinct hues in the pie, lightness steps in the bar; labels carry
+          the identity, no red-green reliance
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Pie and bar fill the 3200x1800 canvas with balanced margins; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec; the subtitle names the measure and unit (million
+          USD)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order from #009E73, merged slice the next position
+          #BD8233, bar shades from its hue; correct backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Clear typographic hierarchy: bold title, soft-ink subtitle, bold
+          in-slice labels with contrast-chosen ink'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored separators on slices and segments, a small explode gap,
+          muted thin connectors, generous clean whitespace
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Subtitle states the total and that the bar has its own scale, guiding
+          the reading of the magnified segments
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Bar-of-pie with stacked breakout bar to the right
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Merged slice centered on the bar, clockwise largest-first, connectors
+          from moved rim corners to bar corners, bar taller than the chord and under
+          the diameter, largest segment on top, shades of the merged hue, name+share
+          labels, no axes or legend
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Slice angles and segment heights proportional to values, all computed
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title follows the format with a descriptive prefix; no legend by
+          spec, every slice and segment directly labeled
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 7 categories, 3 in the pie and 4 in the bar, tie rule implemented
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Supermarket sales by department, plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: merged 7.0/45.1 = 15.5%, segments 5.8+4.4+3.3+2.0 = 15.5,
+          pie 40.8+27.9+15.7+15.5 = 99.9 (rounding). Spec check values concern the
+          example data, which is not used; the code computes the angle (2pi*merged/total)
+          and segment heights (value/merged), nothing hard-coded'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; only short contrast helpers above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors, DataFrames, Printf all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; native pie offsets instead of hand-built
+          wedges
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-$(THEME).png at px_per_unit=2, current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: pie! with offset/offset_radius, DataAspect, hidedecorations!/hidespines!,
+          poly! with a vector of Rect2f, linesegments!
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-slice offset_radius explode in Makie's pie!, and Colors.jl LCHab
+          conversion to derive the bar shades
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-25T00:52:27Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - patches
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep:
+  - normalization
+  styling:
+  - publication-ready
+  - minimal-chrome

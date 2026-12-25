@@ -183,6 +183,47 @@ def test_refused(body: str) -> None:
     assert validate_security(HEAD + body + "\n" + SAVE) != [], body
 
 
+@pytest.mark.parametrize("member", [":($name)", "$name", '"sort"', ':("sort")'])
+def test_a_member_that_is_no_name_is_refused(member: str) -> None:
+    """The denied names are compared with the member as it is written, so a computed one would pass them."""
+    findings = security(f"name = :sort\nf = Base.{member}")
+
+    assert "banned-name" in rules(findings), findings
+
+
+@pytest.mark.parametrize("member", ["sort", ":+", ":(==)", ":sort"])
+def test_a_member_written_as_a_name_or_an_operator_passes(member: str) -> None:
+    assert security(f"f = Base.{member}") == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'using Printf\nlabel = Printf.@sprintf("%.1f", 2.5)',
+        "a = Observable(1)\nb = Makie.@lift($a + 1)",
+        'label = Makie.L"x^2"',
+        'digits = Base.r"^[0-9]+$"',
+    ],
+)
+def test_a_macro_may_name_its_package(body: str) -> None:
+    assert security(body) == []
+
+
+@pytest.mark.parametrize(
+    ("body", "rule"),
+    [
+        ("x = Base.@eval 1 + 1", "banned-call"),
+        ('x = Makie.L"%$(run(c))"', "banned-call"),
+        ('x = Base.b"bytes"', "banned-call"),
+        ('x = Base.var"run"', "banned-name"),
+        ("x = Makie.L`ls`", "banned-call"),
+        ('pair = (a = 1,)\nx = pair.L"x"', "banned-name"),
+    ],
+)
+def test_a_macro_that_names_its_package_is_still_one_of_the_allowed(body: str, rule: str) -> None:
+    assert rule in rules(security(body))
+
+
 @pytest.mark.parametrize(
     "body",
     [

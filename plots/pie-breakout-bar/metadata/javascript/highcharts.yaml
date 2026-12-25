@@ -1,0 +1,264 @@
+library: highcharts
+language: javascript
+specification_id: pie-breakout-bar
+created: '2026-12-25T00:27:47Z'
+updated: '2026-12-25T00:31:18Z'
+generated_by: claude-opus
+workflow_run: 51693417600
+issue: 22983
+language_version: 22.24.0
+library_version: 13.1.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/javascript/highcharts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/javascript/highcharts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/javascript/highcharts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/javascript/highcharts/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'All geometry comes from the data: the merged slice''s half-angle (pi * merged
+    / total) sets both the pie''s startAngle, so the Other slice points straight at
+    the bar, and the rim corners where the connectors start; nothing is hard-coded'
+  - 'Native Highcharts throughout: one pie series with sliced/slicedOffset for the
+    pulled-out merged slice, a normal-stacked column on a second x/y axis pair placed
+    with left/top/height as the magnified bar, and two line series as connectors'
+  - Segment shades come from one hue via Highcharts.color(mergedColor).tweenTo(...),
+    darkest on top, lightest at the bottom; neighbouring segments stay distinct and
+    none fades into the page in either theme
+  - Label ink is picked per fill by relative luminance (inkOn), so every slice and
+    segment label reads on its fill in both themes
+  - All labels use one decimal and add up (pie 35.5+25.3+18.4+11.7+9.1 = 100.0; segments
+    3.8+2.5+1.9+0.9 = 9.1 = Other); the tie rule for the cut is implemented
+  - Realistic, neutral house-construction budget in thousand EUR with a clean 4-large
+    / 4-small split; the subtitle gives the unit and total
+  weaknesses:
+  - 'Suggestion: the band between the subtitle and the pie''s top (about 110 px) is
+    wider than the one below the pie; the pie could move up slightly to balance the
+    vertical whitespace'
+  - 'Suggestion: the two darkest bar shades (Site preparation, Permits & fees) are
+    close in lightness; a slightly wider tween range would separate them more without
+    relying on the border line'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 (transparent chart over the harness page), no axes, ticks or gridlines.
+      Chrome: bold dark title "pie-breakout-bar · javascript · highcharts · anyplot.ai" centered at the top, soft-ink subtitle "Cost (thousand EUR), total 332.2 · the bar splits the Other slice (9.1%) at a larger scale"; no legend. All text readable.
+      Data: a true-circle pie on the left in Imprint order, largest first: Shell construction 35.5% (#009E73 green, directly below the merged slice), Interior finishing 25.3% (purple), Building services 18.4% (blue), Roof & facade 11.7% (amber), then "Other 9.1%" in matte red #AE3030, pulled out a little and pointing straight right. Two thin muted-grey connector lines run from the slice's moved rim corners to the top-left and bottom-left corners of an upright stacked bar to the right, centered on the pie's middle height, taller than the slice's corner span and shorter than the diameter. The bar's four segments are shades of the red, darkest on top: Site preparation 3.8%, Permits & fees 2.5%, Landscaping 1.9%, Surveying 0.9% (lightest, dark ink), each labeled inside with name and share, with thin page-colored separators. Labels use light or dark ink by fill luminance.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle in soft light ink, both clearly readable; no dark-on-dark text anywhere. Slice and bar separators switch to the dark page color; connectors switch to the lighter muted tone and stay visible.
+      Data: categorical slice colors and bar shades identical to the light render; slice labels keep the same ink-by-fill choice and all read well; the lightest segment (Surveying) stays clearly apart from the dark page.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22px, labels 15-16px set explicitly; every label reads on its
+          fill in both themes via the luminance-based ink choice
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text, connectors or edges; every label sits
+          inside its own slice or segment
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All slices, segments and both connectors clearly visible in both
+          themes; smallest segment Surveying still holds its label
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Every slice and segment is labeled, so color is never the only signal;
+          bar shades separated by lightness and separators
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Pie and bar use the landscape canvas well, nothing cut off; canvas
+          gate passed
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec; subtitle names the unit (thousand EUR) and the total
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint canonical order, largest slice #009E73; merged slice takes
+          the next slot (#AE3030); segment shades derived from that hue; theme-correct
+          backgrounds'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Clear title/subtitle hierarchy with weight and soft-ink contrast,
+          consistent label typography with per-fill ink; one step beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-colored separators on slices and segments, bar width and gap
+          chosen to balance the pie; generous but slightly uneven vertical whitespace
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Subtitle states the total and tells the reader that the bar magnifies
+          the 9.1% Other slice, guiding the reading of the two scales
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: 'Bar of pie: pie with merged slice and a stacked bar splitting it,
+          connected by two lines'
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: merged slice points right,
+          largest slice starts at its lower edge clockwise, connectors from rim corners
+          to bar corners not crossing, bar centered and between corner span and diameter,
+          largest segment on top, no axes/legend, shares on every label'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Segment heights proportional (Site preparation 12.5/30.2 = 41.4%
+          of the bar, about 41% measured); slice angles from values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title in the mandated format; no legend by spec, every slice and
+          segment directly labeled
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Four pie slices and four bar segments with a wide range of sizes,
+          smallest segment shows the small-share case
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: House construction cost breakdown in thousand EUR, plausible and
+          neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Check values apply to the spec's example data, not this configuration;
+          the equivalent quantities are computed (merged 30.2/332.2 = 9.1%, half-angle
+          pi*merged/total, segment heights via the axis max = merged) and the labels
+          add up; verified in the render
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants, data, geometry, chart config top to bottom; only short
+          helpers (luminance, inkOn, shade, corner, connector)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses harness globals only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Compact; the luminance helper is needed for theme inks (getContrast
+          returns pure black/white)
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation disabled, current Highcharts
+          API'
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Native pie with sliced/slicedOffset/startAngle, stacked columns with
+          reversedStacks, multiple axes positioned by left/top/height to place the
+          bar
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Highcharts.color().tweenTo for derived shades and the multi-axis
+          pane placement are Highcharts-specific
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-25T00:28:15Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - layer-composition
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep:
+  - normalization
+  styling:
+  - publication-ready

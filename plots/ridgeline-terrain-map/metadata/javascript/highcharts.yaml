@@ -12,38 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-terrain-map/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'Each profile is a Highcharts area series with its own `threshold` at its northing
-    and `fillColor: t.pageBg` at full opacity, so the library itself fills every ridge
-    down to its baseline and the southern series, drawn last, occlude the northern
-    ones exactly as the spec asks'
+  - Each profile is a Highcharts area series with its own threshold at its northing
+    and fillColor t.pageBg at full opacity, so the library fills every ridge to its
+    baseline and the southern series, drawn last, hide the northern ones
   - Sea is encoded as null elevation, so Highcharts' native gap handling ends each
-    line at the coast and restarts it on the next landfall, with no line over the
-    water; the lake reads as a flat stretch with cliffs in several profiles
-  - Fixed plot margins make the page scale known, and the vertical exaggeration (x2.3)
-    is computed from the actual plot-area dimensions rather than hard-coded, then
-    stated in a right-aligned caption
-  - One shared height scale (the highest peak lifts its line 12 spacings) so the main
-    summits and the southeast peak stand out clearly above evenly spaced profiles
-  - 'Clean three-level text hierarchy: title scaled to its longer length, an inkSoft
-    subtitle naming the island as invented, and a quiet caption; no axes, ticks or
-    grid'
-  - Theme tokens threaded through every text element and the fill, so both renders
-    are fully legible; tooltip via pointFormatter exposes the true elevation of each
-    point in the HTML
+    line at the coast; the lake reads as a flat stretch with rising shores
+  - The vertical exaggeration is computed from the fixed plot margins and the shared
+    height scale rather than hard-coded, and stated in a quiet right-aligned caption
+  - Theme tokens reach every text element and the fill, so both renders are fully
+    legible; the pointFormatter tooltip exposes each point's true elevation in the
+    HTML
   weaknesses:
+  - 'DQ-01 (both): every cell at or below 0 m becomes null, so inland hollows (e.g.
+    east of the main massif and in the west) break profiles mid-land as blank gaps
+    that read as sea, and land runs into the northern and southern edge of the data
+    (44 and 36 land points on the outer rows) → open sea only where the below-zero
+    water connects to the data edge, inland cells keep a low elevation, and the island
+    ends in sea on every side. Likely cause: `h > 0 ? Math.round(h) : null` with the
+    broad base peak (h 820, s 15) still above zero at y = 0 and y = 39.'
   - 'Suggestion: the subtitle''s trailing ''· 66 west-to-east profiles'' adds a fact
-    beyond the invented-landscape note; dropping it would keep the on-chart text to
-    exactly the three notes the spec names.'
-  - 'Suggestion: trimming the empty sea at the west and east edges (a narrower x range)
-    would let the island fill more of the landscape canvas.'
+    beyond the invented-landscape note; dropping it keeps the on-chart text to the
+    three notes the spec names.'
+  - 'Suggestion: a slightly narrower x range would let the island fill more of the
+    landscape canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes, ticks or gridlines.
+      Background: warm off-white #FAF8F1; no axes, ticks or gridlines.
       Chrome: bold dark title "Sanatorium Isle · ridgeline-terrain-map · javascript · highcharts · anyplot.ai" centred at top; inkSoft subtitle "An invented island, computed from Gaussian peaks and smooth noise — not a real place · 66 west-to-east profiles"; right-aligned caption at the bottom "Vertical exaggeration ×2.3 (page length of 1 km of height ÷ page length of 1 km west to east)". All readable.
-      Data: 66 evenly spaced profiles in one brand green #009E73 line color, forming an island; ridges rise at a main summit (upper centre), a western peak and a southeast peak; nearer ridges hide the lines behind them (back lines terminate into the ridge crest); lines break at the coast with small islets offshore; a flat lake stretch with step cliffs sits in the centre-south.
+      Data: 66 evenly spaced profiles in one #009E73 line color forming an island; a main summit with a crest running southeast in the upper centre, a western peak and a southeastern peak; nearer ridges hide the lines behind them; lines break at the coast with islets offshore, but several profiles also break inland in blank pits, and land reaches the top and bottom rows of the data; a flat lake with step shores sits in the centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -61,8 +60,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (scaled to 18px for its length), 15px subtitle and 14px caption
-          readable in both themes
+        comment: Title 18px (scaled to its length), 15px subtitle and 14px caption,
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,31 +74,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 1.6px lines clearly visible on both surfaces at 66 profiles
+        comment: 1.6px lines clearly visible at 66 profiles on both surfaces; crowded
+          crests still mostly read as separate lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, high contrast on both backgrounds
+        comment: Single hue with high contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Island fills the plot area well; nothing cut off
+        comment: Island fills the plot area; nothing cut off; caption right-aligned
+          inside the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes by spec; title and notes descriptive with units
+        comment: N/A axes by spec; title and notes descriptive, exaggeration note
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'One line color #009E73; theme backgrounds correct in both renders'
+        comment: 'One line color #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17,
+          fill uses the theme page color'
     design_excellence:
       score: 11
       max: 20
@@ -108,23 +111,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Three-level text hierarchy (title scaled to length, subtitle, right-aligned
-          quiet caption) and an invented place name give a poster-like finish
+        passed: false
+        comment: 'Beyond baseline: invented place name as title prefix, title size
+          scaled to its length, three-level hierarchy with a quiet right-aligned caption
+          giving a poster finish'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Fixed margins chosen so the page scale is known; generous whitespace
-          around the island
+        passed: false
+        comment: 'Beyond baseline: fixed margins chosen so the page scale (and the
+          stated exaggeration) is exact; generous whitespace framing the island'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Landscape designed with a dominant summit, secondary peaks, lake
-          and offshore islets so the eye lands on the main massif
+        passed: false
+        comment: Landscape designed with a dominant summit and crest, secondary western
+          and southeastern peaks and a central lake that draws the eye
     spec_compliance:
       score: 15
       max: 15
@@ -134,50 +138,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Ridge map of stacked elevation profiles
+        comment: Ridge map of stacked west-to-east elevation profiles
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Invented-landscape note, exaggeration note, north-to-south draw order
-          with page-color fill, coast breaks, flat lake, no axes, shared height scale
-          all present
+        comment: 'Invented-landscape note, exaggeration note, north-to-south draw
+          order with page-color fill, coast breaks, flat lake with shores rising on
+          both sides, no axes, shared height scale: all present (C1, C2, C4, C5, C6
+          checked)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each baseline at its y_km via threshold; one height scale
+        comment: Each baseline at its y_km via series threshold; one height scale
+          for all profiles
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend N/A
+        comment: Title format correct with descriptive prefix; legend N/A (single
+          line color)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Occlusion, coast gaps, islets, lake and several peaks all shown
+        passed: false
+        comment: Occlusion, coast breaks, lake and peaks shown, but inland hollows
+          below zero are blank gaps mid-land and land reaches the north and south
+          data edges (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible invented island, neutral
+        comment: Plausible invented island ('Sanatorium Isle'), neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 66 profiles x 241 points within range; elevations plausible; exaggeration
-          computed from plot-area dimensions (checked formula)
+        comment: 'Checked: 66 profiles x 241 points within range; peak 2336 m plausible;
+          exaggeration = lift x (plotH/y-range) / (plotW/x-range) computed from fixed
+          margins, x2.3 shown'
     code_quality:
       score: 10
       max: 10
@@ -187,13 +197,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, Data IIFE, plot; short extent helper
+        comment: Constants, one Data IIFE, plot; short extent helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,13 +215,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; no available call replaced
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled'
+        comment: 'Renders into #container, chart and series animation disabled, current
+          Highcharts 13 API'
     library_mastery:
       score: 6
       max: 10
@@ -222,18 +233,23 @@ review:
         max: 5
         passed: true
         comment: Area series with per-series threshold and null gaps used natively
-          for fill and coast breaks
+          for page-color fill and coast breaks; fixed chart margins; caption element
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series threshold, caption element and pointFormatter with custom
-          point fields
+        comment: Per-series threshold as the moving baseline, caption, pointFormatter
+          reading a custom point field (elevation) for the HTML tooltip
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-6f8ee5779c
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
   rendered_at: '2026-12-24T00:44:48Z'
+  last_kept:
+    pr: 23739
+    code: no_defect_improvement
+    note: '#23739 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:

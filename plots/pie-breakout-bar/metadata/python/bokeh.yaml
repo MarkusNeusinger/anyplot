@@ -1,0 +1,256 @@
+library: bokeh
+language: python
+specification_id: pie-breakout-bar
+created: '2026-12-25T00:17:44Z'
+updated: '2026-12-25T00:21:52Z'
+generated_by: claude-opus
+workflow_run: 51691832520
+issue: 22983
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/bokeh/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - 'The geometry is computed, not hard-coded: the merged slice is centred on angle
+    0 at ±π·share, the other slices run clockwise from its lower edge with the largest
+    first, and the bar heights are share/other_share × bar_height (the Data transfer
+    segment fills 40.6% of the bar, matching 6.3/15.5).'
+  - 'The pie is a true circle: Range1d x and y spans are sized to the 3040 × 1520
+    px frame, so one data unit is the same number of pixels on both axes.'
+  - The connector lines start at the exploded slice's moved rim corners (EXPLODE +
+    cos, ±sin) and end exactly at the bar's near corners. They are thin, in INK_MUTED,
+    and do not cross.
+  - 'The bar segments are shades of the merged slice''s #BD8233 hue, with the largest
+    on top, page-coloured separators and a thin muted outline, so the lightest shade
+    stays clear of both pages. Each label''s ink is chosen by WCAG contrast against
+    its fill.'
+  - 'The segment too small for its text gets a one-line label right of the bar with
+    a short leader line, and every label gives the name and the share of the whole
+    pie (6.7+4.7+3.3+1.8 against Other 16.4%: rounding only).'
+  - 'Idiomatic bokeh: ColumnDataSource columns drive the wedge, quad and text glyphs,
+    and one HoverTool spans the pie wedges, the merged wedge and the bar quads with
+    a formatted share field for the HTML view.'
+  weaknesses:
+  - 'Suggestion: the Load balancing and Monitoring & logs shades are fairly close
+    in lightness. A slightly wider shade spread would separate them more clearly,
+    even beyond the separator line.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no white frame.
+      Chrome: bold dark title "Monthly Cloud Bill · pie-breakout-bar · python · bokeh · anyplot.ai", centred at about 65% of the width. No axes, ticks, grid or legend. All slice and segment labels are readable.
+      Data: a round pie with Compute instances 44.1% (#009E73, lower left), Managed databases 23.8% (#C475FD), Object storage 15.7% (#4467A3, light ink) and an exploded Other 16.4% slice (#BD8233, bold dark label) pointing straight right. Two thin grey connector lines run from its rim corners to the corners of an upright stacked bar on the right, which has brown shades from dark to light: Data transfer 6.7% (light ink), Load balancing 4.7%, Monitoring & logs 3.3%, and Container registry 1.8% labelled outside on the right with a short leader line.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title is in light ink and readable. Slice separators and bar separators switch to the dark page colour. Connector lines and the bar outline use the lighter muted grey. The outside label "Container registry 1.8%" is in light ink. No dark-on-dark text.
+      Data: the categorical colours and the bar shades are identical to the light render. Labels on fills keep their contrast-chosen ink (dark on green, purple, amber and light brown, light on blue and dark brown). Brand green reads well.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: 34/30 pt labels and a 48 pt title, readable in both themes, with
+          label ink chosen by contrast
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label or a connector line
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Slices, segments and connectors are clearly visible, and the lightest
+          segment is outlined against both pages
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Neighbouring segments differ in lightness and are separated by lines,
+          with no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The pie and the bar fill the canvas in balance, and nothing is cut
+          off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A axes (the spec forbids them), and the title is descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order with #009E73 first, the merged slice
+          in the next colour (#BD8233), segments as shades of that hue, and theme-correct
+          backgrounds'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold merged-slice label sets a hierarchy, and the title size is scaled
+          to its length
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Page-coloured separators on slices and segments, plus a thin muted
+          outline that holds the bar's lightest shade
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The bold Other label and the exploded slice draw the eye to the breakout
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Bar of pie as specified
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes and good-version bullet is met: orientation, clockwise
+          order, connectors, bar height between the corner span and the diameter,
+          shades, outside label with a leader line'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Slice angles and segment heights are proportional to the values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with a prefix; no legend, as specified
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Three pie slices plus a four-segment bar, including one segment that
+          is too small for its label
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A plausible, neutral monthly cloud bill
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: The example check values do not apply to this data. Checked that
+          Other = 15.5/94.3 = 16.4%, that Data transfer fills 40.6% of the bar, and
+          that both are computed
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear script with short colour helpers above their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Every import is used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Writes plot-{THEME}.html and .png through the mandated Selenium path
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource field names drive wedge, quad and text glyphs, with
+          Range1d for an equal aspect
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: One HoverTool across three renderers, with a {0.0%} formatted share
+          for the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-25T00:18:50Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
+  - layer-composition
+  patterns:
+  - columndatasource
+  dataprep:
+  - normalization
+  - cumulative-sum
+  styling:
+  - minimal-chrome
+  - edge-highlighting
