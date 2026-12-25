@@ -2,13 +2,13 @@
 // scatter-map-geographic: Scatter Map with Geographic Points
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
 // Quality: 86/100 | Updated: 2026-12-25
+//# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
 // Simplified Pacific coastline of Tohoku/Kanto, [lat, lon] north -> south, as
-// map context (not navigational). Equirectangular (lat/lon as-is) is an adequate
-// approximation of Mercator at this regional latitude band.
+// map context (not navigational).
 const COASTLINE = [
   [40.55, 141.95],
   [39.95, 141.95],
@@ -23,6 +23,21 @@ const COASTLINE = [
   [34.15, 138.9],
   [33.55, 136.05],
 ];
+// Sea of Japan side of Honshu, [lat, lon] south -> north, so the land has both shores.
+const WEST_COAST = [
+  [34.4, 131.0],
+  [35.5, 133.0],
+  [35.65, 135.2],
+  [36.3, 136.0],
+  [37.4, 137.3],
+  [37.95, 139.05],
+  [39.0, 139.85],
+  [40.6, 140.0],
+  [41.4, 140.3],
+  [41.4, 141.4],
+];
+// Mercator at the map's central latitude: one degree of latitude is 1/cos(lat) times one of longitude
+const MERCATOR_STRETCH = 1 / Math.cos((37 * Math.PI) / 180);
 const TRENCH_OFFSET_DEG = 1.8; // the Japan Trench lies ~150-200 km off the coast
 const SIZE_LEGEND_STEP = 1.5; // spacing of the reference circles in the size legend
 
@@ -94,8 +109,12 @@ const [dataLatLo, dataLatHi] = span(LATITUDE);
 const [dataLonLo, dataLonHi] = span(LONGITUDE);
 const latMin = Math.floor(Math.min(dataLatLo, COASTLINE[COASTLINE.length - 1][0]) - 0.3);
 const latMax = Math.ceil(Math.max(dataLatHi, COASTLINE[0][0]) + 0.3);
-const lonMin = Math.floor(dataLonLo - 0.3);
-const lonMax = Math.ceil(Math.max(dataLonHi, Math.max(...TRENCH.map((p) => p[1]))) + 0.3);
+// Longitude span chosen so a degree of latitude draws MERCATOR_STRETCH times as long as a degree of
+// longitude, given the plot area's width/height ratio on the square canvas, centered on the data
+const PLOT_AREA_ASPECT = 0.96;
+const lonSpan = Math.round((latMax - latMin) * MERCATOR_STRETCH * PLOT_AREA_ASPECT);
+const lonMin = Math.floor((dataLonLo + dataLonHi) / 2 - lonSpan / 2);
+const lonMax = lonMin + lonSpan;
 
 // the color at v (0..1) along the Imprint [position, hex] marks stops, blended linearly in sRGB
 const rampAt = (stops, v, alpha) => {
@@ -192,12 +211,12 @@ new Chart(canvas, {
       {
         label: "Coastline",
         type: "line",
-        data: COASTLINE.map(([lat, lon]) => ({ x: lon, y: lat })),
+        data: [...COASTLINE, ...WEST_COAST].map(([lat, lon]) => ({ x: lon, y: lat })),
         showLine: true,
         borderColor: t.inkSoft,
         borderWidth: 2.5,
         pointRadius: 0,
-        tension: 0.25,
+        tension: 0,
         order: 1,
       },
       {
@@ -290,7 +309,7 @@ new Chart(canvas, {
         min: lonMin,
         max: lonMax,
         title: { display: true, text: LONGITUDE, color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
         grid: { color: t.grid },
       },
       y: {
