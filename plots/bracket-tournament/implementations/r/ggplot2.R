@@ -18,8 +18,10 @@ BRAND       <- "#009E73"  # Imprint palette position 1, the champion's path
 
 # Constants
 SLOT_W   <- 0.86  # slot width in column units
-SLOT_H   <- 0.36  # slot height in first-round match spacings
-ROUND_NAMES <- c("2" = "Final", "4" = "Semifinals", "8" = "Quarterfinals")
+SLOT_H   <- 0.36 * 6 / 7  # slot height in first-round match spacings
+BOX_H    <- 0.36 * 2.2  # champion box height, independent of the slot height
+NOTE_GAP <- 0.044  # gap between a match and its note; the gap below the note is about four times this
+ROUND_NAMES <-c("2" = "Final", "4" = "Semifinals", "8" = "Quarterfinals")
 
 # Columns: set these to your table's column names
 ROUND    <- "Round"           # role: round
@@ -51,7 +53,7 @@ df <- tibble::tibble(
                   "The Low Tides", "Paper Comets", "Brass Lanterns", "Glass Antlers",
                   "Neon Harbor", "Copper Moths", "The Low Tides", "Glass Antlers",
                   "Neon Harbor", "The Low Tides", "The Low Tides"),
-  !!TIEBREAK := c(NA, "jury 3–2", NA, NA, NA, NA, NA, NA,
+  !!TIEBREAK := c(NA, "jury 2–3", NA, NA, NA, NA, NA, NA,
                   NA, NA, "jury 4–1", NA, NA, NA, NA),
   !!SEED_A   := c(1, 8, 5, 4, 3, 6, 7, 2, 1, 12, 3, 10, 1, 3, 1),
   !!SEED_B   := c(16, 9, 12, 13, 14, 11, 10, 15, 9, 4, 6, 2, 4, 2, 3)
@@ -116,7 +118,7 @@ connectors <- bind_rows(
 final_match <- matches |> filter(round == final_round) |> slice(1)
 box <- tibble::tibble(
   xmin = final_match$x + 1 - SLOT_W / 2, xmax = final_match$x + 1 + SLOT_W / 2,
-  ymin = final_match$y - SLOT_H * 1.1, ymax = final_match$y + SLOT_H * 1.1
+  ymin = final_match$y - BOX_H / 2, ymax = final_match$y + BOX_H / 2
 )
 box_link <- tibble::tibble(x = final_match$x + SLOT_W / 2, xend = box$xmin, y = final_match$y)
 
@@ -159,13 +161,13 @@ p <- ggplot() +
             hjust = 1, size = name_size, fontface = "bold", color = INK) +
   geom_text(data = filter(slots, !won), aes(x = x + SLOT_W / 2 - 0.04, y = y, label = score),
             hjust = 1, size = name_size, color = INK_SOFT) +
-  geom_text(data = tie_notes, aes(x = x + SLOT_W / 2, y = y - SLOT_H - 0.05, label = tiebreak),
+  geom_text(data = tie_notes, aes(x = x + SLOT_W / 2, y = y - SLOT_H - NOTE_GAP, label = tiebreak),
             hjust = 1, vjust = 1, size = 2.1, fontface = "italic", color = INK_SOFT) +
   geom_rect(data = box, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
             fill = alpha(BRAND, 0.14), color = BRAND, linewidth = 1.1) +
-  annotate("text", x = final_match$x + 1, y = final_match$y + SLOT_H * 0.45,
+  annotate("text", x = final_match$x + 1, y = final_match$y + 0.36 * 0.45,
            label = "CHAMPION", size = 2.3, fontface = "bold", color = INK_SOFT) +
-  annotate("text", x = final_match$x + 1, y = final_match$y - SLOT_H * 0.3,
+  annotate("text", x = final_match$x + 1, y = final_match$y - 0.36 * 0.3,
            label = champion, size = 3.6, fontface = "bold", color = INK) +
   geom_text(data = headers, aes(x = x, y = top_y + 0.45, label = label),
             size = 3.5, fontface = "bold", color = INK) +
