@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-stree
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - Equal scale enforced from chart.chartArea (one metres-per-pixel for both axes,
-    then chart.update()), so the 120 m by 90 m blocks match the 500 m scale bar
+    then chart.update()), so blocks match the 500 m scale bar
   - 'One scatter dataset per road class with showLine, spanGaps: false and a NaN point
     between streets, with round borderCapStyle and borderJoinStyle so bends and ends
     look continuous'
@@ -25,14 +25,15 @@ review:
   - Only three roads cross the river as bridges, and the embankment roads keep a narrow
     page-colored setback from the water
   - 'Dataset order puts primary on top and the fill: ''shape'' areas underneath; pointStyle
-    ''line'' with pointStyleWidth makes the legend glyphs show the four widths, and
-    labels.filter keeps one key entry per area class'
+    ''line'' with pointStyleWidth makes the legend glyphs show the four widths, labels.filter
+    keeps one key entry per class'
   weaknesses:
   - 'DQ-01 (both): the old center inside the ring road holds only three rings of long,
-    sparse bent lanes, so it is emptier than the suburbs around it and does not read
-    as a dense center of short, bent streets → more rings and spokes at roughly 60
-    m spacing so its blocks are smaller than those outside the ring. Likely cause:
-    SPOKES = 11 and rings = [0, 130, 250, 370].'
+    sparse bent lanes around a small spoked core, so it is clearly emptier than the
+    suburbs around it and does not read as a dense center of short, bent streets with
+    small blocks → a denser net of short lanes at roughly 60-70 m spacing so its blocks
+    are smaller than those outside the ring. Likely cause: SPOKES = 11 and rings =
+    [0, 130, 250, 370].'
   - 'LM-01 (code): the legend filter shows one Park entry for three park datasets,
     but the default legend onClick toggles only the first of them in the HTML → a
     legend onClick that switches every dataset with the same label via setDatasetVisibility.
@@ -41,9 +42,9 @@ review:
     scale bar could be tightened so the map fills a little more of the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: bold dark title "map-street-network · javascript · chartjs · anyplot.ai", grey subtitle naming Ferrowick as an invented mill town from a fixed seed, a 500 m scale bar with end ticks and a bold label bottom left, a bottom legend (Primary, Secondary, Tertiary, Residential as line samples of decreasing width; Water and Park as swatches). No axes, ticks or grid. All text readable.
-      Data: near-black ink streets. A circular secondary ring road enclosing an old town of three irregular bent rings with long lanes and a small spoked core; its blocks are larger and emptier than the suburbs outside the ring; seven thick primary radials leave it; a jittered suburb lattice in the south-west, a rectangular works grid with tertiary lines every fourth street in the east, a grid turned 18 degrees north of a pale blue winding river, embankment roads on both banks, three bridges, three quiet green parks. Areas beneath streets, primary on top.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
+      Chrome: bold dark title "map-street-network · javascript · chartjs · anyplot.ai", grey subtitle naming Ferrowick as an invented mill town from a fixed seed, a 500 m scale bar with end ticks and bold label bottom left, a bottom legend (Primary, Secondary, Tertiary, Residential as line samples of decreasing width; Water and Park as swatches). No axes, ticks or grid. All text readable.
+      Data: near-black ink streets. A circular secondary ring road enclosing an old town of three irregular bent rings with long lanes and a small spoked core; its blocks are larger and emptier than the suburbs outside the ring; seven thick primary radials leave the ring; a jittered suburb lattice (about 105 m) to the west and south, a rectangular works grid with tertiary lines every fourth street in the east, an 18-degree turned grid north of a pale blue winding river, embankment roads on both banks, three bridges, three quiet green parks beneath the streets; primary on top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -90,8 +91,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas (gate passed); the map fills the drawing area, nothing
-          cut off
+        comment: Square canvas (gate passed); the map fills the drawing area at equal
+          scale, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,23 +106,23 @@ review:
         max: 2
         passed: true
         comment: 'Water #4467A3 and parks #009E73 are Imprint hues used semantically,
-          identical in both themes apart from alpha; streets use the ink token; page
-          backgrounds #FAF8F1 / #1A1A17'
+          identical in both themes apart from alpha; streets use the ink token; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond the baseline: a tuned 6/3.8/2.4/1.2 width hierarchy, a semibold
           title over a soft subtitle, area alpha tuned per theme for a poster-like
           figure-ground look'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: 'Beyond the baseline: embankment roads set back from the water leave
@@ -168,12 +169,12 @@ review:
         comment: Title format correct; legend entries are capitalized class names
           with one entry per class
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: false
         comment: The old center inside the ring has long, sparse lanes and is emptier
@@ -191,7 +192,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: About 3 km by 3 km with 90-120 m blocks and a 100 m-wide river; the
+        comment: About 3 km by 3 km with 70-120 m blocks and a 100 m-wide river; the
           500 m bar matches the block spacing; no Check values in the spec
     code_quality:
       score: 10
@@ -238,7 +239,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Scatter with showLine and NaN gaps per class, dataset order and fill:'shape'
           are idiomatic, but the filtered Park key entry keeps the default onClick
           and toggles only one of the three park datasets (defect line)
@@ -246,18 +247,18 @@ review:
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: spanGaps:false segmentation, borderCapStyle/borderJoinStyle, pointStyle
           'line' with pointStyleWidth for width-encoded legend glyphs, and chartArea-driven
           equal aspect
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-dce16394aa
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
   rendered_at: '2026-12-24T05:22:45Z'
   last_kept:
-    pr: 23372
+    pr: 23959
     code: no_defect_improvement
-    note: '#23372 was kept because none of its visible changes fixed a defect the
+    note: '#23959 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
