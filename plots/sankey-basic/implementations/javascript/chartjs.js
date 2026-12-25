@@ -1,7 +1,7 @@
 // anyplot.ai
 // sankey-basic: Basic Sankey Diagram
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: pending | Created: 2026-12-21
+// Quality: 89/100 | Updated: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === "dark";
