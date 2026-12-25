@@ -1,7 +1,7 @@
 """anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 80/100 | Updated: 2026-12-25
+Quality: pending | Updated: 2026-12-25
 """
 
 import os
