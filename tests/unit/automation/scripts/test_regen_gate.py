@@ -4313,6 +4313,7 @@ class TestChangeRequestPath:
         applied = {"improvements": hover, "change_request_applied": True}
         loss = {"regressions": [{"what": "hover text lost", "where_visible": "the page"}]}
         dropped = {**NEW_CHECKLIST, "DE-01": CRITERIA["DE-01"] - 1}
+        grown = "".join(f"value_{i} = {i}\n" for i in range(126))
 
         def code(payload: dict | None = None, new: str = "pass", **overrides: Any) -> str:
             adapt = _adapt(prev="pass", new=new, **unchanged)
@@ -4323,6 +4324,7 @@ class TestChangeRequestPath:
         assert code({"change_request_applied": False}) == "no_defect_improvement"
         assert code({"scenario_changed": True}) == "no_defect_improvement"
         assert code({"encodings_added": ["size by revenue"]}) == "no_defect_improvement"
+        assert code(new_source=grown) == "no_defect_improvement"
         assert code(loss) == "regression"
         assert code(score=83) == "below_tolerance"
         assert code(new_checklist=dropped) == "criterion_below"
