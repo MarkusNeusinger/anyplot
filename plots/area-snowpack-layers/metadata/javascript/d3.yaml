@@ -2,7 +2,7 @@ library: d3
 language: javascript
 specification_id: area-snowpack-layers
 created: '2026-12-25T08:40:47Z'
-updated: '2026-12-25T08:44:43Z'
+updated: '2026-12-25T08:50:12Z'
 generated_by: claude-opus
 workflow_run: 51756148679
 issue: 22987
@@ -16,54 +16,43 @@ quality_score: 87
 review:
   strengths:
   - 'The data comes from a real daily snowpack model: each layer keeps its mass per
-    area and settles to a rising density, so thickness = mass / density, layers never
-    thicken, the snow height jumps with 19 storms, settles slowly and drops fast from
-    21 Mar as melt eats from the top (check values hold by construction: thickness_cm
-    = 100·mass/ρ)'
-  - 'One consistent stepped style throughout via d3.area / d3.line with d3.curveStepAfter:
-    every new layer starts with a vertical edge at full thickness and the ink snow-height
-    outline rises along it and drops to 0 after the melt'
-  - Segments split per layer exactly where the grain type changes, so bands change
-    color on that date without a seam while keeping their place in the stack (new
-    snow → rounded grains, faceted → depth hoar, everything → melt forms in spring)
-  - The buried surface hoar band (1.8 cm at 120 kg/m³, settling to about 1 cm) is
-    drawn at true thickness in rose, which contrasts clearly in lightness with the
-    ochre rounded grains around it, and is followed from 82 cm on 12 Jan down to about
-    51 cm before it melts; its label is computed from the data (first date the band
-    lies under the surface) and the leader line ends with a dot on the band
-  - Faint page-colored seams between layers (0.45 opacity) let the reader follow individual
-    layers through the winter without breaking the grain-type colors
-  - Legend names every grain type in words with its two-letter code, plus a snow-height
-    line key; the color mapping follows the Notes (PP green, RG ochre, FC cyan, DH
-    blue, SH rose, MF matte red)
-  - Date axis uses d3.scaleUtc with d3.utcMonth ticks from Nov to Jun, with the year
-    only on January, leaving the snow-free start and end as empty space; height axis
-    starts at 0 in cm
-  - All chrome threads ANYPLOT_TOKENS (ink, inkSoft, grid, pageBg), so both themes
-    read cleanly; the label carries a page-colored paint-order halo
+    area and settles to a higher density, so thickness = mass / density, layers never
+    thicken, and the 30 cm at 100 kg/m³ → 10 cm at 300 kg/m³ check falls out of the
+    computation (lines 53–76, 93).'
+  - Each layer is one d3.area band with curveStepAfter, split only where its grain
+    type changes, so bands run seamlessly from date to date, start with a vertical
+    edge at full thickness and change color on the date of the grain change; a matching
+    0.5 px same-color stroke hides anti-alias seams.
+  - Snow height is a 2.6 px neutral-ink outline that rises from the ground at the
+    first snow and drops back at the melt-out, flipping correctly to light ink on
+    the dark render.
+  - The 1.8 cm surface hoar band (rose) is drawn at true thickness and stays visible
+    from its 12 Jan burial down to ~51 cm until the melt; its label carries a page-colored
+    halo (paint-order stroke) and a thin leader line ending in a dot on the band.
+  - Grain-type colors follow the convention as the Notes ask (new snow green, faceted
+    cyan, depth hoar blue, melt forms matte red, rounded grains ochre), and the legend
+    names every type in words with its two-letter code.
+  - 'Idiomatic d3: scaleUtc with utcMonth.every(1) ticks and a year-marking tick format,
+    d3.group/d3.rollup for the per-layer and per-date structure, data joins for bands
+    and outlines.'
   weaknesses:
-  - 'CQ-04 (code): the snow height per date is computed twice by scanning all rows
-    for every date (line 180 `d3.max(rows.filter((r) => r.time === tm), …)` inside
-    the heightRuns loop and again line 196 for snowHeightAt) → compute it once with
-    `d3.rollup(rows, (v) => d3.max(v, (r) => r.top), (r) => r.time)` and reuse the
-    map in both places. Likely cause: the label block was added after the outline
-    block without reusing its result.'
-  - 'Suggestion: the y domain padding (max × 1.12, then nice) leaves the band 162–200
-    cm mostly empty; a domain of about 0–180 cm would still leave room for the label
-    and give the stack more height.'
-  - 'Suggestion: the x-axis title ''Date'' could name the winter span, e.g. ''Date
-    (winter 2024–25)'', though the title already states it.'
+  - 'Suggestion: lavender (#C475FD) instead of rose for surface hoar would contrast
+    more with the ochre rounded grains it is buried in; the spec lets the implementation
+    pick whichever stands out more.'
+  - 'Suggestion: placing the surface hoar label closer to the band (e.g. in the empty
+    space below the late-February snow surface) would shorten the long leader line
+    that crosses several bands.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no pure white.
-      Chrome: bold title "Säumerjoch, 2,250 m · winter 2024–25 · area-snowpack-layers · javascript · d3 · anyplot.ai" centered on top (~42% width); horizontal legend below it (New snow (PP) green, Rounded grains (RG) ochre, Faceted crystals (FC) cyan, Depth hoar (DH) blue, Surface hoar (SH) rose, Melt forms (MF) red, Snow height black line). Y axis "Height above ground (cm)" 0–200 with subtle grid every 20 cm; x axis "Date" with month ticks Nov, Dec, Jan 2025, Feb, Mar, Apr, May, Jun. All text dark and readable.
-      Data: stepped stacked layer bands from 0 cm to the surface, first snow early Nov, peak ~162 cm early March, melt to zero mid-May; green new snow on top of each storm turning ochre with age, cyan faceted base turning to blue depth hoar, red melt forms advancing from the top from late March. A thin rose surface-hoar band appears on the surface ~82 cm around 9–12 Jan, is buried and sinks to ~51 cm by April; label "Surface hoar, buried 12 Jan" above the stack with a vertical leader ending in a dot on the band near 8 Feb. Thick black snow-height outline on the stack top including vertical edges. First series is brand green #009E73.
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: bold title "Säumerjoch, 2,250 m · winter 2024–25 · area-snowpack-layers · javascript · d3 · anyplot.ai" centered (~42% width, scaled down for the long prefix per the title formula); one-row legend New snow (PP), Rounded grains (RG), Faceted crystals (FC), Depth hoar (DH), Surface hoar (SH), Melt forms (MF), Snow height (ink line); y-axis "Height above ground (cm)" 0–200 with subtle horizontal grid; x-axis "Date" with month ticks Nov … Jun ("Jan 2025"). All text dark and readable.
+      Data: stepped stacked bands from 6 Nov to mid-May; snow height jumps with each storm to a 162 cm peak in early March and falls fast through April–May. Early-season new snow (#009E73) turns to faceted crystals (cyan) and then depth hoar (blue) at the base; later layers turn ochre (rounded grains); a thin rose surface hoar band appears on the surface ~9 Jan, is buried 12 Jan and sinks from ~82 to ~51 cm; from late March the top layers turn matte red (melt forms) and melt off from the top. Black snow-height outline on the stack top; label "Surface hoar, buried 12 Jan" with a thin leader line ending on the band. Faint page-colored lines between layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend labels, tick labels and axis titles in light ink, all readable; grid subtle; no dark-on-dark text. Snow-height outline and leader line flip to light ink.
-      Data: grain-type colors identical to the light render; layer seams are page-colored (dark) and faint; rose surface hoar band visible against ochre neighbors; brand green clearly visible.
+      Chrome: title, legend text, axis titles and tick labels in light ink, all clearly readable; grid subtle dark gray; no dark-on-dark text. The snow-height outline, leader line and legend line flip to light ink.
+      Data: band colors identical to the light render (green, ochre, cyan, blue, rose, matte red); layer separator lines now dark (page-colored), still faint. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -75,50 +64,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (ticks/legend 15, axis titles 17, label 16, title
-          scaled to 16 by the length formula); readable in both themes
+        comment: Explicit px sizes (title scaled by the length formula, 17 px axis
+          titles, 15 px ticks/legend); all readable in both themes; label has a page-colored
+          halo
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; label sits in empty space above the stack with
-          a halo
+        comment: No text collisions; the label sits in empty space above the stack
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bands, thin surface hoar band, ink outline and legend swatches all
-          visible in both themes
+        comment: Thin surface hoar band visible in both themes; 2.6 px snow-height
+          outline; legend swatches match the bands
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Grain-type colors distinct; surface hoar identified by a text label
-          as the spec asks for CVD readers
+        comment: Convention colors as the spec mandates; surface hoar carries a text
+          label; green and red separated in time and by legend words
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, nothing cut off; legend and title well placed
+        comment: Plot fills the canvas; legend, title and axes balanced; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Height above ground (cm); Date with month ticks
+        comment: '''Height above ground (cm)'' with unit, ''Date'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint colors mapped per the Notes (PP #009E73, RG ochre, FC cyan,
-          DH blue, SH rose, MF matte red); theme backgrounds correct'
+        comment: 'Imprint hues mapped per the Notes (new snow #009E73, ochre RG, cyan
+          FC, blue DH, rose SH, matte red MF); correct backgrounds in both themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -126,23 +116,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: year shown only on the January tick, codes beside
-          words in the legend, haloed bold label, consistent stepped style with heavy
-          ink outline as the visual frame'
+        comment: 'Clear hierarchy: bold title, legend with codes in soft ink, bold
+          haloed annotation with paint-order stroke'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Faint page-colored layer seams at 0.45 opacity let individual layers
-          be followed; grid suppressed at 0; legend laid out by measured text length
+        comment: Same-color 0.5 px band strokes remove seams, faint 45%-opacity page-colored
+          layer edges, dot terminating the leader
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Layer seams make settling and burial readable as a story; the surface-hoar
-          callout itself is required by the Notes
+        comment: 'The modelled winter builds its own story beyond the Notes: early
+          thin snow facets into a depth-hoar base, a cold-spell faceted layer, and
+          wet snow spreading from the top in spring'
     spec_compliance:
       score: 15
       max: 15
@@ -152,23 +142,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked snowpack layer bands over a winter by grain type
+        comment: Stacked snowpack layer chart over the winter
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A good version shows bullets met: no gaps, continuous
-          bands, vertical start edges, one step style, ink outline, buried SH at true
-          thickness with label and leader ending on band, color changes in place,
-          legend in words, 0-based cm axis, whole-winter date axis, title names station
-          and winter'
+        comment: 'All Notes and ''A good version shows'' bullets met: gapless stacks,
+          continuous bands, vertical first edges, one step style, color change on
+          date, buried surface hoar at true thickness with label and leader ending
+          on the band, legend in words with codes, axis from 0 in cm, full-winter
+          month axis, station and winter in title'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their modeled values; y from 0; month ticks
+        comment: Bands at their modelled heights; y from 0; month ticks; empty Nov/late-May
+          space kept
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -185,26 +176,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Snowfalls, settling, burial of surface hoar, faceting to depth hoar,
-          grain changes and spring melt from the top all shown; all 6 grain types
+        comment: Snowfall jumps, settling, burial, grain changes (PP→RG, PP→FC→DH,
+          →MF), spring melt from the top
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented station Säumerjoch, 2,250 m, Nov 2024–May 2025, every second
-          day
+        comment: Invented alpine station 'Säumerjoch, 2,250 m', winter 2024–25
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: thickness_cm = 100·mass/ρ in the model, so 30 cm at 100
-          kg/m³ (30 kg/m²) gives 10 cm at 300 kg/m³ by construction; layers never
-          thicken (ρ monotone, mass only decreases); peak 162 cm, SH 1.8 cm → ~1 cm;
-          106 dates, ≤20 layers'
+        comment: 'Checked in code: mass = (cm/100)·rho kg/m², thickness = 100·mass/rho
+          cm, so 30 cm at 100 kg/m³ settles to 10 cm at 300 kg/m³; densities 85–470
+          kg/m³; surface hoar 1.8 cm; peak 162 cm plausible at 2,250 m'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -212,7 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → columns → data IIFE (model) → plot top to bottom
+        comment: Constants → columns → data IIFE (model) → plot top to bottom; no
+          plot functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,17 +217,17 @@ review:
         comment: d3 global only
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Snow height per date recomputed twice by row scans (lines 180, 196)
-          where one d3.rollup serves both (defect line)
+        comment: Segment building is needed for split-by-grain bands; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, svg sized to ANYPLOT_SIZE, D3 7 API
+        comment: 'Single svg into #container sized from ANYPLOT_SIZE; no transitions;
+          d3 v7 API'
     library_mastery:
       score: 6
       max: 10
@@ -247,19 +237,18 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Data joins, d3.group, d3.area/d3.line with curveStepAfter, scaleUtc
-          with utcMonth.every(1), d3.pairs/median for the step
+        comment: d3.area/d3.line with curveStepAfter and data joins, scaleUtc, d3.group/d3.rollup/d3.pairs
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.curveStepAfter for the daily-step layer style, getComputedTextLength
-          for legend layout
-  verdict: REJECTED
+        comment: curveStepAfter for daily-step bands, utcMonth.every interval ticks
+          with a custom year-marking format
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-25T08:41:21Z'
+  rendered_at: '2026-12-25T08:46:47Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -271,7 +260,7 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - time-series
-  - cumulative-sum
+  - simulation
   styling:
-  - edge-highlighting
   - publication-ready
+  - edge-highlighting
