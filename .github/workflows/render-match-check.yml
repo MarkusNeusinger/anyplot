@@ -9,7 +9,8 @@
 # check reads it back from every live picture and compares it with main's file
 # (automation/scripts/render_match.py). A picture promoted before the hash
 # existed carries none and counts as unknown, which is no alarm: it gets one
-# with the pair's next merge.
+# with the pair's next merge. When that merge fails to promote, the picture is
+# older than the merge, and that is an alarm.
 name: Render Match Check
 
 on:
@@ -102,7 +103,7 @@ jobs:
           set -euo pipefail
           FOUND=$(cat "$RUNNER_TEMP/render-match.md" 2>/dev/null || true)
           if [ -z "$FOUND" ]; then
-            FOUND="The check could not finish, or it could not read every picture. It found no pair that needs a new picture. See the run's log."
+            FOUND="The check could not finish, or it could not read every picture, so this text names no pair. See the run's log."
           fi
           # env.ALARM_TITLE inside the jq filter, not string interpolation:
           # the title travels as data and never as jq syntax.

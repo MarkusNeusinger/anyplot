@@ -11,6 +11,7 @@ import json
 import threading
 import urllib.request
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -114,7 +115,41 @@ HERE = "a" * 64
     ],
 )
 def test_the_state_of_a_pair(answers: list[Answer], state: str) -> None:
-    assert render_match.judge(HERE, answers) == state
+    assert render_match.judge(HERE, None, answers) == state
+
+
+MERGED = datetime(2026, 12, 25, 14, 0, tzinfo=UTC)
+OLD, NEW = MERGED - timedelta(seconds=1), MERGED + timedelta(seconds=45)
+
+
+@pytest.mark.parametrize(
+    ("answers", "state"),
+    [
+        pytest.param([Answer(200, None, NEW), Answer(200, None, NEW)], "unknown", id="promoted after its review"),
+        pytest.param([Answer(200, None, OLD), Answer(200, None, OLD)], "outdated", id="from an earlier merge"),
+        pytest.param([Answer(200, HERE, NEW), Answer(200, None, OLD)], "outdated", id="only one was replaced"),
+        pytest.param([Answer(200, HERE, OLD), Answer(200, HERE, OLD)], "match", id="the hash beats the clock"),
+        pytest.param([Answer(200, None, OLD), Answer(None)], "outdated", id="certain without the other"),
+        pytest.param([Answer(200, OTHER, NEW), Answer(200, None, OLD)], "mismatch", id="a wrong hash says more"),
+    ],
+)
+def test_a_picture_without_a_hash_is_measured_by_its_age(answers: list[Answer], state: str) -> None:
+    """The first promotion of a pair with the hash can fail, and then only the clock tells."""
+    assert render_match.judge(HERE, MERGED, answers) == state
+
+
+def test_the_age_is_measured_against_the_metadata(root: Path) -> None:
+    live = Live(bokeh=Answer(200, None, OLD), muix=Answer(200, None, OLD))
+    metadata = root / "plots/bar-basic/metadata/python/bokeh.yaml"
+    metadata.write_text("library: bokeh\nupdated: '2026-12-25T14:00:00Z'\n", encoding="utf-8")
+    status, states = run(root, live)
+    assert (status, states[BAR.name], states[PIE.name]) == (render_match.EXIT_BROKEN, "outdated", "unknown")
+
+
+def test_every_metadata_file_of_the_catalogue_says_when_it_was_updated() -> None:
+    """A stamp in another form would turn the age off without a word."""
+    pairs = render_match.find_pairs(PINNED_ROOT)
+    assert pairs and all(render_match.updated_at(pair, PINNED_ROOT) for pair in pairs)
 
 
 def test_a_changed_header_keeps_the_match_and_changed_code_does_not(root: Path) -> None:
@@ -136,7 +171,8 @@ def test_all_matching_and_unknown_pairs_pass(root: Path, capsys: pytest.CaptureF
     assert status == 0
     assert states == {BAR.name: "unknown", MAP.name: "match", PIE.name: "match"}
     assert len(live.asked) == 6  # both themes of three pairs
-    assert "::notice::render_match total=3 match=2 unknown=1 mismatch=0 missing=0 unread=0" in capsys.readouterr().out
+    counts = "total=3 match=2 unknown=1 mismatch=0 outdated=0 missing=0 unread=0"
+    assert f"::notice::render_match {counts}" in capsys.readouterr().out
 
 
 def test_each_look_asks_past_the_cache_with_a_query_of_its_own(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -206,14 +242,14 @@ def test_the_step_summary_holds_the_counts_and_the_report(
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     run(root, Live(bokeh=Answer(404)))
     text = summary.read_text(encoding="utf-8")
-    assert "total=3 match=2 unknown=0 mismatch=0 missing=1 unread=0" in text
+    assert "total=3 match=2 unknown=0 mismatch=0 outdated=0 missing=1 unread=0" in text
     assert "`bar-basic/python/bokeh`" in text
 
 
 # --- the second look -------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("suspect", ["mismatch", "missing", "unread"])
+@pytest.mark.parametrize("suspect", ["mismatch", "outdated", "missing", "unread"])
 def test_the_second_look_asks_only_for_the_suspects(root: Path, suspect: str) -> None:
     first = root / "first.json"
     states = {BAR.name: suspect, PIE.name: "match", MAP.name: "unknown"}
@@ -249,6 +285,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, list[int]]]:
             self.send_response(status)
             if status == 200:
                 self.send_header(render_hash.FINGERPRINT_HEADER.title(), HERE)  # header names ignore case
+                self.send_header("Last-Modified", "Fri, 25 Dec 2026 14:00:45 GMT")
             self.end_headers()
 
         def log_message(self, format: str, *args: object) -> None:
@@ -263,16 +300,16 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, list[int]]]:
     httpd.server_close()
 
 
-def test_a_picture_answers_with_its_fingerprint(server: tuple[str, list[int]]) -> None:
+def test_a_picture_answers_with_its_fingerprint_and_its_age(server: tuple[str, list[int]]) -> None:
     url, script = server
     script.append(200)
-    assert render_match.ask(url) == Answer(200, HERE)
+    assert render_match.ask(url) == Answer(200, HERE, NEW)
 
 
 def test_a_storage_error_is_tried_again_and_a_missing_picture_is_not(server: tuple[str, list[int]]) -> None:
     url, script = server
     script[:] = [503, 503, 200]
-    assert render_match.ask(url) == Answer(200, HERE)
+    assert render_match.ask(url) == Answer(200, HERE, NEW)
     script[:] = [404, 200]
     assert render_match.ask(url) == Answer(404)
     script[:] = [503]

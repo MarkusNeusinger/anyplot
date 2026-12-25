@@ -154,7 +154,8 @@ def test_a_check_without_a_report_says_that_it_could_not_finish(runner: Runner, 
     if report is not None:
         (runner.temp / "render-match.md").write_text(report, encoding="utf-8")
     assert runner.run(ALARM).returncode == 0
-    assert "could not finish, or it could not read every picture" in runner.body()
+    # The first look may have found broken pairs before the second one died, so it must not deny any.
+    assert "could not finish, or it could not read every picture, so this text names no pair" in runner.body()
     assert "impl-generate" not in runner.body() and "Before you run" not in runner.body()
 
 

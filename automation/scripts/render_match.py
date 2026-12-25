@@ -8,11 +8,14 @@ A request for the picture answers with it, as the response header
 theme PNGs of every pair under ``plots/`` and compares it with the code hash
 of the pair's file.
 
-A pair is in one of five states:
+A pair is in one of six states:
 
 - ``match``: both PNGs carry the fingerprint of the file.
 - ``mismatch``: a PNG carries another fingerprint, so it was made from other
   code than the file holds.
+- ``outdated``: a PNG carries no fingerprint and is older than ``updated`` in
+  the pair's metadata. The review sets that before every merge, and the merge
+  promotes the pictures after it, so this one is from an earlier merge.
 - ``missing``: a PNG isn't there (HTTP 404).
 - ``unknown``: a PNG carries no fingerprint, and nothing worse is known. Every
   picture promoted before the fingerprint existed is in this state, and so is
@@ -22,7 +25,7 @@ A pair is in one of five states:
 A merge puts the code on ``main`` first and the pictures into the bucket
 seconds to minutes later, so a single look can catch a pair in between.
 ``--recheck FILE`` takes the result of an earlier run and looks again only at
-the pairs that were ``mismatch``, ``missing`` or ``unread`` there;
+the pairs that were neither ``match`` nor ``unknown`` there;
 ``render-match-check.yml`` does that 15 minutes later, on a fresh ``main``.
 
 Usage::
@@ -30,14 +33,14 @@ Usage::
     python3 automation/scripts/render_match.py --out result.json [--recheck first.json] [--report report.md]
 
 ``--out`` writes the state of every pair as JSON, ``--report`` the text for the
-issue: every pair that is ``mismatch`` or ``missing``, with the command that
-gives it new pictures. One ``::notice::`` line holds the counts, which also go
-to ``$GITHUB_STEP_SUMMARY`` when it is set.
+issue: every pair that is ``mismatch``, ``outdated`` or ``missing``, with the
+command that gives it new pictures. One ``::notice::`` line holds the counts,
+which also go to ``$GITHUB_STEP_SUMMARY`` when it is set.
 
-Exit codes: 0 when no pair is ``mismatch``, ``missing`` or ``unread``, 4 when
-at least one is ``mismatch`` or ``missing``, 3 when pairs are only ``unread``,
-2 on a usage error or a checkout without implementations. 1 is left to a crash,
-which a second look can't mend.
+Exit codes: 0 when every pair is ``match`` or ``unknown``, 4 when at least one
+is ``mismatch``, ``outdated`` or ``missing``, 3 when the others are only
+``unread``, 2 on a usage error or a checkout without implementations. 1 is left
+to a crash, which a second look can't mend.
 
 It needs no login: the pictures are public, and the bucket's listing isn't
 used, because that one isn't. Stdlib only, plus ``render_hash.py`` and what
@@ -59,6 +62,8 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 
@@ -74,10 +79,11 @@ LIVE_URL = "https://storage.googleapis.com/anyplot-images/plots"
 THEMES = ("light", "dark")
 SUFFIXES = {".py", ".R", ".jl", ".js", ".tsx"}
 
-MATCH, MISMATCH, MISSING, UNKNOWN, UNREAD = "match", "mismatch", "missing", "unknown", "unread"
-STATES = (MATCH, UNKNOWN, MISMATCH, MISSING, UNREAD)
-# What a new render fixes, and what is worth a second look.
-BROKEN = (MISMATCH, MISSING)
+MATCH, UNKNOWN, UNREAD = "match", "unknown", "unread"
+MISMATCH, OUTDATED, MISSING = "mismatch", "outdated", "missing"
+STATES = (MATCH, UNKNOWN, MISMATCH, OUTDATED, MISSING, UNREAD)
+# What a new render fixes, with the words for the report, and what is worth a second look.
+BROKEN = {MISMATCH: "was made from other code", OUTDATED: "is older than the pair's last merge", MISSING: "is missing"}
 SUSPECT = (*BROKEN, UNREAD)
 EXIT_UNREAD, EXIT_BROKEN = 3, 4
 
@@ -91,6 +97,7 @@ MAX_LISTED = 40
 # a failed promotion".
 MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}")
 GENERATED_BY_RE = re.compile(r"^generated_by: *['\"]?([^'\"\n]*?)['\"]? *$", re.MULTILINE)
+UPDATED_RE = re.compile(r"^updated: *['\"]?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)['\"]? *$", re.MULTILINE)
 
 
 @dataclass(frozen=True, order=True)
@@ -109,10 +116,11 @@ class Pair:
 
 @dataclass(frozen=True)
 class Answer:
-    """What one picture answered: the HTTP status (None: no answer at all) and its fingerprint."""
+    """What one picture answered: the HTTP status (None: no answer at all), its fingerprint and its age."""
 
     status: int | None
     fingerprint: str | None = None
+    modified: datetime | None = None
 
 
 Ask = Callable[[str], Answer]
@@ -136,7 +144,12 @@ def ask(url: str) -> Answer:
             time.sleep(2**attempt)
         try:
             with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=TIMEOUT_S) as response:
-                return Answer(response.status, response.headers.get(render_hash.FINGERPRINT_HEADER))
+                stamp = response.headers.get("Last-Modified")
+                return Answer(
+                    response.status,
+                    response.headers.get(render_hash.FINGERPRINT_HEADER),
+                    parsedate_to_datetime(stamp) if stamp else None,
+                )
         except urllib.error.HTTPError as error:
             status = error.code
             if status == 404:
@@ -146,20 +159,34 @@ def ask(url: str) -> Answer:
     return Answer(status)
 
 
-def judge(expected: str, answers: Iterable[Answer]) -> str:
+def metadata_text(pair: Pair, root: Path) -> str:
+    """The pair's metadata file, empty when there is none."""
+    path = root / "plots" / pair.spec / "metadata" / pair.language / f"{pair.library}.yaml"
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def updated_at(pair: Pair, root: Path) -> datetime | None:
+    found = UPDATED_RE.search(metadata_text(pair, root))
+    return datetime.fromisoformat(found.group(1)) if found else None
+
+
+def judge(expected: str, updated: datetime | None, answers: Iterable[Answer]) -> str:
     """The state of a pair from the answers of its pictures; the worst certain finding wins."""
     seen = list(answers)
     read = [answer for answer in seen if answer.status == 200]
+    unmarked = [answer for answer in read if answer.fingerprint is None]
     if any(answer.status == 404 for answer in seen):
         return MISSING
     if any(answer.fingerprint not in (None, expected) for answer in read):
         return MISMATCH
+    if updated and any(answer.modified and answer.modified < updated for answer in unmarked):
+        return OUTDATED
     if len(read) < len(seen):
         return UNREAD
-    return UNKNOWN if any(answer.fingerprint is None for answer in read) else MATCH
+    return UNKNOWN if unmarked else MATCH
 
 
-def look(pairs: dict[Pair, Path], ask_one: Ask = ask) -> dict[Pair, str]:
+def look(pairs: dict[Pair, Path], root: Path, ask_one: Ask = ask) -> dict[Pair, str]:
     """The state of every pair.
 
     The query string keeps Google's cache out: the pictures are stored with a
@@ -172,11 +199,12 @@ def look(pairs: dict[Pair, Path], ask_one: Ask = ask) -> dict[Pair, str]:
     states: dict[Pair, str] = {}
     for index, (pair, path) in enumerate(pairs.items()):
         expected = render_hash.code_hash(path.read_bytes(), pair.language)
-        states[pair] = judge(expected, answers[index * len(THEMES) : (index + 1) * len(THEMES)])
+        own = answers[index * len(THEMES) : (index + 1) * len(THEMES)]
+        states[pair] = judge(expected, updated_at(pair, root), own)
     return states
 
 
-def recheck(pairs: dict[Pair, Path], earlier: dict[str, str], ask_one: Ask = ask) -> dict[Pair, str]:
+def recheck(pairs: dict[Pair, Path], earlier: dict[str, str], root: Path, ask_one: Ask = ask) -> dict[Pair, str]:
     """The earlier states, with a new look at every pair that was suspect.
 
     A pair that wasn't there yet is left out: its merge may be going on right
@@ -185,7 +213,7 @@ def recheck(pairs: dict[Pair, Path], earlier: dict[str, str], ask_one: Ask = ask
     only when its new pictures are on their way in these very seconds.
     """
     known = {pair: path for pair, path in pairs.items() if pair.name in earlier}
-    fresh = look({pair: path for pair, path in known.items() if earlier[pair.name] in SUSPECT}, ask_one)
+    fresh = look({pair: path for pair, path in known.items() if earlier[pair.name] in SUSPECT}, root, ask_one)
     return {pair: fresh.get(pair) or earlier[pair.name] for pair in known}
 
 
@@ -199,8 +227,7 @@ def new_render_command(pair: Pair, root: Path) -> str:
     if pair.language not in ("python", "javascript"):
         return f"{command} -f regen_gate=false"
     command += " -f source_ref=main"
-    metadata = root / "plots" / pair.spec / "metadata" / pair.language / f"{pair.library}.yaml"
-    author = GENERATED_BY_RE.search(metadata.read_text(encoding="utf-8")) if metadata.is_file() else None
+    author = GENERATED_BY_RE.search(metadata_text(pair, root))
     if author and MODEL_RE.fullmatch(author.group(1)):
         command += f" -f source_model={author.group(1)}"
     return command
@@ -232,9 +259,8 @@ def report(states: dict[Pair, str], root: Path) -> str:
         return ""
     lines = [f"{len(broken)} of {len(states)} live plots don't show the picture of the code on `main`:", ""]
     for pair in broken[:MAX_LISTED]:
-        why = "was made from other code" if states[pair] == MISMATCH else "is missing"
         lines += [
-            f"- [`{pair.name}`]({pair.picture('light')}): at least one of its two pictures {why}",
+            f"- [`{pair.name}`]({pair.picture('light')}): at least one of its two pictures {BROKEN[states[pair]]}",
             f"  `{new_render_command(pair, root)}`",
         ]
     if len(broken) > MAX_LISTED:
@@ -254,9 +280,9 @@ def main(argv: list[str] | None = None, root: Path = REPO_ROOT, ask_one: Ask = a
         print(f"::error::render_match found no implementation under {root / 'plots'}")
         return 2
     if args.recheck:
-        states = recheck(pairs, json.loads(args.recheck.read_text(encoding="utf-8")), ask_one)
+        states = recheck(pairs, json.loads(args.recheck.read_text(encoding="utf-8")), root, ask_one)
     else:
-        states = look(pairs, ask_one)
+        states = look(pairs, root, ask_one)
 
     args.out.write_text(json.dumps({pair.name: state for pair, state in states.items()}, indent=1), encoding="utf-8")
     text = report(states, root)

@@ -822,6 +822,7 @@ jobs:
               if LOOK=$(main_code_sha 2> "$RUNNER_TEMP/promote-main.err"); then
                 MAIN_SHA="$LOOK"
               else
+                MAIN_SHA="" # an earlier look may have seen main before the merge
                 echo "::warning::Hashing main's code of ${PAIR} failed (attempt ${attempt}/3): $(tail -c 300 "$RUNNER_TEMP/promote-main.err" | tr '\n' ' ')"
               fi
               if [ "$MAIN_SHA" = "$CODE_SHA" ]; then
@@ -901,7 +902,7 @@ jobs:
             CMD="gh workflow run impl-merge.yml -f pr_number=${PR_NUM}"
           else
             if [ "$FAILURE" = "stale" ]; then
-              WHAT="staging holds renders of \`${PAIR}\` that were made from other code than the code on main, so nothing was promoted and nothing was deleted. They belong to another run of this pair. If its pull request is still open, let it finish. If not, and production doesn't show the code on main, render that code again:"
+              WHAT="staging holds renders of \`${PAIR}\` that were made from other code than the code on main, so nothing was promoted and nothing was deleted. Either they belong to another run of this pair, or the code was changed by hand after the render. If another run's pull request is still open, let it finish. If not, and production doesn't show the code on main, the pair needs new pictures:"
             else
               WHAT="staging lacked this PR's renders of \`${PAIR}\` (both theme PNGs are needed) when the promotion ran, so production still shows the previous implementation's images next to this code and its review. Nothing was promoted. Render the merged code again:"
             fi
@@ -923,7 +924,7 @@ jobs:
                 ;;
               *)
                 CMD="gh workflow run impl-generate.yml -f specification_id=${SPEC_ID} -f library=${LIBRARY} -f regen_gate=false"
-                NOTE="Adopt mode renders Python and JavaScript only, so this is a forced regeneration: new code, reviewed and repaired as usual, and promoted on merge."
+                NOTE="Adopt mode renders Python and JavaScript only, so this is a forced regeneration: new code that replaces the file on main, reviewed and repaired as usual, and promoted on merge."
                 ;;
             esac
           fi

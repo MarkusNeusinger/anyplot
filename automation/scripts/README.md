@@ -317,7 +317,8 @@ Checks that the live pictures come from the code in the checkout (stdlib, plus
 `render_hash.py`). `impl-merge.yml` puts the code hash of the staged
 `render.sha256` on every picture it promotes, and this script asks both theme
 PNGs of every implementation for it and compares it with the file. Each pair is
-`match`, `mismatch`, `missing`, `unknown` (a picture without a hash), or
+`match`, `mismatch`, `outdated` (a picture without a hash that is older than the
+pair's last merge), `missing`, `unknown` (any other picture without a hash), or
 `unread`. `--recheck` looks again only at the pairs an earlier result left
 broken or unread, and `--report` writes the list of broken pairs with the
 command that gives each one new pictures. It needs no login and takes 1 to 2

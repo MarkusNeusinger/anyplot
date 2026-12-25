@@ -10,7 +10,8 @@
   pictures; the next clean run closes it. The hash sits on the picture and not
   beside it, so one that somebody uploads by hand reads as unknown, never as a
   match. Pictures promoted before this change carry none and count as unknown
-  until their pair's next merge.
+  until their pair's next merge; one that is still older than that merge raises
+  the alarm too.
 
 ### Fixed
 

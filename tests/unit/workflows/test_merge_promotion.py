@@ -474,6 +474,16 @@ def test_a_main_that_shows_the_merge_a_moment_late_does_not_stop_the_promotion(r
     assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
 
 
+def test_an_old_look_at_main_does_not_decide_when_the_later_ones_fail(runner: Runner) -> None:
+    """The first look can come before main shows the merge, so it may not stand in for a look that failed."""
+    runner.origin_main("library: muix\n", SOURCE.replace("x = 1", "x = 0"))
+    runner.stage(RENDERS)
+    _stage_hash(runner)
+    result = runner.run(PROMOTE, ON_SLEEP=f"rm -rf '{runner.tmp / 'origin.git'}'")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "promoting them as they are" in result.stdout
+
+
 def test_a_comparison_that_cannot_run_does_not_stop_the_promotion(runner: Runner) -> None:
     runner.stage(RENDERS)
     code = _stage_hash(runner)
@@ -559,7 +569,8 @@ def test_stale_renders_send_the_reader_to_the_other_run_first(runner: Runner) ->
     assert result.returncode == 0, result.stdout + result.stderr
     body = runner.calls("gh", "pr", "comment")[0][6]
     assert "made from other code than the code on main" in body
-    assert "If its pull request is still open, let it finish." in body
+    assert "or the code was changed by hand after the render" in body
+    assert "If another run's pull request is still open, let it finish." in body
     assert "-f source_ref=main\n" in body
     assert "staging lacked" not in body and "impl-merge.yml -f" not in body
 
