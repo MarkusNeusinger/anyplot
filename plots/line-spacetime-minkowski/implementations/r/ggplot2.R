@@ -38,20 +38,20 @@ fmt    <- function(v) gsub("-", "−", format(round(v, 2), drop0trailing = TRUE,
 OBJECT <- "object"                     # role: object
 KIND   <- "kind"                       # role: kind
 STEP   <- "step"                       # role: step
-POS    <- "Position x (km)"            # role: x
-TIME   <- "Time ct (km)"               # role: ct
+POS    <- "Position x (light-years)"   # role: x
+TIME   <- "Time ct (light-years)"      # role: ct
 
 # Data: replace this block with your own table, for example df <- read.csv("spacetime.csv", check.names = FALSE)
-# A storm front over the coast: a weather station on shore, a buoy 6 km out at sea,
-# and a probe that passes the station at 0.6 c and sees two lightning strikes at once
+# Earth and a star 6 light-years away at rest; the star explodes as a supernova at ct = 4.
+# A spaceship leaves Earth at 0.6 c and sees two flashes, A and B, at the same moment
 ct_path <- c(-2.5, 3.5, 9.5)
 df <- tibble::tibble(
-  !!OBJECT := c(rep("Probe", 3), rep("Ocean buoy", 3), rep("Weather station", 3),
-                "Lightning A", "Lightning B", "Swell reaches buoy"),
+  !!OBJECT := c(rep("Spaceship", 3), rep("Star", 3), rep("Earth", 3),
+                "Flash A", "Flash B", "Supernova"),
   !!KIND   := c(rep(KIND_PATH, 9), rep(KIND_EVENT, 3)),
   !!STEP   := c(1:3, 1:3, 1:3, 1, 1, 1),
   !!POS    := c(BETA * ct_path, rep(6, 3), rep(0, 3), -1, 4, 6),
-  !!TIME   := c(ct_path, ct_path, ct_path, 2.4, 5.4, 4)
+  !!TIME   := c(ct_path, c(-2.5, 0.75, 4), ct_path, 2.4, 5.4, 4)
 )
 
 # Plot: reads only df and the constants above
@@ -122,9 +122,9 @@ simul_lines <- simul |>
   mutate(x0 = GAMMA * BETA * ctp, y0 = GAMMA * ctp,
          x = x0 - far, y = y0 - BETA * far, xend = x0 + far, yend = y0 + BETA * far)
 simul_labels <- simul |>
-  mutate(x = x_lim[1] + 2 * unit,
-         y = GAMMA * ctp + BETA * (x_lim[1] + 2 * unit - GAMMA * BETA * ctp) + 2 * unit,
-         label = paste0("simultaneous for ", observer_name[1], ", ct′ = ", fmt(ctp)))
+  mutate(x = 3 * unit,                  # between the upright ct axis and the ct' axis, clear of the light lines
+         y = GAMMA * ctp + BETA * (3 * unit - GAMMA * BETA * ctp) + 1.5 * unit,
+         label = paste0("simultaneous\nct′ = ", fmt(ctp)))
 
 # Dashed projections onto the tilted axes for the events off every axis and off a simultaneity line
 off_axes <- events |>
@@ -187,7 +187,7 @@ p <- ggplot() +
   geom_segment(data = simul_lines, aes(x = x, y = y, xend = xend, yend = yend),
                color = OBSERVER, linewidth = 0.55) +
   geom_text(data = simul_labels, aes(x = x, y = y, label = label), color = OBSERVER,
-            size = 2.6, hjust = 0, vjust = 0, angle = atan(BETA) * 180 / pi) +
+            size = 2.6, hjust = 0, vjust = 0, lineheight = 0.9, angle = atan(BETA) * 180 / pi) +
   geom_segment(data = proj, aes(x = x, y = y, xend = xend, yend = yend),
                color = OBSERVER, linewidth = 0.5, linetype = "22") +
   geom_point(data = proj_ends, aes(x = x, y = y), color = OBSERVER, size = 1.4) +
