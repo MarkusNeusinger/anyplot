@@ -2,12 +2,12 @@ library: plotnine
 language: python
 specification_id: alluvial-basic
 created: '2025-12-26T10:36:55Z'
-updated: '2026-11-09T01:49:49Z'
-generated_by: claude-opus
-workflow_run: 42546275854
+updated: '2026-12-25T21:16:35Z'
+generated_by: claude-sonnet
+workflow_run: 51848461387
 issue: 1878
-language_version: 3.14.10
-library_version: 0.15.8
+language_version: 3.14.11
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -15,52 +15,38 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Block heights and band widths are exact: every block''s value is the outflow
-    (or, at Q4, the inflow) of its tier, and the data conserves flow, so Q2 Basic
-    = 43k both in and out, Q3 Premium = 27k both in and out, each quarter totalling
-    100k'
-  - Bands leave and enter their blocks at running offsets, so every band attaches
-    flush to its source and target block with no gaps or overshoot; the smoothstep
-    easing gives clean S-curves
-  - Block labels choose dark or light ink per fill by WCAG contrast, so Basic and
-    Standard read in near-black and Premium in off-white in both themes
-  - 'Band alpha is tuned per theme (0.5 light, 0.7 dark), keeping translucent bands
-    saturated enough on #1A1A17 while overlaps stay distinguishable'
-  - Page-colored block outlines cleanly separate blocks from the bands that touch
-    them; theme_void plus a subtitle that states both encodings replaces axes and
-    legend
-  - 'Idiomatic grammar layering: geom_polygon with a group aesthetic for bands, geom_rect
-    for blocks, scale_color_identity for per-row label ink, coord_cartesian(expand=False)
-    for exact framing'
+  - Ordered plan tiers colored in three even steps of the imprint_seq marks ramp with
+    each theme's stops, so tier order reads at a glance in both renders
+  - 'Block heights and band widths are exact: blocks are tier outflows (inflows at
+    Q4), and the data conserves flow, each quarter totalling 100k'
+  - Bands leave and enter blocks at running offsets, attaching flush with smoothstep
+    S-curves; bands sharing a block never cross
+  - Block labels take the higher-contrast ink per fill by WCAG luminance in both themes
+  - Page-colored block outlines and per-theme band alpha (0.5 light, 0.7 dark) keep
+    blocks and overlapping bands distinct
+  - 'Idiomatic grammar layering: geom_polygon with group aesthetic, geom_rect, scale_color_identity,
+    coord_cartesian(expand=False)'
   weaknesses:
-  - 'VQ-07 (both): the plan tiers Basic, Standard, Premium are ordered categories
-    but are colored with categorical positions 1–3 (#009E73, #C475FD, #4467A3), so
-    the lavender middle tier breaks the tier order → three ordered steps of imprint_seq
-    from #009E73 through its midpoint to #4467A3, in tier order. Likely cause: fill_colors
-    = dict(zip(tiers, IMPRINT_PALETTE)).'
-  - 'Suggestion: the subtitle reads ''Subscribers (thousands) … subscribers moving
-    (thousands)'' with inconsistent capitalization from SUBSCRIBERS vs MOVED.lower();
-    lower-casing both would read more evenly.'
-  - 'Suggestion: the block labels at size 6.5 are the smallest text on the canvas
-    and nearly vanish in the 400 px thumbnail; slightly wider blocks would leave room
-    for a larger label.'
-  - 'Suggestion: the hex parsing in the srgb dict could use matplotlib.colors.to_rgb
-    instead of the manual int(c[i:i+2], 16) slicing.'
+  - 'Suggestion: the ramp sampling (np.interp over parsed hex channels) could use
+    matplotlib.colors.LinearSegmentedColormap.from_list(''imprint_seq'', SEQ_MARKS)
+    with to_hex.'
+  - 'Suggestion: the block labels at size 6.5 are the smallest text on the canvas;
+    slightly wider blocks would leave room for a larger label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes, no grid (theme_void).
-      Chrome: bold near-black left-aligned title "alluvial-basic · python · plotnine · anyplot.ai" (~52% of width), soft-grey subtitle explaining that block height = subscribers (thousands) per plan tier and band width = subscribers moving to the next quarter; bold column headers Q1 2025 … Q4 2025 above each column. All readable.
-      Data: four columns of three stacked blocks — Basic (#009E73), Standard (#C475FD), Premium (#4467A3) — labelled with tier and value (Basic 50k→43k→36k→31k, Standard 35k→37k→37k→35k, Premium 15k→20k→27k→34k). Translucent bands (alpha 0.5) colored by source tier connect neighbouring columns, widths proportional to flow; thick self-flows plus thin cross-tier bands that cross. Block labels dark on green/lavender, off-white on blue.
+      Background: warm off-white #FAF8F1, theme_void, no axes or grid.
+      Chrome: bold near-black left-aligned title 'alluvial-basic · python · plotnine · anyplot.ai', soft-grey subtitle 'Block height: subscribers (thousands) per plan tier · Band width: subscribers moving (thousands) to the next quarter', bold column headers Q1 2025 to Q4 2025. All readable.
+      Data: four columns of three stacked blocks in ordered imprint_seq marks steps - Basic brand green #009E73, Standard deep teal-blue (~#005C7E), Premium dark violet #351E45 - labelled with tier and value (Basic 50k/43k/36k/31k, Standard 35k/37k/37k/35k, Premium 15k/20k/27k/34k). Translucent bands (alpha 0.5) colored by source tier; thin cross-tier bands cross only between blocks. Dark ink on green, off-white ink on teal and violet.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and column headers in off-white, subtitle in light grey; no dark-on-dark text anywhere.
-      Data: identical block fills to the light render (#009E73, #C475FD, #4467A3); bands at alpha 0.7 read as deeper green, purple and slate blue but stay distinguishable where they cross; block labels keep the same contrast-chosen inks.
+      Chrome: title and headers off-white, subtitle light grey; no dark-on-dark text.
+      Data: same layout; ordered steps take the dark marks stops - Basic olive #6F7E20, Standard teal (~#4BB4A6), Premium pale blue #CDD9FF - as the style guide prescribes for ordered categories (own stops per theme). Bands at alpha 0.7 stay distinguishable where they cross. Off-white ink on olive, dark ink on teal and pale blue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,49 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly; title, subtitle, headers and block labels
-          readable in both themes
+        comment: All sizes set explicitly (title 12, subtitle 8, headers 9, block
+          labels 6.5); every text readable in both themes, block labels in the higher-contrast
+          ink per fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or bands; block labels sit inside their
-          blocks
+        comment: No text collides with text or bands; labels sit inside their blocks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks and bands clear in both themes; hair-thin bands are permitted
-          by the spec
+        comment: Blocks and bands clear in both themes; hair-thin bands for rare moves
+          are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Label ink chosen by WCAG contrast per fill; categories also named
-          on every block
+        comment: Neighbouring tier colors distinct in both themes; categories also
+          named on every block
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, headers aligned over columns, nothing
-          clipped
+        comment: 3200x1800, diagram fills the canvas with balanced margins, headers
+          aligned over columns, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; subtitle states both encodings with units (thousands)
+        comment: No axes; subtitle states both encodings with the unit (thousands)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Backgrounds and chrome correct; ordered plan tiers use categorical
-          positions instead of imprint_seq steps (defect line)
+        comment: 'Ordered plan tiers take three even steps of the imprint_seq marks
+          ramp with the theme''s stops (light: green, deep teal-blue, dark violet;
+          dark: olive, teal, pale blue); backgrounds and chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -120,22 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: contrast-chosen label ink per fill, bold column
-          headers as a typographic tier, subtitle used as the encoding key'
+        comment: 'Beyond baseline: bold column headers as their own typographic tier,
+          left-aligned title/subtitle stack with the subtitle serving as the encoding
+          key'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
         comment: 'Beyond baseline: page-colored block outlines separating blocks from
-          bands, per-theme band alpha, bands flush to block edges, exact framing with
-          expand=False'
+          bands, band alpha tuned per theme, bands flush to block edges, exact framing
+          with expand=False'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
+        comment: Data displayed clearly; no hierarchy or focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -151,15 +140,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Chronological columns, consistent tier colors, flow-proportional
-          bands, transparency, headers and labels at every block
+        comment: 'C1-C5 met: chronological columns of stacked blocks, flow-proportional
+          bands between neighbours only, non-crossing at shared blocks, consistent
+          tier colors, transparency, headers and labels at every block, unit stated'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Block heights equal tier values, band widths equal flows, bands attached
-          to source and target blocks
+          at running offsets to source and target
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stable self-flows, cross-tier transitions both ways, blocks growing
-          and shrinking
+        comment: Stable self-flows, moves both up and down tiers, blocks growing and
+          shrinking
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral SaaS subscription-tier migration across 2025 quarters
+        comment: Neutral subscription plan-tier migration across quarters
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked flow conservation: each block''s inflow equals its outflow
-          (e.g. Q2 Basic 43k, Q3 Premium 27k), each quarter totals 100k'
+        comment: 'Checked conservation from the data code and the render: Q1 Basic
+          38+9+3=50, Q2 Basic in 38+4+1=43 = out 32+8+3, Q3 Premium in 3+7+17=27 =
+          out 1+3+23, Q4 31/35/34; each quarter totals 100k'
     code_quality:
       score: 10
       max: 10
@@ -224,9 +215,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 with current API
+        comment: Saves plot-{THEME}.png with current plot.save API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -234,30 +225,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Grammar layering beyond the mandate: geom_polygon with group aesthetic,
-          scale_color_identity for per-row ink, coord_cartesian(expand=False)'
+        comment: 'Grammar layering beyond the mandate: geom_polygon with a group aesthetic
+          for bands, scale_color_identity for per-row label ink, coord_cartesian(expand=False)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: scale_color_identity and group-aesthetic polygons are ggplot-grammar
-          idioms; otherwise generic
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-63bb674708
-  rendered_at: '2026-11-09T01:46:15Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-25T21:12:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
-  - bezier-curves
   patterns:
+  - data-generation
   - groupby-aggregation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
-  - edge-highlighting
