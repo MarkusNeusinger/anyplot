@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -40,6 +40,10 @@ def fmt(v):
     return f"{v:.1f}".replace("-", "−")
 
 
+def tick_values(lo, hi, step):
+    return [float(v) for v in np.arange(np.ceil(lo / step) * step, hi, step)]
+
+
 # Columns: set these to your table's column names
 OBJECT = "Object"  # role: object
 KIND = "Kind"  # role: kind
@@ -72,6 +76,8 @@ df = pd.concat(
 )
 
 # Plot: reads only df and the constants above
+# An object with several rows is a path, an object with one row an event; the kind labels are free text
+is_path = df.groupby(OBJECT)[X].transform("size") > 1
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 XF, CTF = X.translate(ESCAPE), CT.translate(ESCAPE)
 
@@ -85,10 +91,22 @@ ct_hi = ct_hi0 + 0.07 * span
 ct_lo = ct_hi - span
 far = 2 * span
 
+# One round 1-2-5 step for the upright axes and, in primed units, for the tilted ones
+_raw_step = span / 7
+TICK_STEP = next(
+    c * 10 ** np.floor(np.log10(_raw_step))
+    for c in (1, 2, 5, 10)
+    if c * 10 ** np.floor(np.log10(_raw_step)) >= _raw_step
+)
+
 xs = alt.Scale(domain=[x_lo, x_hi], nice=False, zero=False)
 ys = alt.Scale(domain=[ct_lo, ct_hi], nice=False, zero=False)
-x_enc = alt.X(XF, type="quantitative", scale=xs, title=X, axis=alt.Axis(tickCount=8))
-y_enc = alt.Y(CTF, type="quantitative", scale=ys, title=CT, axis=alt.Axis(tickCount=8))
+x_enc = alt.X(
+    XF, type="quantitative", scale=xs, title=X, axis=alt.Axis(values=tick_values(x_lo, x_hi, TICK_STEP), format="g")
+)
+y_enc = alt.Y(
+    CTF, type="quantitative", scale=ys, title=CT, axis=alt.Axis(values=tick_values(ct_lo, ct_hi, TICK_STEP), format="g")
+)
 x2_enc = alt.X2("x_end")
 y2_enc = alt.Y2("ct_end")
 
@@ -160,14 +178,11 @@ tilted_name_layer = alt.Chart(name_ct).mark_text(
     color=IMPRINT_PALETTE[0], fontSize=19, fontWeight="bold", dy=-14
 ).encode(x=x_enc, y=y_enc, text="label:N")
 
-# Ticks on the tilted axes: one primed unit is √((1+β²)/(1−β²)) upright units long on the page,
-# at a round 1-2-5 step of primed units derived from the plot's span
-unit_on_page = np.sqrt((1 + BETA**2) / (1 - BETA**2))
-raw_step = span / unit_on_page / 10
-magnitude = 10 ** np.floor(np.log10(raw_step))
-tick_step = magnitude * next(c for c in (1, 2, 5, 10) if c * magnitude >= raw_step)
+# Ticks on the tilted axes: every TICK_STEP primed units like the upright axes; one primed unit
+# is √((1+β²)/(1−β²)) upright units long on the page, so the tilted ticks stand wider apart
+tick_step = TICK_STEP
 # x of the rest worldlines (constant position): a ct′ label just left of one moves to the axis's left side
-rest_x = [g[X].iloc[0] for _, g in df[df[KIND] == WORLDLINE].groupby(OBJECT) if np.ptp(g[X]) < EPS]
+rest_x = [g[X].iloc[0] for _, g in df[is_path].groupby(OBJECT) if np.ptp(g[X]) < EPS]
 ticks_rows = []
 for k in range(-int(np.ceil(far / tick_step)), int(np.ceil(far / tick_step)) + 1):
     if k == 0:
@@ -216,7 +231,7 @@ tick_labels = alt.layer(
 )
 
 # Events in both observers' coordinates, every primed number computed from the boost
-events = df[df[KIND] == EVENT].copy()
+events = df[~is_path].copy()
 events["xp"] = GAMMA * (events[X] - BETA * events[CT])
 events["ctp"] = GAMMA * (events[CT] - BETA * events[X])
 off_axes = events[
@@ -237,7 +252,7 @@ simul_layer = (
 )
 simul_tag_rows = []
 for ctp, lab in zip(same_time["ctp"].round(6).unique(), simul["label"], strict=False):
-    tag_x = x_lo + 0.04 * span
+    tag_x = max(-ctp / (GAMMA * BETA) + 0.12, x_lo + 0.04 * span)  # where the band leaves the x axis
     simul_tag_rows.append({X: tag_x, CT: BETA * tag_x + ctp / GAMMA, "label": lab})
 simul_tag = pd.DataFrame(simul_tag_rows, columns=[X, CT, "label"])
 simul_tag_layer = (
@@ -268,13 +283,16 @@ dash_layer = (
 )
 
 # Worldlines in step order; the one along the ct′ axis is the moving observer and takes brand green
-worldlines = df[df[KIND] == WORLDLINE].sort_values([OBJECT, STEP], kind="stable")
+worldlines = df[is_path].sort_values([OBJECT, STEP], kind="stable")
 groups = list(worldlines.groupby(OBJECT, sort=False))
 names = [n for n, _ in groups]
 on_ct_prime = {n: bool(np.allclose(g[X], BETA * g[CT], atol=EPS * span * 1e3)) for n, g in groups}
 on_ct_upright = {n: bool(np.allclose(g[X], 0.0, atol=EPS * span * 1e3)) for n, g in groups}
 others = [n for n in names if not on_ct_prime[n]]
-wl_color = {n: (IMPRINT_PALETTE[0] if on_ct_prime[n] else WORLDLINE_COLORS[others.index(n)]) for n in names}
+wl_color = {
+    n: (IMPRINT_PALETTE[0] if on_ct_prime[n] else WORLDLINE_COLORS[others.index(n) % len(WORLDLINE_COLORS)])
+    for n in names
+}
 wl_width = {n: (5.5 if (on_ct_prime[n] or on_ct_upright[n]) else 4.0) for n in names}
 wl_label = {n: (f"{n}\nv = {BETA:g}c" if on_ct_prime[n] else n) for n in names}
 worldlines = worldlines.assign(
@@ -296,8 +314,20 @@ worldline_layer = (
     )
 )
 
-# Direct labels at the late end of each worldline
+# Direct labels at the late end of each worldline; a rest worldline whose late end the ct′ axis
+# passes within a label's width to the right takes its label at the early end instead
 wl_ends = worldlines.dropna(subset=[OBJECT]).groupby(OBJECT, sort=False).tail(1)
+wl_starts = worldlines.dropna(subset=[OBJECT]).groupby(OBJECT, sort=False).head(1)
+crossed = [
+    (not on_ct_prime[n]) and 0 < BETA * ct_end - x_end < 0.2 * span
+    for n, x_end, ct_end in zip(wl_ends[OBJECT], wl_ends[X], wl_ends[CT], strict=True)
+]
+wl_ends = pd.DataFrame(
+    [
+        (starts if c else ends)
+        for c, (_, starts), (_, ends) in zip(crossed, wl_starts.iterrows(), wl_ends.iterrows(), strict=True)
+    ]
+)
 wl_ends = wl_ends.assign(moving=[on_ct_prime[n] for n in wl_ends[OBJECT]])
 wl_label_layer = (
     alt.Chart(wl_ends[~wl_ends["moving"]])
@@ -340,8 +370,20 @@ event_labels[X] = label_x
 # Thin leaders from the lifted labels down to their events
 leaders = events[events[X] < 0].assign(x_end=lambda d: d[X], ct_end=lambda d: d[CT] + LIFT - 0.025 * span)
 leaders[CT] = leaders[CT] + 0.015 * span
+# Right-hand labels stay put; their leader runs down just right of the event's worldline
+side = events[events[X] >= 0]
+side_leaders = pd.DataFrame(
+    {
+        X: side[X] + 0.01 * span,
+        CT: side[CT] - 0.03 * span,
+        "x_end": side[X] + 0.01 * span,
+        "ct_end": label_ct[(events[X] >= 0).to_numpy()],
+    }
+)
 leader_layer = (
-    alt.Chart(leaders).mark_rule(color=INK_SOFT, strokeWidth=1).encode(x=x_enc, y=y_enc, x2=x2_enc, y2=y2_enc)
+    alt.Chart(pd.concat([leaders[[X, CT, "x_end", "ct_end"]], side_leaders]))
+    .mark_rule(color=INK_SOFT, strokeWidth=1)
+    .encode(x=x_enc, y=y_enc, x2=x2_enc, y2=y2_enc)
 )
 event_text = alt.layer(
     *[
