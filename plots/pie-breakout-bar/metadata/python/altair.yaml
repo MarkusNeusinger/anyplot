@@ -1,0 +1,267 @@
+library: altair
+language: python
+specification_id: pie-breakout-bar
+created: '2026-12-25T00:18:54Z'
+updated: '2026-12-25T00:22:31Z'
+generated_by: claude-opus
+workflow_run: 51692225721
+issue: 22983
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/altair/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - Pie arcs drawn with mark_arc and explicit theta/theta2 in one data-unit layer;
+    the radius (ExprRef width / span) and the y domain (ExprRef on height / width)
+    keep the pie a true circle and line the connectors and bar up exactly with the
+    arc corners
+  - 'Geometry is computed from the data rather than hard-coded: the merged slice of
+    179/931 = 19.2 % spans 69.2° centred on 3 o''clock, the Merchandise segment fills
+    36.8 % of the bar (66/179 = 36.9 %), and the bar (1.7 radii) is taller than the
+    corner distance (about 1.14) and shorter than the diameter (2)'
+  - 'Bar shades are derived in HLS from the merged slice''s own #BD8233 hue, lightest
+    on top to darkest below; all four stay distinct from each other and from the page
+    in both themes'
+  - Label ink is chosen per fill by WCAG contrast (light ink on Sync licensing's blue,
+    dark ink elsewhere), and every label gives the name and share to one decimal;
+    the segment labels sum to 19.3 % against the slice's 19.2 %, a last-place rounding
+    difference the spec permits
+  - 'Slices follow clockwise from the merged slice''s lower edge with the largest
+    first, in canonical Imprint order, and the merged slice takes the next color,
+    #BD8233'
+  - Tooltips with source, revenue and share on the slices and segments add inspection
+    value in the HTML output
+  weaknesses:
+  - 'Suggestion: the larger bar segments (Merchandise, Publishing) could hold their
+    labels inside the segment, so that only the small ones sit outside the bar'
+  - 'Suggestion: setting the bar labels at the pie labels'' bold weight would make
+    the two parts read as one typographic system'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no frame.
+      Chrome: bold dark title "Indie Label Revenue by Source · pie-breakout-bar · python · altair · anyplot.ai" centred at the top, with a soft-grey subtitle "Revenue (thousand USD): 931 in total · the 4 smallest broken out into the bar". There are no axes, ticks, gridlines or legend. All text is readable.
+      Data: a true-circle pie on the left: Streaming 41.2% (#009E73, lower half), Vinyl & CD sales 23.7% (#C475FD), Sync licensing 15.8% (#4467A3, light label ink), and the merged slice "Other 19.2%" (#BD8233) pulled out slightly and pointing right at 3 o'clock. Two thin muted-grey connectors run from the slice's rim corners to the top-left and bottom-left corners of an upright stacked bar, centred on the pie's middle height, with four amber shades from lightest at the top to darkest at the bottom: Merchandise 7.1%, Publishing 5.6%, Neighbouring rights 4.0%, Downloads 2.6%. Their labels sit right of the bar at each segment's height. Page-coloured strokes separate the slices and segments.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title is in light ink and the subtitle in light grey, both clearly readable. There is no dark-on-dark text: the bar labels are light ink, and the slice labels keep their per-fill contrast ink (dark on green, purple and amber, light on blue).
+      Data: slice and segment colours are identical to the light render. The connectors switch to a lighter muted grey and stay visible. The darkest segment (Downloads) still separates clearly from the near-black page, and the separating strokes switch to the dark page colour.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Labels at 13 px, above the 10 px reference; the title is scaled by
+          length to 13 px; the ink is chosen per fill by contrast; everything is readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches another label, a connector or a slice edge
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All slices, segments and both connectors are clearly visible in both
+          themes; the lightest and darkest shades stay off the page colour
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: The segments step clearly in lightness; slices are labelled directly,
+          so colour is not the only signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The pie and bar fill the landscape canvas with balanced margins;
+          nothing is cut off; the canvas gate passed
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec (N/A); the subtitle names the quantity and the unit
+          (thousand USD)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint in canonical order from #009E73, the merged slice on the
+          next colour #BD8233, segment shades derived from that hue, correct page
+          colours in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: A typographic hierarchy (bold slice labels with the share on a second
+          line, a quieter subtitle carrying the total) beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-coloured separator strokes on the slices and segments, a slight
+          pull-out gap on the merged slice, and the bar labels aligned in one column
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The subtitle states the total and how many sources were broken out,
+          framing the whole before the parts
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A bar of pie, with the merged slice broken out into a stacked bar
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes and ''A good version shows'' bullet is met: the slice
+          points right, slices run clockwise largest first, the connectors touch the
+          rim corners and the near bar corners without crossing, the bar is centred
+          and sized between the corner distance and the diameter, segments run largest
+          on top, there is no axis or legend, and the merged slice is labelled as
+          the sum of the bar'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Arc spans and segment heights are proportional to the values (Merchandise
+          fills 36.8 % of the bar against 66/179 = 36.9 %)
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: The title format is correct with a descriptive prefix; no legend
+          by spec, and every slice and segment is labelled directly
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 7 categories, 3 in the pie and 4 in the bar, inside the spec's range;
+          the leader-line and tie paths exist in the code
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: The revenue mix of an indie record label is plausible and neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'The Check values are for the 46/27/13 example, which this data does
+          not use; the same arithmetic was checked on this data: Other = 179/931 =
+          19.2 %, the span is 69.2° (half = pi x share in the code), and the segment
+          heights follow share / merged'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom; only two short colour helpers above their first
+          use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for the geometry; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html with the current Altair 6 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered mark_arc / mark_rect / mark_rule / mark_text sharing explicit
+          scales, with scale=None identity colours
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Vega expressions (ExprRef) tie the arc radius and the y domain to
+          the fitted view size, keeping an equal aspect under autosize fit; native
+          tooltips in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-25T00:19:23Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns: []
+  dataprep:
+  - cumulative-sum
+  styling:
+  - minimal-chrome
+  - edge-highlighting
