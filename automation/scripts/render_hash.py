@@ -45,8 +45,12 @@ where the other causes park the PR. On a gated regeneration every cause is a
 keep, with the code in ``code``: ``render_mismatch`` for a mismatch and
 ``render_unverified`` for the rest.
 
-The name is not ``plot-*``: review and merge copy exactly those objects, and
-the hash must never reach production.
+The name is not ``plot-*``: review and merge copy exactly those objects, so
+the file stays in staging. Its code hash does reach production, as a
+fingerprint on every picture: ``impl-merge.yml`` stores it as custom metadata
+of the objects it promotes, and every request for a picture answers with it in
+the header ``FINGERPRINT_HEADER``. ``render_match.py`` compares it with the
+code on main once a week.
 
 Subcommands::
 
@@ -99,6 +103,9 @@ MARKER = "<!-- render-hash:v2 status={status} cause={cause} head={head} -->"
 LANGUAGES = ("python", "r", "julia", "javascript")
 # The name field of the second line of render.sha256.
 CODE_NAME = "code"
+# The custom metadata that holds the code hash on a live picture, spelled as
+# the request header that sets it and the response header that returns it.
+FINGERPRINT_HEADER = "x-goog-meta-code-sha256"
 # What a staged file holds: both hashes, or the render hash alone (staged
 # before the code hash existed).
 FORM_CODE = "two-line"

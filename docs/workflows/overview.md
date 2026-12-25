@@ -172,7 +172,7 @@ impl-review.yml
        |-- Meet Threshold --> [ai-approved] --> impl-merge.yml
        |                                        |-- Refuses a PR that changes a dependency file
        |                                        |-- Squash merge
-       |                                        |-- Promotes GCS: staging --> production (fails loudly on missing renders)
+       |                                        |-- Promotes GCS: staging --> production, with the code hash on every picture (fails loudly on missing renders)
        |                                        |-- Triggers sync-postgres.yml
        |
        |-- Below Threshold --> [ai-rejected] --> impl-repair.yml (max 4 attempts)
@@ -293,7 +293,7 @@ The render hash ties the staged renders to the code under review, and only a mat
 - **The render hash** is the sha256 of the file with its `Quality:` header line reset to `pending` (`regen_gate.reset_header_score`, the rewrite `sanitize-source --pending` makes). The generator's own header score and the pipeline's reset to `pending` therefore never change it.
 - **The code hash** is the sha256 of the file without its header, with the score reset the same way. The review's own header commit rewrites the whole generated header (first line, library version, date, score), so after that commit the head has another render hash although no line of code changed. The code hash leaves out exactly the block that the header writer replaces: the leading docstring in Python, the leading `#'` lines in R, the leading `#` lines in Julia, and the `// anyplot.ai` header block in JavaScript. A JavaScript file's `//#` directives aren't header: the render harness reads them, so they count. Line endings and blank lines around the code don't count. The score is reset first because impl-generate commits the file with `Quality: pending` after it staged the hash: in a file whose score line sits outside that block, such as one that starts with a shebang, the number would otherwise count on one side only.
 
-impl-generate hashes the file as the generator left it in the workspace, before the checkout of the pushed branch; impl-repair hashes the file its push gate just checked. Both pass the language to the writer, which fails without a known one, so a file never holds one hash only. The object isn't named `plot-*`, so neither the review's download nor the promotion copies it. Like every object in the bucket it's publicly readable while it's staged; it's the hash of code that's public anyway.
+impl-generate hashes the file as the generator left it in the workspace, before the checkout of the pushed branch; impl-repair hashes the file its push gate just checked. Both pass the language to the writer, which fails without a known one, so a file never holds one hash only. The object isn't named `plot-*`, so neither the review's download nor the promotion copies it; the promotion reads the code hash out of it and puts it [on the pictures](#the-fingerprint-on-the-live-pictures). Like every object in the bucket it's publicly readable while it's staged; it's the hash of code that's public anyway.
 
 Both upload steps remove an earlier `render.sha256` before the new renders arrive. The step after them, "Stage the render hash", writes the new one last, with five upload attempts over about 100 seconds, and it's fatal: a run that can't stage the hash fails before it hands its PR to the review, because the review stops on renders without one. The failure is classed as a storage failure, like a failed render upload:
 
@@ -348,7 +348,7 @@ gh workflow run bulk-generate.yml -f specification_id=<spec-id> -f library=<libr
 
 That command generates the file anew, and for a pair that is live on `main` the regen gate decides. A forced or adopted PR needs its own inputs again, which its description names: add `-f regen_gate=false`, or `-f source_ref=<ref>` with `-f source_model=<model>` (see [Adopt implementations from a branch](#adopt-implementations-from-a-branch)).
 
-`scripts/migrate_render_and_upload.py`, the manual re-render that promotes straight from staging, copies only the `plot-*` objects, as `impl-merge.yml` does, so a staged `render.sha256` or `adapt/` record never reaches production.
+`scripts/migrate_render_and_upload.py`, the manual re-render that promotes straight from staging, copies only the `plot-*` objects, as `impl-merge.yml` does, so a staged `render.sha256` or `adapt/` record never reaches production. It puts the hash of the code it rendered on the pictures itself.
 
 A re-review of the same staging after the review's header commit, such as a manual re-run, reads `match` through the code hash (`via=code`). A repair renders after that commit, so its render hash already covers the rewritten header.
 
@@ -539,6 +539,28 @@ Because the code is already on `main` at that point, a promotion that can't fini
 On a failure, the step "Report a failed promotion" comments the command on the merged PR and writes it to the run summary. For adopt mode, the command passes the merged metadata's `generated_by` as `source_model` when it's a valid model name, so the author survives the re-render. The steps after the promotion don't run: the spec issue gets no `impl:{library}:done` label and no "Complete" comment for a pair whose images are wrong. The database sync still runs, because the push to `main` starts it.
 
 No label marks the pair for the watchdog. Its generation rescues scan open spec issues only, a regeneration's spec issue is usually closed, and the rescue they dispatch is a gated regeneration, which can keep the live code with its stale renders.
+
+##### The fingerprint on the live pictures
+
+The site shows a picture beside the code that made it, so the two have to belong together. The promotion proves it on the picture itself: the step reads the code hash from the staged `render.sha256` and sets it on every object it copies, as the custom metadata `code-sha256`. Every request for the picture answers with it, for example:
+
+```bash
+curl -sI "https://storage.googleapis.com/anyplot-images/plots/{spec}/{language}/{library}/plot-light.png" | grep -i x-goog-meta-code-sha256
+```
+
+The value is the code hash of the implementation file, which leaves the header out. A new score in the header therefore never breaks the match. The hash sits on the object and not in a file next to it, so a picture that reaches production any other way carries none and reads as unknown, never as a match. When the staged hash can't be read, the promotion goes on with a warning and the pictures carry none.
+
+`render-match-check.yml` compares the fingerprints with the code on `main` every Monday (`automation/scripts/render_match.py`). It asks for both theme PNGs of every implementation, needs no login, and sorts each pair into one state:
+
+| State | Meaning | Alarm |
+|---|---|---|
+| `match` | Both pictures carry the hash of the file on `main`. | No |
+| `unknown` | A picture carries no hash. Every picture promoted before the hash existed is in this state until its next merge. | No |
+| `mismatch` | A picture was made from other code. | Yes |
+| `missing` | A picture isn't there. | Yes |
+| `unread` | The storage gave no usable answer. | Yes |
+
+A merge puts the code on `main` first and the pictures into the bucket seconds to minutes later. So the check looks at every pair of the last three states again after 15 minutes, on a fresh checkout, and only the second look counts. A pair that still fails opens, or comments on, the issue **Live pictures do not match their code**, with the command that renders each pair again. The next clean run closes the issue. The state of every pair is in the run's `render-match` artifact for 30 days.
 
 ### Pull requests the pipeline acts on
 
@@ -907,6 +929,7 @@ Located in `.github/workflows/`:
 | `ci-migrations.yml` | Job `Verify Migrations`: checks every Alembic revision on a throwaway PostgreSQL 18 service container before merge — exactly one head, `alembic upgrade head`, `alembic check`, a CHECK-constraint parity query (which `alembic check` cannot do), and a downgrade to the base commit's head and back. Runs the checks only when `alembic/`, `alembic.ini`, `core/database/`, `pyproject.toml` or `uv.lock` changed, and reports a skip otherwise. It catches two revisions forked from the same head only when the PR is pushed after the other revision merged, because ruleset `main` does not require up-to-date branches; otherwise the push run on `main` reports the second head after the merge. See [Database migrations](../reference/database.md#database-migrations) |
 | `notify-deployment.yml` | Records GitHub deployment events for `app` / `api` |
 | `bot-serving-check.yml` | Daily synthetic monitor: curls the Cloud Run origin with crawler UAs and fails on non-200 or a page that is not the prerendered one. Routes are derived from the `@router.get("/seo-proxy/…")` decorators in `api/routers/seo.py` and the expected spec title from `plots/<spec>/specification.yaml`, so no literal here can go stale. nginx fetches these pages from `api.anyplot.ai` through the Cloudflare edge, so a rule there that challenges this hop fails the check too, and the failing line says so; Yandex and Baidu are among the UAs because the managed rules once challenged exactly them. A failure opens (or comments on) the fixed-title issue **Bot serving check is red**; the next green run closes it — the bot→seo-proxy path is invisible to human traffic and needs its own alarm |
+| `render-match-check.yml` | Weekly check (Mondays, 05:41 UTC) that every live picture carries the code hash of its implementation on `main`; it opens, comments on, and closes the fixed-title issue **Live pictures do not match their code**. See [The fingerprint on the live pictures](#the-fingerprint-on-the-live-pictures) |
 | `util-claude.yml` | On-demand `@claude` utility (issue/PR comments) |
 
 ---

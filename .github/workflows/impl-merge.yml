@@ -756,9 +756,39 @@ jobs:
             exit 1
           fi
 
+          # The fingerprint of the code behind the pictures: the code hash of
+          # the staged render.sha256 (render_hash.py), put on every promoted
+          # object as custom metadata. It sits on the picture itself, so one
+          # that reaches production any other way carries none and reads as
+          # unknown, never as a match (render_match.py, once a week). Without
+          # a readable hash the promotion goes on: that costs the proof, not
+          # the pictures.
+          HASHES=""
+          for attempt in 1 2 3; do
+            if HASHES=$(gsutil cat "${STAGING}/render.sha256" 2> "$RUNNER_TEMP/promote-hash.err"); then
+              break
+            fi
+            HASHES=""
+            if grep -qE 'matched no objects|No URLs matched' "$RUNNER_TEMP/promote-hash.err"; then
+              break
+            fi
+            echo "::warning::Reading ${STAGING}/render.sha256 failed (attempt ${attempt}/3): $(head -c 300 "$RUNNER_TEMP/promote-hash.err" | tr '\n' ' ')"
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+          CODE_SHA=$(awk '$2 == "code" && NF == 2 {print $1; exit}' <<< "$HASHES")
+          FINGERPRINT=()
+          if [[ "$CODE_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            FINGERPRINT=(-h "x-goog-meta-code-sha256:${CODE_SHA}")
+          else
+            CODE_SHA=""
+            echo "::warning::No code hash in ${STAGING}/render.sha256: the pictures of ${PAIR} go live without a fingerprint, and render-match-check.yml counts them as unknown"
+          fi
+
           COPIED=""
           for attempt in 1 2 3; do
-            if gsutil -m -h "Cache-Control:public, max-age=604800" cp "${STAGING}/plot-*" "${PRODUCTION}/" 2> "$RUNNER_TEMP/promote-cp.err"; then
+            if gsutil -m -h "Cache-Control:public, max-age=604800" "${FINGERPRINT[@]}" cp "${STAGING}/plot-*" "${PRODUCTION}/" 2> "$RUNNER_TEMP/promote-cp.err"; then
               COPIED=yes
               break
             fi
@@ -782,7 +812,7 @@ jobs:
             echo "::warning::Could not remove ${STAGING}/ after the promotion: $(tail -c 300 "$RUNNER_TEMP/promote-rm.err" | tr '\n' ' ') (the pair's next generation overwrites its renders and clears adapt/)"
           fi
 
-          echo "::notice::Promoted images to production: ${COUNT} file(s) of ${PAIR}"
+          echo "::notice::Promoted images to production: ${COUNT} file(s) of ${PAIR}${CODE_SHA:+, code ${CODE_SHA:0:12}}"
 
       # The merge is done, so a failed promotion leaves main's code next to
       # production's previous renders until someone acts, and the steps below

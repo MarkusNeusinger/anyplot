@@ -986,8 +986,9 @@ def test_the_repair_gate_sits_between_claude_and_the_renders():
     assert checkout.index('git checkout "$BRANCH"') < checkout.index('echo "start_sha=$(git rev-parse HEAD)"')
 
 
-def test_the_hash_never_reaches_production():
-    """Review and merge copy `plot-*` objects only, and render.sha256 is not one."""
+def test_the_hash_file_never_reaches_production():
+    """Review and merge copy `plot-*` objects only, and render.sha256 is not one. Its code hash travels as metadata of
+    the pictures (`test_merge_promotion.py`)."""
     promote = str(_step("impl-merge.yml", "Promote GCS images to production")["run"])
     assert 'cp "${STAGING}/plot-*" "${PRODUCTION}/"' in promote
     download = str(_step("impl-review.yml", "Download plot images from staging")["run"])

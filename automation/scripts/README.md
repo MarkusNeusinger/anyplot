@@ -312,6 +312,18 @@ the hash couldn't be downloaded. The script itself never fails the review; the
 step "Stop on the render hash" acts on those outputs. See
 [Renders tied to their code](../../docs/workflows/overview.md#renders-tied-to-their-code).
 
+### `render_match.py`
+Checks that the live pictures come from the code in the checkout (stdlib, plus
+`render_hash.py`). `impl-merge.yml` puts the code hash of the staged
+`render.sha256` on every picture it promotes, and this script asks both theme
+PNGs of every implementation for it and compares it with the file. Each pair is
+`match`, `mismatch`, `missing`, `unknown` (a picture without a hash), or
+`unread`. `--recheck` looks again only at the pairs an earlier result left
+broken or unread, and `--report` writes the list of broken pairs with the
+command that renders each one again. It needs no login and takes 1 to 2 minutes
+for the whole catalogue. `render-match-check.yml` runs it every Monday. See
+[The fingerprint on the live pictures](../../docs/workflows/overview.md#the-fingerprint-on-the-live-pictures).
+
 ### `draw_route.py`
 Reads by which route one implementation file draws its chart (stdlib only).
 It lists the series that hold data, the placeholder series, and the marks the

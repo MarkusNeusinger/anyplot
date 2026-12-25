@@ -24,6 +24,8 @@ from typing import Any
 import pytest
 import yaml
 
+from automation.scripts import render_hash
+
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "impl-merge.yml"
 PROMOTE = "Promote GCS images to production"
@@ -37,7 +39,7 @@ META = f"plots/{SPEC}/metadata/{LANG}/{LIB}.yaml"
 RENDERS = ["plot-light.png", "plot-dark.png", "plot-light_400.webp", "plot-dark.html"]
 
 # A bucket in $FAKE_GCS: `ls` and `cp` expand the glob like gsutil (one `*`
-# stays inside one level), `rm -r` removes a prefix. GSUTIL_FAIL_<CMD>=N fails
+# stays inside one level), `cat` prints an object, `rm -r` removes a prefix. GSUTIL_FAIL_<CMD>=N fails
 # the first N calls of that command with a 503 on stderr. Every call is
 # recorded, NUL-separated, as one file in $CALLS.
 FAKE_GSUTIL = r"""#!/bin/bash
@@ -85,6 +87,12 @@ case "$cmd" in
     mkdir -p "$dst"
     for m in "${matches[@]}"; do [ -f "$m" ] && cp "$m" "$dst/"; done
     echo "Operation completed over ${#matches[@]} objects." >&2 ;;
+  cat)
+    if [ ! -f "$(local_path "$1")" ]; then
+      echo "CommandException: No URLs matched: $1" >&2
+      exit 1
+    fi
+    cat "$(local_path "$1")" ;;
   rm)
     [ "$1" = "-r" ] && shift
     target=$(local_path "$1")
@@ -331,6 +339,89 @@ def test_a_failed_cleanup_only_warns(runner: Runner) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
     assert "::warning::Could not remove" in result.stdout
     assert "::notice::Promoted images to production: 4 file(s)" in result.stdout
+
+
+# --- the fingerprint on the promoted pictures ----------------------------------
+
+SOURCE = "// anyplot.ai\n// Quality: 87/100\n\nconst x = 1;\n"
+
+
+def _stage_hash(runner: Runner, text: str | None = None) -> str:
+    """Stage render.sha256 as the generate and repair runs write it; returns its code hash."""
+    if text is None:
+        source, out = runner.tmp / "muix.tsx", runner.tmp / "render.sha256"
+        source.write_text(SOURCE, encoding="utf-8")
+        assert render_hash.main(["write", "--source", str(source), "--language", LANG, "--out", str(out)]) == 0
+        text = out.read_text(encoding="utf-8")
+    runner.put(STAGING, {"render.sha256": text})
+    return render_hash.code_hash(SOURCE.encode(), LANG)
+
+
+def _headers(runner: Runner) -> list[list[str]]:
+    """The headers of each copy into production."""
+    copies = [call for call in runner.calls("gsutil", "-m") if "cp" in call]
+    return [[call[i + 1] for i, arg in enumerate(call) if arg == "-h"] for call in copies]
+
+
+CACHE = "Cache-Control:public, max-age=604800"
+
+
+def test_the_pictures_carry_the_hash_of_the_code_they_were_made_from(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    result = runner.run(PROMOTE)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
+    assert f"4 file(s) of {SPEC}/{LANG}/{LIB}, code {code[:12]}" in result.stdout
+    assert "::warning::" not in result.stdout
+    assert not (runner.gcs / PRODUCTION / "render.sha256").exists()  # the file itself stays out
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        None,
+        "",
+        f"{'a' * 64}  muix.tsx\n",
+        f"{'a' * 64}  muix.tsx\nnot-a-hash  code\n",
+        f"{'a' * 64}  muix.tsx\n{'b' * 63}  code\n",
+    ],
+    ids=["no file", "empty", "the render hash alone", "no hash", "a hash too short"],
+)
+def test_without_a_code_hash_the_pictures_go_live_unmarked(runner: Runner, text: str | None) -> None:
+    runner.stage(RENDERS)
+    if text is not None:
+        _stage_hash(runner, text)
+    result = runner.run(PROMOTE)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _headers(runner) == [[CACHE]]
+    assert "go live without a fingerprint" in result.stdout
+    assert runner.read(PRODUCTION, "plot-light.png") == "new"
+
+
+def test_a_hash_that_reads_on_the_second_try_still_marks_the_pictures(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    result = runner.run(PROMOTE, GSUTIL_FAIL_CAT="1")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
+
+
+def test_a_hash_that_cannot_be_read_costs_only_the_mark(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    _stage_hash(runner)
+    result = runner.run(PROMOTE, GSUTIL_FAIL_CAT="3")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.count("render.sha256 failed (attempt") == 3
+    assert _headers(runner) == [[CACHE]]
+    assert runner.outputs() == {}
+
+
+def test_a_repeated_copy_carries_the_mark_again(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    assert runner.run(PROMOTE, GSUTIL_FAIL_CP="1").returncode == 0
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]] * 2
 
 
 def test_the_step_swallows_no_gsutil_error() -> None:
