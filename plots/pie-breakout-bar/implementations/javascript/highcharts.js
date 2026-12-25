@@ -103,6 +103,7 @@ const connector = (from, to) => ({
   marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
+  zIndex: 5, // above the page-colored slice and segment borders, so the lines reach the corners
 });
 
 Highcharts.chart("container", {
@@ -124,7 +125,10 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "15px" },
   },
   legend: { enabled: false },
-  tooltip: { pointFormat: "<b>{point.y}</b> · {point.share} of the total" },
+  tooltip: {
+    headerFormat: '<span style="font-size: 13px">{series.name}</span><br/>',
+    pointFormat: "<b>{point.y:.1f}</b> · {point.share} of the total",
+  },
   xAxis: [
     { min: 0, max: plotW, visible: false },
     { left: margin[3] + barX, width: barW, visible: false },
