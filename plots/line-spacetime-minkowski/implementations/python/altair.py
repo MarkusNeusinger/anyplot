@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-25
+Quality: 90/100 | Created: 2026-12-25
 """
 
 import os
@@ -85,10 +85,16 @@ ct_hi = ct_hi0 + 0.07 * span
 ct_lo = ct_hi - span
 far = 2 * span
 
+# One round 1-2-5 step for all four axes, so the longer tilted unit also looks longer
+magnitude = 10 ** np.floor(np.log10(span / 8))
+tick_step = magnitude * next(c for c in (1, 2, 5, 10) if c * magnitude >= span / 8)
+x_ticks = [k * tick_step for k in range(int(np.ceil(x_lo / tick_step)), int(np.floor(x_hi / tick_step)) + 1)]
+ct_ticks = [k * tick_step for k in range(int(np.ceil(ct_lo / tick_step)), int(np.floor(ct_hi / tick_step)) + 1)]
+
 xs = alt.Scale(domain=[x_lo, x_hi], nice=False, zero=False)
 ys = alt.Scale(domain=[ct_lo, ct_hi], nice=False, zero=False)
-x_enc = alt.X(XF, type="quantitative", scale=xs, title=X, axis=alt.Axis(tickCount=8))
-y_enc = alt.Y(CTF, type="quantitative", scale=ys, title=CT, axis=alt.Axis(tickCount=8))
+x_enc = alt.X(XF, type="quantitative", scale=xs, title=X, axis=alt.Axis(values=x_ticks))
+y_enc = alt.Y(CTF, type="quantitative", scale=ys, title=CT, axis=alt.Axis(values=ct_ticks))
 x2_enc = alt.X2("x_end")
 y2_enc = alt.Y2("ct_end")
 
@@ -160,12 +166,7 @@ tilted_name_layer = alt.Chart(name_ct).mark_text(
     color=IMPRINT_PALETTE[0], fontSize=19, fontWeight="bold", dy=-14
 ).encode(x=x_enc, y=y_enc, text="label:N")
 
-# Ticks on the tilted axes: one primed unit is √((1+β²)/(1−β²)) upright units long on the page,
-# at a round 1-2-5 step of primed units derived from the plot's span
-unit_on_page = np.sqrt((1 + BETA**2) / (1 - BETA**2))
-raw_step = span / unit_on_page / 10
-magnitude = 10 ** np.floor(np.log10(raw_step))
-tick_step = magnitude * next(c for c in (1, 2, 5, 10) if c * magnitude >= raw_step)
+# Ticks on the tilted axes: one primed unit is √((1+β²)/(1−β²)) upright units long on the page
 # x of the rest worldlines (constant position): a ct′ label just left of one moves to the axis's left side
 rest_x = [g[X].iloc[0] for _, g in df[df[KIND] == WORLDLINE].groupby(OBJECT) if np.ptp(g[X]) < EPS]
 ticks_rows = []
@@ -237,7 +238,8 @@ simul_layer = (
 )
 simul_tag_rows = []
 for ctp, lab in zip(same_time["ctp"].round(6).unique(), simul["label"], strict=False):
-    tag_x = x_lo + 0.04 * span
+    # The tag starts where the band has just risen above the upright x axis
+    tag_x = max(x_lo + 0.04 * span, -ctp / (GAMMA * BETA) + 0.02 * span)
     simul_tag_rows.append({X: tag_x, CT: BETA * tag_x + ctp / GAMMA, "label": lab})
 simul_tag = pd.DataFrame(simul_tag_rows, columns=[X, CT, "label"])
 simul_tag_layer = (
@@ -296,9 +298,12 @@ worldline_layer = (
     )
 )
 
-# Direct labels at the late end of each worldline
-wl_ends = worldlines.dropna(subset=[OBJECT]).groupby(OBJECT, sort=False).tail(1)
-wl_ends = wl_ends.assign(moving=[on_ct_prime[n] for n in wl_ends[OBJECT]])
+# Direct labels at the late end of each worldline, right of the ct axis at the early end,
+# because the tilted ct′ axis leans across the late one
+wl_groups = worldlines.dropna(subset=[OBJECT]).groupby(OBJECT, sort=False)
+wl_ends = pd.concat([wl_groups.tail(1), wl_groups.head(1)])
+wl_ends = wl_ends.assign(moving=[on_ct_prime[n] for n in wl_ends[OBJECT]], early=wl_ends.duplicated(OBJECT))
+wl_ends = wl_ends[wl_ends["early"] == ((wl_ends[X] > 0) & ~wl_ends["moving"])]
 wl_label_layer = (
     alt.Chart(wl_ends[~wl_ends["moving"]])
     .mark_text(fontSize=13, fontWeight="bold", align="left", dx=9, dy=-2)
@@ -337,9 +342,28 @@ label_x = np.where(events[X] < 0, 0.0, events[X])
 event_labels = events.copy()
 event_labels[CT] = label_ct
 event_labels[X] = label_x
-# Thin leaders from the lifted labels down to their events
-leaders = events[events[X] < 0].assign(x_end=lambda d: d[X], ct_end=lambda d: d[CT] + LIFT - 0.025 * span)
-leaders[CT] = leaders[CT] + 0.015 * span
+# Thin leaders from each label to its event: straight down on the left, up beside the worldline on the right
+left_ev, right_ev = events[events[X] < 0], events[events[X] >= 0]
+leaders = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                X: left_ev[X],
+                CT: left_ev[CT] + 0.015 * span,
+                "x_end": left_ev[X],
+                "ct_end": left_ev[CT] + LIFT - 0.025 * span,
+            }
+        ),
+        pd.DataFrame(
+            {
+                X: right_ev[X] + 0.0035 * span,
+                CT: right_ev[CT] - 0.017 * span,
+                "x_end": right_ev[X] + 0.034 * span,
+                "ct_end": BETA * right_ev[X] - 0.025 * span,
+            }
+        ),
+    ]
+)
 leader_layer = (
     alt.Chart(leaders).mark_rule(color=INK_SOFT, strokeWidth=1).encode(x=x_enc, y=y_enc, x2=x2_enc, y2=y2_enc)
 )
