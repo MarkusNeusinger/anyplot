@@ -16,11 +16,12 @@ A grid of scatter plots showing all pairwise relationships between multiple vari
 - `group` (categorical, optional) - a grouping of the points for color encoding
 - Variables: 3-6 recommended for clarity (grid grows quadratically)
 - Size: 50-500 points recommended per scatter for visual clarity
-- Example: Iris dataset or similar multivariate numeric data
+- Example: the published Iris measurements (the real 150 rows, never simulated ones), or invented data under names of its own in which some variables are related
 
 ## Notes
 
-- Diagonal cells should show univariate distributions (histograms or KDE) for each variable
+- Diagonal cells show the univariate distribution (histogram or KDE) of each variable; histograms of several groups in one cell share the same bin edges, and one histogram of all groups together has a neutral color that no group uses
+- The top row starts with a diagonal cell: its left edge still carries the variable's name, and that variable's own scale is readable in the row, never the counts of the histogram
 - Off-diagonal cells show scatter plots for each variable pair
 - Variable names should appear along the edges (left and bottom) as axis labels
 - Consider using color encoding to show categorical groupings if available
