@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-25
@@ -40,8 +40,7 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions (the year classes use the marks ramp below instead)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential marks ramp: the ordered year classes take even steps of it
 SEQ_MARKS = (
     [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -121,7 +120,7 @@ y_lo, y_hi = curve["height"].min() - 0.25 * span, top + 0.1 * span
 
 # Label layout in panel units: x runs 0 to 1, y 0 to ASPECT, so distances are true on the page
 ASPECT = 0.58  # panel height / panel width
-CHAR_W, LINE_H, MARK_R, PAD = 0.0086, 0.027, 0.013, 0.005
+CHAR_W, LINE_H, MARK_R, PAD = 0.0094, 0.027, 0.013, 0.005
 to_py = ASPECT / (y_hi - y_lo)
 dense_t = np.linspace(0, 1, 3000)
 curve_xy = np.column_stack([dense_t, (hype_curve(dense_t) - y_lo) * to_py])
@@ -194,8 +193,8 @@ for i, (label, slope) in enumerate(zip(points[TECHNOLOGY], points["slope"], stri
                 not (box[2] < b[0] - PAD or box[0] > b[2] + PAD or box[3] < b[1] - PAD or box[1] > b[3] + PAD)
                 for b in boxes
             )
-            or any(box_hits(box, np.linspace(p, q, 25), 0) for p, q in leaders)
-            or any(box_hits(b, trail, 0) for b in boxes)
+            or any(box_hits(box, np.linspace(p, q, 60)) for p, q in leaders)
+            or any(box_hits(b, trail) for b in boxes)
             or (len(trail) and np.min(np.hypot(*(trail[:, None, :] - others[None]).T)) < MARK_R * 1.3)
             or any(segments_cross(near, marks[i], p, q) for p, q in leaders)
         ):
