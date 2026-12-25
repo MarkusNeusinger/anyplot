@@ -2,7 +2,7 @@ library: highcharts
 language: javascript
 specification_id: ridgeline-terrain-map
 created: '2026-12-24T00:44:17Z'
-updated: '2026-12-25T07:19:49Z'
+updated: '2026-12-25T07:24:57Z'
 generated_by: claude-sonnet
 adopted_from: adopt/better-drafts (f05ca6eb802531ee069e6bff6fb88fb804471f2d)
 workflow_run: 51745712663
@@ -16,39 +16,47 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline
 quality_score: 86
 review:
   strengths:
-  - Each profile is a Highcharts area series whose threshold is its own northing and
-    whose fillColor is the page color at fillOpacity 1, so the series z-order (north
-    first, south on top) does the occlusion without hand-drawn masking
-  - Sea cells are null, so Highcharts breaks line and fill at the coast natively;
-    a flood fill from the data edge keeps inland dips as land
-  - The vertical exaggeration is computed from the actual plot size and axis extents
-    (lift × y-px/km ÷ x-px/km), not typed in
-  - The lake is a flat stretch whose shores rise on both sides in every row in view;
-    crests join the summits and forms carry over between profiles
-  - Theme-token chrome in both renders, brand color identical in both, and a tooltip
-    with profile, easting and elevation in the HTML
+  - 'Each profile is a native Highcharts area series whose threshold is set to its
+    own northing, so the page-colored fill runs exactly down to its baseline and nearer
+    southern ridges hide the lines behind them: occlusion is visible where crests
+    converge (main summit, western crest, eastern spur) in both renders'
+  - Sea cells are null points, so Highcharts breaks each line at the coast natively
+    and no line is drawn over the water; the sea is a flood fill from the data edge,
+    so inland dips stay land
+  - One shared height scale (the highest peak lifts its profile 12 spacings) gives
+    a computed vertical exaggeration (x2.4) from fixed plot margins, stated in a right-aligned
+    caption, with the invented-island note as subtitle and no axes, ticks or gridlines
+  - A connected island relief (summits joined by crests, broad base ending in open
+    sea on all sides) carries its forms from one of 66 profiles to the next, with
+    a flat lake stretch left in view by the ridges in front
+  - 'Theme tokens throughout: the same #009E73 line in both renders, page-color fills
+    that match each theme''s background, readable ink/inkSoft text; animation disabled
+    and a tooltip giving northing, easting and true elevation in the HTML'
   weaknesses:
-  - 'SC-02 (both): the subtitle adds a method description ("computed from Gaussian
-    peaks and smooth noise") and a profile count ("· 66 west-to-east profiles") beyond
-    the only texts the Notes allow (title, a few words saying the landscape is invented,
-    the exaggeration note) → cut it to a short invented-landscape note such as "An
-    invented island, not a real place". Likely cause: the subtitle.text template.'
-  - 'Suggestion: the lake is cut into the slope as a hard ellipse, giving sharp cliff-like
-    kinks at its shores; lowering the surrounding terrain toward the lake level (a
-    hollow) would read more naturally.'
-  - 'Suggestion: the caption''s parenthetical definition could be shortened, e.g.
-    "Vertical exaggeration ×2.4".'
+  - 'DQ-02 (both): the lake is cut into the island as an elliptical pit with near-vertical
+    walls; the profiles drop in steep steps of roughly 200-300 m to the flat 380 m
+    water, which reads as a quarry rather than a natural lake filling a hollow ->
+    shape a basin in the terrain (a local depression whose floor the lake level fills,
+    e.g. h = max(lake.level, h - basin)) so the shores slope down to the water. Likely
+    cause: line 56 overwrites h with lake.level inside a hard ellipse instead of lowering
+    the terrain into a hollow.'
+  - 'Suggestion: the steep north-eastern crest packs its lines into a near-solid band
+    for a short stretch; a slightly thinner line (about 1.2 px) would keep them apart
+    there.'
+  - 'Suggestion: the exaggeration caption could be shortened to ''Vertical exaggeration
+    x2.4'' with the definition in smaller text, so the note reads as quickly as the
+    subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: no axes/ticks/grid; dark title "Sanatorium Isle · ridgeline-terrain-map · javascript · highcharts · anyplot.ai", soft-ink subtitle stating the island is invented, right-aligned caption "Vertical exaggeration ×2.4 (...)" — all readable
-      Data: 66 west-to-east profiles in #009E73, each filled with the page color to its baseline; diagonal summit crest, western crest, southeastern hill; lake as four flat straight stretches with rising shores; profiles break at the coast, sea on every side
+      Background: warm off-white #FAF8F1, no axes, ticks or gridlines.
+      Chrome: bold dark title "Sanatorium Isle · ridgeline-terrain-map · javascript · highcharts · anyplot.ai" centered at top, soft-ink subtitle "An invented island, not a real place", right-aligned caption at bottom "Vertical exaggeration ×2.4 (page length of 1 km of height ÷ page length of 1 km west to east)". All readable.
+      Data: about 66 thin #009E73 west-to-east profiles stacked north (top) to south (bottom), forming an island: a main summit top-centre with a crest running south-east, a western crest, an eastern spur, a flat lake stretch in the centre with stepped walls, profiles broken at the coast and fragmenting into small headlands to the south. Page-color fills hide northern lines behind taller ridges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: light-ink title, light soft-ink subtitle and caption; no dark-on-dark text
-      Data: identical geometry and #009E73 line color to the light render; fill flips to the dark page color so occlusion is preserved
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle and caption in light soft ink; no dark-on-dark text.
+      Data: identical geometry and the same #009E73 line color as the light render; fills match the dark page so occlusion works identically.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,8 +68,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 19px (scaled to length), subtitle 15px, caption 14px; all readable
-          in both themes
+        comment: Title, subtitle and caption sized explicitly and readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,31 +81,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 1.6px lines keep crowded slopes mostly separate in both themes
+        comment: Thin 1.6 px lines keep most crowded slopes as separate lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single line color with strong contrast on both backgrounds
+        comment: Single high-contrast line color, no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Island centered and well sized, nothing cut off
+        comment: Island fills the canvas height under the title; sea margins required
+          by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec forbids them); title and notes descriptive
+        comment: N/A axes (spec forbids them); notes are descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 lines, correct theme backgrounds, page-color fill in both'
+        comment: '#009E73 lines, correct backgrounds in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -107,24 +116,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title size scaled to its length, coined island name, restrained single-color
-          poster look
+        comment: Poster-like single-line composition with a clear title/subtitle/caption
+          hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Fixed symmetric margins make the page scale exact; centered island
-          with even whitespace
+        comment: Fixed margins chosen so the page scale is known; caption right-aligned
+          out of the drawing
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Lift tied to the highest peak (12 spacings) so the summit crest leads
-          while most land stays in view
+        comment: Relief designed with a dominant summit and crest that lead the eye,
+          lake as secondary focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,26 +144,25 @@ review:
         comment: Ridge map of stacked elevation profiles
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met except the text rule: the
-          subtitle carries extra method and profile-count text (defect line)'
+        comment: Page-color fill to baseline, coast breaks, lake flat stretch with
+          shores level or higher, invented note, exaggeration note, no axes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Baselines at y_km, one shared height scale, marks at their values
+        comment: Baselines at y_km, one height scale, marks at data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; legend N/A (one line
-          color)
+        comment: Correct title format with descriptive prefix; legend N/A
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -162,21 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 66 profiles × 241 points, connected crests, coast breaks, sea on
-          every side, visible lake
+        comment: Connected relief, coast breaks on every side, lake in view, occlusion
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Invented island with plausible relief up to ~1.7 km
+        comment: Plausible invented island, but the lake is a hard-walled pit (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Elevations 5–~1700 m, exaggeration ×2.4 computed from the geometry;
-          no Check values in the spec
+        comment: Peak ~1.7 km on a ~45 km island; 66 profiles x 241 points within
+          range; exaggeration x2.4 computed from the margins
     code_quality:
       score: 10
       max: 10
@@ -186,31 +194,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data IIFE → Plot; only a short extent helper
+        comment: Constants, data block, plot, chart call top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, product stays below 2^53
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports needed
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Flood fill needed for sea vs inland dips; no dead code
+        comment: Compact; reduce-based extent avoids spread overflow
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Highcharts.chart into #container, animation disabled, current API'
+        comment: 'Renders into #container, animation disabled, current API'
     library_mastery:
       score: 6
       max: 10
@@ -220,27 +228,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Per-series area threshold as baseline and page-color fill; plotOptions
-          defaults instead of per-series styling
+        comment: Area series with per-series threshold as baseline and null points
+          for coast gaps
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Native null-gap breaks for the coast and series z-order occlusion;
-          palette.colorScheme theming
-  verdict: REJECTED
+        passed: false
+        comment: Per-series threshold, pointFormatter tooltip reading a custom point
+          property, inactive-state opacity kept at 1
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-25T07:16:36Z'
+  rendered_at: '2026-12-25T07:21:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - minimal-chrome
