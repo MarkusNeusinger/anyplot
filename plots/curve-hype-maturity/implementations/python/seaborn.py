@@ -207,17 +207,30 @@ leader_paths = []  # sampled leader segments, so later label boxes keep clear of
 angles = np.deg2rad(np.arange(0, 360, 15))
 angles = angles[np.argsort(np.abs(np.sin(2 * angles)), kind="stable")]  # beside, above, below first
 ring = [(d, a) for d in (0, 1, 2, 3, 4, 5, 6, 8, 10, 12) for a in angles]
+# Chosen spots for three names: (text, angle in degrees, distance steps); they are placed first so the rest keep clear
+CHOSEN = {
+    "Autonomous refuse trucks": ("Autonomous refuse\ntrucks", [0, 15, -15], (0, 1)),
+    "Smart waste bin sensors": ("Smart waste\nbin sensors", [50, 40, 60, 70], (2, 3, 4, 5)),
+    "Blockchain land registry": ("Blockchain land registry", [270, 285, 255], (0, 1)),
+}
+order = sorted(range(len(drawn)), key=lambda i: drawn[TECHNOLOGY].iloc[i] not in CHOSEN)
 
-for k, (_, row) in enumerate(drawn.iterrows()):
+for k in order:
+    row = drawn.iloc[k]
     mx, my = marker_px[k]
-    for step, angle in ring:
+    text = row[TECHNOLOGY]
+    spots = ring
+    if text in CHOSEN:
+        text, degrees, steps_allowed = CHOSEN[text]
+        spots = [(d, np.deg2rad(a)) for d in steps_allowed for a in degrees]
+    for step, angle in spots:
         reach = radius + 6 + step * 22
         dx, dy = np.cos(angle) * reach, np.sin(angle) * reach
         ha = "left" if dx > 0.35 * reach else "right" if dx < -0.35 * reach else "center"
         va = "bottom" if dy > 0.35 * reach else "top" if dy < -0.35 * reach else "center"
         leader = step > 1
         label = ax.annotate(
-            row[TECHNOLOGY],
+            text,
             xy=(row[POSITION], row["Expectations"]),
             xytext=(dx * 72 / fig.dpi, dy * 72 / fig.dpi),
             textcoords="offset points",
