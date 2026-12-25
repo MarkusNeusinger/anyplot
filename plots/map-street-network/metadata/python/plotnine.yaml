@@ -12,42 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-stree
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Road class carried purely by line width through scale_size_manual, with classes
-    layered residential-first so primaries sit on top
-  - 'Distinct patterns side by side: rectangular grid quarter, irregular bent-street
+  - Road class carried purely by line width through scale_size_manual, with one geom_path
+    layer per class drawn residential-first so primaries sit on top
+  - 'Distinct patterns side by side: rectangular grid quarter, an irregular bent-street
     old center inside a ring road, six radials, a river with three bridges and three
     parks'
-  - Crossings share vertices, and round lineend/linejoin keep bends and junctions
-    continuous at every width
-  - Theme tokens threaded through every element; both renders legible, area colors
-    identical apart from the theme-tuned alpha
+  - Junctions share vertices and round lineend/linejoin keep bends and crossings continuous
+    at every width
+  - Theme tokens threaded through every element; both renders legible, area hues identical
+    apart from the theme-tuned alpha
   - Scale bar computed from the data extent with a nice-number rule, plus an on-map
     invented-city caption
   weaknesses:
-  - 'CQ-04 (code): lines 215-224 write out Dijkstra''s algorithm by hand (dist/pred/done
-    arrays and an argmin loop) → build a scipy.sparse.csr_matrix from the free edges
-    and call scipy.sparse.csgraph.shortest_path(graph, indices=s, return_predecessors=True),
-    then walk the predecessor array. Likely cause: the routing step written out instead
-    of using SciPy''s csgraph.'
+  - 'SC-02 (both): the key''s Residential sample is about 5 px thick against 3 px
+    residential streets on the map (+60 %), and Secondary 13 px against 11 px, so
+    the key does not show each class about as thick as on the map → about 3 px and
+    11 px (-2 px each). Likely cause: guide_legend draws its line samples wider than
+    the mapped size; override_aes without a per-key size.'
+  - 'CQ-04 (code): lines 200-224 write out Dijkstra''s algorithm by hand (dense weight
+    matrix, dist/pred/done arrays and an argmin loop) → build a scipy.sparse.csr_matrix
+    from the free edges and call scipy.sparse.csgraph.shortest_path(graph, directed=False,
+    indices=s, return_predecessors=True), then walk the predecessor array. Likely
+    cause: the routing step written out instead of using SciPy''s csgraph.'
   - 'Suggestion: the band above the grid quarter (y 2900-3000) stays empty while the
     rest of the map runs to the frame; letting the grid reach the top edge would make
     the frame read evenly.'
-  - 'Suggestion: a few residential stubs end in open space (e.g. north of the western
-    park); trimming dead ends shorter than one block would tidy the texture.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: title "map-street-network · python · plotnine · anyplot.ai" centered in near-black; scale bar "500 m" bottom-left and italic grey caption "Invented city, generated from a fixed random seed" bottom-right; one legend row "Road class" (Primary/Secondary/Tertiary/Residential line samples of decreasing width) and "Area" (Water, Park swatches). No axes, ticks or grid. All text readable.
-      Data: streets all in near-black ink; ring road around an irregular old center at left-middle, six radial primaries, rectangular grid quarter top-right with a park block, jittered outer mesh; river as a muted blue (#4467A3 translucent) band crossed by two primaries and the avenue; two ellipse parks and one square park in translucent #009E73.
+      Chrome: title "map-street-network · python · plotnine · anyplot.ai" centered in near-black; scale bar "500 m" bottom-left and italic grey caption "Invented city, generated from a fixed random seed" bottom-right; one key row "Road class" (Primary/Secondary/Tertiary/Residential line samples of decreasing width, about 17/13/7/5 px against the map's 17/11/7/3 px) and "Area" (Water, Park swatches). No axes, ticks or grid. All text readable.
+      Data: streets all in near-black ink; ring road around an irregular old center at left-middle, six radial primaries, rectangular grid quarter top-right with a park block and a secondary avenue continuing south over the river, jittered outer mesh with tertiary through-routes; river as a translucent #4467A3 band crossed by two primaries and the avenue; two ellipse parks and one square park in translucent #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, scale label and legend titles in light ink, caption and legend entries in soft grey; no dark-on-dark text.
-      Data: streets flip to light ink; water #4467A3 and park #009E73 same hues (theme-tuned alpha), reading as deep navy and green; same geometry as light.
+      Chrome: title, scale label and key titles in light ink, caption and key entries in soft grey; no dark-on-dark text.
+      Data: streets flip to light ink; water #4467A3 and park #009E73 keep their hues with a theme-tuned alpha, reading as deep navy and green; same geometry as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,80 +62,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend title 9 pt, legend text 8 pt, scale label 9 pt,
-          caption 8 pt italic; all readable in both themes
+        comment: Title 12 pt, legend title 9 pt, legend entries 8 pt, scale label
+          9 pt, caption 8 pt italic; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; scale bar, caption and legend row sit clear of
-          the streets
+        comment: No text collisions; scale bar, caption and legend row sit below the
+          map, clear of every street
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Residential lines thin but visible, primaries clearly heavier; legend
-          line samples and area swatches visible in both themes
+        comment: Residential lines about 3 px, still visible; primaries about 17 px
+          stand out; key samples and area swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink streets on quiet blue/green fills; road class carried by width,
-          not hue
+        comment: Ink streets on quiet blue and green fills; road class by width, not
+          hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 map fills the canvas with title, scale bar row and
-          one-line legend; nothing clipped
+        comment: Square 2400x2400 canvas; the map fills it with title, scale row and
+          one-line key; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes hidden as the spec asks; legend titles 'Road class' and 'Area'
-          and capitalised entries read as text
+        comment: Axes hidden as the spec asks; key titles 'Road class' and 'Area'
+          with capitalised entries
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Streets in theme ink, water Imprint blue #4467A3, park #009E73 (semantic);
-          backgrounds #FAF8F1 / #1A1A17'
+          backgrounds #FAF8F1 / #1A1A17; area hues identical in both themes'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Figure-ground poster look: ink streets on page, translucent fills,
-          soft italic caption aligned to the map''s right edge, single balanced legend
-          row'
+        passed: true
+        comment: 'Figure-ground poster look: ink streets on the page, translucent
+          fills with a theme-tuned alpha, soft italic caption right-aligned to the
+          map edge'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Map bounded exactly by coord_fixed(expand=False); scale bar with
-          end ticks and the caption share one baseline row under the map; round caps/joins
-          keep bends smooth
+          end ticks and the caption share one baseline row under the map
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Grid quarter given its own hierarchy (secondary avenue, every fourth
-          street tertiary) and tertiary through-routes threaded across the mesh, so
-          the width hierarchy reads at several scales
+        passed: true
+        comment: Own hierarchy inside the grid (secondary avenue, every fourth street
+          tertiary) and tertiary through-routes threaded across the mesh, so the width
+          hierarchy reads at several scales
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,28 +142,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Street network map with width by road class and area fills
+        comment: Street network map with width by road class and filled areas
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Invented-city caption, scale bar, equal aspect, grid quarter, irregular
-          old center, ring road, radials, river with three bridges, three parks, key
-          for road and area classes, wider classes on top, round caps/joins, axes
-          hidden
+        passed: false
+        comment: All features present, but the key's Residential sample is about 5
+          px against 3 px streets on the map, and Secondary 13 px against 11 px (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y in meters at coord_fixed ratio 1; streets share vertices at crossings
+        comment: x/y in meters at coord_fixed ratio 1; streets share vertices at junctions;
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend names road classes by width and
+        comment: Title in the mandated format; key names road classes by width and
           areas by color
     data_quality:
       score: 15
@@ -172,21 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All patterns shown side by side; dense residential texture against
-          standing-out main roads
+        comment: Grid quarter, irregular old center as dense as its surroundings,
+          ring road, six radials, river with three bridges, three parks, dense residential
+          texture under standing-out main roads
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible invented 3 km x 3 km city, labelled as invented
+        comment: Plausible invented 3 km x 3 km city, marked as invented on the map
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 100 m grid blocks, 3 km extent; the 500 m scale bar measures
-          ~495 m against the 3 km map width in the render'
+        comment: 'Checked: 100 m grid blocks over a 3 km extent; the 500 m scale bar
+          spans about 249 of the map''s 1505 display px (expected about 251)'
     code_quality:
       score: 9
       max: 10
@@ -196,8 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down; small geometry helpers (river_y, blocked, add_nodes, orient,
-          heading) live in the Data block
+        comment: Top to bottom; small geometry helpers (river_y, blocked, add_nodes,
+          orient, heading) live in the Data block; no main() or class
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,36 +218,42 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Hand-written Dijkstra loop where scipy.sparse.csgraph.shortest_path
+        comment: Hand-written Dijkstra loop on a dense weight matrix where scipy.sparse.csgraph.shortest_path
           computes the same (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save('plot-{THEME}.png') at 6x6 in, dpi 400
+        comment: plot.save('plot-{THEME}.png') at 6x6 in, dpi 400; current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Grammar-of-graphics layering: geom_polygon/geom_path with group
-          aes, size mapped to road class through scale_size_manual with limits, guides
-          with override_aes, coord_fixed, theme_void'
+          aes, size mapped to road class through scale_size_manual with limits, one
+          geom_path layer per class for the draw order, coord_fixed, theme_void'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt and spec require
+        comment: guides() with ordered guide_legend blocks and override_aes, coord_fixed
+          with xlim/ylim and expand=False framing the map
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
   rendered_at: '2026-12-24T05:07:35Z'
+  last_kept:
+    pr: 23962
+    code: readiness_regression
+    note: '#23962 was kept because the agent chat''s validator refused its source
+      for security:banned-import, which it does not refuse the live version for.'
 impl_tags:
   dependencies:
   - scipy

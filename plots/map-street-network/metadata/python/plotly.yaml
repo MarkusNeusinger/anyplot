@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: map-street-network
 created: '2026-12-24T04:49:56Z'
-updated: '2026-12-24T05:02:09Z'
-generated_by: claude-opus
-workflow_run: 51511336726
+updated: '2026-12-25T18:41:00Z'
+generated_by: claude-sonnet
+workflow_run: 51829571950
 issue: 22884
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,42 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-stree
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - Every street is a feature in one go.Scatter trace per road class, kept apart by
-    NaN breaks, so 1,433 streets draw as six traces and the legend keys road class
-    by line width with no hand-built legend
-  - Water and parks use fill='toself' on NaN-separated outlines beneath the streets,
-    with an opacity tuned per theme, so the areas stay quiet in both renders and the
-    ink streets stay the subject
-  - scaleanchor='x' with scaleratio=1 keeps both directions at the same scale, and
-    a paper-referenced scale bar with a rounded 500 m length sits in the margin aligned
-    to the map's right edge
-  - 'The invented city mixes clearly readable patterns: a rectangular grid quarter
-    with a park cut into its blocks, an irregular old centre of short bent streets
-    inside a ring road, six radial primary roads, and sparser lanes south of a river
-    crossed by only two primary bridges'
-  - 'Data checks hold: 1,433 streets with 2 to 37 vertices and 4 areas, all inside
+  - Every street of a class is one go.Scatter trace with NaN breaks and connectgaps=False,
+    so 1,459 streets draw as six traces and the native legend keys road class by line
+    width
+  - Water and parks use fill='toself' beneath the streets with opacity tuned per theme,
+    so the areas stay quiet and the one-ink streets stay the subject in both renders
+  - scaleanchor='x' with scaleratio=1 keeps equal scale, and a paper-referenced scale
+    bar with a rounded 500 m length sits in the margin flush with the map's right
+    edge
+  - 'The streets form one network: the grid quarter runs into the suburb lanes by
+    about ten streets west and five south, the old centre is an even net of short
+    bent lanes ending on the ring road, and only the two primary radials bridge the
+    river'
+  - 'Data checks hold: 1,459 streets with 2 to 37 vertices and 4 areas, all inside
     the spec''s ranges; the title names the town as invented'
   weaknesses:
-  - 'Suggestion: a few streets south of the river and east of the south-east radial
-    are left as isolated segments that touch no other street (for example near the
-    right map edge above and below the river); denser keep rates there would make
-    the farm lanes read as a connected network.'
-  - 'Suggestion: the residential street width of 0.8 px could rise slightly so the
-    texture of the suburbs carries a little more weight in the dark render.'
+  - 'CQ-04 (code): lines 211-230 write out a union-find (find, parent, groups) to
+    keep the largest connected group of streets → build a sparse adjacency of shared
+    vertices and call scipy.sparse.csgraph.connected_components. Likely cause: hand-rolled
+    connectivity pass.'
+  - 'Suggestion: the empty land south of the river east of the south-east radial could
+    carry a few more farm lanes so the south edge reads less ragged.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas; 2400x2400 square.
-      Chrome: title "Wheatmere, an Invented Market Town · map-street-network · python · plotly · anyplot.ai" centered at the top in dark ink, about 77% of the width; no axes, ticks or grid (hidden by design); a "500 m" scale bar in dark ink under the map's right edge; a horizontal legend in an elevated box at the bottom naming Primary road, Secondary road, Tertiary road, Residential street (line samples of growing width) and Water, Park (filled swatches). All text readable.
-      Data: all streets in one near-black ink color, width by class: six thick primary radials, a secondary ring road around an irregular old centre, tertiary roads every fourth street in the grid quarter, thin residential streets everywhere. A muted blue river (#4467A3 at low opacity) crosses the lower third with two primary bridges; three muted green parks (#009E73 at low opacity), one carved into the grid quarter. Equal aspect.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: title "Wheatmere, an Invented Market Town · map-street-network · python · plotly · anyplot.ai" centered at the top in dark ink, about 78% of the width; no axes, ticks or grid; a "500 m" scale bar in dark ink under the map's right edge; a two-row key in an elevated box at the bottom (Primary road, Secondary road, Tertiary road, Residential street as line samples of growing width; Water, Park as swatches). All text readable.
+      Data: every street in one near-black ink, width by class: six thick primary radials, a secondary ring road around a dense old centre of short bent lanes whose outer lanes end on the ring, tertiary roads every fourth street of the grid quarter, thin residential streets elsewhere; the grid quarter is joined to the suburbs by short streets on its west and south edges. A muted blue river crosses the lower third with two primary bridges; three muted green parks, one cut into the grid quarter. Equal aspect.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, scale bar label and bar in light ink #F0EFE8; legend box on the elevated #242420 surface with light-grey text; no dark-on-dark text anywhere.
-      Data: same layout; streets flip to light ink as the single street color (chrome-like ink token), water and parks keep the same Imprint hues (#4467A3, #009E73) at a slightly higher opacity so they read as deep blue and deep green on the dark page; brand green visible.
+      Chrome: title, scale label and bar in light ink #F0EFE8; key on the elevated #242420 surface with light-grey text; no dark-on-dark text.
+      Data: same layout; streets flip to the light ink token (one street color), water and parks keep the same Imprint hues #4467A3 / #009E73 at a slightly higher opacity; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,14 +58,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (13 px, scaled for the long prefixed title, still reads clearly),
-          legend 10 px and scale label 11 px all readable in both themes
+        comment: Title 13 px (scaled for the long prefixed title), scale label 11
+          px, legend 10 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; scale bar and legend sit in the
+        comment: No text collides with text or streets; scale bar and key sit in the
           margin below the map
       - id: VQ-03
         name: Element Visibility
@@ -74,34 +73,34 @@ review:
         max: 6
         passed: true
         comment: Four line widths (5/3.4/1.8/0.8 px) tell apart in both renders; legend
-          line samples and area swatches match the marks
+          samples and swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Road class by width, not hue; blue water vs green park differ in
-          lightness as well
+        comment: Road class by width, not hue; blue water and green park also differ
+          in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square map fills the canvas width minus the legend band; nothing
-          cut off
+        comment: Square map fills the canvas width above the key band; nothing cut
+          off; 2400x2400
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden by spec); legend entries are reader text
+        comment: N/A for axes (hidden by the spec); key entries are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint blue for water and green for parks (semantic exception),
-          streets in the ink token, backgrounds #FAF8F1 / #1A1A17, theme-correct chrome'
+          streets in the ink token, backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -111,23 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Figure-ground poster look: one ink for every street, area opacity
-          tuned per theme (0.32 / 0.42) so both renders keep the areas quiet'
+        comment: 'Figure-ground poster look beyond the baseline: one ink for every
+          street, area opacity tuned per theme (0.32 / 0.42) so areas stay quiet in
+          both renders, title size scaled to its length'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Scale bar placed in the margin flush with the map's right edge, legend
-          laid out as a two-row map key under the map
+        comment: Scale bar flush with the map's right edge in the margin; key laid
+          out as a two-row map key with road samples ordered by width
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The river divides a dense planned north from sparse lanes in the
-          south, a contrast the spec does not prescribe; a park carved out of the
-          grid quarter's blocks
+        comment: The river divides a dense planned north from sparse farm lanes in
+          the south, and a park is cut out of the grid quarter's blocks; contrasts
+          the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -137,29 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Street network map with areas, no tiles or names
+        comment: Street network map with area fills; no tiles, buildings or names
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Invented-city note in title, mixed patterns, equal aspect, scale
-          bar, width by class with primaries on top, areas below streets, two bridges
-          only, hidden axes, key for road and area classes, one street color; round
-          caps not exposed by plotly
+        comment: 'All Notes and good-version bullets met: invented note, mixed patterns
+          joined into one network (grid runs into the suburbs west and south, old
+          centre as dense as its neighbours), equal aspect, scale bar, width by class
+          with primaries on top, areas below, two bridges, hidden axes, key, one street
+          color; round caps not exposed by plotly'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y in metres with equal scale, ranges from the data, marks at their
-          coordinates
+        comment: x/y in metres with scaleanchor equal scale, ranges from the data,
+          every vertex at its coordinate
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Prefixed mandated title; legend names every road and area class
+        comment: Prefixed mandated title; key names every road and area class
     data_quality:
       score: 15
       max: 15
@@ -169,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid, old centre, ring, radials, river with bridges, parks, dense
-          and sparse districts
+        comment: Grid, old centre, ring, radials, river with two bridges, three parks,
+          dense and sparse districts
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,10 +183,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked from the HTML traces: 1,433 streets (2-37 vertices), 4 areas,
-          about 3 km square, 500 m scale bar; all inside the spec''s ranges'
+        comment: 'No Check values in the spec. Checked from the HTML traces / source:
+          about 3 km square, 500 m scale bar, 4 areas, streets with 2 to 37 vertices;
+          1,459 streets, inside 300-1,500'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -193,13 +195,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom zones; short helpers above first use only
+        comment: Top-to-bottom zones; short helpers above first use (river_y, is_open,
+          add_street, with_breaks); the analyzer's constants lines are advisory
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(7)
+        comment: np.random.seed(7) and default_rng(11)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,10 +211,11 @@ review:
         comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: NaN-break paths instead of one trace per street; no hand-rolled replacements
+        passed: false
+        comment: Lines 211-230 write out a union-find where scipy.sparse.csgraph.connected_components
+          computes it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,8 +231,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter with NaN-separated paths and connectgaps=False, fill='toself'
-          polygons, scaleanchor for equal aspect
+        comment: go.Scatter per class with NaN-separated paths and connectgaps=False,
+          fill='toself' polygons, scaleanchor/scaleratio for equal aspect
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -239,7 +243,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-24T04:58:01Z'
+  rendered_at: '2026-12-25T18:36:39Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,7 +254,6 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
