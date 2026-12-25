@@ -10,6 +10,13 @@ updated: "2026-10-04T18:42:43Z"
 issue: 4411
 suggested: MarkusNeusinger
 
+# Bode's own paper: gain and phase over a logarithmic frequency scale, with the phase and gain margins
+sources:
+  references:
+    - title: "H. W. Bode, Relations Between Attenuation and Phase in Feedback Amplifier Design, Bell System Technical Journal 19, 421 (1940)"
+      url: "https://doi.org/10.1002/j.1538-7305.1940.tb00839.x"
+      doi: "10.1002/j.1538-7305.1940.tb00839.x"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

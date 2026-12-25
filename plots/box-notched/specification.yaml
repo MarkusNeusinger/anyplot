@@ -10,6 +10,13 @@ updated: 2026-05-07T22:28:33Z
 issue: 2019
 suggested: MarkusNeusinger
 
+# The paper that introduced the notched box plot and the factor 1.57 for the depth of the notches
+sources:
+  references:
+    - title: "R. McGill, J. W. Tukey and W. A. Larsen, Variations of Box Plots, The American Statistician 32, 12 (1978)"
+      url: "https://doi.org/10.1080/00031305.1978.10479236"
+      doi: "10.1080/00031305.1978.10479236"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

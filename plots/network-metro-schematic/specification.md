@@ -28,7 +28,6 @@ A schematic metro map draws each transit line as one colored path through its na
 - Station names sit beside their stations without crossing any line, and every line is named at one of its ends or in a legend; where space is tight, a name can be set in two rows
 - Axes are hidden and the x and y scales are equal, so 45-degree segments stay at 45 degrees
 - Differs from `network-transport-static`, which draws single trips as directed arrows with route identifiers and times; here a line is one undirected path
-- Reference: [Tube map](https://en.wikipedia.org/wiki/Tube_map)
 
 ## What a good version looks like
 

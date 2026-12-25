@@ -10,6 +10,13 @@ updated: "2026-10-04T18:42:43Z"
 issue: 4587
 suggested: MarkusNeusinger
 
+# The original paper on the P-P plot and the related Q-Q plot
+sources:
+  references:
+    - title: "M. B. Wilk and R. Gnanadesikan, Probability plotting methods for the analysis of data, Biometrika 55, 1 (1968)"
+      url: "https://doi.org/10.1093/biomet/55.1.1"
+      doi: "10.1093/biomet/55.1.1"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

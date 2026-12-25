@@ -10,6 +10,13 @@ updated: "2026-12-01T13:55:00Z"
 issue: 4667
 suggested: MarkusNeusinger
 
+# The paper in which Feynman published the diagrams
+sources:
+  references:
+    - title: "R. P. Feynman, Space-Time Approach to Quantum Electrodynamics, Physical Review 76, 769 (1949)"
+      url: "https://doi.org/10.1103/PhysRev.76.769"
+      doi: "10.1103/PhysRev.76.769"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

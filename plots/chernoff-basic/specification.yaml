@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 3003
 suggested: MarkusNeusinger
 
+# The paper that introduced the faces, in which each facial feature stands for one variable
+sources:
+  references:
+    - title: "H. Chernoff, The Use of Faces to Represent Points in k-Dimensional Space Graphically, Journal of the American Statistical Association 68, 361 (1973)"
+      url: "https://doi.org/10.1080/01621459.1973.10482434"
+      doi: "10.1080/01621459.1973.10482434"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

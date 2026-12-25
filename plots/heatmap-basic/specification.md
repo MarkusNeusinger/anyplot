@@ -20,9 +20,11 @@ A heatmap displaying values in a matrix format using color intensity. Each cell'
 
 ## Notes
 
-- Use a diverging colormap for data with positive/negative values
+- Use a diverging colormap for data with positive/negative values, in the direction the field expects: warm in red and cold in blue for temperatures; a score or share from 0 upward takes a sequential one
 - Add value annotations in cells when readable
 - Include a colorbar legend
+- Show a symmetric matrix, such as a correlation matrix, in full, both halves
+- An interactive page carries the same labels, color bar and cell numbers as the picture
 - Order rows/columns logically (alphabetical, by magnitude, or by similarity)
 
 ## What a good version looks like

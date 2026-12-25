@@ -10,6 +10,12 @@ updated: 2026-06-10T23:00:09Z
 issue: 8656
 suggested: MarkusNeusinger
 
+# The atlas that set the standard layout of the climate diagram named after its two authors
+sources:
+  references:
+    - title: "H. Walter and H. Lieth, Klimadiagramm-Weltatlas, Gustav Fischer, Jena (1960-1967)"
+      url: "https://libris.kb.se/bib/1392219"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

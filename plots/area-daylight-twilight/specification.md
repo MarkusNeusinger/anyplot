@@ -26,7 +26,7 @@ For one place, the chart shows the days of the year on the x-axis and the clock 
 
 ## Notes
 
-- The twilight borders are the times when the center of the sun is 6, 12 and 18 degrees below the horizon; sunrise and sunset use 0.833 degrees below the horizon, for refraction and the radius of the sun ([sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation), [twilight](https://en.wikipedia.org/wiki/Twilight))
+- The twilight borders are the times when the center of the sun is 6, 12 and 18 degrees below the horizon; sunrise and sunset use 0.833 degrees below the horizon, for refraction and the radius of the sun
 - The bands are nested, never cross, and run from dark at night to light at midday: night, astronomical, nautical and civil twilight, daylight, then the same twilight bands in reverse order up to night again
 - Color the bands as ordered steps of one sequential ramp, with night at its dark end and daylight at its light end in both the light and the dark theme, so the nesting reads without the legend; a legend or direct labels name each band
 - The y-axis spans exactly 00:00 to 24:00 with hour ticks; on the x-axis, ticks or thin lines mark where the months begin, or each month name is centered under its month, so that a name at the 1st is not read as mid-month
@@ -36,8 +36,8 @@ For one place, the chart shows the days of the year on the x-axis and the clock 
 - On the dates on which a band stops or starts to occur, it closes in one clean end, rounded, stepped or vertical, where its dusk and dawn meet. No separate needle or triangle stands on the lower edge; the sliver of a dusk after midnight is not one. Around these dates a row can have a dusk without a dawn or the reverse, and that single time still bounds its band; one date more or less is not a defect
 - Hover text, where a version has it, names the date, the band under the pointer and the clock times between which that band is visible there, for example civil twilight from 05:56 to 06:26; 00:00 and 24:00 count as limits. It names no band that does not occur on that date. Where a legend click hides a band, the other bands keep their clock times
 - Differs from the existing `band-basic` spec, which has one band around a center line; here nested bands fill the whole day
-- Check values: Zurich (47.37 N, 8.54 E, Europe/Zurich) has sunrise 06:26 on 21 March 2025 and sunset 21:26 on 21 June 2025, each to within a minute ([timeanddate March 2025](https://www.timeanddate.com/sun/switzerland/zurich?month=3&year=2025), [timeanddate June 2025](https://www.timeanddate.com/sun/switzerland/zurich?month=6&year=2025))
-- The March value matters most: a rough formula for the position of the sun is right at the solstices and several minutes off at the equinoxes, more so at higher latitudes. At the equinoxes and solstices, times for other places hold to within about three minutes, except near the dates on which a band stops or starts to occur; an exact formula stays within one minute up to 72 degrees of latitude ([NOAA calculation details](https://gml.noaa.gov/grad/solcalc/calcdetails.html))
+- Check values: Zurich (47.37 N, 8.54 E, Europe/Zurich) has sunrise 06:26 on 21 March 2025 and sunset 21:26 on 21 June 2025, each to within a minute
+- The March value matters most: a rough formula for the position of the sun is right at the solstices and several minutes off at the equinoxes, more so at higher latitudes. At the equinoxes and solstices, times for other places hold to within about three minutes, except near the dates on which a band stops or starts to occur; an exact formula, such as that of the NOAA solar calculator, stays within one minute up to 72 degrees of latitude
 
 ## What a good version looks like
 

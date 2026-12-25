@@ -20,7 +20,7 @@ A standard EAN-13 barcode visualization commonly used for retail products worldw
 
 ## Notes
 
-- Include quiet zones (white space) of at least 9 module widths on left and 9 on right
+- Include quiet zones (white space) of at least 11 module widths on left and 7 on right
 - The barcode MUST be readable by a standard barcode reader, so the bars are dark on a light ground in both themes: light bars on a dark page are not read
 - Render start guard (101), center guard (01010), and end guard (101) patterns
 - Use standard bar width ratios: bars are 1, 2, 3, or 4 modules wide

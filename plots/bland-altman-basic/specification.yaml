@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 2032
 suggested: MarkusNeusinger
 
+# The paper that defines the limits of agreement and plots the difference against the average
+sources:
+  references:
+    - title: "J. M. Bland and D. G. Altman, Statistical methods for assessing agreement between two methods of clinical measurement, The Lancet 327, 307 (1986)"
+      url: "https://doi.org/10.1016/S0140-6736(86)90837-8"
+      doi: "10.1016/S0140-6736(86)90837-8"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

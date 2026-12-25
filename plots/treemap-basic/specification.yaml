@@ -10,6 +10,13 @@ updated: 2026-08-04T00:00:00Z
 issue: 766
 suggested: MarkusNeusinger
 
+# The paper in which the inventor of the treemap first published it
+sources:
+  references:
+    - title: "B. Shneiderman, Tree visualization with tree-maps: 2-d space-filling approach, ACM Transactions on Graphics 11, 92 (1992)"
+      url: "https://doi.org/10.1145/102377.115768"
+      doi: "10.1145/102377.115768"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

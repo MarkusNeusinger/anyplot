@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 2922
 suggested: MarkusNeusinger
 
+# The paper that introduced the plot and defines it as the model's average over all other variables
+sources:
+  references:
+    - title: "J. H. Friedman, Greedy function approximation: A gradient boosting machine, The Annals of Statistics 29, 1189 (2001)"
+      url: "https://doi.org/10.1214/aos/1013203451"
+      doi: "10.1214/aos/1013203451"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

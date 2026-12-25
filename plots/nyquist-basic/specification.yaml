@@ -10,6 +10,13 @@ updated: "2026-10-04T18:42:43Z"
 issue: 4412
 suggested: MarkusNeusinger
 
+# The paper that introduced the plot and its rule for stability
+sources:
+  references:
+    - title: "H. Nyquist, Regeneration Theory, Bell System Technical Journal 11, 126 (1932)"
+      url: "https://doi.org/10.1002/j.1538-7305.1932.tb02344.x"
+      doi: "10.1002/j.1538-7305.1932.tb02344.x"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

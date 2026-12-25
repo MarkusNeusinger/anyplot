@@ -10,6 +10,12 @@ updated: 2026-05-14T12:47:05Z
 issue: 2923
 suggested: MarkusNeusinger
 
+# The paper that introduced SHAP and its values
+sources:
+  references:
+    - title: "S. M. Lundberg and S.-I. Lee, A Unified Approach to Interpreting Model Predictions, Advances in Neural Information Processing Systems 30, 4765 (2017)"
+      url: "https://proceedings.neurips.cc/paper_files/paper/2017/hash/8a20a8621978632d76c43dfd28b67767-Abstract.html"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

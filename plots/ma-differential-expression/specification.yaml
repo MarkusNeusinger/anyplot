@@ -10,6 +10,12 @@ updated: "2026-06-21T00:43:51Z"
 issue: 4420
 suggested: MarkusNeusinger
 
+# The paper that defines M and A, names the plot and draws its line at M = 0 and the lowess curve
+sources:
+  references:
+    - title: "S. Dudoit et al., Statistical methods for identifying differentially expressed genes in replicated cDNA microarray experiments, Statistica Sinica 12, 111 (2002)"
+      url: "https://www3.stat.sinica.edu.tw/statistica/j12n1/j12n16/j12n16.htm"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

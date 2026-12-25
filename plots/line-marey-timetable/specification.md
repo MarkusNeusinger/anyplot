@@ -33,7 +33,6 @@ A Marey train schedule, also called a graphic timetable or stringline chart, plo
 - If a click on a legend entry hides lines, it hides every trip of that direction
 - If the lines have hover text, it names the trip under the pointer, and at a stop preferably also the station and the time
 - Differs from the existing `network-transport-static` spec, which draws trips as labeled arrows between station nodes; here time is an axis
-- Reference: [Charles Ibry](https://en.wikipedia.org/wiki/Charles_Ibry), who devised the chart for the Paris to Le Havre line
 
 ## What a good version looks like
 
