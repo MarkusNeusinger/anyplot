@@ -140,7 +140,7 @@ proj_ends <- proj |> transmute(x = xend, y = yend)
 # Event labels sit beside their points, each clear of the lines; Flash B gets a leader
 placement <- tibble::tibble(
   name = c("Flash A", "Flash B", "Supernova"),
-  ox = c(0.75, -1, 0.3), oy = c(0.6, 0.2, -0.5),
+  ox = c(0.75, -1, 0.3), oy = c(1.2, 0.2, -0.5),
   hjust = c(1, 1, 0), vjust = c(0, 0, 1), leader = c(FALSE, TRUE, FALSE)
 )
 event_labels <- events |>
