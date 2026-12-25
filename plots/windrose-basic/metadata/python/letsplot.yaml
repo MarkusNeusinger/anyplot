@@ -2,11 +2,11 @@ library: letsplot
 language: python
 specification_id: windrose-basic
 created: '2025-12-24T22:24:01Z'
-updated: '2026-12-03T17:16:20Z'
+updated: '2026-12-25T23:13:27Z'
 generated_by: claude-sonnet
-workflow_run: 47158815415
+workflow_run: 51861650867
 issue: 1880
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/letsplot/plot-dark.png
@@ -16,30 +16,38 @@ quality_score: 86
 review:
   strengths:
   - 'Correct stacked polar wind rose: geom_bar(stat=''identity'', position=''stack'')
-    + coord_polar(start=-pi/16) puts N centered at the top with 16 equal sectors and
-    all 16 compass labels'
-  - Ordered speed bins colored in imprint_seq marks steps with each theme's stops,
-    so calm-to-strong order reads at a glance in both renders
+    + coord_polar(start=-pi/16) centers each of the 16 equal sectors on its bearing,
+    with N at the top and all 16 compass labels around the rim'
+  - Ring labels 5%, 10% and 15% are a geom_text layer in data space set on their rings
+    in the empty ESE-SE wedge, clear of the colored spokes, and carry their % unit
+  - Scale title 'Wind from each direction (% of hours)' says both the unit and that
+    a spoke points to where the wind comes from
+  - Ordered speed bins use steps of the imprint_seq marks ramp with each theme's stops,
+    so the calm-to-strong order reads at a glance in both renders
+  - Two-level ring grid (major 5%, minor 2.5%) and thin page-colored separators between
+    the stacked segments
+  - layer_tooltips() with title and line templates gives each segment's compass direction,
+    speed range and share on hover in the HTML export, and the ring-label layer has
+    tooltips switched off
   - gggrid one-panel wrapper paints the canvas in the page color, and the bottom legend
     lets the rose fill the square canvas
-  - layer_tooltips() adds compass direction, speed band and rounded share on hover
-    in the HTML export
   weaknesses:
   - 'Suggestion: drop the unused IMPRINT_PALETTE constant, since the speed bins use
     the sequential ramp.'
-  - 'Suggestion: in light, the 9-12 and 12-15 m/s steps sit close together; a slightly
-    wider spread of the ramp samples could separate them more.'
+  - 'Suggestion: geom_text for the ring labels inherits the fill mapping to a column
+    the ring table does not have; inherit_aes=False with explicit x and y would make
+    the layer independent of the bar aesthetics.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the whole canvas.
-      Chrome: dark centered title 'windrose-basic · python · letsplot · anyplot.ai'; radial ticks 0/5/10/15 and 'Frequency (%)' at the left; all 16 compass labels around the rim with N centered at the top; subtle major/minor rings; elevated legend card below with 'Wind speed (m/s)' and six bins in three columns. All text readable.
-      Data: 16 stacked spokes with thin page-colored separators; bins step from #009E73 (0-3) through teal and blue to deep purple (15+); longest spokes NW, WNW, W.
+      Background: warm off-white #FAF8F1 over the whole 2400x2400 canvas.
+      Chrome: dark centered title 'windrose-basic · python · letsplot · anyplot.ai'; all 16 compass labels in INK_SOFT around the rim with N at the top and E to the right; ring labels '5%', '10%', '15%' set on their rings in the empty ESE-SE wedge; vertical scale title 'Wind from each direction (% of hours)' at the left; subtle major and minor rings and spokes; elevated legend card below with 'Wind speed (m/s)' and six bins (0-3 ... 15+ m/s) in three columns. All text readable, no collisions.
+      Data: 16 stacked spokes with thin page-colored separators; ordered bins step from #009E73 (0-3) through teal and blue to deep purple (15+); longest spokes NW (~15 %), WNW and W, a secondary NNW spoke, short E-S spokes; strong bins only on the western side.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, ticks, compass labels and legend text in light ink, all readable; no dark-on-dark text; subtle light rings.
-      Data: same geometry; ordered bins use the dark imprint_seq stops (olive 0-3, green 3-6, teal, light blue, lavender 15+), as ordered steps are allowed to flip; separators in page color.
+      Chrome: title, compass labels, ring labels, scale title and legend text in light ink, all readable; no dark-on-dark text; subtle light rings; legend card on the elevated dark surface.
+      Data: same geometry; ordered bins take the dark imprint_seq marks stops (olive 0-3, green 3-6, teal, light teal, light blue, lavender 15+), as ordered steps are allowed to flip; separators in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,71 +59,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis title 12 pt, ticks and compass labels 10 pt; all
-          readable in both themes
+        comment: Title 16, axis title and legend title 12, compass and legend labels
+          10, ring labels size 5.5; all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; compass labels clear of the spokes
+        comment: No text collisions; ring labels sit in the empty ESE-SE wedge clear
+          of the spokes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Six speed segments with thin page-colored separators; thin outer
-          bins are permitted (C6)
+          bins are permitted (C6); legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-ramp luminance progression, no red-green signal
+        comment: Single-ramp luminance progression; neighbouring steps read as distinct
+          colors in both renders; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, legend below the rose, rose fills the width; empty
-          lower-right is the lopsided data (C6)
+        comment: Square canvas for a round chart; rose fills the width, legend directly
+          below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Frequency (%)'' and legend ''Wind speed (m/s)'' with units'
+        comment: Scale title 'Wind from each direction (% of hours)' and legend 'Wind
+          speed (m/s)' with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Ordered speed bins in imprint_seq marks steps with each theme''s
-          stops; #FAF8F1 / #1A1A17 pages'
+          stops; #FAF8F1 / #1A1A17 pages; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Page-colored segment separators and an elevated three-column legend
-          card under the rose, beyond the baseline
+        comment: The style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Two-level grid (major 15 %, minor 5 %) chosen for the rings; legend
-          card aligned under the rose
+        comment: Two-level ring grid (major 5 %, minor 2.5 %) and thin page-colored
+          segment separators chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; prevailing NW/W emerges from the data alone
+        comment: Data displayed; the prevailing NW/W pattern emerges from the data
+          alone
     spec_compliance:
       score: 15
       max: 15
@@ -131,21 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: 16 equal sectors, N at top clockwise, labeled rings,
-          stacked speed bins, speed legend'
+        comment: 'C1-C5 met: 16 equal sectors centered on their bearings, N at top
+          clockwise, ring labels with % on their rings off the spokes, stacked speed
+          bins, speed legend with unit; calms are a trace (no zero speeds), so no
+          calm line is needed'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: coord_polar(start=-pi/16) centers each sector on its bearing; radial
-          axis from zero
+        comment: Radial axis from zero to the longest spoke (~15.3 %), rings at 5/10/15
+          %
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend gives each speed range
+        comment: Mandated title; legend gives each speed range and the unit
     data_quality:
       score: 15
       max: 15
@@ -155,21 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 sectors, 6 speed bins, lopsided prevailing pattern with thin rare
-          bins
+        comment: 16 sectors, 6 bins, lopsided prevailing pattern, speed mix differing
+          by direction with strong winds from the west
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: One year of hourly station wind data, neutral
+        comment: One year of hourly station wind measurements, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Weibull speeds 0-25 m/s, sector frequencies up to ~13 %; no Check
-          values in the spec
+        comment: 'Checked: Weibull(k=2.2) speeds scaled to ~5 m/s mean, clipped at
+          25 m/s; shares computed from all 8760 hours so spokes sum to 100 %; NW peak
+          ~15 % read off the rings. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -179,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear zones; ramp_color is the library prompt's helper
+        comment: Imports, data, plot, save top to bottom; ramp_color is a short helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,13 +206,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Explicit imports, all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Binning via pd.cut, gggrid page wrapper as the prompt names
+        comment: Binning via pd.cut and groupby; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -205,7 +220,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -214,30 +229,32 @@ review:
         max: 5
         passed: false
         comment: geom_bar(stat='identity') + coord_polar with start offset, continuous
-          x breaks/labels, gggrid canvas wrap
+          x breaks/labels, ring labels as a geom_text layer in data coordinates, gggrid
+          canvas wrap
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: layer_tooltips() with title and line templates for per-segment hover
-          in the HTML
+          in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-03T17:12:29Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-25T23:09:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - layer-composition
   - manual-ticks
-  - html-export
+  - annotations
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - groupby-aggregation
   dataprep:
   - binning
   styling:
-  - custom-colormap
-  - minimal-chrome
+  - edge-highlighting
