@@ -98,7 +98,7 @@ for (const sign of [1, -1]) {
     .attr("stroke", LIGHT_COLOR).attr("stroke-width", 3).attr("stroke-dasharray", "14 8");
 }
 const lightAt = Math.min(xDom[1], ctDom[1]) * 0.9;
-g.append("text").attr("transform", `translate(${x(lightAt) - 10},${y(lightAt) + 30}) rotate(-45)`)
+g.append("text").attr("transform", `translate(${x(lightAt) - 9},${y(lightAt) - 9}) rotate(-45)`)
   .attr("text-anchor", "end").attr("fill", LIGHT_COLOR).style("font-size", "17px").style("font-weight", "600")
   .text("light: x = ct");
 
@@ -166,9 +166,9 @@ for (const group of sameTime) {
   plot.append("line")
     .attr("x1", x(e0.x - far)).attr("y1", y(e0.ct - BETA * far)).attr("x2", x(e0.x + far)).attr("y2", y(e0.ct + BETA * far))
     .attr("stroke", BRAND).attr("stroke-width", 2.2).attr("stroke-opacity", 0.75);
-  const lx = d3.min(group, (e) => e.x) + 0.04 * fullSpan;
+  const lx = d3.max(group, (e) => e.x) + 0.02 * fullSpan; // right of the last event, clear of the axes
   g.append("text").attr("transform", `translate(${x(lx)},${y(e0.ct + BETA * (lx - e0.x)) - 10}) rotate(${(-Math.atan(BETA) * 180) / Math.PI})`)
-    .attr("fill", BRAND).style("font-size", "16px").style("font-weight", "600")
+    .attr("fill", BRAND).style("font-size", "15px").style("font-weight", "600")
     .text(`simultaneous: ct′ = ${fmt(e0.primed[1])}`);
 }
 
