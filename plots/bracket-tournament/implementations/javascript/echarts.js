@@ -1,7 +1,7 @@
 // anyplot.ai
 // bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 82/100 | Created: 2026-12-25
+// Quality: 87/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F"; // Imprint muted anchor: neutral lines and borders

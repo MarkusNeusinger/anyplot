@@ -2,7 +2,7 @@ library: echarts
 language: javascript
 specification_id: bracket-tournament
 created: '2026-12-25T06:57:24Z'
-updated: '2026-12-25T07:00:56Z'
+updated: '2026-12-25T07:07:05Z'
 generated_by: claude-opus
 workflow_run: 51742925733
 issue: 22986
@@ -12,39 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bracket-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
-  - Layout is computed from round and match alone (centerY, colX), so every match
-    sits exactly centered between its two feeders and odd/even matches feed the upper/lower
-    slot
-  - Slot width comes from measuring the longest bold name and score, so no name is
-    clipped and all slots share one width
-  - 'Champion''s path is continuous: green slot outlines in all four matches, 3.5
-    px green connectors and a green-bordered champion box; every other line and border
-    stays neutral'
-  - 'Data passes every check value: 15 matches, champion wins 4, first-round seeds
-    all sum to 17, seeds 1 and 2 in opposite halves'
-  - Theme tokens threaded through all text and fills; both renders read cleanly
+  - 'Layout is computed from round and match alone (colX, centerY): every match sits
+    exactly midway between its two feeders, and the odd-numbered match''s winner lands
+    in the upper slot'
+  - Connectors leave each match at the seam between its slots and end at the vertical
+    middle of the winner's slot without a gap; the champion's path runs unbroken in
+    brand green from the Round of 16 slot to the champion box, with every other line
+    and border in the muted ink
+  - Slot width is measured from the longest bold name with canvas measureText, so
+    every name and score fits and no line crosses a name
+  - ECharts custom series turns each data row into its match group through renderItem
+    and api.value, with a second custom series for the champion box; the HTML tooltip
+    names round, score, winner and tiebreak per match
+  - 'Check values hold: 15 matches for 16 teams, the champion box reads 4 wins, every
+    first-round seed pair adds up to 17, and seeds 1 and 2 stand in opposite halves'
+  - 'Typography hierarchy beyond the mandate: small muted seed numbers, italic tertiary
+    tiebreak notes under the two level matches, and a champion box with a seed-and-wins
+    subline that tells the seed-5 upset story'
   weaknesses:
-  - 'LM-01 (code): ECharts draws none of the data — every slot, label and connector
-    is a hand-placed graphic element (lines 130–243) and no series holds a row → hand
-    the match rows to a series: [{ type: "custom", data, renderItem }] that returns
-    the slot rects, texts and connector polylines per row. Likely cause: building
-    the bracket in the graphic.elements array instead of a custom series.'
-  - 'Suggestion: the tiebreak notes could sit right beside the level score inside
-    the slot row to keep them closer to the numbers they explain.'
+  - 'Suggestion: the champion box could sit a little closer to the final''s column
+    so the long green tail at the end of the path reads less stretched.'
+  - 'Suggestion: the tiebreak note could carry the familiar short form (for example
+    "won on faster run") so its meaning reads without the subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, slots in the elevated light fill.
-      Chrome: centered title "bracket-tournament · javascript · echarts · anyplot.ai", muted subtitle naming the score unit (course points out of 100) and the tiebreak rule, bold round headers Round of 16 / Quarterfinals / Semifinals / Final / Champion. No axes or grid. All readable.
-      Data: 15 matches of two touching equal slots (seed, name left, score right); winners bold main ink, losers regular soft ink; muted gray right-angled connectors from the slot seam to the middle of the winner's slot. Champion Kestrel Freight Hub's slots outlined in #009E73 in all four matches, joined by thick green connectors to a green-bordered champion box ("Seed 5 · 4 wins"). Two level matches carry an italic tiebreak note below the match.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: title "bracket-tournament · javascript · echarts · anyplot.ai" bold dark, subtitle naming the cup and what the scores count (course points out of 100, level heat goes to the faster run); round headers Round of 16, Quarterfinals, Semifinals, Final, Champion in bold dark ink. All readable.
+      Data: 15 matches in four columns as pairs of equal slots on an elevated fill with muted grey borders; small muted seed numbers before the names, scores right-aligned; winners bold in the main ink, losers regular in the soft ink. Muted grey right-angled connectors; the champion's path (Kestrel Freight Hub, seed 5) outlined and connected in brand green #009E73 through all four of its slots to a green-bordered champion box reading "Kestrel Freight Hub / Seed 5 · 4 wins". Two italic notes below level matches ("Level 84–84 · faster run 1:41 v 1:47", "Level 85–85 · faster run 1:38 v 1:44").
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, slots in the elevated dark fill.
-      Chrome: title, headers, winner names and scores in light ink; subtitle, loser names, seeds and notes in readable muted light gray. No dark-on-dark text.
-      Data: identical layout; champion-path green identical to the light render; neutral connectors and borders flip to a light gray.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle and round headers in light ink; no dark-on-dark text anywhere; seeds and tiebreak notes in the light muted ink stay readable.
+      Data: identical layout; slot fills switch to the dark elevated surface, borders and connectors to the light muted grey; the champion's path stays the same brand green #009E73 as in the light render. Winners bold light ink, losers soft light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,71 +59,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; small seeds
-          and tiebreak notes are what the spec asks for
+        comment: Names 15px, headers 16px, title 22px; seeds and tiebreak notes are
+          small as the spec asks and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, lines or slots
+        comment: No text collisions; tiebreak notes fit in the gap below their matches;
+          no line crosses a name
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Slots, connectors and the highlighted path clearly visible in both
-          themes
+        comment: Slots, connectors and the green path clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single highlight hue plus line weight; no red-green signal
+        comment: Single highlight hue plus neutral ink; winner/loser carried by weight,
+          no red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Bracket spans the canvas with balanced margins; growing gaps toward
-          the final are permitted
+        comment: Bracket spans the full canvas; empty space toward the final is permitted
+          by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Round headers and subtitle stating the score unit; no axes by spec
+        comment: N/A axes; round headers and subtitle stating what the scores count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 only on the champion''s path; neutral muted lines; theme-correct
-          backgrounds'
+        comment: Brand green only for the champion's path, muted anchor for other
+          lines; correct backgrounds in both themes
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Three-level type hierarchy and a larger centered champion box beyond
-          the baseline
+        passed: true
+        comment: 'Beyond the baseline: small muted seed numerals, italic tertiary
+          tiebreak notes, elevated slot fills, champion box with a seed-and-wins subline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Slot width measured from the longest bold name, consistent paddings,
-          ranked line weights (1.6 vs 3.5)
+        passed: true
+        comment: Slot width measured from the longest bold name; highlight rects layered
+          above neutral borders so the path is gap-free with mitered joins
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Champion box adds 'Seed 5 · 4 wins', making the underdog run legible
+        passed: true
+        comment: Data tells a seed-5 upset that the champion box spells out (Seed
+          5 · 4 wins), including a level quarterfinal survived on the faster run
     spec_compliance:
       score: 15
       max: 15
@@ -130,27 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Left-to-right knockout bracket
+        comment: Left-to-right knockout bracket with a champion box
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Equal slots, seeds, round names, unit subtitle, tiebreak notes,
-          bold/muted winner/loser, continuous green path to champion box: all present'
+        comment: Equal slots, seeds, round names, subtitle on scores, level-score
+          notes, bold winner/muted loser, gap-free green path to the box, no axes;
+          all good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Positions computed from round and match; each match centered between
-          feeders; odd match feeds upper slot
+        comment: Positions computed from round and match; each match centered on its
+          feeders; connectors end at the winner slot's middle
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; no legend needed (N/A)
+        comment: Mandated title; no legend needed, the path is named by the champion
+          box
     data_quality:
       score: 15
       max: 15
@@ -160,20 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Upsets, two level matches, seeded field, full 16-team bracket
+        comment: 16 seeded teams, two level matches with their decisions, an upset
+          champion
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented regional forklift skills cup with plausible depot names
+        comment: Invented forklift skills cup between warehouse teams with plausible
+          names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 15 matches, champion wins 4, first-round seeds sum to 17,
-          seeds 1 and 2 in opposite halves; winners have the higher score'
+        comment: 'Checked: 15 matches for 16 teams, champion 4 wins (box and data),
+          first-round seeds sum to 17 in all eight matches, seeds 1 and 2 in opposite
+          halves, higher score always on the winner'
     code_quality:
       score: 10
       max: 10
@@ -183,61 +193,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; only short helpers (textWidth, centerY, champSide)
+        comment: Top to bottom; renderItem functions are exempt, short helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Fixed data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, current API
+        comment: 'Renders into #container, animation off, current ECharts 6 API'
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: The file draws the data with graphic elements; no series holds data
-          (defect line)
+        passed: true
+        comment: Custom series with dimensions and api.value per data row, group children
+          in renderItem, second custom series for the champion
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: The file draws the data
-  verdict: REJECTED
+        passed: true
+        comment: Per-match HTML tooltip with round, score, winner and tiebreak
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
-  rendered_at: '2026-12-25T06:57:53Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-25T07:03:54Z'
 impl_tags:
   dependencies: []
   techniques:
+  - patches
   - annotations
-  patterns:
-  - data-generation
-  - iteration-over-groups
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep: []
   styling:
-  - minimal-chrome
   - publication-ready
+  - minimal-chrome
