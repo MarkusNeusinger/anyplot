@@ -1,7 +1,7 @@
 // anyplot.ai
 // edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 91/100 | Created: 2026-12-24
+// Quality: 89/100 | Updated: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -79,6 +79,9 @@ const titleSize = Math.max(15, Math.round(22 * Math.min(1, 67 / title.length)));
 svg.append("text").attr("x", width / 2).attr("y", 44).attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", `${titleSize}px`).style("font-weight", "600")
   .text(title);
+svg.append("text").attr("x", width / 2).attr("y", 72).attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft).style("font-size", "16px")
+  .text("Links take the color of the hobby that offers the skill");
 
 // Hierarchy: root → hobby group → skill leaf, groups and leaves in the order they appear
 const links = data.filter((d) => d[SOURCE] != null && d[TARGET] != null);
