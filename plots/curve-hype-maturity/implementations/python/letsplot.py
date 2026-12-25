@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-25
@@ -6,7 +6,6 @@ Quality: 86/100 | Created: 2026-12-25
 
 import math
 import os
-import textwrap
 from itertools import pairwise
 
 import numpy as np
@@ -82,6 +81,15 @@ def hype_curve(t):
     return 0.04 + 0.92 * np.exp(-(((t - 0.2) / 0.075) ** 2)) + 0.5 / (1 + np.exp(-(t - 0.62) / 0.065))
 
 
+def two_lines(name, width=16):
+    """A name longer than width, broken once at the space that balances its two lines."""
+    words = str(name).split()
+    if len(str(name)) <= width or len(words) < 2:
+        return " ".join(words)
+    cuts = [(" ".join(words[:k]), " ".join(words[k:])) for k in range(1, len(words))]
+    return "\n".join(min(cuts, key=lambda c: max(len(c[0]), len(c[1]))))
+
+
 # Columns: set these to your table's column names
 TECHNOLOGY = "Technology"  # role: technology
 POSITION = "Position along the curve"  # role: position
@@ -139,7 +147,7 @@ gap_x = 0.03  # distance between a marker and a label beside it
 points = df.dropna(subset=[POSITION]).reset_index(drop=True)
 points[POSITION] = points[POSITION].astype(float).clip(0, 1)
 points["height"] = hype_curve(points[POSITION])
-points["name"] = points[TECHNOLOGY].map(lambda s: textwrap.fill(str(s), 16))
+points["name"] = points[TECHNOLOGY].map(two_lines)
 points["lines"] = (points["name"].str.count("\n") + 1).astype(float)
 points["width"] = points["name"].map(lambda s: max(len(part) for part in s.split("\n"))) * char_w
 x = points[POSITION].to_numpy()
