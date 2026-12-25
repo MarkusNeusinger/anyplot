@@ -47,6 +47,16 @@ for (const nb of NEIGHBORHOODS) {
     data.push({ lon: nb.lon + jitterLon, lat: nb.lat + jitterLat, category });
   }
 }
+// Stand-alone stores between the neighborhoods, far from every blob, so single
+// markers show at their own coordinates beside the clusters.
+const SCATTERED = [
+  [-122.4355, 37.8335], [-122.3655, 37.8325], [-122.4345, 37.7985], [-122.3645, 37.7975],
+  [-122.4, 37.8325], [-122.4, 37.7975], [-122.4685, 37.7985], [-122.332, 37.8325],
+  [-122.4685, 37.8325], [-122.3325, 37.7985],
+];
+for (const [lon, lat] of SCATTERED) {
+  data.push({ lon, lat, category: CATEGORIES[Math.floor(rand() * CATEGORIES.length)] });
+}
 
 // --- Mount + projection ------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -227,11 +237,27 @@ function zoomToCluster(d) {
   captureRect.transition().duration(750).call(zoomBehavior.transform, target);
 }
 
-// Re-clusters and redraws markers for the current zoom transform. Called once
-// on mount and again on every zoom/pan event, so cluster membership genuinely
-// tracks the live zoom level rather than a fixed pre-baked state.
-function update(transform) {
-  const k = transform.k;
+// Focal point: a ring and a callout drawn once, moved onto whichever cluster is
+// currently largest by the zoom handler below.
+const focusRing = focusLayer
+  .append("circle")
+  .attr("fill", "none")
+  .attr("stroke", t.ink)
+  .style("vector-effect", "non-scaling-stroke")
+  .style("pointer-events", "none");
+const focusLabel = focusLayer
+  .append("text")
+  .attr("text-anchor", "middle")
+  .attr("fill", t.ink)
+  .style("font-weight", "600")
+  .style("pointer-events", "none")
+  .text("Busiest cluster");
+
+// Zoom/pan handler, called once on mount and on every zoom event: it re-clusters
+// for the live transform, so membership genuinely tracks the zoom level.
+function zoomed(event) {
+  zoomLayer.attr("transform", event.transform);
+  const k = event.transform.k;
   const groups = clusterPoints(basePoints, CLUSTER_RADIUS_PX / k);
   const clusters = groups.map((members) => ({
     x: d3.mean(members, (m) => m.x),
@@ -277,43 +303,28 @@ function update(transform) {
   // Focal point: recomputed every update so it always tracks whichever
   // cluster is currently largest — a highlight ring + callout instead of a
   // flat scene where every cluster carries equal visual weight.
-  focusLayer.selectAll("*").remove();
   const busiest = clusters.reduce((a, b) => (b.count > a.count ? b : a), clusters[0]);
-  if (busiest && busiest.count > 1) {
-    const ringR = radiusFor(busiest.count) / k + 10 / k;
-    const labelGap = 20 / k;
-    // Flip the callout below the ring when there isn't room above, so it
-    // never gets cropped by the map's clip frame for a top-row cluster.
-    const labelY = busiest.y - ringR - labelGap > 18 / k ? busiest.y - ringR - 8 / k : busiest.y + ringR + labelGap;
-    focusLayer
-      .append("circle")
-      .attr("cx", busiest.x)
-      .attr("cy", busiest.y)
-      .attr("r", ringR)
-      .attr("fill", "none")
-      .attr("stroke", t.ink)
-      .attr("stroke-width", 1.5 / k)
-      .attr("stroke-dasharray", `${5 / k},${4 / k}`)
-      .style("vector-effect", "non-scaling-stroke")
-      .style("pointer-events", "none");
-    focusLayer
-      .append("text")
-      .attr("x", busiest.x)
-      .attr("y", labelY)
-      .attr("text-anchor", "middle")
-      .attr("fill", t.ink)
-      .style("font-size", `${14 / k}px`)
-      .style("font-weight", "600")
-      .style("pointer-events", "none")
-      .text("Busiest cluster");
-  }
+  const showFocus = busiest.count > 1;
+  const ringR = radiusFor(busiest.count) / k + 10 / k;
+  const labelGap = 20 / k;
+  // Flip the callout below the ring when there isn't room above, so it
+  // never gets cropped by the map's clip frame for a top-row cluster.
+  const labelY = busiest.y - ringR - labelGap > 18 / k ? busiest.y - ringR - 8 / k : busiest.y + ringR + labelGap;
+  focusRing
+    .attr("display", showFocus ? null : "none")
+    .attr("cx", busiest.x)
+    .attr("cy", busiest.y)
+    .attr("r", ringR)
+    .attr("stroke-width", 1.5 / k)
+    .attr("stroke-dasharray", `${5 / k},${4 / k}`);
+  focusLabel
+    .attr("display", showFocus ? null : "none")
+    .attr("x", busiest.x)
+    .attr("y", labelY)
+    .style("font-size", `${14 / k}px`);
 }
 
 // --- Zoom / pan behavior -------------------------------------------------------
-function zoomed(event) {
-  zoomLayer.attr("transform", event.transform);
-  update(event.transform);
-}
 const zoomBehavior = d3
   .zoom()
   .scaleExtent([1, SCALE_MAX])
@@ -347,7 +358,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text(`${data.length} store locations across ${NEIGHBORHOODS.length} neighborhoods — drag to pan, scroll to zoom, click a cluster to expand`);
+  .text(`${data.length} store locations in ${NEIGHBORHOODS.length} neighborhoods plus scattered singles — drag to pan, scroll to zoom, click a cluster to expand`);
 
 // --- Legend (dedicated right-margin column, never overlaps map content) --------
 const legendW = 220;
