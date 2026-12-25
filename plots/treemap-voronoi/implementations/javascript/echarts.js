@@ -161,7 +161,7 @@ const cellsByGroup = disciplines.map((g, gi) => {
     const half = Math.ceil(words.length / 2);
     const wrapped = words.length > 1 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : null;
     // label tiers: full size first; the smallest cells step down so that every cell with room carries name and share
-    const tiers = [14, 12, 10.5].flatMap((size) => [[d[PROGRAM]], wrapped].filter(Boolean).map((lines) => ({ lines, size })));
+    const tiers = [14, 13, 12].flatMap((size) => [[d[PROGRAM]], wrapped].filter(Boolean).map((lines) => ({ lines, size })));
     const roomY = centredRoom(poly, centroid, [0, 1]) * 0.85;
     const nameLines = tiers.find(({ lines, size }) => {
       const lineHeight = (18 * size) / 14;
