@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-25
+// Quality: pending | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
