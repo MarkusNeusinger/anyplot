@@ -7,7 +7,6 @@ using CairoMakie
 using DataFrames
 using Dates
 using Colors
-using Random
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -21,7 +20,16 @@ const IMPRINT_PALETTE = [
 ]
 
 # Constants
-const LANE_LIMIT = 1.6    # half-height of the label lanes above and below the baseline
+const TITLE     = "Ocean Crossing · timeline-basic · julia · makie · anyplot.ai"
+const AXIS_W    = 1440    # plot width in figure units; data x and y are in these units
+const LABEL_PT  = 16      # size of event names and dates
+const LABEL_H   = 44      # height of a two-line label
+const CHAR_W    = 9.4     # estimated width of one label character
+const LANE_BASE = 120     # distance from the time line to the nearest label
+const LANE_STEP = 90      # distance between stacked label rows
+const STEM_GAP  = 6       # the connector stops this far before its label
+const PAD       = 10      # clear space kept between labels and connectors
+const TICK_STEPS = [1, 2, 3, 5, 7, 10, 14, 30, 60, 90, 180, 365, 730, 1825, 3650]
 
 # Columns: set these to your table's column names
 const DATE     = "date"        # role: date
@@ -29,36 +37,78 @@ const EVENT    = "event"       # role: event
 const CATEGORY = "category"    # role: category
 
 # Data: replace this block with your own table, for example df = CSV.read("events.csv", DataFrame)
-Random.seed!(42)
 df = DataFrame(
     DATE => [
-        Date(2024, 1, 15), Date(2024, 2, 20), Date(2024, 3, 10), Date(2024, 4, 5),
-        Date(2024, 5, 18), Date(2024, 6, 22), Date(2024, 7, 30), Date(2024, 9, 2),
-        Date(2024, 10, 14), Date(2024, 11, 25),
+        Date(2026, 1, 10), Date(2026, 1, 12), Date(2026, 1, 16), Date(2026, 1, 17),
+        Date(2026, 1, 18), Date(2026, 1, 19), Date(2026, 1, 21), Date(2026, 1, 23),
+        Date(2026, 1, 30), Date(2026, 2, 2),
     ],
     EVENT => [
-        "Kickoff & Planning", "Requirements Signed Off", "Architecture Design",
-        "UI Prototype Approved", "Core API Complete", "Database Migration",
-        "Feature Freeze", "Beta Release", "Security Audit Passed", "General Availability",
+        "Leave harbor", "Dolphins at the bow", "Barometer falls", "Storm hits",
+        "Mainsail torn", "Storm passes", "Engine repaired", "Turn south",
+        "Whales breach", "Drop anchor",
     ],
     CATEGORY => [
-        "Planning", "Planning", "Design", "Design", "Build", "Build", "Build",
-        "Testing", "Testing", "Launch",
+        "Route", "Wildlife", "Weather", "Weather", "Boat", "Weather", "Boat", "Route",
+        "Wildlife", "Route",
     ],
 )
 
 # Plot: reads only df and the constants above
-dates       = df[!, DATE]
-cat_values  = string.(coalesce.(df[!, CATEGORY], "Unknown"))
-categories  = unique(cat_values)
-group       = [findfirst(==(c), categories) for c in cat_values]
-palette_idx = mod1.(group, length(IMPRINT_PALETTE))
-event_color = IMPRINT_PALETTE[palette_idx]
-day_numbers = Float64.(Dates.value.(dates .- minimum(dates)))
-years       = sort(unique(year.(dates)))
-year_label  = join(string.(years), "–")
+rows       = sort(dropmissing(df, [DATE, EVENT]), DATE)
+dates      = Date.(rows[!, DATE])
+event_names = string.(rows[!, EVENT])
+cat_values = string.(coalesce.(rows[!, CATEGORY], "Unknown"))
+categories = unique(cat_values)
+group      = [findfirst(==(c), categories) for c in cat_values]
+event_color = IMPRINT_PALETTE[group]
+labels     = [n * "\n" * Dates.format(d, "u d") for (n, d) in zip(event_names, dates)]
+label_w    = [CHAR_W * maximum(length.(split(l, "\n"))) + 2PAD for l in labels]
 
-title_str = "timeline-basic · julia · makie · anyplot.ai"
+# Horizontal position in figure units: markers keep their true spacing in time
+span     = max(Dates.value(maximum(dates) - minimum(dates)), 1)
+x_pad    = maximum(label_w) / 2 + PAD
+px_day   = (AXIS_W - 2x_pad) / span
+x_origin = length(dates) == 1 || maximum(dates) == minimum(dates) ? AXIS_W / 2 : x_pad
+x_pos    = x_origin .+ px_day .* Dates.value.(dates .- minimum(dates))
+
+# Label rows: nearest free row, alternating above and below the time line
+placed = NamedTuple[]
+for i in eachindex(dates)
+    sides = isodd(i) ? (1, -1) : (-1, 1)
+    chosen = nothing
+    for level in 1:20, side in sides
+        near = LANE_BASE + (level - 1) * LANE_STEP
+        free = all(placed) do p
+            p.side != side && return true
+            label_clash = abs(x_pos[i] - p.x) < (label_w[i] + p.w) / 2 + PAD && abs(near - p.near) < LABEL_H + PAD
+            stem_in_mine = abs(p.x - x_pos[i]) < label_w[i] / 2 + PAD && p.near > near - PAD
+            mine_in_stem = abs(x_pos[i] - p.x) < p.w / 2 + PAD && near > p.near - PAD
+            !(label_clash || stem_in_mine || mine_in_stem)
+        end
+        if free
+            chosen = (side = side, near = near)
+            break
+        end
+    end
+    # A crowded table with no free row keeps drawing: rows then cycle through three heights
+    isnothing(chosen) && (chosen = (side = sides[1], near = LANE_BASE + mod(i, 3) * LANE_STEP))
+    push!(placed, (x = x_pos[i], w = label_w[i], side = chosen.side, near = chosen.near))
+end
+sides_i = [p.side for p in placed]
+near_i  = [p.near for p in placed]
+
+y_top    = maximum([0.0; [near_i[i] + LABEL_H for i in eachindex(near_i) if sides_i[i] > 0]])
+y_bottom = -maximum([0.0; [near_i[i] + LABEL_H for i in eachindex(near_i) if sides_i[i] < 0]]) - 14
+
+# Date ticks below the lowest labels: the smallest step that keeps them apart
+tick_step  = TICK_STEPS[something(findfirst(s -> s * px_day >= 100, TICK_STEPS), length(TICK_STEPS))]
+tick_days  = 0:tick_step:span
+tick_dates = minimum(dates) .+ Day.(tick_days)
+tick_fmt   = span <= 400 ? "u d" : span <= 3650 ? "u yyyy" : "yyyy"
+x_ticks    = (x_origin .+ px_day .* tick_days, [Dates.format(d, tick_fmt) for d in tick_dates])
+years      = sort(unique(year.(dates)))
+date_label = span <= 400 ? "Date ($(join(string.(years), "–")))" : "Date"
 
 fig = Figure(
     size            = (1600, 900),
@@ -68,70 +118,72 @@ fig = Figure(
 
 ax = Axis(
     fig[1, 1];
-    title              = title_str,
-    titlesize          = 27,
+    width              = AXIS_W,
+    height             = y_top - y_bottom,
+    title              = TITLE,
+    titlesize          = 28,
     titlecolor         = INK,
+    titlegap           = 24,
     backgroundcolor    = PAGE_BG,
-    xlabel             = year_label,
-    xlabelsize         = 14,
+    xlabel             = date_label,
+    xlabelsize         = 18,
     xlabelcolor        = INK,
-    xticksvisible      = false,
-    xticklabelsvisible = false,
-    leftspinevisible   = false,
-    rightspinevisible  = false,
-    topspinevisible    = false,
-    bottomspinecolor   = INK_SOFT,
+    xticks             = x_ticks,
+    xticklabelsize     = LABEL_PT,
+    xticklabelcolor    = INK_SOFT,
+    xtickcolor         = INK_SOFT,
+    xticksize          = 8,
     yticksvisible      = false,
     yticklabelsvisible = false,
     xgridvisible       = false,
     ygridvisible       = false,
+    xminorticksvisible = false,
+    bottomspinevisible = false,
+    leftspinevisible   = false,
+    rightspinevisible  = false,
+    topspinevisible    = false,
 )
+xlims!(ax, 0, AXIS_W)
+ylims!(ax, y_bottom, y_top)
 
-hidespines!(ax, :l, :r, :t)
-ylims!(ax, -LANE_LIMIT, LANE_LIMIT)
+# The time line
+hlines!(ax, [0]; color = INK_SOFT, linewidth = 3)
 
-# Baseline axis
-hlines!(ax, [0]; color = INK_SOFT, linewidth = 2)
-
-# Stems + alternating labels above/below to prevent overlap
-for (i, day) in enumerate(day_numbers)
-    above = isodd(i)
-    stem_top = above ? 0.9 : -0.9
-    label_y = above ? 1.1 : -1.1
-
-    lines!(ax, [day, day], [0.0, stem_top]; color = event_color[i], linewidth = 2)
-
-    label = df[i, EVENT] * "\n" * Dates.format(dates[i], "u d")
+# Connectors end just before their label; the label holds the name and the date
+for i in eachindex(dates)
+    s = sides_i[i]
+    lines!(ax, [x_pos[i], x_pos[i]], [0.0, s * (near_i[i] - STEM_GAP)]; color = event_color[i], linewidth = 2.5)
     text!(
-        ax, day, label_y;
-        text  = label,
-        color = INK,
-        fontsize = 13,
-        align = (:center, above ? :bottom : :top),
-        lineheight = 1.3,
+        ax, x_pos[i], s * near_i[i];
+        text       = labels[i],
+        color      = INK,
+        fontsize   = LABEL_PT,
+        align      = (:center, s > 0 ? :bottom : :top),
+        lineheight = 1.2,
     )
 end
 
 scatter!(
-    ax, day_numbers, zeros(length(day_numbers));
+    ax, x_pos, zeros(length(x_pos));
     color = event_color, markersize = 20, strokewidth = 2, strokecolor = PAGE_BG,
 )
 
 # Legend for categories
-legend_elements = [
-    MarkerElement(color = IMPRINT_PALETTE[palette_idx[findfirst(==(c), cat_values)]], marker = :circle, markersize = 16)
-    for c in categories
-]
 Legend(
-    fig[2, 1], legend_elements, categories;
+    fig[2, 1],
+    [MarkerElement(color = IMPRINT_PALETTE[i], marker = :circle, markersize = 18) for i in eachindex(categories)],
+    categories;
     orientation = :horizontal,
     framevisible = false,
-    labelcolor = INK_SOFT,
-    labelsize = 12,
+    labelcolor = INK,
+    labelsize = 16,
+    patchlabelgap = 8,
+    colgap = 28,
     tellwidth = false,
     tellheight = true,
+    padding = (0, 0, 0, 0),
 )
-rowsize!(fig.layout, 2, Relative(0.08))
+rowgap!(fig.layout, 1, 30)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
