@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-25
+// Quality: 88/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -123,7 +123,8 @@ const times = dates.map((s) => new Date(s).getTime());
 const gaps = times.slice(1).map((v, i) => v - times[i]).sort((a, b) => a - b);
 const step = gaps.length ? gaps[Math.floor(gaps.length / 2)] : DAY_MS;
 // One empty profile before the first and after the last date, so the stack rises and ends on a vertical edge
-const xTimes = [times[0] - step, ...times, times[times.length - 1] + step];
+// (points in the middle of each date's step, so the pointer reads the date that is drawn under it)
+const xTimes = [times[0] - step, ...times, times[times.length - 1] + step].map((v) => v + step / 2);
 const layerIds = [...new Set(rows.map((d) => d[LAYER]))].sort((a, b) => a - b);
 const grainRank = (g) => (GRAIN_ORDER.includes(g) ? GRAIN_ORDER.indexOf(g) : GRAIN_ORDER.length);
 const grains = [...new Set(rows.map((d) => d[GRAIN]))].sort((a, b) => grainRank(a) - grainRank(b));
@@ -150,11 +151,12 @@ const layerSeries = layerIds.flatMap((id) =>
         id: `layer-${id}-${grains.indexOf(g)}`,
         stack: "snowpack",
         area: true,
-        curve: "stepAfter",
+        curve: "step",
         showMark: false,
         color: grainColor(g),
         labelMarkType: "square",
-        label: first ? grainLabel(g) : undefined,
+        label: (location) => (location === "legend" && !first ? undefined : grainLabel(g)),
+        disableHighlight: true,
         data: xTimes.map((_, i) => {
           const r = i === 0 || i > dates.length ? undefined : cell.get(`${id}|${dates[i - 1]}`);
           return r && r[GRAIN] === g ? r[TOP] - r[BOTTOM] : 0;
@@ -183,11 +185,16 @@ function HoarLabel() {
   const yScale = useYScale();
   if (hoarId == null) return null;
   const after = hoarDates.filter((s) => !burial || s >= burial);
-  const target = after[Math.floor(after.length * 0.35)];
+  // a date near a third of the way, as far as possible from a step up of the snow height
+  const third = Math.floor(after.length * 0.35);
+  const rises = dates.filter((s, i) => i > 0 && heights[i + 1] > heights[i]);
+  const clearance = (s) => Math.min(Infinity, ...rises.map((q) => Math.abs(new Date(s).getTime() - new Date(q).getTime())));
+  const target = after.slice(Math.max(0, third - 7), third + 8).reduce((a, b) => (clearance(b) > clearance(a) ? b : a));
   const r = cell.get(`${hoarId}|${target}`);
-  const x = xScale(new Date(target).getTime()) + 4;
+  const x = xScale(new Date(target).getTime() + step / 2);
   const yBand = yScale((r[BOTTOM] + r[TOP]) / 2);
-  const ySurface = yScale(heights[dates.indexOf(target) + 1]);
+  const near = xTimes.map((v, i) => (Math.abs(xScale(v) - x) < 120 ? heights[i] : 0));
+  const ySurface = yScale(Math.max(...near)) + 20;
   const yText = ySurface - 46;
   return (
     <g>
@@ -196,6 +203,37 @@ function HoarLabel() {
       <text x={x} y={yText} textAnchor="middle" fontSize={16} fontWeight={600} fill={t.ink}>
         {burial ? `Surface hoar, buried ${fmtDay(burial)}` : "Surface hoar"}
       </text>
+    </g>
+  );
+}
+
+// One continuous faint line wherever two layers of one grain type lie on each other
+const seams = [];
+for (const id of layerIds) {
+  let run = null;
+  dates.forEach((s) => {
+    const r = cell.get(`${id}|${s}`);
+    const above = r && rows.some((d) => d[DATE] === s && d[LAYER] > id && d[BOTTOM] === r[TOP] && d[GRAIN] === r[GRAIN]);
+    if (!above) { run = null; return; }
+    if (!run || run.grain !== r[GRAIN]) seams.push((run = { key: `${id}-${s}`, grain: r[GRAIN], points: [] }));
+    run.points.push([new Date(s).getTime(), r[TOP]]);
+  });
+}
+
+function LayerSeams() {
+  const xScale = useXScale();
+  const yScale = useYScale();
+  return (
+    <g fill="none" pointerEvents="none">
+      {seams.map((q) => {
+        const d = q.points.map(([x, y], i) => `${i ? "L" : "M"}${xScale(x)},${yScale(y)}H${xScale(x + step) - (i === q.points.length - 1 ? 1.4 : 0)}`).join("");
+        return (
+          <g key={q.key}>
+            <path d={d} stroke={grainColor(q.grain)} strokeWidth={1.4} />
+            <path d={d} stroke={t.pageBg} strokeOpacity={0.5} strokeWidth={0.8} />
+          </g>
+        );
+      })}
     </g>
   );
 }
@@ -210,7 +248,7 @@ for (let m = new Date(axisMin); m.getTime() <= axisMax; m = new Date(Date.UTC(m.
 }
 const winter = `Winter ${first.getUTCFullYear()}/${String(last.getUTCFullYear()).slice(-2)}`;
 const TITLE = `${STATION} · ${winter} · area-snowpack-layers · javascript · muix · anyplot.ai`;
-const titleSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length)));
+const titleSize = 22;
 const TITLE_H = 52;
 
 export default function Chart() {
@@ -258,7 +296,7 @@ export default function Chart() {
           ...layerSeries,
           {
             id: "snow-height",
-            curve: "stepAfter",
+            curve: "step",
             showMark: false,
             color: t.ink,
             label: "Snow height",
@@ -278,6 +316,7 @@ export default function Chart() {
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
         }}
       >
+        <LayerSeams />
         <HoarLabel />
       </LineChart>
     </div>
