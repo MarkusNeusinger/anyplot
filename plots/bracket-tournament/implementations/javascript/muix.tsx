@@ -5,7 +5,7 @@
 //# anyplot-orientation: landscape
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { AreaPlot, LinePlot } from "@mui/x-charts/LineChart";
+import { LinePlot } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -111,21 +111,17 @@ const addPath = (key: string, pts: [number, number][]) => {
   pts.forEach(([x, y]) => points.push({ x, key, y }));
   points.push({ x: pts[pts.length - 1][0], key: null, y: null });
 };
-const fills: { id: string; key: string; color: string; bottom: number }[] = [];
-const addSlot = (key: string, x0: number, top: number, w: number, h: number, outline: string, color: string) => {
-  addPath(key, [[x0, top], [x0, top + h]]);
-  fills.push({ id: key, key, color, bottom: top + h });
+const addSlot = (outline: string, x0: number, top: number, w: number, h: number) =>
   addPath(outline, [[x0, top], [x0 + w, top], [x0 + w, top + h], [x0, top + h], [x0, top]]);
-};
 
-matches.forEach((d, i) => {
+matches.forEach((d) => {
   const r = Number(d[ROUND]);
   const m = Number(d[MATCH]);
   const x0 = colX(r);
   const yc = centerY(r, m);
   [d[TEAM_A], d[TEAM_B]].forEach((team, s) => {
     const onPath = champion != null && team === champion;
-    addSlot(`fill-${i}-${s}`, x0, yc - slotH + s * slotH, slotW, slotH, onPath ? "slot-path" : "slot", onPath ? `${BRAND}26` : t.elevatedBg);
+    addSlot(onPath ? "slot-path" : "slot", x0, yc - slotH + s * slotH, slotW, slotH);
   });
   const next = findMatch(r + 1, Math.ceil(m / 2));
   const xMid = x0 + slotW + gapW / 2;
@@ -141,7 +137,7 @@ matches.forEach((d, i) => {
 });
 if (finalRow && champion != null) {
   const yc = centerY(lastRound, Number(finalRow[MATCH]));
-  addSlot("fill-champ", boxX, yc - slotH * 1.1, boxW, slotH * 2.2, "box-path", `${BRAND}33`);
+  addSlot("box-path", boxX, yc - slotH * 1.1, boxW, slotH * 2.2);
 }
 
 const LINE_STYLE: Record<string, { color: string; width: number }> = {
@@ -152,34 +148,20 @@ const LINE_STYLE: Record<string, { color: string; width: number }> = {
   "box-path": { color: BRAND, width: 3.5 },
 };
 const seriesData = (key: string) => points.map((p) => (p.key === key ? p.y : null));
-const series = [
-  ...fills.map((f) => ({
-    type: "line" as const,
-    id: f.id,
-    data: seriesData(f.key),
-    area: true,
-    baseline: f.bottom,
-    color: f.color,
-    curve: "linear" as const,
-    disableHighlight: true,
-  })),
-  ...Object.entries(LINE_STYLE).map(([key, s]) => ({
-    type: "line" as const,
-    id: key,
-    data: seriesData(key),
-    color: s.color,
-    curve: "linear" as const,
-    disableHighlight: true,
-  })),
-];
-const lineSx = Object.fromEntries([
-  ['& .MuiLineChart-line[data-series^="fill"]', { display: "none" }],
-  ['& .MuiLineChart-area', { opacity: 1 }],
-  ...Object.entries(LINE_STYLE).map(([key, s]) => [
+const series = Object.entries(LINE_STYLE).map(([key, s]) => ({
+  type: "line" as const,
+  id: key,
+  data: seriesData(key),
+  color: s.color,
+  curve: "linear" as const,
+  disableHighlight: true,
+}));
+const lineSx = Object.fromEntries(
+  Object.entries(LINE_STYLE).map(([key, s]) => [
     `& .MuiLineChart-line[data-series="${key}"]`,
     { strokeWidth: s.width, strokeLinejoin: "miter", strokeLinecap: "square", opacity: key === "slot" || key === "link" ? 0.6 : 1 },
   ]),
-]);
+);
 
 function BracketText() {
   const xs = useXScale();
@@ -263,7 +245,6 @@ export default function Chart() {
         sx={lineSx}
         skipAnimation
       >
-        <AreaPlot />
         <LinePlot />
         <BracketText />
       </ChartsContainer>
