@@ -10,6 +10,13 @@ updated: null
 issue: 22906
 suggested: MarkusNeusinger
 
+# The book by Tukey, to whom the display goes back; its first chapter introduces it
+sources:
+  references:
+    - title: "J. W. Tukey, Exploratory Data Analysis, Addison-Wesley (1977)"
+      url: "https://archive.org/details/exploratorydataa0000tuke_7616"
+      isbn: "0-201-07616-0"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

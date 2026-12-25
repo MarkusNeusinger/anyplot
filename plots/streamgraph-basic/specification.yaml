@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 856
 suggested: MarkusNeusinger
 
+# The paper that describes the streamgraph under that name and derives its wiggle-minimizing baseline
+sources:
+  references:
+    - title: "L. Byron and M. Wattenberg, Stacked Graphs – Geometry & Aesthetics, IEEE Transactions on Visualization and Computer Graphics 14, 1245 (2008)"
+      url: "https://doi.org/10.1109/TVCG.2008.166"
+      doi: "10.1109/TVCG.2008.166"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

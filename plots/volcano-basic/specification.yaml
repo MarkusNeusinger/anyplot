@@ -10,6 +10,15 @@ updated: 2026-05-14T10:53:54Z
 issue: 2924
 suggested: MarkusNeusinger
 
+# The review defines the plot: negative log10 p-value against log2 fold change, a horizontal line for the significance
+# cutoff and a pair of vertical lines for the fold change; the section after it explains testing many genes at once.
+sources:
+  data: invented
+  references:
+    - title: "X. Cui and G. A. Churchill, Statistical tests for differential expression in cDNA microarray experiments, Genome Biology 4, 210 (2003)"
+      url: "https://doi.org/10.1186/gb-2003-4-4-210"
+      doi: "10.1186/gb-2003-4-4-210"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

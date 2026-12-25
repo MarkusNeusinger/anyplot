@@ -10,6 +10,13 @@ updated: "2026-10-02T15:00:51Z"
 issue: 4408
 suggested: MarkusNeusinger
 
+# The paper in which Arrhenius set out how reaction rates depend on temperature
+sources:
+  references:
+    - title: "S. Arrhenius, Über die Reaktionsgeschwindigkeit bei der Inversion von Rohrzucker durch Säuren, Zeitschrift für Physikalische Chemie 4, 226 (1889)"
+      url: "https://doi.org/10.1515/zpch-1889-0416"
+      doi: "10.1515/zpch-1889-0416"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

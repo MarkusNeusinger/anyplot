@@ -4,6 +4,14 @@ created: '2025-12-30T11:00:00Z'
 updated: '2026-05-12T17:30:00Z'
 issue: 2646
 suggested: claude-code
+
+# The paper that proposed the violin plot as a density shape together with a box plot
+sources:
+  references:
+    - title: "J. L. Hintze and R. D. Nelson, Violin Plots: A Box Plot-Density Trace Synergism, The American Statistician 52, 181 (1998)"
+      url: "https://doi.org/10.1080/00031305.1998.10480559"
+      doi: "10.1080/00031305.1998.10480559"
+
 tags:
   plot_type: [violin, box]
   domain: [statistics, general]

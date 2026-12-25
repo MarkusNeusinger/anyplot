@@ -10,6 +10,13 @@ updated: 2026-05-14T14:30:45Z
 issue: 2855
 suggested: MarkusNeusinger
 
+# The paper that introduced LOWESS, the locally weighted fit for smoothing a scatterplot
+sources:
+  references:
+    - title: "W. S. Cleveland, Robust Locally Weighted Regression and Smoothing Scatterplots, Journal of the American Statistical Association 74, 829 (1979)"
+      url: "https://doi.org/10.1080/01621459.1979.10481038"
+      doi: "10.1080/01621459.1979.10481038"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

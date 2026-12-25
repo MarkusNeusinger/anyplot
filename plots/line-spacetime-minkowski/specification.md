@@ -40,9 +40,8 @@ A spacetime diagram, or Minkowski diagram, puts position on the horizontal axis 
 - An event happens at one place and one time, so its name fits a moment, for example Flash A, Probe launched or Radio signal sent; the bare name of a thing that goes on existing, such as a buoy, reads like a worldline
 - Real places keep their real distances, for example 8.3 light-minutes from the Sun to Earth, and an event fits its surroundings: a meteor or a lightning strike needs an atmosphere and does not happen in empty space. Invented stars, stations and ships are free. A particle or an invented spaceship can move at any speed below that of light; an everyday or existing vehicle moves at a large fraction of it only where the title or subtitle calls the scene a thought experiment
 - Where the page answers a hover, an event shows its name and its coordinates for both observers, never a bare number, and helper lines such as the axes, the light lines and the dashed lines stay silent or give their name. If a click on a legend entry hides something, it hides everything that the entry names, for example both light lines
-- Check values: at β = 0.5 the tilted axes lean by 26.6 degrees and one unit on them is 1.29 times as long as on the upright axes ([source](https://en.wikipedia.org/wiki/Spacetime_diagram)); at β = 0.8 the event at x = 4 and ct = 5 light-years has x′ = 0 and ct′ = 3 light-years ([source](https://en.wikipedia.org/wiki/Twin_paradox))
+- Check values: at β = 0.5 the tilted axes lean by 26.6 degrees and one unit on them is 1.29 times as long as on the upright axes; at β = 0.8 the event at x = 4 and ct = 5 light-years has x′ = 0 and ct′ = 3 light-years
 - No existing spec lays a second, tilted pair of axes over the first. `line-marey-timetable` also draws movement over time and distance, but for one observer and without light lines; `phase-diagram` plots a variable against its rate of change, and `scatter-complex-plane` shows points on one pair of axes
-- Reference: https://en.wikipedia.org/wiki/Spacetime_diagram
 
 ## What a good version looks like
 

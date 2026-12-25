@@ -10,6 +10,13 @@ updated: null
 issue: 4583
 suggested: MarkusNeusinger
 
+# The founding paper of the field, which derives the formulas and prints two charts built from them
+sources:
+  references:
+    - title: "W. H. Carrier, Rational Psychrometric Formulae: Their Relation to the Problems of Meteorology and of Air Conditioning, Transactions of the American Society of Mechanical Engineers 33, 1005 (1911)"
+      url: "https://doi.org/10.1115/1.4060116"
+      doi: "10.1115/1.4060116"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

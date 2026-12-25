@@ -10,6 +10,13 @@ updated: null
 issue: 3414
 suggested: MarkusNeusinger
 
+# The paper that introduced the letter-value plot, which shows further quantiles beyond the quartiles
+sources:
+  references:
+    - title: "H. Hofmann, H. Wickham and K. Kafadar, Letter-Value Plots: Boxplots for Large Data, Journal of Computational and Graphical Statistics 26, 469 (2017)"
+      url: "https://doi.org/10.1080/10618600.2017.1305277"
+      doi: "10.1080/10618600.2017.1305277"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

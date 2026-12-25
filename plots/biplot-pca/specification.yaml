@@ -10,6 +10,13 @@ updated: null
 issue: 3417
 suggested: MarkusNeusinger
 
+# The paper that introduced the biplot, named it and applied it to principal component analysis
+sources:
+  references:
+    - title: "K. R. Gabriel, The biplot graphic display of matrices with application to principal component analysis, Biometrika 58, 453 (1971)"
+      url: "https://doi.org/10.1093/biomet/58.3.453"
+      doi: "10.1093/biomet/58.3.453"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

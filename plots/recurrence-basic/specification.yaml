@@ -10,6 +10,13 @@ updated: null
 issue: 4592
 suggested: MarkusNeusinger
 
+# The paper that introduced the recurrence plot and gave it its name
+sources:
+  references:
+    - title: "J.-P. Eckmann, S. Oliffson Kamphorst and D. Ruelle, Recurrence Plots of Dynamical Systems, Europhysics Letters 4, 973 (1987)"
+      url: "https://doi.org/10.1209/0295-5075/4/9/004"
+      doi: "10.1209/0295-5075/4/9/004"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

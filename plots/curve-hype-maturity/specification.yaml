@@ -10,6 +10,13 @@ updated: null
 issue: 22988
 suggested: MarkusNeusinger
 
+# The book by the analyst who first published the curve, which studies cite for its origin and shape
+sources:
+  references:
+    - title: "J. Fenn and M. Raskino, Mastering the Hype Cycle: How to Choose the Right Innovation at the Right Time, Harvard Business Press (2008)"
+      url: "https://archive.org/details/masteringhypecyc0000fenn"
+      isbn: "978-1-4221-2110-8"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

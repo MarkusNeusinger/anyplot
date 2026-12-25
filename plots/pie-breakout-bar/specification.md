@@ -38,7 +38,6 @@ A pie chart that merges its smallest categories into one slice, with a stacked b
 - The connector lines are thin and have a neutral tone, such as the `muted` or `neutral` anchor
 - Check values: with 46, 27 and 13 in the pie and 4.8, 3.9, 3.1 and 2.2 in the bar, the merged slice is 14.0 percent and spans 50.4 degrees, 25.2 degrees above and below the direction to the bar. The segment labeled 4.8 percent fills 34.3 percent of the bar's height. These follow from the arithmetic of the example data (4.8 / 14.0 and 0.14 × 360 degrees), and an implementation computes them, never hard-codes them
 - Differs from `pie-basic`, a single pie in which small categories stay thin slices, and from `donut-nested`, which splits every parent in an outer ring at the same scale, so small parts stay small. `bar-stacked-percent` compares several bars that each show a whole, while here one bar shows a part of the pie
-- Reference: https://support.microsoft.com/en-us/Excel/explode-or-expand-a-pie-chart
 
 ## What a good version looks like
 

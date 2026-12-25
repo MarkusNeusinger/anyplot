@@ -10,6 +10,12 @@ updated: 2026-06-24T16:53:08Z
 issue: 3184
 suggested: MarkusNeusinger
 
+# The standard that defines the QR code: its symbol format, dimensions and error correction rules
+sources:
+  references:
+    - title: "ISO/IEC, Information technology - Automatic identification and data capture techniques - QR code bar code symbology specification, ISO/IEC 18004:2024 (2024)"
+      url: "https://webstore.iec.ch/en/publication/99495"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

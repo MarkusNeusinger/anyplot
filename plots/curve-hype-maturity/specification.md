@@ -37,7 +37,6 @@ A hype curve shows how expectations of a new technology change over time: they s
 - A short line inside the plot area, in a corner where it covers no curve, marker or label, reads "Positions are illustrative assessments" or words to that effect
 - Technology names are general terms or invented, never products, companies or brand names. The best-known version of this curve goes by a name that a research company uses as a trademark, so the title, the phases and the labels use general words only, for example "Hype Curve of Energy Storage" as the optional descriptive title
 - Differs from `radar-innovation-timeline`, which sorts technologies into rings and sectors without a curve, and from `scatter-annotated`, where both coordinates of a point are data; here the curve gives the height
-- References: https://de.wikipedia.org/wiki/Hype-Zyklus (axes and phases, in German) and https://www.envisioning.com/hindsight/findings/hype-cycle (classes of years to plateau)
 
 ## What a good version looks like
 

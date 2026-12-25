@@ -10,6 +10,13 @@ updated: 2026-05-15T12:46:26Z
 issue: 2859
 suggested: MarkusNeusinger
 
+# The paper that introduced the curves and gives their function and its range from -pi to pi
+sources:
+  references:
+    - title: "D. F. Andrews, Plots of High-Dimensional Data, Biometrics 28, 125 (1972)"
+      url: "https://doi.org/10.2307/2528964"
+      doi: "10.2307/2528964"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

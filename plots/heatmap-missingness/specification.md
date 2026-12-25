@@ -30,7 +30,6 @@ A missing data matrix, also called a nullity matrix, has one column per variable
 - Differs from `heatmap-basic`, which colors each cell by the size of its value: here color shows only whether a value exists, and no value is shown or filled in
 - Optional: a narrow sparkline beside the matrix that shows how many variables are present in each record, as in the `missingno` package; where it is drawn, its line, plain or stepped, reaches each record's own count at the height of that record's row
 - Where the matrix cells have hover text, it is a short box that names the variable, present or missing, and the record or run of records under the pointer
-- Reference: https://book.the-turing-way.org/project-design/missing-data/missing-data-visualising-missingness
 
 ## What a good version looks like
 

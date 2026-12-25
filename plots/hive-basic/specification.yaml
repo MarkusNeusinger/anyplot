@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 1879
 suggested: MarkusNeusinger
 
+# The paper that introduced the hive plot, gave it its name and argues for its reproducible layout
+sources:
+  references:
+    - title: "M. Krzywinski et al., Hive plots—rational approach to visualizing networks, Briefings in Bioinformatics 13, 627 (2012)"
+      url: "https://doi.org/10.1093/bib/bbr069"
+      doi: "10.1093/bib/bbr069"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

@@ -10,6 +10,13 @@ updated: null
 issue: 5250
 suggested: MarkusNeusinger
 
+# The paper that introduced the UpSet technique and gave it its name
+sources:
+  references:
+    - title: "A. Lex et al., UpSet: Visualization of Intersecting Sets, IEEE Transactions on Visualization and Computer Graphics 20, 1983 (2014)"
+      url: "https://doi.org/10.1109/TVCG.2014.2346248"
+      doi: "10.1109/TVCG.2014.2346248"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

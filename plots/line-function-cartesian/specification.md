@@ -35,9 +35,8 @@ The graph of y = f(x) as it appears in a mathematics textbook: the axes cross at
 - The formula is printed once near the curve, away from the axes and the labels, with real superscripts and minus signs and no raw markup such as `^`, `**` or `$`. A fraction may use a slash, and a function in pieces may show one formula per piece next to that piece.
 - The curve is one solid line in the first Imprint color, with all pieces in that color. The plot needs no legend, because the curve, the asymptotes and the points carry their own labels.
 - Hover text, where a version has it, gives the position under the pointer with the axis names and units, or a key point's name and coordinates as printed.
-- Check values: x²/(x − 1) has a local maximum at (0, 0), which is also its root and y-intercept, a local minimum at (2, 4) and the asymptotes x = 1 and y = x + 1; x²/(1 − x²) has the asymptotes x = −1, x = 1 and y = −1 ([source](https://openstax.org/books/calculus-volume-1/pages/4-6-limits-at-infinity-and-asymptotes)); as a check of jump ends only, since it has no asymptote, x + 3 for x < 1 and (x − 2)² from x = 1 on has a hollow circle at (1, 4) and a filled one at (1, 1) ([source](https://openstax.org/books/calculus-volume-1/pages/1-2-basic-classes-of-functions))
+- Check values: x²/(x − 1) has a local maximum at (0, 0), which is also its root and y-intercept, a local minimum at (2, 4) and the asymptotes x = 1 and y = x + 1; x²/(1 − x²) has the asymptotes x = −1, x = 1 and y = −1; as a check of jump ends only, since it has no asymptote, x + 3 for x < 1 and (x − 2)² from x = 1 on has a hollow circle at (1, 4) and a filled one at (1, 1)
 - Differs from `line-parametric`, which draws x(t) and y(t) as curves that can loop and sets graphs of y = f(x) aside; from `line-basic`, which joins measured values with one unbroken line; and from `scatter-complex-plane`, which has axes through the origin but shows points.
-- Reference: https://openstax.org/books/calculus-volume-1/pages/4-6-limits-at-infinity-and-asymptotes
 
 ## What a good version looks like
 
