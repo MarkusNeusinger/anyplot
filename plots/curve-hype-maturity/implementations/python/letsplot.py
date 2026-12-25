@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-25
@@ -6,6 +6,7 @@ Quality: 84/100 | Created: 2026-12-25
 
 import math
 import os
+import textwrap
 from itertools import pairwise
 
 import numpy as np
@@ -44,9 +45,6 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-
-# Imprint palette (categorical; unused here because the year classes are ordered)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential marks ramp for the render's theme
 SEQ_MARKS = (
@@ -142,14 +140,13 @@ curve = pd.DataFrame({POSITION: grid, "Expectations": heights})
 step = peak_h * 0.062  # height of one label line in data units
 char_w = 0.0092  # width of one label character in time-axis units
 gap_x = 0.03  # distance between a marker and a label beside it
+edge = 0.012  # clearance between a label and the ends of the time axis
+pad = 0.008  # a leader line stops this far short of its label's letters
 
 # A technology without a position has no place on the curve
 points = df.dropna(subset=[POSITION]).reset_index(drop=True)
 points[POSITION] = points[POSITION].astype(float).clip(0, 1)
 points["height"] = hype_curve(points[POSITION])
-points["name"] = points[TECHNOLOGY].map(two_lines)
-points["lines"] = (points["name"].str.count("\n") + 1).astype(float)
-points["width"] = points["name"].map(lambda s: max(len(part) for part in s.split("\n"))) * char_w
 x = points[POSITION].to_numpy()
 height = points["height"].to_numpy()
 
@@ -161,9 +158,33 @@ on_rise = ~on_plateau & ~at_peak & (x < peak_t)
 on_recovery = ~on_plateau & (x > trough_t) & (height > trough_h + 0.08 * (peak_h - trough_h))
 on_fall = ~at_peak & (x > peak_t) & (x < trough_t) & (height > trough_h + 0.25 * (peak_h - trough_h))
 left = on_rise | on_recovery
+
+
+def set_names(mask, wrap):
+    """Break the labels of the masked rows with wrap(name) and measure their lines and width."""
+    points.loc[mask, "name"] = points.loc[mask, TECHNOLOGY].map(wrap)
+    points["lines"] = (points["name"].str.count("\n") + 1).astype(float)
+    points["width"] = points["name"].map(lambda s: max(len(part) for part in s.split("\n"))) * char_w
+
+
+points["name"] = ""
+set_names(points.index == points.index, two_lines)
+# A label left of its marker that would leave the time axis is broken into narrower lines;
+# one that still does not fit goes right of its marker and below the curve instead
+for line_width in (12, 9):
+    too_wide = left & (points["width"].to_numpy() > x - gap_x - edge)
+    set_names(too_wide, lambda s, w=line_width: "\n".join(textwrap.wrap(s, w, break_long_words=False)))
+lowright = left & (points["width"].to_numpy() > x - gap_x - edge)
+set_names(lowright, lambda s: "\n".join(textwrap.wrap(s, 12, break_long_words=False)))
+left = left & ~lowright
 right = on_fall
 above = at_peak
-below = ~(left | right | above)
+below = ~(left | right | above | lowright)
+width = points["width"].to_numpy()
+lines = points["lines"].to_numpy()
+
+# A label below the curve extends toward the nearer end of the plot unless that end is too close
+below_left = np.where(x < trough_t, x - 0.012 - width >= edge, x + 0.012 + width > 1 - edge)
 
 points["label_x"] = x
 points["label_y"] = height
@@ -172,10 +193,13 @@ points.loc[left, "label_x"] = x[left] - gap_x
 points.loc[left, "hjust"] = 1.0
 points.loc[right, "label_x"] = x[right] + gap_x
 points.loc[right, "hjust"] = 0.0
-points.loc[above, "label_y"] = height[above] + step * (points.loc[above, "lines"] / 2 + 0.9)
-points.loc[below, "label_x"] = (x + np.where(x < trough_t, -0.012, 0.012))[below]
-points.loc[below, "hjust"] = np.where(x < trough_t, 1.0, 0.0)[below]
-points.loc[below, "label_y"] = height[below] - step * (points.loc[below, "lines"] / 2 + 1.1)
+points.loc[above, "label_y"] = height[above] + step * (lines[above] / 2 + 0.9)
+points.loc[below, "label_x"] = (x + np.where(below_left, -0.012, 0.012))[below]
+points.loc[below, "hjust"] = np.where(below_left, 1.0, 0.0)[below]
+points.loc[below, "label_y"] = height[below] - step * (lines[below] / 2 + 1.1)
+points.loc[lowright, "label_x"] = x[lowright] + 0.016
+points.loc[lowright, "hjust"] = 0.0
+points.loc[lowright, "label_y"] = height[lowright] - step * (lines[lowright] / 2 + 1.1)
 points["x_from"] = points["label_x"] - points["width"] * points["hjust"]
 points["x_to"] = points["label_x"] + points["width"] * (1 - points["hjust"])
 
@@ -185,11 +209,17 @@ lifted = points[left].apply(
 )
 points.loc[left, "label_y"] = np.maximum(points.loc[left, "label_y"], lifted)
 
-# Labels of one flank keep apart: upward along a rise, downward along the fall and below the curve
-for mask, sign in [(on_rise, 1), (on_recovery, 1), (on_fall, -1), (below, -1)]:
-    group = points[mask]
+# Labels of one flank keep apart: upward along a rise, downward along the fall and below the curve;
+# the labels right of the early markers are placed from the highest marker down
+for mask, sign, ascending in [
+    (on_rise & left, 1, True),
+    (on_recovery, 1, True),
+    (on_fall, -1, True),
+    (below, -1, True),
+    (lowright, -1, False),
+]:
     placed = []
-    for idx, row in group.sort_values(POSITION).iterrows():
+    for idx, row in points[mask].sort_values(POSITION, ascending=ascending).iterrows():
         y = row["label_y"]
         for other in placed:
             if row["x_from"] < other["x_to"] and other["x_from"] < row["x_to"]:
@@ -198,8 +228,10 @@ for mask, sign in [(on_rise, 1), (on_recovery, 1), (on_fall, -1), (below, -1)]:
         points.loc[idx, "label_y"] = y
         placed.append(points.loc[idx])
 
-x_lo, x_hi = min(0.0, points["x_from"].min() - 0.01), max(1.0, points["x_to"].max() + 0.01)
-top = max(peak_h * 1.12, (points["label_y"] + points["lines"] * step / 2).max() + step * 0.5)
+# Leader lines start just outside the label's letters, on the side that faces the marker
+points["lead_x"] = points["label_x"] + np.where(points["hjust"] == 1.0, pad, np.where(points["hjust"] == 0.0, -pad, 0))
+
+top = max(peak_h * 1.12, (points["label_y"] + points["lines"] * step / 2).max() + step * 0.5) + step * 1.2
 bottom = min(0.0, (points["label_y"] - points["lines"] * step / 2).min() - step * 0.5)
 
 # The four classes of the spec keep their ramp steps whatever the data holds; other class names
@@ -212,7 +244,7 @@ class_shapes = [CLASS_SHAPES[k % len(CLASS_SHAPES)] for k in range(len(classes))
 phase_bounds = [0.0, *PHASE_LIMITS, 1.0]
 phase_centers = [(a + b) / 2 for a, b in pairwise(phase_bounds)]
 
-title = "Hype Curve of Wildlife Monitoring · curve-hype-maturity · python · letsplot · anyplot.ai"
+title = "Hype Curve of Wildlife Conservation · curve-hype-maturity · python · letsplot · anyplot.ai"
 title_size = max(11, round(16 * 67 / len(title))) if len(title) > 67 else 16
 
 plot = (
@@ -222,7 +254,11 @@ plot = (
     )
     + geom_line(aes(x=POSITION, y="Expectations"), data=curve, color=INK, size=1.4, tooltips="none")
     + geom_segment(
-        aes(x="label_x", y="label_y", xend=POSITION, yend="height"), data=points[~above], color=INK_MUTED, size=0.5
+        aes(x="lead_x", y="label_y", xend=POSITION, yend="height"),
+        data=points[~above],
+        color=INK_MUTED,
+        size=0.5,
+        tooltips="none",
     )
     + geom_point(
         aes(x=POSITION, y="height", fill=YEARS_TO_PLATEAU, shape=YEARS_TO_PLATEAU),
@@ -233,21 +269,27 @@ plot = (
         tooltips=layer_tooltips().title(f"@{{{TECHNOLOGY}}}").line(f"@|@{{{YEARS_TO_PLATEAU}}}"),
     )
     + geom_text(
-        aes(x="label_x", y="label_y", label="name", hjust="hjust"), data=points, color=INK, size=5.2, lineheight=1.0
+        aes(x="label_x", y="label_y", label="name", hjust="hjust"),
+        data=points,
+        color=INK,
+        size=5.2,
+        lineheight=1.0,
+        tooltips="none",
     )
     + geom_text(
-        x=x_hi,
-        y=top,
+        x=1.0 - edge,
+        y=top - step * 0.4,
         label="Positions are illustrative assessments",
         hjust=1,
         vjust=1,
         color=INK_MUTED,
         size=4.5,
         fontface="italic",
+        tooltips="none",
     )
     + scale_fill_manual(values=class_colors, limits=classes, name=YEARS_TO_PLATEAU)
     + scale_shape_manual(values=class_shapes, limits=classes, name=YEARS_TO_PLATEAU)
-    + scale_x_continuous(breaks=phase_centers, labels=PHASES, limits=[x_lo, x_hi], expand=[0, 0])
+    + scale_x_continuous(breaks=phase_centers, labels=PHASES, limits=[0, 1], expand=[0, 0])
     + scale_y_continuous(limits=[bottom, top], expand=[0, 0])
     + labs(title=title, x="Time", y="Expectations")
     + ggsize(800, 450)
