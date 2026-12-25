@@ -191,6 +191,27 @@ const tiltTicks = ticks(-span * 2, span * 2).filter((k) => Math.abs(k) > EPS);
 const TITLE = "line-spacetime-minkowski · javascript · muix · anyplot.ai";
 const SUBTITLE = `Moving observer at v = ${BETA}c · γ = ${GAMMA.toFixed(3)} · one unit on x′ and ct′ is ${Math.sqrt((1 + BETA * BETA) / (1 - BETA * BETA)).toFixed(2)}× longer`;
 
+// Box tests in page pixels for placing the event labels
+type Box = { x0: number; y0: number; x1: number; y1: number };
+const boxesOverlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const segHitsBox = ([ax, ay]: number[], [bx, by]: number[], b: Box, pad = 4) => {
+  let lo = 0;
+  let hi = 1;
+  for (const [p, d, mn, mx] of [[ax, bx - ax, b.x0 - pad, b.x1 + pad], [ay, by - ay, b.y0 - pad, b.y1 + pad]]) {
+    if (Math.abs(d) < EPS) {
+      if (p < mn || p > mx) return false;
+      continue;
+    }
+    lo = Math.max(lo, Math.min((mn - p) / d, (mx - p) / d));
+    hi = Math.min(hi, Math.max((mn - p) / d, (mx - p) / d));
+  }
+  return lo <= hi;
+};
+
+const cross2 = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+const segmentsCross = (a: number[], b: number[], c: number[], d: number[]) =>
+  cross2(a, b, c) * cross2(a, b, d) < 0 && cross2(c, d, a) * cross2(c, d, b) < 0;
+
 function Labels() {
   const xs_ = useXScale() as (v: number) => number;
   const ys_ = useYScale() as (v: number) => number;
@@ -204,7 +225,51 @@ function Labels() {
   const futureAt = px([-0.4 * ctMax * 0.82, ctMax * 0.82]);
   const pastAt = px([-0.7 * ctMin * 0.5, ctMin * 0.5]);
   const rightAt = px([xMax * 0.78, -xMax * 0.78 * 0.3]);
-  const centerX = (xMin + xMax) / 2;
+
+  // Event labels: the nearest spot around the dot whose box no line crosses; far spots get a leader
+  const lines = [
+    ...segments.filter((s) => s.width > 0).flatMap((s) => s.pts.slice(1).map((p, k) => [px(s.pts[k]), px(p)])),
+    [px([xMin, 0]), px([xMax, 0])],
+    [px([0, ctMin]), px([0, ctMax])],
+  ];
+  const [plotL, plotT] = px([xMin, ctMax]);
+  const [plotR, plotB] = px([xMax, ctMin]);
+  const around = ([x, y]: number[], w: number, h: number) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
+  const placed: Box[] = [
+    around([xpEnd[0] - 24, xpEnd[1] - 20], 48, 34),
+    around([ctpEnd[0] + 50, ctpEnd[1] + 30], 110, 60),
+    around([lightLabel[0] + 40, lightLabel[1] + 30], 80, 80),
+    around(futureAt, 110, 30),
+    around(pastAt, 90, 30),
+    around(rightAt, 150, 30),
+  ];
+  const eventLabels = events.map((e) => {
+    const [ex, ey] = px([e.x, e.ct]);
+    const texts = [e.name, `(x, ct) = (${fmt(e.x)}, ${fmt(e.ct)})`, `(x′, ct′) = (${fmt(e.xp)}, ${fmt(e.ctp)})`];
+    const w = Math.max(...texts.map((s) => s.length)) * 7 + 8;
+    const h = 64;
+    // Score each free spot by its gap to the dot; a leader that crosses a line costs extra
+    let best = { box: { x0: ex + 16, y0: ey - 40, x1: ex + 16 + w, y1: ey + 24 }, leader: null as number[] | null };
+    let bestScore = Infinity;
+    for (let x0 = ex - w - 260; x0 <= ex + 260; x0 += 8) {
+      for (let y0 = ey - h - 260; y0 <= ey + 260; y0 += 8) {
+        const box = { x0, y0, x1: x0 + w, y1: y0 + h };
+        const inPlot = box.x0 > plotL && box.x1 < plotR && box.y0 > plotT && box.y1 < plotB;
+        if (!inPlot || lines.some(([a, b]) => segHitsBox(a, b, box)) || placed.some((o) => boxesOverlap(o, box))) continue;
+        const end = [Math.min(Math.max(ex, x0), box.x1), Math.min(Math.max(ey, y0), box.y1)];
+        const gap = Math.hypot(end[0] - ex, end[1] - ey);
+        const start = [ex + ((end[0] - ex) * 10) / gap, ey + ((end[1] - ey) * 10) / gap];
+        const crossings = gap > 24 ? lines.filter(([a, b]) => segmentsCross(a, b, start, end)).length : 0;
+        const score = gap + crossings * 400;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { box, leader: gap > 24 ? end : null };
+        }
+      }
+    }
+    placed.push(best.box);
+    return { e: { ...e, lines: texts }, ex, ey, ...best };
+  });
   return (
     <g style={{ fontFamily: "inherit", paintOrder: "stroke", stroke: t.pageBg, strokeWidth: 4, strokeLinejoin: "round" }}>
       <text x={futureAt[0]} y={futureAt[1]} {...region}>FUTURE</text>
@@ -228,7 +293,7 @@ function Labels() {
         const [cx, cy] = px(onCt);
         const [xx, xy] = px(onX);
         return (
-          <g key={`tick-${k}`} fill={TILT_COLOR} fontSize={13} fontWeight={600}>
+          <g key={`tick-${k}`} fill={TILT_COLOR} fontSize={14} fontWeight={600}>
             {inside(onCt) && (
               <>
                 <line x1={cx - 7} y1={cy} x2={cx + 7} y2={cy} stroke={TILT_COLOR} strokeWidth={2} />
@@ -238,7 +303,7 @@ function Labels() {
             {inside(onX) && (
               <>
                 <line x1={xx} y1={xy - 7} x2={xx} y2={xy + 7} stroke={TILT_COLOR} strokeWidth={2} />
-                <text x={xx + 4} y={xy + 22} textAnchor="middle">{fmt(k)}</text>
+                <text x={xx + 9} y={xy + 22} textAnchor="start">{fmt(k)}</text>
               </>
             )}
           </g>
@@ -268,19 +333,14 @@ function Labels() {
         );
       })}
 
-      {events.map((e) => {
-        const [ex, ey] = px([e.x, e.ct]);
-        const right = e.x >= centerX;
-        const dx = right ? 16 : -16;
-        const anchor = right ? "start" : "end";
-        return (
-          <g key={`ev-${e.name}`} textAnchor={anchor}>
-            <text x={ex + dx} y={ey - 30} fontSize={16} fontWeight={700} fill={t.ink}>{e.name}</text>
-            <text x={ex + dx} y={ey - 10} fontSize={15} fill={t.inkSoft}>{`(x, ct) = (${fmt(e.x)}, ${fmt(e.ct)})`}</text>
-            <text x={ex + dx} y={ey + 10} fontSize={15} fill={TILT_COLOR} fontWeight={600}>{`(x′, ct′) = (${fmt(e.xp)}, ${fmt(e.ctp)})`}</text>
-          </g>
-        );
-      })}
+      {eventLabels.map(({ e, ex, ey, box, leader }) => (
+        <g key={`ev-${e.name}`}>
+          {leader && <line x1={ex} y1={ey} x2={leader[0]} y2={leader[1]} stroke={t.inkSoft} strokeWidth={1.5} />}
+          <text x={box.x0 + 4} y={box.y0 + 17} fontSize={16} fontWeight={700} fill={t.ink}>{e.name}</text>
+          <text x={box.x0 + 4} y={box.y0 + 37} fontSize={15} fill={t.inkSoft}>{e.lines[1]}</text>
+          <text x={box.x0 + 4} y={box.y0 + 57} fontSize={15} fill={TILT_COLOR} fontWeight={600}>{e.lines[2]}</text>
+        </g>
+      ))}
     </g>
   );
 }
