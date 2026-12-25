@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 83/100 | Created: 2026-12-24
+Quality: 87/100 | Updated: 2026-12-25
 """
 
 import os
@@ -19,25 +19,22 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1 — the curve is a single series
 
-# Constants: the managed herd's growth model, ΔN = rN(1 − N/K), minus a fixed cull once N reaches the threshold
-GROWTH_RATE = 0.4  # r, per year
-CAPACITY = 1000  # K, deer
-THRESHOLD = 400  # hunting season opens from this herd size on, deer
-HARVEST = 60  # deer culled per year while the season is open
-FORMULA = [
-    f"ΔN = {GROWTH_RATE}·N·(1 − N/{CAPACITY})   for N < {THRESHOLD}",
-    f"ΔN = {GROWTH_RATE}·N·(1 − N/{CAPACITY}) − {HARVEST}   for N ≥ {THRESHOLD}",
-]
-MAXIMUM = "maximum"
-MINIMUM = "minimum"
-OPEN_END = "open end"
-FILLED_END = "filled end"
+# Constants: the function f(x) = 1/sin(x) − 2 and the window it is drawn in
+OFFSET = 2  # f(x) = 1/sin(x) − OFFSET
+X_MIN, X_MAX = -3.5, 6.7
+Y_MIN, Y_MAX = -6.4, 4.6
+FORMULA = f"f(x) = 1/sin(x) − {OFFSET}"
+MAXIMUM = "local maximum"
+MINIMUM = "local minimum"
+ROOT = "root"
 
 
 def fmt(v):
     """Coordinate text: whole numbers bare, else at most two decimals (two significant digits when tiny)."""
-    if float(v).is_integer():
-        text = f"{v + 0.0:.0f}"
+    if np.isnan(v):
+        return ""
+    if abs(v - round(v)) < 1e-9:
+        text = f"{round(v) + 0:d}"
     elif abs(v) < 0.01:
         text = f"{v:.2g}"
     else:
@@ -45,178 +42,198 @@ def fmt(v):
     return text.replace("-", "−")
 
 
-def nice_step(span, target=9):
-    """1-2-5 step that gives about `target` ticks over `span`."""
-    raw = span / target
-    base = 10 ** np.floor(np.log10(raw))
-    return next(m * base for m in (1, 2, 5, 10) if m * base >= raw)
+def pi_text(k, den=1):
+    """Text for k·π/den, for example 2π, π/2, −π, 3π/2 or 0."""
+    if k == 0:
+        return "0"
+    num = "π" if abs(k) == 1 else f"{abs(k)}π"
+    return ("−" if k < 0 else "") + num + (f"/{den}" if den > 1 else "")
 
 
 # Columns: set these to your table's column names
-SEGMENT = "Segment"  # role: segment
-HERD = "Herd size N (deer)"  # role: x
-CHANGE = "Net change ΔN (deer per year)"  # role: y
-POINT = "Point"  # role: point
+SEGMENT = "segment"  # role: segment
+X = "x"  # role: x
+Y = "y"  # role: y
+POINT = "point"  # role: point
 
 # Data: replace this block with your own table, for example df = pd.read_csv("curve.csv")
-herd_max = 1050
+# Vertical asymptotes of 1/sin(x) lie where sin(x) = 0, i.e. at the multiples of π
+asymptotes = np.arange(np.ceil(X_MIN / np.pi), np.floor(X_MAX / np.pi) + 1) * np.pi
+edges = np.concatenate([[X_MIN], asymptotes, [X_MAX]])
+
+# Key points from the formula: sin(x) = 1/OFFSET gives the roots, cos(x) = 0 the turning points
+roots = np.array([np.arcsin(1 / OFFSET), np.pi - np.arcsin(1 / OFFSET)])
+turning = (np.arange(np.ceil(X_MIN / np.pi - 0.5), np.floor(X_MAX / np.pi - 0.5) + 1) + 0.5) * np.pi
+key_x = np.concatenate([roots, turning])
+key_x = key_x[(key_x > X_MIN) & (key_x < X_MAX)]
 
 
-def growth(n):
-    return GROWTH_RATE * n * (1 - n / CAPACITY)
+def f(x):
+    return 1 / np.sin(x) - OFFSET
 
 
-# Piece 1, no hunting: roots of rN(1 − N/K) are 0 and K; the curve approaches its value at the threshold
-roots_1 = [r for r in (0.0, float(CAPACITY)) if 0 <= r < THRESHOLD]
-n_1 = np.union1d(np.linspace(0, THRESHOLD, 400), roots_1)
-piece_1 = pd.DataFrame({SEGMENT: 1, HERD: n_1, CHANGE: growth(n_1), POINT: ""})
-piece_1.loc[piece_1[HERD].isin(roots_1), POINT] = "root"
-piece_1.loc[piece_1[HERD] == 0, POINT] = " and ".join(["root"] * (0.0 in roots_1) + ["y-intercept"])
-piece_1.loc[piece_1.index[-1], POINT] = OPEN_END
+pieces = []
+for number, (lo, hi) in enumerate(zip(edges[:-1], edges[1:], strict=True), start=1):
+    # Dense towards an asymptote so y leaves the shown range; the plot edge ends exactly at the window
+    a = lo + 1e-4 if lo in asymptotes else lo
+    b = hi - 1e-4 if hi in asymptotes else hi
+    xs = a + (b - a) * (1 - np.cos(np.pi * np.linspace(0, 1, 200))) / 2
+    xs = np.union1d(xs, key_x[(key_x > lo) & (key_x < hi)])
+    piece = pd.DataFrame({SEGMENT: number, X: xs, Y: f(xs), POINT: ""})
+    for kx in key_x[(key_x > lo) & (key_x < hi)]:
+        row = np.isclose(piece[X], kx, atol=1e-12)
+        is_root = np.any(np.isclose(roots, kx))
+        piece.loc[row, Y] = 0.0 if is_root else f(kx)
+        piece.loc[row, POINT] = ROOT if is_root else (MAXIMUM if f(kx + 0.1) < f(kx) else MINIMUM)
+    pieces.append(piece)
 
-# Piece 2, hunting: vertex of the parabola at K/2, roots of rN(1 − N/K) = H from the quadratic formula
-vertex = CAPACITY / 2
-disc = np.sqrt(1 - 4 * HARVEST / (GROWTH_RATE * CAPACITY))
-roots_2 = [r for r in (vertex * (1 - disc), vertex * (1 + disc)) if THRESHOLD <= r <= herd_max]
-n_2 = np.union1d(np.linspace(THRESHOLD, herd_max, 650), [vertex, *roots_2])
-piece_2 = pd.DataFrame({SEGMENT: 2, HERD: n_2, CHANGE: growth(n_2) - HARVEST, POINT: ""})
-piece_2.loc[piece_2[HERD] == vertex, POINT] = MAXIMUM
-piece_2.loc[piece_2[HERD].isin(roots_2), [CHANGE, POINT]] = [0.0, "root"]
-piece_2.loc[piece_2.index[0], POINT] = FILLED_END
-
-df = pd.concat([piece_1, piece_2], ignore_index=True)
+df = pd.concat(pieces, ignore_index=True)
 
 # Plot: reads only df and the constants above
+# Vertical asymptotes: the inner ends of the pieces, which lie at the multiples of π
+inner_ends = np.unique(np.concatenate([df.groupby(SEGMENT)[X].min(), df.groupby(SEGMENT)[X].max()]))
+inner_ends = inner_ends[(inner_ends > df[X].min()) & (inner_ends < df[X].max())]
+asymptotes = np.unique(np.round(inner_ends / np.pi) * np.pi)
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-X_F, Y_F, SEG_F = HERD.translate(ESCAPE), CHANGE.translate(ESCAPE), SEGMENT.translate(ESCAPE)
+X_F, Y_F, SEG_F = X.translate(ESCAPE), Y.translate(ESCAPE), SEGMENT.translate(ESCAPE)
 
-curve = df.dropna(subset=[HERD, CHANGE])
-x_min, x_max = min(curve[HERD].min(), 0), max(curve[HERD].max(), 0)
-y_min, y_max = min(curve[CHANGE].min(), 0), max(curve[CHANGE].max(), 0)
-x_span, y_span = x_max - x_min, y_max - y_min
-x_lo, x_hi = x_min - 0.10 * x_span, x_max + 0.05 * x_span
-y_lo, y_hi = y_min - 0.10 * y_span, y_max + 0.16 * y_span
-scale_x = alt.Scale(domain=[x_lo, x_hi], nice=False, zero=False)
-scale_y = alt.Scale(domain=[y_lo, y_hi], nice=False, zero=False)
-enc_x = alt.X("x", type="quantitative", scale=scale_x, axis=None)
-enc_y = alt.Y("y", type="quantitative", scale=scale_y, axis=None)
+scale_x = alt.Scale(domain=[X_MIN, X_MAX], nice=False, zero=False)
+scale_y = alt.Scale(domain=[Y_MIN, Y_MAX], nice=False, zero=False)
+# The helper tables below hold their positions in at_x and at_y, so they never clash with the names of df's columns
+enc_x = alt.X("at_x", type="quantitative", scale=scale_x, axis=None)
+enc_y = alt.Y("at_y", type="quantitative", scale=scale_y, axis=None)
 
-# Curve: one line per segment, never joined across the jump
+# Curve: one line per segment, never joined across an asymptote, cut off at the plot edge
 line = (
-    alt.Chart(curve)
+    alt.Chart(df)
     .mark_line(color=BRAND, strokeWidth=3.5, clip=True)
     .encode(
-        x=alt.X(X_F, type="quantitative", scale=scale_x, axis=None, title=HERD),
-        y=alt.Y(Y_F, type="quantitative", scale=scale_y, axis=None, title=CHANGE),
+        x=alt.X(X_F, type="quantitative", scale=scale_x, axis=None, title=X),
+        y=alt.Y(Y_F, type="quantitative", scale=scale_y, axis=None, title=Y),
         detail=alt.Detail(SEG_F, type="nominal"),
     )
 )
 
+# Dashed asymptotes, lighter than the curve, running across the whole plot area
+asym_df = pd.DataFrame({"at_x": asymptotes, "at_y": Y_MIN, "y2": Y_MAX})
+asym = (
+    alt.Chart(asym_df)
+    .mark_rule(color=INK_SOFT, strokeWidth=1.6, strokeDash=[9, 7], opacity=0.55)
+    .encode(x=enc_x, y=enc_y, y2="y2")
+)
+# Equation next to its own line, on the side where the curve runs away from the line, near the top
+free_right = np.cos(asymptotes) < 0
+asym_names = ["x = " + pi_text(round(a / np.pi)) for a in asymptotes]
+asym_labels = pd.DataFrame({"at_x": asymptotes, "at_y": 3.2, "t": asym_names, "right": free_right})
+asym_text = [
+    alt.Chart(asym_labels[asym_labels["right"] == right])
+    .mark_text(
+        align="left" if right else "right", baseline="middle", dx=8 if right else -8, fontSize=12, color=INK_SOFT
+    )
+    .encode(x=enc_x, y=enc_y, text="t")
+    for right in (True, False)
+]
+
 # Axes through the origin, each ending in an arrowhead with its name beside it
 axes = (
-    alt.Chart(pd.DataFrame({"x": [x_lo, 0], "x2": [x_hi, 0], "y": [0, y_lo], "y2": [0, y_hi]}))
+    alt.Chart(pd.DataFrame({"at_x": [X_MIN, 0], "x2": [X_MAX, 0], "at_y": [0, Y_MIN], "y2": [0, Y_MAX]}))
     .mark_rule(color=INK_SOFT, strokeWidth=1.6)
     .encode(x=enc_x, x2="x2", y=enc_y, y2="y2")
 )
 arrows = (
-    alt.Chart(pd.DataFrame({"x": [x_hi, 0], "y": [0, y_hi], "shape": ["triangle-right", "triangle-up"]}))
+    alt.Chart(pd.DataFrame({"at_x": [X_MAX, 0], "at_y": [0, Y_MAX], "shape": ["triangle-right", "triangle-up"]}))
     .mark_point(filled=True, size=170, color=INK_SOFT, opacity=1)
     .encode(x=enc_x, y=enc_y, shape=alt.Shape("shape", type="nominal", scale=None))
 )
 x_name = (
-    alt.Chart(pd.DataFrame({"x": [x_hi], "y": [0], "t": [HERD]}))
-    .mark_text(align="right", baseline="top", dx=-6, dy=30, fontSize=13, color=INK)
+    alt.Chart(pd.DataFrame({"at_x": [X_MAX], "at_y": [0], "t": [X]}))
+    .mark_text(align="right", baseline="top", dx=-4, dy=12, fontSize=14, color=INK, fontStyle="italic")
     .encode(x=enc_x, y=enc_y, text="t")
 )
 y_name = (
-    alt.Chart(pd.DataFrame({"x": [0], "y": [y_hi], "t": [CHANGE]}))
-    .mark_text(align="left", baseline="middle", dx=14, dy=4, fontSize=13, color=INK)
+    alt.Chart(pd.DataFrame({"at_x": [0], "at_y": [Y_MAX], "t": [Y]}))
+    .mark_text(align="right", baseline="middle", dx=-14, fontSize=14, color=INK, fontStyle="italic")
     .encode(x=enc_x, y=enc_y, text="t")
 )
 
-# Tick labels beside the axis lines; no 0 at the origin, whose key point label already says (0, 0)
-x_step, y_step = nice_step(x_span), nice_step(y_span)
-x_ticks = [t for t in np.arange(np.ceil(x_min / x_step), np.floor(x_max / x_step) + 1) * x_step if t != 0]
-y_ticks = [t for t in np.arange(np.ceil(y_min / y_step), np.floor(y_max / y_step) + 1) * y_step if t != 0]
-band, half_width = 0.07 * (y_hi - y_lo), 0.035 * (x_hi - x_lo)
-on_axis = curve.loc[(curve[POINT].fillna("").astype(str) != "") & (curve[CHANGE] == 0), HERD]
-x_ticks = [t for t in x_ticks if not (on_axis - t).abs().lt(half_width).any()]
-x_tick_df = pd.DataFrame({"x": x_ticks, "y": 0.0, "t": [fmt(t) for t in x_ticks]})
-x_tick_df["above"] = [
-    bool(curve.loc[(curve[HERD] - t).abs() < half_width, CHANGE].between(-band, 0.2 * band).any()) for t in x_ticks
-]
-tick_style = {"fontSize": 11, "color": INK_SOFT}
-x_tick_layers = [
-    alt.Chart(x_tick_df[x_tick_df["above"] == above])
-    .mark_text(align="center", baseline="bottom" if above else "top", dy=-8 if above else 8, **tick_style)
-    .encode(x=enc_x, y=enc_y, text="t")
-    for above in (False, True)
-]
-y_tick_layer = (
-    alt.Chart(pd.DataFrame({"x": 0.0, "y": y_ticks, "t": [fmt(t) for t in y_ticks]}))
-    .mark_text(align="right", baseline="middle", dx=-8, **tick_style)
+# Tick labels beside the axis lines: multiples of π/2 on x (below the axis), whole numbers on y (on the side the
+# curve leaves free: positive values left of the y axis, negative values right of it)
+x_ticks = [k * np.pi / 2 for k in (-1, 1, 3)]
+x_tick_df = pd.DataFrame({"at_x": x_ticks, "at_y": 0.0, "t": [pi_text(k, 2) for k in (-1, 1, 3)]})
+tick_style = {"fontSize": 12, "color": INK_SOFT}
+x_tick_layer = (
+    alt.Chart(x_tick_df)
+    .mark_text(align="center", baseline="top", dy=8, **tick_style)
     .encode(x=enc_x, y=enc_y, text="t")
 )
+y_ticks = [t for t in range(-6, 5, 2) if t != 0]
+y_tick_df = pd.DataFrame({"at_x": 0.0, "at_y": y_ticks, "t": [fmt(t) for t in y_ticks]})
+y_tick_df["positive"] = y_tick_df["at_y"] > 0
+y_tick_layers = [
+    alt.Chart(y_tick_df[y_tick_df["positive"] == positive])
+    .mark_text(align="right" if positive else "left", baseline="middle", dx=-8 if positive else 8, **tick_style)
+    .encode(x=enc_x, y=enc_y, text="t")
+    for positive in (True, False)
+]
 
-# Key points: filled markers on the curve, a ring with a page-coloured centre for the end that does not belong
-keys = curve[curve[POINT].fillna("").astype(str) != ""].rename(columns={HERD: "x", CHANGE: "y", POINT: "point"})
-keys = keys.assign(coords="(" + keys["x"].map(fmt) + ", " + keys["y"].map(fmt) + ")")
-is_end = keys["point"].isin([OPEN_END, FILLED_END])
-keys["label"] = np.where(is_end, keys["coords"], keys["point"] + " " + keys["coords"])
-tooltip = [alt.Tooltip("point", title=POINT), alt.Tooltip("coords", title="Coordinates")]
-filled = (
-    alt.Chart(keys[keys["point"] != OPEN_END])
+# Key points: filled markers on the curve with name and calculated coordinates
+keys = df[df[POINT] != ""].rename(columns={X: "at_x", Y: "at_y", POINT: "name"}).copy()
+keys["coords"] = [f"({fmt(a)}, {fmt(b)})" for a, b in zip(keys["at_x"], keys["at_y"], strict=True)]
+# Name over coordinates: two short lines keep neighbouring root labels apart while each stays beside its marker
+keys["label"] = [f"{p}\n{c}" for p, c in zip(keys["name"], keys["coords"], strict=True)]
+tooltip = [alt.Tooltip("name", title=POINT), alt.Tooltip("coords", title="Coordinates")]
+markers = (
+    alt.Chart(keys)
     .mark_circle(size=260, color=BRAND, opacity=1, stroke=PAGE_BG, strokeWidth=1.5)
     .encode(x=enc_x, y=enc_y, tooltip=tooltip)
 )
-hollow = (
-    alt.Chart(keys[keys["point"] == OPEN_END])
-    .mark_point(size=260, filled=True, fill=PAGE_BG, stroke=BRAND, strokeWidth=3.5, opacity=1)
-    .encode(x=enc_x, y=enc_y, tooltip=tooltip)
-)
 
-# Label sides: off the curve's local direction, read from the neighbouring rows of each key point
-slope = curve.groupby(SEGMENT, sort=False)[CHANGE].transform(lambda s: s.diff().bfill().ffill())
+# Label sides: a maximum above, a minimum below; roots above the axis, on the side the curve leaves free
+slope = df.groupby(SEGMENT, sort=False)[Y].transform(lambda s: s.diff().bfill().ffill())
 keys["slope"] = slope.loc[keys.index]
-end_top = keys.groupby("x")["y"].transform("max")
 keys["side"] = np.select(
-    [
-        keys["point"].str.contains(MAXIMUM),
-        keys["point"].str.contains(MINIMUM),
-        is_end & (keys["y"] >= end_top),
-        is_end,
-        keys["slope"] < 0,
-    ],
-    ["above", "below", "upper-left", "lower-right", "upper-right"],
-    default="lower-right-far",
+    [keys["name"] == MAXIMUM, keys["name"] == MINIMUM, keys["slope"] < 0],
+    ["above", "below", "upper-right"],
+    default="upper-left",
 )
+# Vega anchors a multi-line label at its first line, so labels above a point move up by one more line
+LINE_HEIGHT = 15
 placements = {
-    "above": {"align": "center", "baseline": "bottom", "dx": 0, "dy": -16},
+    "above": {"align": "center", "baseline": "bottom", "dx": 0, "dy": -16 - LINE_HEIGHT},
     "below": {"align": "center", "baseline": "top", "dx": 0, "dy": 16},
-    "upper-left": {"align": "right", "baseline": "bottom", "dx": -12, "dy": -12},
-    "lower-right": {"align": "left", "baseline": "top", "dx": 12, "dy": 12},
-    "upper-right": {"align": "left", "baseline": "bottom", "dx": 10, "dy": -10},
-    "lower-right-far": {"align": "left", "baseline": "top", "dx": 12, "dy": 30},
+    "upper-right": {"align": "left", "baseline": "bottom", "dx": 12, "dy": -8 - LINE_HEIGHT},
+    "upper-left": {"align": "right", "baseline": "bottom", "dx": -12, "dy": -8 - LINE_HEIGHT},
 }
 label_layers = [
     alt.Chart(keys[keys["side"] == side])
-    .mark_text(fontSize=12, color=INK, **placements[side])
+    .mark_text(fontSize=12, color=INK, lineBreak="\n", lineHeight=LINE_HEIGHT, **placements[side])
     .encode(x=enc_x, y=enc_y, text="label")
     for side in keys["side"].unique()
 ]
 
-# Formula, once, in the open upper right away from the axes and the labels
+# Formula, once, in the open space between the curve's two branches
 formula = (
-    alt.Chart(pd.DataFrame({"x": [x_hi - 0.03 * (x_hi - x_lo)], "y": [y_hi - 0.06 * (y_hi - y_lo)]}))
-    .mark_text(
-        text=FORMULA, align="right", baseline="top", fontSize=13, lineHeight=20, color=INK_SOFT, fontStyle="italic"
-    )
-    .encode(x=enc_x, y=enc_y)
+    alt.Chart(pd.DataFrame({"at_x": [np.pi / 2], "at_y": [2.6], "t": [FORMULA]}))
+    .mark_text(align="center", baseline="middle", fontSize=14, color=INK_SOFT, fontStyle="italic")
+    .encode(x=enc_x, y=enc_y, text="t")
 )
 
-title = "Deer Herd under Threshold Hunting · line-function-cartesian · python · altair · anyplot.ai"
+title = "line-function-cartesian · python · altair · anyplot.ai"
 chart = (
-    alt.layer(axes, line, arrows, x_name, y_name, *x_tick_layers, y_tick_layer, hollow, filled, *label_layers, formula)
+    alt.layer(
+        asym,
+        axes,
+        line,
+        arrows,
+        x_name,
+        y_name,
+        *asym_text,
+        x_tick_layer,
+        *y_tick_layers,
+        markers,
+        *label_layers,
+        formula,
+    )
     .properties(
         width=800,
         height=450,
