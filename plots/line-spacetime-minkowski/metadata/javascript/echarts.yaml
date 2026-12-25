@@ -1,0 +1,261 @@
+library: echarts
+language: javascript
+specification_id: line-spacetime-minkowski
+created: '2026-12-25T04:42:24Z'
+updated: '2026-12-25T05:55:53Z'
+generated_by: claude-sonnet
+workflow_run: 51734585946
+issue: 22985
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/echarts/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Every primed number is computed with toPrimed/fromPrimed from BETA: labels (x'',
+    ct'') = (-2.31, 2.89) and (3.75, 2.89), tilted ticks placed so one primed unit
+    is 1.29 upright units, the spec''s check value'
+  - Both beacon flashes share ct' = 2.89 and one dotted brand-green line parallel
+    to x' runs through both, labelled with its computed value
+  - Brand green is reserved for the moving frame (tilted axes, ticks, projections,
+    simultaneity line, probe worldline, primed coordinates, speed subtitle); upright
+    axes in ink, light lines in dashed ochre named once
+  - Axis-running worldlines (probe along ct', museum along ct) are drawn at width
+    7 against axes of 2-2.5
+  - 'Idiomatic ECharts: custom series with renderItem polygons for the cone, endLabel
+    to name worldlines and axes at their ends, rich-text label styles for the coordinate
+    blocks'
+  weaknesses:
+  - 'Suggestion: the ct'' axis now skips its 7 tick (hidden because it sat on the
+    probe''s end), leaving 6 and 8 side by side; ending the probe worldline at a point
+    that does not coincide with a tick would keep the primed scale complete.'
+  - 'Suggestion: the upright tick labels use an ASCII hyphen (''-5'') while the tilted
+    ticks and event labels use the true minus sign; one style throughout would read
+    more consistently.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1; future and past cones filled in one light neutral tint, elsewhere unfilled.
+      Chrome: title "line-spacetime-minkowski · javascript · echarts · anyplot.ai" in dark ink, green bold subtitle "Moving observer: archive probe at v = 0.5c · γ = 1.155 · tilt 26.6°"; axis titles Position x (light-years) / Time ct (light-years); ticks −5…10 on both axes on a square equal-scale grid; all readable.
+      Data: upright x and ct axes through the origin in black ink, named x and ct; two ochre dashed light lines at 45° to the plot edges, named once "light x = ct"; brand-green #009E73 x′ and ct′ axes with green tick dots and numbers spaced wider than the grid (ct′ ticks 1-6 and 8, the 7 omitted at the probe's end), named at their positive ends; thick green Archive probe worldline along ct′ from (0,0) to (4,8), thick blue Museum on Earth along ct, thick purple Vault star at x = 4, each named at its top end; black diamonds Beacon flash A (−1, 2) and B (6, 5.5) with ink (x, ct) and green (x′, ct′) = (−2.31, 2.89) / (3.75, 2.89); green dashed projections ending on x′ and ct′, grey dotted ones to the upright axes; dotted green simultaneity line through both flashes labelled "simultaneous, ct′ = 2.89"; FUTURE, PAST and two ELSEWHERE labels in muted grey.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; cone fill a slightly lighter neutral tint.
+      Chrome: title, axis titles, axis names and event labels in light ink, ticks light grey, grid subtle; no dark-on-dark text.
+      Data: categorical colors identical to light (green frame, blue museum, purple vault star, ochre light lines); diamonds and upright axes flip to light ink; brand green clearly visible; same label placement, all readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: 'Explicit sizes (title 22, axis titles 17, ticks 14, labels 14-20);
+          every text readable on #FAF8F1 and #1A1A17'
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text or data; tilted tick labels, event blocks
+          and line-end names all sit clear of the lines
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Worldlines width 7, axes 2-2.5, tick dots 9 px, 24 px event diamonds
+          at opacity 1; all visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, ochre, blue and purple are distinct; light lines also differ
+          by dash pattern
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square 1020x1020 plot area fills the 2400x2400 canvas; nothing clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Position x (light-years) and Time ct (light-years): quantity and
+          unit'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Brand green reserved for the tilted frame; other Imprint colors for
+          light lines and rest worldlines; muted token for region labels; correct
+          backgrounds
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Beyond baseline: rich-text event blocks with ink upright and bold
+          green primed coordinates, letter-spaced muted region labels, computed gamma
+          and tilt in a green subtitle'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Label placement chosen for this chart: event blocks in open space
+          between lines, axis and worldline names at line ends, simultaneity label
+          at its line''s end'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Subtitle states gamma and tilt so the moving frame reads at a glance;
+          otherwise the hierarchy follows the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Minkowski diagram with light cone, upright and tilted axes
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets present: light lines named
+          once, cone fill, FUTURE/PAST/ELSEWHERE, x'' and ct'' named at positive ends,
+          v = 0.5c, thicker axis-running worldlines, dashed projections ending on
+          the tilted axes, two-observer labels, wider tilted ticks, simultaneity line'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Equal scales on a square area, origin inside with room on every side,
+          marks at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title; light line named once; worldlines and events labelled
+          directly
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Rest worldlines, moving observer along ct', two events simultaneous
+          in the moving frame, one inside the future cone and one elsewhere
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Neutral fictional teaching scenario (museum, archive probe, vault
+          star, beacon flashes)
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: beta 0.5 gives tilt 26.6 deg (subtitle, computed) and one
+          primed unit = 1.29 upright units (fromPrimed(1,0) = (1.155, 0.577)); flash
+          A (-1,2) -> (-2.31, 2.89), flash B (6,5.5) -> (3.75, 2.89) computed by toPrimed;
+          the beta 0.8 check does not apply'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers above first use; renderItem is the library's
+          callback
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; harness globals only
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Every line and number derived from BETA and the data; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Mount-node contract, animation: false, ECharts 6 API'
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Line and scatter series on value axes, custom series with renderItem
+          polygons for the cone, endLabel naming
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Rich-text label styles (n/u/p) for two-observer coordinate blocks
+          plus endLabel line naming
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-25T05:51:41Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - manual-ticks
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - alpha-blending
+  - grid-styling
