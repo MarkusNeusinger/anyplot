@@ -10,6 +10,18 @@ updated: 2026-10-04T18:42:43Z
 issue: 2444
 suggested: MarkusNeusinger
 
+# The first paper introduced the diagram: every possible combination gets a compartment, and some may be empty. The
+# second backs the areas: the shared count fixes how far two circles overlap, and three circles generally can't match
+# every region.
+sources:
+  data: invented
+  references:
+    - title: "J. Venn, On the diagrammatic and mechanical representation of propositions and reasonings, Philosophical Magazine 10, 1 (1880)"
+      url: "https://zenodo.org/records/1431145"
+      doi: "10.1080/14786448008626877"
+    - title: "S. Chow and P. Rodgers, Constructing Area-Proportional Venn and Euler Diagrams with Three Circles, Euler Diagrams 2005 (2005)"
+      url: "https://kar.kent.ac.uk/14285/"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
