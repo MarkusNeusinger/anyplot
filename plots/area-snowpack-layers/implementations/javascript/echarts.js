@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-25
+// Quality: 87/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -108,28 +108,52 @@ const seen = [...new Set(rows.map((d) => d[GRAIN]).filter((g) => g != null))];
 const grains = [...Object.keys(GRAIN_STYLE).filter((g) => seen.includes(g)), ...seen.filter((g) => !(g in GRAIN_STYLE))];
 const fallback = t.palette.filter((c) => !Object.values(GRAIN_STYLE).some((s) => s.color === c));
 const colorOf = (g) => GRAIN_STYLE[g]?.color ?? fallback[grains.filter((x) => !(x in GRAIN_STYLE)).indexOf(g)];
-const thickness = (d) => (d[TOP] != null && d[BOTTOM] != null ? d[TOP] - d[BOTTOM] : null);
 
-// One stacked step series per layer and grain type: a band changes color where its grain changes
-const bandSeries = layerIds.flatMap((id) =>
-  grains
-    .filter((g) => rows.some((d) => d[LAYER] === id && d[GRAIN] === g))
-    .map((g) => ({
-      type: "line",
-      name: g,
-      stack: "snowpack",
-      step: "end",
-      symbol: "none",
-      silent: true,
-      lineStyle: { width: 0 },
-      areaStyle: { color: colorOf(g), opacity: 1 },
-      itemStyle: { color: colorOf(g) },
-      data: dates.map((s, i) => {
-        const d = byKey.get(`${id}|${s}`);
-        return [times[i], d && d[GRAIN] === g ? thickness(d) : 0];
-      }),
-    })),
-);
+// One step area per run of a layer in one grain type, filled from its top edge to the ground and
+// painted from the highest layer down, so a band shows between its edges without a seam
+const holdUntil = new Map(times.map((x, i) => [x, times[i + 1] ?? x]));
+const runs = [];
+for (const id of layerIds.slice().reverse()) {
+  let run = null;
+  dates.forEach((s, i) => {
+    const d = byKey.get(`${id}|${s}`);
+    if (!d || d[TOP] == null) { run = null; return; }
+    if (!run || run.grain !== d[GRAIN]) runs.push((run = { grain: d[GRAIN], points: [] }));
+    run.points.push([times[i], d[TOP]]);
+    run.end = [holdUntil.get(times[i]), d[TOP]];
+  });
+}
+const bandSeries = runs.map((run) => ({
+  type: "line",
+  name: run.grain,
+  step: "end",
+  symbol: "none",
+  silent: true,
+  lineStyle: { width: 0 },
+  areaStyle: { color: colorOf(run.grain), opacity: 1 },
+  itemStyle: { color: colorOf(run.grain) },
+  data: [...run.points, run.end],
+}));
+// one continuous faint page-colored line wherever two layers of one grain type lie on each other
+const edgeSeries = layerIds.slice(0, -1).map((id) => {
+  const points = [];
+  dates.forEach((s, i) => {
+    const d = byKey.get(`${id}|${s}`);
+    const above = d && rows.some((u) => u[DATE] === s && u[BOTTOM] === d[TOP] && u[LAYER] !== id && u[GRAIN] === d[GRAIN]);
+    const x = times[i];
+    if (above) points.push([x, d[TOP]], [holdUntil.get(x), d[TOP]]);
+    else if (points.length && points[points.length - 1][1] != null) points.push([x, null]);
+  });
+  return {
+    type: "line",
+    name: "Layer edge",
+    symbol: "none",
+    silent: true,
+    z: 3,
+    lineStyle: { color: t.pageBg, width: 0.8, opacity: 0.5 },
+    data: points,
+  };
+});
 
 // Snow height: the top of the highest layer on each date, rising and falling with vertical edges
 const heights = dates.map((s) => Math.max(0, ...rows.filter((d) => d[DATE] === s && d[TOP] != null).map((d) => d[TOP])));
@@ -214,7 +238,7 @@ chart.setOption({
     itemHeight: 14,
     itemGap: 26,
     textStyle: { color: t.ink, fontSize: 16 },
-    selectedMode: true,
+    selectedMode: false,
   },
   grid: { left: 90, right: 50, top: 115, bottom: 75 },
   xAxis: {
@@ -242,6 +266,7 @@ chart.setOption({
   },
   series: [
     ...bandSeries,
+    ...edgeSeries,
     {
       type: "line",
       name: "Snow height",

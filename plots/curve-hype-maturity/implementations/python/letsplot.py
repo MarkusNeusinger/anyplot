@@ -302,6 +302,7 @@ plot = (
         axis_text_x=element_text(color=INK, size=11, margin=[6, 0, 4, 0]),
         axis_title=element_text(color=INK, size=12),
         axis_line=element_line(color=INK_SOFT, size=0.8),
+        axis_tooltip=element_blank(),
         plot_title=element_text(color=INK, size=title_size),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
         legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
