@@ -38,7 +38,7 @@ const CITIES = [
   { name: "Bologna", lon: 11.34, lat: 44.49, count: 50, dominant: 3 },
   { name: "Florence", lon: 11.26, lat: 43.77, count: 45, dominant: 2 },
   { name: "Venice", lon: 12.32, lat: 45.44, count: 40, dominant: 3 },
-  { name: "Bari", lon: 16.87, lat: 41.13, count: 35, dominant: 1 },
+  { name: "Bari", lon: 16.6, lat: 41.0, count: 35, dominant: 1, spread: 0.5 },
   { name: "Catania", lon: 15.09, lat: 37.5, count: 30, dominant: 0 },
 ];
 
@@ -48,8 +48,8 @@ CITIES.forEach((city) => {
     const category =
       nextRandom() < 0.55 ? CATEGORIES[city.dominant] : CATEGORIES[Math.floor(nextRandom() * CATEGORIES.length)];
     stores.push({
-      lon: city.lon + gaussianJitter() * 0.28,
-      lat: city.lat + gaussianJitter() * 0.22,
+      lon: city.lon + gaussianJitter() * 0.28 * (city.spread ?? 1),
+      lat: city.lat + gaussianJitter() * 0.22 * (city.spread ?? 1),
       category,
       label: `${city.name} — ${category}`,
     });
@@ -60,7 +60,7 @@ CITIES.forEach((city) => {
 const ITALY_MAINLAND = [
   [7.0, 45.9], [7.5, 45.9], [8.0, 46.0], [9.0, 46.5], [10.5, 46.5],
   [12.0, 46.6], [13.7, 46.5], [13.8, 45.6], [14.4, 44.8], [14.0, 43.6],
-  [15.9, 41.9], [16.2, 41.3], [17.0, 40.9], [18.5, 40.1], [17.2, 39.8],
+  [16.0, 41.95], [16.2, 41.55], [16.9, 41.15], [17.9, 40.65], [18.5, 40.1], [17.2, 39.8],
   [16.6, 38.9], [15.7, 38.2], [15.9, 37.9], [15.6, 38.3], [16.5, 39.4],
   [16.2, 40.0], [15.3, 40.6], [14.9, 40.7], [14.3, 40.8], [13.9, 41.2],
   [12.5, 41.7], [11.2, 42.4], [10.5, 42.9], [10.0, 43.6], [9.5, 44.1],
@@ -82,12 +82,43 @@ const BOUNDARY_COLOR = t.theme === "dark" ? "rgba(240,239,232,0.3)" : "rgba(26,2
 // re-running this after every pan/zoom naturally expands clusters as the user
 // zooms in (each pixel cell then spans fewer degrees).
 const CELL_PX = 68;
+const MIN_GAP_PX = 3;
+
+// Text color with the higher WCAG contrast against a hex fill (page or ink tone).
+function labelColorOn(hex) {
+  const lum = (c) => {
+    const ch = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+    const lin = ch.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  };
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  return ratio(hex, t.pageBg) >= ratio(hex, t.ink) ? t.pageBg : t.ink;
+}
+
+// Centroid, pixel position, dominant category and circle radius of a member set.
+function describeGroup(members, xAxis, yAxis) {
+  const lon = members.reduce((sum, m) => sum + m.lon, 0) / members.length;
+  const lat = members.reduce((sum, m) => sum + m.lat, 0) / members.length;
+  const categoryCounts = {};
+  members.forEach((m) => {
+    categoryCounts[m.category] = (categoryCounts[m.category] || 0) + 1;
+  });
+  const dominant = Object.keys(categoryCounts).reduce((a, b) => (categoryCounts[a] >= categoryCounts[b] ? a : b));
+  const radius = members.length === 1 ? 6 : Math.min(34, 12 + Math.sqrt(members.length) * 3.2);
+  return {
+    members, lon, lat, categoryCounts, dominant, radius,
+    px: xAxis.toPixels(lon, true),
+    py: yAxis.toPixels(lat, true),
+  };
+}
 
 function computeClusters(chart) {
   const xAxis = chart.xAxis[0];
   const yAxis = chart.yAxis[0];
+  // Pixel-grid buckets first; groups whose circles would still touch are then
+  // merged (not displaced), so each marker stays at the centroid of its members.
+  const groups = [];
   const cells = new Map();
-
   stores.forEach((store) => {
     const px = xAxis.toPixels(store.lon, true);
     const py = yAxis.toPixels(store.lat, true);
@@ -96,89 +127,48 @@ function computeClusters(chart) {
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(store);
   });
+  cells.forEach((members) => groups.push(describeGroup(members, xAxis, yAxis)));
 
-  const points = [];
-  cells.forEach((members) => {
-    if (members.length === 1) {
-      const store = members[0];
-      points.push({
-        x: store.lon,
-        y: store.lat,
-        name: store.label,
-        marker: { radius: 6, symbol: "circle", fillColor: CATEGORY_COLORS[store.category], lineColor: t.pageBg, lineWidth: 1 },
-        custom: { isCluster: false, members },
-      });
-    } else {
-      const lon = members.reduce((sum, m) => sum + m.lon, 0) / members.length;
-      const lat = members.reduce((sum, m) => sum + m.lat, 0) / members.length;
-      const categoryCounts = {};
-      members.forEach((m) => {
-        categoryCounts[m.category] = (categoryCounts[m.category] || 0) + 1;
-      });
-      const dominant = Object.keys(categoryCounts).reduce((a, b) => (categoryCounts[a] >= categoryCounts[b] ? a : b));
-      const radius = Math.min(34, 12 + Math.sqrt(members.length) * 3.2);
-      points.push({
-        x: lon,
-        y: lat,
-        marker: { radius, symbol: "circle", fillColor: CATEGORY_COLORS[dominant], lineColor: t.ink, lineWidth: 1 },
-        dataLabels: {
-          enabled: true,
-          format: String(members.length),
-          style: { color: t.pageBg, fontSize: "13px", fontWeight: "600", textOutline: "none" },
-        },
-        custom: { isCluster: true, members, count: members.length, categoryCounts },
-      });
-    }
-  });
-
-  // Nudge apart cluster circles that would otherwise touch/overlap at their
-  // edges once rendered — clustering only guarantees a shared pixel cell, not
-  // a rendered gap between neighboring cells' circles.
-  separateClusterCircles(
-    points.filter((p) => p.custom.isCluster),
-    xAxis,
-    yAxis
-  );
-  return points;
-}
-
-function separateClusterCircles(clusterPoints, xAxis, yAxis) {
-  const MIN_GAP_PX = 3;
-  const nodes = clusterPoints.map((point) => ({
-    point,
-    px: xAxis.toPixels(point.x, true),
-    py: yAxis.toPixels(point.y, true),
-    r: point.marker.radius,
-  }));
-
-  for (let iter = 0; iter < 4; iter++) {
-    let moved = false;
-    for (let i = 0; i < nodes.length; i++) {
-      for (let j = i + 1; j < nodes.length; j++) {
-        const a = nodes[i];
-        const b = nodes[j];
-        const dx = b.px - a.px;
-        const dy = b.py - a.py;
-        const dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
-        const minDist = a.r + b.r + MIN_GAP_PX;
-        if (dist < minDist) {
-          const push = (minDist - dist) / 2;
-          const ux = dx / dist;
-          const uy = dy / dist;
-          a.px -= ux * push;
-          a.py -= uy * push;
-          b.px += ux * push;
-          b.py += uy * push;
-          moved = true;
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let i = 0; i < groups.length && !merged; i++) {
+      for (let j = i + 1; j < groups.length && !merged; j++) {
+        const dist = Math.hypot(groups[i].px - groups[j].px, groups[i].py - groups[j].py);
+        if (dist < groups[i].radius + groups[j].radius + MIN_GAP_PX) {
+          const members = groups[i].members.concat(groups[j].members);
+          groups.splice(j, 1);
+          groups[i] = describeGroup(members, xAxis, yAxis);
+          merged = true;
         }
       }
     }
-    if (!moved) break;
   }
 
-  nodes.forEach((node) => {
-    node.point.x = xAxis.toValue(node.px, true);
-    node.point.y = yAxis.toValue(node.py, true);
+  return groups.map((g) => {
+    const { members } = g;
+    if (members.length === 1) {
+      const store = members[0];
+      return {
+        x: store.lon,
+        y: store.lat,
+        name: store.label,
+        marker: { radius: g.radius, symbol: "circle", fillColor: CATEGORY_COLORS[store.category], lineColor: t.pageBg, lineWidth: 1 },
+        custom: { isCluster: false, members },
+      };
+    }
+    const fill = CATEGORY_COLORS[g.dominant];
+    return {
+      x: g.lon,
+      y: g.lat,
+      marker: { radius: g.radius, symbol: "circle", fillColor: fill, lineColor: t.ink, lineWidth: 1 },
+      dataLabels: {
+        enabled: true,
+        format: String(members.length),
+        style: { color: labelColorOn(fill), fontSize: "13px", fontWeight: "600", textOutline: "none" },
+      },
+      custom: { isCluster: true, members, count: members.length, categoryCounts: g.categoryCounts },
+    };
   });
 }
 
