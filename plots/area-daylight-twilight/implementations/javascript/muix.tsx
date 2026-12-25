@@ -111,7 +111,10 @@ const intervals = rows.map((d) => {
     const end = dusk == null ? DAY_HOURS : dusk < DAY_HOURS / 2 ? dusk + DAY_HOURS : dusk; // a dusk before noon fell after midnight
     return [start, end];
   });
-});
+}).map((iv, i, all) =>
+  // a dawn after a date that the band filled has no dusk before it, so the band still fills this date from 00:00
+  iv.map(([start, end], k) => (i > 0 && all[i - 1][k][0] === 0 && all[i - 1][k][1] === DAY_HOURS ? [0, end] : [start, end])),
+);
 
 // Band colours: ordered steps of the Imprint fields ramp, night at its dark end and daylight at its light end
 const lum = (c: string) => [1, 3, 5].reduce((s, k, j) => s + [0.2126, 0.7152, 0.0722][j] * parseInt(c.slice(k, k + 2), 16), 0);
@@ -150,31 +153,28 @@ const visible = rows.map((_, d) => visibleOn(d));
 
 const defs = [
   { id: "night", label: "Night", data: rows.map(() => DAY_HOURS), area: true, color: step(0), labelMarkType: "square" },
-  ...LEVELS.flatMap((lv, k) => [
-    { id: `base-${k}`, stack: `level-${k}`, data: intervals.map((iv) => iv[k][0]), color: "transparent" },
-    {
-      id: `band-${k}`,
-      stack: `level-${k}`,
-      label: lv.name,
-      data: intervals.map((iv) => Math.min(iv[k][1], DAY_HOURS) - iv[k][0]),
-      area: true,
-      color: step(k + 1),
-      labelMarkType: "square",
-      edge: true,
-    },
-    { id: `tail-${k}`, data: intervals.map((_, i) => tailOf(i, k)), area: true, color: step(k + 1), edge: true },
-  ]),
+  ...LEVELS.flatMap((lv, k) => {
+    const starts = intervals.map((iv) => iv[k][0]);
+    const lengths = intervals.map((iv) => Math.min(iv[k][1], DAY_HOURS) - iv[k][0]);
+    const tails = intervals.map((_, i) => tailOf(i, k));
+    return [
+      { id: `base-${k}`, stack: `level-${k}`, data: starts, color: "transparent", edge: lengths, starts },
+      { id: `band-${k}`, stack: `level-${k}`, label: lv.name, data: lengths, area: true, color: step(k + 1), labelMarkType: "square", edge: lengths, starts },
+      { id: `tail-${k}`, data: tails, area: true, color: step(k + 1), edge: tails },
+    ];
+  }),
 ];
 
-// A band that starts or stops occurring between two dates holds its old value up to the new date, so it ends in one vertical edge there, not in a slanted sliver
-const flips = (s: { data: number[]; edge?: boolean }, i: number) => !!s.edge && s.data[i] > 0 !== s.data[i + 1] > 0;
+// A band that starts or stops occurring, or whose start leaves 00:00, holds its old value up to the new date, so it ends in one vertical edge there, not in a slanted sliver
+const flips = (s: { edge?: number[]; starts?: number[] }, i: number) =>
+  (!!s.edge && s.edge[i] > 0 !== s.edge[i + 1] > 0) || (s.starts?.[i] === 0 && s.starts[i + 1] > 0);
 const MINUTE = 60000;
 const columns = rows.flatMap((_, i) => [
   { day: i, to: i, x: dates[i] },
   ...(i < rows.length - 1 && defs.some((s) => flips(s, i)) ? [{ day: i, to: i + 1, x: new Date(+dates[i + 1] - MINUTE) }] : []),
 ]);
 
-const series = defs.map(({ edge, ...s }, n) => ({
+const series = defs.map(({ edge, starts, ...s }, n) => ({
   showMark: false,
   curve: "linear",
   ...s,
