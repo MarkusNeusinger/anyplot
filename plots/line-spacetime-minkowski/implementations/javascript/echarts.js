@@ -142,7 +142,9 @@ for (let k = Math.ceil(-span * 2); k <= span * 2; k++) {
   if (k === 0) continue;
   const onX = fromPrimed(k, 0);
   const onCt = fromPrimed(0, k);
-  const inside = ([x, c]) => x > box.x0 + 0.2 && x < box.x1 - 0.6 && c > box.c0 + 0.2 && c < box.c1 - 0.6;
+  // a tick within 0.4 units of a worldline end would sit on that line's end and crowd its name
+  const nearEnd = ([x, c]) => worldlines.some((w) => { const e = w.pts[w.pts.length - 1]; return Math.hypot(e[POSITION] - x, e[TIME] - c) < 0.4; });
+  const inside = (p) => p[0] > box.x0 + 0.2 && p[0] < box.x1 - 0.6 && p[1] > box.c0 + 0.2 && p[1] < box.c1 - 0.6 && !nearEnd(p);
   if (inside(onX)) ticks.push({ value: point(onX), name: String(k).replace("-", "−"), axis: "x" });
   if (inside(onCt)) ticks.push({ value: point(onCt), name: String(k).replace("-", "−"), axis: "ct" });
 }
