@@ -40,7 +40,10 @@ const window = {
     },
   },
 };
-const drawn = () => (svg.style.width ? page.viewBox : page.chart([window.innerWidth, window.innerHeight]));
+const unfolded = (width) => [width, (width * page.viewBox[1]) / page.viewBox[0]];
+const drawn = () => (
+  svg.style.width ? unfolded(parseFloat(svg.style.width)) : page.chart([window.innerWidth, window.innerHeight])
+);
 const rect = (width, height, left = 8) => ({ left, top: 8, width, height, right: left + width, bottom: 8 + height });
 const style = {
   width: '',
@@ -396,6 +399,9 @@ class TestSizeReporterScript:
             pytest.param("{ chart: () => [700, 450], quirks: true }", [716, 466], "hidden", id="no doctype"),
             pytest.param(
                 "{ chart: () => [0, 0], viewBox: [2400, 1350] }", [2416, 1366], "hidden", id="SVG without a width"
+            ),
+            pytest.param(
+                "{ chart: () => [700, 450], viewBox: [2400, 1350] }", [716, 466], "hidden", id="SVG with a width"
             ),
         ],
     )
