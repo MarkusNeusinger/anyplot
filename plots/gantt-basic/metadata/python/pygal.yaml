@@ -235,6 +235,15 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
   rendered_at: '2026-12-25T21:34:26Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 24026
+    code: regression
+    note: '#24026 was kept because the review found it worse than the live version
+      here: Axis title ''Date (2026)'' now drawn at title size (~62 px), oversized
+      against the 44 px ticks, with a wide gap under the month labels (x-axis title,
+      both renders); Task names no longer sit on their bars'' centre lines (shifted
+      ~26 px down) and month labels sit left of their guides (task-name column and
+      month labels, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - cairosvg

@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: gantt-basic
 created: '2026-09-05T02:44:45Z'
-updated: '2026-12-06T19:18:42Z'
+updated: '2026-12-25T21:45:58Z'
 generated_by: claude-sonnet
-workflow_run: 47689907503
+workflow_run: 51850820136
 issue: 2377
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,35 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Layered geom_segment: a faded full-duration bar overlaid by a solid start-to-today
-    segment from a filtered data frame shows elapsed work, which C5 allows'
-  - scale_x_date with monthly breaks and '%b %Y' labels suits the six-month range
-  - 'Workstream factor levels follow project order, so Discovery takes #009E73 and
-    the legend reads in the same order as the rows'
-  - Theme tokens reach every chrome element; both renders are fully legible
-  - Column constants with tidy-eval .data[[...]] keep the plot block independent of
-    the column names
+  - Flat geom_rect bars end exactly on each task's start and end dates, and the split
+    at Today sits on the Today date
+  - Elapsed work at full strength and work still to come at half strength, explained
+    by the legend, gives a focal point C5 allows
+  - scale_x_date with monthly breaks, '%b %Y' labels and limits on whole months frames
+    the Feb-Sep schedule cleanly
+  - 'Phase factor levels follow project order, so Consultation takes #009E73 and the
+    legend reads in row order'
+  - Theme tokens reach every chrome element; both renders fully legible, bold 'Today'
+    label clear of bars and gridlines
   weaknesses:
-  - 'Suggestion: set.seed(42) has no random draw to seed here; a comment saying the
-    data is static would make that clear.'
+  - 'VQ-03 (dark): the ''Still to come'' legend swatch is pale gray #CFCDC4 while
+    the half-strength bars it explains are the phase colors at alpha 0.5, which read
+    as dark muted tints on #1A1A17 → a key whose glyph looks like the faded bars in
+    both themes (e.g. a phase color at alpha 0.5, or an alpha legend). Likely cause:
+    PALE_GRAY as the fixed fill of the legend-only layer.'
+  - 'CQ-04 (code): lines 85-89 add a legend-only geom_rect of NA rows to give ''Still
+    to come'' a key → map the segment state (done / still to come) to alpha with scale_alpha_manual(values
+    = c(1, 0.5)) and let ggplot2 draw the key. Likely cause: the extra fill level
+    built by hand instead of a mapped scale.'
+  - 'Suggestion: the x title repeats the year that every tick already shows; ''Project
+    timeline'' alone would do.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Product Launch Plan · gantt-basic · r · ggplot2 · anyplot.ai' in dark ink; top legend 'Workstream' with four rounded swatches; 13 task names on y and month-year ticks (Feb 2026-Jul 2026) in INK_SOFT; x title 'Project Timeline'; subtle vertical monthly gridlines; dashed 'Today' line at 10 Apr with its label above the first row. All readable.
-      Data: rounded horizontal bars in a staircase from Jan to Jun 2026; Discovery #009E73 green (first legend entry), Design #C475FD lavender; Engineering #4467A3, Launch #BD8233. Bars before today are solid, the parts after today are faded (alpha 0.35).
+      Chrome: title 'New Playground Plan · gantt-basic · r · ggplot2 · anyplot.ai' in dark ink (~60% width); top legend 'Phase' with Consultation, Design, Building, Opening and a pale gray 'Still to come' swatch; 12 task names on y and monthly ticks Feb 2026-Sep 2026 in INK_SOFT; x title 'Project timeline (2026)'; subtle monthly gridlines; dashed 'Today' line at Jul 15 with a bold 'Today' above the first row. All readable.
+      Data: flat rectangular bars in a staircase; Consultation #009E73 green, Design #C475FD lavender, Building #4467A3 blue, Opening #BD8233 ochre. Parts before Today solid, parts after at half strength (pastel tints).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend title and axis title in light ink; ticks, task names and the 'Today' label in light gray; faint gridlines visible. No dark-on-dark text.
-      Data: categorical colors identical to the light render; the faded future segments read as darker tints on the dark page, still distinct from the background.
+      Chrome: title, legend title, axis title and 'Today' in light ink; ticks and task names in light gray; faint gridlines visible. No dark-on-dark text.
+      Data: phase colors identical to the light render; half-strength parts read as dark muted tints, still distinct from the page, while the 'Still to come' swatch stays pale gray and does not look like them.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -49,22 +60,25 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes at the style-guide references (title 12, axis titles
-          10, ticks and legend text 8, 'Today' label 3 mm); every text element reads
-          clearly in both themes
+          10, ticks and legend 8, bold 'Today' 3.2 mm); every text reads clearly in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the 'Today' label sits above
-          the first row, clear of the bars
+        comment: No text collides with text or bars; 'Today' sits above the first
+          row, clear of bars and gridlines; legend labels have a clear gap to their
+          swatches
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 13 bars at linewidth 7 are prominent; legend swatches use override.aes
-          (linewidth 5, alpha 1) and match the bars in both renders
+        passed: false
+        comment: 12 bars at a prominent thickness with clear row gaps; the 'Still
+          to come' swatch is pale gray in both themes while the half-strength bars
+          it explains are tinted phase colors that turn dark on the dark page (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -77,23 +91,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, the drawing fills it with balanced margins; nothing
-          cut off
+        comment: 3200x1800 canvas; the drawing fills it, axis fitted exactly Feb-Sep
+          2026; 'Sep 2026' fits at the right edge; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Month-year ticks carry the unit; x title 'Project Timeline' and the
-          task names on y are reader text
+        comment: Month-year ticks; x title 'Project timeline (2026)' and task names
+          are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order, first legend entry (Discovery)
-          in #009E73; #FAF8F1 / #1A1A17 backgrounds; categorical colors identical
-          in both renders'
+        comment: 'Imprint palette in canonical order, Consultation in #009E73; #FAF8F1
+          / #1A1A17 backgrounds; phase colors identical in both renders'
     design_excellence:
       score: 12
       max: 20
@@ -102,23 +115,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond the baseline: rounded-cap bars, inline top legend with spaced
-          keys, a compact descriptive title prefix'
+        passed: false
+        comment: 'Beyond the baseline: bold ink ''Today'' label as the one emphasized
+          text, a descriptive title prefix, a spaced inline top legend'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond the baseline: y gridlines and all ticks removed so only monthly
-          x guides remain, generous y expansion for the ''Today'' label'
+        passed: false
+        comment: 'Beyond the baseline: y gridlines and ticks removed so only monthly
+          guides remain, axis limits set to whole months with zero expansion so the
+          grid frames the schedule'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Elapsed-work shading (solid up to today, faded after) gives a focal
-          point the implementation chose itself; the Notes only ask for the date line
+        passed: false
+        comment: Elapsed/still-to-come split at the Today line gives a focal point
+          the implementation chose beyond the Notes, which C5 permits and the legend
+          explains
     spec_compliance:
       score: 15
       max: 15
@@ -128,30 +143,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal Gantt bars; the current-date line and elapsed shading
-          are both named as allowed in C5
+        comment: Horizontal Gantt bars; current-date line and explained shading up
+          to it are both allowed by C5; nothing else added
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Time axis, clear date format, category colors with legend, logical
-          order (by workstream and start), current-date line, row spacing: all present'
+        comment: 'Time axis, clear date format, phase colors with legend, logical
+          order (phase then start), labelled current-date line, row spacing: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars run from start to end at their dates; x axis fitted to Jan-Jun
-          2026 with monthly ticks
+        comment: Flat rectangles end exactly on start and end dates; the split at
+          Today is at the Today date; axis fitted to Feb-Sep 2026 with monthly ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Product Launch Plan · gantt-basic · r · ggplot2 · anyplot.ai'
-          follows the format; legend 'Workstream' with reader labels; the shading
-          reads against the labelled 'Today' line
+        comment: Title 'New Playground Plan · gantt-basic · r · ggplot2 · anyplot.ai'
+          follows the format; legend 'Phase' names every color and the half-strength
+          shading
     data_quality:
       score: 15
       max: 15
@@ -161,23 +176,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlapping tasks, sequential phases, short and long durations, done,
-          in-flight and planned work
+        comment: Overlapping tasks, idle gap (Opening publicity/Safety inspection),
+          short and long durations, done, in-flight and planned work
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral product-launch plan with concrete task names
+        comment: Neutral, concrete neighborhood-playground plan with specific task
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 13 tasks within 5-30, durations 1.5-6 weeks, start <= end
-          for every task, the today line at 2026-04-10 matches the constant'
+        comment: 'Checked: 12 tasks within 5-30, every start before its end, durations
+          1-10 weeks, Today line at Jul 15 matches the constant and the split points'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -191,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Static data, set.seed(42) as the library prompt asks
+        comment: Static data; set.seed(42) as the library prompt asks
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,45 +216,49 @@ review:
         comment: ggplot2, dplyr, ragg and scales (alpha) all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no fake UI
+        passed: false
+        comment: A legend-only geom_rect layer of NA rows (lines 85-89) stands in
+          for the legend a mapped alpha scale draws natively (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png via ragg::agg_png, current linewidth API
+        comment: ggsave to plot-{THEME}.png via ragg::agg_png; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: geom_segment bars with scale_x_date(date_breaks, date_labels), a
-          per-layer data= subset, guide_legend(override.aes), tidy-eval .data[[...]]
-          with := column constants
+        passed: false
+        comment: geom_rect with scale_x_date(date_breaks, date_labels) and tidy-eval
+          column constants; the dummy legend layer and hand-built numeric rows are
+          less idiomatic than a mapped scale on a discrete axis
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Grammar-of-graphics layering: a second geom_segment layer on a filtered
-          data frame overlays elapsed work on the same aesthetic mapping'
+        comment: 'Grammar-of-graphics layering: per-layer data= subsets for elapsed
+          and upcoming parts on the same fill mapping, scale limits that include an
+          extra key level'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T19:15:31Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-25T21:42:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
-  patterns: []
+  - custom-legend
+  patterns:
+  - data-generation
   dataprep:
   - time-series
   styling:

@@ -2,55 +2,52 @@ library: seaborn
 language: python
 specification_id: gantt-basic
 created: '2025-12-27T19:21:42Z'
-updated: '2026-11-20T18:50:30Z'
+updated: '2026-12-25T21:47:35Z'
 generated_by: claude-sonnet
-workflow_run: 44795436695
+workflow_run: 51852093515
 issue: 2377
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 82
 review:
   strengths:
-  - 'Every bar sits at its own task''s dates: the bar-shift loop reads each patch''s
-    row from its y-centre, so it stays correct when seaborn draws its patches per
-    hue level'
-  - Tasks sorted by start date top-down give a clean staircase from Site Preparation
-    to Final Inspection
-  - 'Seven phases in canonical Imprint order, starting with #009E73, with a titled
-    legend (Phase) and a theme-ink dashed Today line'
-  - Canvas is exactly 3200x1800 in both themes, with explicit font sizes at the library
-    reference (12/10/8 pt)
-  - Theme tokens are threaded through sns.set_theme rc, so both renders are fully
-    legible
-  - Adaptable structure with column constants and an x-only grid on biweekly Monday
-    ticks
+  - 'Every bar is drawn at the exact Imprint hex of its legend swatch (saturation=1),
+    in canonical order starting with #009E73'
+  - Tasks sorted by start date give a clean staircase from Site Preparation to Final
+    Inspection, with the year named in the axis title 'Timeline (2026)'
+  - The bar-shift loop reads each patch's row from its y-centre, so every bar starts
+    at its own task's date even with seaborn's per-hue patches
+  - Theme tokens threaded through sns.set_theme rc keep both renders fully legible;
+    explicit 12/10/8 pt sizes
+  - The Today line on May 19 sits clear of every gridline and bar start, labelled
+    in the legend
   weaknesses:
-  - 'VQ-07, VQ-03 (both): sns.barplot''s default saturation=0.75 desaturates every
-    bar (e.g. Systems bars read around #9E3F3F instead of #AE3030, Foundation around
-    #148B6B instead of #009E73), so the bars are not exact Imprint hexes and no longer
-    match their full-saturation legend swatches → draw bars at the exact palette colors
-    (saturation=1). Likely cause: sns.barplot call without saturation=1.'
-  - 'Suggestion: the date ticks show month and day only; naming the year in the axis
-    title (e.g. ''Date (2026)'') would anchor the schedule.'
+  - 'SC-03 (both): every bar stops at 00:00 of its end date, although the table gives
+    the last day of work (Site Preparation ends Feb 21 and Foundation Work starts
+    Feb 22), so each bar is one day short and a one-day gap opens between back-to-back
+    tasks → run each bar to the end of its last day (+1 day). Likely cause: duration
+    = (END - START).dt.days without + 1.'
+  - 'Suggestion: drawing the bars with seaborn''s objects interface (so.Bar with a
+    baseline per row) could avoid the manual set_x shift.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title "gantt-basic · python · seaborn · anyplot.ai" in dark ink, axis titles "Task" / "Timeline", dark-grey tick labels (task names at left, biweekly "Feb 16" … "Jun 22" dates rotated 45°), subtle x-only grid, top/right spines removed, legend "Phase" upper right on elevated off-white box. All readable.
-      Data: 12 horizontal bars sorted by start date in a staircase, colored by phase: Foundation #009E73, Structure #C475FD, Exterior #4467A3, Interior #BD8233, Systems #AE3030, Finishing #2ABCCD, Finalization #954477 (bars slightly desaturated vs legend swatches). Dashed ink "Today" line at May 10 crossing the Systems bars.
+      Chrome: title "gantt-basic · python · seaborn · anyplot.ai" in dark ink, axis titles "Task" and "Timeline (2026)", dark-grey tick labels (task names left, biweekly "Feb 16" ... "Jul 06" rotated 45°), faint x-only grid, top/right spines removed, legend "Phase" upper right on an elevated off-white box. All readable.
+      Data: 12 horizontal bars in a start-date staircase colored by phase at exact Imprint hexes matching the swatches: Foundation #009E73, Structure #C475FD, Exterior #4467A3, Interior #BD8233, Systems #AE3030, Finishing #2ABCCD, Finalization #954477. Dashed ink Today line at May 19 crossing Plumbing and HVAC, clear of the gridlines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels in light grey #B8B7B0, legend on #242420 box with light text, faint grid; no dark-on-dark text.
-      Data: bar colors identical to light render; Today line flips to light ink and stays clearly visible.
+      Chrome: title and axis titles in light ink, tick labels light grey, legend on a #242420 box with light text, faint grid; no dark-on-dark text.
+      Data: bar colors identical to the light render; the Today line flips to light ink and stays clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,47 +56,48 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt set explicitly;
-          readable in both themes
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in empty upper-right area; Today
-          line crossing bars is permitted (C6)
+        comment: No text collisions; legend sits in the empty upper-right area; the
+          Today line crossing bars is permitted (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Bars well sized with clear row gaps; legend swatches are full saturation
-          while bars are desaturated (defect line)
+        passed: true
+        comment: Bars well sized with clear row gaps; legend swatches match the bars
+          exactly in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues plus task labels per row; ink Today line contrasts
-          with every bar
+        comment: Distinct Imprint hues plus a task label on every row; the ink Today
+          line contrasts with every bar
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas with balanced margins
+        comment: 3200x1800 in both themes; the plot fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Task / Timeline with dated ticks; legend titled Phase
+        comment: Task / Timeline axis titles, dated ticks, legend titled Phase
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint canonical order, first #009E73, correct chrome; but bars
-          rendered at seaborn''s 0.75 saturation, not exact hexes (defect line)'
+        passed: true
+        comment: 'Exact Imprint hexes in canonical order (saturation=1), first #009E73,
+          correct chrome in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -108,23 +106,25 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Style-guide baseline; nothing decided beyond it
+        passed: true
+        comment: Style-guide baseline (theme tokens, Imprint, explicit sizes); nothing
+          decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Beyond baseline: x-only grid aligned to biweekly Monday ticks, thin
-          page-colored bar edges, Today line in ink rather than a competing hue'
+        passed: true
+        comment: 'Beyond the baseline: x-only grid aligned to the biweekly Monday
+          ticks and thin page-colored bar edges that separate bars from the grid'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed; the Today line is asked for by the Notes
+        passed: true
+        comment: Data displayed; the Today line is what the Notes allow, no hierarchy
+          chosen beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,28 +132,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Basic Gantt: bars only, plus the Notes'' current-date line and category
-          colors'
+        comment: 'Basic Gantt: task bars only, plus the category colors and current-date
+          line the Notes allow'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: one bar per row at its dates, start-date staircase, even
-          bar thickness with gaps, month-day ticks suiting the 4-month range'
+        comment: 'C1-C5 met: one bar per row, start-date staircase, even thickness
+          with gaps, biweekly month-day ticks with the year in the axis title'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Bars placed at their start dates (checked Roofing Apr 12-May 2, Exterior
-          Walls Mar 22-Apr 18)
+        passed: false
+        comment: Bars start at their start dates (checked Roofing from Apr 12, Exterior
+          Walls from Mar 22), but every bar stops at 00:00 of its end date although
+          the table gives the last day of work, so each bar is one day short (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend entries match phases, titled Phase
+        comment: Title in the mandated format; legend entries match the seven phases,
+          titled Phase, plus a Today entry
     data_quality:
       score: 15
       max: 15
@@ -163,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlapping tasks, varied durations, a short task, sequential phases,
-          current date mid-schedule
+        comment: Overlapping tasks, idle gaps, varied durations including a short
+          task, current date mid-schedule
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Residential construction schedule, neutral
+        comment: Residential construction schedule with real trade names, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: durations of 6-27 days and the trade sequence are plausible;
-          end dates match the data'
+        comment: 'Checked: durations of 6-27 days and the trade sequence (site prep,
+          foundation, framing, systems, finishing, inspection) are plausible; start
+          dates in the render match the data'
     code_quality:
       score: 10
       max: 10
@@ -187,13 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear, no functions
+        comment: Linear Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,13 +209,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity for a seaborn Gantt
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi 400, no bbox tight
+        comment: Saves plot-{THEME}.png at dpi 400 with current API
     library_mastery:
       score: 4
       max: 10
@@ -220,27 +224,27 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: sns.barplot with hue/palette/order and set_theme rc; Gantt still
-          needs manual bar shifting
+        passed: true
+        comment: sns.barplot with hue/hue_order/palette/order and sns.set_theme rc;
+          the Gantt still needs the bars shifted to their starts by hand
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-b410a80c99
-  rendered_at: '2026-11-20T18:46:33Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-25T21:44:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - reference-line
   patterns:
-  - data-generation
+  - explicit-figure
   dataprep:
   - time-series
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
