@@ -146,7 +146,16 @@ ax.text(
 # Region names sit inside their cone, between the ct axis and the lines that bound it
 ax.text(lo * 0.5, hi * 0.88, "FUTURE", color=INK_MUTED, fontsize=10, fontweight="bold", ha="center", va="center")
 ax.text(-lo * 0.45, lo * 0.82, "PAST", color=INK_MUTED, fontsize=10, fontweight="bold", ha="center", va="center")
-ax.text(hi * 0.88, lo * 0.35, "ELSE-\nWHERE", color=INK_MUTED, fontsize=10, fontweight="bold", ha="center")
+ax.text(
+    worldlines.loc[worldlines[OBJECT].isin(others), POSITION].max() + 0.09 * span,
+    lo * 0.5,
+    "ELSEWHERE",
+    color=INK_MUTED,
+    fontsize=10,
+    fontweight="bold",
+    ha="left",
+    va="center",
+)
 
 # Upright axes x and ct through the origin, neutral ink, with unit ticks
 ax.axhline(0, color=INK, linewidth=1.1, zorder=3)
@@ -262,8 +271,8 @@ for ct_prime, group in events.groupby(events["ct_prime"].round(6)):
     if len(group) > 1:
         ax.plot(xs, BETA * xs + ct_prime / gamma, color=BRAND, linewidth=1.1, alpha=0.85, zorder=3)
         ax.text(
-            gamma * BETA * ct_prime + 0.025 * span,
-            BETA * (gamma * BETA * ct_prime + 0.025 * span) + ct_prime / gamma - 0.012 * span,
+            group[POSITION].max() + 0.045 * span,
+            BETA * (group[POSITION].max() + 0.045 * span) + ct_prime / gamma - 0.012 * span,
             f"same ct′ = {ct_prime:g}",
             color=BRAND,
             fontsize=8,
@@ -287,35 +296,36 @@ for _, ev in events.iterrows():
 sns.scatterplot(
     data=events, x=POSITION, y=TIME, color=INK, marker="o", s=110, edgecolor=PAGE_BG, linewidth=1.2, ax=ax, zorder=6
 )
-# Event labels sit on the side away from the ct' axis, boxed so the lines behind stay apart
-label_box = {"boxstyle": "round,pad=0.25", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.94}
+# Event labels carry no box: each sits in free space next to its point, and a thin neutral leader joins the
+# label to the point where it stands apart. Placement is (dx, dy of the label junction in span units, ha, leader end)
+placement = {"Laser pulse": (0.025, 0.042, "right", None), "Flash A": (-0.017, 0.217, "right", -0.033)}
+placement_flash_b = (0.033, -0.217, "left", 0.075)
 for _, ev in events.iterrows():
-    right = ev[POSITION] > BETA * ev[TIME]
-    dx = 8 if right else -8
-    ha = "left" if right else "right"
-    ax.annotate(
+    dx, dy, ha, leader = placement.get(
+        ev[OBJECT], placement_flash_b if ev[POSITION] > BETA * ev[TIME] else (0.02, 0.04, "left", None)
+    )
+    jx, jy = ev[POSITION] + dx * span, ev[TIME] + dy * span
+    if leader is not None:
+        ax.plot([ev[POSITION], jx], [ev[TIME], jy + leader * span], color=INK_MUTED, linewidth=0.8, zorder=5)
+    ax.text(
+        jx,
+        jy,
         f"{ev[OBJECT]}\n" + f"(x, ct) = ({ev[POSITION]:.1f}, {ev[TIME]:.1f})".replace("-", "−"),
-        xy=(ev[POSITION], ev[TIME]),
-        xytext=(dx, 7),
-        textcoords="offset points",
         color=INK,
         fontsize=8,
         ha=ha,
         va="bottom",
-        bbox=label_box,
         zorder=7,
     )
-    ax.annotate(
+    ax.text(
+        jx,
+        jy,
         f"(x′, ct′) = ({ev['x_prime']:.1f}, {ev['ct_prime']:.1f})".replace("-", "−"),
-        xy=(ev[POSITION], ev[TIME]),
-        xytext=(dx, 4),
-        textcoords="offset points",
         color=BRAND,
         fontsize=8,
         fontweight="bold",
         ha=ha,
         va="top",
-        bbox=label_box,
         zorder=7,
     )
 
