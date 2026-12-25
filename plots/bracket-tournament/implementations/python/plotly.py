@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-25
@@ -27,7 +27,8 @@ MARGIN = {"l": 14, "r": 14, "t": 66, "b": 8}
 NAME_SIZE = 10
 SMALL_SIZE = 8
 CHAR_PX = 0.6 * NAME_SIZE  # width of one bold character at NAME_SIZE
-SLOT_H = 0.38  # slot height in units of the first round's match pitch
+SLOT_H = 0.3  # slot height in units of the first round's match pitch
+NOTE_GAP = 0.05  # distance of a decision note below its match, same units
 SCORE_UNIT = "goals"
 
 # Columns: set these to your table's column names
@@ -47,7 +48,7 @@ SEED_B = "Lower seed"  # role: seed_b
 df = pd.DataFrame(
     [
         (1, 1, "Ridgeline FC", "Gravel Pit FC", 3, 0, "Ridgeline FC", None, 1, 16),
-        (1, 2, "Scaffold United", "Plumbline AFC", 1, 1, "Plumbline AFC", "5–4 pen.", 8, 9),
+        (1, 2, "Scaffold United", "Plumbline AFC", 1, 1, "Plumbline AFC", "4–5 pen.", 8, 9),
         (1, 3, "Concrete Lions", "Joists FC", 2, 1, "Concrete Lions", None, 5, 12),
         (1, 4, "Keystone Masons", "Mortar Mill", 0, 1, "Mortar Mill", None, 4, 13),
         (1, 5, "Granite Crew", "Drywall Dynamos", 4, 2, "Granite Crew", None, 3, 14),
@@ -56,7 +57,7 @@ df = pd.DataFrame(
         (1, 8, "Steelbeam City", "Brick Lane Hods", 2, 1, "Steelbeam City", None, 2, 15),
         (2, 1, "Ridgeline FC", "Plumbline AFC", 2, 1, "Ridgeline FC", None, 1, 9),
         (2, 2, "Concrete Lions", "Mortar Mill", 3, 1, "Concrete Lions", None, 5, 13),
-        (2, 3, "Granite Crew", "Rebar Rovers", 2, 2, "Rebar Rovers", "4–2 pen.", 3, 6),
+        (2, 3, "Granite Crew", "Rebar Rovers", 2, 2, "Rebar Rovers", "2–4 pen.", 3, 6),
         (2, 4, "Gable End FC", "Steelbeam City", 0, 2, "Steelbeam City", None, 10, 2),
         (3, 1, "Ridgeline FC", "Concrete Lions", 1, 2, "Concrete Lions", None, 1, 5),
         (3, 2, "Rebar Rovers", "Steelbeam City", 1, 3, "Steelbeam City", None, 6, 2),
@@ -220,7 +221,7 @@ decided = matches[matches[TIEBREAK].fillna("").astype(str).str.len() > 0]
 fig.add_trace(
     go.Scatter(
         x=decided["x0"] + slot_w - 2,
-        y=decided["yc"] + SLOT_H + 0.02,
+        y=decided["yc"] + SLOT_H + NOTE_GAP,
         mode="text",
         text=decided[TIEBREAK],
         textposition="bottom left",
@@ -231,7 +232,7 @@ fig.add_trace(
 
 # Champion's box after the final
 champ_x0 = final["x0"] + slot_w + gap
-bx, by = box_xy(champ_x0, final["yc"], slot_w, 2 * SLOT_H)
+bx, by = box_xy(champ_x0, final["yc"], slot_w, 2 * 0.38)  # the champion's box keeps its size
 fig.add_trace(
     go.Scatter(
         x=bx,
@@ -246,7 +247,7 @@ fig.add_trace(
 fig.add_trace(
     go.Scatter(
         x=[champ_x0 + slot_w / 2] * 2,
-        y=[final["yc"] - SLOT_H * 0.42, final["yc"] + SLOT_H * 0.3],
+        y=[final["yc"] - 0.38 * 0.42, final["yc"] + 0.38 * 0.3],
         mode="text",
         text=["CHAMPION", f"<b>{champion}</b>"],
         textposition="middle center",
