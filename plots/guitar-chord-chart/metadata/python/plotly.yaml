@@ -2,7 +2,7 @@ library: plotly
 language: python
 specification_id: guitar-chord-chart
 created: '2026-12-25T02:02:44Z'
-updated: '2026-12-25T02:06:19Z'
+updated: '2026-12-25T02:11:51Z'
 generated_by: claude-opus
 workflow_run: 51705496902
 issue: 22984
@@ -12,97 +12,99 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/guitar-ch
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'Every rule of the diagram is met in both renders: low E on the left, a thick
-    nut only on chords that fit from fret 1, thin top lines with ''4 fr'' and ''6
-    fr'' beside the first space for C♯m and B♭, dots centered in their fret spaces
-    and clear of the fret lines'
-  - The barres for F, C♯m and B♭ are round-ended bars from the first to the last string
-    finger 1 presses, numbered once. The C♯m barre stops at string 5 and never reaches
-    the muted low E
-  - Each finger keeps the same Imprint color in every diagram and in the key. The
-    finger numbers switch between dark and white ink by the fill's luminance (text_on),
-    so they read on every fill in both themes
-  - The optional note names are computed from the open-string MIDI numbers plus the
-    fret, with ♯ or ♭ spelling per chord (B♭ chord spells B♭, C♯m spells C♯/G♯). All
-    three check values match
-  - Equal-aspect grid through yaxis scaleanchor/constrain, with per-string hovertext
-    and itemsizing='constant' legend symbols (circle-open, x-thin-open) giving one
-    compact key for fingers, open and muted strings
+  - 'Every chord rule of the spec holds in both renders: thick nut for C, Am, G, Em,
+    Dm and F; a thin top line with ''4 fr'' (C♯m) and ''6 fr'' (B♭) beside the first
+    space; every string carries exactly one state; barres span exactly the strings
+    their finger presses (6–1 for F and B♭, 5–1 for C♯m) and never reach the unplayed
+    string 6 of C♯m'
+  - 'Note names are computed from OPEN_MIDI plus the fret, with flats chosen for the
+    B♭ chord (B♭ F B♭ D F B♭); all three check values come out right (C: C E G C E;
+    F barre: F C F A C F; C♯m: C♯ G♯ C♯ E G♯ starting at 4 fr)'
+  - One go.Scatter trace per finger, so the same Imprint color per finger appears
+    in every diagram and in the plotly legend that serves as the key, with the open
+    circle and the cross included in it
+  - Finger digits switch between dark ink and white by the fill's relative luminance,
+    so they read on green, lilac, blue and ochre in both themes
+  - scaleanchor/scaleratio keep the fret spaces square and every diagram the same
+    size; the per-dot hovertext (chord, string, fret, finger, barre span) adds detail
+    in the HTML
   weaknesses:
-  - 'VQ-01 (both): the note names under the strings are set at 9 px, below plotly''s
-    10 px tick-label reference, and read small beside the 11 px fret labels and key
-    text → 10 px (+1 px). Likely cause: notes trace textfont size=9.'
-  - 'Suggestion: align the legend title ''Key · finger:'' on the baseline of the key
-    entries (it sits slightly high in the box).'
-  - 'Suggestion: show the octave in the note names (C3, E3 …) so the chart carries
-    the check values in full.'
+  - 'Suggestion: the legend title ''Key · finger:'' is aligned to the top of the key
+    box while the entries are centered, so it sits a little higher than the entries;
+    aligning it vertically with them would make the key look tidier.'
+  - 'Suggestion: each barre is built from a rect plus two circle shapes; a single
+    SVG path shape with arcs would draw the round-ended bar in one element.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes, ticks or gridlines.
-      Chrome: centered title "Chords of the invented song “Lantern over the Old Kiln” · guitar-chord-chart · python · plotly · anyplot.ai" in dark ink; bold chord names above each diagram; '4 fr' and '6 fr' in soft ink left of the first space; note names in soft ink under each sounding string; key box at the bottom on the elevated surface. All readable.
-      Data: 8 equal diagrams in a 4x2 grid (Am, C, G, Em / Dm, F (barre), C♯m, B♭ (barre)), 6 strings x 4 frets, thick nut on the six open-position chords, thin top on C♯m and B♭. Dots colored by finger: 1 #009E73, 2 #C475FD, 3 #4467A3, 4 #BD8233, with the number inside. Round-ended green barres at fret 1 (F, strings 6-1), 4 fr (C♯m, strings 5-1), 6 fr (B♭, strings 6-1). Hollow circles and crosses above the nut in ink.
+      Background: warm off-white #FAF8F1, with the key box on the slightly lighter elevated surface.
+      Chrome: the centered title reads "Chords of the invented song “Lantern over the Old Kiln” · guitar-chord-chart · python · plotly · anyplot.ai" (about 63% of the width). Bold chord names sit above each diagram, the note names below the strings are in soft ink, and "4 fr" / "6 fr" stand left of the first space. There are no axes or ticks. All text is dark and readable.
+      Data: 8 equal diagrams in a 4×2 grid (Am, C, G, Em, Dm, F (barre), C♯m, B♭ (barre)), 6 strings × 4 frets each. Dots are colored by finger: 1 #009E73, 2 #C475FD, 3 #4467A3, 4 #BD8233. Finger digits sit inside every dot and once inside each green round-ended barre. Hollow circles and crosses sit above the top line in ink, and one horizontal key at the bottom covers the four fingers plus the circle and the cross.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, chord names, strings, frets, nut, circles and crosses in light ink #F0EFE8; note names, fret labels and key text in light soft ink; key box on #242420 with a light border. No dark-on-dark text.
-      Data: finger colors identical to the light render. The numbers inside the dots keep their luminance-based ink (dark on green, purple and ochre, white on blue) and read on every fill.
+      Background: warm near-black #1A1A17, with the key box on #242420.
+      Chrome: the title, chord names, strings, frets, nut, circles and crosses are in light ink #F0EFE8, and the note names and fret labels in light soft ink. There is no dark-on-dark text anywhere.
+      Data: the finger colors are identical to the light render, and the digits keep their luminance-based dark or white color, readable on each fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes. The note names at 9 px sit below the 10
-          px tick reference (defect line)
+        comment: All sizes are set explicitly (chord names 15, labels 10–11, title
+          scaled for its length) and every text is readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. Circles and crosses clear of nut and chord names
+        comment: 'No collisions: the circles and crosses sit clear of the nut and
+          the chord name, and the fret labels sit clear of the grid'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dots, barres, nut and key glyphs clearly visible in both themes
+        comment: Dots are sized at 0.72 of a fret space, clear of the fret lines,
+          and the legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Finger number inside every dot is a second channel beside color.
-          Contrast-aware number ink
+        comment: The finger is also given by the digit inside each dot, so color is
+          never the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced 4x2 grid filling the canvas, key below, nothing cut off
+        comment: The 4×2 grid fills the landscape canvas with the key below; nothing
+          is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none by spec). Chord names and key text read as words
+        comment: N/A for axes (the spec excludes them); the title has a descriptive
+          prefix naming the invented song
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Finger 1 #009E73, then Imprint order. Ink for strings, circles and
-          crosses. Correct backgrounds'
+        comment: 'Finger 1 = #009E73, then the Imprint order; strings, frets, circles
+          and crosses in ink; theme backgrounds correct'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,22 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear three-level hierarchy: bold chord names, ink grid, soft-ink
-          note names and fret labels. Luminance-chosen number ink'
+        comment: 'A deliberate hierarchy beyond the baseline: bold chord names, note
+          names and fret labels in soft ink, finger digits that switch to dark or
+          white by the fill''s luminance'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Open/mute markers on one aligned row per diagram, fret labels offset
-          clear of the barre caps, consistent cell spacing
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Invented song frames the set. The F and B♭ barres share one shape
-          a row apart, so the movable barre form reads at a glance
+        comment: Square fret spaces through scaleanchor, a consistent cell rhythm,
+          the key on an elevated surface
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The chords are displayed as the spec asks, with no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -135,27 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Grid of chord diagrams as specified
+        comment: A chord-diagram chart of equal small multiples
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Nut vs thin top with fret number, centered dots with numbers, barres
-          numbered once, one key for fingers, circle and cross: all present'
+        comment: Nut vs thin top line, the 'N fr' label beside the first space, one
+          state per string, round-ended barres numbered once, digits inside the dots,
+          and one key for fingers, circle and cross are all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every dot at its string and fret space. String 6 on the left
+        comment: String 6 is on the left; dots are centered on their string in the
+          middle of their fret space; barres run from the first to the last pressed
+          string
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus mandated title. Key names fingers, open and
-          unplayed strings
+        comment: The title format is correct; the key's entries name '1 index' … '4
+          little', the open string and the unplayed string
     data_quality:
       score: 15
       max: 15
@@ -165,21 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two barre chords (plus the C♯m partial barre), chords with unplayed
-          strings, two chords with fret numbers, open strings
+        comment: Open chords, two barre chords (F, B♭), unplayed strings (Am, C, Dm,
+          C♯m) and two chords needing a fret number (C♯m 4 fr, B♭ 6 fr)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Standard chord shapes for an invented song, named as invented
+        comment: Real chord shapes for an invented, named song
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: C gives C E G C E, F barre gives F C F A C F, C♯m starts
-          at ''4 fr'' and gives C♯ G♯ C♯ E G♯. All computed from OPEN_MIDI plus fret'
+        comment: 'Check values verified in the render and the code: C → C E G C E;
+          F barre → F C F A C F; C♯m → ''4 fr'' and C♯ G♯ C♯ E G♯. All are computed
+          from OPEN_MIDI + fret, none hard-coded'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script, one small text_on helper
+        comment: Imports → constants → data → plot loop → save; text_on is a short
+          helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,19 +209,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: math, os, pandas, plotly all used
+        comment: math, os, pandas and plotly are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity for the geometry; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 800x450 scale 4 plus html
+        comment: Saves plot-{THEME}.png at 800×450×4 and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -223,19 +231,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: graph_objects Scatter traces per finger with markers+text, scaleanchor/constrain
-          for equal aspect, layout shapes for the fretboard
+        comment: One go.Scatter trace per finger, so the plotly legend doubles as
+          the key; layout shapes for the fret grid; scaleanchor for equal units
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native open/x marker symbols in the legend with itemsizing constant,
-          per-string hovertext in the HTML
-  verdict: REJECTED
+        comment: Native hovertext per dot and barre (chord, string, fret, finger,
+          span) and the x-thin-open / circle-open marker symbols
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-25T02:03:27Z'
+  rendered_at: '2026-12-25T02:08:56Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -249,4 +257,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
