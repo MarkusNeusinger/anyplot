@@ -4,7 +4,6 @@
 # Quality: 85/100 | Created: 2026-12-25
 
 using CairoMakie
-using Makie
 using DataFrames
 using Colors
 
@@ -16,11 +15,7 @@ const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Imprint palette: the year classes are ordered, so they take steps of the sequential marks ramp
-const IMPRINT_PALETTE = [
-    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
-    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
-]
+# The year classes are ordered, so they take steps of the sequential marks ramp
 const ANYPLOT_SEQ_MARKS = THEME == "light" ?
     cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
     cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
