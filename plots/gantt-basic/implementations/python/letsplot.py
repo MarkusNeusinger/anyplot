@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-22
@@ -30,67 +30,28 @@ CATEGORY = "Phase"  # role: category
 START = "Start"  # role: start
 END = "End"  # role: end
 
+# Constants
+TODAY = datetime(2027, 3, 25)  # fixed date of the current-date line
+TICK_EVERY_DAYS = 14
+
 # Data: replace this block with your own table, for example df = pd.read_csv("tasks.csv", parse_dates=[START, END])
-df = pd.DataFrame(
-    {
-        TASK: [
-            "Requirements Gathering",
-            "System Design",
-            "UI/UX Design",
-            "Backend Development",
-            "Frontend Development",
-            "Database Setup",
-            "API Integration",
-            "Unit Testing",
-            "Integration Testing",
-            "User Acceptance Testing",
-            "Documentation",
-            "Deployment",
-        ],
-        CATEGORY: [
-            "Planning",
-            "Planning",
-            "Design",
-            "Development",
-            "Development",
-            "Development",
-            "Development",
-            "Testing",
-            "Testing",
-            "Testing",
-            "Documentation",
-            "Deployment",
-        ],
-        START: [
-            datetime(2025, 1, 6),
-            datetime(2025, 1, 13),
-            datetime(2025, 1, 20),
-            datetime(2025, 1, 27),
-            datetime(2025, 2, 3),
-            datetime(2025, 1, 27),
-            datetime(2025, 2, 17),
-            datetime(2025, 2, 10),
-            datetime(2025, 2, 24),
-            datetime(2025, 3, 3),
-            datetime(2025, 2, 17),
-            datetime(2025, 3, 10),
-        ],
-        END: [
-            datetime(2025, 1, 10),
-            datetime(2025, 1, 17),
-            datetime(2025, 1, 31),
-            datetime(2025, 2, 14),
-            datetime(2025, 2, 21),
-            datetime(2025, 2, 7),
-            datetime(2025, 2, 28),
-            datetime(2025, 2, 21),
-            datetime(2025, 3, 7),
-            datetime(2025, 3, 14),
-            datetime(2025, 3, 7),
-            datetime(2025, 3, 14),
-        ],
-    }
-)
+# Invented plan of a small museum's pottery exhibition from its own store
+plan = [
+    ("Exhibition concept", "Concept", datetime(2027, 1, 11), datetime(2027, 1, 29)),
+    ("Budget and visitor goals", "Concept", datetime(2027, 1, 25), datetime(2027, 2, 12)),
+    ("Object selection", "Objects", datetime(2027, 2, 1), datetime(2027, 2, 19)),
+    ("Conservation of objects", "Objects", datetime(2027, 2, 15), datetime(2027, 4, 5)),
+    ("Object photography", "Objects", datetime(2027, 3, 1), datetime(2027, 3, 19)),
+    ("Label texts", "Objects", datetime(2027, 3, 8), datetime(2027, 4, 9)),
+    ("Display design", "Design", datetime(2027, 2, 22), datetime(2027, 3, 26)),
+    ("Case construction", "Design", datetime(2027, 3, 22), datetime(2027, 4, 30)),
+    ("Lighting plan", "Design", datetime(2027, 4, 5), datetime(2027, 4, 23)),
+    ("Label printing", "Design", datetime(2027, 4, 12), datetime(2027, 5, 7)),
+    ("Object placement", "Installation", datetime(2027, 5, 3), datetime(2027, 5, 21)),
+    ("Lighting and safety check", "Installation", datetime(2027, 5, 17), datetime(2027, 5, 28)),
+    ("Opening", "Opening", datetime(2027, 5, 31), datetime(2027, 6, 5)),
+]
+df = pd.DataFrame(plan, columns=[TASK, CATEGORY, START, END])
 
 # Plot: reads only df and the constants above
 # lets-plot draws on a numeric axis: days since the first start, labelled with calendar dates
@@ -99,30 +60,38 @@ df = df.sort_values(START, ascending=False, kind="stable").reset_index(drop=True
 df["start_day"] = (df[START] - origin).dt.days
 df["end_day"] = (df[END] - origin).dt.days
 df["row"] = range(len(df))
-# Stand-in for the current date: the start of the task two thirds down the start-sorted schedule
-today = df[START].sort_values().iloc[len(df) * 2 // 3]
-today_day = (today - origin).days
+today_day = (TODAY - origin).days
+top = len(df)  # headroom above the first row holds the "Today" label
 
-tick_days = list(range(0, int(df["end_day"].max()) + 1, 7))
+tick_days = list(range(0, int(df["end_day"].max()) + 1, TICK_EVERY_DAYS))
 tick_labels = [(origin + pd.Timedelta(days=d)).strftime("%b %d") for d in tick_days]
 categories = list(dict.fromkeys(df.sort_values(START)[CATEGORY]))
+today_text = f"Today: {TODAY.strftime('%b %d, %Y')}"
+label_row = pd.DataFrame({"x": [today_day + 1.5], "y": [top - 0.45], "label": ["Today"]})
 
 plot = (
     ggplot(df, aes(x="start_day", y="row"))
-    + geom_segment(aes(xend="end_day", yend="row", color=CATEGORY), size=5.5, alpha=0.9)
-    + geom_vline(xintercept=today_day, color=INK_SOFT, size=0.8, linetype="dashed")
-    + scale_y_continuous(breaks=list(df["row"]), labels=list(df[TASK]), expand=[0.05, 0.05])
+    + geom_segment(aes(xend="end_day", yend="row", color=CATEGORY), size=5.5, alpha=0.9, tooltips="none")
+    + geom_vline(
+        xintercept=today_day, color=INK_SOFT, size=0.8, linetype="dashed", tooltips=layer_tooltips().line(today_text)
+    )
+    + geom_text(
+        aes(x="x", y="y", label="label"), data=label_row, color=INK, size=5.5, hjust=0, vjust=0.5, tooltips="none"
+    )
+    + scale_y_continuous(breaks=list(df["row"]), labels=list(df[TASK]), limits=[-0.6, top], expand=[0, 0])
     + scale_x_continuous(name=f"Date ({origin.year})", breaks=tick_days, labels=tick_labels)
     + scale_color_manual(values=IMPRINT_PALETTE[: len(categories)], limits=categories, name=CATEGORY)
     + labs(title="gantt-basic · python · letsplot · anyplot.ai", y=TASK)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_border=element_blank(),
+        plot_margin=[12, 12, 12, 12],
         plot_title=element_text(size=16, color=INK),
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
-        axis_line=element_line(color=INK_SOFT),
+        axis_line=element_blank(),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_title=element_text(size=11, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
