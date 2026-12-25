@@ -1,7 +1,7 @@
 // anyplot.ai
 // sankey-basic: Basic Sankey Diagram
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-25
 
 // The core bundle has no `sankey` module, so the diagram is built from core
 // series only: every ribbon is a stacked `area` pair (a transparent base that
@@ -105,6 +105,9 @@ const ribbonSeries = links.flatMap((d, i) => {
       lineColor: edge,
       lineWidth: 0.75,
       trackByArea: true,
+      // Only the area under the pointer counts: no nearest-ribbon tooltip in the gaps.
+      stickyTracking: false,
+      states: { hover: { fillOpacity: 0.9, lineWidthPlus: 0 } },
       showInLegend: false,
     },
   ];
@@ -198,6 +201,8 @@ Highcharts.chart("container", {
       borderWidth: 0,
       borderRadius: 2,
       zIndex: 3,
+      // Bars and their names stay at full strength while the other ribbons fade.
+      states: { inactive: { opacity: 1 } },
       dataLabels: {
         enabled: true,
         inside: true,
