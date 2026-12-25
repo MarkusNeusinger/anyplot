@@ -8,18 +8,24 @@ dynamic `import()` and `require`. Each is refused by name or by shape, never by 
 
 import re
 from collections import Counter
+from collections.abc import Iterator
 
 import pytest
+from tree_sitter import Node
 
 from agents.anyplot.code.profiles.javascript.normalise import normalise
 from agents.anyplot.code.profiles.javascript.validate import (
     GLOBALS,
+    could_spell,
+    key_pattern,
     module_label,
     validate_adaptation,
     validate_security,
 )
+from agents.anyplot.code.treesitter import walk
 from agents.anyplot.code.validate import MAX_STRING_CHARS, Finding
 
+from ..cpu_time import cpu_seconds_under
 from .conftest import JS_CATALOGUE_FILES, JS_CATALOGUE_NORMALISED, JS_WORKING, MUIX_WORKING, js_library
 
 
@@ -520,10 +526,138 @@ def test_the_library_global_is_the_files_own() -> None:
     assert "d3" not in GLOBALS
 
 
-def test_a_protected_statement_shares_no_line() -> None:
-    code = "//# anyplot-orientation: landscape\nconst t = window.ANYPLOT_TOKENS; const evil = 1;\n"
+def test_a_name_used_as_a_key_is_judged_by_each_of_its_values_at_each_use() -> None:
+    """What a name's values mean depends on how each place uses the key."""
+    body = 'let k2 = "a";\nconst v = el[k2];\nel[k2] = name;\nk2 = "hr" + "ef";\nconst o = { [k2]: name };'
+    first = HEAD.count("\n") + 1
 
-    assert rules(validate_security(code)) == {"banned-statement"}
+    findings = security(body)
+
+    assert [(finding.rule, finding.line) for finding in findings] == [
+        ("banned-statement", first + 2),
+        ("banned-statement", first + 4),
+    ]
+    assert security(body.replace('"hr" + "ef"', '"b"')) == []
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        'let k2 = "con" + "structor";\nk2 = "a";\nk2 = "b";',
+        'let k2 = "a";\nk2 = "con" + "structor";\nk2 = "b";',
+        'let k2 = "a";\nk2 = "b";\nk2 = "con" + "structor";',
+        'let k2 = "a";\n(k2) = "con" + "structor";\nk2 = "b";',
+        "const k2 = (name.concat(name));\n\n",
+    ],
+)
+def test_no_value_of_a_name_used_as_a_key_is_lost(values: str) -> None:
+    findings = security(f"{values}\nconst v = x[k2];")
+
+    assert [(finding.rule, finding.line) for finding in findings] == [("banned-name", HEAD.count("\n") + 4)]
+
+
+def test_the_number_of_passes_over_the_file_is_fixed(monkeypatch: pytest.MonkeyPatch) -> None:
+    passes: Counter[int] = Counter()
+
+    def counted(node: Node) -> Iterator[Node]:
+        passes[names] += 1
+        return walk(node)
+
+    monkeypatch.setattr("agents.anyplot.code.profiles.javascript.validate.walk", counted)
+    for names in (1, 3):
+        body = "".join(f'let k{i} = "a";\nfunction f{i}() {{}}\nx[k{i}];\nsetTimeout(f{i}, 0);\n' for i in range(names))
+        assert security(body) == []
+
+    assert passes[1] == passes[3] > 0
+
+
+def test_the_values_of_a_name_are_judged_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    judged: Counter[int] = Counter()
+
+    def counted(parts: list[str | None], names: frozenset[str]) -> bool:
+        judged[uses] += 1
+        return could_spell(parts, names)
+
+    monkeypatch.setattr("agents.anyplot.code.profiles.javascript.validate.could_spell", counted)
+    for uses in (1, 3):
+        assert security("x[key];\n" * uses) == []
+
+    assert judged[1] == judged[3] > 0
+
+
+def test_two_names_spelled_alike_keep_their_own_values() -> None:
+    inner = 'function g(k2) { k2 = "con" + "structor"; return x[k2]; }\ng("a");'
+    outer = 'let k2 = "a";\nk2 = "b";\nconst v = x[k2];'
+
+    findings = security(f"{outer}\n{inner}")
+
+    assert [(finding.rule, finding.line) for finding in findings] == [("banned-name", HEAD.count("\n") + 4)]
+
+
+@pytest.mark.parametrize(
+    ("write", "refused"),
+    [
+        ("", False),
+        ("draw = name;", True),
+        ("(draw) = name;", True),
+        ("draw += name;", True),
+        ("draw++;", True),
+        ("function g(draw) { draw = name; }", False),
+        ("x.draw = name;", False),
+    ],
+)
+def test_a_timer_takes_a_declared_function_that_nothing_writes(write: str, refused: bool) -> None:
+    findings = security(
+        f"function draw() {{}}\nfunction tick() {{}}\n{write}\nsetTimeout(tick, 0);\nsetTimeout(draw, 0);"
+    )
+
+    last = HEAD.count("\n") + 5
+    assert [(finding.rule, finding.line) for finding in findings] == ([("banned-call", last)] if refused else [])
+
+
+@pytest.mark.parametrize(
+    ("parts", "pattern"),
+    [
+        (["a.b"], r"a\.b"),
+        ([None, "ref"], "(?s:.*)ref"),
+        ([None, "", None, "ref", None], "(?s:.*)ref(?s:.*)"),
+        (["on", None, "x", None], "on(?s:.*)x(?s:.*)"),
+    ],
+)
+def test_a_key_pattern_is_written_in_its_shortest_form(parts: list[str | None], pattern: str) -> None:
+    assert key_pattern(parts) == pattern
+
+
+def test_a_key_with_unknown_parts_could_spell_a_name() -> None:
+    names = frozenset({"href", "constructor"})
+
+    assert could_spell([None, "ref"], names)
+    assert could_spell(["con", None, "tor"], names)
+    assert could_spell(["href"], names)
+    assert not could_spell(["ref", None], names)
+    assert not could_spell([".", None], names)
+
+
+@pytest.mark.parametrize(
+    ("statements", "line"),
+    [
+        ("const t = window.ANYPLOT_TOKENS;\nconst a = 1;", None),
+        ("const t = window.ANYPLOT_TOKENS; // the theme", None),
+        ("const t = window.ANYPLOT_TOKENS; const a = 1;", 2),
+        ("const a = 1; const t = window.ANYPLOT_TOKENS;", 2),
+        ("const a = [\n  1,\n]; const t = window.ANYPLOT_TOKENS;", 2),
+        ("const t = window.ANYPLOT_TOKENS; { const a = 1; }", 2),
+        ("const b = 2;\nconst t = window.ANYPLOT_TOKENS; if (b) {\n  b;\n}", 3),
+        ("const data = loadUserData(); const a = 1;", 2),
+    ],
+)
+def test_a_protected_statement_shares_no_line(statements: str, line: int | None) -> None:
+    """The finding names the first line of the statement next to the protected one."""
+    findings = validate_security(f"//# anyplot-orientation: landscape\n{statements}\n")
+
+    assert [(finding.rule, finding.line) for finding in findings] == (
+        [("banned-statement", line)] if line is not None else []
+    )
 
 
 @pytest.mark.parametrize(
@@ -654,12 +788,14 @@ def test_catalogue_corpus() -> None:
     each URL string is a `url-literal` finding, each quoted string past `MAX_STRING_CHARS` characters a
     `string-length` one (a template's length, with its substitutions, is left to the validator). The MUI X 9 pass
     rewrites flagged files on purpose, so the test holds these rules, not the list of a day; the refused snippets
-    above keep each rule's reach when no catalogue file needs it any more."""
+    above keep each rule's reach when no catalogue file needs it any more. No file takes a second."""
     for path in JS_CATALOGUE_FILES:
         library = js_library(path)
         name = f"{path.parts[-4]}/{library}"
         normalised = normalise(path.read_text(encoding="utf-8"), library=library)
-        findings = Counter(finding.rule for finding in validate_security(normalised, library=library))
+        with cpu_seconds_under(1):
+            found = validate_security(normalised, library=library)
+        findings = Counter(finding.rule for finding in found)
         assert set(findings) <= KNOWN_FINDINGS.get(name, frozenset()), (name, findings)
         code = COMMENT_LINE.sub("", normalised)
         assert findings["url-literal"] >= len(URL_STRING.findall(code)), name
