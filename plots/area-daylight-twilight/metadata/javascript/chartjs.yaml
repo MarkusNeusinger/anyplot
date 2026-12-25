@@ -2,9 +2,10 @@ library: chartjs
 language: javascript
 specification_id: area-daylight-twilight
 created: '2026-12-23T15:58:56Z'
-updated: '2026-12-24T17:48:15Z'
+updated: '2026-12-25T07:15:02Z'
 generated_by: claude-sonnet
-workflow_run: 51636235730
+adopted_from: adopt/daylight-bands (9366f0d058e9a7151f7d6d0888a82b2ea9e3a2d2)
+workflow_run: 51745041166
 issue: 22879
 language_version: 22.24.0
 library_version: 4.6.1
@@ -15,38 +16,42 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-dayl
 quality_score: 88
 review:
   strengths:
-  - 'Bands are drawn by Chart.js itself: line datasets filled to the previous dataset
-    by index, so each twilight band is a native area between its dawn and dusk borders'
-  - 'A high-latitude place (Ås, 59.66° N) exercises every edge case of the spec: dusks
-    past midnight continue as slivers at 00:00, night and astronomical twilight drop
-    out in summer instead of being drawn at zero, and the DST steps at 30 Mar and
-    26 Oct show in every border'
-  - After-midnight slivers open and close in one clean vertical end, so no needle
-    or tapering triangle stands on the lower edge
-  - Month starts are marked by tick marks below the plot, so the names at the 1st
-    are not read as mid-month
-  - Bands use ordered steps of the Imprint fields ramp with night at the dark end
-    and daylight at the light end in both themes; the legend lists them in the order
-    of the nesting
-  - The tooltip uses a custom Chart.js positioner to name the date, the band under
-    the pointer and the clock times between which it is visible there
+  - 'Bands are drawn by Chart.js''s own filler: each band is a dataset filled to its
+    dawn dataset (fill: <dataset index>) and the after-midnight part to the origin,
+    so the nesting, the wrap at 00:00 and the clean vertical ends where a band starts
+    or stops all come from library fills, never from a drawn shape'
+  - 'High-latitude scenario (Ås, 59.66° N) exercises every aspect of the spec: night
+    vanishing from late April to mid-August, astronomical twilight running through
+    midnight, dusk-after-midnight slivers at the lower edge, and one-hour steps in
+    every border on 30 March and 26 October'
+  - 'Ordered steps of the Imprint fields ramp with the theme''s own stops: night darkest
+    and daylight lightest in both renders (violet→mint on light, olive→pale blue on
+    dark), every neighbouring step distinct'
+  - Month-start ticks via afterBuildTicks with emphasized tick marks, y-axis exactly
+    00:00–24:00 with hourly ticks; title names place, coordinates and Europe/Oslo
+    time zone
+  - Hover tooltip resolves the band under the pointer with a registered custom Tooltip
+    positioner and reports its clock-time interval for that date, excluding bands
+    that do not occur
+  - Sun times computed from the NOAA solar position formulas inside the Data block;
+    the June solstice sunset reads about 22:40, consistent with the Oslo area
   weaknesses:
-  - 'Suggestion: the y grid lies under the opaque bands; faint hour lines drawn above
-    the fills would make clock times easier to read off mid-plot.'
-  - 'Suggestion: on 31 Jul and 20 Aug the first date with a dawn and no carried dusk
-    draws a one-day column down to 00:00 beside the new sliver; drawing the lower
-    borders as steps (stepped: true) would make the daily resolution explicit.'
+  - 'Suggestion: a thin page-colored border between neighbouring bands would sharpen
+    the light-theme step between civil twilight and daylight, the two lightest mint
+    steps.'
+  - 'Suggestion: the y tick labels at 13 px could match the 14 px of the x ticks for
+    full balance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; landscape 3200x1800.
-      Chrome: bold dark title "Ås, Norway (59.66° N, 10.78° E) · Europe/Oslo · area-daylight-twilight · javascript · chartjs · anyplot.ai", grey subtitle explaining the DST step, y-axis "Clock time (Europe/Oslo)" with hourly ticks 00:00-24:00, x-axis "Date (2025)" with month names Jan-Dec under short ink-soft tick marks at each month start, legend on the right (Daylight, Civil, Nautical, Astronomical twilight, Night). All dark text, all readable.
-      Data: nested bands fill the whole day without gaps: night deep aubergine at top and bottom, astronomical twilight navy, nautical teal, civil green, daylight mint in the middle. One-hour DST steps at end of March and end of October in every border. Night vanishes late April to mid-August and astronomical twilight mid-May to late July; after-midnight slivers sit at 00:00 with vertical ends (civil sliver around 21 June). Ordered ramp steps, first-series green not applicable.
+      Background: warm off-white #FAF8F1 around the plot; plot area fully covered by the bands.
+      Chrome: title "Ås, Norway (59.66° N, 10.78° E) · Europe/Oslo · area-daylight-twilight · javascript · chartjs · anyplot.ai" in dark ink, a grey subtitle on DST steps, y-axis "Clock time (Europe/Oslo)" with hourly ticks 00:00–24:00, x-axis "Date (2025)" with Jan–Dec labels at month-start tick marks, legend on the right (Daylight, Civil, Nautical, Astronomical twilight, Night). All readable.
+      Data: five nested bands from dark violet night through deep blue, teal, green to pale mint daylight (Imprint fields ramp steps). DST steps visible at end of March and October; night disappears from late April to mid-August, astronomical then nautical twilight run through midnight; a civil-twilight sliver at the lower edge in June (dusk after midnight). Bands close with clean vertical ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, tick labels, month tick marks, axis titles and legend text all light ink; no dark-on-dark text.
-      Data: same band geometry with the dark fields stops - night olive, astronomical dark green, nautical #009E73-like green, civil teal, daylight pale lavender - so night stays the dark end and daylight the light end; neighbouring steps distinct.
+      Background: warm near-black #1A1A17 around the plot.
+      Chrome: title, subtitle, axis titles, tick labels and legend text in light ink — no dark-on-dark text.
+      Data: same geometry; the ramp uses the dark-theme field stops: night dark olive, astronomical dark green, nautical brand green #009E73, civil teal, daylight pale blue — night still darkest and daylight lightest, all steps distinct from neighbours and background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,48 +63,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title ~16, subtitle 15, ticks 13-14, axis titles
-          and legend 16 CSS px at 2x); all text readable in both themes
+        comment: Explicit sizes (title 16, subtitle 15, legend 16, ticks 13-14, axis
+          titles 16); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the bands are nested by design
+        comment: No text collisions; bands nest without overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five bands and their legend swatches clearly visible in both
-          themes
+        comment: All bands and thin twilight slivers visible; legend swatches match
+          fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-ordered ramp steps; neighbouring steps read as distinct
-          colors in both themes
+        comment: Lightness-ordered ramp, neighbouring steps distinct in both themes;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas, legend on the right, nothing cut
-          off; canvas gate passed
+        comment: Canvas gate passed; plot fills the canvas with a compact right legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Date (2025) and Clock time (Europe/Oslo)
+        comment: '''Clock time (Europe/Oslo)'', ''Date (2025)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered steps of the Imprint seqFields ramp with the theme''s stops,
-          night dark and daylight light in both; backgrounds #FAF8F1 / #1A1A17'
+        comment: Ordered steps of the Imprint fields ramp with each theme's stops,
+          night dark end, daylight light end; correct backgrounds
     design_excellence:
       score: 11
       max: 20
@@ -109,22 +113,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with a subtitle that explains the DST step;
-          legend order mirrors the vertical nesting
+        comment: Title/subtitle hierarchy, title size scaled to its length, legend
+          ordered like the nesting
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Borderless bands with zero-width outlines, axis borders off, month-start
-          tick marks in ink-soft standing out of the plot edge
+        comment: Grid buried under the fields, emphasized month-start tick marks,
+          clean vertical band ends
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: A high-latitude place chosen so the vanishing night and the white
-          nights become the focal story
+        comment: Subtitle points the reader to the DST steps; high-latitude choice
+          makes the white nights the focal shape
     spec_compliance:
       score: 15
       max: 15
@@ -134,31 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested daylight and twilight bands over the year
+        comment: Nested filled day/twilight bands over the year
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All met: month starts marked by tick marks, 00:00-24:00 with hour
-          ticks, gapless nested bands, ramp night-dark/day-light, legend, place and
-          time zone in the title, DST steps, after-midnight slivers from 00:00 with
-          clean vertical ends, events that do not occur left out, tooltip names only
-          the band under the pointer'
+        comment: 'All Notes and ''A good version shows'' bullets met: 00-24 hour axis,
+          month marks, ramp steps, legend, DST steps, after-midnight continuation,
+          missing events left out, no needles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: y fixed 00:00-24:00 with hour ticks, x spans the year; borders at
-          their computed times
+        comment: Bands at their computed times, y exactly 0-24
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Place and time zone as prefix of the mandated title; legend names
-          all five bands
+        comment: Mandated title with place/time-zone prefix; legend names all five
+          bands
     data_quality:
       score: 15
       max: 15
@@ -168,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: DST steps, dusks after midnight, night and astronomical twilight
-          dropping out in summer all shown
+        comment: Shows DST jumps, wrap after midnight, disappearing night and astronomical
+          twilight
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Grain farm at Ås, Norway; neutral
+        comment: Grain farm at Ås, Norway with real coordinates
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The Zurich check values do not apply (place is Ås). Ran the data
-          block: 21 Mar sunrise 06:15, 21 Jun sunrise 03:56 / sunset 22:41, consistent
-          with the Oslo-area almanac; DST changes on 30 Mar and 26 Oct'
+        comment: 'Spec check values are for Zurich and do not apply to Ås; checked
+          plausibility instead: solstice sunset ~22:40, winter sunrise ~09:15, DST
+          steps on 30 Mar and 26 Oct'
     code_quality:
       score: 10
       max: 10
@@ -193,32 +194,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short math, data and tooltip helpers above their
-          first use
+        comment: Top-to-bottom; helpers are data/geometry helpers, chart config inline
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic solar computation
+        comment: Deterministic computation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Solar computation needed; no Chart.js call replaces it
+        comment: Complexity serves wrap/edge cases the spec requires
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
+        comment: Mount-node contract, animation false, Chart.js 4 API
     library_mastery:
       score: 7
       max: 10
@@ -228,30 +228,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Bands as line datasets filled to the previous dataset by index (fill:
-          lowerIndex), linear date axis with a UTC tick callback'
+        comment: 'Dataset-to-dataset fill (fill: index) and fill:''origin'' for nested
+          areas, afterBuildTicks for month ticks'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: A custom Tooltip positioner records the pointer height so the label
-          and labelColor callbacks name only the band under the pointer; afterBuildTicks
-          for month starts; legend label filter
+        comment: Registered custom Tooltip positioner, legend label filter, subtitle
+          plugin
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-24T17:43:11Z'
+  rendered_at: '2026-12-25T07:11:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - custom-legend
-  - manual-ticks
   - hover-tooltips
-  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
-  styling: []
+  dataprep:
+  - time-series
+  styling:
+  - publication-ready

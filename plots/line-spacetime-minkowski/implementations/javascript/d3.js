@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 84/100 | Created: 2026-12-25
+// Quality: 89/100 | Created: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -151,7 +151,8 @@ for (const [name, pts] of worldlines) {
     .attr("stroke-width", isObserver(pts) ? 6 : 4.5).attr("stroke-linecap", "round");
   const [first, last] = [pts[0], pts[pts.length - 1]];
   const angle = (Math.atan2(y(last[TIME]) - y(first[TIME]), x(last[POSITION]) - x(first[POSITION])) * 180) / Math.PI;
-  const [lx, ly] = [x(first[POSITION]) * 0.18 + x(last[POSITION]) * 0.82, y(first[TIME]) * 0.18 + y(last[TIME]) * 0.82];
+  const f = isObserver(pts) ? 0.18 : 0.095; // names near the late end, the resting ones above the light lines
+  const [lx, ly] = [x(first[POSITION]) * f + x(last[POSITION]) * (1 - f), y(first[TIME]) * f + y(last[TIME]) * (1 - f)];
   g.append("text").attr("transform", `translate(${lx},${ly}) rotate(${angle}) translate(0,-14)`)
     .attr("text-anchor", "middle").attr("fill", color)
     .style("font-size", "17px").style("font-weight", "600").text(name);
@@ -194,7 +195,8 @@ for (const e of events) {
   g.append("circle").attr("cx", x(e.x)).attr("cy", y(e.ct)).attr("r", 10)
     .attr("fill", t.ink).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
   const right = e.x > BETA * e.ct; // label on the side away from the ct′ axis
-  const label = g.append("text").attr("x", x(e.x) + (right ? 18 : -18)).attr("y", y(e.ct) + (e === focus ? -50 : 34))
+  const below = right ? 34 : 72; // on the left the line of simultaneity runs downward, so the name stands lower
+  const label = g.append("text").attr("x", x(e.x) + (right ? 18 : -18)).attr("y", y(e.ct) + (e === focus ? -50 : below))
     .attr("text-anchor", right ? "start" : "end").style("font-size", "17px");
   label.append("tspan").attr("fill", t.ink).style("font-weight", "700").text(e.name);
   if (e === focus) {
