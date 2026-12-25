@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from scipy.spatial import Delaunay
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -50,8 +51,8 @@ def on_ring(angle):
     return tuple(center + ring_r * np.array([np.cos(angle), np.sin(angle)]))
 
 
-def bent(a, b, wobble):
-    mid = (np.asarray(a) + np.asarray(b)) / 2 + rng.normal(0, wobble, 2)
+def bent(a, b, wobble, gen=rng):
+    mid = (np.asarray(a) + np.asarray(b)) / 2 + gen.normal(0, wobble, 2)
     return [tuple(a), tuple(mid), tuple(b)]
 
 
@@ -84,20 +85,27 @@ park_x = np.linspace(2950, 3800, 18)
 riverside = [(x, river_y(x) + 85) for x in park_x] + [(x, river_y(x) + 270 + 45 * np.sin(x / 95)) for x in park_x[::-1]]
 features.append(("park", riverside + [riverside[0]]))
 
-# Old centre: irregular rings of short, bent streets inside the ring road
-centre_nodes = [center[None, :]]
-for radius, count in ((130.0, 6), (250.0, 10), (370.0, 14), (470.0, 18)):
-    angles = np.sort(rng.uniform(0, 2 * np.pi, count))
-    radii = radius + rng.normal(0, 18, count)
-    centre_nodes.append(center + np.c_[radii * np.cos(angles), radii * np.sin(angles)])
-for k, nodes in enumerate(centre_nodes[1:], start=1):
-    inner = centre_nodes[k - 1]
-    for n, p in enumerate(nodes):
-        if rng.random() < 0.85:
-            features.append(("residential", bent(p, nodes[(n + 1) % len(nodes)], 22)))
-        if rng.random() < 0.7:
-            nearest = inner[np.argmin(np.hypot(*(inner - p).T))]
-            features.append(("tertiary" if k <= 2 else "residential", bent(nearest, p, 18)))
+# Old centre: about 300 short, bent lanes that share junctions and leave small blocks inside the ring road
+old_rng = np.random.default_rng(11)  # its own stream, so the quarters around it keep their pattern
+step = 85.0
+hexes = np.array(
+    [
+        (center[0] + (col + 0.5 * (row % 2)) * step, center[1] + row * step * 0.866)
+        for row in range(-8, 9)
+        for col in range(-8, 9)
+    ]
+)
+junctions = hexes + old_rng.normal(0, 13, hexes.shape)
+junctions = junctions[np.hypot(*(junctions - center).T) < ring_r - 25]
+lanes = set()
+for tri in Delaunay(junctions).simplices:
+    for u, v in ((0, 1), (1, 2), (0, 2)):
+        a_i, b_i = sorted((tri[u], tri[v]))
+        lanes.add((a_i, b_i))
+for a_i, b_i in sorted(lanes):
+    length = np.hypot(*(junctions[a_i] - junctions[b_i]))
+    if 40 <= length <= 120 and old_rng.random() < 0.72:
+        features.append(("residential", bent(junctions[a_i], junctions[b_i], 7, old_rng)))
 
 # Fringe: a later, irregular growth of short streets between jittered nodes
 lattice = np.array([(x, y) for x in np.arange(1480, 3961, 115.0) for y in np.arange(1040, 2361, 115.0)])
@@ -112,8 +120,14 @@ for n, p in enumerate(fringe):
         if m > n and rng.random() < 0.8:
             features.append(("residential", bent(p, fringe[m], 12)))
 
+# Short streets that lead the rows of the grid quarter on into the fringe east of it
+for row, y in enumerate(grid_y[::3]):
+    edge = np.array([grid_x[-1], y])
+    target = fringe[np.argmin(np.hypot(*(fringe - edge).T))]
+    features.append(("tertiary" if row % 2 == 0 else "residential", bent(edge, target, 8)))
+
 # Ring road, with a vertex at every junction so the streets meet it without gaps
-outer = centre_nodes[-1][::2]
+outer = junctions[np.hypot(*(junctions - center).T) > ring_r - 110][::2]
 touching = fringe[dist < ring_r + 190]
 radial_angles = np.radians([22, 80, 150, 186, 250, 292, 335])
 spokes_in = np.arctan2(outer[:, 1] - center[1], outer[:, 0] - center[0])
@@ -233,6 +247,7 @@ custom_style = Style(
     value_label_font_size=TEXT_PX,
     opacity=".5",
     opacity_hover=".6",
+    dot_opacity="0",  # the key labels ride on invisible dots
     stroke_opacity="1",
     stroke_opacity_hover="1",
     stroke_width="inherit",  # each series' own stroke_style width reaches its lines
