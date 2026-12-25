@@ -1,8 +1,7 @@
 // anyplot.ai
 // bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-25
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
