@@ -1,7 +1,7 @@
 # anyplot.ai
 # pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 86/100 | Created: 2026-12-25
+# Quality: 88/100 | Created: 2026-12-25
 
 using CairoMakie
 using Colors
