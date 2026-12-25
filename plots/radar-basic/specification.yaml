@@ -10,6 +10,15 @@ updated: 2026-07-24T15:47:09Z
 issue: 744
 suggested: MarkusNeusinger
 
+# The paper is about two of the limits the description names: the connected area invites a misreading, and it depends on
+# the order of the axes.
+sources:
+  data: invented
+  references:
+    - title: "R. Duan et al., Origami plot: a novel multivariate data visualization tool that improves radar chart, Journal of Clinical Epidemiology 156, 85 (2023)"
+      url: "https://doi.org/10.1016/j.jclinepi.2023.02.020"
+      doi: "10.1016/j.jclinepi.2023.02.020"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:
