@@ -69,7 +69,10 @@ each other. `scriptPath` is absolute.
 | `.claude/skills/optimize-spec/optimize_spec.js` | `{step: "expert", spec, dir, repo, who}` | What a reader from the field misses, against real sources: two agents, about 10 minutes |
 
 - `note` says that the spec is published and not new, and names an
-  exception the reviewers need.
+  exception the reviewers need. List there what you saw on the sheets,
+  as points to confirm or refute. Every step takes a `note`.
+- Call each script directly with its `scriptPath`. A small workflow that
+  starts the others from a file is refused in auto mode.
 - `who` is the profession that uses the chart, such as "a molecular
   biologist who publishes sequence logos".
 - Save the results as `$DIR/result.json` and `$DIR/expert.json`. With
@@ -136,20 +139,36 @@ How a sentence is written:
 - It holds in both themes. A ramp turns around between light and dark, so
   "the strong end of the scale" works and "the dark end" doesn't.
 - It names no colormap. The style guide holds the ramps.
-- What looks odd but is right goes into "Expected, not a defect".
+- What looks odd but is right goes into "Expected, not a defect". That
+  bullet wins over the others when a picture is graded, so it must not
+  excuse what another one forbids.
+- A Note has at most 300 characters and fits a visitor's own table. The
+  chat that draws such a table reads the title, the description, the
+  roles, and the Notes, and cuts each Note there.
+- An example that a sentence names ends up in nearly all pictures, so a
+  sentence names none where it can do without.
+- A new `sources` block says where the example data come from
+  (`data: invented`, `computed`, or `real`).
 
 ## 6 · Then the pictures he picked
 
-1. After the merge, run `optimize_spec.js` with
-   `{step: "requests", spec, dir, repo, worktree, libraries}`; `worktree`
-   can be the updated main checkout. For a second attempt, first collect
+1. Run `optimize_spec.js` with
+   `{step: "requests", spec, dir, repo, worktree, libraries}`. `worktree`
+   is the one that holds the new text: the spec branch while its pull
+   request is open, the updated main checkout after the merge. The drafts
+   can be made before the merge, but the regenerations can't, because the
+   generator, the review, and the gate read the spec from `main`. For a
+   second attempt, first collect
    into a new directory and use that one as `$DIR` from here on, because
    step 3 skips a library that the old directory's `regenerations.txt`
    already lists. Quote the gate's record of the refused attempt in the
    new `result.json`: the generator starts from the live code and knows
-   nothing about that attempt.
-2. Read every request, correct it, and save it as
-   `$DIR/requests/<library>.txt`.
+   nothing about that attempt. With many pictures, start one run per
+   three or four libraries side by side; when all pictures show the same
+   example, give each library its own subject in the `note`, and say in
+   each run which subjects the others took.
+2. Read every request and look at its trial in both themes, correct the
+   request, and save it as `$DIR/requests/<library>.txt`.
 3. From the repository root, in the background:
    `.claude/skills/optimize-spec/regenerate.sh "$DIR" <spec> <library>...`.
    Start before 01:15 UTC or after `daily-regen` (02:17 UTC, about 45
@@ -162,14 +181,16 @@ How a sentence is written:
    regenerations"), and the script waits for that one too. `#7 MERGED
    [regen:improved], then #9 CLOSED [regen:kept]` means that the picture
    of #7 is live.
-5. Collect again into a second directory (step 1), so that a stale render
-   shows up, and look at every new picture in both themes, the whole
-   picture and not only the reported spot: on the metro map, two of seven
-   repairs moved a name off its neighbor and another name onto a line,
-   and the pipeline's review passed both. `regen:kept`
-   without a merge before it means that nothing changed: read the gate's
-   notice in the review log, then report it. Test hover text and legend
-   clicks in a headless browser when the request was about them.
+5. Wait a minute after the last merge, because the code lands on `main`
+   first and the pictures follow. Collect again into a second directory
+   (step 1), so that a stale render shows up, and look at every new
+   picture in both themes, the whole picture and not only the reported
+   spot: on the metro map, two of seven repairs moved a name off its
+   neighbor and another name onto a line, and the pipeline's review
+   passed both. `regen:kept` without a merge before it means that
+   nothing changed: read the gate's notice in the review log, then report
+   it. Test hover text and legend clicks of every new interactive page in
+   a headless browser.
 6. Run `scripts/site-smoke.mjs` on `/<spec>` and two of its libraries,
    and report: what was wrong, what changed, what stayed and why.
 
@@ -204,6 +225,20 @@ How a sentence is written:
   sequence logo divided by zero on a table with fewer rows, which the
   static check can't see, so the drafting step runs its Python trials
   through the same smoke run.
+- **Some Python imports are refused.** The pipeline checks a new Python
+  file against the import list of the chat
+  (`agents/anyplot/code/validate.py`). A request for a street map that
+  needed `scipy.sparse.csgraph` could only fail, however good the picture
+  was.
+- **A better picture is refused when no rule asks for it.** Two street
+  maps with better streets stayed out, because the gate filed what got
+  better under data and library use and not under a property of the spec
+  or a repaired defect. Get the sentence onto `main` first, and let the
+  request ask for that property.
+- **Nobody in the pipeline opens the interactive page.** Hover boxes that
+  named the wrong patient, legend clicks that broke the chart, and blank
+  pages all passed the review. Open the page yourself, before the list
+  and after every repair.
 - **Text on the picture is where a new version fails.** A request for a
   new legend title cost one picture the words that explained its line
   widths, and the gate and the review passed it. Of 15 new Ashby charts,
