@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-25
@@ -136,10 +136,11 @@ for k in np.arange(np.floor(lo / step) * step, hi + step, step):
             )
 
 ax.text(
-    0.04,
-    0.955,
-    f"Moving frame (x′, ct′):  v = {BETA:g}c,  γ = {GAMMA:.2f}",
-    transform=ax.transAxes,
+    0.04 * span,
+    hi - 0.02 * span,
+    f"Moving frame (x′, ct′):\nv = {BETA:g}c,  γ = {GAMMA:.2f}",
+    va="top",
+    linespacing=1.4,
     fontsize=9,
     color=FRAME_COLOR,
     fontweight="bold",
@@ -153,11 +154,13 @@ for name, path in lines.groupby(OBJECT, sort=False):
     color = FRAME_COLOR if on_frame else next(others)
     ax.plot(path[X], path[CT], color=color, lw=3.4, solid_capstyle="round", zorder=4)
     top = path.iloc[-1]
+    # Labels on the right half sit left of the line's top, clear of the light line
+    label_left = on_frame or top[X] > (lo + hi) / 2
     ax.text(
-        top[X] + (-0.015 * span if on_frame else 0.015 * span),
+        top[X] + (-0.015 * span if label_left else 0.015 * span),
         top[CT],
         str(name),
-        ha="right" if on_frame else "left",
+        ha="right" if label_left else "left",
         va="bottom" if on_frame else "top",
         fontsize=9,
         color=color,
@@ -200,10 +203,12 @@ for _, row in events.iterrows():
 probe_times = np.round(boost(events[X].to_numpy(), events[CT].to_numpy())[1], 6)
 for ctp in pd.Series(probe_times).value_counts().loc[lambda c: c > 1].index:
     ax.plot(edge, BETA * edge + ctp / GAMMA, color=FRAME_COLOR, lw=1.2, alpha=0.55, zorder=3)
+    # Label right of the Earth line, where the line runs below the light line
+    label_x = events[X].max() + 0.07 * span
     ax.text(
-        lo + 0.035 * span,
-        BETA * (lo + 0.035 * span) + ctp / GAMMA + 0.008 * span,
-        f"simultaneous\nct′ = {ctp:.1f}".replace("-", "−"),
+        label_x,
+        BETA * label_x + ctp / GAMMA + 0.008 * span,
+        f"simultaneous,\nct′ = {ctp:.1f}".replace("-", "−"),
         rotation=np.degrees(np.arctan(BETA)),
         rotation_mode="anchor",
         transform_rotates_text=True,
