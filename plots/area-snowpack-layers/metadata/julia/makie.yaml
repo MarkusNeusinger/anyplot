@@ -1,0 +1,262 @@
+library: makie
+language: julia
+specification_id: area-snowpack-layers
+created: '2026-12-25T08:43:30Z'
+updated: '2026-12-25T08:47:45Z'
+generated_by: claude-opus
+workflow_run: 51755344395
+issue: 22987
+language_version: 1.13.5
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - Data comes from a real small snowpack model (mass per area constant, density rising
+    with age and load, thickness = 100 · mass / density), so stacking, settling, burial
+    and top-down melt all hold together and the check values follow from the computation
+  - Each layer is one band! with per-vertex colours in daily steps, so a band changes
+    colour on the date its grain type changes, with no seam and no change of place
+    in the stack
+  - Snow-height outline in the neutral ink token rises vertically where each snowfall
+    starts a layer and drops to 0 after the last date, in the same daily-step style
+    as the bands
+  - Surface hoar band drawn at its true ~1.5 cm thickness in lavender, which stands
+    out against the ochre rounded grains, and followed from 43 cm down to about 24
+    cm; labelled with Makie 0.24's annotation! recipe (Ann.Styles.Line), the leader
+    ending on the band
+  - Colours follow the convention as the Notes map it (PP green, RG ochre, FC cyan,
+    DH blue, SH lavender, MF matte red); the legend gives words plus two-letter codes
+    and a Snow height key
+  - Date axis runs from 1 Nov to 1 Jun with month ticks, leaving the snow-free start
+    and end as empty space; height axis starts at 0 and is labelled in cm; the title
+    names the station and the winter
+  weaknesses:
+  - 'Suggestion: the long mandated title is scaled down to about 14 pt; a slightly
+    shorter station prefix would allow the reference 20 pt title size.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the figure and axis.
+      Chrome: left-aligned bold title "Arvenblick garden, 1,520 m · Winter 2024/25 · area-snowpack-layers · julia · makie · anyplot.ai"; y-axis "Height above ground (cm)" with ticks 0–100; x-axis "Date" with month ticks Nov–May; subtle horizontal grid only; left and bottom spines in soft ink; legend "Grain type" on the right. All text is dark and readable.
+      Data: stacked step bands from 22 Nov to about 3 May. New snow (#009E73) caps each snowfall and turns ochre (rounded grains) with age. Cyan faceted crystals and blue depth hoar sit near the ground. A thin lavender surface hoar band starts at about 43 cm on 8 Jan and sinks to about 24 cm. Matte red melt forms take over from the top from late March. The snow-height outline in near-black ink tracks the top edge with vertical rises at each snowfall and drops to 0 after the last date. The label "Surface hoar, buried 12 Jan" sits in the headroom, and its thin leader ends on the lavender band.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels, legend title and entries all in light ink, clearly readable; grid subtle; no dark-on-dark text.
+      Data: grain-type colours identical to the light render (green, ochre, cyan, blue, lavender, red). The snow-height outline, the leader line and the label flip to light ink and stay clearly visible. Brand green stays visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly at the library-prompt baseline (labels
+          14, ticks 12, legend 13). The long title is scaled to about 14 pt and stays
+          readable. All text is readable in both themes.
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: Label sits in clear headroom; no text collisions; leader line crosses
+          bands only as a connector
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bands, the thin surface hoar band and the 2.5 px outline are all
+          visible; the legend swatches match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Grain types are named in the legend, and the surface hoar is labelled,
+          so colour is never the only signal; neighbouring types contrast well
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The canvas gate passed; the axis fills the canvas with the legend
+          at the right; empty Nov and May space is permitted by the spec
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Height above ground (cm)'' and ''Date'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint positions mapped as the Notes ask (PP #009E73, RG #BD8233,
+          FC #2ABCCD, DH #4467A3, SH #C475FD, MF #AE3030); theme backgrounds correct'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Left-aligned title and a frameless legend that pairs the words with
+          the classification codes and a Snow height key, in a deliberate hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: x grid dropped and the y grid kept for reading heights; 15% headroom
+          reserved so the hoar label sits clear of the stack
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The required hoar label is the focal point; no further hierarchy
+          beyond the Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Stacked layer area chart over time
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes bullet and every ''A good version shows'' bullet holds:
+          gap-free stack, ink outline with vertical rises, continuous bands, true-thickness
+          surface hoar with a leader ending on the band, colour changes in place,
+          legend in words plus codes, axis from 0 cm, month ticks, station and winter
+          in the title'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their data values; y starts at 0; the x-axis spans the whole
+          winter
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with a descriptive prefix; legend entries are
+          readable words
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows snowfall jumps, settling, burial, grain-type changes (PP→RG,
+          →FC, →DH, →MF), top-down melt and empty shoulders
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented station 'Arvenblick garden, 1,520 m' with plausible depths
+          (max ~92 cm)
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check values: thickness is computed as 100·mass/density (cm, mass
+          in mm w.e.), so 30 mm at 100 kg/m³ gives 30 cm and at 300 kg/m³ gives 10
+          cm; mass stays constant until melt removes it from the top; checked in the
+          code'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom; only the short day_x helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Random.seed!(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for a layered model; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-$(THEME).png; current Makie 0.24 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: band! with per-vertex colour vectors, WilkinsonTicks, DataFrames
+          groupby/combine, a Legend built from PolyElement/LineElement
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-vertex colouring of band! to switch grain colour mid-band
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-25T08:44:42Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - groupby-aggregation
+  dataprep:
+  - cumulative-sum
+  - time-series
+  styling:
+  - grid-styling
