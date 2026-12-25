@@ -1,7 +1,7 @@
 """anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-25
+Quality: pending | Created: 2026-12-25
 """
 
 import math
