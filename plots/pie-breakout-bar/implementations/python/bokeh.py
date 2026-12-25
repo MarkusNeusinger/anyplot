@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
-Library: bokeh | Python 3.14
-Quality: pending | Created: 2026-12-25
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Created: 2026-12-25
 """
 
 import os
