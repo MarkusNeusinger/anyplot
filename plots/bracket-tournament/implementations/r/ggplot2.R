@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
-#' Library: ggplot2 | R 4.5
-#' Quality: pending | Created: 2026-12-25
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Created: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
