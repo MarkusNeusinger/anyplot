@@ -2,7 +2,7 @@ library: muix
 language: javascript
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:48:05Z'
-updated: '2026-12-25T04:52:04Z'
+updated: '2026-12-25T05:01:20Z'
 generated_by: claude-opus
 workflow_run: 51725982496
 issue: 22985
@@ -12,130 +12,131 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Every line goes in as MUI X data: light lines, tilted axes, projections and worldlines
-    are line series on one shared linear x axis with null gaps, the cone tint is AreaPlot
-    with baseline max/min, and the events are a ScatterPlot series, all composed in
-    ChartsContainer'
-  - useXScale/useYScale hooks place the region labels, the axis names and the tilted-axis
-    ticks in data coordinates, so the overlay follows the library's own scales
-  - 'Every primed number comes from boost()/unboost(): the dashed projections end
-    exactly on the tilted axes at x′ = −2.9 / ct′ = 3.5 (beacon A) and x′ = 1.9 /
-    ct′ = 3.5 (beacon B), and the tilted ticks are 1.46× wider apart, computed from
-    β'
-  - 'Strict color roles: brand green only for the tilted axes, their ticks, names,
-    the speed label, the simultaneity line and the projections; amber light lines;
-    upright axes in neutral ink; worldlines along axes drawn at 5.5 px against 2 px
-    axes'
-  - Theme tokens throughout with a page-colored halo on all overlay text, so both
-    renders read cleanly
+  - Composes ChartsContainer with AreaPlot, LinePlot, ScatterPlot and ChartsReferenceLine,
+    and draws the tilted-axis ticks and labels in a custom layer that reads the chart's
+    own scales through useXScale/useYScale, so every primed tick sits exactly at unboost(0,
+    k) / unboost(k, 0)
+  - 'Equal 14.4-unit spans on a square 1685 px drawing area: light lines run at exactly
+    45 degrees and reach the plot edges, and the future and past cones share one neutral
+    area fill (area baselines ''max''/''min'')'
+  - 'Every primed number is computed with boost(): both beacons land on ct'' = 3.5
+    and the simultaneity line through them is drawn in brand green; the dashed projections
+    end on the x'' axis at -2.9 and 1.9'
+  - 'Clear two-observer colour logic: upright axes and their names in neutral ink,
+    the tilted axes, their ticks, names, the v = 0.6c label, the simultaneity line
+    and the projections all in #009E73; the freighter worldline is a thicker green
+    line along ct'''
+  - The two-line coordinate labels keep the upright coordinates in soft ink and the
+    primed ones in bold green, and they are placed clear of every line, with short
+    leader lines and page-coloured halos that keep the text readable in both themes
   weaknesses:
-  - 'VQ-02 (both): beacon A''s green label ''(x′, ct′) = (−2.9, 3.5)'' sits on the
-    amber light line and the simultaneity line, beacon B''s ''(x, ct) = (5, 5.8)''
-    is crossed by the simultaneity line, and the tilted x′ tick label ''4'' sits on
-    the Relay Station worldline → event labels clear of lines (for example placed
-    below-right of beacon A, above beacon B''s line). Likely cause: the fixed ±16
-    px / −30…+10 px label offsets in the events block of Labels() and the x′ tick-label
-    offset (xx + 4, xy + 22).'
-  - 'VQ-01 (both): tilted-axis tick labels at 13 px, below the style guide''s 14 px
-    reference for JavaScript tick labels, and they read small beside the 14 px upright
-    ticks → 14 px (+1 px). Likely cause: fontSize={13} on the tick <g> in Labels().'
-  - 'Suggestion: a light signal at 45° from Earth Port to one beacon would show the
-    causality check from the spec''s Applications.'
+  - 'VQ-02 (both): the rotated label ''simultaneous for the freighter: ct'' = 3.5''
+    runs across the upright x axis near x = -4 and ends with ''3.5'' on the crossing
+    of the amber light line and the dashed projection at about (-1.5, 1.5). The halo
+    keeps it legible, but the text collides with three lines → put the label on a
+    stretch of the simultaneity line that no other line crosses (for example between
+    x = 6 and x = 8, right of the freighter). Likely cause: the label is anchored
+    at clipLine(...)[0], the left end of the line, plus a fixed 30 px offset.'
+  - 'Suggestion: the x'' tick ''4'' at (5, 3) sits on the Relay Station worldline,
+    so its tick mark merges with the thick blue line. A tick label placed on the other
+    side would read more cleanly.'
+  - 'Suggestion: the ''light: x = ±ct'' label is drawn on top of its own line. Offsetting
+    it a few pixels perpendicular to the line would make both the line and the text
+    read without the halo.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; square drawing area with a light neutral tint filling the future and past cones.
-      Chrome: title "line-spacetime-minkowski · javascript · muix · anyplot.ai" with a gray subtitle giving v = 0.6c, γ = 1.250 and the 1.46× unit factor; axis titles "Position x (light-years)" and "Time ct (light-years)"; ticks −4…8 and −4…10 in soft ink; subtle grid; upright x and ct axes through the origin in dark ink, named "x" and "ct" at their positive ends. All readable.
-      Data: amber light lines x = ±ct from the origin to the plot edges, labelled "light: x = ±ct"; green tilted ct′ and x′ axes with green tick marks and labels (wider spaced), named ct′ / x′ with "v = 0.6c"; a thick green Cargo freighter worldline along ct′ from the origin to the Relay Station; a thick purple Earth Port worldline on the ct axis and a blue Relay Station vertical at x = 5; two black event dots (beacon A at (−1, 2.2), beacon B at (5, 5.8)) with labels in ink and green giving both coordinate pairs; a lighter green simultaneity line through both beacons labelled "simultaneous for the freighter: ct′ = 3.5"; green dashed projections ending on x′ and ct′. FUTURE, PAST, ELSEWHERE labelled. Beacon A's green coordinate label sits on the light line, beacon B's ink label is crossed by the simultaneity line.
+      Background: warm off-white #FAF8F1 page; the future (top) and past (bottom) light cones are filled in a light neutral grey tint, and the elsewhere regions stay unfilled.
+      Chrome: title 'line-spacetime-minkowski · javascript · muix · anyplot.ai' in dark ink, a subtitle with v = 0.6c, gamma = 1.250 and the 1.46× unit stretch, axis titles 'Position x (light-years)' / 'Time ct (light-years)', and dark tick labels from -4 to 8 and from -4 to 10. The upright x and ct axes run through the origin in neutral ink and are named 'x' and 'ct'. All text is readable.
+      Data: two amber light lines at 45 degrees cross at the origin, labelled 'light: x = ±ct'. The green tilted ct' axis (x = 0.6 ct) carries ticks 2, 4, 6, 8 and the x' axis (ct = 0.6 x) carries ticks -4, -2, 2, 4, 6. Both are named ct' and x' at their positive ends, with 'v = 0.6c' in green. A thick green freighter worldline runs along ct' from the origin to (5, 8.3). Earth Port (purple) and Relay Station (blue) are thick vertical worldlines labelled '(at rest)'. Two ink event dots, beacon A (-1, 2.2) and beacon B (5, 5.8), lie on a translucent green simultaneity line labelled 'ct' = 3.5'. Dashed green projections run to the x' axis at -2.9 and 1.9, and each event label gives both coordinate pairs. The regions are labelled FUTURE, PAST and ELSEWHERE. First categorical colour is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; cone tint a lighter neutral gray.
-      Chrome: title, subtitle, axis titles and ticks in light ink, upright axes in light ink; grid subtle. No dark-on-dark text: the halo switches to the dark page color.
-      Data: categorical colors identical to the light render (green tilted system, amber light lines, purple Earth Port, blue Relay Station); event dots flip to light ink with the page-colored outline. Same label collisions as in light.
+      Background: warm near-black #1A1A17; the cones are filled in a slightly lighter neutral tint.
+      Chrome: title, subtitle, axis titles and ticks are in light ink, and the upright axes and their 'x'/'ct' names are near-white. There is no dark-on-dark text: the halos switch to the dark page colour.
+      Data: green, amber, purple and blue are identical to the light render, and the event dots flip to light ink, as neutral ink should. The simultaneity line reads dimmer at 0.55 opacity but is clearly visible, and the green labels stay legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text readable in both themes; tilted tick labels at 13 px sit
-          below the 14 px reference (defect line)
+        passed: true
+        comment: Explicit sizes (title 22, ticks 14, axis titles 16, region labels
+          17 CSS px) match the library prompt; with halos, all text is readable in
+          both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: false
-        comment: Beacon labels sit on the light line and the simultaneity line; x′
-          tick '4' on the Relay Station line (defect line)
+        passed: true
+        comment: The simultaneity label crosses the x axis and ends on a light/dashed
+          line crossing (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Worldlines 5.5 px, axes 2 px, 9 px event dots with outline; all marks
-          visible in both themes
+        comment: Worldlines thick, events 9 px with a page-coloured outline, light
+          and tilted lines clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, amber, purple, blue and ink are well separated; no red-green
-          signal
+        comment: Green, amber, purple and blue are distinct; no red-green pair carries
+          meaning
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square drawing area fills the 2400×2400 canvas; nothing cut off
+        comment: Square drawing area fills the 2400x2400 canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Position x (light-years), Time ct (light-years)
+        comment: Position x (light-years) / Time ct (light-years)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green reserved for the moving observer's system; Imprint positions
-          for other series; correct page colors in both themes
+        comment: '#009E73 only for the tilted observer; Imprint colours for the others;
+          correct page colours in both themes'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 6
         max: 8
-        passed: false
-        comment: Letter-spaced region labels, page-colored text halos, a subtitle
-          carrying γ and the computed unit factor, and coordinate labels split into
-          ink (upright) and green (tilted) lines
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: letter-spaced region
+          labels, page-coloured halos on all annotations, two-tone coordinate labels
+          (soft ink / bold green)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Halos keep labels legible over lines, the simultaneity line is tinted
-          lighter than the axes, ticks on the tilted axes are drawn as short cross
-          marks; some label collisions remain
+        passed: true
+        comment: Label placement chosen to avoid lines, with short leader lines, and
+          the light label rotated along its line
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: The scenario chooses beacon B on the relay station's worldline and
-          labels the simultaneity line with its ct′ value, making relative simultaneity
-          the focal point
+        passed: true
+        comment: The simultaneity line is labelled with the freighter's view, and
+          the subtitle states gamma and the unit stretch, framing the story
     spec_compliance:
       score: 15
       max: 15
@@ -145,28 +146,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Minkowski diagram with light cone and tilted observer axes
+        comment: Minkowski diagram with light cone and a tilted observer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: equal scales, light lines
-          to edges, neutral cone fill, region labels, tilted axes named with v = 0.6c,
-          thicker worldlines on axes, dashed projections ending on x′/ct′, dual-coordinate
-          label, wider tilted ticks, simultaneity line'
+        comment: 'Every Notes bullet and every ''A good version shows'' bullet is
+          met: equal scales, filled cones, labelled regions, tilted axes named and
+          in green, v label, thicker worldlines along axes, dashed projections, both
+          coordinate pairs, wider tilted ticks, simultaneity line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values; equal-span window with origin inside
+        comment: Marks sit at their data values; the window holds the origin with
+          room on all sides
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; every line named by direct labels
+        comment: Correct title; every line and event is labelled directly
     data_quality:
       score: 15
       max: 15
@@ -176,24 +178,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rest worldlines, moving observer, two events simultaneous in the
-          moving frame, projections and tilted ticks
+        comment: Two observers at rest, a moving observer, two simultaneous-for-moving
+          events, the past cone visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Freighter from Earth Port to a relay station 5 ly out, loading beacons;
-          plausible neutral teaching scenario
+        comment: Fictional cargo freighter and relay station; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: γ = 1.25 and unit factor √(1.36/0.64) = 1.46 at β = 0.6;
-          beacon A (−1, 2.2) → (−2.9, 3.5), beacon B (5, 5.8) → (1.9, 3.5), computed
-          by boost(); tilted axes at x = 0.6 ct and ct = 0.6 x. The spec''s check
-          values are for β = 0.5/0.8 and do not apply'
+        comment: 'Checked: ct'' = 1.25*(2.2+0.6) = 3.5 and 1.25*(5.8-3) = 3.5; x''
+          = -2.9 and 1.9; tilted tick ct''=2 at (1.5, 2.5); unit factor sqrt(1.36/0.64)
+          = 1.46. The spec''s check values (beta 0.5/0.8) do not apply at beta = 0.6'
     code_quality:
       score: 10
       max: 10
@@ -203,14 +203,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → data → plot; Labels() is a React component needed for
-          the scale hooks
+        comment: Constants, then data, then plot; Labels is a muix component layer,
+          and the helpers are short
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,14 +222,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Series-per-segment on a shared x axis is the necessary route for
-          free-form lines in MUI X
+        comment: Boost math is explicit; nothing a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Renders into the mount; skipAnimation; current v9 composition API
+        comment: Renders into the harness mount with skipAnimation and the current
+          v9 API
     library_mastery:
       score: 7
       max: 10
@@ -238,33 +238,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: ChartsContainer composition with AreaPlot, LinePlot, ScatterPlot,
-          ChartsReferenceLine, ChartsGrid and configured axes
+        passed: true
+        comment: ChartsContainer composition with AreaPlot/LinePlot/ScatterPlot/ChartsReferenceLine/ChartsGrid,
+          and an sx styling per data-series
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: useXScale/useYScale hooks for a data-coordinate SVG overlay, area
-          baseline 'max'/'min' for the cone fill, per-series CSS via data-series selectors
-          in sx
-  verdict: REJECTED
+        passed: true
+        comment: useXScale/useYScale hooks feed a custom SVG layer in data coordinates;
+          area baselines 'max'/'min' fill the cones
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-12-25T04:48:58Z'
+  rendered_at: '2026-12-25T04:57:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - reference-lines
-  - custom-overlay
+  - custom-legend
   - layer-composition
+  - reference-lines
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - coordinate-transform
+  dataprep: []
   styling:
   - publication-ready
   - alpha-blending
