@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: bracket-tournament
 created: '2026-12-25T06:29:38Z'
-updated: '2026-12-25T06:33:45Z'
-generated_by: claude-opus
-workflow_run: 51738969814
+updated: '2026-12-25T07:53:49Z'
+generated_by: claude-sonnet
+workflow_run: 51749641082
 issue: 22986
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,25 +12,25 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bracket-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Layout computed entirely from round and match: column x from the dense round
-    rank, match centre yc from (match − 0.5) · 2^(round−1) · pitch, so every match
-    sits exactly between its two feeders'
-  - 'Connectors leave each match at the slot boundary, turn at mid-gap and end flush
-    on the middle of the slot the winner fills; the champion''s path (slot border
-    + fill and connectors) runs unbroken in #009E73 from Ashmead''s Kernel''s first
-    slot to the champion box, all other lines in muted ink'
-  - Winner bold in INK, loser normal weight in INK_MUTED, both readable in both themes;
-    level matches carry a 'level · 4–2 re-taste' note directly below the match
-  - Slot width derived from the longest name so names, seeds and right-aligned scores
+  - 'Layout computed from round and match: column from the dense round rank, match
+    centre from (match − 0.5) · 2^(round−1) · pitch, so every match sits exactly between
+    its feeders'
+  - 'Connectors leave each match where its slots meet, turn at mid-gap and end flush
+    on the middle of the slot the winner fills; the champion''s path runs unbroken
+    in #009E73 from Ashmead''s Kernel''s first slot to the champion box, all other
+    lines muted'
+  - Winner bold in INK, loser normal weight in INK_MUTED, readable in both themes;
+    each level match carries its decision directly below it
+  - Slot width derived from the longest name, so seeds, names and right-aligned scores
     never collide or get cut off
-  - Theme tokens threaded through every element, including an elevated slot fill that
-    lifts the slots off the page in both themes
-  - 'Vectorised bokeh idioms: ColumnDataSource with column-named glyph args for quads
-    and text, one multi_line per line class, inverted Range1d to work in canvas pixels'
-  - HoverTool on the slot quads exposes variety, seed and votes in the HTML output
+  - Theme tokens threaded through every element, including an elevated slot fill
+  - 'Vectorised bokeh idioms: ColumnDataSource with column-named glyph fields, one
+    multi_line per line class, inverted Range1d'
+  - HoverTool on the slot quads with a themed HTML card for variety, seed and votes
+    in the HTML output
   weaknesses:
   - 'Suggestion: two-digit seeds (''16'', ''12'') sit only a few pixels from the name;
     a slightly wider seed column would give them the same breathing room as the one-digit
@@ -38,14 +38,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: bold title "bracket-tournament · python · bokeh · anyplot.ai" top-left (~48% width), subtitle explaining that scores are votes of a 12-judge tasting panel and level votes are settled by a re-taste, bold round headers "Round of 16 / Quarterfinals / Semifinals / Final / Champion" above each column — all dark text, clearly readable.
-      Data: 16-team left-to-right bracket, 15 matches as pairs of equal slots on an elevated off-white fill with muted borders; seed small and muted before each name, score right-aligned; winners bold dark ink, losers muted normal weight. Neutral grey right-angled connectors; Ashmead's Kernel's slots (R16, QF, SF, Final) bordered and tinted in brand green #009E73 with green connectors and a green-bordered champion box "CHAMPION / Ashmead's Kernel" right of the final. Two level matches (Discovery 6–6 James Grieve, Ribston Pippin 6–6 Egremont Russet) carry italic "level · 4–2 re-taste" / "level · 3–1 re-taste" notes directly below. Nothing clipped.
+      Chrome: bold title "bracket-tournament · python · bokeh · anyplot.ai" top-left (~48% width), subtitle saying scores are votes of a 12-judge blind tasting panel and a level vote is settled by a re-taste, bold muted round names Round of 16 / Quarterfinals / Semifinals / Final / Champion above the columns — all dark text, clearly readable.
+      Data: 16-team left-to-right bracket, 15 matches as pairs of equal touching slots on an elevated off-white fill with muted borders; small muted seed before each name, score right-aligned; winners bold dark ink, losers muted normal weight. Neutral grey right-angled connectors; Ashmead's Kernel's slots in all four rounds bordered and tinted in brand green #009E73, joined by green connectors to a green champion box "CHAMPION / Ashmead's Kernel" right of the final. Level matches Discovery 6–6 James Grieve and Ribston Pippin 6–6 Egremont Russet carry italic notes 'level · 5–7 re-taste' and 'level · 8–4 re-taste' directly below. Nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle and round headers in light ink, clearly readable; no dark-on-dark text.
-      Data: identical layout; slots on a #242420 elevated fill with light borders, winners in near-white bold, losers in light muted grey, tiebreak notes readable. The champion's path, its slot tint and the champion box use the same brand green #009E73 as the light render.
+      Chrome: title, subtitle and round names in light ink, clearly readable; no dark-on-dark text.
+      Data: identical layout; slots on a #242420 elevated fill with light borders, winners near-white bold, losers light muted grey, level notes readable. The champion's path, slot tint and champion box use the same #009E73 as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,72 +57,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 50pt, headers 30pt, names 27pt, seeds
-          22pt, small tiebreak note 20pt as the spec asks); everything readable in
-          both themes
+        comment: All sizes set explicitly (title 50pt, round names 30pt, subtitle
+          28pt, names and scores 27pt, seeds 22pt, the small level note 20pt the spec
+          asks for); everything reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; connectors never cross names
+        comment: No text collisions; connectors never cross a name; level notes sit
+          in the free space below their match
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Slots, connectors and highlighted path clearly visible in both themes
+        comment: Slots, neutral connectors and the 7 px green path clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Only one highlight hue; win/loss carried by weight and ink, no red-green
+        comment: One highlight hue; win and loss carried by weight and ink, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Bracket spans the full width; the growing empty space toward the
-          final is permitted by the spec
+        comment: Bracket spans the full canvas width; the growing empty space toward
+          the final is permitted by the spec (C5)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none by spec); round headers and subtitle are reader
+        comment: N/A for axes (none by spec); round names and subtitle are reader
           text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 used only for the champion''s path; correct theme backgrounds
-          and chrome'
+        comment: '#009E73 used only for the champion''s path; #FAF8F1 / #1A1A17 backgrounds
+          and theme-correct chrome'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Elevated slot fill against the page, three-level typographic hierarchy
-          (bold title, bold muted round headers, muted seeds), a tinted champion box
-          with a small caps-style label over the bold name
+        comment: 'Beyond baseline: elevated slot fill lifting the slots off the page,
+          three-level hierarchy (bold title, bold muted round names, muted seeds),
+          tinted champion box with a small label over the bold name'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Seed, name and score columns aligned across every slot; connectors
-          turn at exactly mid-gap with miter joins; thin translucent slot rules
+        comment: 'Beyond baseline: seed, name and score columns aligned across all
+          30 slots, connectors turning exactly at mid-gap with miter joins, translucent
+          thin slot rules'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Focal point is the champion's path the spec prescribes; no hierarchy
           chosen beyond the Notes
     spec_compliance:
@@ -140,23 +144,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Equal touching slots, seeds before names, winner feeding the correct
+        comment: Equal touching slots, seeds before names, winners feeding the correct
           slot, centred matches, right-angled connectors, round names, subtitle saying
-          what scores count, tiebreak notes, bold/muted text, unbroken green path
-          to a champion box, no axes
+          what the scores count, level notes, bold/muted text, unbroken green path
+          to a champion box, no axes — all Notes and C1–C4, C6 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Positions computed from round and match; every match at its computed
-          place
+        comment: Every position computed from round and match; matches centred between
+          their feeders
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; no legend needed
+        comment: Mandated title format; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -166,23 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 seeded teams, two level matches with tiebreaks, an upset champion
-          (seed 2 beats seed 1 in the final)
+        comment: 16 seeded teams, two level matches with their decision, an upset
+          final (seed 2 beats seed 1)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Heritage apple tasting cup with real variety names, neutral
+        comment: Heritage apple tasting cup with real variety names (domain terms)
+          and invented votes; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: 15 matches for 16 teams; champion wins 4; first-round seeds
-          sum to 17 (1–16, 8–9, 5–12, 4–13, 6–11, 3–14, 7–10, 2–15); seeds 1 and 2
-          in opposite halves, meeting only in the final; every winner holds the higher
-          score or a tiebreak; votes ≤ 12'
+          sum to 17; seeds 1 and 2 in opposite halves, meeting only in the final;
+          every winner has the higher score or a re-taste in its favour; re-taste
+          notes add up to 12 judges in slot order (5–7, 8–4)'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save; one short as_label helper
+        comment: Imports → Data → Plot → Save, one short as_label helper; the constants
+          advisory on line 30 is no CQ-01 deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,8 +222,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html + plot-{THEME}.png via the Selenium pattern of
-          the library prompt
+        comment: plot-{THEME}.html + plot-{THEME}.png via the library prompt's Selenium
+          pattern
     library_mastery:
       score: 6
       max: 10
@@ -227,19 +233,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource with column-named glyph fields (including per-row
-          text_color and text_font_style), vectorised multi_line, quad for slots
+        comment: ColumnDataSource with column-named glyph fields including per-row
+          text_color and text_font_style, one vectorised multi_line per line class,
+          inverted Range1d to work in canvas pixels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: HoverTool bound to the slot renderer with variety/seed/votes tooltips
-          in the HTML
+        passed: false
+        comment: HoverTool bound to the slot renderer with an HTML tooltip template
+          themed to the page (beyond the mandate)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
-  rendered_at: '2026-12-25T06:30:40Z'
+  rendered_at: '2026-12-25T07:50:02Z'
 impl_tags:
   dependencies:
   - selenium
@@ -247,14 +254,13 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - custom-layout
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
-  - iteration-over-groups
-  dataprep:
-  - hierarchical-layout
+  - explicit-figure
+  dataprep: []
   styling:
-  - publication-ready
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
