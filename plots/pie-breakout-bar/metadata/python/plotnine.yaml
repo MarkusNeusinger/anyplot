@@ -1,0 +1,243 @@
+library: plotnine
+language: python
+specification_id: pie-breakout-bar
+created: '2026-12-25T00:21:50Z'
+updated: '2026-12-25T00:25:23Z'
+generated_by: claude-opus
+workflow_run: 51692629986
+issue: 22983
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - Merged slice is computed from the data, centred on the direction to the bar, with
+    the remaining slices clockwise largest-first from its lower edge, exactly as the
+    spec describes
+  - Label ink picked per fill by WCAG contrast between the two theme inks, so Magnesium
+    and Sulfate get light ink and the lighter fills dark ink in both themes
+  - Segments too small for text get right-side labels stacked at least a fixed gap
+    apart with short leader lines
+  - coord_fixed keeps the polygon pie a true circle; identity scales carry the computed
+    colors through plotnine's grammar
+  - Realistic, neutral dataset (standard seawater ion composition) with an adaptable
+    column block
+  weaknesses:
+  - 'Suggestion: the lightest segment (Bromide) is a pale tan on the light page; a
+    slightly lower top lightness in the shade ramp would give it more presence'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: title "Major Ions in Seawater · pie-breakout-bar · python · plotnine · anyplot.ai" in dark ink, centred, ~70% width; no axes, ticks or grid.
+      Data: true-circle pie on the left — Chloride 55.1% (#009E73, bottom), Sodium 30.7% (purple, top), Sulfate 7.7% (blue, upper right), Other 6.5% (ochre #BD8233) pulled out and pointing right. Two muted grey connectors run from the exploded slice's rim corners to the top-left and bottom-left corners of an upright stacked bar: Magnesium 3.6%, Calcium 1.2%, Potassium 1.1% labelled inside in shades of ochre (dark to light, largest on top); Bicarbonate 0.3% and Bromide 0.2% labelled right of the bar with short leaders. Page-colored separators.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, readable; no dark-on-dark text. Connectors and leaders in light grey.
+      Data: slice and segment colors identical to the light render; label inks per fill identical (light on Sulfate/Magnesium, dark elsewhere); outside labels in light ink.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 10 pt, labels 9 pt); every label readable in
+          both themes, label ink chosen by contrast on each fill
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides; outside labels stacked apart with leaders, connectors
+          clear of all labels
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All five segments visible incl. the thin Bromide segment; page-colored
+          separators
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Distinct hues in the pie, lightness steps in the bar; no red-green
+          signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Pie and bar fill the 3200x1800 canvas with balanced margins; nothing
+          cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Descriptive title prefix; no axes by spec
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Imprint order green, purple, blue for the slices, ochre #BD8233
+          for the merged slice; correct backgrounds both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold slice labels against regular segment labels give a two-level
+          typographic hierarchy
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored separators between slices and segments, short angled
+          leaders for the stacked outside labels
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Merged slice pulled out so the eye goes from the slice along the
+          connectors to the magnified bar
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Bar of pie with the stacked bar right of a true circle
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and good-version bullets met: merged slice centred on
+          0 deg, clockwise largest-first from its lower edge, connectors from moved
+          rim corners to bar corners, bar centred and between chord and diameter,
+          largest segment on top, shades of one hue, labels with name and share, small
+          labels right with leaders'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Slice angles and segment heights computed from the values; no displacement
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with prefix; no legend, as the spec requires
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 pie slices, 5 bar segments, two segments small enough to show the
+          outside-label rule
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Reference composition of standard seawater, neutral and real
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Spec check values are for the example data, not this configuration;
+          checked the arithmetic instead: shares sum 100.0, Other 6.5% = 0.065*360
+          = 23.4 deg, segments 3.6+1.2+1.1+0.3+0.2 = 6.4 (last-place rounding), all
+          computed in code'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom script; only two short helpers above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Polygon pie is needed since plotnine has no polar coordinates
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered grammar with one data frame per layer, identity fill/colour
+          scales, coord_fixed for a true circle, theme_void
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-25T00:22:24Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - publication-ready
