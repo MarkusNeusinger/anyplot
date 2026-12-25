@@ -10,10 +10,9 @@ answered as `text/html` itself, a build that left none as `PageFailure`. The ren
 service (`main.py`) validates requests with these models and the `remote` backend parses
 answers with them, so both sides read one definition.
 
-No ADK and no `agents.anyplot` import: importing that package loads ADK, which the
-renderer image does not install. The limits that also exist on the agents side
-(`MAX_PNG_BYTES`, `MAX_PROBE_BYTES`, `MAX_STDERR_CHARS`, `MAX_CSV_BYTES`, the job id
-pattern) are pinned equal by `tests/unit/agents/renderer/test_wire.py`.
+No ADK and no `agents.anyplot` import: the renderer image installs neither. The limits
+that also exist on the agents side (`MAX_PNG_BYTES`, `MAX_PROBE_BYTES`,
+`MAX_STDERR_CHARS`, `MAX_CSV_BYTES`, the job id pattern) are pinned equal by `tests/unit/agents/renderer/test_wire.py`.
 """
 
 import base64

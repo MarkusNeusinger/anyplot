@@ -626,7 +626,7 @@ def main(argv: list[str] | None = None) -> int:
             "a gs:// source is not supported here; run `python -m agents.evals.sync_cases`, "
             "or copy the case directory down first"
         )
-    os.environ["PYTHON_DOTENV_DISABLED"] = "1"  # importing agents.anyplot reads settings; never from a .env file
+    os.environ["PYTHON_DOTENV_DISABLED"] = "1"  # the agent settings never come from a .env file here
     os.environ["ADK_DISABLE_LOAD_DOTENV"] = "1"
     try:
         if args.source.is_dir():

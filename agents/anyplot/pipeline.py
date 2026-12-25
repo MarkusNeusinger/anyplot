@@ -14,11 +14,11 @@ eval harness may set one or three):
 
 1. **adapt**: the library's adapter agent turns the working form into an `AdaptPlan`
    (`ctx.run_node`, under its own isolation scope so the root never reads its answer);
-2. **check**: `edits.apply_plan` (which also keeps the protected theme statements
-   intact; an answer that failed its check gets one retry in its round, and a plan
-   whose only failure is drift of those statements, once that retry is spent, has
-   them restored by `edits.restore_protected` and goes on, owner decision of
-   2026-10-16), then the SECURITY validator (a finding rejects the code), the plan's
+2. **check** (`code/check.py`, reached through `Services.checker`): `edits.apply_plan`
+   (which also keeps the protected theme statements intact; an answer that failed its
+   check gets one retry in its round, and a plan whose only failure is drift of those
+   statements, once that retry is spent, has them restored by
+   `edits.restore_protected` and goes on), then the SECURITY validator (a finding rejects the code), the plan's
    literal budget (more than `MAX_NEW_LITERAL_CHARS` of new string literals, or
    `MAX_CHANGE_LITERAL_CHARS` on a change of a previous version, or more than
    `MAX_NEW_LITERAL_CHARS` against the catalogue code over all versions, rejects the
@@ -146,6 +146,7 @@ from core.defects import DEFECT_RE, KNOWN_IDS
 
 from . import telemetry
 from .briefs import adapter_profile, profile_summary, spec_brief
+from .code.check import CodeFindings, PlanJob, examine
 from .code.edits import MAX_CHANGE_LITERAL_CHARS, MAX_NEW_LITERAL_CHARS, REWRITE_LITERAL_FACTOR
 from .data.bindings import check_bindings, valid_bindings
 from .data.fidelity import left_out_line
@@ -1650,11 +1651,23 @@ def _check(
     data_texts: frozenset[str] = frozenset(),
     runtime: RuntimeAdapter | None = None,
 ) -> CheckResult:
-    """Validate a working form against its base: may it render, the blocking lines, the adaptation defect lines.
+    """Validate a working form against its base (`code.check.examine`) and judge what was found (`_verdict`).
 
-    The two validator profiles, the literal diff, the ADAPTATION rules that reject the code and the
-    targets of the others are the runtime's (`RuntimeAdapter.security`, `adaptation`, `new_literals`,
-    `blocking_rules`, `adaptation_targets`); `runtime` defaults to the registry's for `library`.
+    `runtime` defaults to the registry's for `library`. The pipeline itself has its findings from
+    `Services.checker`; this is the same check for the evals and the tests.
+    """
+    runtime = runtime if runtime is not None else runtime_for(library)
+    findings = examine(runtime, working, base=base, palette=palette, origin=origin, rewrite=rewrite)
+    return _verdict(findings, runtime=runtime, literal_budget=literal_budget, rewrite=rewrite, data_texts=data_texts)
+
+
+def _verdict(
+    findings: CodeFindings, *, runtime: RuntimeAdapter, literal_budget: int, rewrite: bool, data_texts: frozenset[str]
+) -> CheckResult:
+    """What the findings on a working form mean: may it render, the blocking lines, the adaptation defect lines.
+
+    The ADAPTATION rules that reject the code and the targets of the others are the runtime's
+    (`RuntimeAdapter.blocking_rules`, `adaptation_targets`).
 
     Besides the two validator profiles, the plan's new string literals (`edits.new_literals`)
     must fit `literal_budget`; on a `rewrite` (a change that writes the base's text in another
@@ -1666,21 +1679,16 @@ def _check(
     budget bounds how much text the model writes, not what it says: personal data the
     user asked for (a name, an address, an e-mail address) is ordinary plot text.
     """
-    runtime = runtime if runtime is not None else runtime_for(library)
-    security = runtime.security(working)
-    adaptation = runtime.adaptation(working, original_palette=palette)
     rejecting = runtime.blocking_rules
-    # Both profiles parse the code, so an unparseable file is one `syntax` finding, not two.
-    blocking_findings = list(dict.fromkeys([*security, *(f for f in adaptation if f.rule in rejecting)]))
+    blocking_findings = findings.rejecting(rejecting)
     blocking = [
         f"validator {f.rule}" + (f" (line {f.line})" if f.line else "") + f": {f.message}" for f in blocking_findings
     ]
     blocking_rules = [f.rule for f in blocking_findings]
-    literals = runtime.new_literals(base, working)
-    added = sum(len(text) for text in literals if text not in data_texts)
+    added = sum(len(text) for text in findings.added if text not in data_texts)
     if rewrite:
         # The base literals the plan no longer holds: the old-language text the translation replaces.
-        dropped = sum(len(text) for text in runtime.new_literals(working, base) if text not in data_texts)
+        dropped = sum(len(text) for text in findings.dropped if text not in data_texts)
         literal_budget = min(MAX_NEW_LITERAL_CHARS, literal_budget + math.ceil(REWRITE_LITERAL_FACTOR * dropped))
     if added > literal_budget:
         blocking_rules.append("literal-budget")
@@ -1689,18 +1697,17 @@ def _check(
             f"{added - literal_budget} over the limit of {literal_budget} → derive text and values "
             "from df instead of writing them out. Likely cause: data or long text written into the code."
         )
-    if origin is not None and origin != base:
-        total = sum(len(text) for text in runtime.new_literals(origin, working) if text not in data_texts)
-        if total > MAX_NEW_LITERAL_CHARS:
-            if "literal-budget" not in blocking_rules:
-                blocking_rules.append("literal-budget")
-            blocking.append(
-                f"validator literal-budget: the plot holds {total} characters of string literals the catalogue "
-                f"code does not, {total - MAX_NEW_LITERAL_CHARS} over the limit of {MAX_NEW_LITERAL_CHARS} for "
-                "all versions together → shorten or drop text added earlier instead of adding more. "
-                "Likely cause: text added turn by turn."
-            )
-    soft = [f for f in adaptation if f.rule not in rejecting]
+    total = sum(len(text) for text in findings.piled if text not in data_texts)
+    if total > MAX_NEW_LITERAL_CHARS:
+        if "literal-budget" not in blocking_rules:
+            blocking_rules.append("literal-budget")
+        blocking.append(
+            f"validator literal-budget: the plot holds {total} characters of string literals the catalogue "
+            f"code does not, {total - MAX_NEW_LITERAL_CHARS} over the limit of {MAX_NEW_LITERAL_CHARS} for "
+            "all versions together → shorten or drop text added earlier instead of adding more. "
+            "Likely cause: text added turn by turn."
+        )
+    soft = [f for f in findings.adaptation if f.rule not in rejecting]
     targets = runtime.adaptation_targets
     defects = [
         f"{ADAPTATION_IDS.get(f.rule, 'SC-03')} (code): {f.message}"
@@ -2606,58 +2613,57 @@ async def _attempts(
         )
 
         yield _status(run, "checking", attempt)
-        started = time.monotonic()
-        applied = runtime.apply_plan(working, plan)
-        # Drift of the protected theme statements alone, once the round's retry is spent: put the base's
-        # statements back and check the rest as usual (owner decision, 2026-10-16), instead of ending the round.
-        restored = (
-            runtime.restore_protected(working, applied.drifted)
-            if applied.code is None and applied.drifted is not None and not _retry_left(run)
-            else None
+        outcome = await services.checker.check_plan(
+            PlanJob(
+                library=view.library,
+                working=working,
+                plan=plan,
+                palette=palette,
+                origin=view.normalised,
+                # Drift of the protected theme statements alone, once the round's retry is spent: put the base's
+                # statements back and check the rest as usual, instead of ending the round.
+                restore=not _retry_left(run),
+                rewrite=language_changed,
+                columns=columns,
+                dtypes=dict(dataset.column_dtypes),
+                parse_dates=list(dataset.parse_dates),
+                kinds=dict(kinds.kinds) if kinds is not None else {},
+            )
         )
-        if restored is not None:
+        run.timed("check", outcome.check_s)
+        if outcome.restored:
             run.drift_restored = True
-        code = applied.code if applied.code is not None else restored
-        if code is None:
-            run.timed("check", time.monotonic() - started)
-            run.edit_failures.update(applied.kinds)
+        code = outcome.code
+        if code is None or outcome.findings is None:
+            run.edit_failures.update(outcome.kinds)
             attribution(
                 "pipeline_check",
                 ledger,
                 attempt=attempt,
                 outcome="edits_failed",
-                edit_failures=len(applied.failures),
-                edit_failure_kinds=dict(sorted(Counter(applied.kinds).items())),
-                edit_tolerant=dict(sorted(Counter(applied.tolerant).items())),
+                edit_failures=len(outcome.failures),
+                edit_failure_kinds=dict(sorted(Counter(outcome.kinds).items())),
+                edit_tolerant=dict(sorted(Counter(outcome.tolerant).items())),
             )
-            feedback, previous_plan = applied.failures, plan
+            feedback, previous_plan = outcome.failures, plan
             _end_attempt(run, "edit_apply", feedback)
             continue
-        check = _check(
-            code,
-            library=view.library,
-            palette=palette,
-            base=working,
-            literal_budget=budget,
-            rewrite=language_changed,
-            origin=view.normalised,
-            data_texts=data_texts,
-            runtime=runtime,
+        check = _verdict(
+            outcome.findings, runtime=runtime, literal_budget=budget, rewrite=language_changed, data_texts=data_texts
         )
-        run.timed("check", time.monotonic() - started)
         run.validator_rules.update(check.blocking_rules)
         run.adaptation_rules.update(check.adaptation_rules)
         adaptation_lines = check.defects
         # A restored plan is logged once, by the drift kinds it had: `drift_restored`, or `rejected` when the
         # restored code then failed the validator.
-        drift_fields = {"drift_restored": dict(sorted(Counter(applied.kinds).items()))} if restored is not None else {}
+        drift_fields = {"drift_restored": dict(sorted(Counter(outcome.kinds).items()))} if outcome.restored else {}
         attribution(
             "pipeline_check",
             ledger,
             attempt=attempt,
-            outcome=("drift_restored" if restored is not None else "ok") if check.may_render else "rejected",
+            outcome=("drift_restored" if outcome.restored else "ok") if check.may_render else "rejected",
             edit_failures=0,
-            edit_tolerant=dict(sorted(Counter(applied.tolerant).items())),
+            edit_tolerant=dict(sorted(Counter(outcome.tolerant).items())),
             validator=check.blocking_rules,
             banned_imports=check.banned_imports,
             adaptation=check.adaptation_rules,
@@ -2669,17 +2675,12 @@ async def _attempts(
             continue
         note_changes(run, plan, changed=code != working, proofread=proofreading)
         working, previous_plan = code, None
-        try:
-            run_form = runtime.loader_block(
-                runtime.normalise(working, view.library),
-                columns=columns,
-                dtypes=dict(dataset.column_dtypes),
-                parse_dates=list(dataset.parse_dates),
-                kinds=dict(kinds.kinds) if kinds is not None else {},
-            )
-        except ValueError as exc:
+        if outcome.crash is not None:
+            raise outcome.crash
+        run_form = outcome.run_form
+        if run_form is None:
             attribution("pipeline_check", ledger, attempt=attempt, outcome="loader_failed", edit_failures=0)
-            feedback = [_line(f"the code could not take the data loader: {exc}")]
+            feedback = [_line(f"the code could not take the data loader: {outcome.loader_error}")]
             _end_attempt(run, "loader", feedback)
             continue
 

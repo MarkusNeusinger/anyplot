@@ -251,7 +251,8 @@ def test_a_renderer_outage_stops_the_static_run_as_an_outage(tmp_path: Path) -> 
     def outage(job: Any, theme: str) -> FakeOutcome:
         raise RendererUnavailable("connection refused")
 
-    with patch.dict(os.environ), patch("agents.anyplot.render.make_backend", return_value=FakeBackend(script=outage)):
+    backend = FakeBackend(script=outage)
+    with patch.dict(os.environ), patch("agents.anyplot.render.factory.make_backend", return_value=backend):
         os.environ.pop("AGENT_RENDERER", None)
         code = matrix.main(["--cases", "stress-compute-oversample", "--static", "--out", str(tmp_path)])
 

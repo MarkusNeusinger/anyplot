@@ -789,6 +789,57 @@ async def test_an_exception_ends_the_run_with_its_class_but_not_its_message(
     assert not any(SCHEMA_CANARY in record.getMessage() for record in caplog.records)
 
 
+def crash_the_first_load(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Let the loader fail with a bug on its first call; returns the working forms it was called with."""
+    loader_block = PythonRuntime.loader_block
+    calls: list[str] = []
+
+    def crash_once(self: Any, working: str, **kwargs: Any) -> str:
+        calls.append(working)
+        if len(calls) == 1:
+            raise RuntimeError("a bug in the loader")
+        return loader_block(self, working, **kwargs)
+
+    monkeypatch.setattr(PythonRuntime, "loader_block", crash_once)
+    return calls
+
+
+async def test_a_crashing_check_is_recorded_before_it_ends_the_run(
+    client: httpx.AsyncClient, swap_models, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="anyplot.agents.attribution")
+    crash_the_first_load(monkeypatch)
+    swap_models("gemini", default_script())
+    sid = await open_session(client)
+
+    plot = next(data for name, data in await create_plot(client, sid) if name == "plot")
+
+    assert (plot["status"], plot["reason"], plot["attempts"]) == ("failed", "error", 1)
+    checks = attribution_lines(caplog, "pipeline_check")
+    assert [(line["attempt"], line["outcome"]) for line in checks] == [(1, "ok")]
+    (result,) = attribution_lines(caplog, "pipeline_result")
+    assert (result["stages"], result["error"]) == (["error"], "RuntimeError")
+
+
+async def test_a_plan_over_the_literal_budget_is_repaired_although_its_loader_crashed(
+    client: httpx.AsyncClient, swap_models, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Such code never renders, so what its loader raises must not end the run."""
+    caplog.set_level(logging.INFO, logger="anyplot.agents.attribution")
+    calls = crash_the_first_load(monkeypatch)
+    padding = {"find": 'title = "', "replace": "notes = [" + ", ".join(['"' + "x" * 190 + '"'] * 12) + ']\ntitle = "'}
+    padded = {**SCATTER_PLAN, "edits": [*SCATTER_PLAN["edits"], padding]}
+    swap_models("gemini", default_script(plans=[padded, SCATTER_PLAN]))
+    sid = await open_session(client)
+
+    plot = next(data for name, data in await create_plot(client, sid) if name == "plot")
+
+    assert "notes = [" in calls[0] and "notes = [" not in calls[1]
+    assert (plot["status"], plot["attempts"]) == ("ok", 2)
+    (result,) = attribution_lines(caplog, "pipeline_result")
+    assert result["stages"] == ["validator", "reviewer_ok"]
+
+
 async def test_a_full_file_on_attempt_1_is_refused_and_attempt_2_may_send_one(
     client: httpx.AsyncClient, swap_models, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -39,8 +39,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from agents.renderer.commands import EXEC_DENY_ENV, FIGURE_FLAG, command_for
-from agents.renderer.executor import SANDBOX_PATH
+from agents.renderer.commands import EXEC_DENY_ENV, FIGURE_FLAG, SANDBOX_PATH, command_for
 from agents.renderer.wire import run_cpu_seconds
 
 from ...code.edits import AppliedPlan, apply_plan, new_literals, restore_protected

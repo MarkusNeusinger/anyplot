@@ -24,7 +24,7 @@ exits 0 and prints one line when none is found, and exits 1 naming each one that
 
 import shutil
 
-from .executor import SANDBOX_PATH
+from .commands import SANDBOX_PATH
 
 
 DELEGATE_PROGRAMS: tuple[str, ...] = (

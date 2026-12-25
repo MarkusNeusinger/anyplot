@@ -43,7 +43,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
 from PIL import Image
 
 
@@ -215,6 +214,9 @@ class AutoRejectResult:
 
 def dominant_color(image: Image.Image) -> tuple[tuple[int, int, int], float]:
     """The most common RGB color of an image and its share of the pixels (exact count)."""
+    # Imported here: the canvas sizes are read by code that measures no image and needs no numpy.
+    import numpy as np
+
     pixels = np.asarray(image.convert("RGB"))
     if not pixels.size:
         return (0, 0, 0), 1.0

@@ -103,7 +103,7 @@ from agents.evals.pricing import LOCATION_SURCHARGE, UnknownPrice, judge_cost, p
 from core.constants import SUPPORTED_LIBRARIES
 
 
-if TYPE_CHECKING:  # importing agents.anyplot builds the agents, so the runtime imports wait for `configure`
+if TYPE_CHECKING:  # importing the agents builds them from the settings, so the runtime imports wait for `configure`
     from agents.anyplot.models import JudgeClient
     from agents.anyplot.settings import AgentSettings
 

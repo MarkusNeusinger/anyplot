@@ -298,7 +298,7 @@ def _run(tree: Path, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 @pytest.mark.parametrize("workflow", ["impl-generate.yml", "impl-repair.yml"])
 def test_the_bare_copy_scans_without_the_agent_runtime(tmp_path, workflow):
-    """The package files of the copy are empty, so the ADK import of the real `agents/anyplot/__init__.py` never runs.
+    """The package files of the copy are empty, so the copy needs nothing that the real ones may import.
 
     The tree holds exactly the paths the workflow's `git archive` line names, so a path the validator needs and
     the step forgets fails here. The workspace holds a hostile `core` and `agents`, as a generator could leave

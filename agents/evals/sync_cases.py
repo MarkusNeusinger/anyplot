@@ -392,7 +392,7 @@ def bucket_name(requested: str | None) -> str:
 def _settings_refusal() -> str | None:
     """Why the agent settings refuse this shell environment, or None.
 
-    Constructed explicitly rather than relying on the import: `agents.anyplot` validates
+    Constructed explicitly rather than relying on the import: `agents.anyplot.agent` validates
     the settings once at import, and a process that imported it before would not again.
     """
     from pydantic import ValidationError

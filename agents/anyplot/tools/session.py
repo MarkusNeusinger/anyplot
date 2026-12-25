@@ -137,7 +137,6 @@ from core.spec_roles import DataRole
 
 from .. import telemetry
 from ..briefs import bindings_text, spec_brief, trimmed_profiles
-from ..code.data_code import check_data_code
 from ..data.bindings import carry_bindings
 from ..data.emptied import (
     added_columns,
@@ -1477,12 +1476,12 @@ async def run_data_code(code: str, source_language: str, tool_context: ToolConte
     if not isinstance(code, str) or not 0 < len(code) <= MAX_DATA_CODE_CHARS:  # ToolSafety checks it first
         return _error("invalid_arguments")
     language = source_language if source_language in SOURCE_LANGUAGES else "other"
-    prepared, findings = check_data_code(code)
+    services = get_services()
+    prepared, findings = await services.checker.check_data_code(code)
     if findings:
         attribution("data_code", ledger, outcome="invalid_code", language=language, rules=[f.rule for f in findings])
         lines = [f"line {f.line}: {f.message}" if f.line else f.message for f in findings[:MAX_FINDING_LINES]]
         return _error_lines("invalid_code", lines)
-    services = get_services()
     user = ledger.user_id or "anonymous"
     # Checked before the queue wait and counted after it, so a run that never starts is never counted; the user's
     # runs waiting in their other sessions at the same time (at most `AGENT_USER_MAX_RUNS` - 1) can each pass this

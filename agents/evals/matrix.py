@@ -181,7 +181,7 @@ from agents.evals.report import (
 )
 
 
-if TYPE_CHECKING:  # importing agents.anyplot builds the agents, so the runtime imports wait for `configure`
+if TYPE_CHECKING:  # importing the agents builds them from the settings, so the runtime imports wait for `configure`
     from agents.anyplot.plot_view import PlotView
     from agents.anyplot.render.contract import RuntimeAdapter
     from agents.anyplot.services import Services
@@ -204,8 +204,8 @@ DEFAULT_TOLERANCE = 0.05
 EVAL_RUNS_PER_MINUTE = 60
 EVAL_GLOBAL_DAILY_TOKENS = 1_000_000_000
 MAX_ATTEMPTS_CHOICES: tuple[int, ...] = (1, 2, 3)
-"""The values `--max-attempts` takes: 1 to `agents.anyplot.schemas.MAX_ATTEMPTS`, written out because
-importing that module builds the agents before `configure` has set the environment (a test keeps them equal)."""
+"""The values `--max-attempts` takes: 1 to `agents.anyplot.schemas.MAX_ATTEMPTS`, written out so that
+nothing of `agents.anyplot` loads before `configure` has set the environment (a test keeps them equal)."""
 MAX_THINKING_BUDGET = 8_192
 """The largest `--thinking-budget` value: `agents.anyplot.settings.MAX_THINKING_BUDGET`, written out for the
 same reason (a test keeps them equal)."""
@@ -2130,8 +2130,8 @@ def _run_static(args: argparse.Namespace, settings: "AgentSettings") -> int:
     during a stand-in render, which stops the run like an outage stops the matrix, so
     an outage never reads as broken bounds.
     """
-    from agents.anyplot.render import make_backend
     from agents.anyplot.render.contract import RendererUnavailable
+    from agents.anyplot.render.factory import make_backend
     from agents.evals.cases import CaseError, load_cases, select_cases
     from agents.evals.replay import NO_MODEL_CALL
     from agents.evals.stress import StaticContext, StaticResult, run_static
@@ -2175,8 +2175,8 @@ def _run_static(args: argparse.Namespace, settings: "AgentSettings") -> int:
 
 def _prepare_and_run(args: argparse.Namespace, settings: "AgentSettings", argv: list[str] | None) -> MatrixResult:
     """The checks that need the settings, then the run."""
-    from agents.anyplot.render import make_backend
     from agents.anyplot.render.contract import RendererUnavailable
+    from agents.anyplot.render.factory import make_backend
     from agents.anyplot.settings import AgentSettings
 
     price_of(settings.model)

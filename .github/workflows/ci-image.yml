@@ -1626,8 +1626,8 @@ jobs:
       # bump that changes MUI X's exports would leave the validator and the readiness hint on
       # the old list. The fix is in the message. The profile's error grammar then reads the
       # final error lines the step above left, as the runtime of JS-4 will read them; the module
-      # is loaded by its path, since it imports only the standard library and the package's
-      # __init__ imports ADK.
+      # is loaded by its path with the runner's bare Python, which works because it imports
+      # only the standard library.
       - name: The image's import allowlist equals the agents package's copy
         if: steps.check.outputs.should_build == 'true'
         run: |
