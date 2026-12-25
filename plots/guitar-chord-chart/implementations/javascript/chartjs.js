@@ -127,7 +127,7 @@ const unit = (chart) => {
 const dotRadius = (ctx) => 0.34 * unit(ctx.chart);
 const markRadius = (ctx) => 0.2 * unit(ctx.chart);
 const lineSet = (points, width) => ({ data: points, showLine: true, pointRadius: 0, pointHoverRadius: 0,
-  borderColor: t.ink, borderWidth: width, structural: true });
+  borderColor: t.ink, borderWidth: width, structural: true, order: 2 }); // higher order paints first, under the marks
 
 const fingers = [...new Set([...Object.keys(dots), ...Object.keys(barres)].map(Number))].sort((a, b) => a - b);
 const datasets = [
@@ -139,6 +139,7 @@ const datasets = [
     borderColor: fingerColor(f),
     borderCapStyle: "round",
     structural: false,
+    order: 1,
     pointHitRadius: 18,
   })),
   ...fingers.filter((f) => dots[f]).map((f) => ({
