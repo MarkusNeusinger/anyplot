@@ -11,7 +11,7 @@
   beside it, so one that somebody uploads by hand reads as unknown, never as a
   match. Pictures promoted before this change carry none and count as unknown
   until their pair's next merge; one that is still older than that merge raises
-  the alarm too.
+  the alarm too. (#23951)
 
 ### Fixed
 
@@ -21,4 +21,4 @@
   the renders of a later regeneration that the gate had refused. The promotion
   now compares the staged code hash with the file on `main` first. When they
   differ, it publishes and deletes nothing, and a comment on the pull request
-  says what to do.
+  says what to do. (#23951)
