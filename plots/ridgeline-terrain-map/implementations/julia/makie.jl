@@ -45,7 +45,10 @@ terrain(x, y) =
 elev = [terrain(x, y) for x in xs, y in ys]
 rim = [hypot((x - 38) / 5.5, (y - 13) / 3.4) for x in xs, y in ys]
 lake_level = median(elev[rim .< 1])   # flood the lower half of the basin
-elev[(rim .< 1) .& (elev .< lake_level)] .= lake_level
+# a smooth bowl floor that climbs from the water level outwards, so the land never falls below the lake near its shore
+bowl = [(lake_level + 330 * max(r - 1, 0)) * exp(-(max(r - 1, 0) / 1.8)^4) - 800 * (1 - exp(-(max(r - 1, 0) / 1.8)^4)) for r in rim]
+shore_land = [0.5 * (e + b + sqrt((e - b)^2 + 25^2)) for (e, b) in zip(elev, bowl)]   # smooth maximum of terrain and bowl
+elev = ifelse.((rim .< 1) .& (shore_land .< lake_level + 20), lake_level, shore_land)   # flood the basin floor, keep the land smooth
 df = DataFrame(
     EAST => repeat(collect(xs), length(ys)),
     NORTH => repeat(collect(ys); inner = length(xs)),
@@ -101,7 +104,7 @@ for yv in profiles
 end
 
 note = @sprintf(
-    "Invented landscape: two massifs, the Kestrel Pass between them and a reservoir to the south, computed from Gaussian peaks and smooth noise.\nVertical exaggeration %.1f× — 1 km of height is drawn %.1f times as long as 1 km from west to east.",
+    "Invented landscape: two massifs, the Kestrel Pass between them and a lake to the south, computed from Gaussian peaks and smooth noise.\nVertical exaggeration %.1f× — 1 km of height is drawn %.1f times as long as 1 km from west to east.",
     exaggeration, exaggeration,
 )
 Label(fig[2, 1], note; fontsize = 14, color = INK_SOFT, halign = :left, justification = :left, tellwidth = false)
