@@ -165,6 +165,7 @@ chart.setOption({
   legend: {
     bottom: 22,
     left: "center",
+    selectedMode: false, // the key only explains; a click must not hide a finger's dots and leave its barre
     itemGap: 30,
     itemWidth: 22,
     itemHeight: 22,
