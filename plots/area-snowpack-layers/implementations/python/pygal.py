@@ -5,6 +5,7 @@ Quality: 86/100 | Created: 2026-12-25
 """
 
 import os
+from datetime import datetime
 
 import numpy as np
 import pandas as pd
@@ -92,6 +93,8 @@ for day in pd.date_range("2024-11-01", "2025-05-31", freq="D"):
     spring_days = (day - melt_start).days
     if spring_days >= 0:
         melt = min(1.5 + 0.35 * spring_days, 24.0)  # mm of water lost from the top today
+        if layers and layers[-1]["kind"] == "snow" and (day - layers[-1]["formed"]).days < 4:
+            melt *= 0.25  # fresh snow reflects most of the sun, so it lasts a few days
         while melt > 0 and layers:
             take = min(melt, layers[-1]["mass"])
             layers[-1]["mass"] -= take
@@ -103,6 +106,8 @@ for day in pd.date_range("2024-11-01", "2025-05-31", freq="D"):
     for layer in reversed(layers):
         rho_eq = 450.0 if spring_days >= 0 else (260.0 if layer["kind"] == "hoar" else 330.0)
         rate = (0.008 if layer["kind"] == "hoar" else 0.035) + 0.0004 * overburden
+        if spring_days >= 0 and not layer["wet"]:
+            rate = 0.0  # dry layers stay level until the meltwater reaches them
         layer["rho"] += max(rho_eq - layer["rho"], 0.0) * min(rate, 0.2)
         overburden += layer["mass"]
 
@@ -113,7 +118,7 @@ for day in pd.date_range("2024-11-01", "2025-05-31", freq="D"):
         thickness = 100 * layer["mass"] / layer["rho"]
         top = bottom + thickness
         age = (day - layer["formed"]).days
-        if age >= 2 and surface - top <= wet_depth:
+        if age >= 4 and surface - top <= wet_depth:
             layer["wet"] = True
         if layer["wet"]:
             grain = "Melt forms (MF)"
@@ -245,6 +250,10 @@ chart = pygal.DateLine(
         f"inline:.series.serie-{len(series)} .line {{ stroke-width: 10px !important; }}",
         f"inline:.series.serie-{len(series) + 1} .line {{ stroke-width: 4px !important; }}",
         f"inline:.series.serie-{len(series) + 1} text {{ fill: {INK} !important; }}",
+        # On the web page the legend is a plain key and only the snow height answers the pointer
+        "inline:.legends { pointer-events: none; }",
+        "inline:.series { pointer-events: none; }",
+        f"inline:.series.serie-{len(series)} {{ pointer-events: auto; }}",
     ],
 )
 
@@ -253,7 +262,13 @@ for grain, points in series:
     title_for_legend = None if grain in shown else grain
     shown.add(grain)
     chart.add(title_for_legend, points, fill=True)
-chart.add("Snow height", outline)
+chart.add(
+    "Snow height",
+    outline,
+    show_dots=True,
+    dots_size=5,
+    formatter=lambda p: f"{datetime.fromtimestamp(p[0]):%d %b %Y}: {p[1]:.0f} cm",
+)
 chart.add(None, leader, show_dots=True, dots_size=8)
 
 # Save
