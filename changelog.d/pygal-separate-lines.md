@@ -6,4 +6,4 @@
   not in their data. Its SVG has no width of its own, so 14 live interactive
   pages that wrap it in a flex container stay blank. The guide now says what
   happens and which setting avoids it; the pictures themselves are repaired
-  one by one.
+  one by one. (#23985)
