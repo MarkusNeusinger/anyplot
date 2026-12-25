@@ -55,10 +55,15 @@ def get_size_reporter_script(target_origin: str) -> str:
     if (rects(size).join() !== sizes) body.style.cssText = css;
     var box = body.getBoundingClientRect();
     var style = getComputedStyle(body);
+    var margin = parseFloat(style['margin-' + end]);
+    var origin = root.getBoundingClientRect()[start];
     // The JavaScript pages clip what lies beyond the body, mostly empty parts of an SVG; elsewhere a chart may reach out
     var clips = style.overflow === 'hidden';
-    var edge = clips ? box[end] : Math.max.apply(null, rects(end).concat(box[end]));
-    var needed = edge - root.getBoundingClientRect()[start] + parseFloat(style['margin-' + end]);
+    // Without a doctype a body can't be wrapped around a chart that takes its height from it (older Plotly pages). It
+    // stays as tall as the frame, so there the charts alone say what is needed.
+    var stuck = document.compatMode === 'BackCompat' && charts.length > 0 && box[end] - origin + margin >= frame;
+    var edge = clips ? box[end] : Math.max.apply(null, rects(end).concat(stuck ? [] : box[end]));
+    var needed = edge - origin + margin;
     if (!clips && root['scroll' + axis] > root['client' + axis]) needed = Math.max(needed, root['scroll' + axis]);
     // A centred chart reaches further without the wrapping and could be cut off, so there it stays
     if (reach <= needed) body.style.cssText = css;
@@ -72,8 +77,20 @@ def get_size_reporter_script(target_origin: str) -> str:
     return Math.ceil(needed);
   }}
 
+  // An SVG without a width of its own shrinks to nothing in some page templates (Pygal). When a page shows no chart at
+  // all for that reason, give its SVG the size it was drawn for.
+  function unfold() {{
+    var charts = Array.from(document.querySelectorAll('svg, canvas, iframe'));
+    if (charts.some(function(el) {{ return el.getBoundingClientRect().width > 0; }})) return;
+    charts.forEach(function(el) {{
+      var box = el.viewBox && el.viewBox.baseVal;
+      if (!el.ownerSVGElement && box && box.width > 0) el.style.width = box.width + 'px';
+    }});
+  }}
+
   function reportSize() {{
     try {{
+      unfold();
       fits = true;
       var width = measure('width', 'left', 'right');
       var height = measure('height', 'top', 'bottom');

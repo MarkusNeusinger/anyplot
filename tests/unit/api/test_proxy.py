@@ -22,9 +22,11 @@ SITE_SCRIPT = get_size_reporter_script("https://anyplot.ai")
 
 # Just enough of a browser for the size reporter: one chart in a body with a margin of 8px, as Plotly writes it. The
 # body is as large as the frame unless it is wrapped around the chart, and the frame takes every size it is told, as
-# the plot page's frame does. `chart` gives the chart's size in a frame.
+# the plot page's frame does. `page.chart` gives the chart's size in a frame. The switches: `centred` puts the chart in
+# the middle of an unwrapped body, `quirks` is a page without a doctype, whose body keeps the height of the frame, and
+# `viewBox` is the size of an SVG that shows nothing until it gets a width.
 FAKE_PAGE = """
-const reports = [], timers = [];
+const reports = [], bodyWidths = [], timers = [];
 const setTimeout = (run) => timers.push(run);
 const window = {
   innerWidth: 1600,
@@ -32,30 +34,54 @@ const window = {
   parent: {
     postMessage(message, origin) {
       reports.push([message.width, message.height, origin]);
+      bodyWidths.push(style.width);
       window.innerWidth = message.width;
       window.innerHeight = message.height;
     },
   },
 };
-const drawn = () => chart([window.innerWidth, window.innerHeight]);
-const rect = (width, height) => ({ left: 8, top: 8, width, height, right: 8 + width, bottom: 8 + height });
+const drawn = () => (svg.style.width ? page.viewBox : page.chart([window.innerWidth, window.innerHeight]));
+const rect = (width, height, left = 8) => ({ left, top: 8, width, height, right: left + width, bottom: 8 + height });
 const style = {
-  get cssText() { return ''; },
-  set cssText(css) { this.width = this.height = css; },
+  width: '',
+  height: '',
+  get cssText() { return this.width + ';' + this.height; },
+  set cssText(css) { [this.width, this.height] = css.split(';'); },
 };
 const body = {
   style,
   getBoundingClientRect: () => rect(
     style.width === 'fit-content' ? drawn()[0] : window.innerWidth - 16,
-    style.height === 'fit-content' ? drawn()[1] : window.innerHeight - 16
+    style.height === 'fit-content' && !page.quirks ? drawn()[1] : window.innerHeight - 16
   ),
 };
 const documentElement = { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
-const svg = { getBoundingClientRect: () => rect(...drawn()) };
-const document = { readyState: 'complete', documentElement, body, querySelectorAll: () => [svg] };
+const svg = {
+  style: {},
+  viewBox: { baseVal: { width: page.viewBox ? page.viewBox[0] : 0 } },
+  getBoundingClientRect: () => rect(
+    ...drawn(), page.centred && style.width !== 'fit-content' ? (window.innerWidth - drawn()[0]) / 2 : 8
+  ),
+};
+const compatMode = page.quirks ? 'BackCompat' : 'CSS1Compat';
+const document = { readyState: 'complete', compatMode, documentElement, body, querySelectorAll: () => [svg] };
 const getComputedStyle = () => ({ 'margin-right': '8px', 'margin-bottom': '8px' });
 """
-RUN_REPORTS = "timers.forEach((run) => run()); console.log(JSON.stringify(reports));"
+RUN_REPORTS = """
+timers.forEach((run) => run());
+console.log(JSON.stringify({ reports, bodyWidths, overflow: documentElement.style.overflow }));
+"""
+
+
+def run_reports(page: str) -> dict:
+    """Run the script on the fake page and return the reports, the body's width at each, and the final overflow."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is not available")
+    script = SITE_SCRIPT.replace("<script>", "").replace("</script>", "")
+    code = f"const page = {page};\n{FAKE_PAGE}\n{script}\n{RUN_REPORTS}"
+    result = subprocess.run([node, "-e", code], capture_output=True, text=True, timeout=30, check=True)
+    return json.loads(result.stdout)
 
 
 @pytest.fixture
@@ -359,24 +385,35 @@ class TestSizeReporterScript:
         assert "height:" in SITE_SCRIPT
 
     @pytest.mark.parametrize(
-        ("chart", "size"),
+        ("page", "size", "overflow"),
         [
-            pytest.param("() => [700, 450]", [716, 466], id="smaller than the frame"),
-            pytest.param("() => [2400, 2400]", [2416, 2416], id="square and larger than the frame"),
-            pytest.param("(frame) => [frame[0] - 16, frame[1]]", [1600, 916], id="redraws itself for its frame"),
-            pytest.param("() => [0, 0]", [1600, 900], id="nothing drawn yet"),
+            pytest.param("{ chart: () => [700, 450] }", [716, 466], "hidden", id="smaller than the frame"),
+            pytest.param("{ chart: () => [2400, 2400] }", [2416, 2416], "hidden", id="larger than the frame"),
+            pytest.param(
+                "{ chart: (frame) => [frame[0] - 16, frame[1]] }", [1600, 916], "", id="redraws itself for its frame"
+            ),
+            pytest.param("{ chart: () => [0, 0] }", [1600, 900], "", id="nothing drawn yet"),
+            pytest.param("{ chart: () => [700, 450], quirks: true }", [716, 466], "hidden", id="no doctype"),
+            pytest.param(
+                "{ chart: () => [0, 0], viewBox: [2400, 1350] }", [2416, 1366], "hidden", id="SVG without a width"
+            ),
         ],
     )
-    def test_all_reports_give_the_size_of_the_drawing(self, chart, size):
-        """The three reports agree on the chart plus the body's margin, whatever the size of the frame."""
-        node = shutil.which("node")
-        if node is None:
-            pytest.skip("Node.js is not available")
-        script = SITE_SCRIPT.replace("<script>", "").replace("</script>", "")
-        code = f"const chart = {chart};\n{FAKE_PAGE}\n{script}\n{RUN_REPORTS}"
-        result = subprocess.run([node, "-e", code], capture_output=True, text=True, timeout=30, check=True)
+    def test_all_reports_give_the_size_of_the_drawing(self, page, size, overflow):
+        """The three reports agree on the chart plus the body's margin, and scrollbars go only when all of it fits."""
+        result = run_reports(page)
 
-        assert json.loads(result.stdout) == [[*size, "https://anyplot.ai"]] * 3
+        assert result["reports"] == [[*size, "https://anyplot.ai"]] * 3
+        assert result["overflow"] == overflow
+
+    def test_centred_chart_is_not_cut_off(self):
+        """In the old frame a centred chart ends beyond the size reported for it, so the body stays wrapped around it."""
+        centred = run_reports("{ chart: () => [700, 450], centred: true }")
+        at_the_start = run_reports("{ chart: () => [700, 450] }")
+
+        assert centred["reports"] == [[716, 466, "https://anyplot.ai"]] * 3
+        assert centred["bodyWidths"] == ["fit-content"] * 3
+        assert at_the_start["bodyWidths"] == [""] * 3
 
 
 class TestConstants:
