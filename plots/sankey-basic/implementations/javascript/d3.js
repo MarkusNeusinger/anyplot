@@ -131,8 +131,14 @@ for (const [c, colNodes] of columns) {
   }
 }
 
-// Stack each node's source/target links along its height, in link-array order,
-// and record the vertical centre of each link's allocated segment.
+// Stack each node's source/target links along its height in the order of the
+// bars at their other end (top to bottom), so links that run to or from
+// neighbouring bars stay neighbours and only unavoidable crossings remain.
+// Record the vertical centre of each link's allocated segment.
+for (const n of nodes) {
+  n.sourceLinks.sort((a, b) => a.target.y0 - b.target.y0);
+  n.targetLinks.sort((a, b) => a.source.y0 - b.source.y0);
+}
 for (const n of nodes) {
   let sy = n.y0;
   for (const l of n.sourceLinks) {
@@ -192,7 +198,40 @@ svg
   )
   .attr("stroke", (l) => colorOf.get(l.source.id))
   .attr("stroke-width", (l) => l.width)
-  .attr("stroke-opacity", 0.42);
+  .attr("stroke-opacity", 0.42)
+  .attr("class", "flow-link");
+
+// --- Hover text: a tooltip that exists only while the pointer is over a link
+// or a bar (hidden otherwise, so a still render shows nothing). -------------
+const unit = VALUE.match(/\(([^)]+)\)/)?.[1] ?? "";
+const container = d3.select("#container").style("position", "relative");
+const tip = container
+  .append("div")
+  .style("position", "absolute")
+  .style("display", "none")
+  .style("pointer-events", "none")
+  .style("padding", "8px 12px")
+  .style("border-radius", "6px")
+  .style("border", `1px solid ${t.grid}`)
+  .style("background", t.elevatedBg)
+  .style("color", t.ink)
+  .style("font-size", "16px")
+  .style("white-space", "nowrap")
+  .style("z-index", "10");
+const showTip = (event, text) => {
+  const [px, py] = d3.pointer(event, container.node());
+  tip
+    .style("display", "block")
+    .text(text)
+    .style("left", `${Math.min(px + 14, width - 330)}px`)
+    .style("top", `${Math.max(py - 40, 4)}px`);
+};
+const hideTip = () => tip.style("display", "none");
+const flowText = (l) => `${l.source.id} → ${l.target.id}: ${l.value} ${unit}`;
+svg
+  .selectAll(".flow-link")
+  .on("mousemove", (event, l) => showTip(event, flowText(l)))
+  .on("mouseleave", hideTip);
 
 // --- Nodes ----------------------------------------------------------------
 const nodeG = svg.append("g").selectAll("g").data(nodes).join("g");
@@ -206,7 +245,9 @@ nodeG
   .attr("rx", 3)
   .attr("fill", (n) => colorOf.get(n.id))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .on("mousemove", (event, n) => showTip(event, `${n.id}: ${n.value} ${unit} total`))
+  .on("mouseleave", hideTip);
 
 // --- Node labels: side columns get flush left/right labels outside the
 // diagram body; the middle column (fed from both sides) labels above. ---------
