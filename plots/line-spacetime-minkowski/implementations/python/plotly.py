@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -164,7 +164,7 @@ fig.add_trace(
         marker={"symbol": "line-ns", "size": 9, "line": {"color": BRAND, "width": 2}},
         text=[f"{u:g}" if round(u / step) % 2 == 0 else "" for u in units[on_x_axis]],
         textposition="bottom right",
-        textfont={"color": BRAND, "size": 9},
+        textfont={"color": BRAND, "size": 10},
         hoverinfo="skip",
         showlegend=False,
     )
@@ -179,7 +179,7 @@ fig.add_trace(
         marker={"symbol": "line-ew", "size": 9, "line": {"color": BRAND, "width": 2}},
         text=[f"{u:g}" if round(u / step) % 2 == 0 else "" for u in units[on_ct_axis]],
         textposition="middle right",
-        textfont={"color": BRAND, "size": 9},
+        textfont={"color": BRAND, "size": 10},
         hoverinfo="skip",
         showlegend=False,
     )
@@ -245,7 +245,7 @@ for ctp, _group in simultaneous.groupby(simultaneous["ctp"].round(6), sort=False
         textangle=-np.degrees(np.arctan(BETA)),
         yshift=9,
         xshift=2,
-        font={"color": BRAND, "size": 9},
+        font={"color": BRAND, "size": 10},
     )
 
 # Projection lines for one event off all four axes: parallel to x' (to the ct' axis) and to ct' (to the x' axis)
@@ -322,7 +322,7 @@ for idx, event in events.iterrows():
             xanchor="left" if on_right else "center",
             align="left",
             yanchor="bottom",
-            xshift=4 if on_right else 0,
+            xshift=9 if on_right else 0,  # clear of a worldline through the event
             yshift=12,
             bgcolor=ELEVATED_BG,
             bordercolor=EVENT_COLOR,
@@ -355,9 +355,11 @@ fig.add_annotation(
 
 region_font = {"color": INK_MUTED, "size": 13}
 fig.add_annotation(x=-0.3 * hi, y=0.92 * hi, text="FUTURE", showarrow=False, font=region_font)
-fig.add_annotation(x=0.35 * lo, y=0.8 * lo, text="PAST", showarrow=False, font=region_font)
+# PAST sits right of the ct axis, away from the ct' ticks that tilt into the left half of the past cone
+fig.add_annotation(x=-0.35 * lo, y=0.8 * lo, text="PAST", showarrow=False, font=region_font)
+# The left elsewhere is a narrow wedge crossed by the tilted lines: run its label up the left edge
 fig.add_annotation(
-    x=lo, y=0, text="ELSEWHERE", showarrow=False, xanchor="left", yanchor="top", yshift=-4, font=region_font
+    x=lo, y=-0.25 * lo, text="ELSEWHERE", textangle=-90, showarrow=False, xanchor="left", xshift=4, font=region_font
 )
 fig.add_annotation(x=hi, y=0.3 * BETA * hi, text="ELSEWHERE", showarrow=False, xanchor="right", font=region_font)
 
