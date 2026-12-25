@@ -7,4 +7,4 @@
   menus and toolbars included, and repeats the same size in every report. ECharts plots were not visible at all: the
   script that reports the size went in before every `</body>`, and the ECharts library carries one inside its own code,
   so the library broke off there and its source text filled the view. The script now goes in once, before the last one
-  (`api/routers/proxy.py`).
+  (`api/routers/proxy.py`). (#23977)
