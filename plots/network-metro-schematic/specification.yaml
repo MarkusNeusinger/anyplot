@@ -10,6 +10,12 @@ updated: null
 issue: 22874
 suggested: MarkusNeusinger
 
+# The London map that gave this map type its look, with 45-degree angles and interchange symbols
+sources:
+  inspired_by:
+    - title: "H. C. Beck, Pocket Underground map, Waterlow & Sons (1933)"
+      url: "https://artsandculture.google.com/asset/pocket-underground-map-henry-c-beck/AQGrQloi9u07rQ"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

@@ -10,6 +10,12 @@ updated: "2026-12-23T06:35:58Z"
 issue: 22975
 suggested: MarkusNeusinger
 
+# The standard that defines the notation of the diagram
+sources:
+  references:
+    - title: "Object Management Group, OMG Unified Modeling Language (OMG UML), Version 2.5.1, formal/2017-12-05 (2017)"
+      url: "https://www.omg.org/spec/UML/2.5.1"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

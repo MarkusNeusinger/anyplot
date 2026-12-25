@@ -10,6 +10,13 @@ updated: "2026-10-04T18:42:43Z"
 issue: 4414
 suggested: MarkusNeusinger
 
+# The paper in which the inventor of the root locus method published it under this name
+sources:
+  references:
+    - title: "W. R. Evans, Control System Synthesis by Root Locus Method, Transactions of the American Institute of Electrical Engineers 69, 66 (1950)"
+      url: "https://doi.org/10.1109/T-AIEE.1950.5060121"
+      doi: "10.1109/T-AIEE.1950.5060121"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

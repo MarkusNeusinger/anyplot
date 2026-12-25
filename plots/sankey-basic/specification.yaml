@@ -10,6 +10,13 @@ updated: 2026-07-25T11:37:13Z
 issue: 810
 suggested: MarkusNeusinger
 
+# The report with the diagram that gave the plot its name: heat streams drawn as bands of different width
+sources:
+  references:
+    - title: "A. B. W. Kennedy and H. R. Sankey, The Thermal Efficiency of Steam Engines, Minutes of the Proceedings of the Institution of Civil Engineers 134, 278 (1898)"
+      url: "https://doi.org/10.1680/imotp.1898.19100"
+      doi: "10.1680/imotp.1898.19100"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

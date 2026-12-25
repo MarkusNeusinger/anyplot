@@ -7,6 +7,13 @@ updated: "2026-06-07T22:32:14Z"
 issue: 4668
 suggested: MarkusNeusinger
 
+# Weibull's own paper, which draws this plot with the straight line and its parameters
+sources:
+  references:
+    - title: "W. Weibull, A Statistical Distribution Function of Wide Applicability, Journal of Applied Mechanics 18, 293 (1951)"
+      url: "https://doi.org/10.1115/1.4010337"
+      doi: "10.1115/1.4010337"
+
 # Classification tags
 tags:
   plot_type:

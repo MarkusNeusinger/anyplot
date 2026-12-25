@@ -10,6 +10,13 @@ updated: null
 issue: 22884
 suggested: MarkusNeusinger
 
+# The book whose figure-ground maps of one square mile of a city, all at one scale, gave the plot its look
+sources:
+  inspired_by:
+    - title: "A. B. Jacobs, Great Streets, MIT Press (1993)"
+      url: "https://books.google.com/books?id=pTuU9Hm-O40C"
+      isbn: "978-0-262-10048-9"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

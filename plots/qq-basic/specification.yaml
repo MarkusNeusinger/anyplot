@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 977
 suggested: MarkusNeusinger
 
+# The paper that introduced the quantile (Q-Q) plot
+sources:
+  references:
+    - title: "M. B. Wilk and R. Gnanadesikan, Probability plotting methods for the analysis of data, Biometrika 55, 1 (1968)"
+      url: "https://doi.org/10.1093/biomet/55.1.1"
+      doi: "10.1093/biomet/55.1.1"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

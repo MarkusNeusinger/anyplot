@@ -8,7 +8,7 @@ A 3D contour plot displays contour lines or filled contour bands on a three-dime
 
 - Visualizing mathematical functions where both the surface shape and specific level curves matter, such as optimization landscapes with critical points
 - Analyzing terrain elevation data with highlighted altitude bands for topographic analysis and route planning
-- Displaying electromagnetic field distributions with equipotential surfaces in physics and engineering
+- Displaying an electric potential over a plane, with its equipotential lines drawn as level curves on the surface
 - Examining response surfaces in experimental design where understanding both trends and thresholds is important
 
 ## Data
@@ -25,6 +25,8 @@ A 3D contour plot displays contour lines or filled contour bands on a three-dime
 - Consider projecting contours onto the base plane as well as the surface for reference
 - Enable rotation for interactive libraries to explore the 3D structure
 - Include a colorbar to indicate the value scale of contour levels
+- Set the name and the tick values of each axis next to its own edge, with x, y and z right-handed, so that a position is not read as its mirror image
+- An opaque surface covers the curves, axis edges and base-plane contours behind it, so no curve crosses a slope of another height; without a surface or with a translucent one, the far side may show through
 
 ## What a good version looks like
 

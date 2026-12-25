@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 3650
 suggested: MarkusNeusinger
 
+# The paper that introduced the mosaic plot, its name and its areas proportional to the counts
+sources:
+  references:
+    - title: "J. A. Hartigan and B. Kleiner, Mosaics for Contingency Tables, Computer Science and Statistics: Proceedings of the 13th Symposium on the Interface, p. 268 (1981)"
+      url: "https://doi.org/10.1007/978-1-4613-9464-8_37"
+      doi: "10.1007/978-1-4613-9464-8_37"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

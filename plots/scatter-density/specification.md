@@ -27,7 +27,6 @@ A scatter plot in which every observation stays a point and its color shows how 
 - The colormap is the sequential Imprint ramp for marks, its sparse end stays visible against the background, and a color bar names the density measure (for example "Point density (KDE, share of peak)" or "Neighbors within radius"); its numbers are preferably a share of the peak or a count, which read without knowing a density's unit
 - If both axes hold the same quantity, they share one scale with equal aspect and a labeled 1:1 line is drawn
 - Differs from `scatter-color-mapped`, which colors points by a third column of the data; here the color comes from the positions themselves. `histogram-2d` and `hexbin-basic` replace the points with bins, `contour-density` draws contour lines with the points as an optional overlay, and `heatmap-geographic` lays a continuous density layer over a map
-- Reference: https://cran.r-project.org/web/packages/ggpointdensity/readme/README.html
 
 ## What a good version looks like
 

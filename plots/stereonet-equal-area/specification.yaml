@@ -10,6 +10,13 @@ updated: null
 issue: 4576
 suggested: MarkusNeusinger
 
+# The paper that introduced the equal-area projection for fabric data in geology
+sources:
+  references:
+    - title: "W. Schmidt, Gefügestatistik, Tschermaks Mineralogische und Petrographische Mitteilungen 38, 392 (1925)"
+      url: "https://doi.org/10.1007/BF02993943"
+      doi: "10.1007/BF02993943"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

@@ -38,7 +38,6 @@ A main line plot contains a smaller plot that magnifies one marked region of it.
 - The two axes may be enlarged by different factors; a printed magnification factor is optional, and where one is printed it names its axis (for example "x ×2.7")
 - Check values: with a main x axis from 0 to 200, a window from 160 to 190 and an inset 40 percent as wide as the main plot area, x is enlarged by 0.4 × 200 / 30 ≈ 2.7
 - Differs from `subplot-mosaic`, which places panels with different content side by side; here the second plot lies inside the first and repeats part of its data. `line-multi` and `line-loss-training` show their lines at one scale only
-- References: https://docs.originlab.com/app/zoomed_inset/ and, for the frame and the two connectors, https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.indicate_inset.html
 
 ## What a good version looks like
 

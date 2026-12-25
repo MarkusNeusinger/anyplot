@@ -10,6 +10,12 @@ updated: null
 issue: 22908
 suggested: MarkusNeusinger
 
+# The book that made the chart known; it credits Ibry with the invention and shows a Paris to Lyon timetable
+sources:
+  references:
+    - title: "É.-J. Marey, La méthode graphique dans les sciences expérimentales et principalement en physiologie et en médecine, G. Masson (1878)"
+      url: "https://archive.org/details/b21919070"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

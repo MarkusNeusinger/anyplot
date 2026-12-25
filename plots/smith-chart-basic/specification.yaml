@@ -10,6 +10,12 @@ updated: 2026-05-20T14:28:35Z
 issue: 3792
 suggested: MarkusNeusinger
 
+# The article in which Smith first published the chart
+sources:
+  references:
+    - title: "P. H. Smith, Transmission Line Calculator, Electronics 12, 29 (1939)"
+      url: "https://www.worldradiohistory.com/Archive-Electronics/30s/Electronics-1939-01.pdf"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

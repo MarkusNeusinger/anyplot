@@ -10,6 +10,13 @@ updated: null
 issue: 22880
 suggested: MarkusNeusinger
 
+# The book that sets out the rules: colors that group and curved lines that get thinner toward the outside
+sources:
+  references:
+    - title: "T. Buzan and B. Buzan, The Mind Map Book, BBC Books (1993)"
+      url: "https://books.google.com/books?id=Yqd9AAAAMAAJ"
+      isbn: "978-0-563-36373-6"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

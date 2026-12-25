@@ -28,7 +28,6 @@ A mind map puts one central topic in the middle and lets its main branches grow 
 - Labels are horizontal, free of overlaps, and stand just above, beside or at the end of their own line, clear enough that no line cuts through the text; a descender that reaches the line is fine. The text on the left side grows toward the left and the text on the right side toward the right
 - No axes, ticks or gridlines, because positions carry no scale
 - Differs from `network-hierarchical`, which puts the root at the top or left with nodes on fixed levels, and from `dendrogram-radial`, which clusters measured data; here branches grow from the center to both sides, and color and line width show branch and depth
-- Reference: https://en.wikibooks.org/wiki/Note_Taking/Mind_Mapping
 
 ## What a good version looks like
 

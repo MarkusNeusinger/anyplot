@@ -10,6 +10,13 @@ updated: 2026-10-04T18:42:43Z
 issue: 1011
 suggested: MarkusNeusinger
 
+# The book with the chapter on the sparkline, by the author who introduced it
+sources:
+  references:
+    - title: "E. R. Tufte, Beautiful Evidence, Graphics Press (2006)"
+      url: "https://www.edwardtufte.com/book/beautiful-evidence/"
+      isbn: "0-9613921-7-7"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

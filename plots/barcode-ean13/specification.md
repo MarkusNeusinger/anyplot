@@ -20,7 +20,8 @@ A standard EAN-13 barcode visualization commonly used for retail products worldw
 
 ## Notes
 
-- Include quiet zones (white space) of at least 9 module widths on left and 9 on right
+- Include quiet zones (white space) of at least 11 module widths on left and 7 on right
+- The barcode MUST be readable by a standard barcode reader, so the bars are dark on a light ground in both themes: light bars on a dark page are not read
 - Render start guard (101), center guard (01010), and end guard (101) patterns
 - Use standard bar width ratios: bars are 1, 2, 3, or 4 modules wide
 - Display human-readable digits below the barcode with the first digit outside left guard
@@ -34,5 +35,5 @@ A standard EAN-13 barcode visualization commonly used for retail products worldw
 - A good version shows: bar and space widths that follow from the encoded digits, each a whole number of modules, as the Notes ask; position is construction here, so widths are never drawn at random or evened out.
 - A good version shows: the human-readable digits below the bars, as the Notes ask, matching the encoded number, with the first digit outside the left guard and the other digits under the two halves of the symbol.
 - A good version shows: guard bars that stand out from the digit bars, by convention drawn longer so that they reach down between the groups of digits.
-- A good version shows: quiet zones as blank space to the left and right of the bars, as the Notes ask, with solid, sharp-edged bars in strong contrast with the spaces in both themes.
+- A good version shows: quiet zones as blank space to the left and right of the bars, as the Notes ask, with solid, sharp-edged dark bars on a light ground in both themes, on a light tile where the page is dark, so that a barcode reader returns the number below the bars.
 - Expected, not a defect: no data axes, ticks, grid or legend, a sparse monochrome picture, an irregular rhythm of thick and thin bars, and a light tile behind the symbol in the dark theme.

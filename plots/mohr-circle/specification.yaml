@@ -10,6 +10,12 @@ updated: "2026-05-30T08:49:44Z"
 issue: 4432
 suggested: MarkusNeusinger
 
+# Mohr's collected papers, which draw the circle on a normal stress axis and a shear stress axis
+sources:
+  references:
+    - title: "O. Mohr, Abhandlungen aus dem Gebiete der technischen Mechanik, Wilhelm Ernst & Sohn (1906)"
+      url: "https://archive.org/details/abhandlungenaus00mohrgoog"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

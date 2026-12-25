@@ -10,6 +10,13 @@ updated: 2026-05-17T17:42:35Z
 issue: 3237
 suggested: MarkusNeusinger
 
+# The inventor's own book about the bands
+sources:
+  references:
+    - title: "J. Bollinger, Bollinger on Bollinger Bands, McGraw-Hill (2001)"
+      url: "https://www.mheducation.com/highered/mhp/product/bollinger-on-bollinger-bands.html"
+      isbn: "978-0-07-137368-5"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

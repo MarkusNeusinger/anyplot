@@ -32,7 +32,7 @@ For one place, the chart puts the date on the x-axis and the height above the gr
 - At least one layer of surface hoar, about 1 to 2 cm thick when it is buried, forms on the surface, is buried by the next snowfall and stays visible as a thin band that sinks toward the ground over the following weeks, until meltwater turns it into melt forms. It is drawn at its true thickness, not widened. A text label names the layer and gives the date of the snowfall that buried it, for example "Surface hoar, buried" followed by that date, and a thin leader line runs from the label to the band, ending on the band itself.
 - Every snowfall that clearly raises the snow height starts as new snow, also in spring. A layer can change its grain type later, for example from new snow to rounded grains after some days, to faceted crystals after several cold days, or to melt forms when it gets wet. The band then changes color on that date and keeps its place in the stack.
 - Neighboring layers of the same grain type may run together in one color. Thin lines between layers are allowed if they are page-colored or faint enough that the stack's colors stay clear.
-- Colors follow the international convention (appendix A.2 of the classification cited below) as closely as the Imprint palette allows:
+- Colors follow the international convention (appendix A.2 of the International Classification for Seasonal Snow on the Ground) as closely as the Imprint palette allows. The convention's fuchsia for surface hoar has little contrast with the layers around it, so the surface hoar color is chosen by its contrast with its neighbors:
   - New snow takes brand green.
   - Faceted crystals take cyan for the convention's light blue.
   - Depth hoar takes blue.
@@ -43,9 +43,8 @@ For one place, the chart puts the date on the x-axis and the height above the gr
 - The legend names the grain types in words. The two-letter codes (PP, RG, FC, DH, SH, MF) may stand beside the words but never replace them.
 - The height axis starts at 0 at the ground and is labeled in centimeters. The date axis covers the whole winter and marks the first day of each month with a tick, a grid line or the month's name; no tick or grid line stands in the middle of a month. Dates without snow at the start and end of the winter stay on the axis as empty space.
 - The title names the station and the winter.
-- Check values: leaving wind and evaporation aside, a layer keeps its mass until it melts, and its mass per area is its thickness in meters times its density. A layer of 30 cm at 100 kg/m³ holds 30 kg/m², which equals 30 mm of water. Once it has settled to 300 kg/m³, it is 10 cm thick. ([International Classification for Seasonal Snow on the Ground, section 2.5](https://cryosphericsciences.org/wp-content/uploads/2019/02/snowclass_2009-11-23-tagged-highres.pdf))
+- Check values: leaving wind and evaporation aside, a layer keeps its mass until it melts, and its mass per area is its thickness in meters times its density. A layer of 30 cm at 100 kg/m³ holds 30 kg/m², which equals 30 mm of water. Once it has settled to 300 kg/m³, it is 10 cm thick.
 - Differs from the existing `area-stacked` and `area-cumulative-flow` specs, where the same series run through the whole chart, and from `column-stratigraphic`, which shows the layers of one place at one time.
-- Reference: [NHESS 20, 1557, 2020, figure 3 (a, c, e)](https://nhess.copernicus.org/articles/20/1557/2020/), which draws simulated layer heights and grain types through part of a winter and notes that the conventional fuchsia for surface hoar has little contrast with the layers around it.
 
 ## What a good version looks like
 

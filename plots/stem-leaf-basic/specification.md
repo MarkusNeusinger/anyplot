@@ -31,9 +31,8 @@ A stem-and-leaf plot splits each number into a stem (its leading digits) and a l
 - A key such as `6 | 3 = 63` explains how to read it, with a value shown in the plot whose stem and leaf are different digits
 - In the back-to-back form the key gives one reading per side and says which side each is for, because on the left the leaf stands before the stem, for example `3 | 6 = 63`
 - The picture names the measured quantity, with its unit where it has one
-- Check values: 44, 46, 47, 49, 63, 64, 66, 68, 68, 72, 72, 75, 76, 81, 84, 88, 106 give the rows `4 | 4679`, `5 |`, `6 | 34688`, `7 | 2256`, `8 | 148`, `9 |` and `10 | 6` ([source](https://en.wikipedia.org/wiki/Stem-and-leaf_display))
+- Check values: 44, 46, 47, 49, 63, 64, 66, 68, 68, 72, 72, 75, 76, 81, 84, 88, 106 give the rows `4 | 4679`, `5 |`, `6 | 34688`, `7 | 2256`, `8 | 148`, `9 |` and `10 | 6`
 - Differs from `stem-basic`, which is the signal processing plot of markers on vertical lines, and from `histogram-basic`, whose bars hide the single values
-- Reference: https://onlinestatbook.com/2/graphing_distributions/stem.html
 
 ## What a good version looks like
 

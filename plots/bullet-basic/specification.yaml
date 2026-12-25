@@ -10,6 +10,12 @@ updated: 2026-05-29T15:05:52Z
 issue: 999
 suggested: MarkusNeusinger
 
+# The designer's own definition of the chart: the ranges in one hue, the bar and the short line for the target
+sources:
+  references:
+    - title: "S. Few, Bullet Graph Design Specification, Perceptual Edge (2006, revised 2013)"
+      url: "https://www.perceptualedge.com/articles/misc/Bullet_Graph_Design_Spec.pdf"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

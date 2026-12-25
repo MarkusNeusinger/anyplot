@@ -10,6 +10,13 @@ updated: 2025-12-14T08:58:33Z
 issue: 689
 suggested: MarkusNeusinger
 
+# The book the field names for the box-and-whisker plot and its 1.5 rule
+sources:
+  references:
+    - title: "J. W. Tukey, Exploratory Data Analysis, Addison-Wesley (1977)"
+      url: "https://archive.org/details/exploratorydataa0000tuke_7616"
+      isbn: "0-201-07616-0"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

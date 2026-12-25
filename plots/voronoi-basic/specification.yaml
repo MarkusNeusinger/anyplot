@@ -10,6 +10,13 @@ updated: null
 issue: 3415
 suggested: MarkusNeusinger
 
+# The memoir on the partition of space that the diagram is named for
+sources:
+  references:
+    - title: "G. Voronoi, Nouvelles applications des paramètres continus à la théorie des formes quadratiques. Deuxième mémoire. Recherches sur les parallélloèdres primitifs, Journal für die reine und angewandte Mathematik 134, 198 (1908)"
+      url: "https://doi.org/10.1515/crll.1908.134.198"
+      doi: "10.1515/crll.1908.134.198"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

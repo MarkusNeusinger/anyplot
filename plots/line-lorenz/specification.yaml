@@ -10,6 +10,13 @@ updated: null
 issue: 22910
 suggested: MarkusNeusinger
 
+# The paper that introduced the curve and its straight line of equality
+sources:
+  references:
+    - title: "M. O. Lorenz, Methods of Measuring the Concentration of Wealth, Publications of the American Statistical Association 9, 209 (1905)"
+      url: "https://doi.org/10.1080/15225437.1905.10503443"
+      doi: "10.1080/15225437.1905.10503443"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

@@ -10,6 +10,13 @@ updated: 2026-07-24T10:30:48Z
 issue: 820
 suggested: MarkusNeusinger
 
+# The paper that sets up one parallel axis per variable and draws each point as a line across all of them
+sources:
+  references:
+    - title: "A. Inselberg, The plane with parallel coordinates, The Visual Computer 1, 69 (1985)"
+      url: "https://doi.org/10.1007/BF01898350"
+      doi: "10.1007/BF01898350"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

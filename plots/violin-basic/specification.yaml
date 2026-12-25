@@ -10,6 +10,13 @@ updated: 2026-02-21T12:00:00Z
 issue: 722
 suggested: MarkusNeusinger
 
+# The paper that introduced the violin plot and named it
+sources:
+  references:
+    - title: "J. L. Hintze and R. D. Nelson, Violin Plots: A Box Plot-Density Trace Synergism, The American Statistician 52, 181 (1998)"
+      url: "https://doi.org/10.1080/00031305.1998.10480559"
+      doi: "10.1080/00031305.1998.10480559"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

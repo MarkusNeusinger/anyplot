@@ -10,6 +10,12 @@ updated: null
 issue: 22985
 suggested: MarkusNeusinger
 
+# The lecture that introduced the diagram with its tilted axes and its light cone
+sources:
+  references:
+    - title: "H. Minkowski, Raum und Zeit, Jahresbericht der Deutschen Mathematiker-Vereinigung 18, 75 (1909)"
+      url: "https://eudml.org/doc/145167"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

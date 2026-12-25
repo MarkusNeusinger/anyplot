@@ -32,7 +32,6 @@ A weekly timetable lays out the days of a week as columns and the time of day do
 - Every event fits its category in name and time of day; rows with the same title are one repeating event, so they share one category and one spelling of the title
 - Category colors have a legend
 - Differs from `gantt-basic`, where each task has its own row on a continuous date axis; here many events share a column and the axis is the hours of one day
-- The reference is the manual of the LaTeX `schedule` package (https://mirrors.ctan.org/macros/latex/contrib/schedule/schedule.pdf), whose drawn example shows day headers along the top, hour labels down the left edge and boxed events carrying their name and time
 
 ## What a good version looks like
 

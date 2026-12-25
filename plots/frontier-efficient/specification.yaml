@@ -10,6 +10,13 @@ updated: null
 issue: 3342
 suggested: MarkusNeusinger
 
+# The paper behind Modern Portfolio Theory and the efficient set of portfolios by mean and variance
+sources:
+  references:
+    - title: "H. Markowitz, Portfolio Selection, The Journal of Finance 7, 77 (1952)"
+      url: "https://doi.org/10.1111/j.1540-6261.1952.tb01525.x"
+      doi: "10.1111/j.1540-6261.1952.tb01525.x"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

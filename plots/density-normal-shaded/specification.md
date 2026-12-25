@@ -24,9 +24,8 @@ The theoretical bell curve of a normal distribution, drawn from its density form
 - The printed probability is calculated from the distribution's cumulative distribution function and equals the shaded area, including the part of a tail beyond the end of the axis; for two tails, the text says whether it means each tail or both together
 - Cut-offs or standard deviation steps are marked on the x axis, and the density axis starts at 0; where x has a unit, the density axis title preferably names the inverse of it, for example "Probability density (per g)"
 - A cut-off is printed with enough digits that the printed probability follows from it: for mean 18.6 and standard deviation 0.9, the lower 2.5% end at 16.84, while 16.8 is exactly two standard deviations away and gives 2.3%
-- Check values: on the standard normal curve, 0.025 lies in each tail beyond ±1.96 (0.05 in both) and 0.6827 within ±1; for mean 100 and standard deviation 15, 0.0228 lies above 130 ([NIST table](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3671.htm))
+- Check values: on the standard normal curve, 0.025 lies in each tail beyond ±1.96 (0.05 in both) and 0.6827 within ±1; for mean 100 and standard deviation 15, 0.0228 lies above 130
 - Differs from `density-basic`, which smooths observations into a kernel estimate; `histogram-returns-distribution` and `histogram-capability` draw a histogram of observed data with a fitted normal curve on top
-- Reference: [Areas under normal distributions](https://onlinestatbook.com/2/normal_distribution/areas_normal.html), which shades the central 68% and 95% and an upper tail on bell curves with different means and standard deviations
 
 ## What a good version looks like
 

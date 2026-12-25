@@ -33,9 +33,8 @@ A feed-forward neural network architecture diagram draws each layer as a vertica
 - The diagram has no data axes, ticks or grid; position encodes only layer order and unit index
 - Where a click hides circles, the links and the ellipsis that belong to them disappear too
 - The layer labels stay readable while the pointer is over the diagram; where circles or ellipses have hover text, it names their layer and shows no bare x and y values
-- Check values: drawn without an ellipsis, a network with 3, 4 and 2 units has 20 links, and one with 3, 4, 4 and 1 units has 32, equal to their weights without biases (cs231n, Neural Networks Part 1: https://cs231n.github.io/neural-networks-1/)
+- Check values: drawn without an ellipsis, a network with 3, 4 and 2 units has 20 links, and one with 3, 4, 4 and 1 units has 32, equal to their weights without biases
 - Differs from `network-hierarchical`, which draws parent-child branches, and from `network-bipartite`, which draws listed links between two sets; here the layer order alone gives all links
-- Reference: https://cs231n.github.io/neural-networks-1/
 
 ## What a good version looks like
 

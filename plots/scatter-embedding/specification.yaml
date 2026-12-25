@@ -10,6 +10,15 @@ updated: "2026-08-11T00:00:00Z"
 issue: 5236
 suggested: MarkusNeusinger
 
+# The two papers that introduced the methods, one for t-SNE and one for UMAP
+sources:
+  references:
+    - title: "L. van der Maaten and G. Hinton, Visualizing Data using t-SNE, Journal of Machine Learning Research 9, 2579 (2008)"
+      url: "https://www.jmlr.org/papers/v9/vandermaaten08a.html"
+    - title: "L. McInnes, J. Healy and J. Melville, UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction, arXiv:1802.03426 (2018)"
+      url: "https://arxiv.org/abs/1802.03426"
+      doi: "10.48550/arXiv.1802.03426"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:

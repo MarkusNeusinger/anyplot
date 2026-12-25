@@ -10,6 +10,13 @@ updated: null
 issue: 22869
 suggested: MarkusNeusinger
 
+# Ishikawa's own book on the diagram that carries his name and on the other basic quality tools
+sources:
+  references:
+    - title: "K. Ishikawa, Guide to Quality Control, Asian Productivity Organization (1976)"
+      url: "https://archive.org/details/guidetoqualityco00ishi"
+      isbn: "92-833-1036-5"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
