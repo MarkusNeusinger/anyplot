@@ -1,0 +1,266 @@
+"""anyplot.ai
+curve-hype-maturity: Technology Hype Curve with Maturity Phases
+Library: letsplot | Python 3.14
+Quality: pending | Created: 2026-12-25
+"""
+
+import math
+import os
+import textwrap
+from itertools import pairwise
+
+import numpy as np
+import pandas as pd
+from lets_plot import (
+    LetsPlot,
+    aes,
+    element_blank,
+    element_line,
+    element_rect,
+    element_text,
+    geom_line,
+    geom_point,
+    geom_segment,
+    geom_text,
+    geom_vline,
+    ggplot,
+    ggsave,
+    ggsize,
+    labs,
+    layer_tooltips,
+    scale_fill_manual,
+    scale_shape_manual,
+    scale_x_continuous,
+    scale_y_continuous,
+    theme,
+)
+
+
+LetsPlot.setup_html()
+
+# Theme tokens
+THEME = os.getenv("ANYPLOT_THEME", "light")
+PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
+ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
+INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
+INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+
+# Imprint palette (categorical; unused here because the year classes are ordered)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential marks ramp for the render's theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Constants
+YEAR_CLASSES = ["Under 2 years", "2 to 5 years", "5 to 10 years", "Over 10 years"]
+CLASS_SHAPES = [21, 24, 22, 23]  # filled circle, triangle, square, diamond
+PHASES = ["Trigger", "Peak", "Trough", "Recovery", "Plateau"]
+PHASE_LIMITS = [0.13, 0.31, 0.49, 0.73]  # limits between the five phases along the time axis
+
+
+def hype_curve(t):
+    """Expectations along the time axis: a narrow bell for the peak plus a slow logistic rise to the plateau."""
+    t = np.asarray(t, dtype=float)
+    return 0.04 + 0.92 * np.exp(-(((t - 0.2) / 0.075) ** 2)) + 0.5 / (1 + np.exp(-(t - 0.62) / 0.065))
+
+
+# Columns: set these to your table's column names
+TECHNOLOGY = "Technology"  # role: technology
+POSITION = "Position along the curve"  # role: position
+YEARS_TO_PLATEAU = "Years to plateau"  # role: years_to_plateau
+
+# Data: replace this block with your own table, for example df = pd.read_csv("assessment.csv")
+df = pd.DataFrame(
+    {
+        TECHNOLOGY: [
+            "Gene drives for invasive rodents",
+            "Cloned endangered species",
+            "Assisted coral evolution",
+            "AI camera-trap identification",
+            "eDNA biodiversity surveys",
+            "Satellite whale counting",
+            "Drone anti-poaching patrols",
+            "Acoustic bat deterrents",
+            "Bioacoustic bird monitoring",
+            "Thermal drone census",
+            "GPS wildlife collars",
+            "Radio telemetry",
+        ],
+        POSITION: [0.06, 0.10, 0.155, 0.20, 0.245, 0.28, 0.36, 0.45, 0.56, 0.665, 0.80, 0.92],
+        YEARS_TO_PLATEAU: [
+            "Over 10 years",
+            "Over 10 years",
+            "5 to 10 years",
+            "2 to 5 years",
+            "2 to 5 years",
+            "5 to 10 years",
+            "2 to 5 years",
+            "5 to 10 years",
+            "2 to 5 years",
+            "Under 2 years",
+            "Under 2 years",
+            "Under 2 years",
+        ],
+    }
+)
+
+# Plot: reads only df and the constants above
+grid = np.linspace(0, 1, 801)
+heights = hype_curve(grid)
+peak_t = grid[np.argmax(heights)]
+after_peak = grid > peak_t
+trough_t = grid[after_peak][np.argmin(heights[after_peak])]
+peak_h, trough_h = heights.max(), heights[after_peak].min()
+curve = pd.DataFrame({POSITION: grid, "Expectations": heights})
+
+step = peak_h * 0.062  # height of one label line in data units
+char_w = 0.0092  # width of one label character in time-axis units
+gap_x = 0.03  # distance between a marker and a label beside it
+
+# A technology without a position has no place on the curve
+points = df.dropna(subset=[POSITION]).reset_index(drop=True)
+points[POSITION] = points[POSITION].astype(float).clip(0, 1)
+points["height"] = hype_curve(points[POSITION])
+points["name"] = points[TECHNOLOGY].map(lambda s: textwrap.fill(str(s), 16))
+points["lines"] = (points["name"].str.count("\n") + 1).astype(float)
+points["width"] = points["name"].map(lambda s: max(len(part) for part in s.split("\n"))) * char_w
+x = points[POSITION].to_numpy()
+height = points["height"].to_numpy()
+
+# Labels move to the side with room; markers stay on the curve:
+# left of a rising flank, right of the falling flank, above the peak, below the trough and the plateau
+on_plateau = x >= PHASE_LIMITS[-1]
+at_peak = ~on_plateau & (np.abs(x - peak_t) <= 0.02)
+on_rise = ~on_plateau & ~at_peak & (x < peak_t)
+on_recovery = ~on_plateau & (x > trough_t) & (height > trough_h + 0.08 * (peak_h - trough_h))
+on_fall = ~at_peak & (x > peak_t) & (x < trough_t) & (height > trough_h + 0.25 * (peak_h - trough_h))
+left = on_rise | on_recovery
+right = on_fall
+above = at_peak
+below = ~(left | right | above)
+
+points["label_x"] = x
+points["label_y"] = height
+points["hjust"] = 0.5
+points.loc[left, "label_x"] = x[left] - gap_x
+points.loc[left, "hjust"] = 1.0
+points.loc[right, "label_x"] = x[right] + gap_x
+points.loc[right, "hjust"] = 0.0
+points.loc[above, "label_y"] = height[above] + step * (points.loc[above, "lines"] / 2 + 0.9)
+points.loc[below, "label_x"] = (x + np.where(x < trough_t, -0.012, 0.012))[below]
+points.loc[below, "hjust"] = np.where(x < trough_t, 1.0, 0.0)[below]
+points.loc[below, "label_y"] = height[below] - step * (points.loc[below, "lines"] / 2 + 1.1)
+points["x_from"] = points["label_x"] - points["width"] * points["hjust"]
+points["x_to"] = points["label_x"] + points["width"] * (1 - points["hjust"])
+
+# A label left of a rising flank sits clear above the curve under it
+lifted = points[left].apply(
+    lambda r: hype_curve(np.linspace(r["x_from"], r["x_to"], 60)).max() + step * (r["lines"] / 2 + 0.3), axis=1
+)
+points.loc[left, "label_y"] = np.maximum(points.loc[left, "label_y"], lifted)
+
+# Labels of one flank keep apart: upward along a rise, downward along the fall and below the curve
+for mask, sign in [(on_rise, 1), (on_recovery, 1), (on_fall, -1), (below, -1)]:
+    group = points[mask]
+    placed = []
+    for idx, row in group.sort_values(POSITION).iterrows():
+        y = row["label_y"]
+        for other in placed:
+            if row["x_from"] < other["x_to"] and other["x_from"] < row["x_to"]:
+                gap = step * ((other["lines"] + row["lines"]) / 2 + 0.4)
+                y = max(y, other["label_y"] + gap) if sign > 0 else min(y, other["label_y"] - gap)
+        points.loc[idx, "label_y"] = y
+        placed.append(points.loc[idx])
+
+x_lo, x_hi = min(0.0, points["x_from"].min() - 0.01), max(1.0, points["x_to"].max() + 0.01)
+top = max(peak_h * 1.12, (points["label_y"] + points["lines"] * step / 2).max() + step * 0.5)
+bottom = min(0.0, (points["label_y"] - points["lines"] * step / 2).min() - step * 0.5)
+
+# The four classes of the spec keep their ramp steps whatever the data holds; other class names
+# take even steps in the order they appear
+present = list(dict.fromkeys(points[YEARS_TO_PLATEAU].dropna().astype(str)))
+classes = YEAR_CLASSES if set(present) <= set(YEAR_CLASSES) else present
+points[YEARS_TO_PLATEAU] = points[YEARS_TO_PLATEAU].astype(str)
+class_colors = [ramp_color(SEQ_MARKS, k / max(len(classes) - 1, 1)) for k in range(len(classes))]
+class_shapes = [CLASS_SHAPES[k % len(CLASS_SHAPES)] for k in range(len(classes))]
+phase_bounds = [0.0, *PHASE_LIMITS, 1.0]
+phase_centers = [(a + b) / 2 for a, b in pairwise(phase_bounds)]
+
+title = "Hype Curve of Wildlife Monitoring · curve-hype-maturity · python · letsplot · anyplot.ai"
+title_size = max(11, round(16 * 67 / len(title))) if len(title) > 67 else 16
+
+plot = (
+    ggplot()
+    + geom_vline(
+        aes(xintercept="limit"), data=pd.DataFrame({"limit": PHASE_LIMITS}), color=INK_MUTED, size=0.5, tooltips="none"
+    )
+    + geom_line(aes(x=POSITION, y="Expectations"), data=curve, color=INK, size=1.4, tooltips="none")
+    + geom_segment(
+        aes(x="label_x", y="label_y", xend=POSITION, yend="height"), data=points[~above], color=INK_MUTED, size=0.5
+    )
+    + geom_point(
+        aes(x=POSITION, y="height", fill=YEARS_TO_PLATEAU, shape=YEARS_TO_PLATEAU),
+        data=points,
+        size=6.5,
+        color=PAGE_BG,
+        stroke=1.0,
+        tooltips=layer_tooltips().title(f"@{{{TECHNOLOGY}}}").line(f"@|@{{{YEARS_TO_PLATEAU}}}"),
+    )
+    + geom_text(
+        aes(x="label_x", y="label_y", label="name", hjust="hjust"), data=points, color=INK, size=5.2, lineheight=1.0
+    )
+    + geom_text(
+        x=x_hi,
+        y=top,
+        label="Positions are illustrative assessments",
+        hjust=1,
+        vjust=1,
+        color=INK_MUTED,
+        size=4.5,
+        fontface="italic",
+    )
+    + scale_fill_manual(values=class_colors, limits=classes, name=YEARS_TO_PLATEAU)
+    + scale_shape_manual(values=class_shapes, limits=classes, name=YEARS_TO_PLATEAU)
+    + scale_x_continuous(breaks=phase_centers, labels=PHASES, limits=[x_lo, x_hi], expand=[0, 0])
+    + scale_y_continuous(limits=[bottom, top], expand=[0, 0])
+    + labs(title=title, x="Time", y="Expectations")
+    + ggsize(800, 450)
+    + theme(
+        plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_grid=element_blank(),
+        axis_ticks=element_blank(),
+        axis_text_y=element_blank(),
+        axis_text_x=element_text(color=INK, size=11, margin=[6, 0, 4, 0]),
+        axis_title=element_text(color=INK, size=12),
+        axis_line=element_line(color=INK_SOFT, size=0.8),
+        plot_title=element_text(color=INK, size=title_size),
+        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
+        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
+        legend_text=element_text(color=INK_SOFT, size=10),
+        legend_title=element_text(color=INK, size=11),
+        legend_position="right",
+    )
+)
+
+# Save
+ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
+ggsave(plot, f"plot-{THEME}.html", path=".")
