@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -270,7 +270,7 @@ fig.add_trace(
         y=notes["y"],
         mode="text",
         text=notes["text"],
-        textfont={"size": 9, "color": INK_SOFT},
+        textfont={"size": 10, "color": INK_SOFT},
         hoverinfo="skip",
         showlegend=False,
     )
