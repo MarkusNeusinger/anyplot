@@ -105,6 +105,7 @@ from .profiles.javascript import regions as javascript_regions
 from .profiles.julia import regions as julia_regions
 from .profiles.r import regions as r_regions
 from .regions import PLACEHOLDER, PLACEHOLDER_FUNC, THEME_NAME, SourceIndex, find_regions
+from .syntax import parse_python
 from .treesitter import (
     COMMENTS,
     Grammar,
@@ -283,7 +284,7 @@ class Dialect:
 
 def _python_read(library: str) -> Callable[[str], CodeView]:
     def read(code: str) -> CodeView:
-        tree = ast.parse(code)
+        tree = parse_python(code)
         found = find_regions(code, tree, library=library)
         save = found.savefig.statement if found.savefig is not None else None
         index = SourceIndex(code)
@@ -310,7 +311,7 @@ def _python_read(library: str) -> Callable[[str], CodeView]:
 
 def _python_meaning(text: str) -> str:
     try:
-        return ast.dump(ast.parse(text))
+        return ast.dump(parse_python(text))
     except SyntaxError:
         return text.strip()
 
@@ -318,13 +319,13 @@ def _python_meaning(text: str) -> str:
 def _python_single_statement(text: str) -> bool:
     """Whether whole lines hold exactly one statement, so replacing them drops nothing else."""
     try:
-        return len(ast.parse(text).body) == 1
+        return len(parse_python(text).body) == 1
     except SyntaxError:
         return False
 
 
 def _python_string_literals(code: str) -> Counter[str]:
-    return _string_literals(ast.parse(code))
+    return _string_literals(parse_python(code))
 
 
 def _tree_source(code: str, grammar: Grammar) -> Source:

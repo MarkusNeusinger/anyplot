@@ -540,7 +540,7 @@ def test_security_reasons_are_capped(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_compile_only_syntax_error_blocks() -> None:
-    """`ast.parse` accepts a module-level `return`; the validator compiles and reports it."""
+    """`ast.parse` accepts a module-level `return`; the validator reports it."""
     result = check("return\n")
 
     assert result.status == "blocked"
