@@ -2,51 +2,50 @@ library: bokeh
 language: python
 specification_id: alluvial-basic
 created: '2025-12-26T10:37:38Z'
-updated: '2026-12-06T10:32:12Z'
-generated_by: claude-opus-5-5
-adopted_from: 87c0bdd5c698de79db3edb129561cd19990ac083 (87c0bdd5c698de79db3edb129561cd19990ac083)
-workflow_run: 47638473142
+updated: '2026-12-25T21:09:14Z'
+generated_by: claude-sonnet
+workflow_run: 51847232189
 issue: 1878
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - 'Flow arithmetic is consistent: every block height equals its inflow and its outflow
-    (e.g. Free 50 → 39 → 30 → 22, Churned 5 → 11 → 17 → 22), so band widths and block
-    heights carry exactly the data values'
-  - Ribbons are native bokeh patch glyphs shaped as smoothstep Bezier curves with
-    fill_alpha=0.5 plus a 1 px same-color outline, so even the 1k bands stay visible
-    and overlapping bands stay distinguishable in both themes
-  - 'Category labels at every column: outer columns carry the value (''Free (50)'',
-    ''Churned (22)''), middle columns use bokeh Label boxes with a translucent page
-    fill and a border in the category color, readable on top of the bands'
-  - 'Theme tokens threaded through all chrome (title, subtitle, headers, labels, block
-    separators in PAGE_BG); Imprint order Free #009E73, Basic #C475FD, Pro #4467A3,
-    Churned #BD8233 identical in both renders'
-  - 'Adaptable structure: constants name the columns, the plot reads only df, and
-    the block heights are derived from the flows'
+  - Bands inside each block are stacked in the order of the blocks they meet (sorted
+    by source and destination rank), so bands leaving or entering the same block never
+    cross
+  - 'Flow arithmetic is consistent: every column sums to 1,000 and each middle block
+    receives exactly what it sends, so block heights and band widths carry the data
+    values'
+  - All ribbons drawn by one p.patches and all blocks by one p.quad over ColumnDataSources,
+    with HoverTools scoped to each renderer giving type, time and count (both ends
+    for a band) in the HTML view
+  - 'Category labels at every column: outer columns with counts, middle columns in
+    translucent page-filled boxes bordered in the category color, readable over the
+    bands in both themes'
+  - Theme tokens threaded through all chrome, block separators in PAGE_BG, and the
+    interactive page painted in the theme color; Imprint colors identical in both
+    renders
   weaknesses:
-  - 'Suggestion: draw all ribbons of a column pair with one p.patches call over a
-    ColumnDataSource (with the source plan and flow as columns) and add a HoverTool
-    showing ''Free → Basic: 8k'' for the HTML view.'
-  - 'Suggestion: the column headers sit below the blocks; placing Q1–Q4 above the
-    columns would read more like headers.'
+  - 'Suggestion: the column headers sit below the blocks; placing them above the columns
+    would read more like headers.'
+  - 'Suggestion: middle-column labels could carry the block count like the outer columns,
+    so every column can be read off without hovering.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no axes, no grid.
-      Chrome: bold dark title "alluvial-basic · python · bokeh · anyplot.ai" centered at the top (~41% width), soft-ink subtitle "Customers (thousands) moving between plans", bold dark column headers Q1–Q4 under the columns; all readable.
-      Data: four columns of stacked blocks (Free #009E73 bottom, Basic #C475FD, Pro #4467A3, Churned #BD8233 top) separated by page-colored gaps; translucent ribbons colored by source plan connect neighboring columns, widths proportional to flows; outer columns labelled with values (Free (50), Basic (30), Pro (15), Churned (5) at Q1; Churned (22), Pro (26), Basic (30), Free (22) at Q4), middle columns labelled with boxed names in the category color. Thin 1k bands remain visible thanks to the outline.
+      Chrome: bold dark title "alluvial-basic · python · bokeh · anyplot.ai" centered at the top, soft-ink subtitle "1,000 simulated galaxies by type", bold dark column headers "10 Gyr ago", "7 Gyr ago", "4 Gyr ago", "Today" below the columns; all readable.
+      Data: four columns of stacked blocks (Irregular #009E73 bottom, Spiral #C475FD, Lenticular #4467A3, Elliptical #BD8233 top) separated by gaps; translucent ribbons colored by source type connect neighbouring columns with widths proportional to flows; Irregular shrinks 620 -> 100 while Spiral grows 200 -> 580. Outer columns labelled with counts (Irregular (620) ... Elliptical (90) left; Elliptical (160), Lenticular (160), Spiral (580), Irregular (100) right), middle columns with boxed names bordered in the category color. Bands leaving or entering the same block do not cross; thin 4-12 galaxy bands remain visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, column headers and middle labels in light ink, outer labels and subtitle in soft light grey; no dark-on-dark text anywhere; middle label boxes take a translucent dark fill with colored borders and light text.
-      Data: identical block colors and layout to the light render; ribbons at 0.5 alpha appear as deeper tones on the dark surface but remain distinguishable; brand green clearly visible.
+      Chrome: title, column headers and middle labels in light ink, outer labels and subtitle in soft light grey; no dark-on-dark text; middle label boxes take a translucent dark fill with colored borders and light text.
+      Data: block colors and layout identical to the light render; ribbons at 0.5 alpha read as deeper tones on the dark surface but stay distinguishable; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,69 +57,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 34pt labels, 50pt title, readable in both themes; middle labels readable
-          over bands thanks to translucent boxes
+        comment: 50pt title, 34pt subtitle, headers and block labels explicitly set;
+          all readable in both themes, middle labels legible on their translucent
+          page-colored boxes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; crossing bands are permitted by the spec
+        comment: No text collisions; middle label boxes sit over bands by design and
+          stay readable; crossing bands between different blocks are permitted by
+          the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Even 1k flows visible via 1 px outline; blocks clear
+        comment: Blocks clear; even the 4-8 galaxy bands stay visible thanks to the
+          1 px same-color outline; alpha 0.5 keeps overlapping bands distinguishable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors plus direct labels; no red-green reliance
+        comment: Imprint colors plus direct category labels at every column; no red-green
+          reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the canvas with balanced margins; nothing cut off
+        comment: Diagram fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design; subtitle names the quantity with its unit (thousands)
+        comment: No axes by design; subtitle '1,000 simulated galaxies by type' states
+          what heights count; outer labels give counts
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category #009E73, Imprint order, theme backgrounds correct
-          in both renders'
+        comment: 'Irregular #009E73 first, then #C475FD, #4467A3, #BD8233 in Imprint
+          order, identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold headers, soft-ink subtitle,
-          boxed middle labels bordered in the category color'
+        passed: false
+        comment: 'Typographic hierarchy beyond baseline: bold column headers, soft-ink
+          subtitle and outer labels, middle labels boxed with a border in the category
+          color'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Page-colored block separators, smoothstep ribbons with same-color
-          outline, single canvas fill to avoid seams
+          outline, a single canvas fill to avoid seams, HTML page painted in the theme
+          color
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Data displayed clearly; no hierarchy or focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,27 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic alluvial, no unasked layers
+        comment: Single basic alluvial diagram, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Columns in order, proportional bands between neighbors only, consistent
-          colors, transparency, headers and labels at every column
+        comment: C1 columns in order with value-height blocks filled by bands; C2
+          proportional bands between neighbours only, no crossings inside a block
+          (stacked by the rank of the block they meet); C3 consistent colors, bands
+          colored by source, translucency; C4 headers below every column, labels at
+          every column, count unit in subtitle; C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights equal inflow/outflow at each column; bands attach to
-          the right blocks
+        comment: Block heights equal inflow and outflow at every column; bands attach
+          to the right blocks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; direct labels replace a legend
+        comment: Mandated title 'alluvial-basic · python · bokeh · anyplot.ai'; direct
+          labels replace a legend
     data_quality:
       score: 15
       max: 15
@@ -160,21 +173,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Large stable flows, upgrades, downgrades, churn and reactivation,
-          growing/shrinking blocks
+        comment: Large stable flows, transitions to several types, a shrinking and
+          a growing category, hair-thin rare transitions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented SaaS subscription plans, neutral
+        comment: Invented simulated galaxy population evolving by morphology, neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked conservation: Q2 Free 39 in/39 out, Q3 Churned 17 in/17
-          out, Q4 totals 22/30/26/22 match labels'
+        comment: 'Checked: every column sums to 1,000; Irregular 620->380->210->100,
+          Spiral 200->350->500->580, Lenticular 90->120->140->160, Elliptical 90->150->150->160;
+          each middle block receives as many as it sends (e.g. 7 Gyr Irregular 380
+          in / 210+162+8 out)'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +200,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom, no functions
+        comment: Top to bottom, no functions; lambdas only passed to DataFrame.assign
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,50 +218,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; ribbons and blocks each drawn by one vectorised
+          glyph call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html + Selenium screenshot to plot-{THEME}.png as the
-          library prompt mandates
+        comment: plot-{THEME}.html + Selenium screenshot to plot-{THEME}.png per the
+          library prompt
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: figure + patch/quad glyphs + Label annotations; per-flow p.patch
-          loop rather than one patches call over a ColumnDataSource
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 4
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates; no hover in the
-          HTML
+        comment: All ribbons in one p.patches and all blocks in one p.quad over ColumnDataSources
+          with column-driven fill_color; HoverTools scoped to their renderers as the
+          library prompt recommends
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Two HoverTools with HTML-templated tooltips (block: type, time,
+          count; band: both ends) in the interactive output'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-06T10:29:27Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-25T21:05:27Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - bezier-curves
   - annotations
+  - hover-tooltips
   - html-export
+  - minimal-chrome
   patterns:
   - data-generation
-  - groupby-aggregation
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
+  - columndatasource
+  dataprep:
+  - groupby-aggregation
+  - cumulative-sum
   styling:
   - alpha-blending
-  - minimal-chrome
   - edge-highlighting

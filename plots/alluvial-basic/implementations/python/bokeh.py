@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-06
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-25
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Label
+from bokeh.models import ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -29,57 +29,45 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Columns: set these to your table's column names
 FROM_POINT = "From"  # role: time_point
 TO_POINT = "To"  # role: extra
-SOURCE = "Plan at start"  # role: category
-TARGET = "Plan at end"  # role: extra
-FLOW = "Customers (thousands)"  # role: flow
-VALUE = "Plan size at start (thousands)"  # role: value
+SOURCE = "Type at start"  # role: category
+TARGET = "Type at end"  # role: extra
+FLOW = "Galaxies"  # role: flow
+VALUE = "Type size at start"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
+# An invented group of 1,000 simulated galaxies; each column adds up to 1,000
 transitions = {
-    ("Q1", "Q2"): [
-        ("Free", "Free", 36),
-        ("Free", "Basic", 8),
-        ("Free", "Pro", 2),
-        ("Free", "Churned", 4),
-        ("Basic", "Basic", 22),
-        ("Basic", "Pro", 4),
-        ("Basic", "Free", 2),
-        ("Basic", "Churned", 2),
-        ("Pro", "Pro", 13),
-        ("Pro", "Basic", 1),
-        ("Pro", "Churned", 1),
-        ("Churned", "Churned", 4),
-        ("Churned", "Free", 1),
+    ("10 Gyr ago", "7 Gyr ago"): [
+        ("Irregular", "Irregular", 380),
+        ("Irregular", "Spiral", 170),
+        ("Irregular", "Lenticular", 40),
+        ("Irregular", "Elliptical", 30),
+        ("Spiral", "Spiral", 180),
+        ("Spiral", "Lenticular", 10),
+        ("Spiral", "Elliptical", 10),
+        ("Lenticular", "Lenticular", 70),
+        ("Lenticular", "Elliptical", 20),
+        ("Elliptical", "Elliptical", 90),
     ],
-    ("Q2", "Q3"): [
-        ("Free", "Free", 28),
-        ("Free", "Basic", 6),
-        ("Free", "Pro", 1),
-        ("Free", "Churned", 4),
-        ("Basic", "Basic", 23),
-        ("Basic", "Pro", 5),
-        ("Basic", "Free", 1),
-        ("Basic", "Churned", 2),
-        ("Pro", "Pro", 17),
-        ("Pro", "Basic", 1),
-        ("Pro", "Churned", 1),
-        ("Churned", "Churned", 10),
-        ("Churned", "Free", 1),
+    ("7 Gyr ago", "4 Gyr ago"): [
+        ("Irregular", "Irregular", 210),
+        ("Irregular", "Spiral", 162),
+        ("Irregular", "Lenticular", 8),
+        ("Spiral", "Spiral", 338),
+        ("Spiral", "Lenticular", 12),
+        ("Lenticular", "Lenticular", 120),
+        ("Elliptical", "Elliptical", 150),
     ],
-    ("Q3", "Q4"): [
-        ("Free", "Free", 21),
-        ("Free", "Basic", 5),
-        ("Free", "Pro", 1),
-        ("Free", "Churned", 3),
-        ("Basic", "Basic", 23),
-        ("Basic", "Pro", 4),
-        ("Basic", "Free", 1),
-        ("Basic", "Churned", 2),
-        ("Pro", "Pro", 21),
-        ("Pro", "Basic", 1),
-        ("Pro", "Churned", 1),
-        ("Churned", "Churned", 16),
-        ("Churned", "Basic", 1),
+    ("4 Gyr ago", "Today"): [
+        ("Irregular", "Irregular", 100),
+        ("Irregular", "Spiral", 92),
+        ("Irregular", "Lenticular", 12),
+        ("Irregular", "Elliptical", 6),
+        ("Spiral", "Spiral", 488),
+        ("Spiral", "Lenticular", 8),
+        ("Spiral", "Elliptical", 4),
+        ("Lenticular", "Lenticular", 140),
+        ("Elliptical", "Elliptical", 150),
     ],
 }
 df = pd.DataFrame(
@@ -89,12 +77,13 @@ df = pd.DataFrame(
         for src, dst, value in rows
     ]
 )
-# Each row also carries the size of its start plan at its start time: the sum of that plan's outflows
+# Each row also carries the size of its start type at its start time: the sum of that type's outflows
 df[VALUE] = df.groupby([FROM_POINT, SOURCE])[FLOW].transform("sum")
 
 # Plot: reads only df and the constants above
 time_points = list(dict.fromkeys(df[FROM_POINT])) + [df[TO_POINT].iloc[-1]]
 categories = list(dict.fromkeys(pd.concat([df[SOURCE], df[TARGET]])))
+rank = {cat: i for i, cat in enumerate(categories)}
 colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
 
 # Block heights: the stated category size at the first time point, inflow everywhere else
@@ -106,6 +95,7 @@ for t_idx, point in enumerate(time_points):
         sizes = df[df[TO_POINT] == point].groupby(TARGET)[FLOW].sum()
     node_heights.append({cat: float(sizes.get(cat, 0)) for cat in categories})
 
+total = sum(node_heights[0].values())
 node_width = 0.12
 gap = 0.05 * max(sum(h.values()) for h in node_heights)
 
@@ -153,7 +143,7 @@ p.add_layout(
     Label(
         x=(len(time_points) - 1) / 2,
         y=subtitle_y,
-        text=f"{FLOW} moving between {SOURCE.removesuffix(' at start').lower()}s",
+        text=f"{total:,.0f} simulated galaxies by type",
         text_font_size="34pt",
         text_align="center",
         text_baseline="top",
@@ -164,43 +154,65 @@ p.add_layout(
 # Ribbons: cubic Bezier with horizontal tangents, so y follows a smoothstep in x
 s = np.linspace(0, 1, 50)
 ease = 3 * s**2 - 2 * s**3
+ribbons = {"xs": [], "ys": [], "color": [], "src": [], "src_time": [], "dst": [], "dst_time": [], "count": []}
 for t_idx, point in enumerate(time_points[:-1]):
     x_start = t_idx + node_width / 2
     x_end = t_idx + 1 - node_width / 2
     xs_curve = x_start + (x_end - x_start) * s
 
+    rows = df[df[FROM_POINT] == point].assign(
+        src_rank=lambda d: d[SOURCE].map(rank), dst_rank=lambda d: d[TARGET].map(rank)
+    )
+    # Bands inside one block are stacked in the order of the blocks they meet, so they never cross each other
     source_cursors = {cat: node_positions[t_idx][cat][0] for cat in categories}
     target_cursors = {cat: node_positions[t_idx + 1][cat][0] for cat in categories}
+    src_bottom, dst_bottom = {}, {}
+    for i, row in rows.sort_values(["src_rank", "dst_rank"]).iterrows():
+        src_bottom[i] = source_cursors[row[SOURCE]]
+        source_cursors[row[SOURCE]] += row[FLOW]
+    for i, row in rows.sort_values(["dst_rank", "src_rank"]).iterrows():
+        dst_bottom[i] = target_cursors[row[TARGET]]
+        target_cursors[row[TARGET]] += row[FLOW]
 
-    for _, row in df[df[FROM_POINT] == point].iterrows():
+    for i, row in rows.iterrows():
         src, dst, value = row[SOURCE], row[TARGET], row[FLOW]
-        src_bottom = source_cursors[src]
-        source_cursors[src] += value
-        dst_bottom = target_cursors[dst]
-        target_cursors[dst] += value
-
-        y_lo = src_bottom + (dst_bottom - src_bottom) * ease
+        y_lo = src_bottom[i] + (dst_bottom[i] - src_bottom[i]) * ease
         y_hi = y_lo + value
-        xs = np.concatenate([xs_curve, xs_curve[::-1]])
-        ys = np.concatenate([y_hi, y_lo[::-1]])
-        p.patch(xs, ys, fill_color=colors[src], fill_alpha=0.5, line_color=colors[src], line_alpha=0.7, line_width=1)
+        ribbons["xs"].append(np.concatenate([xs_curve, xs_curve[::-1]]).tolist())
+        ribbons["ys"].append(np.concatenate([y_hi, y_lo[::-1]]).tolist())
+        ribbons["color"].append(colors[src])
+        ribbons["src"].append(src)
+        ribbons["src_time"].append(row[FROM_POINT])
+        ribbons["dst"].append(dst)
+        ribbons["dst_time"].append(row[TO_POINT])
+        ribbons["count"].append(f"{value:g}")
+ribbon_glyphs = p.patches(
+    "xs",
+    "ys",
+    source=ColumnDataSource(ribbons),
+    fill_color="color",
+    fill_alpha=0.5,
+    line_color="color",
+    line_alpha=0.7,
+    line_width=1,
+)
 
 # Blocks, with a category label at every column
+blocks = {"left": [], "right": [], "top": [], "bottom": [], "color": [], "type": [], "time": [], "count": []}
 last = len(time_points) - 1
 for t_idx in range(len(time_points)):
     for cat in categories:
         y_start, y_end = node_positions[t_idx][cat]
         if y_end <= y_start:
             continue
-        p.quad(
-            left=t_idx - node_width / 2,
-            right=t_idx + node_width / 2,
-            top=y_end,
-            bottom=y_start,
-            fill_color=colors[cat],
-            line_color=PAGE_BG,
-            line_width=2,
-        )
+        blocks["left"].append(t_idx - node_width / 2)
+        blocks["right"].append(t_idx + node_width / 2)
+        blocks["top"].append(y_end)
+        blocks["bottom"].append(y_start)
+        blocks["color"].append(colors[cat])
+        blocks["type"].append(cat)
+        blocks["time"].append(time_points[t_idx])
+        blocks["count"].append(f"{y_end - y_start:g}")
         text = f"{cat} ({y_end - y_start:g})"
         if t_idx == 0:
             label = Label(
@@ -228,6 +240,16 @@ for t_idx in range(len(time_points)):
             )
         label.update(text_font_size="34pt", text_baseline="middle")
         p.add_layout(label)
+block_glyphs = p.quad(
+    left="left",
+    right="right",
+    top="top",
+    bottom="bottom",
+    source=ColumnDataSource(blocks),
+    fill_color="color",
+    line_color=PAGE_BG,
+    line_width=2,
+)
 
 # Column headers
 for t_idx, point in enumerate(time_points):
@@ -244,8 +266,31 @@ for t_idx, point in enumerate(time_points):
         )
     )
 
+# Hover text as large as the block labels: a block gives type, time and count, a band both of its ends
+tip_style = "font-size: 34pt; font-family: Helvetica, Arial, sans-serif"
+p.add_tools(
+    HoverTool(
+        renderers=[block_glyphs], tooltips=f'<div style="{tip_style}"><b>@type</b> · @time<br>@count galaxies</div>'
+    ),
+    HoverTool(
+        renderers=[ribbon_glyphs],
+        tooltips=(
+            f'<div style="{tip_style}"><b>@src</b> · @src_time<br>→ <b>@dst</b> · @dst_time<br>@count galaxies</div>'
+        ),
+    ),
+)
+
 output_file(f"plot-{THEME}.html")
 save(p)
+
+# The interactive page: the page color behind the whole diagram, whatever the window size
+html_path = Path(f"plot-{THEME}.html")
+html_path.write_text(
+    html_path.read_text(encoding="utf-8").replace(
+        "</head>", f"<style>html, body {{ background: {PAGE_BG}; }}</style></head>", 1
+    ),
+    encoding="utf-8",
+)
 
 opts = Options()
 for arg in (
@@ -259,7 +304,7 @@ for arg in (
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
-driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.get(f"file://{html_path.resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
