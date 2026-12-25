@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2026-12-25
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 84/100 | Created: 2026-12-25
 
 using CairoMakie
 using Colors
