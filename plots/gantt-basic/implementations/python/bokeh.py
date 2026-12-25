@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 gantt-basic: Basic Gantt Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-22
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-25
 """
 
 import os
