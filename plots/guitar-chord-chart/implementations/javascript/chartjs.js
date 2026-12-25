@@ -1,7 +1,7 @@
 // anyplot.ai
 // guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2026-12-25
+// Quality: pending | Created: 2026-12-25
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
