@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
-Library: pygal | Python 3.14
-Quality: pending | Created: 2026-12-25
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-25
 """
 
 import os
