@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-function-cartesian
 created: '2026-12-24T14:32:50Z'
-updated: '2026-12-24T14:42:12Z'
-generated_by: claude-opus
-workflow_run: 51604533257
+updated: '2026-12-25T07:16:06Z'
+generated_by: claude-sonnet
+workflow_run: 51744632695
 issue: 22977
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,38 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-func
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-function-cartesian/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - Textbook axes through the origin with closed arrowheads, the axis names beside
-    them, tick labels beside the axis lines and a single 0.
-  - 'The jump is drawn correctly: geom_path with group = segment keeps the pieces
-    apart, a filled circle closes the first piece at (30, 800) and a hollow ring with
-    a page-colored center opens the second at (30, 200).'
-  - Every key point is computed from the formula (quadratic formula, vertex, piece
-    bounds) and labelled correctly.
-  - Tick labels the curve would run through (10, 70) move to the other side of the
-    x-axis.
-  - A plausible scenario with real units on both axes; theme tokens reach every element.
+  - Textbook axes through the origin with closed arrowheads (arrow() with arrow.fill),
+    the names x and y beside them, tick labels beside the axis lines and a single
+    0.
+  - Three pieces drawn with geom_path(group = segment), never joined; sample points
+    crowd towards each pole so every piece runs off the plot edge next to its asymptote.
+  - Dashed asymptotes x = −√3, x = √3 and y = x in a muted ink, each labelled with
+    its equation beside its own line, the oblique one across the whole plot area.
+  - 'Key points computed from the formula and labelled in full: local maximum (−3,
+    −4.5), local minimum (3, 4.5), and one shared marker and label for root and y-intercept
+    (0, 0).'
+  - Formula with real superscripts and minus sign printed once in the open lower right;
+    theme tokens reach every element in both renders.
   weaknesses:
-  - 'SC-02, DQ-01 (both): the chosen piecewise profit function has no asymptote, so
-    no dashed asymptote is drawn, while the Notes require at least one dashed asymptote
-    away from the axes → choose a function with a vertical, horizontal or oblique
-    asymptote and draw it dashed, lighter than the curve, labelled with its equation.
-    Likely cause: the profit() quadratic pieces in the Data block.'
-  - 'Suggestion: the root (12.98, 0) label could sit a little closer to its marker
-    while still clearing the 10 tick label.'
+  - 'SC-02 (both): the x tick labels −1 and 1 are left out although neither an asymptote
+    equation nor a key point marks those places; the Notes allow leaving a crossed
+    tick label out only there, otherwise it moves aside or to the other side of its
+    axis → draw −1 above the x-axis (the curve is above it there only at y ≈ 0.5,
+    so move it further aside if needed) and 1 above the axis, where the oblique asymptote
+    does not pass. Likely cause: x_ticks drops every break whose label box below the
+    axis hits an obstacle instead of trying the other side.'
+  - 'Suggestion: a thin leader line, or a label set a little lower, would tie the
+    root and y-intercept label more closely to its marker at the origin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; theme_void, no frame.
-      Chrome: bold title "Boat Tour Profit with a Second Boat · line-function-cartesian · r · ggplot2 · anyplot.ai" at about 75 % of the width; soft-ink axis lines crossing at the origin with closed arrowheads; axis names "Guests n" under the x arrowhead and "Tour profit P (EUR)" beside the y arrowhead; tick labels 20–60 below the x-axis, 10 and 70 moved above it, y ticks 1000/500/−500/−1000 left of the y-axis, one 0; faint grid. All text readable.
-      Data: one #009E73 curve in two pieces broken at n = 30, filled end (30, 800) and hollow ring (30, 200); filled markers with labels for y-intercept (0, −1000), root (12.98, 0), maximum (45, 425), root (65.62, 0); italic two-line piecewise formula in the lower right. No asymptote anywhere.
+      Background: warm off-white #FAF8F1; theme_void, no frame, faint grid at the integer and 5-step breaks.
+      Chrome: bold title "line-function-cartesian · r · ggplot2 · anyplot.ai" at about 55 % of the width; soft-ink axis lines crossing at the origin with closed arrowheads, x below the right arrowhead and y beside the top one; x tick labels −5…−2 and 2…5 below the axis (−1 and 1 left out), y tick labels 10, 5, −5, −10 left of the axis, one 0. All text readable.
+      Data: one #009E73 curve in three pieces breaking at x = ±√3 and running off the top and bottom edges there; dashed muted asymptotes x = −√3 (label top left), x = √3 (label bottom right) and y = x (label near x ≈ 4.4); filled markers with labels local maximum (−3, −4.5), local minimum (3, 4.5) and "root and / y-intercept / (0, 0)"; italic formula f(x) = x³ / (x² − 3) in the lower right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis names and labels in light ink, ticks and axes in light-grey soft ink, faint grid; no dark-on-dark text.
-      Data: the same #009E73 curve, markers and hollow ring with a page-colored center; data colors identical to light.
+      Chrome: title, axis names and point labels in light ink, ticks, axes and asymptote labels in light-grey soft ink; faint grid; no dark-on-dark text.
+      Data: the same #009E73 curve and markers as in the light render; asymptotes in the light soft ink, still lighter than the curve.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,48 +59,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly, title scaled for its prefix; all text readable
-          in both themes
+        comment: Sizes set explicitly (ticks 2.9 mm ≈ 8 pt, labels 3.0 mm, axis names
+          3.6 mm, title 12 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label collides with the curve, the markers, the tick labels or
-          another label
+        comment: No label touches the curve, an asymptote, a tick label or another
+          label; the origin label sits clear between the y-axis and x = √3
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.3 mm curve, prominent markers, hollow ring clearly hollow in both
-          themes
+        comment: 1.3 mm curve, prominent filled markers, dashed asymptotes clearly
+          lighter than the curve in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue; filled vs hollow carries the jump convention
+        comment: One hue for the curve, soft-ink chrome; no colour-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the canvas with balanced margins, nothing cut off
+        comment: Drawing fills the 3200×1800 canvas with balanced margins; title about
+          55 % of the width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Guests n and Tour profit P (EUR), real quantities with unit
+        comment: Pure-number function, axes named x and y beside the arrowheads as
+          the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Curve #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          in both renders'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -104,24 +111,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Italic two-piece formula block set apart from upright coordinate
-          labels, soft-ink axes against full-ink names, descriptive title prefix
+        comment: 'Italic formula set apart from upright coordinate labels, soft-ink
+          axes and asymptote equations against full-ink point labels: a deliberate
+          typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Grid tied to the chosen breaks, tick labels moved across the axis
-          where the curve passes, room around the formula
+        comment: 'Symmetric composition: maximum label below its arch, minimum label
+          above its bowl, asymptote equations at opposite ends of their lines, formula
+          in the open lower right'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'The scenario makes the jump the focal point: the filled end (30,
-          800) stands above the second piece''s maximum (45, 425)'
+        comment: Function displayed with its key points; no focal point chosen beyond
+          what the Notes prescribe
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -129,51 +138,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Function graph on a Cartesian plane with a jump
+        comment: Function graph on a Cartesian plane with breaks at vertical asymptotes
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: No asymptote is drawn, although the Notes require at least one dashed
-          asymptote away from the axes (defect line); everything else present
+        comment: 'All Notes and A-good-version bullets met except the tick-label rule:
+          the x tick labels −1 and 1 are left out where no asymptote equation or key
+          point marks the place (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values
+        comment: Marks at their computed values; vertical range ±10.8 keeps the turning
+          points clear while the pieces leave the plot at the poles
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; no legend needed
+        comment: Title in the mandated format; no legend needed, everything labelled
+          directly
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Roots, a maximum, a y-intercept and a jump, but the chosen function
-          has no asymptote, which the Notes require unconditionally (defect line)
+        passed: true
+        comment: Root/y-intercept, a local maximum, a local minimum, two vertical
+          asymptotes as breaks and an oblique asymptote
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Boat-tour profit with a second boat, real units
+        comment: A textbook curve-sketching function of pure numbers
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values cover other functions; recomputed: roots 12.98 and
-          65.62, maximum (45, 425), ends (30, 800) and (30, 200), y-intercept (0,
-          −1000), all computed in code and matching the render'
+        comment: 'Spec check values cover other functions; recomputed: f''(x) = x²(x²
+          − 9)/(x² − 3)² gives turning points (±3, ±4.5), asymptotes x = ±√3 and y
+          = x, root (0, 0); all computed from f in code and matching the render'
     code_quality:
       score: 10
       max: 10
@@ -183,7 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (profit, fmt_num, hits)
+        comment: Top to bottom; only short helpers (approach, fmt_num, label_lines,
+          hits, half_w)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,19 +208,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: ggplot2, dplyr, tibble, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Placement logic required by the spec's rules; no fake UI
+        comment: Placement logic is what the spec's tick and label rules need; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png with ragg
+        comment: ggsave plot-{THEME}.png with ragg::agg_png
     library_mastery:
       score: 6
       max: 10
@@ -217,37 +231,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: geom_path with group = segment, .data[[...]] pronouns, coord_cartesian(clip
-          = 'on', expand = FALSE)
+        comment: geom_path with group = segment keeps the pieces apart, .data[[...]]
+          pronouns, coord_cartesian(clip = 'on', expand = FALSE) cuts the pieces at
+          the edge
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: grid arrow() with arrow.fill for textbook axes, shape 21 fill/colour
-          split for the hollow ring
+        comment: grid arrow() with arrow.fill for closed textbook arrowheads; geom_vline
+          for the vertical asymptotes
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-24T14:38:56Z'
-  last_kept:
-    pr: 23615
-    code: regression
-    note: '#23615 was kept because the review found it worse than the live version
-      here: A label now collides with a line: the x = √3 dashed asymptote cuts through
-      the ''root and y-intercept'' label, where the predecessor had every label clear
-      (label right of the origin, upper middle, both. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-25T07:12:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready
+  - alpha-blending
