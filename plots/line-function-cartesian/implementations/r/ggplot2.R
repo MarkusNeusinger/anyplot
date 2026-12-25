@@ -127,7 +127,18 @@ hits <- function(x0, x1, y0, y1) {
 x_breaks <- setdiff(seq(ceiling(x_lim[1]), floor(x_lim[2])), 0)
 y_breaks <- setdiff(seq(ceiling(y_lim[1] / 5) * 5, floor(y_lim[2] / 5) * 5, by = 5), 0)
 half_w   <- \(v) (nchar(fmt_num(v)) * 0.0085 + 0.006) * x_span
-x_ticks <- x_breaks[!vapply(x_breaks, \(v) hits(v - half_w(v), v + half_w(v), -0.08 * y_span, 0), logical(1))]
+# An x tick label sits just below its axis, else just above, else a little further away
+# on either side; it is left out only when all four places are crossed
+tick_gaps <- c(0.02, -0.02, 0.07, -0.07) * y_span
+tick_gap <- \(v) {
+  for (g in tick_gaps) {
+    box <- if (g > 0) c(-g - 0.06 * y_span, -g) else c(-g, -g + 0.06 * y_span)
+    if (!hits(v - half_w(v), v + half_w(v), box[1], box[2])) return(g)
+  }
+  NA_real_
+}
+x_gaps  <- vapply(x_breaks, tick_gap, numeric(1))
+x_ticks <- tibble(at = x_breaks, gap = x_gaps) |> filter(!is.na(gap))
 y_ticks <- y_breaks[!vapply(y_breaks, \(v) hits(-(0.016 * x_span + 2 * half_w(v)), 0,
                                                  v - 0.03 * y_span, v + 0.03 * y_span), logical(1))]
 
@@ -151,8 +162,8 @@ p <- ggplot() +
            hjust = 0, vjust = 1, colour = INK, size = 3.6) +
   annotate("text", x = -0.008 * x_span, y = -0.02 * y_span, label = "0",
            hjust = 1, vjust = 1, colour = INK_SOFT, size = 2.9) +
-  annotate("text", x = x_ticks, y = -0.02 * y_span, label = fmt_num(x_ticks),
-            vjust = 1, colour = INK_SOFT, size = 2.9) +
+  annotate("text", x = x_ticks$at, y = -x_ticks$gap, label = fmt_num(x_ticks$at),
+           vjust = ifelse(x_ticks$gap > 0, 1, 0), colour = INK_SOFT, size = 2.9) +
   annotate("text", x = -0.014 * x_span, y = y_ticks, label = fmt_num(y_ticks),
             hjust = 1, colour = INK_SOFT, size = 2.9) +
   # Asymptote equations beside their own lines
