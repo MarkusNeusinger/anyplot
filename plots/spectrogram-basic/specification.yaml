@@ -10,6 +10,14 @@ updated: 2026-05-15T07:17:22Z
 issue: 2927
 suggested: MarkusNeusinger
 
+# The paper that introduced this chart. It backs the choice of a window that fits the signal (p. 37) and the linear
+# frequency axis with a logarithmic one for music (p. 45).
+sources:
+  references:
+    - title: "W. Koenig, H. K. Dunn, L. Y. Lacy, The Sound Spectrograph, Journal of the Acoustical Society of America 18, 19 (1946)"
+      url: "https://doi.org/10.1121/1.1916342"
+      doi: "10.1121/1.1916342"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
