@@ -10,6 +10,15 @@ updated: 2025-12-15T16:37:32Z
 issue: 945
 suggested: MarkusNeusinger
 
+# The paper presents the dot chart for labeled values as a replacement for the bar chart. The dumbbell joins two such
+# dots; we found no documented origin of that form.
+sources:
+  data: invented
+  references:
+    - title: "W. S. Cleveland, Graphical Methods for Data Presentation: Full Scale Breaks, Dot Charts, and Multibased Logging, The American Statistician 38, 270 (1984)"
+      url: "https://doi.org/10.1080/00031305.1984.10483224"
+      doi: "10.1080/00031305.1984.10483224"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:
