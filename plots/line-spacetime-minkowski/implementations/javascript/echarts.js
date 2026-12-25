@@ -86,7 +86,8 @@ const worldlineSeries = worldlines.map((w) => {
     symbol: "circle", symbolSize: 11, itemStyle: { color, borderColor: t.pageBg, borderWidth: 2 },
     lineStyle: { color, width: 7 },
     label: { show: true, formatter: (p) => (p.dataIndex === w.pts.length - 1 ? w.name : ""),
-      position: last[POSITION] > xMid ? "left" : "right", distance: 12, color, fontSize: 17, fontWeight: "bold" },
+      // the observer's ct′ tick numbers sit left of its worldline, so its name goes right
+      position: isObserver || last[POSITION] <= xMid ? "right" : "left", distance: 12, color, fontSize: 17, fontWeight: "bold" },
   };
 });
 
@@ -147,7 +148,7 @@ for (let k = Math.ceil(-span * 2); k <= span * 2; k++) {
 }
 const tickSeries = {
   type: "scatter", name: "Tilted ticks", silent: true, z: 7, symbolSize: 9,
-  data: ticks.map((tk) => ({ ...tk, label: { position: tk.axis === "x" ? "bottom" : "right" } })),
+  data: ticks.map((tk) => ({ ...tk, label: { position: tk.axis === "x" ? "bottom" : "left" } })),
   itemStyle: { color: BRAND, opacity: 1 },
   label: { show: true, formatter: "{b}", color: BRAND, fontSize: 14, distance: 8 },
 };
@@ -186,7 +187,8 @@ const eventSeries = {
     return {
       name: d[OBJECT], value: [d[POSITION], d[TIME]],
       label: {
-        position: d[POSITION] > xMid ? "left" : "right",
+        // keep the label off the ct′ axis: events left of it label to the left
+        position: d[POSITION] < BETA * d[TIME] || d[POSITION] > xMid ? "left" : "right",
         formatter: `{n|${d[OBJECT]}}\n{u|(x, ct) = (${fmt(d[POSITION])}, ${fmt(d[TIME])})}\n{p|(x′, ct′) = (${fmt(xp)}, ${fmt(ctp)})}`,
       },
     };
