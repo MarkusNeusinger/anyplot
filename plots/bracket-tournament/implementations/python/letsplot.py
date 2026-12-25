@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Created: 2026-12-25
@@ -41,7 +41,7 @@ BRAND = "#009E73"  # Imprint palette position 1 — the champion's path is the o
 
 # Constants
 ROUND_NAMES = ["Final", "Semifinals", "Quarterfinals"]  # by the number of rounds still to come
-CHAR_W = 0.6  # width of one character as a share of the font size in px
+CHAR_W = 0.55  # width of one character as a share of the font size in px (bold sans)
 PANEL_W = 780  # drawing width in px of the 800 px canvas
 PANEL_H = 392  # drawing height in px below the title and the subtitle
 
@@ -95,11 +95,11 @@ seeds = pd.concat([matches[SEED_A], matches[SEED_B]]).dropna()
 seed_digits = max((len(f"{s:.0f}") for s in seeds), default=0)
 score_digits = max((len(f"{s:.0f}") for s in pd.concat([matches[SCORE_A], matches[SCORE_B]]).dropna()), default=1)
 longest_name = max(len(str(t)) for t in pd.concat([matches[TEAM_A], matches[TEAM_B]]).dropna())
-name_px, seed_px, note_px, head_px, champ_px = 11.0, 8.5, 8.5, 12.0, 14.0
+name_px, seed_px, note_px, head_px, champ_px = 11.0, 9.0, 9.0, 12.0, 13.0
 pad = 5.0
-seed_w = seed_digits * CHAR_W * seed_px + (8 if seed_digits else 0)
+seed_w = seed_digits * CHAR_W * seed_px + (7 if seed_digits else 0)
 slot_w = 2 * pad + seed_w + longest_name * CHAR_W * name_px + 10 + score_digits * CHAR_W * name_px
-gap = max(34.0, notes.str.len().max() * CHAR_W * note_px + 10)
+gap = 28.0  # room for the connector's elbow; a tiebreak note runs on into the free space of the next column
 champ_w = max(len(champion) * CHAR_W * champ_px, len("Champion") * CHAR_W * name_px) + 2 * pad + 10
 total_w = n_rounds * (slot_w + gap) + champ_w
 fit = min(1.0, PANEL_W / total_w)  # long names shrink every text and width so the bracket still fits
@@ -180,11 +180,15 @@ champ_box = pd.DataFrame(
     }
 )
 
-# Tiebreak notes beside their match, on the side its connector leaves free
+# Tiebreak notes beside their match, on the side its connector leaves free; the final's goes below it,
+# because the line to the champion's box leaves it on both sides
 level = matches[notes != ""].copy()
-heads_up = (level[MATCH] % 2 == 0) & (level[ROUND] < n_rounds)
-level["note_y"] = np.where(heads_up, level["mid"] - slot_h / 2, level["mid"] + slot_h / 2)
-level["note_x"] = level["x1"] + 3 * fit
+is_final = level[ROUND] == n_rounds
+heads_up = level[MATCH] % 2 == 0
+level["note_y"] = np.select(
+    [is_final, heads_up], [level["mid"] - 1.6 * slot_h, level["mid"] - slot_h / 2], level["mid"] + slot_h / 2
+)
+level["note_x"] = np.where(is_final, level["x0"], level["x1"] + 6)  # clear of the champion's 1.8-wide border
 level["note"] = notes[notes != ""]
 
 # Round names above their columns
