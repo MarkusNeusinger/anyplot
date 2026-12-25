@@ -1,0 +1,265 @@
+library: seaborn
+language: python
+specification_id: pie-breakout-bar
+created: '2026-12-25T00:08:56Z'
+updated: '2026-12-25T00:12:34Z'
+generated_by: claude-opus
+workflow_run: 51691023429
+issue: 22983
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - The merged slice is computed and turned so its middle points straight at the bar
+    (startangle=other_span/2, counterclockwise off). The other slices follow clockwise
+    from its lower edge, largest first, in canonical Imprint order. The merged slice
+    takes the fourth hue (#BD8233), which no other slice uses.
+  - seaborn's histplot draws the stacked bar with weights=AREA, discrete=True, multiple='stack'
+    and a hue palette dict, so the segments fill the bar exactly, largest on top,
+    in five lightness steps of the merged slice's own hue. Each step stays distinct
+    from its neighbours and from the page in both themes.
+  - Every label gives the name and one-decimal share of the whole. The segments add
+    up to the 14.8 % of 'Other' and the pie adds up to 100.0 %. label_ink() picks
+    the theme ink with the higher WCAG contrast for each fill.
+  - Segments too short for their text are found by measuring the text. Their labels
+    move to the right of the bar at the segment's height, with short muted leader
+    lines and a minimum gap.
+  - The connector lines are ConnectionPatch objects in muted ink. They run from the
+    exploded slice's moved rim corners to the bar's near-side corners, touch both
+    ends and do not cross. The bar (1.62 r) is taller than the corner span and shorter
+    than the diameter.
+  - Ties with the last moved category move too (<= cut). The palette guard and adaptable
+    column constants make the data block easy to swap out.
+  weaknesses:
+  - 'Suggestion: the dark-ink label on the Rapeseed segment sits near the 4:1 contrast
+    boundary. A slightly wider lightness range for the shades would give each segment
+    label a clearer side.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or gridlines.
+      Chrome: one-line title "Cropland of a Grain Cooperative, 1,003 ha · pie-breakout-bar · python · seaborn · anyplot.ai", dark ink, about 72 % of the width, fully visible. All labels are readable.
+      Data: a round pie on the left. Winter wheat 41.1 % (#009E73, bottom), Grain maize 26.7 % (purple, left), Spring barley 17.4 % (blue, top), and a slightly pulled-out ochre "Other 14.8 %" slice (bold label) pointing right. Two thin grey connectors run from its rim corners to the top-left and bottom-left corners of an upright stacked bar on the right. The bar holds Sugar beet 6.4 %, Rapeseed 3.8 % and Sunflower 2.2 % inside, from the darkest brown on top to lighter steps below. Field peas 1.5 % and Buckwheat 0.9 % sit to the right of the bar with short leader lines. Page-colored separators split the segments and slices.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, readable. The connectors and leader lines are a light muted grey, and the outside labels are light soft ink. No dark-on-dark text: labels inside fills keep the ink that contrasts with each fill (dark on green, purple, ochre and light brown; light on blue and on the darkest brown).
+      Data: slice and segment colors are identical to the light render; only the chrome and the separator strokes flip to the dark page color.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (pie 9 pt, segments 8.5 pt, title scaled to fit).
+          Every label is readable in both themes, with contrast-picked ink on each
+          fill.
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label touches a connector or another label. The outside labels
+          are spaced with a minimum gap.
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All slices and segments are clearly visible. The lightest segment
+          still stands off both pages.
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Neighbouring segment steps are distinct in lightness, and every slice
+          and segment is labelled directly.
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The pie and bar fill the 3200x1800 canvas in balance, and nothing
+          is cut off.
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec. The descriptive title gives the total with its unit
+          (ha).
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'The largest slice is #009E73, then the canonical Imprint order.
+          The merged slice takes the next hue, with its own shades in the bar. Backgrounds
+          are correct in both themes.'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: The bold 'Other' label sets a hierarchy, and page-colored separators
+          run consistently across the pie and the bar.
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Measured inside/outside label placement, with aligned leader lines
+          and a gap rule.
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: The exploded, bold merged slice leads the eye into the magnified
+          bar.
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Bar-of-pie, as specified.
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets are met: orientation,
+          clockwise order, connectors, the bar''s height range, segment order and
+          shades, labels that add up, and no axes or legend.'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Slice angles and segment heights are proportional to the values,
+          and the bar's ylim equals the merged sum.
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title format with a descriptive prefix. No legend by spec;
+          every part is labelled directly.
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 8 categories (3 in the pie, 5 in the bar), with segments both inside
+          and outside the bar.
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Cropland of a grain cooperative with real crop names. Plausible and
+          neutral.
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked against the render: 148/1003 = 14.8 %, 0.148 × 360 = 53.1°
+          span, and the segments 6.4+3.8+2.2+1.5+0.9 = 14.8. The spec''s check values
+          apply to its example data, which this file does not use; the file computes
+          all values instead of hard-coding them.'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom. Two short colour helpers come before their first
+          use.
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data.
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used.
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: No fake UI, and no hand-written algorithm that an available call
+          computes.
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png with the current API.
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: seaborn draws the bar from the tidy frame with column constants.
+          The pie is matplotlib's, because seaborn has none.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: histplot with weights, discrete=True, multiple='stack' and a hue-keyed
+          palette dict builds the exact stacked bar.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-25T00:09:26Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - subplots
+  - layer-composition
+  patterns:
+  - explicit-figure
+  dataprep:
+  - cumulative-sum
+  styling:
+  - minimal-chrome
+  - edge-highlighting
+  - publication-ready

@@ -1,7 +1,7 @@
 // anyplot.ai
 // edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-24
+// Quality: 87/100 | Updated: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -248,7 +248,7 @@ Highcharts.chart("container", {
     verticalAlign: "top",
     x: 10,
     y: 90,
-    title: { text: "Module group · link color = source group", style: { color: t.ink, fontSize: "15px", fontWeight: "600" } },
+    title: { text: "Module group · link color = source group<br/>Wider link = more data feeds", style: { color: t.ink, fontSize: "15px", fontWeight: "600" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "400" },
     itemHoverStyle: { color: t.ink },
     symbolWidth: 28,

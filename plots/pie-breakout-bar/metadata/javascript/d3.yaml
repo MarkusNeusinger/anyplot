@@ -1,0 +1,266 @@
+library: d3
+language: javascript
+specification_id: pie-breakout-bar
+created: '2026-12-25T00:42:38Z'
+updated: '2026-12-25T00:57:06Z'
+generated_by: claude-opus
+workflow_run: 51695397562
+issue: 22983
+language_version: 22.24.0
+library_version: 7.9.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/javascript/d3/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/javascript/d3/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/javascript/d3/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pie-breakout-bar/javascript/d3/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - The pie is built with d3.pie().sort(null).startAngle(π/2 − otherAngle/2), so the
+    merged slice's angle is computed from the data and its middle points exactly at
+    the bar. The other slices follow clockwise from its lower edge, largest first
+    (Research council grants → University core funding → Industry contracts).
+  - 'The split between pie and bar is driven by data: the smallest BAR_COUNT rows
+    plus any tie with the last one moved go to the bar, and the merged slice is the
+    sum of those rows (6.3 of 43.0 = 14.7 %). The pie labels add up to 100.0 % and
+    the segments to 14.6 %, a last-place rounding difference the spec permits.'
+  - The stacked bar uses a d3.scaleLinear on its own larger scale, fed by d3.cumsum,
+    with the largest segment on top. The shades come from d3.lab lightness steps of
+    the merged slice's ochre, so neighbouring segments are distinct and the lightest
+    one stays visible on both pages.
+  - The label ink on every slice is picked by WCAG contrast between the two theme
+    inks, giving light ink on the blue slice and dark ink on green, lavender and ochre.
+  - The two thin muted-anchor connectors start at the exploded slice's moved rim corners
+    and end at the bar's near-side corners, without crossing. Separators in the page
+    colour keep the slices and segments apart in both themes.
+  - Shares are bold and names regular, and a subtitle gives the 43.0 million EUR total,
+    which sets a clear type hierarchy.
+  weaknesses:
+  - 'Suggestion: every segment label already sits exactly at its segment''s height,
+    so the leader lines could be dropped. The spec asks for one only where a label
+    would otherwise not clearly belong to its segment.'
+  - 'Suggestion: the pie (radius 300 px in a 900 px tall mount) leaves a wide empty
+    band below the subtitle. A slightly larger radius, with the bar scaled to match,
+    would use more of the canvas height.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no white rect painted over it.
+      Chrome: bold dark title "pie-breakout-bar · javascript · d3 · anyplot.ai" centred at the top, inkSoft subtitle "Funding source of a university research institute · 43.0 million EUR in total". No axes, ticks, gridlines or legend. All text readable.
+      Data: a round pie with Research council grants 42.8% in brand green #009E73 at the bottom, University core funding 26.0% in lavender (left/top), Industry contracts 16.5% in blue (upper right, light label ink), and the merged slice "Other 14.7%" in ochre, pulled out to the right and centred on the bar direction. To the right is an upright stacked bar in four ochre shades, darkest on top: EU framework grants 6.0%, Private foundations 4.4%, Licensing royalties 2.6%, Alumni donations 1.6%. Each label sits right of the bar at its segment's height with a short leader. Two thin grey connectors run from the slice's rim corners to the bar's top-left and bottom-left corners.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title and side labels in light ink, subtitle in a light soft grey, connectors and leaders in light grey. No dark-on-dark text anywhere.
+      Data: slice and segment colours identical to the light render. The label inks on the slices are the same per-fill choice (dark on green/lavender/ochre, light on blue), and the separators switch to the dark page colour.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (title 22 px, labels 17–20 px). Every label
+          is readable in both themes, and the slice ink is chosen by contrast.
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with other text, with connectors or with marks.
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: All slices and segments are clearly visible, including the lightest
+          segment on the light page. Connectors are thin but visible.
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Neighbouring ochre shades separated by about 10 L* steps. Labels
+          have good contrast.
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The pie and bar fill the canvas in balance and nothing is cut off.
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec forbids them). The subtitle states the unit
+          and total for a reader.
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Largest slice #009E73, then Imprint in canonical order. The merged
+          slice takes the next colour (ochre) and the segments are shades of it. Backgrounds
+          are correct in both themes.'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Deliberate type hierarchy: bold shares above regular names, and
+          a soft subtitle carrying the total.'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Separators in the page colour between slices and segments in both
+          themes, and a clean aligned column of side labels.
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed as the spec prescribes. No further hierarchy chosen.
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct bar-of-pie with an exploded merged slice (permitted).
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes and good-version bullet is met: merged slice points
+          right, clockwise largest-first order, connectors from rim corners to the
+          bar''s near corners, bar taller than the slice''s corner span and shorter
+          than the diameter, largest segment on top, labels on every part, no legend
+          or axes.'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Slice angles and segment heights are proportional to the values and
+          computed with d3.pie and scaleLinear.
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format is correct. No legend is required, and the direct labels
+          name every part.
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 3 pie slices and 4 bar segments, with a clear contrast between large
+          and small shares.
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible and neutral funding mix for a university research institute.
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: The spec's check values belong to its example data and do not apply
+          here. Checked instead that the merged slice is computed (6.3/43.0 = 14.7
+          %, 52.7°, centred on the right direction) and that the top segment fills
+          2.6/6.3 = 41 % of the bar, all calculated, nothing hard-coded.
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom. Only short helpers (luminance, contrast, inkOn,
+          polar, shade).
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Hard-coded data.
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses the d3 global.
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Uses d3.pie, d3.arc, d3.cumsum and d3.sum. d3 has no WCAG contrast
+          call, so the short luminance helper is justified.
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Follows the mount-node contract, sizes the svg from ANYPLOT_SIZE,
+          no animation, current D3 7 API.
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Idiomatic data joins (selectAll().data().join()), d3.pie with startAngle/endAngle
+          and sort(null), d3.arc centroids for label placement, and d3.cumsum feeding
+          a linear scale.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Shades derived in the d3.lab perceptual colour space from the merged
+          slice's hue.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-25T00:53:42Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  dataprep:
+  - cumulative-sum
+  - normalization
+  styling:
+  - minimal-chrome
+  - edge-highlighting

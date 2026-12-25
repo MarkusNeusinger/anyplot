@@ -62,7 +62,9 @@ SECURITY rules (rule ids in parentheses):
   string literal of their own (`"constructor"`): they lead from any value to `Function`, to
   the window or to a frame. `cookie` is refused on any receiver
   (`document.documentElement.parentNode.cookie` reached the document past
-  `DOCUMENT_MEMBERS`).
+  `DOCUMENT_MEMBERS`). A name written with a `\\u` escape is refused wherever it stands: the
+  engine reads its letters, while the rules here compare the source. In a string or a
+  template the escape is ordinary text.
 * **Computed keys** (`banned-name`, review of JS-3): a key that code builds from strings (a
   `+` chain with a string, a template with a substitution, or a name given such a value)
   must not be able to spell a member of `DENIED_MEMBER_STRINGS` once the run fills in its
@@ -946,6 +948,9 @@ class _Scan:
                 self.check_destructured_key(node)
             elif kind == "pair":
                 self.check_pair(node)
+            if kind.endswith("identifier") or kind == "shorthand_property_identifier_pattern":
+                if "\\" in self.source.text(node):
+                    self.add("banned-name", "a name written with a \\u escape is not allowed; write its letters", node)
             if kind in ("string", "template_string", "jsx_text"):
                 self.check_text(node)
             elif kind in COMMENTS:
