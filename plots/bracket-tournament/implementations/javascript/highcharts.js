@@ -1,8 +1,7 @@
 // anyplot.ai
 // bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-12-25
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const SIZE = window.ANYPLOT_SIZE;
