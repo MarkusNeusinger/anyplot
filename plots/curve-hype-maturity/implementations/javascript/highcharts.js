@@ -71,6 +71,10 @@ const curvePx = curve.map(([x, y]) => toPx(x, y));
 const MARKER_R = 10;
 const LABEL_FONT = 15;
 const LABEL_H = 20;
+const LEADER_GAP = 9; // a letter's width: a leader stops this far before its name
+// real text widths in the chart's own font place the text and end its leader; the wider box estimate keeps the search room
+const measure = document.createElement("canvas").getContext("2d");
+measure.font = `${LABEL_FONT}px ${getComputedStyle(document.getElementById("container")).fontFamily}`;
 const points = data
   .filter((d) => Number.isFinite(d[POSITION]))
   .map((d) => {
@@ -78,7 +82,7 @@ const points = data
     const [px, py] = toPx(x, expectation(x));
     const slope = (expectation(x + 0.005) - expectation(x - 0.005)) / 0.01;
     const name = d[TECHNOLOGY] == null ? "" : String(d[TECHNOLOGY]);
-    return { d, x, px, py, slope, name, w: name.length * LABEL_FONT * 0.54 + 6 };
+    return { d, x, px, py, slope, name, w: name.length * LABEL_FONT * 0.54 + 6, tw: measure.measureText(name).width };
   });
 
 // the note sits in the lower right corner and keeps its box free of labels
@@ -99,6 +103,14 @@ const segNear = (a, b, c, r) => {
 const placed = [];
 const leaders = [];
 for (const p of points) {
+  // the second-last marker along the curve sits between two neighbours and takes its label centered below
+  if (p === [...points].sort((a, b) => a.x - b.x).at(-2)) {
+    const t0 = p.py + MARKER_R + 6;
+    const box = { l: p.px - p.w / 2, r: p.px + p.w / 2, t: t0, b: t0 + LABEL_H };
+    placed.push(box);
+    p.label = { x: -p.tw / 2, y: box.t - p.py };
+    continue;
+  }
   const steep = Math.abs(p.slope) > 1.5;
   const side = p.slope > 0 ? -1 : 1;
   const angles = steep
@@ -126,7 +138,9 @@ for (const p of points) {
           (leaders.every(([s, e]) => !segHit(start, end, s, e)) &&
             points.every((q) => q === p || !segNear(start, end, [q.px, q.py], MARKER_R + 4))));
       if (free) {
-        best = { box, start, end, leader: r >= 40 };
+        const len = Math.hypot(end[0] - start[0], end[1] - start[1]) || 1;
+        const stop = [end[0] - ((end[0] - start[0]) / len) * LEADER_GAP, end[1] - ((end[1] - start[1]) / len) * LEADER_GAP];
+        best = { box, align, start, end, stop, leader: r >= 40 };
         break;
       }
     }
@@ -137,13 +151,18 @@ for (const p of points) {
     best = { box: { l, r: l + p.w, t: p.py - LABEL_H / 2, b: p.py + LABEL_H / 2 }, leader: false };
   }
   placed.push(best.box);
-  if (best.leader) leaders.push([best.start, best.end]);
-  p.label = { x: best.box.l - p.px, y: best.box.t - p.py };
+  if (best.leader) {
+    leaders.push([best.start, best.end]);
+    p.leader = [best.start, best.stop];
+  }
+  const textL = best.align === "right" ? best.box.r - p.tw : best.align === "center" ? (best.box.l + best.box.r) / 2 - p.tw / 2 : best.box.l;
+  p.label = { x: textL - p.px, y: best.box.t - p.py };
 }
 
 // pixels back to data units for the leader line series
 const toData = ([px, py]) => [px / plotW, yMax - (py / plotH) * (yMax - yMin)];
-const leaderData = leaders.flatMap(([s, e]) => [toData(s), toData(e), null]);
+const leaderData = (cls) =>
+  points.filter((p) => p.d[YEARS] === cls && p.leader).flatMap((p) => [toData(p.leader[0]), toData(p.leader[1]), null]);
 const phaseCenters = [0, ...PHASE_LIMITS, 1].slice(0, -1).map((lo, i) => (lo + [...PHASE_LIMITS, 1][i]) / 2);
 
 const chart = Highcharts.chart("container", {
@@ -159,7 +178,7 @@ const chart = Highcharts.chart("container", {
   },
   credits: { enabled: false },
   title: {
-    text: "Software Hype Curve · curve-hype-maturity · javascript · highcharts · anyplot.ai",
+    text: "Computing Hype Curve · curve-hype-maturity · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "18px", fontWeight: "600" },
   },
   legend: {
@@ -241,19 +260,7 @@ const chart = Highcharts.chart("container", {
       showInLegend: false,
       zIndex: 1,
     },
-    {
-      type: "line",
-      name: "Leader lines",
-      data: leaderData,
-      color: MUTED,
-      lineWidth: 1.2,
-      marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
-      cropThreshold: Infinity,
-      zIndex: 2,
-    },
-    ...classes.map((c, i) => ({
+    ...classes.flatMap((c, i) => [{
       type: "scatter",
       name: c,
       color: classColor(i),
@@ -262,7 +269,20 @@ const chart = Highcharts.chart("container", {
       data: points
         .filter((p) => p.d[YEARS] === c)
         .map((p) => ({ x: p.x, y: expectation(p.x), name: p.name, dataLabels: { x: p.label.x, y: p.label.y } })),
-    })),
+    },
+    {
+      // the leader lines of this class follow its legend toggle
+      type: "line",
+      name: `${c} leaders`,
+      linkedTo: ":previous",
+      data: leaderData(c),
+      color: MUTED,
+      lineWidth: 1.2,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+      cropThreshold: Infinity,
+      zIndex: 2,
+    }]),
   ],
 });
 
