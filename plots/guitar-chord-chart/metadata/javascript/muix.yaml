@@ -1,0 +1,260 @@
+library: muix
+language: javascript
+specification_id: guitar-chord-chart
+created: '2026-12-25T02:41:14Z'
+updated: '2026-12-25T02:50:47Z'
+generated_by: claude-opus
+workflow_run: 51710187250
+issue: 22984
+language_version: 22.24.0
+library_version: 9.18.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/javascript/muix/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/javascript/muix/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/javascript/muix/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/javascript/muix/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Composes the diagram from MUI X''s composition API: ChartsContainer with LinePlot
+    for the barres, ScatterPlot for the finger dots, ChartsReferenceLine for strings
+    and frets, and a custom layer reading useXScale/useYScale for the finger numbers'
+  - Uses two extra x axes with valueFormatter so the top tick labels become the open/muted
+    marks and the bottom ones the sounding notes; unplayed strings get no note
+  - Note names are computed from the tuning and frets, spelled the way the chord spells
+    them (D♯3 in B7, F♯ and C♯ in F♯m) with proper ♯ signs; the C chord gives C3 E3
+    G3 C4 E4
+  - 'Nut vs. ''7 fr'' logic follows from the data: the open chords and F♯m start at
+    a thick nut, Bm starts at 7 fr beside the first space under a thin top line'
+  - Barres come from a finger that presses several strings at one fret. They are drawn
+    as round-capped bars whose caps are inset so they end on the outer strings, and
+    they are numbered once
+  - Finger colors come from Imprint positions 1–4 and match between diagrams and key.
+    The number on each dot picks whichever page ink has more contrast, so it reads
+    in both themes
+  - Invented, named song ('Redshift'). The chords run from open shapes to the two
+    barre chords
+  weaknesses:
+  - 'Suggestion: the ✕ marks render smaller and sit slightly higher than the ◯ marks
+    in the same row; matching their size and baseline would align the state row'
+  - 'Suggestion: the ✕ in the key (20 px) is larger than the ✕ in the diagrams (17
+    px); one size would tie the key to the diagrams'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold title "guitar-chord-chart · javascript · muix · anyplot.ai" top left, a soft-ink subtitle naming the invented song "Redshift", 8 chords and the note row. Bold chord names centered above each diagram, note names under the strings in soft ink, "7 fr" bold left of Bm's first space. All text is dark on light and readable.
+      Data: 4×2 grid of equal diagrams (Em, G, D, C / Am, B7, F♯m, Bm), each six strings and 4 frets drawn in ink. Thick nut on the seven open-position chords, thin top line on Bm. Finger dots in Imprint green (1), purple (2), blue (3) and ochre (4), centered on strings in the middle of fret spaces, each with its number. F♯m has a full green barre at fret 2 and Bm one at the 7th-fret space, each numbered "1" once. Open circles and crosses sit above the top line. The key at the bottom lists 1 index, 2 middle, 3 ring, 4 little, open string, string not played. The first finger color is #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, chord names, note labels, "7 fr", strings, frets, nut, circles and crosses all flip to light ink and are clearly readable; no dark-on-dark text.
+      Data: finger dot and barre colors identical to the light render (green, purple, blue, ochre); the numbers on the dots are dark and read on every fill; dots keep a page-colored outline.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All fonts set explicitly (title 22, chord names 24, notes 15, marks
+          17 CSS px); readable in both themes; dot numbers pick the contrasting ink
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; chord names clear of the state marks, '7 fr'
+          clear of the barre cap
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Dots and barres prominent, smaller than their space and clear of
+          the fret lines; key swatches match the marks
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Finger is double-encoded by number and color; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Tidy 4×2 grid with the key below, uses the canvas, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by spec); chord names, note names and fret label
+          are reader text
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Fingers use Imprint 1–4 in order, finger 1 = #009E73; chrome ink-colored;
+          correct backgrounds in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Clear type hierarchy (title, soft subtitle, bold chord names, soft-ink
+          note row), contrast-aware number ink chosen per fill
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Fret band mirrored on both sides so every grid centers under its
+          name; barre caps inset to end exactly on the outer strings; page-colored
+          outline on dots
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Order runs from open shapes to the two barre chords in the last row,
+          so open and barre forms can be compared side by side; computed sounding
+          notes add a layer the Notes only allow
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Chord diagrams as small multiples
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Nut vs. ''N fr'', dots centered in spaces, one state per string,
+          round-ended barres numbered once, finger numbers inside, one key for fingers
+          and marks, proper ♯ signs: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Every dot at its string and fret space; low E left; no displacement
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; key names the four fingers, the circle and the cross
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 8 chords incl. barre chords (F♯m, Bm), unplayed strings (D, C, Am,
+          B7) and a fret-number chord (Bm at 7 fr)
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Real chord fingerings for an invented, named song
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked value (1): C sounds C3 E3 G3 C4 E4, computed from OPEN_MIDI
+          + fret. (2) and (3) do not apply to the chosen chords. Also checked B7 B2
+          D♯3 A3 B3 F♯4 and Bm B2 F♯3 B3 D4 F♯4 B4: all chord tones'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants → data → plot; FingerNumbers is a muix custom layer component,
+          and spellNote/labelInk are short helpers
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Barres derived from data, notes computed; no fake UI or redundant
+          code
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
+          MUI X v9 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Composition API (ChartsContainer + LinePlot/ScatterPlot/ChartsReferenceLine/ChartsXAxis/ChartsYAxis)
+          and axis config numbers instead of hand-drawn SVG
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: useXScale/useYScale hooks for a custom layer; multiple x axes with
+          valueFormatter repurposed as the state row and note row; per-barre hidden
+          axes
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-25T02:47:32Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - faceting
+  - layer-composition
+  - custom-legend
+  - annotations
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready

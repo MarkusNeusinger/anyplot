@@ -1,0 +1,253 @@
+library: seaborn
+language: python
+specification_id: guitar-chord-chart
+created: '2026-12-25T01:59:08Z'
+updated: '2026-12-25T02:10:05Z'
+generated_by: claude-opus
+workflow_run: 51705121558
+issue: 22984
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 86
+review:
+  strengths:
+  - 'All three check values are computed from OPEN_MIDI plus the fret, not hard-coded:
+    C sounds C3 E3 G3 C4 E4, F sounds F2 C3 F3 A3 C4 F4, and C♯m starts at ''4 fr''
+    and sounds C♯3 G♯3 C♯4 E4 G♯4'
+  - 'Correct nut logic: open chords get a thick nut, C♯m and A (barre) get a thin
+    top line and a single ''N fr'' label beside the first space'
+  - Barres are detected from the data (one finger at its lowest fret on several strings),
+    drawn as one round-capped bar, numbered once, and never reach the muted string
+    6 of C♯m
+  - Finger colors are consistent across every diagram and the key; ink_on() picks
+    the number color from seaborn.utils.relative_luminance so the digits read on every
+    fill in both themes
+  - Note names follow the chord's spelling (F♯4 in D, C♯ in C♯m and A) with proper
+    ♯ signs and nothing under muted strings
+  - Dots are drawn with sns.scatterplot using a hue→palette mapping by finger
+  weaknesses:
+  - 'VQ-02 (both): in the A (barre) diagram the ''5 fr'' label ends about 3 px short
+    of the barre''s rounded left end, so the label and the green bar read as touching
+    → keep at least 0.15 string gaps (≈10 px) between label and barre cap. Likely
+    cause: the fret label sits at x0 - 0.45 while the round cap of a barre that starts
+    on string 6 reaches about x0 - 0.37; place the label further left (for example
+    x0 - 0.75).'
+  - 'Suggestion: the note row of C♯m (C♯3 G♯3 C♯4) is tightly packed; a half-point
+    smaller note font would give the sharp-spelled names more air.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Harvest Supper Reel (invented song) · guitar-chord-chart · python · seaborn · anyplot.ai' in dark ink at top; bold chord names G, C, D, Em, Am, F, C♯m, A (barre) over a 2×4 grid of 6-string × 4-fret diagrams; note names in soft gray below; '4 fr' and '5 fr' left of the first space of the movable chords; one-row key at the bottom. All readable.
+      Data: dots colored by finger (1 #009E73, 2 #C475FD, 3 #4467A3, 4 #BD8233) with numbers inside; green round-capped barres in F, C♯m (strings 5–1) and A (6–1); hollow circles and crosses above the nut in ink. Thick nut on the open chords and F, thin top line on C♯m and A.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, chord names, strings, frets, circles and crosses in light ink; note names and fret labels in light gray; no dark-on-dark text.
+      Data: finger colors identical to the light render; digit colors identical and readable on each fill.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text sized explicitly and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: '''5 fr'' label nearly touches the A barre''s rounded end (defect
+          line)'
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Dots, barres, circles, crosses and legend glyphs clearly visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Finger numbers carry the encoding alongside color; contrast-checked
+          digit colors
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 2×4 grid fills the 3200×1800 canvas evenly with title and key bands
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec; chord names, fret labels and key are descriptive
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Finger 1 = #009E73, fingers 2–4 in Imprint order; correct backgrounds;
+          strings, frets, circles and crosses in ink'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: false
+        comment: 'Deliberate type hierarchy beyond the baseline: bold chord names,
+          INK_SOFT note row and fret labels, contrast-picked digit colors'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: Nut slightly overhangs the grid, consistent cell proportions, dot
+          size tuned to stay clear of frets, unboxed single-row key
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Ordering open chords first then F, C♯m and A (barre) with finger
+          colors makes the shared barre shape (1-2-3-4 pattern) visible across positions
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct chord-diagram small multiples
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: nut vs ''N fr'',
+          centered dots with numbers, one state per string, round-ended barres, single
+          key'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Dots at their string and fret space; low E on the left
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title with descriptive prefix in the mandated format; key names four
+          fingers, circle and cross
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: '8 chords: barre chords (F, C♯m, A), unplayed strings (C, D, Am,
+          C♯m), fret-numbered chords (C♯m, A)'
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented song named as such; standard real chord shapes
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked all three check values in the render and in the code (computed
+          from tuning + fret): C, F and C♯m all match, C♯m labelled ''4 fr'''
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; two short helpers above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: false
+        comment: sns.set_theme plus sns.scatterplot with hue/palette for dots; grid
+          via matplotlib — the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Uses seaborn.utils.relative_luminance to choose digit colors on each
+          fill
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-25T02:06:42Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - small-multiples
+  - custom-legend
+  - annotations
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - groupby-aggregation
+  styling:
+  - minimal-chrome
+  - publication-ready

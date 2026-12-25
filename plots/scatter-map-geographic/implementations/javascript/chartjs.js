@@ -1,47 +1,14 @@
 // anyplot.ai
 // scatter-map-geographic: Scatter Map with Geographic Points
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-25
+//# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (fixed-seed LCG + Box-Muller) -----------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function lcg() {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-const rand = makeLcg(42);
-function gaussian(mean, std) {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-function clip(v, lo, hi) {
-  return Math.min(hi, Math.max(lo, v));
-}
-// Rejection sampling: redraw out-of-range Gaussian tails instead of clamping,
-// so the boundary doesn't accumulate an artificial pile-up of points.
-function gaussianInRange(mean, std, lo, hi) {
-  for (let tries = 0; tries < 50; tries++) {
-    const v = gaussian(mean, std);
-    if (v >= lo && v <= hi) return v;
-  }
-  return clip(gaussian(mean, std), lo, hi);
-}
-
-// --- Geography: simplified Pacific coastline of Tohoku/Kanto, Japan --------
-// [lat, lon] north -> south, deliberately simplified for map context (not
-// navigational). Equirectangular (lat/lon as-is) is an adequate approximation
-// of Mercator at this ~8 degree regional latitude band.
-const LAT_MIN = 33.0;
-const LAT_MAX = 41.0;
-const LON_MIN = 134.0;
-const LON_MAX = 144.5;
-
+// Constants
+// Simplified Pacific coastline of Tohoku/Kanto, [lat, lon] north -> south, as
+// map context (not navigational).
 const COASTLINE = [
   [40.55, 141.95],
   [39.95, 141.95],
@@ -56,84 +23,134 @@ const COASTLINE = [
   [34.15, 138.9],
   [33.55, 136.05],
 ];
-const TRENCH_OFFSET_DEG = 1.8; // Japan Trench sits ~150-200km offshore
+// Sea of Japan side of Honshu, [lat, lon] south -> north, so the land has both shores.
+const WEST_COAST = [
+  [34.4, 131.0],
+  [35.5, 133.0],
+  [35.65, 135.2],
+  [36.3, 136.0],
+  [37.4, 137.3],
+  [37.95, 139.05],
+  [39.0, 139.85],
+  [40.6, 140.0],
+  [41.4, 140.3],
+  [41.4, 141.4],
+];
+// Mercator at the map's central latitude: one degree of latitude is 1/cos(lat) times one of longitude
+const MERCATOR_STRETCH = 1 / Math.cos((37 * Math.PI) / 180);
+const TRENCH_OFFSET_DEG = 1.8; // the Japan Trench lies ~150-200 km off the coast
+const SIZE_LEGEND_STEP = 1.5; // spacing of the reference circles in the size legend
 
-function coastLonAtLat(lat) {
-  for (let i = 0; i < COASTLINE.length - 1; i++) {
-    const [latA, lonA] = COASTLINE[i];
-    const [latB, lonB] = COASTLINE[i + 1];
-    if (lat <= latA && lat >= latB) {
-      const f = (latA - lat) / (latA - latB);
-      return lonA + (lonB - lonA) * f;
+// Columns: set these to your data's column names
+const LATITUDE = "Latitude (°N)"; // role: latitude
+const LONGITUDE = "Longitude (°E)"; // role: longitude
+const DEPTH = "Depth (km)"; // role: value
+const MAGNITUDE = "Magnitude (M)"; // role: size
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Fixed-seed LCG + Box-Muller keeps the example reproducible in the browser
+  let state = 42;
+  const rand = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const gaussian = (mean, std) => {
+    const z = Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-9))) * Math.cos(2 * Math.PI * rand());
+    return mean + z * std;
+  };
+  // Rejection sampling redraws out-of-range tails instead of clamping them,
+  // so the boundary doesn't accumulate an artificial pile-up of points.
+  const gaussianInRange = (mean, std, lo, hi) => {
+    for (let tries = 0; tries < 50; tries++) {
+      const v = gaussian(mean, std);
+      if (v >= lo && v <= hi) return v;
     }
+    return Math.min(hi, Math.max(lo, mean));
+  };
+  const coastLonAtLat = (lat) => {
+    for (let i = 0; i < COASTLINE.length - 1; i++) {
+      const [latA, lonA] = COASTLINE[i];
+      const [latB, lonB] = COASTLINE[i + 1];
+      if (lat <= latA && lat >= latB) return lonA + (lonB - lonA) * ((latA - lat) / (latA - latB));
+    }
+    return COASTLINE[COASTLINE.length - 1][1];
+  };
+
+  // Shallow thrust events near the trench, deeper Wadati-Benioff events further
+  // inland as the Pacific plate subducts westward.
+  const rows = [];
+  for (let i = 0; i < 160; i++) {
+    const lat = gaussianInRange(37, 2.1, 33.2, 40.8);
+    const trenchLon = coastLonAtLat(lat) + TRENCH_OFFSET_DEG;
+    const inland = gaussianInRange(0.55, 1.05, -1.2, 3.6); // + = inland/deeper, - = outer rise
+    const depth = gaussianInRange(15 + Math.max(0, inland) * 145, 10, 8, 600);
+    const significant = rand() < 0.16;
+    const magnitude = gaussianInRange(significant ? 6.5 : 4.9, significant ? 0.55 : 0.5, 3.8, 7.9);
+    rows.push({
+      [LATITUDE]: lat,
+      [LONGITUDE]: Math.max(134, trenchLon - inland),
+      [DEPTH]: depth,
+      [MAGNITUDE]: magnitude,
+    });
   }
-  return COASTLINE[COASTLINE.length - 1][1];
-}
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
 const TRENCH = COASTLINE.map(([lat, lon]) => [lat, lon + TRENCH_OFFSET_DEG]);
+const known = (key) => data.map((d) => d[key]).filter(Number.isFinite);
+const span = (key) => [Math.min(...known(key)), Math.max(...known(key))];
+const [depthLo, depthHi] = span(DEPTH);
+const [magLo, magHi] = span(MAGNITUDE);
 
-// --- Earthquake epicenters: shallow thrust events near the trench, deeper
-// Wadati-Benioff events further inland as the Pacific plate subducts westward
-const EVENT_COUNT = 160;
-const DEPTH_DOMAIN_MAX = 600; // km
-const MAG_MIN = 3.8;
-const MAG_MAX = 7.9;
+// Map extent: every epicenter plus the basemap lines, padded and rounded outward
+const [dataLatLo, dataLatHi] = span(LATITUDE);
+const [dataLonLo, dataLonHi] = span(LONGITUDE);
+const latMin = Math.floor(Math.min(dataLatLo, COASTLINE[COASTLINE.length - 1][0]) - 0.3);
+const latMax = Math.ceil(Math.max(dataLatHi, COASTLINE[0][0]) + 0.3);
+// Longitude span chosen so a degree of latitude draws MERCATOR_STRETCH times as long as a degree of
+// longitude, given the plot area's width/height ratio on the square canvas, centered on the data
+const PLOT_AREA_ASPECT = 0.96;
+const lonSpan = Math.round((latMax - latMin) * MERCATOR_STRETCH * PLOT_AREA_ASPECT);
+const lonMin = Math.floor((dataLonLo + dataLonHi) / 2 - lonSpan / 2);
+const lonMax = lonMin + lonSpan;
 
-const earthquakes = [];
-for (let i = 0; i < EVENT_COUNT; i++) {
-  const lat = gaussianInRange((LAT_MIN + LAT_MAX) / 2, 2.1, LAT_MIN + 0.2, LAT_MAX - 0.2);
-  const trenchLon = coastLonAtLat(lat) + TRENCH_OFFSET_DEG;
-  const westOfTrench = gaussianInRange(0.55, 1.05, -1.2, 3.6); // + = inland/deeper, - = outer-rise
-  // Geometric safety net (compound of trenchLon lookup + westOfTrench), not a raw
-  // Gaussian tail, so a hard clip here does not create a boundary pile-up.
-  const lon = clip(trenchLon - westOfTrench, LON_MIN, LON_MAX);
-  const depthBase = 15 + Math.max(0, westOfTrench) * 145;
-  const depth = gaussianInRange(depthBase, 10, 8, DEPTH_DOMAIN_MAX);
-  const isSignificant = rand() < 0.16;
-  const magnitude = gaussianInRange(isSignificant ? 6.5 : 4.9, isSignificant ? 0.55 : 0.5, MAG_MIN, MAG_MAX);
-  earthquakes.push({ x: lon, y: lat, depth, magnitude });
-}
+// the color at v (0..1) along the Imprint [position, hex] marks stops, blended linearly in sRGB
+const rampAt = (stops, v, alpha) => {
+  if (!Number.isFinite(v)) return "transparent"; // a missing value draws nothing
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  const rgb = [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+  return `rgba(${rgb.join(", ")}, ${alpha})`;
+};
+const depthShare = (v) => (Number.isFinite(v) ? (v - depthLo) / (depthHi - depthLo || 1) : NaN);
+const magToRadius = (mag) => 3 + ((mag - magLo) / (magHi - magLo || 1)) * 17;
 
-// --- Color: imprint_seq (sequential, single-polarity depth) ----------------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function seqColor(ratio, alpha) {
-  const [r0, g0, b0] = hexToRgb(t.seq[0]);
-  const [r1, g1, b1] = hexToRgb(t.seq[1]);
-  const r = Math.round(r0 + (r1 - r0) * ratio);
-  const g = Math.round(g0 + (g1 - g0) * ratio);
-  const b = Math.round(b0 + (b1 - b0) * ratio);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-function magToRadius(mag) {
-  return 4 + ((mag - MAG_MIN) / (MAG_MAX - MAG_MIN)) * 19;
-}
+const points = data.filter((d) => Number.isFinite(d[LATITUDE]) && Number.isFinite(d[LONGITUDE]));
+const pointColors = points.map((d) => rampAt(t.seqMarks, depthShare(d[DEPTH]), 0.72));
+const pointRadii = points.map((d) => (Number.isFinite(d[MAGNITUDE]) ? magToRadius(d[MAGNITUDE]) : 3));
 
-const pointColors = earthquakes.map((e) => seqColor(e.depth / DEPTH_DOMAIN_MAX, 0.78));
-const pointRadii = earthquakes.map((e) => magToRadius(e.magnitude));
-
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Custom plugin: sequential depth colorbar --------------------------------
-// Drawn in the reserved right-side layout.padding band (outside chartArea), so
-// it can never overlap a data marker regardless of where events happen to fall.
-const COLORBAR_MARGIN = 22;
+// Depth colorbar, drawn in the reserved right-side layout.padding band (outside
+// chartArea), so it can never overlap a data marker.
 const depthColorbarPlugin = {
   id: "depthColorbar",
   afterDraw(chart) {
     const { ctx, chartArea } = chart;
     const barW = 24;
     const barH = 190;
-    const x = chartArea.right + COLORBAR_MARGIN;
+    const x = chartArea.right + 22;
     const y = chartArea.top + 24;
 
     ctx.save();
     const gradient = ctx.createLinearGradient(0, y, 0, y + barH);
-    gradient.addColorStop(0, seqColor(1, 0.9));
-    gradient.addColorStop(1, seqColor(0, 0.9));
+    for (const [p, hex] of t.seqMarks) gradient.addColorStop(1 - p, hex);
     ctx.fillStyle = gradient;
     ctx.fillRect(x, y, barW, barH);
     ctx.strokeStyle = t.inkSoft;
@@ -144,25 +161,24 @@ const depthColorbarPlugin = {
     ctx.font = "15px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${DEPTH_DOMAIN_MAX} km`, x + barW + 8, y);
-    ctx.fillText("0 km", x + barW + 8, y + barH);
+    ctx.fillText(`${Math.round(depthHi)} km`, x + barW + 8, y);
+    ctx.fillText(`${Math.round(depthLo)} km`, x + barW + 8, y + barH);
 
-    ctx.save();
     ctx.translate(x - 10, y + barH / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
-    ctx.fillText("Depth", 0, 0);
-    ctx.restore();
+    ctx.fillText(DEPTH.replace(/ \(km\)$/, ""), 0, 0);
     ctx.restore();
   },
 };
 
-// --- Custom plugin: magnitude size legend ------------------------------------
+// Magnitude size legend: reference circles at the same radius scale as the data
 const magnitudeLegendPlugin = {
   id: "magnitudeLegend",
   afterDraw(chart) {
     const { ctx, chartArea } = chart;
-    const refs = [4.5, 6.0, 7.5];
+    const first = Math.ceil(magLo * 2) / 2;
+    const refs = [0, 1, 2].map((k) => first + k * SIZE_LEGEND_STEP).filter((m) => m <= magHi);
     const x = chartArea.right - 60;
     let y = chartArea.bottom - 20;
 
@@ -171,14 +187,15 @@ const magnitudeLegendPlugin = {
     ctx.font = "15px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText("Magnitude", x - 34, y - (magToRadius(refs[2]) + 26));
+    ctx.strokeStyle = t.inkSoft;
+    ctx.lineWidth = 1.25;
+    const top = refs.reduce((acc, m) => acc + 2 * magToRadius(m) + 6, 0);
+    ctx.fillText(MAGNITUDE.replace(/ \(M\)$/, ""), x - 34, y - top - 14);
     for (const m of refs) {
       const r = magToRadius(m);
       const cy = y - r;
       ctx.beginPath();
       ctx.arc(x, cy, r, 0, Math.PI * 2);
-      ctx.strokeStyle = t.inkSoft;
-      ctx.lineWidth = 1.25;
       ctx.stroke();
       ctx.fillText(`M${m.toFixed(1)}`, x + r + 10, cy);
       y = cy - r - 6;
@@ -187,7 +204,6 @@ const magnitudeLegendPlugin = {
   },
 };
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: {
@@ -195,12 +211,12 @@ new Chart(canvas, {
       {
         label: "Coastline",
         type: "line",
-        data: COASTLINE.map(([lat, lon]) => ({ x: lon, y: lat })),
+        data: [...COASTLINE, ...WEST_COAST].map(([lat, lon]) => ({ x: lon, y: lat })),
         showLine: true,
         borderColor: t.inkSoft,
         borderWidth: 2.5,
         pointRadius: 0,
-        tension: 0.25,
+        tension: 0,
         order: 1,
       },
       {
@@ -217,7 +233,7 @@ new Chart(canvas, {
       },
       {
         label: "Epicenters",
-        data: earthquakes,
+        data: points.map((d) => ({ x: d[LONGITUDE], y: d[LATITUDE], depth: d[DEPTH], magnitude: d[MAGNITUDE] })),
         pointBackgroundColor: pointColors,
         pointBorderColor: t.pageBg,
         pointBorderWidth: 1,
@@ -231,8 +247,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    // right padding reserves space for the depthColorbarPlugin so it never
-    // overlaps a data marker: COLORBAR_MARGIN + barW + label-text width + margin
+    // right padding reserves space for the depth colorbar: margin + bar + label text
     layout: { padding: { top: 8, right: 130, bottom: 8, left: 8 } },
     plugins: {
       title: {
@@ -251,6 +266,7 @@ new Chart(canvas, {
             return [
               {
                 text: coastline.label,
+                fontColor: t.ink,
                 strokeStyle: coastline.borderColor,
                 lineWidth: coastline.borderWidth,
                 fillStyle: "transparent",
@@ -259,6 +275,7 @@ new Chart(canvas, {
               },
               {
                 text: trench.label,
+                fontColor: t.ink,
                 strokeStyle: trench.borderColor,
                 lineDash: trench.borderDash,
                 lineWidth: trench.borderWidth,
@@ -289,16 +306,16 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        min: LON_MIN,
-        max: LON_MAX,
-        title: { display: true, text: "Longitude (°E)", color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        min: lonMin,
+        max: lonMax,
+        title: { display: true, text: LONGITUDE, color: t.ink, font: { size: 16 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 1 },
         grid: { color: t.grid },
       },
       y: {
-        min: LAT_MIN,
-        max: LAT_MAX,
-        title: { display: true, text: "Latitude (°N)", color: t.ink, font: { size: 16 } },
+        min: latMin,
+        max: latMax,
+        title: { display: true, text: LATITUDE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },

@@ -1,0 +1,266 @@
+library: pygal
+language: python
+specification_id: guitar-chord-chart
+created: '2026-12-25T02:17:49Z'
+updated: '2026-12-25T03:45:36Z'
+generated_by: claude-sonnet
+workflow_run: 51718336035
+issue: 22984
+language_version: 3.14.11
+library_version: 3.1.3
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/pygal/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/pygal/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/pygal/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/pygal/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Note names are computed from the standard tuning and the fret data (OPEN_MIDI
+    + fret, flat spelling for chords named with ♭) and match all three check values:
+    C → C3 E3 G3 C4 E4, F → F2 C3 F3 A3 C4 F4, C♯m → 4 fr and C♯3 G♯3 C♯4 E4 G♯4'
+  - 'All of pygal draws: strings, frets, nut, barres and crosses are XY line series
+    with allow_interruptions; dots are dot series; finger numbers, chord names, note
+    names and the fret number come from print_labels'
+  - 'Every diagram follows the spec geometry: thick nut on chords that fit from fret
+    1, thin top line plus ''4 fr'' on C♯m; dots centred on strings mid-space; barres
+    derived from one finger on several strings at one fret, numbered once, never reaching
+    the unplayed string 6'
+  - Colour by finger uses Imprint positions 1–4, identical in every diagram, the key
+    and both themes; value_colors picks dark or light ink per fill so every number
+    reads
+  - In the HTML, every dot and the whole length of each barre carry a hover text naming
+    chord, string(s), fret and finger, and the key ignores the pointer so a click
+    can no longer hide dots and break chords
+  - 'Clear type hierarchy and balanced whitespace: bold chord names, smaller soft
+    note names, key in six even columns with the symbol swatches hidden'
+  weaknesses:
+  - 'Suggestion: the ♯ and ♭ glyphs fall back to a narrow, non-bold font in the chord
+    names (C♯m, B♭); a font with full-width bold accidentals would match the chord
+    names better.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the canvas; no axes, ticks or gridlines.
+      Chrome: title "Weekend Practice Chord Sheet · guitar-chord-chart · python · pygal · anyplot.ai" in dark ink, about 85 % of the width; bold chord names C, G, D, Am, Em, F, B♭, C♯m above eight equal diagrams in a 4×2 grid; note names in soft ink under each sounding string; bottom key "1 index, 2 middle, 3 ring, 4 little, ○ open string, × not played". All text readable.
+      Data: six dark string lines and four fret spaces per diagram; thick nut on the seven chords that fit from fret 1, thin top line with "4 fr" beside the first space on C♯m. Dots coloured by finger (1 #009E73, 2 #C475FD, 3 #4467A3, 4 #BD8233) with the number inside (dark on green/purple/ochre, light on blue). Green round-ended barres numbered 1 on F (strings 6–1), B♭ (5–1) and C♯m (5–1 at fret 4). Hollow circles and crosses above the top line in ink.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, chord names, strings, frets, nut, circles and crosses in light ink #F0EFE8; note names and "4 fr" in light soft ink; key text light. No dark-on-dark text.
+      Data: finger colours identical to the light render; finger numbers keep their per-fill ink and read on every dot and barre.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (title 56, chord names 64 bold, finger
+          numbers 44, note names and fret label 40, key 46); all text readable in
+          both themes, finger-number ink chosen per fill by luminance
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; circles and crosses clear of the top line and
+          the chord name; '4 fr' clear of the C♯m grid and the B♭ barre
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Dots and barres prominent and smaller than their fret space; key
+          swatches visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Finger colour is backed by the number inside every dot and barre;
+          no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Eight equal diagrams in a 4×2 grid fill the 3200×1800 canvas with
+          the key below; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by spec); descriptive title prefix 'Weekend Practice
+          Chord Sheet'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Finger 1 #009E73, fingers 2–4 Imprint positions 2–4, identical in
+          both themes; strings, frets, circles and crosses in ink; backgrounds #FAF8F1
+          / #1A1A17'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: false
+        comment: 'Typographic hierarchy beyond the baseline: bold chord names over
+          regular finger numbers, smaller note names and fret label in INK_SOFT, one
+          consistent font'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: Fret-label room reserved left of every grid so all diagrams align,
+          key spread in six even columns, swatches of the two symbol entries hidden
+          so the ○ and × glyphs act as their own key
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Sheet ordered from open chords to barre chords and up the neck to
+          C♯m at 4 fr; computed note names give a second reading
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Grid of equal chord diagrams as specified
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'C1–C5 all met: thick nut vs thin top line + ''4 fr'' beside the
+          first space, dots centred in spaces with finger numbers, one state per string,
+          round-ended barres numbered once and never reaching string 6 in B♭/C♯m,
+          one key for fingers and symbols, colour by finger consistent'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: String 6 leftmost; every dot at its string and fret; barres from
+          the first to the last pressed string
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title '… · guitar-chord-chart · python · pygal · anyplot.ai' with
+          prefix; key labels readable
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Eight chords with three barres (F, B♭, C♯m), unplayed strings (C,
+          D, Am, B♭, C♯m) and a fret-numbered chord (C♯m)
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A weekend practice sheet of standard chord shapes
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked all three check values in render and code: C → C3 E3 G3
+          C4 E4; F → F2 C3 F3 A3 C4 F4; C♯m → 4 fr and C♯3 G♯3 C♯4 E4 G♯4; computed
+          from OPEN_MIDI + fret; B♭ spelled with flats, D shows F♯4'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → constants → data → plot → save; only short helpers (ink_on,
+          finger_text)
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: math, os, pandas, pygal, Style all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Series table plus generated per-series CSS rules is the compact way
+          to style pygal series; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: pygal XY with allow_interruptions draws strings, frets, nut, barres
+          and crosses as line series, dots as dot series, print_labels for names;
+          label centring relies on CSS translate rather than pygal options
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: print_labels with per-point labels, per-series value_colors, inline
+          CSS injection; per-point formatter dicts give every dot and the whole barre
+          a hover text naming chord, string(s), fret and finger
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-41886c5577
+  rendered_at: '2026-12-25T03:41:52Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome

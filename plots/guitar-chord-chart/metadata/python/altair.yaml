@@ -1,0 +1,264 @@
+library: altair
+language: python
+specification_id: guitar-chord-chart
+created: '2026-12-25T02:08:36Z'
+updated: '2026-12-25T03:39:08Z'
+generated_by: claude-sonnet
+workflow_run: 51717693825
+issue: 22984
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/guitar-chord-chart/python/altair/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Every diagram rule holds in both renders: six strings with low E on the left,
+    four equal fret spaces, a thick nut grown upward from the top line on the open-position
+    chords and a thin top line with ''4 fr'' beside the first space for C♯m, dots
+    centered between and clear of the fret lines'
+  - Barres are derived from the data (one finger pressing several strings at one fret),
+    drawn as round-capped rules inset so their ends sit on the outer pressed strings,
+    and numbered once midway between their ends
+  - Each finger keeps the same Imprint color in every diagram and in the key, and
+    the number ink switches between dark and light by the fill's luminance so it reads
+    in both themes
+  - Note names are computed from the tuning and the fret data and spelled with ♯;
+    C♯m's C♯ G♯ C♯ E G♯ falls out of the code
+  - Idiomatic Altair layering on shared quantitative encodings with axis=None, scale=None
+    stroke widths and a custom SVG-path cross in the native shape legend
+  weaknesses:
+  - 'Suggestion: the second row ends above the canvas bottom while the key sits top
+    right; a slightly taller cell would fill the lower band'
+  - 'Suggestion: placing E beside its barre counterpart would let the poster read
+    as an open-versus-barre comparison'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the canvas; the two key panels sit on the elevated #FFFDF6 with a soft outline.
+      Chrome: centered dark-ink title "guitar-chord-chart · python · altair · anyplot.ai" with a soft-ink subtitle "The letters below each diagram name the notes of its sounding strings". Bold chord names A, D, E, F♯m (row 1) and Bm, C♯m, E7, Dmaj7 (row 2) head a 4×2 grid of equal diagrams with six ink strings and four fret spaces; all but C♯m carry a thick nut whose lower edge sits on the top line, C♯m has a thin top line and '4 fr' left of its first space. Hollow circles and crosses sit above the strings clear of nut and names; soft-ink note names (A E A C♯ E …) sit under the sounding strings. No axes or ticks. All text readable.
+      Data: finger-colored dots (1 #009E73, 2 #C475FD, 3 #4467A3, 4 #BD8233) with numbers inside (dark ink, white on blue); E and E7 fret-1 dots now have clear space below the nut. Green round-capped barres in F♯m (6–1, fret 2), Bm (5–1, fret 2) and C♯m (5–1, fret 4), each numbered once at its midpoint. Key at right: Fingers (1 index … 4 little) and Above the strings (Open string (rings) / Not played).
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; key panels on #242420.
+      Chrome: title, chord names, strings, frets, nut, circles and crosses switch to light ink #F0EFE8; subtitle, note names, '4 fr' and key labels in light soft ink. No dark-on-dark text.
+      Data: finger colors identical to the light render, same number inks, same positions of dots and barres.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (title 16, chord names 15, legend 11/12,
+          fret label 11, notes 10); every text reads in both themes, finger numbers
+          switch dark/light ink by fill luminance
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: 'No collisions: circles and crosses clear of the chord names and
+          the top line, ''4 fr'' clear of the grid, note names clear of the bottom
+          fret'
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Dots and barres are prominent and smaller than their fret space;
+          key glyphs match the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Color is redundant with the finger number printed in every dot and
+          barre; no color-only signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 4×2 grid plus key fill the 3200×1800 canvas with balanced margins;
+          nothing cut off; a modest empty band below the second row
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec has none); the title is mandated and the subtitle
+          correctly says the letters name the notes of the sounding strings
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Finger 1 is #009E73 followed by the Imprint order; strings, frets,
+          nut, circles and crosses in ink; #FAF8F1 / #1A1A17 backgrounds'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Deliberate hierarchy beyond the baseline: bold chord names, soft-ink
+          note row and fret label, luminance-chosen number ink, key panels on the
+          elevated surface'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Equal units keep the strings square to the frets, barre caps are
+          inset onto the outer pressed strings, the thick nut grows upward so fret-1
+          dots have even gaps above and below, and each barre number sits midway between
+          its ends
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: The subtitle tells the reader what the note row means and the key-of-A
+          set reads as a coherent poster; no further focal hierarchy
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Small multiples of guitar chord diagrams
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes and ''A good version shows'' bullet met: thick nut vs
+          thin top line with ''4 fr'' beside the first space, dots centered between
+          fret lines and clear of them, one state per string, barres numbered once
+          and never reaching open/unplayed strings, one key, computed note names with
+          ♯'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Strings 6→1 left to right; every dot in the middle of its fret space;
+          barre ends on the first and last pressed strings
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; the key names the four fingers and explains circle
+          and cross
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Barre chords (F♯m, Bm, C♯m), unplayed strings (A, D, Bm, C♯m, Dmaj7),
+          a fret-numbered chord (C♯m at 4 fr), open chords
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A reference poster of the chords of the key of A with real fingerings
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: C♯m starts at ''4 fr'' and sounds C♯ G♯ C♯ E G♯, computed
+          from OPEN_MIDI plus the fret; the C and F check values do not apply to this
+          chord set; every chord''s notes verified as its own chord tones'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom; only the short ink_on luminance helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hand-written chord data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: Every import used (math, os, altair, pandas, PIL for the mandated
+          canvas block)
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity for a hand-laid-out diagram grid; nothing
+          a named shorter call replaces
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at scale_factor 4 with the library prompt's
+          canvas block, plus plot-{THEME}.html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered alt.Chart marks on shared quantitative x/y with axis=None,
+          scale=None stroke widths and inks, transform_filter for the hidden barre-number
+          anchors, autosize fit
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: A custom SVG-path cross in a native shape legend and configure_legend
+          panels
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-25T03:35:16Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - custom-legend
+  - html-export
+  patterns:
+  - iteration-over-groups
+  - groupby-aggregation
+  dataprep: []
+  styling:
+  - minimal-chrome
