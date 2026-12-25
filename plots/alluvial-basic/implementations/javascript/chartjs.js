@@ -171,13 +171,7 @@ const alluvialFlows = {
             shape,
             text: `${tiers[from].name} → ${tiers[to].name}: ${amount} students`,
           });
-          ctx.beginPath();
-          ctx.moveTo(lx, lTop);
-          ctx.bezierCurveTo(midX, lTop, midX, rTop, rx, rTop);
-          ctx.lineTo(rx, rBot);
-          ctx.bezierCurveTo(midX, rBot, midX, lBot, lx, lBot);
-          ctx.closePath();
-          ctx.fill();
+          ctx.fill(shape);
         }
       }
     }
