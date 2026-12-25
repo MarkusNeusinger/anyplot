@@ -112,7 +112,7 @@ light_at = 0.86 * hi
 text!(ax, light_at, light_at; text = "light, x = ct", color = light_color, fontsize = 15,
       rotation = π / 4, align = (:right, :bottom), offset = (-4, 6))
 
-text!(ax, -0.42 * hi, 0.93 * hi; text = "FUTURE", color = INK_SOFT, fontsize = 17, font = :bold,
+text!(ax, 0.5 * lo, 0.86 * hi; text = "FUTURE", color = INK_SOFT, fontsize = 17, font = :bold,
       align = (:center, :center))
 text!(ax, 0.2 * lo, 0.6 * lo; text = "PAST", color = INK_SOFT, fontsize = 17, font = :bold,
       align = (:center, :center))
@@ -209,12 +209,21 @@ for i in findall(shown)
         scatter!(ax, [fx, gx], [fct, gct]; color = green, markersize = 9)
     end
 end
+# Coordinate boxes sit in a column at the left edge, clear of the worldlines, with a thin leader to each event
+box_x = lo + 0.06 * (hi - lo)
+box_gap = 0.075 * (hi - lo)
+box_ct = Dict{Int, Float64}()
+for i in sort(findall(shown); by = i -> ect[i])
+    below = [v for v in values(box_ct)]
+    box_ct[i] = isempty(below) ? ect[i] : max(ect[i], maximum(below) + box_gap)
+    lines!(ax, [box_x, ex[i]], [box_ct[i], ect[i]]; color = INK_SOFT, linewidth = 1, linestyle = :dot)
+end
 scatter!(ax, ex[shown], ect[shown]; color = INK, markersize = 17, strokecolor = PAGE_BG, strokewidth = 2)
 for i in findall(shown)
     xp, ctp = primed[i]
-    textlabel!(ax, ex[i], ect[i];
+    textlabel!(ax, box_x, box_ct[i];
           text = "$(events[i, OBJECT])\n(x, ct) = ($(fmt(ex[i])), $(fmt(ect[i])))\n(x′, ct′) = ($(fmt(xp)), $(fmt(ctp)))",
-          text_color = INK, fontsize = 13, text_align = (:right, :bottom), offset = (-12, 10),
+          text_color = INK, fontsize = 13, text_align = (:left, :center), offset = (0, 0),
           justification = :left, background_color = ELEVATED_BG, strokecolor = INK_SOFT, strokewidth = 1,
           padding = 6, cornerradius = 4)
 end
