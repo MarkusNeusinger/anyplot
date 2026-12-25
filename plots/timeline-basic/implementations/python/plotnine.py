@@ -1,6 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 timeline-basic: Event Timeline
-Library: plotnine 0.15.9 | Python 3.14.10
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-25
 """
 
 import os
