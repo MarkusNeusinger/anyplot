@@ -19,8 +19,8 @@ const ROUND = "Round"; // role: round
 const MATCH = "Match"; // role: match
 const TEAM_A = "Upper candidate"; // role: team_a
 const TEAM_B = "Lower candidate"; // role: team_b
-const SCORE_A = "Upper votes (thousands)"; // role: score_a
-const SCORE_B = "Lower votes (thousands)"; // role: score_b
+const SCORE_A = "Upper votes"; // role: score_a
+const SCORE_B = "Lower votes"; // role: score_b
 const WINNER = "Advances"; // role: winner
 const TIEBREAK = "Tiebreak"; // role: tiebreak
 const SEED_A = "Upper seed"; // role: seed_a
@@ -43,7 +43,7 @@ const data = [
   [2, 4, "Geothermal heating", "Utility-scale solar", 28, 40, "Utility-scale solar", null, 7, 2],
   [3, 1, "Offshore wind", "Grid-scale batteries", 33, 37, "Grid-scale batteries", null, 1, 4],
   [3, 2, "Heat pumps", "Utility-scale solar", 41, 36, "Heat pumps", null, 3, 2],
-  [4, 1, "Grid-scale batteries", "Heat pumps", 45, 45, "Heat pumps", "3–2 jury vote", 4, 3],
+  [4, 1, "Grid-scale batteries", "Heat pumps", 45, 45, "Heat pumps", "2–3 jury vote", 4, 3],
 ].map(([round, match, teamA, teamB, scoreA, scoreB, winner, tiebreak, seedA, seedB]) => ({
   [ROUND]: round,
   [MATCH]: match,
@@ -90,7 +90,7 @@ const gapW = (iw - (rounds + 1) * slotW) / rounds;
 
 // Layout from round and match: column per round, each match centred between its feeders
 const unit = ih / 2 ** (rounds - 1);
-const slotH = Math.min(34, unit * 0.36);
+const slotH = Math.min(30, unit * 0.36);
 const xLeft = (r) => margin.left + (r - 1) * (slotW + gapW);
 const yMid = (r, m) => margin.top + (m - 0.5) * 2 ** (r - 1) * unit;
 
@@ -185,7 +185,7 @@ g.selectAll("text.tiebreak")
   .data(matches.filter((d) => d[TIEBREAK] != null && d[TIEBREAK] !== ""))
   .join("text")
   .attr("x", (d) => xLeft(d[ROUND]) + slotW)
-  .attr("y", (d) => yMid(d[ROUND], d[MATCH]) + slotH + 17)
+  .attr("y", (d) => yMid(d[ROUND], d[MATCH]) + slotH + 21)
   .attr("text-anchor", "end")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
@@ -261,4 +261,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text(`Scores are public votes in thousands · seeds before the names · the champion's path in green`);
+  .text(`Scores are audience votes · seeds before the names · the champion's path in green`);

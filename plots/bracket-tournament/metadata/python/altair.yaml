@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: bracket-tournament
 created: '2026-12-25T06:31:26Z'
-updated: '2026-12-25T06:34:35Z'
-generated_by: claude-opus
-workflow_run: 51739367209
+updated: '2026-12-25T18:14:39Z'
+generated_by: claude-sonnet
+workflow_run: 51826768067
 issue: 22986
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,26 +12,28 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bracket-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'The layout comes from round and match alone: yc = (m - 0.5) * 2^(r-1) centres
-    every match exactly between its feeders, and the connectors leave each match where
-    its slots meet and end at the middle of the slot its winner fills'
+    every match exactly between its feeders, and the right-angled connectors leave
+    each match where its slots meet and end at the middle of the slot its winner fills'
   - The champion's path is one unbroken brand-green trace from Snake Plant's first-round
-    slot to a tinted Champion box. Every other line and border uses muted ink, and
+    slot to a tinted Champion box; every other line and border uses muted ink, and
     the path's borders are drawn last so nothing covers them
-  - Winners are bold in the main ink and losers are muted at normal weight; the level
-    quarterfinal shows a small italic '8–6 in re-vote' note directly under its score
+  - Winners are bold in the main ink and losers muted at normal weight; the level
+    quarterfinal 15–15 carries a small italic '14–16 in re-vote' note in slot order
+    that agrees with the winner Fiddle-leaf Fig
   - 'Check values hold: 15 matches, the champion wins 4, every first-round seed pair
-    adds up to 17, and seeds 1 and 2 stand in different halves and meet only in the
-    final'
-  - 'Idiomatic Altair layering: one shared x/y scale with axis=None, transform_filter
+    adds up to 17, seeds 1 and 2 meet only in the final, and every match and the re-vote
+    add up to the same 30 votes'
+  - The round headers stand just above the first boxes with clearly more space up
+    to the subtitle, so they never read as another subtitle line
+  - 'Idiomatic Altair layering: shared scale objects with axis=None, transform_filter
     splits winner and loser text, alt.condition on datum.on_path sets the path''s
-    fill opacity and stroke width, scale=None passes theme colors straight through,
-    and tooltips in the HTML give each entry and its votes'
-  - The title, subtitle, round headers, slot text and seeds all switch to theme tokens.
-    Both renders are fully legible, and the brand green is the same in both
+    opacity and stroke width, scale=None passes theme colours through'
+  - Every slot layer (box, seed, name, score) carries the same tooltip, and embed_options
+    gives vega-tooltip the page's light or dark theme in the HTML
   weaknesses:
   - 'Suggestion: the ''Champion'' column header repeats the ''Champion'' label inside
     the box; one of the two would be enough'
@@ -40,14 +42,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800, no axes, ticks or grid.
-      Chrome: bold dark title "Favorite Houseplant Vote · bracket-tournament · python · altair · anyplot.ai" (about 63% of the width) with the subtitle "Scores are member votes · small numbers are seeds · green traces the champion's path" in soft ink; bold round headers Round of 16, Quarterfinals, Semifinals, Final, Champion above their columns. All readable.
-      Data: 15 matches in four left-to-right columns. Each match is two touching slots on an elevated fill with a muted border: seed, then name on the left, score right-aligned. Winners are bold dark and losers muted grey. Right-angled grey connectors. Snake Plant's slots in every round, the connectors between them and the Champion box after the final are outlined in brand green #009E73 with a light green tint. The italic note "8–6 in re-vote" sits under the level Aloe Vera–Fiddle-leaf Fig 14–14 match. No line crosses a name, and nothing is clipped.
+      Chrome: bold dark title "Favorite Houseplant Vote · bracket-tournament · python · altair · anyplot.ai" (about 63% of the width), soft-ink subtitle "Scores are member votes · small numbers are seeds · green traces the champion's path"; bold round headers Round of 16, Quarterfinals, Semifinals, Final, Champion stand just above the first boxes with clearly more space up to the subtitle. All readable.
+      Data: 15 matches in four left-to-right columns, each two touching equal slots on an elevated fill with muted borders: small seed, name left, score right. Winners bold dark, losers muted grey. Grey right-angled connectors. Snake Plant's slot in every round, the connectors between them and the Champion box after the final are outlined in brand green #009E73 with a light tint. The level quarterfinal Aloe Vera 15 – Fiddle-leaf Fig 15 has the italic note "14–16 in re-vote" right under its score. No line crosses a name; nothing is clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title and subtitle, round headers in soft light ink; no dark-on-dark text anywhere.
-      Data: same layout. Slots on the dark elevated fill #242420 with light-grey borders; winners bold near-white and losers in muted light grey; the green path and Champion box are the same #009E73 as in the light render, with a dark green tint. Seeds and the tiebreak note are readable.
+      Chrome: light title and subtitle, round headers in soft light ink; no dark-on-dark text.
+      Data: same layout; slots on the dark elevated fill with light-grey borders, winners bold near-white, losers muted light grey; the green path and Champion box are the same #009E73 as in light, with a dark green tint. Seeds and the tiebreak note are readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,8 +61,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes are set explicitly; titles, headers, names, scores, seeds
-          and the tiebreak note are readable in both themes at full size
+        comment: Font sizes set explicitly; title, headers, names, scores, seeds and
+          the tiebreak note readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -80,31 +82,30 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Win and loss are shown by weight and ink rather than hue; one green
-          highlight, CVD-safe
+        comment: Win and loss shown by weight and ink, not hue; one green highlight,
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800; the bracket fills the canvas; the empty space
-          toward the final is permitted by the spec
+        comment: 3200x1800; the bracket fills the canvas; the space toward the final
+          is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by spec; round headers plus a subtitle stating that the scores
-          are member votes
+        comment: No axes by spec; round headers and a subtitle naming member votes
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Brand green #009E73 is the only highlight; neutral inks otherwise;
-          theme backgrounds are correct'
+          theme backgrounds correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,22 +113,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: A clear type hierarchy (bold headers in soft ink, bold winners, muted
-          losers, small seeds), an elevated slot fill and a tinted champion box
+        comment: 'A type hierarchy beyond the baseline: bold soft-ink headers, bold
+          winners, muted losers, small seeds, elevated slot fill, tinted champion
+          box'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Consistent inner padding with aligned seed, name and score columns;
-          the path is drawn last so its borders stay unbroken
+          path borders drawn last so they stay unbroken
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: The champion's-path focus is prescribed by the spec; no further hierarchy
-          is chosen
+          chosen
     spec_compliance:
       score: 15
       max: 15
@@ -143,24 +145,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Equal touching slots, seeds, winner placement by odd/even match,
-          right-angled connectors to slot middles, round names, the scores' unit,
-          the tiebreak note, winner/loser text weight and the champion's path to a
-          box are all present
+        comment: 'All Notes present: equal touching slots, seeds, odd/even winner
+          placement, right-angled connectors to slot middles, round names with clear
+          space below the title block, the scores'' unit, a tiebreak note in slot
+          order that agrees with the winner, winner/loser weight, champion''s path
+          to a box'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Positions are computed from round and match; every match is centred
-          between its feeders
+        comment: Positions computed from round and match; every match centred between
+          its feeders
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with a descriptive prefix; the subtitle
-          explains seeds and the green path
+        comment: Mandated title with a descriptive prefix; subtitle explains seeds
+          and the green path
     data_quality:
       score: 15
       max: 15
@@ -170,23 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 seeded entries, an upset (seed 12 Aloe Vera), a level match decided
-          in a re-vote, and the champion coming from the lower half
+        comment: 16 seeded entries, upsets, a level match with its decision, champion
+          from the lower half
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A garden club's houseplant vote, invented and neutral; a vote bracket
-          is one of the spec's Applications
+        comment: An invented garden club's houseplant vote; plant kinds keep their
+          real names as the spec allows
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 15 matches, the champion wins 4 (22, 19, 18, 17), first-round
-          seeds add up to 17, seeds 1 and 2 meet only in the final, and the higher
-          score always advances'
+        comment: 'Checked: 15 matches, champion wins 4 (22, 19, 18, 17), first-round
+          seed pairs add up to 17, seeds 1 and 2 meet only in the final, higher score
+          always advances'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +199,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script with no functions
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,14 +211,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the fit-to-canvas block is mandated by the
-          library prompt
+        comment: Appropriate complexity; the fit-to-canvas block is mandated
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,20 +233,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered declarative charts sharing scale objects; transform_filter
-          splits the winner/loser text layers; alt.condition on a datum field; scale=None
-          for literal colors
+        comment: Layered charts sharing scale objects, transform_filter for winner/loser
+          text, alt.condition on a datum field, scale=None for literal colours
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Vega-Lite tooltips per slot in the HTML and datum-driven conditional
-          encodings
+        comment: Vega-Lite tooltips on every slot layer in the HTML and datum-driven
+          conditional encodings
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-25T06:31:57Z'
+  rendered_at: '2026-12-25T18:11:34Z'
 impl_tags:
   dependencies:
   - pillow
@@ -253,11 +254,10 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - custom-legend
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
+  - publication-ready
