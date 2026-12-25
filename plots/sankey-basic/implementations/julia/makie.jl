@@ -21,16 +21,20 @@ const IMPRINT_PALETTE = [
 # Columns: set these to your table's column names
 const SOURCE = "Source"        # role: source
 const TARGET = "Target"        # role: target
-const VALUE = "Flow (GWh)"     # role: value
+const VALUE = "Records sold (thousand)"  # role: value
 
-# Data: national electricity supply routed to end-use sectors, replace with your own table
+# Data: invented sales of one record label by genre and sales channel, replace with your own table
 df = DataFrame(
-    SOURCE => ["Coal", "Coal", "Natural Gas", "Natural Gas", "Natural Gas", "Natural Gas",
-               "Nuclear", "Nuclear", "Nuclear", "Wind", "Wind", "Solar", "Solar", "Solar"],
-    TARGET => ["Industrial", "Commercial", "Residential", "Commercial", "Industrial", "Transportation",
-               "Residential", "Commercial", "Industrial", "Residential", "Industrial",
-               "Residential", "Commercial", "Transportation"],
-    VALUE => [45.0, 15.0, 38.0, 30.0, 25.0, 22.0, 32.0, 18.0, 10.0, 20.0, 12.0, 18.0, 10.0, 8.0],
+    SOURCE => ["Rock", "Rock", "Rock", "Rock", "Jazz", "Jazz", "Jazz", "Jazz",
+               "Classical", "Classical", "Classical", "Classical", "Folk", "Folk", "Folk",
+               "Electronic", "Electronic", "Electronic"],
+    TARGET => ["Record shops", "Online shops", "Concerts", "Export",
+               "Record shops", "Online shops", "Concerts", "Export",
+               "Record shops", "Online shops", "Concerts", "Export",
+               "Record shops", "Online shops", "Concerts",
+               "Online shops", "Concerts", "Export"],
+    VALUE => [38.0, 48.0, 30.0, 12.0, 22.0, 17.0, 26.0, 9.0, 28.0, 14.0, 19.0, 11.0,
+              16.0, 12.0, 21.0, 44.0, 33.0, 24.0],
 )
 
 # Plot: reads only df and the constants above
@@ -45,12 +49,8 @@ source_color = Dict(name => IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))] fo
 # palette-assignment order above (which stays fixed so Coal keeps the brand green).
 function barycenter_order(names, other_order, edges; as_source::Bool)
     rank = Dict(n => i for (i, n) in enumerate(other_order))
-    score(name) = begin
-        pairs = as_source ? [(t, v) for (s, t, v) in edges if s == name] :
-                             [(s, v) for (s, t, v) in edges if t == name]
-        sum(rank[p] * v for (p, v) in pairs) / sum(v for (_, v) in pairs)
-    end
-    return sort(names; by = score)
+    return sort(names; by = name -> sum(rank[as_source ? t : s] * v for (s, t, v) in edges if (as_source ? s : t) == name) /
+                                    sum(v for (s, t, v) in edges if (as_source ? s : t) == name))
 end
 
 source_order = barycenter_order(sources, targets, flows; as_source = true)
@@ -141,16 +141,16 @@ for name in source_order
     b, t = source_pos[name]
     rect = Point2f[(0.0, b), (node_width, b), (node_width, t), (0.0, t)]
     poly!(ax, rect; color = source_color[name], strokewidth = 1.5, strokecolor = PAGE_BG)
-    text!(ax, -0.25, (b + t) / 2; text = name, align = (:right, :center),
-          color = INK, fontsize = 15)
+    text!(ax, -0.25, (b + t) / 2; text = "$name\n$(round(Int, t - b)) thousand records",
+          align = (:right, :center), justification = :right, color = INK, fontsize = 22)
 end
 
 for name in target_order
     b, t = target_pos[name]
     rect = Point2f[(x_right - node_width, b), (x_right, b), (x_right, t), (x_right - node_width, t)]
     poly!(ax, rect; color = ANYPLOT_MUTED, strokewidth = 1.5, strokecolor = PAGE_BG)
-    text!(ax, x_right + 0.25, (b + t) / 2; text = name, align = (:left, :center),
-          color = INK, fontsize = 15)
+    text!(ax, x_right + 0.25, (b + t) / 2; text = "$name\n$(round(Int, t - b)) thousand records",
+          align = (:left, :center), justification = :left, color = INK, fontsize = 22)
 end
 
 # --- Save ---------------------------------------------------------------------
