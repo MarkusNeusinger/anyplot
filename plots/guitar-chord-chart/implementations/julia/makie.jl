@@ -1,7 +1,7 @@
 # anyplot.ai
 # guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2026-12-25
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 89/100 | Created: 2026-12-25
 
 using CairoMakie
 using Colors
