@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-20
@@ -22,23 +22,36 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions, one per category in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+
+def luminance(hex_color):
+    """Relative luminance of a #RRGGBB color."""
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(c1, c2):
+    hi, lo = sorted((luminance(c1), luminance(c2)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
 # Columns: set these to your table's column names
 TIME_POINT = "Time point"  # role: time_point
 NEXT_TIME_POINT = "Next time point"  # role: extra
-CATEGORY = "Party"  # role: category
-NEXT_CATEGORY = "Party at next time point"  # role: extra
-VALUE = "Voters in party (thousand)"  # role: value
-FLOW = "Flow (thousand voters)"  # role: flow
+CATEGORY = "Main format"  # role: category
+NEXT_CATEGORY = "Main format at next time point"  # role: extra
+VALUE = "Listeners (count)"  # role: value
+FLOW = "Flow (listeners)"  # role: flow
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
-# Voter migration between parties across four election cycles: one row per band,
-# from (time point, party) to (next time point, party).
-parties = ["Party A", "Party B", "Party C", "Independent"]
-years = ["2012", "2016", "2020", "2024"]
+# Invented panel of 1,000 music listeners by the format they use most: one row per band,
+# from (year, format) to (next year, format). Row sums are the block sizes, column sums the next ones.
+parties = ["Radio", "CDs", "Downloads", "Streaming"]
+years = ["2012", "2015", "2018", "2021"]
 flow_matrices = [
-    [[380, 20, 30, 20], [25, 310, 25, 20], [10, 15, 80, 15], [5, 5, 15, 25]],
-    [[340, 15, 45, 20], [20, 285, 30, 15], [15, 15, 105, 15], [5, 5, 20, 50]],
-    [[310, 10, 40, 20], [20, 255, 30, 15], [15, 10, 160, 15], [5, 5, 20, 70]],
+    [[200, 20, 20, 60], [40, 190, 30, 80], [15, 25, 170, 30], [5, 15, 20, 80]],
+    [[170, 10, 10, 70], [20, 140, 10, 80], [15, 10, 110, 105], [15, 20, 50, 165]],
+    [[140, 5, 5, 70], [10, 100, 5, 65], [10, 5, 100, 65], [10, 20, 30, 360]],
 ]
 df = pd.DataFrame(
     [
@@ -74,7 +87,7 @@ node_values = {
 x_positions = {tp: 2.0 + 2.0 * i for i, tp in enumerate(time_points)}
 node_width = 0.9
 total_height = 7.5
-node_gap = 0.25
+node_gap = 0.2
 usable_height = total_height - (len(categories) - 1) * node_gap
 
 node_bounds = {}
@@ -152,12 +165,13 @@ for (tp, cat), (y_start, height) in node_bounds.items():
     ax.text(
         x,
         y_start + height / 2,
-        f"{cat}{' ' if height < 0.5 else chr(10)}({node_values[(tp, cat)]:g}K)",
+        f"{cat}\n{node_values[(tp, cat)]:g}",
         ha="center",
         va="center",
-        fontsize=7,
+        fontsize=7.5,
         fontweight="bold",
-        color=INK,
+        linespacing=1.15,
+        color=max(("#1A1A17", "#F0EFE8"), key=lambda ink: contrast(ink, colors[cat])),
     )
 
 # Column headers
@@ -185,7 +199,7 @@ plt.setp(leg.get_texts(), color=INK_SOFT)
 x_values = list(x_positions.values())
 ax.set_xlim(min(x_values) - 1.2, max(x_values) + 1.2)
 ax.set_ylim(-1.0, total_height + 1.5)
-title = f"Voter Migration {time_points[0]}-{time_points[-1]} · alluvial-basic · python · matplotlib · anyplot.ai"
+title = f"{sum(node_values[(time_points[0], cat)] for cat in categories):,.0f} Music Listeners by Main Format · alluvial-basic · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=10)
 ax.axis("off")
