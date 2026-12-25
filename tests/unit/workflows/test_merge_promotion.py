@@ -18,14 +18,20 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
+from automation.scripts import render_hash
 
-WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "impl-merge.yml"
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+WORKFLOW = REPO_ROOT / ".github" / "workflows" / "impl-merge.yml"
+SCRIPTS = REPO_ROOT / "automation" / "scripts"
+TOOLS = ("render_hash.py", "regen_gate.py", "impl_header.py")
 PROMOTE = "Promote GCS images to production"
 REPORT = "Report a failed promotion"
 COMPLETE = "Post success to issue"
@@ -37,7 +43,7 @@ META = f"plots/{SPEC}/metadata/{LANG}/{LIB}.yaml"
 RENDERS = ["plot-light.png", "plot-dark.png", "plot-light_400.webp", "plot-dark.html"]
 
 # A bucket in $FAKE_GCS: `ls` and `cp` expand the glob like gsutil (one `*`
-# stays inside one level), `rm -r` removes a prefix. GSUTIL_FAIL_<CMD>=N fails
+# stays inside one level), `cat` prints an object, `rm -r` removes a prefix. GSUTIL_FAIL_<CMD>=N fails
 # the first N calls of that command with a 503 on stderr. Every call is
 # recorded, NUL-separated, as one file in $CALLS.
 FAKE_GSUTIL = r"""#!/bin/bash
@@ -85,6 +91,12 @@ case "$cmd" in
     mkdir -p "$dst"
     for m in "${matches[@]}"; do [ -f "$m" ] && cp "$m" "$dst/"; done
     echo "Operation completed over ${#matches[@]} objects." >&2 ;;
+  cat)
+    if [ ! -f "$(local_path "$1")" ]; then
+      echo "CommandException: No URLs matched: $1" >&2
+      exit 1
+    fi
+    cat "$(local_path "$1")" ;;
   rm)
     [ "$1" = "-r" ] && shift
     target=$(local_path "$1")
@@ -147,7 +159,14 @@ class Runner:
         self.calls_dir.mkdir()
         self.bin = tmp / "bin"
         self.bin.mkdir()
-        for name, body in (("gsutil", FAKE_GSUTIL), ("gh", FAKE_GH), ("sleep", "#!/bin/sh\nexit 0\n")):
+        fakes = {
+            "gsutil": FAKE_GSUTIL,
+            "gh": FAKE_GH,
+            "sleep": '#!/bin/sh\n[ -z "$ON_SLEEP" ] || sh -c "$ON_SLEEP"\n',
+            # "Set up Python"'s interpreter: the tools don't parse on an older python3.
+            "python3": f'#!/bin/sh\nexec "{sys.executable}" "$@"\n',
+        }
+        for name, body in fakes.items():
             (self.bin / name).write_text(body, encoding="utf-8")
             (self.bin / name).chmod(0o755)
         self.runner_temp = tmp / "runner-temp"
@@ -171,21 +190,29 @@ class Runner:
     def read(self, prefix: str, name: str) -> str:
         return (self.gcs / prefix / name).read_text(encoding="utf-8")
 
-    def origin_main(self, metadata: str) -> None:
-        """A bare origin whose main holds the merged metadata, cloned into the workspace."""
-        seed = self.tmp / "seed"
-        seed.mkdir()
-        env = _git_env(self.tmp)
-        git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-        subprocess.run([*git, "-C", str(seed), "init", "-q", "-b", "main"], check=True, env=env)
-        (seed / META).parent.mkdir(parents=True)
-        (seed / META).write_text(metadata, encoding="utf-8")
-        subprocess.run([*git, "-C", str(seed), "add", "-A"], check=True, env=env)
-        subprocess.run([*git, "-C", str(seed), "commit", "-q", "-m", "merged"], check=True, env=env)
-        origin = self.tmp / "origin.git"
+    def _commit(self, files: dict[str, str]) -> None:
+        for name, text in files.items():
+            path = self.tmp / "seed" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(self.tmp / "seed")]
+        subprocess.run([*git, "add", "-A"], check=True, env=_git_env(self.tmp))
+        subprocess.run([*git, "commit", "-q", "-m", "merged"], check=True, env=_git_env(self.tmp))
+
+    def origin_main(self, metadata: str, source: str = "") -> None:
+        """A bare origin whose main holds the merged pair and the tools, cloned into the workspace."""
+        seed, origin, env = self.tmp / "seed", self.tmp / "origin.git", _git_env(self.tmp)
+        subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True, env=env)
+        tools = {f"automation/scripts/{name}": (SCRIPTS / name).read_text(encoding="utf-8") for name in TOOLS}
+        self._commit({META: metadata, IMPL: source, **tools})
         subprocess.run(["git", "clone", "-q", "--bare", str(seed), str(origin)], check=True, env=env)
         self.ws.rmdir()
         subprocess.run(["git", "clone", "-q", str(origin), str(self.ws)], check=True, env=env)
+
+    def late_merge(self, source: str) -> str:
+        """Commit the merged code; returns the command that makes origin show it."""
+        self._commit({IMPL: source})
+        return f"git -C '{self.tmp / 'seed'}' push -q '{self.tmp / 'origin.git'}' main"
 
     def run(self, name: str, **env: str) -> subprocess.CompletedProcess[str]:
         script = _step(name)["run"]
@@ -203,6 +230,8 @@ class Runner:
             "SPEC_ID": SPEC,
             "LANGUAGE": LANG,
             "LIBRARY": LIB,
+            "EXT": ".tsx",
+            "TOOLS_REF": "origin/main",
             "RUN_URL": "https://github.com/o/r/actions/runs/1",
             "GH_FILES": f"{IMPL} {META}",
             **env,
@@ -333,6 +362,149 @@ def test_a_failed_cleanup_only_warns(runner: Runner) -> None:
     assert "::notice::Promoted images to production: 4 file(s)" in result.stdout
 
 
+# --- the fingerprint on the promoted pictures ----------------------------------
+
+SOURCE = "// anyplot.ai\n// Quality: 87/100\n\nconst x = 1;\n"
+
+
+def _stage_hash(runner: Runner, text: str | None = None) -> str:
+    """Stage render.sha256 as the generate and repair runs write it; returns its code hash."""
+    if text is None:
+        source, out = runner.tmp / "muix.tsx", runner.tmp / "render.sha256"
+        source.write_text(SOURCE, encoding="utf-8")
+        assert render_hash.main(["write", "--source", str(source), "--language", LANG, "--out", str(out)]) == 0
+        text = out.read_text(encoding="utf-8")
+    runner.put(STAGING, {"render.sha256": text})
+    return render_hash.code_hash(SOURCE.encode(), LANG)
+
+
+def _headers(runner: Runner) -> list[list[str]]:
+    """The headers of each copy into production."""
+    copies = [call for call in runner.calls("gsutil", "-m") if "cp" in call]
+    return [[call[i + 1] for i, arg in enumerate(call) if arg == "-h"] for call in copies]
+
+
+CACHE = "Cache-Control:public, max-age=604800"
+
+
+def test_the_pictures_carry_the_hash_of_the_code_they_were_made_from(runner: Runner) -> None:
+    """Main's file has the score that the review wrote into its header after the render: still the same code."""
+    runner.origin_main("library: muix\n", SOURCE.replace("87/100", "91/100"))
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    result = runner.run(PROMOTE)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
+    assert f"4 file(s) of {SPEC}/{LANG}/{LIB}, code {code[:12]}" in result.stdout
+    assert "::warning::" not in result.stdout
+    assert not (runner.gcs / PRODUCTION / "render.sha256").exists()  # the file itself stays out
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        None,
+        "",
+        f"{'a' * 64}  muix.tsx\n",
+        f"{'a' * 64}  muix.tsx\nnot-a-hash  code\n",
+        f"{'a' * 64}  muix.tsx\n{'b' * 63}  code\n",
+    ],
+    ids=["no file", "empty", "the render hash alone", "no hash", "a hash too short"],
+)
+def test_without_a_code_hash_the_pictures_go_live_unmarked(runner: Runner, text: str | None) -> None:
+    runner.stage(RENDERS)
+    if text is not None:
+        _stage_hash(runner, text)
+    result = runner.run(PROMOTE)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _headers(runner) == [[CACHE]]
+    assert "go live without a fingerprint" in result.stdout
+    assert runner.read(PRODUCTION, "plot-light.png") == "new"
+
+
+def test_a_hash_that_reads_on_the_second_try_still_marks_the_pictures(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    result = runner.run(PROMOTE, GSUTIL_FAIL_CAT="1")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
+
+
+def test_a_hash_that_cannot_be_read_costs_only_the_mark(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    _stage_hash(runner)
+    result = runner.run(PROMOTE, GSUTIL_FAIL_CAT="3")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.count("render.sha256 failed (attempt") == 3
+    assert _headers(runner) == [[CACHE]]
+    assert runner.outputs() == {}
+
+
+def test_a_repeated_copy_carries_the_mark_again(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    assert runner.run(PROMOTE, GSUTIL_FAIL_CP="1").returncode == 0
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]] * 2
+
+
+# --- only main's code goes live -------------------------------------------------
+
+
+def test_the_renders_of_another_run_are_not_promoted(runner: Runner) -> None:
+    """A re-dispatch for a merged PR finds what a later run of the pair staged, even one the gate refused."""
+    runner.origin_main("library: muix\n", SOURCE.replace("x = 1", "x = 2"))
+    runner.stage(RENDERS)
+    _stage_hash(runner)
+    result = runner.run(PROMOTE)
+    assert result.returncode == 1
+    assert "made from other code" in result.stdout and "Nothing was promoted or deleted" in result.stdout
+    assert "Promoted images to production" not in result.stdout
+    assert runner.outputs() == {"failure": "stale"}
+    assert runner.read(PRODUCTION, "plot-light.png") == "old"
+    assert runner.read(STAGING, "plot-light.png") == "new"  # the other run may still need them
+    assert runner.calls("gsutil", "-m") == []
+
+
+def test_a_main_that_shows_the_merge_a_moment_late_does_not_stop_the_promotion(runner: Runner) -> None:
+    runner.origin_main("library: muix\n", SOURCE.replace("x = 1", "x = 0"))
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    result = runner.run(PROMOTE, ON_SLEEP=runner.late_merge(SOURCE))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
+
+
+def test_an_old_look_at_main_does_not_decide_when_the_later_ones_fail(runner: Runner) -> None:
+    """The first look can come before main shows the merge, so it may not stand in for a look that failed."""
+    runner.origin_main("library: muix\n", SOURCE.replace("x = 1", "x = 0"))
+    runner.stage(RENDERS)
+    _stage_hash(runner)
+    result = runner.run(PROMOTE, ON_SLEEP=f"rm -rf '{runner.tmp / 'origin.git'}'")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "promoting them as they are" in result.stdout
+
+
+def test_a_comparison_that_cannot_run_does_not_stop_the_promotion(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    result = runner.run(PROMOTE)  # no git checkout at all
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.count("Hashing main's code of") == 3
+    assert "promoting them as they are" in result.stdout
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
+
+
+def test_the_comparison_runs_the_workflows_own_tools_on_the_repositorys_python() -> None:
+    steps = {step.get("name"): step for step in _steps()}
+    names = list(steps)
+    assert names.index("Set up Python") < names.index(PROMOTE)
+    assert steps["Set up Python"]["with"] == {"python-version-file": ".python-version"}
+    assert steps["Set up Python"]["continue-on-error"] is True
+    env = steps[PROMOTE]["env"]
+    assert env["TOOLS_REF"] == "${{ github.event_name == 'pull_request' && 'origin/main' || github.sha }}"
+    assert env["EXT"] == "${{ steps.extract.outputs.ext }}"
+
+
 def test_the_step_swallows_no_gsutil_error() -> None:
     code = _code(_step(PROMOTE)["run"])
     assert "/dev/null" not in code
@@ -390,6 +562,17 @@ def test_r_and_julia_get_a_forced_regeneration(runner: Runner, language: str, li
     assert command in body
     assert "source_ref" not in body
     assert "Adopt mode renders Python and JavaScript only, so this is a forced regeneration" in body
+
+
+def test_stale_renders_send_the_reader_to_the_other_run_first(runner: Runner) -> None:
+    result = runner.run(REPORT, FAILURE="stale")
+    assert result.returncode == 0, result.stdout + result.stderr
+    body = runner.calls("gh", "pr", "comment")[0][6]
+    assert "made from other code than the code on main" in body
+    assert "or the code was changed by hand after the render" in body
+    assert "If another run's pull request is still open, let it finish." in body
+    assert "-f source_ref=main\n" in body
+    assert "staging lacked" not in body and "impl-merge.yml -f" not in body
 
 
 def test_a_failed_transfer_gets_a_merge_re_dispatch(runner: Runner) -> None:

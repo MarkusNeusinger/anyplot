@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.13"
+# requires-python = ">=3.14"
 # dependencies = [
 #   "click>=8.1",
 #   "pyyaml>=6.0",
@@ -23,7 +23,8 @@ just landed on ``main``). For every (spec, language, library) target, this scrip
    PNG + WebP) via ``core.images``.
 3. Uploads the bundle to ``gs://anyplot-images/staging/{spec}/{language}/{library}/``.
 4. Promotes staging → ``gs://anyplot-images/plots/{spec}/{language}/{library}/``
-   with public-read ACL, then deletes staging.
+   with public-read ACL and the fingerprint of the rendered code
+   (``automation/scripts/render_hash.py``), then deletes staging.
 
 Resumable via ``.migration-progress.json`` — Ctrl-C and re-run to continue from
 where you stopped. Skips items already marked ``done``.
@@ -301,11 +302,21 @@ def upload_to_staging(preview: Path, staging: str) -> None:
             _gsutil(["acl", "ch", "-u", "AllUsers:R", f"{staging}/plot-{theme}.html"], check=False)
 
 
-def promote_to_production(staging: str, production: str) -> None:
+def fingerprint_header(impl: Path, language: str) -> str:
+    """The header that puts the code hash of ``impl`` on a promoted picture, as impl-merge sets it."""
+    # Imported here: `uv run --script` puts scripts/ on the path, not the repository root.
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from automation.scripts import render_hash
+
+    return f"{render_hash.FINGERPRINT_HEADER}:{render_hash.code_hash(impl.read_bytes(), language)}"
+
+
+def promote_to_production(staging: str, production: str, fingerprint: str) -> None:
     # Copy then make public; finally clean up staging. Only the `plot-*`
     # renders, as impl-merge promotes them: the pipeline's adapt/ records and
     # render.sha256 that may sit in the same folder never reach production.
-    _gsutil(["-m", "-h", CACHE_HEADER, "cp", f"{staging}/plot-*", f"{production}/"])
+    _gsutil(["-m", "-h", CACHE_HEADER, "-h", fingerprint, "cp", f"{staging}/plot-*", f"{production}/"])
     _gsutil(["-m", "acl", "ch", "-r", "-u", "AllUsers:R", f"{production}/"], check=False)
     _gsutil(["-m", "rm", "-r", f"{staging}/"], check=False)
 
@@ -386,6 +397,9 @@ def process_one(spec: str, language: str, library: str, *, dry_run: bool, consol
     preview = _preview_dir(spec, language, library)
 
     try:
+        # Before the render: an edit while it runs must not lend its hash to
+        # the pictures of the code before it.
+        fingerprint = fingerprint_header(_impl_path(spec, language, library), language)
         light, dark = render(spec, language, library)
     except Exception as e:
         return f"error: render failed: {type(e).__name__}: {e}"
@@ -404,7 +418,7 @@ def process_one(spec: str, language: str, library: str, *, dry_run: bool, consol
     production = _production_path(spec, language, library)
     try:
         upload_to_staging(preview, staging)
-        promote_to_production(staging, production)
+        promote_to_production(staging, production, fingerprint)
     except subprocess.CalledProcessError as e:
         return f"error: GCS upload failed: {e}"
 

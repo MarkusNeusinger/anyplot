@@ -652,6 +652,17 @@ jobs:
         if: steps.check.outputs.should_run == 'true'
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db  # v3
 
+      # The promotion and the follow-up run tools that need the repository's
+      # Python (PEP 758 syntax). A setup that fails never turns the finished
+      # merge red: the promotion then goes on without its comparison, and the
+      # follow-up ends as plan_failed on the runner's own interpreter.
+      - name: Set up Python
+        if: steps.check.outputs.should_run == 'true'
+        continue-on-error: true
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: '.python-version'
+
       # The PR is merged by now, so main already carries its code: production
       # has to get this PR's renders, or the site shows the previous code's
       # images under the new review. #12800 merged that way while the step
@@ -661,6 +672,7 @@ jobs:
       # failure sets `failure` for "Report a failed promotion", and staging is
       # deleted only after a successful copy, so a failed transfer stays
       # recoverable by a re-dispatch (as for #11295).
+      # The tools come from the workflow's own commit, like the guard.
       - name: Promote GCS images to production
         id: promote
         if: steps.check.outputs.should_run == 'true'
@@ -671,6 +683,8 @@ jobs:
           SPEC_ID: ${{ steps.extract.outputs.specification_id }}
           LANGUAGE: ${{ steps.extract.outputs.language }}
           LIBRARY: ${{ steps.extract.outputs.library }}
+          EXT: ${{ steps.extract.outputs.ext }}
+          TOOLS_REF: ${{ github.event_name == 'pull_request' && 'origin/main' || github.sha }}
         run: |
           STAGING="gs://anyplot-images/staging/${SPEC_ID}/${LANGUAGE}/${LIBRARY}"
           PRODUCTION="gs://anyplot-images/plots/${SPEC_ID}/${LANGUAGE}/${LIBRARY}"
@@ -756,9 +770,80 @@ jobs:
             exit 1
           fi
 
+          # The fingerprint of the code behind the pictures: the code hash of
+          # the staged render.sha256 (render_hash.py), put on every promoted
+          # object as custom metadata. It sits on the picture itself, so one
+          # that somebody uploads by hand carries none and reads as unknown,
+          # never as a match (render_match.py, once a week). Without a
+          # readable hash the promotion goes on: that costs the proof, not
+          # the pictures.
+          HASHES=""
+          for attempt in 1 2 3; do
+            if HASHES=$(gsutil cat "${STAGING}/render.sha256" 2> "$RUNNER_TEMP/promote-hash.err"); then
+              break
+            fi
+            HASHES=""
+            if grep -qE 'matched no objects|No URLs matched' "$RUNNER_TEMP/promote-hash.err"; then
+              break
+            fi
+            echo "::warning::Reading ${STAGING}/render.sha256 failed (attempt ${attempt}/3): $(head -c 300 "$RUNNER_TEMP/promote-hash.err" | tr '\n' ' ')"
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+          CODE_SHA=$(awk '$2 == "code" && NF == 2 {print $1; exit}' <<< "$HASHES")
+          FINGERPRINT=()
+          if [[ "$CODE_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            FINGERPRINT=(-h "x-goog-meta-code-sha256:${CODE_SHA}")
+          else
+            CODE_SHA=""
+            echo "::warning::No code hash in ${STAGING}/render.sha256: the pictures of ${PAIR} go live without a fingerprint, and render-match-check.yml counts them as unknown"
+          fi
+
+          # Staging belongs to the pair, not to this PR. A re-dispatch for a
+          # merged PR can find the renders of a later run there, even of one
+          # that the regen gate refused. So the staged code has to be main's
+          # code. Three looks, because main may show the merge a moment late.
+          # When the comparison itself can't run, the promotion goes on: the
+          # weekly check still finds a pair that doesn't fit.
+          if [ -n "$CODE_SHA" ]; then
+            TOOLS="$RUNNER_TEMP/promote-tools"
+            mkdir -p "$TOOLS"
+            main_code_sha() {
+              git fetch -q origin main || return 1
+              for tool in render_hash.py regen_gate.py impl_header.py; do
+                git show "${TOOLS_REF}:automation/scripts/${tool}" > "$TOOLS/${tool}" || return 1
+              done
+              git show "origin/main:plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}" > "$TOOLS/implementation" || return 1
+              python3 "$TOOLS/render_hash.py" code --source "$TOOLS/implementation" --language "$LANGUAGE"
+            }
+            MAIN_SHA=""
+            for attempt in 1 2 3; do
+              if LOOK=$(main_code_sha 2> "$RUNNER_TEMP/promote-main.err"); then
+                MAIN_SHA="$LOOK"
+              else
+                MAIN_SHA="" # an earlier look may have seen main before the merge
+                echo "::warning::Hashing main's code of ${PAIR} failed (attempt ${attempt}/3): $(tail -c 300 "$RUNNER_TEMP/promote-main.err" | tr '\n' ' ')"
+              fi
+              if [ "$MAIN_SHA" = "$CODE_SHA" ]; then
+                break
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                sleep $((attempt * 5))
+              fi
+            done
+            if [ -z "$MAIN_SHA" ]; then
+              echo "::warning::Could not compare the staged renders of ${PAIR} with main's code; promoting them as they are"
+            elif [ "$MAIN_SHA" != "$CODE_SHA" ]; then
+              echo "failure=stale" >> "$GITHUB_OUTPUT"
+              echo "::error::Staging holds renders of ${PAIR} made from other code (${CODE_SHA:0:12}) than main's (${MAIN_SHA:0:12}). Nothing was promoted or deleted (the comment on PR #${PR_NUM} names what to run)."
+              exit 1
+            fi
+          fi
+
           COPIED=""
           for attempt in 1 2 3; do
-            if gsutil -m -h "Cache-Control:public, max-age=604800" cp "${STAGING}/plot-*" "${PRODUCTION}/" 2> "$RUNNER_TEMP/promote-cp.err"; then
+            if gsutil -m -h "Cache-Control:public, max-age=604800" "${FINGERPRINT[@]}" cp "${STAGING}/plot-*" "${PRODUCTION}/" 2> "$RUNNER_TEMP/promote-cp.err"; then
               COPIED=yes
               break
             fi
@@ -782,14 +867,14 @@ jobs:
             echo "::warning::Could not remove ${STAGING}/ after the promotion: $(tail -c 300 "$RUNNER_TEMP/promote-rm.err" | tr '\n' ' ') (the pair's next generation overwrites its renders and clears adapt/)"
           fi
 
-          echo "::notice::Promoted images to production: ${COUNT} file(s) of ${PAIR}"
+          echo "::notice::Promoted images to production: ${COUNT} file(s) of ${PAIR}${CODE_SHA:+, code ${CODE_SHA:0:12}}"
 
       # The merge is done, so a failed promotion leaves main's code next to
       # production's previous renders until someone acts, and the steps below
       # are skipped: no impl:{library}:done and no "Complete" comment for a
       # pair whose images are wrong (the push to main has already started
       # the database sync). This comment on the merged PR says what to run.
-      # Missing renders need a new render of main's file: adopt mode
+      # Missing or stale renders need a new render of main's file: adopt mode
       # (source_ref=main) renders it and takes it through review and merge;
       # R and Julia have no adopt render, so their pair takes a forced
       # regeneration. A failed transfer kept staging, so a re-dispatch of
@@ -816,7 +901,11 @@ jobs:
             WHAT="GCS could not be read or written while this run promoted the renders of \`${PAIR}\`, so production still shows the previous ones. Staging is kept, and a re-dispatch promotes it:"
             CMD="gh workflow run impl-merge.yml -f pr_number=${PR_NUM}"
           else
-            WHAT="staging lacked this PR's renders of \`${PAIR}\` (both theme PNGs are needed) when the promotion ran, so production still shows the previous implementation's images next to this code and its review. Nothing was promoted. Render the merged code again:"
+            if [ "$FAILURE" = "stale" ]; then
+              WHAT="staging holds renders of \`${PAIR}\` that were made from other code than the code on main, so nothing was promoted and nothing was deleted. Either they belong to another run of this pair, or the code was changed by hand after the render. If another run's pull request is still open, let it finish. If not, and production doesn't show the code on main, the pair needs new pictures:"
+            else
+              WHAT="staging lacked this PR's renders of \`${PAIR}\` (both theme PNGs are needed) when the promotion ran, so production still shows the previous implementation's images next to this code and its review. Nothing was promoted. Render the merged code again:"
+            fi
             case "$LANGUAGE" in
               python|javascript)
                 # source_model keeps the author in generated_by, which adopt
@@ -835,7 +924,7 @@ jobs:
                 ;;
               *)
                 CMD="gh workflow run impl-generate.yml -f specification_id=${SPEC_ID} -f library=${LIBRARY} -f regen_gate=false"
-                NOTE="Adopt mode renders Python and JavaScript only, so this is a forced regeneration: new code, reviewed and repaired as usual, and promoted on merge."
+                NOTE="Adopt mode renders Python and JavaScript only, so this is a forced regeneration: new code that replaces the file on main, reviewed and repaired as usual, and promoted on merge."
                 ;;
             esac
           fi
@@ -987,18 +1076,9 @@ jobs:
       # REGEN_REPAIR_ROUND is exactly `true`. Runs after a successful promotion
       # whatever the issue bookkeeping did, also on a re-dispatch for a PR
       # that is already merged (the marker then refuses a second follow-up).
-      # The tools come from the workflow's own commit, like the guard; the
-      # regen tools need the repository's Python (PEP 758 syntax). A setup
-      # that fails never turns the finished merge red: the dispatch step then
-      # ends as plan_failed on the runner's own interpreter. A cancelled run
-      # dispatches nothing.
-      - name: Set up Python (follow-up)
-        if: "!cancelled() && vars.REGEN_REPAIR_ROUND == 'true' && steps.check.outputs.should_run == 'true' && steps.promote.outcome == 'success'"
-        continue-on-error: true
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version-file: '.python-version'
-
+      # The tools come from the workflow's own commit, like the guard. A
+      # cancelled run dispatches nothing.
+      #
       # regen_follow_up.py decides from durable state only: the gate record
       # by the workflow on this PR (a merge whose review named at least one
       # defect line, the PR not a follow-up itself), the marker comments and

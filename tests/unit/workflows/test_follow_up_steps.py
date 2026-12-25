@@ -298,13 +298,15 @@ class TestImplReviewWiring:
 class TestImplMergeWiring:
     def test_the_steps_end_the_merge_job_after_the_sync(self):
         names = [s.get("name") for s in _workflow("impl-merge.yml")["jobs"]["merge"]["steps"]]
-        assert names[-3:] == ["Trigger database sync", "Set up Python (follow-up)", MERGE_STEP]
+        assert names[-2:] == ["Trigger database sync", MERGE_STEP]
 
     def test_switched_after_a_promotion_and_never_fails_the_run(self):
-        """Neither new step can turn a finished merge red, and a cancelled run dispatches nothing."""
+        """Neither the follow-up nor its Python can turn a finished merge red, and a cancelled run dispatches nothing."""
         step = _step("impl-merge.yml", MERGE_STEP)
-        python = _step("impl-merge.yml", "Set up Python (follow-up)")
-        assert step["if"] == python["if"]
+        python = next(
+            s for s in _workflow("impl-merge.yml")["jobs"]["merge"]["steps"] if s.get("name") == "Set up Python"
+        )
+        assert python["if"] == "steps.check.outputs.should_run == 'true'"
         for part in ("!cancelled()", "vars.REGEN_REPAIR_ROUND == 'true'", "steps.promote.outcome == 'success'"):
             assert part in step["if"]
         assert "always()" not in step["if"]
