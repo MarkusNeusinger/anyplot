@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-25
@@ -314,16 +314,26 @@ for idx, event in events.iterrows():
         )
     else:
         on_right = event[X] > (lo + hi) / 2
+        # Boxes in empty regions, joined to the event by a thin leader: right of a worldline and below the
+        # x' axis, or in the future left of the worldline at rest and above the light line x = -ct
+        box_x = event[X] + 0.15 if on_right else event[X] - 0.3
+        box_y = BETA * box_x - 0.35 if on_right else 0.4 - (box_x - 1.35)
         fig.add_annotation(
             x=event[X],
             y=event[CT],
+            ax=box_x,
+            ay=box_y,
+            axref="x",
+            ayref="y",
             text=f"<b>{event[OBJECT]}</b><br>{coords}",
-            showarrow=False,
+            showarrow=True,
+            arrowhead=0,
+            arrowwidth=1.2,
+            arrowcolor=EVENT_COLOR,
+            standoff=9,
             xanchor="left" if on_right else "center",
+            yanchor="top" if on_right else "bottom",
             align="left",
-            yanchor="bottom",
-            xshift=9 if on_right else 0,  # clear of a worldline through the event
-            yshift=12,
             bgcolor=ELEVATED_BG,
             bordercolor=EVENT_COLOR,
             borderwidth=1,
