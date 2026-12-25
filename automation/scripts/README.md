@@ -320,8 +320,8 @@ PNGs of every implementation for it and compares it with the file. Each pair is
 `match`, `mismatch`, `missing`, `unknown` (a picture without a hash), or
 `unread`. `--recheck` looks again only at the pairs an earlier result left
 broken or unread, and `--report` writes the list of broken pairs with the
-command that renders each one again. It needs no login and takes 1 to 2 minutes
-for the whole catalogue. `render-match-check.yml` runs it every Monday. See
+command that gives each one new pictures. It needs no login and takes 1 to 2
+minutes for the whole catalogue. `render-match-check.yml` runs it every Monday. See
 [The fingerprint on the live pictures](../../docs/workflows/overview.md#the-fingerprint-on-the-live-pictures).
 
 ### `draw_route.py`

@@ -32,6 +32,12 @@ SOURCES = {
 OTHER = "0" * 64
 
 
+@pytest.fixture(autouse=True)
+def no_step_summary(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On GitHub the invented mismatches would land in the test job's own summary."""
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+
+
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
     for pair, (source, name) in SOURCES.items():
@@ -55,11 +61,12 @@ class Live:
     def __init__(self, **changed: Answer) -> None:
         self.changed = {key.replace("_", "-"): answer for key, answer in changed.items()}
         self.asked: list[str] = []
+        self.queries: set[str] = set()
 
     def __call__(self, url: str) -> Answer:
         path, _, query = url.removeprefix(f"{render_match.LIVE_URL}/").partition("?")
-        assert query.startswith("cb=")  # past Google's cache
         self.asked.append(path)
+        self.queries.add(query)
         spec, language, library, picture = path.split("/")
         theme = picture.removeprefix("plot-").removesuffix(".png")
         for key in (f"{library}-{theme}", library):
@@ -117,7 +124,7 @@ def test_a_changed_header_keeps_the_match_and_changed_code_does_not(root: Path) 
     assert run(root, Live())[0] == 0
     impl.write_text(SOURCES[BAR][0].replace("x = 1", "x = 2"), encoding="utf-8")
     status, states = run(root, Live())
-    assert (status, states[BAR.name]) == (1, "mismatch")
+    assert (status, states[BAR.name]) == (render_match.EXIT_BROKEN, "mismatch")
 
 
 # --- the exit code, the counts and the report ------------------------------------------
@@ -132,19 +139,31 @@ def test_all_matching_and_unknown_pairs_pass(root: Path, capsys: pytest.CaptureF
     assert "::notice::render_match total=3 match=2 unknown=1 mismatch=0 missing=0 unread=0" in capsys.readouterr().out
 
 
+def test_each_look_asks_past_the_cache_with_a_query_of_its_own(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """With a fixed one, the second look could get the first one's answer back from Google's cache."""
+    clock = iter([1, 2])
+    monkeypatch.setattr(render_match.time, "time_ns", lambda: next(clock))
+    live = Live()
+    run(root, live)
+    run(root, live)
+    assert live.queries == {"cb=1", "cb=2"}
+
+
 def test_only_unread_pairs_have_their_own_exit_code(root: Path) -> None:
-    assert run(root, Live(bokeh_dark=Answer(None)))[0] == 3
-    assert run(root, Live(bokeh_dark=Answer(None), muix=Answer(404)))[0] == 1
+    assert run(root, Live(bokeh_dark=Answer(None)))[0] == render_match.EXIT_UNREAD
+    assert run(root, Live(bokeh_dark=Answer(None), muix=Answer(404)))[0] == render_match.EXIT_BROKEN
+    # A crash ends with 1 and a usage error with 2; neither may pass for a finding.
+    assert not {render_match.EXIT_UNREAD, render_match.EXIT_BROKEN} & {0, 1, 2}
 
 
 def test_a_checkout_without_implementations_is_an_error(tmp_path: Path) -> None:
     assert run(tmp_path, Live()) == (2, {})
 
 
-def test_the_report_names_each_broken_pair_with_the_command_that_renders_it(root: Path) -> None:
+def test_the_report_names_each_broken_pair_with_its_command_and_what_to_look_at_first(root: Path) -> None:
     report = root / "report.md"
     live = Live(bokeh=Answer(200, OTHER), muix_light=Answer(404), ggplot2=Answer(200, OTHER))
-    assert run(root, live, "--report", str(report))[0] == 1
+    assert run(root, live, "--report", str(report))[0] == render_match.EXIT_BROKEN
     text = report.read_text(encoding="utf-8")
     assert text.startswith("3 of 3 live plots don't show the picture of the code on `main`:")
     command = "gh workflow run impl-generate.yml -f specification_id"
@@ -152,6 +171,9 @@ def test_the_report_names_each_broken_pair_with_the_command_that_renders_it(root
     assert f"`{command}=pie-basic -f library=muix -f source_ref=main -f source_model=claude-opus`" in text
     assert f"`{command}=map-basic -f library=ggplot2 -f regen_gate=false`" in text
     assert text.count("was made from other code") == 2 and text.count("is missing") == 1
+    # R and Julia have no render of main's code: their command replaces the file, and the reader has to know.
+    assert "`regen_gate=false`, for R and Julia, writes new code, and that code replaces the file on `main`." in text
+    assert text.index("Before you run one of these commands") > text.index(f"`{command}=map-basic")
 
 
 def test_the_report_is_empty_when_no_pair_is_broken(root: Path) -> None:
@@ -165,7 +187,7 @@ def test_a_long_report_is_cut_with_its_count(root: Path, monkeypatch: pytest.Mon
     states = {BAR: "mismatch", PIE: "missing", MAP: "mismatch"}
     text = render_match.report(states, root)
     assert BAR.name in text and PIE.name not in text
-    assert text.endswith("- and 2 more, in the run's artifact\n")
+    assert "\n- and 2 more, in the run's artifact\n\n" in text
 
 
 @pytest.mark.parametrize("author", ["'adopted:gemini/muix-9'", ".hidden", "a" * 41, "x; rm -rf /"])
@@ -191,9 +213,10 @@ def test_the_step_summary_holds_the_counts_and_the_report(
 # --- the second look -------------------------------------------------------------------
 
 
-def test_the_second_look_asks_only_for_the_suspects(root: Path) -> None:
+@pytest.mark.parametrize("suspect", ["mismatch", "missing", "unread"])
+def test_the_second_look_asks_only_for_the_suspects(root: Path, suspect: str) -> None:
     first = root / "first.json"
-    states = {BAR.name: "mismatch", PIE.name: "match", MAP.name: "unknown"}
+    states = {BAR.name: suspect, PIE.name: "match", MAP.name: "unknown"}
     first.write_text(json.dumps(states), encoding="utf-8")
     live = Live(ggplot2=Answer(404))  # would show if it were asked for again
     status, now = run(root, live, "--recheck", str(first))

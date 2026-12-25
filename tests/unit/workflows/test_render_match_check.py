@@ -107,8 +107,11 @@ def test_a_clean_first_look_is_the_result(runner: Runner) -> None:
     assert (runner.temp / "render-match.json").exists()
 
 
-@pytest.mark.parametrize("first", ["1", "3"])
-@pytest.mark.parametrize("second", ["0", "1", "3"])
+UNREAD, BROKEN = str(render_match.EXIT_UNREAD), str(render_match.EXIT_BROKEN)
+
+
+@pytest.mark.parametrize("first", [UNREAD, BROKEN])
+@pytest.mark.parametrize("second", ["0", UNREAD, BROKEN])
 def test_suspects_get_a_second_look_on_a_fresh_checkout_and_it_decides(runner: Runner, first: str, second: str) -> None:
     result = runner.run(COMPARE, CODES=f"{first} {second}")
     assert result.returncode == int(second)
@@ -122,14 +125,10 @@ def test_suspects_get_a_second_look_on_a_fresh_checkout_and_it_decides(runner: R
     ]
 
 
-def test_a_check_that_cannot_run_fails_at_once(runner: Runner) -> None:
-    assert runner.run(COMPARE, CODES="2").returncode == 2
+@pytest.mark.parametrize("code", ["1", "2"], ids=["a crash", "a usage error"])
+def test_a_check_that_cannot_run_fails_at_once(runner: Runner, code: str) -> None:
+    assert runner.run(COMPARE, CODES=code).returncode == int(code)
     assert len(runner.calls()) == 1
-
-
-def test_the_exit_codes_are_those_of_the_script() -> None:
-    doc = render_match.__doc__ or ""
-    assert "1 when\nat least one is ``mismatch`` or ``missing``, 3 when pairs are only ``unread``" in doc
 
 
 def test_the_alarm_opens_one_issue_with_the_pairs(runner: Runner) -> None:
@@ -155,7 +154,8 @@ def test_a_check_without_a_report_says_that_it_could_not_finish(runner: Runner, 
     if report is not None:
         (runner.temp / "render-match.md").write_text(report, encoding="utf-8")
     assert runner.run(ALARM).returncode == 0
-    assert "could not finish or could not read every picture" in runner.body()
+    assert "could not finish, or it could not read every picture" in runner.body()
+    assert "impl-generate" not in runner.body() and "Before you run" not in runner.body()
 
 
 def test_a_clean_run_closes_the_open_alarm_and_only_then(runner: Runner) -> None:
@@ -171,6 +171,27 @@ def test_only_the_default_branch_touches_the_issue() -> None:
     assert steps[ALARM]["if"] == f"failure() && {guard}"
     assert steps[CLEAR]["if"] == f"success() && {guard}"
     assert steps[ALARM]["env"]["ALARM_TITLE"] == steps[CLEAR]["env"]["ALARM_TITLE"]
+
+
+@pytest.mark.parametrize("name", [ALARM, CLEAR])
+def test_only_the_open_issue_with_the_alarms_own_title_is_touched(name: str) -> None:
+    step = _steps()[name]
+    assert "gh issue list --state open " in step["run"]
+    assert "select(.title == env.ALARM_TITLE)" in step["run"]
+    assert {"GH_TOKEN", "GH_REPO"} <= step["env"].keys()
+
+
+def test_a_lost_upload_neither_raises_nor_keeps_the_alarm() -> None:
+    step = _steps()["Keep the result"]
+    assert step["if"] == "always()"  # the issue refers to it exactly when the comparison failed
+    assert step["continue-on-error"] is True
+
+
+def test_the_script_runs_on_the_repositorys_python_and_the_second_look_on_the_branch_tip() -> None:
+    names = list(_steps())
+    assert names.index("Set up Python") < names.index(COMPARE)
+    assert _steps()["Set up Python"]["with"] == {"python-version-file": ".python-version"}
+    assert _steps()[COMPARE]["env"]["REF"] == "${{ github.ref }}"
 
 
 def test_the_check_has_no_login_and_only_the_issue_right() -> None:

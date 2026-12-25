@@ -421,6 +421,11 @@ class TestCli:
         out = capsys.readouterr().out
         assert f"::notice::render_hash sha256={digest[:12]} code={code[:12]} language=python" in out
 
+    def test_code_prints_the_code_hash_alone(self, tmp_path, capsys):
+        (tmp_path / "x.py").write_bytes(_python("pending"))
+        assert main(["code", "--source", str(tmp_path / "x.py"), "--language", "python"]) == 0
+        assert capsys.readouterr().out == f"{code_hash(_python('87/100'), 'python')}\n"
+
     @pytest.mark.parametrize("language", [[], ["--language", "cobol"]], ids=["absent", "unknown"])
     def test_write_fails_without_a_known_language(self, tmp_path, language):
         # A one-line file reads the review's own header commit as a mismatch, so half a file must not be written.

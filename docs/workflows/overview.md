@@ -533,6 +533,7 @@ Because the code is already on `main` at that point, a promotion that can't fini
 | Case | What the step does | What fixes it |
 |---|---|---|
 | Staging lacks `plot-light.png` or `plot-dark.png`, and the PR changed a file under `plots/{spec}/implementations/` (an unreadable file list counts as changed) | Fails with `failure=missing`, promotes nothing, deletes nothing | A new render of the merged code: `gh workflow run impl-generate.yml -f specification_id={spec} -f library={library} -f source_ref=main`, which re-renders the file from `main` in [adopt mode](#adopt-implementations-from-a-branch) and takes it through review and merge. R and Julia have no adopt render, so their pair takes `-f regen_gate=false` instead. |
+| The staged renders were made from other code than the file on `main` (the code hash of `render.sha256`, compared three times) | Fails with `failure=stale`, promotes nothing, deletes nothing. Staging belongs to the pair, not to the PR: a re-dispatch for a merged PR can find the renders of a later run there, even of one that the regen gate refused. | If the other run's PR is still open, let it finish. Otherwise the same new render as for missing renders, unless production already shows the code on `main`. |
 | GCS can't be listed, or the copy fails, three times | Fails with `failure=transfer` and keeps staging | `gh workflow run impl-merge.yml -f pr_number={pr}`. For a merged PR, the run validates against `main` and repeats the promotion and the bookkeeping. |
 | Staging lacks a theme render, but the PR changed no implementation file | Passes with a notice: production's renders still match the code | Nothing |
 
@@ -542,13 +543,15 @@ No label marks the pair for the watchdog. Its generation rescues scan open spec 
 
 ##### The fingerprint on the live pictures
 
-The site shows a picture beside the code that made it, so the two have to belong together. The promotion proves it on the picture itself: the step reads the code hash from the staged `render.sha256` and sets it on every object it copies, as the custom metadata `code-sha256`. Every request for the picture answers with it, for example:
+The site shows a picture beside the code that made it, so the two have to belong together. The promotion proves it on the picture itself: the step reads the code hash from the staged `render.sha256`, compares it with the file on `main`, and sets it on every object it copies, as the custom metadata `code-sha256`. A request for the picture answers with it, for example:
 
 ```bash
-curl -sI "https://storage.googleapis.com/anyplot-images/plots/{spec}/{language}/{library}/plot-light.png" | grep -i x-goog-meta-code-sha256
+curl -sI "https://storage.googleapis.com/anyplot-images/plots/{spec}/{language}/{library}/plot-light.png?cb=$(date +%s)" | grep -i x-goog-meta-code-sha256
 ```
 
-The value is the code hash of the implementation file, which leaves the header out. A new score in the header therefore never breaks the match. The hash sits on the object and not in a file next to it, so a picture that reaches production any other way carries none and reads as unknown, never as a match. When the staged hash can't be read, the promotion goes on with a warning and the pictures carry none.
+The `cb` query gets past Google's cache, which can answer with an older state of the object for up to a week.
+
+The value is the code hash of the implementation file, which leaves the header out. A new score in the header therefore never breaks the match. The hash sits on the object and not in a file next to it, so a picture that somebody uploads by hand carries none and reads as unknown, never as a match. `scripts/migrate_render_and_upload.py` sets the same metadata. When the staged hash can't be read, the promotion goes on with a warning and the pictures carry none. When only the comparison with `main` can't run, the promotion also goes on with a warning, but the pictures carry the hash, so the weekly check still finds a pair that doesn't fit.
 
 `render-match-check.yml` compares the fingerprints with the code on `main` every Monday (`automation/scripts/render_match.py`). It asks for both theme PNGs of every implementation, needs no login, and sorts each pair into one state:
 
@@ -560,7 +563,7 @@ The value is the code hash of the implementation file, which leaves the header o
 | `missing` | A picture isn't there. | Yes |
 | `unread` | The storage gave no usable answer. | Yes |
 
-A merge puts the code on `main` first and the pictures into the bucket seconds to minutes later. So the check looks at every pair of the last three states again after 15 minutes, on a fresh checkout, and only the second look counts. A pair that still fails opens, or comments on, the issue **Live pictures do not match their code**, with the command that renders each pair again. The next clean run closes the issue. The state of every pair is in the run's `render-match` artifact for 30 days.
+A merge puts the code on `main` first and the pictures into the bucket seconds to minutes later. So the check looks at every pair of the last three states again after 15 minutes, on a fresh checkout, and only the second look counts. A pair that still fails opens, or comments on, the issue **Live pictures do not match their code**. For each `mismatch` and `missing` pair the issue names a command that gives it new pictures, and says what to look at before you run it: for Python and JavaScript the command renders the code on `main`, for R and Julia it generates new code. The next clean run closes the issue. The state of every pair is in the run's `render-match` artifact for 30 days.
 
 ### Pull requests the pipeline acts on
 
@@ -929,7 +932,7 @@ Located in `.github/workflows/`:
 | `ci-migrations.yml` | Job `Verify Migrations`: checks every Alembic revision on a throwaway PostgreSQL 18 service container before merge — exactly one head, `alembic upgrade head`, `alembic check`, a CHECK-constraint parity query (which `alembic check` cannot do), and a downgrade to the base commit's head and back. Runs the checks only when `alembic/`, `alembic.ini`, `core/database/`, `pyproject.toml` or `uv.lock` changed, and reports a skip otherwise. It catches two revisions forked from the same head only when the PR is pushed after the other revision merged, because ruleset `main` does not require up-to-date branches; otherwise the push run on `main` reports the second head after the merge. See [Database migrations](../reference/database.md#database-migrations) |
 | `notify-deployment.yml` | Records GitHub deployment events for `app` / `api` |
 | `bot-serving-check.yml` | Daily synthetic monitor: curls the Cloud Run origin with crawler UAs and fails on non-200 or a page that is not the prerendered one. Routes are derived from the `@router.get("/seo-proxy/…")` decorators in `api/routers/seo.py` and the expected spec title from `plots/<spec>/specification.yaml`, so no literal here can go stale. nginx fetches these pages from `api.anyplot.ai` through the Cloudflare edge, so a rule there that challenges this hop fails the check too, and the failing line says so; Yandex and Baidu are among the UAs because the managed rules once challenged exactly them. A failure opens (or comments on) the fixed-title issue **Bot serving check is red**; the next green run closes it — the bot→seo-proxy path is invisible to human traffic and needs its own alarm |
-| `render-match-check.yml` | Weekly check (Mondays, 05:41 UTC) that every live picture carries the code hash of its implementation on `main`; it opens, comments on, and closes the fixed-title issue **Live pictures do not match their code**. See [The fingerprint on the live pictures](#the-fingerprint-on-the-live-pictures) |
+| `render-match-check.yml` | Weekly check (Mondays, 05:41 UTC) that no live picture is missing or carries the hash of other code than its implementation on `main`; a picture without a hash counts as unknown and raises no alarm. It opens, comments on, and closes the fixed-title issue **Live pictures do not match their code**. See [The fingerprint on the live pictures](#the-fingerprint-on-the-live-pictures) |
 | `util-claude.yml` | On-demand `@claude` utility (issue/PR comments) |
 
 ---

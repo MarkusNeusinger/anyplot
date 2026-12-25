@@ -47,21 +47,23 @@ keep, with the code in ``code``: ``render_mismatch`` for a mismatch and
 
 The name is not ``plot-*``: review and merge copy exactly those objects, so
 the file stays in staging. Its code hash does reach production, as a
-fingerprint on every picture: ``impl-merge.yml`` stores it as custom metadata
-of the objects it promotes, and every request for a picture answers with it in
-the header ``FINGERPRINT_HEADER``. ``render_match.py`` compares it with the
-code on main once a week.
+fingerprint on the pictures: ``impl-merge.yml`` compares it with main's file
+and stores it as custom metadata of the objects it promotes. A request for a
+picture answers with it in the header ``FINGERPRINT_HEADER``, and
+``render_match.py`` compares it with the code on main once a week.
 
 Subcommands::
 
     render_hash.py write --source IMPL --language LANGUAGE --out render.sha256
+
+    render_hash.py code --source IMPL --language LANGUAGE
 
     render_hash.py check --hash render.sha256 --source IMPL_AT_HEAD --language LANGUAGE --head SHA \
         [--fetch-error TEXT] [--run-url URL] [--comment-out FILE] \
         [--regeneration] [--spec-id S --library B] [--pr-number N]
 
 ``write`` writes ``<render hash>  <source>`` (the ``sha256sum`` format) and
-``<code hash>  code``. ``check`` writes
+``<code hash>  code``. ``code`` prints the code hash alone. ``check`` writes
 ``status=match|mismatch|missing|unreadable``, ``stop=true|false``, ``cause``,
 ``retry=true|false`` and ``code`` to ``$GITHUB_OUTPUT`` and one line to
 ``$GITHUB_STEP_SUMMARY`` when they are set, prints a ``::notice::`` or
@@ -402,6 +404,11 @@ def cmd_write(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_code(args: argparse.Namespace) -> int:
+    print(code_hash(Path(args.source).read_bytes(), args.language))
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     result = compare(Path(args.hash), Path(args.source), args.fetch_error, args.language)
     short = args.head[:7] or "n/a"
@@ -458,6 +465,11 @@ def build_parser() -> argparse.ArgumentParser:
     write.add_argument("--language", required=True, choices=LANGUAGES)
     write.add_argument("--out", required=True)
     write.set_defaults(func=cmd_write)
+
+    code = sub.add_parser("code", help="Print the code hash of an implementation")
+    code.add_argument("--source", required=True)
+    code.add_argument("--language", required=True, choices=LANGUAGES)
+    code.set_defaults(func=cmd_code)
 
     check = sub.add_parser("check", help="Compare the staged render.sha256 with the implementation at the head")
     check.add_argument("--hash", required=True, help="the downloaded render.sha256 (absent: missing)")

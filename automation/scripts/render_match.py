@@ -3,7 +3,7 @@
 ``impl-merge.yml`` puts a fingerprint on every picture it promotes: the code
 hash of the implementation the picture was rendered from
 (``render_hash.code_hash``), stored on the object itself as custom metadata.
-Every request for the picture answers with it, as the response header
+A request for the picture answers with it, as the response header
 ``render_hash.FINGERPRINT_HEADER``. This script asks for that header on both
 theme PNGs of every pair under ``plots/`` and compares it with the code hash
 of the pair's file.
@@ -16,7 +16,7 @@ A pair is in one of five states:
 - ``missing``: a PNG isn't there (HTTP 404).
 - ``unknown``: a PNG carries no fingerprint, and nothing worse is known. Every
   picture promoted before the fingerprint existed is in this state, and so is
-  one that reached production by hand.
+  one that somebody uploaded by hand.
 - ``unread``: a PNG gave no usable answer after several attempts.
 
 A merge puts the code on ``main`` first and the pictures into the bucket
@@ -30,13 +30,14 @@ Usage::
     python3 automation/scripts/render_match.py --out result.json [--recheck first.json] [--report report.md]
 
 ``--out`` writes the state of every pair as JSON, ``--report`` the text for the
-issue: every pair that needs a new render, with the command that makes one. One
-``::notice::`` line holds the counts, which also go to ``$GITHUB_STEP_SUMMARY``
-when it is set.
+issue: every pair that is ``mismatch`` or ``missing``, with the command that
+gives it new pictures. One ``::notice::`` line holds the counts, which also go
+to ``$GITHUB_STEP_SUMMARY`` when it is set.
 
-Exit codes: 0 when no pair is ``mismatch``, ``missing`` or ``unread``, 1 when
+Exit codes: 0 when no pair is ``mismatch``, ``missing`` or ``unread``, 4 when
 at least one is ``mismatch`` or ``missing``, 3 when pairs are only ``unread``,
-2 on a usage error or a checkout without implementations.
+2 on a usage error or a checkout without implementations. 1 is left to a crash,
+which a second look can't mend.
 
 It needs no login: the pictures are public, and the bucket's listing isn't
 used, because that one isn't. Stdlib only, plus ``render_hash.py`` and what
@@ -78,6 +79,7 @@ STATES = (MATCH, UNKNOWN, MISMATCH, MISSING, UNREAD)
 # What a new render fixes, and what is worth a second look.
 BROKEN = (MISMATCH, MISSING)
 SUSPECT = (*BROKEN, UNREAD)
+EXIT_UNREAD, EXIT_BROKEN = 3, 4
 
 WORKERS = 32
 ATTEMPTS = 4
@@ -178,7 +180,9 @@ def recheck(pairs: dict[Pair, Path], earlier: dict[str, str], ask_one: Ask = ask
     """The earlier states, with a new look at every pair that was suspect.
 
     A pair that wasn't there yet is left out: its merge may be going on right
-    now, and it would get only this one look.
+    now, and it would get only this one look. A suspect whose code changed in
+    between gets only one look at the new code, too. That raises a false alarm
+    only when its new pictures are on their way in these very seconds.
     """
     known = {pair: path for pair, path in pairs.items() if pair.name in earlier}
     fresh = look({pair: path for pair, path in known.items() if earlier[pair.name] in SUSPECT}, ask_one)
@@ -186,9 +190,13 @@ def recheck(pairs: dict[Pair, Path], earlier: dict[str, str], ask_one: Ask = ask
 
 
 def new_render_command(pair: Pair, root: Path) -> str:
-    """The command that renders main's code again, as impl-merge's "Report a failed promotion" gives it."""
+    """The command that gives the pair new pictures, as impl-merge's "Report a failed promotion" names it.
+
+    For Python and JavaScript it renders main's code. R and Julia have no such
+    render, so theirs is a forced regeneration, which writes new code.
+    """
     command = f"gh workflow run impl-generate.yml -f specification_id={pair.spec} -f library={pair.library}"
-    if pair.language not in ("python", "javascript"):  # no adopt render: a forced regeneration
+    if pair.language not in ("python", "javascript"):
         return f"{command} -f regen_gate=false"
     command += " -f source_ref=main"
     metadata = root / "plots" / pair.spec / "metadata" / pair.language / f"{pair.library}.yaml"
@@ -203,8 +211,22 @@ def counts_line(states: dict[Pair, str]) -> str:
     return f"total={len(states)} " + " ".join(f"{state}={counts[state]}" for state in STATES)
 
 
+# What to look at before one of the commands runs: often the right pictures are
+# still in staging, and a new render would throw reviewed work away.
+ADVICE = """\
+Before you run one of these commands, open the pull request that last changed the pair:
+
+- **It has a "Promotion failed" comment.** Run the command that the comment names.
+- **Its merge run stopped before the promotion.** Run `gh workflow run impl-merge.yml -f pr_number=<number>`. That \
+promotes the reviewed pictures if they are still in staging, and refuses pictures of other code.
+- **It changed the code by hand, without the pipeline.** The picture is older than the code. A command with \
+`source_ref=main` renders the code on `main` and takes it through review. A command with `regen_gate=false`, for R and \
+Julia, writes new code, and that code replaces the file on `main`.
+"""
+
+
 def report(states: dict[Pair, str], root: Path) -> str:
-    """The pairs that need a new render, as Markdown; empty when there are none."""
+    """The pairs that need new pictures and how to get them, as Markdown; empty when there are none."""
     broken = [pair for pair, state in sorted(states.items()) if state in BROKEN]
     if not broken:
         return ""
@@ -217,14 +239,14 @@ def report(states: dict[Pair, str], root: Path) -> str:
         ]
     if len(broken) > MAX_LISTED:
         lines.append(f"- and {len(broken) - MAX_LISTED} more, in the run's artifact")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + f"\n\n{ADVICE}"
 
 
 def main(argv: list[str] | None = None, root: Path = REPO_ROOT, ask_one: Ask = ask) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--out", required=True, type=Path, help="write the state of every pair here, as JSON")
     parser.add_argument("--recheck", type=Path, help="an earlier --out: look again only at its suspect pairs")
-    parser.add_argument("--report", type=Path, help="write the pairs that need a new render here, as Markdown")
+    parser.add_argument("--report", type=Path, help="write the pairs that need new pictures here, as Markdown")
     args = parser.parse_args(argv)
 
     pairs = find_pairs(root)
@@ -248,8 +270,8 @@ def main(argv: list[str] | None = None, root: Path = REPO_ROOT, ask_one: Ask = a
         with open(summary, "a", encoding="utf-8") as handle:
             handle.write(f"**Live pictures and their code:** {counts_line(states)}\n\n{text}\n")
     if any(state in BROKEN for state in states.values()):
-        return 1
-    return 3 if UNREAD in states.values() else 0
+        return EXIT_BROKEN
+    return EXIT_UNREAD if UNREAD in states.values() else 0
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,10 @@ import yaml
 from automation.scripts import render_hash
 
 
-WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "impl-merge.yml"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+WORKFLOW = REPO_ROOT / ".github" / "workflows" / "impl-merge.yml"
+SCRIPTS = REPO_ROOT / "automation" / "scripts"
+TOOLS = ("render_hash.py", "regen_gate.py", "impl_header.py")
 PROMOTE = "Promote GCS images to production"
 REPORT = "Report a failed promotion"
 COMPLETE = "Post success to issue"
@@ -155,7 +159,14 @@ class Runner:
         self.calls_dir.mkdir()
         self.bin = tmp / "bin"
         self.bin.mkdir()
-        for name, body in (("gsutil", FAKE_GSUTIL), ("gh", FAKE_GH), ("sleep", "#!/bin/sh\nexit 0\n")):
+        fakes = {
+            "gsutil": FAKE_GSUTIL,
+            "gh": FAKE_GH,
+            "sleep": '#!/bin/sh\n[ -z "$ON_SLEEP" ] || sh -c "$ON_SLEEP"\n',
+            # "Set up Python"'s interpreter: the tools don't parse on an older python3.
+            "python3": f'#!/bin/sh\nexec "{sys.executable}" "$@"\n',
+        }
+        for name, body in fakes.items():
             (self.bin / name).write_text(body, encoding="utf-8")
             (self.bin / name).chmod(0o755)
         self.runner_temp = tmp / "runner-temp"
@@ -179,21 +190,29 @@ class Runner:
     def read(self, prefix: str, name: str) -> str:
         return (self.gcs / prefix / name).read_text(encoding="utf-8")
 
-    def origin_main(self, metadata: str) -> None:
-        """A bare origin whose main holds the merged metadata, cloned into the workspace."""
-        seed = self.tmp / "seed"
-        seed.mkdir()
-        env = _git_env(self.tmp)
-        git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-        subprocess.run([*git, "-C", str(seed), "init", "-q", "-b", "main"], check=True, env=env)
-        (seed / META).parent.mkdir(parents=True)
-        (seed / META).write_text(metadata, encoding="utf-8")
-        subprocess.run([*git, "-C", str(seed), "add", "-A"], check=True, env=env)
-        subprocess.run([*git, "-C", str(seed), "commit", "-q", "-m", "merged"], check=True, env=env)
-        origin = self.tmp / "origin.git"
+    def _commit(self, files: dict[str, str]) -> None:
+        for name, text in files.items():
+            path = self.tmp / "seed" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(self.tmp / "seed")]
+        subprocess.run([*git, "add", "-A"], check=True, env=_git_env(self.tmp))
+        subprocess.run([*git, "commit", "-q", "-m", "merged"], check=True, env=_git_env(self.tmp))
+
+    def origin_main(self, metadata: str, source: str = "") -> None:
+        """A bare origin whose main holds the merged pair and the tools, cloned into the workspace."""
+        seed, origin, env = self.tmp / "seed", self.tmp / "origin.git", _git_env(self.tmp)
+        subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True, env=env)
+        tools = {f"automation/scripts/{name}": (SCRIPTS / name).read_text(encoding="utf-8") for name in TOOLS}
+        self._commit({META: metadata, IMPL: source, **tools})
         subprocess.run(["git", "clone", "-q", "--bare", str(seed), str(origin)], check=True, env=env)
         self.ws.rmdir()
         subprocess.run(["git", "clone", "-q", str(origin), str(self.ws)], check=True, env=env)
+
+    def late_merge(self, source: str) -> str:
+        """Commit the merged code; returns the command that makes origin show it."""
+        self._commit({IMPL: source})
+        return f"git -C '{self.tmp / 'seed'}' push -q '{self.tmp / 'origin.git'}' main"
 
     def run(self, name: str, **env: str) -> subprocess.CompletedProcess[str]:
         script = _step(name)["run"]
@@ -211,6 +230,8 @@ class Runner:
             "SPEC_ID": SPEC,
             "LANGUAGE": LANG,
             "LIBRARY": LIB,
+            "EXT": ".tsx",
+            "TOOLS_REF": "origin/main",
             "RUN_URL": "https://github.com/o/r/actions/runs/1",
             "GH_FILES": f"{IMPL} {META}",
             **env,
@@ -367,6 +388,8 @@ CACHE = "Cache-Control:public, max-age=604800"
 
 
 def test_the_pictures_carry_the_hash_of_the_code_they_were_made_from(runner: Runner) -> None:
+    """Main's file has the score that the review wrote into its header after the render: still the same code."""
+    runner.origin_main("library: muix\n", SOURCE.replace("87/100", "91/100"))
     runner.stage(RENDERS)
     code = _stage_hash(runner)
     result = runner.run(PROMOTE)
@@ -422,6 +445,54 @@ def test_a_repeated_copy_carries_the_mark_again(runner: Runner) -> None:
     code = _stage_hash(runner)
     assert runner.run(PROMOTE, GSUTIL_FAIL_CP="1").returncode == 0
     assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]] * 2
+
+
+# --- only main's code goes live -------------------------------------------------
+
+
+def test_the_renders_of_another_run_are_not_promoted(runner: Runner) -> None:
+    """A re-dispatch for a merged PR finds what a later run of the pair staged, even one the gate refused."""
+    runner.origin_main("library: muix\n", SOURCE.replace("x = 1", "x = 2"))
+    runner.stage(RENDERS)
+    _stage_hash(runner)
+    result = runner.run(PROMOTE)
+    assert result.returncode == 1
+    assert "made from other code" in result.stdout and "Nothing was promoted or deleted" in result.stdout
+    assert "Promoted images to production" not in result.stdout
+    assert runner.outputs() == {"failure": "stale"}
+    assert runner.read(PRODUCTION, "plot-light.png") == "old"
+    assert runner.read(STAGING, "plot-light.png") == "new"  # the other run may still need them
+    assert runner.calls("gsutil", "-m") == []
+
+
+def test_a_main_that_shows_the_merge_a_moment_late_does_not_stop_the_promotion(runner: Runner) -> None:
+    runner.origin_main("library: muix\n", SOURCE.replace("x = 1", "x = 0"))
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    result = runner.run(PROMOTE, ON_SLEEP=runner.late_merge(SOURCE))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
+
+
+def test_a_comparison_that_cannot_run_does_not_stop_the_promotion(runner: Runner) -> None:
+    runner.stage(RENDERS)
+    code = _stage_hash(runner)
+    result = runner.run(PROMOTE)  # no git checkout at all
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.count("Hashing main's code of") == 3
+    assert "promoting them as they are" in result.stdout
+    assert _headers(runner) == [[CACHE, f"{render_hash.FINGERPRINT_HEADER}:{code}"]]
+
+
+def test_the_comparison_runs_the_workflows_own_tools_on_the_repositorys_python() -> None:
+    steps = {step.get("name"): step for step in _steps()}
+    names = list(steps)
+    assert names.index("Set up Python") < names.index(PROMOTE)
+    assert steps["Set up Python"]["with"] == {"python-version-file": ".python-version"}
+    assert steps["Set up Python"]["continue-on-error"] is True
+    env = steps[PROMOTE]["env"]
+    assert env["TOOLS_REF"] == "${{ github.event_name == 'pull_request' && 'origin/main' || github.sha }}"
+    assert env["EXT"] == "${{ steps.extract.outputs.ext }}"
 
 
 def test_the_step_swallows_no_gsutil_error() -> None:
@@ -481,6 +552,16 @@ def test_r_and_julia_get_a_forced_regeneration(runner: Runner, language: str, li
     assert command in body
     assert "source_ref" not in body
     assert "Adopt mode renders Python and JavaScript only, so this is a forced regeneration" in body
+
+
+def test_stale_renders_send_the_reader_to_the_other_run_first(runner: Runner) -> None:
+    result = runner.run(REPORT, FAILURE="stale")
+    assert result.returncode == 0, result.stdout + result.stderr
+    body = runner.calls("gh", "pr", "comment")[0][6]
+    assert "made from other code than the code on main" in body
+    assert "If its pull request is still open, let it finish." in body
+    assert "-f source_ref=main\n" in body
+    assert "staging lacked" not in body and "impl-merge.yml -f" not in body
 
 
 def test_a_failed_transfer_gets_a_merge_re_dispatch(runner: Runner) -> None:
