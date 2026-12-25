@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-25
@@ -176,14 +176,15 @@ for n in np.arange(np.ceil(lo / gamma / tick_unit), np.floor(hi / gamma / tick_u
         continue
     k = n * tick_unit
     labeled = n % 2 == 0  # every second tilted tick carries its number
+    side = np.sign(n)  # negative ticks label on the far side of the axis, away from the light line
     # tick on the x' axis at x' = k, perpendicular to (1, beta)
     px, pc = gamma * k, gamma * BETA * k
     nx, nc = -BETA / norm, 1 / norm
     ax.plot([px - nx * tick_len, px + nx * tick_len], [pc - nc * tick_len, pc + nc * tick_len], color=BRAND, lw=1.2)
     if labeled:
         ax.text(
-            px + 3.2 * tick_len * BETA / norm,
-            pc - 3.2 * tick_len / norm,
+            px + side * 3.2 * tick_len * BETA / norm,
+            pc - side * 3.2 * tick_len / norm,
             f"{k:g}".replace("-", "−"),
             color=BRAND,
             fontsize=8,
@@ -196,8 +197,8 @@ for n in np.arange(np.ceil(lo / gamma / tick_unit), np.floor(hi / gamma / tick_u
     ax.plot([px - nx * tick_len, px + nx * tick_len], [pc - nc * tick_len, pc + nc * tick_len], color=BRAND, lw=1.2)
     if labeled:
         ax.text(
-            px - 3.2 * tick_len / norm,
-            pc + 3.2 * tick_len * BETA / norm,
+            px - side * 3.2 * tick_len / norm,
+            pc + side * 3.2 * tick_len * BETA / norm,
             f"{k:g}".replace("-", "−"),
             color=BRAND,
             fontsize=8,
