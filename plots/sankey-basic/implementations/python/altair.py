@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-25
@@ -14,7 +14,6 @@ from PIL import Image
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -97,8 +96,6 @@ for name in sources + targets:
 nodes_df = pd.DataFrame(nodes_data)
 
 # Smoothstep S-curve polygon for each flow band
-source_offsets = {n: positions[n]["y"] for n in sources}
-target_offsets = {n: positions[n]["y"] for n in targets}
 x_start, x_end = node_width, layout_w - node_width
 
 # Links leave and enter each bar in the top-to-bottom order of the bars at their other end, so none cross
