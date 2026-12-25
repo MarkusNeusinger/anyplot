@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: windrose-basic
 created: '2025-12-24T22:22:28Z'
-updated: '2026-12-03T01:18:12Z'
+updated: '2026-12-25T23:09:41Z'
 generated_by: claude-sonnet
-workflow_run: 47009599293
+workflow_run: 51861170373
 issue: 1880
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/pygal/plot-dark.png
@@ -15,38 +15,40 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-
 quality_score: 83
 review:
   strengths:
-  - 'Equal-width wind sectors: each compass sector is sampled as 21 radar points holding
-    one value, so pygal''s Radar draws true 45-degree wedges with arcs and circular
-    frequency rings instead of a star polygon'
-  - Speed bins colored with four ordered steps of the imprint_seq marks ramp of each
-    theme (green to deep blue to violet on light, olive to green to pale blue on dark),
-    calm innermost, legend in the same order
-  - x_labels_major with show_minor_x_labels=False keeps exactly eight compass spokes
-    and labels over 168 radar points, a pygal-specific use of its label API
-  - North at top with directions clockwise, mapped explicitly against pygal's counter-clockwise
-    point order and documented in comments
-  - Theme threaded fully through pygal's Style (background, foreground, guide strokes),
-    so rings, spokes and text read on both pages
-  - Realistic, neutral year of hourly station wind with prevailing SW/W wind; seeded;
-    binning via pd.crosstab and np.searchsorted, stacking via cumsum
-  - Interactive HTML output with pygal's native tooltips and toggleable legend
+  - Eight equal 45-degree sectors sampled at half a degree per radar point, with a
+    5-degree page-colored gap whose zero-valued points pull every wedge side straight
+    to the center
+  - Speed bins in four ordered steps of the imprint_seq marks ramp of each theme,
+    calm innermost, legend in the same order with m/s
+  - Ring labels given as pygal y_labels dicts ('10%', '20%', '30%') and a scale title
+    that says the spoke points to where the wind comes from
+  - Inline CSS through pygal's css config draws page-colored seams between speed bins
+    and turns off legend toggling, so no hidden bin can leave a running total on screen
+  - Upright compass letters via x_label_rotation, North at top and directions clockwise,
+    mapped explicitly against pygal's counter-clockwise point order
+  - Plausible, seeded year of hourly mountain-pass wind with strong winds almost only
+    from SW and W; binning via pd.crosstab and np.searchsorted, stacking via cumsum
   weaknesses:
-  - 'Suggestion: place the legend nearer the rose (for example along the empty right
-    side) so the eye travels less between swatches and segments.'
-  - 'Suggestion: the boundary between two adjacent sectors is a short slanted connector
-    across one 2-degree sampling step; a higher POINTS_PER_SECTOR would make the wedge
-    edges read as exactly radial.'
+  - 'SC-02, SC-03 (both): the frequency rings are ellipses, not circles: in the SVG
+    the 30% ring is 1423 px wide and 1546 px tall (ratio 0.92), so W and E spokes
+    read about 8% short on the N/S scale and the diagonal spokes sit at about 47 degrees
+    instead of 45 → circular rings (ratio 1.00, +8% horizontal radius). Likely cause:
+    pygal Radar scales x and y of its plot box separately, and the top-left legend
+    plus the bottom x_title leave a plot box narrower than tall; balance margin_left/margin_right/margin_top/margin_bottom
+    (or legend placement) so the plot box is square.'
+  - 'Suggestion: the legend sits in the far top-left corner; placing it nearer the
+    rose would shorten the eye''s path between swatches and segments.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'windrose-basic · python · pygal · anyplot.ai' centered at top in dark ink; compass labels N, NE, E, SE, S, SW, W, NW around the rim, N at top, clockwise; radial ticks 8/16/24/32 along the N spoke; rotated y-title 'Frequency (%)' at left; legend top-left (15+, 10-15, 5-10, 0-5 m/s). Eight thin dark spokes and dotted circular rings in muted grey, subtle but visible. All text readable, nothing clipped.
-      Data: eight equal-width 45-degree wedges with arc tops, stacked into four speed bins: 0-5 m/s brand green #009E73 innermost, 5-10 teal, 10-15 deep blue, 15+ dark violet outermost (imprint_seq light marks steps). Strongly lopsided toward SW (~31 %) and W (~24 %), S ~11 %, small NW and minimal N/NE/E/SE sectors.
+      Chrome: title 'windrose-basic · python · pygal · anyplot.ai' centered at top in dark ink; upright compass letters N, NE, E, SE, S, SW, W, NW around the rim, N at top, clockwise; ring labels 10%, 20%, 30% along the N spoke; scale title 'Wind from each direction (% of hours)' below the rose; legend top-left (15+, 10-15, 5-10, 0-5 m/s). Thin dark spokes and dotted rings in muted grey, subtle but visible. The rings are slightly taller than wide (ellipses). All text readable, nothing clipped.
+      Data: eight wedges with radial sides and a page-colored gap between them, stacked into four speed bins separated by thin page-colored seams: 0-5 m/s #009E73 innermost, 5-10 teal, 10-15 deep blue, 15+ dark violet as a thin outer band only on SW and W. SW about 33%, W about 23%, S and NW about 13%, N/NE/E/SE small.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout; title, compass labels, ring ticks, y-title and legend in light ink, all readable; spokes and dotted rings in light muted grey, visible. No dark-on-dark text.
-      Data: identical wedge geometry; the ordered speed bins take the dark marks ramp steps (0-5 olive, 5-10 brand green, 10-15 light teal, 15+ pale blue), which is correct for ordered categories; all segments stand out from the page.
+      Chrome: same layout; title, compass letters, % ring labels, scale title and legend in light ink, all readable; spokes and dotted rings in light muted grey. No dark-on-dark text.
+      Data: identical geometry; the ordered speed bins take the dark marks ramp steps (0-5 olive, 5-10 green #009E73-ish, 10-15 light teal, 15+ pale blue), correct for ordered categories; dark seams between bins; all segments stand out from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,21 +60,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, labels 50, legend 44); all text readable
-          in both themes
+        comment: Explicit sizes (title 66, labels 50, legend 44); upright compass
+          letters, % ring labels and scale title readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or wedges
+        comment: No text collides with text or wedges; ring labels sit beside the
+          N spoke clear of the NW wedge
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Opaque stacked wedges clearly separated; rings and spokes visible
-          in both themes; legend swatches match fills
+        comment: Opaque stacked wedges with page-colored seams; thin 15+ band still
+          visible; legend swatches match fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,23 +88,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Rose and rim labels fit the 2400x2400 square; lopsided rose permitted
-          by spec; nothing cut off
+        comment: Rose, rim labels, legend and scale title fit the 2400x2400 square;
+          nothing cut off; lopsided rose permitted
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Frequency (%)'' with unit; compass labels self-descriptive'
+        comment: Scale title 'Wind from each direction (% of hours)' with unit; compass
+          labels self-descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered speed bins in four steps of the imprint_seq marks ramp of
-          each theme, natural order; backgrounds and chrome theme-correct
+        comment: 'Four ordered steps of the imprint_seq marks ramp of each theme,
+          calm to strong; backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -109,13 +113,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; nothing beyond it
+        comment: Style-guide baseline typography and hierarchy; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine/grid rules met (dotted rings, thin spokes); nothing beyond
+        comment: 'Raised: a 5-degree page-colored gap between sectors and page-colored
+          seams between speed bins give every wedge and segment a clean edge, a refinement
+          beyond the spine/grid rules'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -124,7 +130,7 @@ review:
         comment: Prevailing SW/W pattern comes from the data; no hierarchy chosen
           beyond the spec
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -132,27 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar stacked histogram with equal-width 45-degree wedges; no additions
+        comment: Polar stacked histogram with eight wedges; no reference lines, highlights
+          or callouts
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 8 sectors, N top clockwise, 4 meaningful speed bins stacked calm-innermost,
-          speed legend, percent rings (C1-C5 met)
+        passed: false
+        comment: '8 sectors, N top clockwise, 4 stacked speed bins, speed legend,
+          % rings; C2 round rings missed: the rings are ellipses (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Each sector's value held flat across its width at the true bearing;
-          cumulative stacking correct; radial axis from 0 with readable ring ticks
+        passed: false
+        comment: Stacking and bearings correct, rings from zero with readable % ticks,
+          but the horizontal radius is 0.92 of the vertical, so W/E spokes read about
+          8% short on the N/S scale (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries give speed ranges with units
+        comment: Mandated title; legend entries give speed ranges with m/s
     data_quality:
       score: 15
       max: 15
@@ -162,21 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dominant, secondary and rare directions; all four speed bins visible
-          in main sectors
+        comment: Dominant SW/W, middle S/NW, rare N/NE/E/SE; strong winds almost only
+          from SW/W; all bins visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible year of hourly station wind
+        comment: Invented year of hourly winds on a mountain pass; plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Speeds 0-15+ m/s and sector shares up to ~31 % realistic; no Check
-          values in the spec
+        comment: Mean about 6 m/s (Weibull k=2), capped at 27.5 m/s; SW about 33%,
+          W 23%; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data -> Plot -> Save; only ramp_color, the
-          helper the pygal prompt gives
+        comment: Imports -> constants -> Data -> Plot -> Save; only the short ramp_color
+          helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,47 +207,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: math, os, sys, pairwise, numpy, pandas, pygal, Style all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: crosstab/searchsorted/cumsum; point sampling is the needed workaround
-          for wedges in Radar
+        comment: crosstab/searchsorted/cumsum; point sampling is the needed way to
+          draw wedges in Radar
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html with current pygal 3 API
+        comment: plot-{THEME}.png and plot-{THEME}.html with current pygal 3 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: pygal.Radar with themed Style and cumulative series via chart.add;
-          default idiom level
+        comment: 'Raised: pygal.Radar with themed Style, y_labels given as value/label
+          dicts for the % rings, x_labels_major with show_minor_x_labels=False for
+          eight labelled spokes over 720 points'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: x_labels_major + show_minor_x_labels=False to keep 8 labeled spokes
-          over 168 points
+        comment: 'Raised: pygal''s css config with inline rules draws the page-colored
+          seams and turns off legend toggling'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T01:14:56Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-25T23:04:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - hover-tooltips
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
@@ -250,4 +259,5 @@ impl_tags:
   - cumulative-sum
   styling:
   - custom-colormap
+  - edge-highlighting
   - grid-styling

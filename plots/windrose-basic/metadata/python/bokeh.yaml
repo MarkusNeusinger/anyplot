@@ -12,33 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 80
 review:
   strengths:
   - Native annular_wedge glyph, one vectorized ColumnDataSource per speed bin, with
     Legend/LegendItem linked to the renderers
-  - Ordered speed bins drawn as five steps of the imprint_seq marks ramp with each
-    theme's stops, calm to strong, sampled with the library prompt's ramp_color helper
+  - Ordered speed bins as five steps of the imprint_seq marks ramp with each theme's
+    stops, calm to strong
   - Sectors centred on compass points (N spans 337.5-22.5), north up, clockwise; ring
     step and extent derived from the data
   - Theme-correct chrome in both renders; page-colored separators and small angular
     gaps keep segments and sectors distinct
-  - Realistic coastal wind-station data, 5000 observations with Weibull speeds and
-    westerly prevailing winds
   weaknesses:
+  - 'SC-03, SC-02 (both): the frequency rings are ovals, not circles: the 30% ring
+    spans about 1182 px wide but about 1366 px tall (vertical scale about 1.16x the
+    horizontal), while annular_wedge measures its radii on the x scale, so spokes
+    toward N and S read about 2-3 points short against the rings while W and E read
+    correctly (C2: round rings with one scale in every direction) -> round rings on
+    the wedges'' scale (ratio 1.0, -0.16). Likely cause: match_aspect=True does nothing
+    with explicit x_range/y_range tuples, and the right-hand legend narrows the frame,
+    so the rings and spokes drawn with p.line in data coordinates stretch vertically;
+    set frame_width equal to frame_height.'
+  - 'DQ-01 (both): every direction shares one speed distribution (Weibull x 6 in all
+    sectors), so the speed mix is the same on every spoke and no side carries the
+    strong winds, which the spec''s Data example asks for -> a speed scale that differs
+    by direction, the strongest winds mainly from one or two sides. Likely cause:
+    SPEED = np.random.weibull(2.2, n) * 6 with no per-sector scale.'
   - 'Suggestion: title the legend with the SPEED constant instead of the detached
     ''Wind speed (m/s)'' caption under the rose.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'windrose-basic · python · bokeh · anyplot.ai' at the top; bold dark compass labels N..NW clockwise from the top; muted 5%-30% ring labels in the strip above the east spoke; subtle grey rings and spokes; muted 'Wind speed (m/s)' caption at the bottom; boxed cream legend at the right with five speed ranges and 40 px keys. All readable.
-      Data: stacked annular wedges, calm bin #009E73 then teal, blue-teal, deep blue and dark violet steps of the imprint_seq marks ramp; W longest (~25%), NW and SW next, east sectors short.
+      Chrome: bold dark title 'windrose-basic · python · bokeh · anyplot.ai'; bold dark compass labels N..NW clockwise from the top; muted 5%-30% ring labels in a row above the east spoke; subtle grey rings, visibly taller than wide (30% ring ~1182 x 1366 px); muted 'Wind speed (m/s)' caption at the bottom; boxed cream legend at the right with five speed ranges. All readable.
+      Data: stacked annular wedges in five steps of the imprint_seq marks ramp (green -> teal -> blue-teal -> navy -> violet); W longest (~25%), NW and SW next, east sectors short; the same speed mix on every spoke.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, compass and ring labels in light ink, all readable; no dark-on-dark; legend on the elevated #242420 fill with light text and border; rings subtle but visible.
-      Data: the ordered speed steps use the dark marks stops (olive -> brand green -> teal -> light blue -> pale blue), as ordered-category steps should flip per theme; separators in the page color.
+      Chrome: title, compass and ring labels and caption in light ink, all readable; no dark-on-dark; legend on the elevated #242420 fill; rings subtle but visible, same oval shape.
+      Data: the ordered speed steps use the dark marks stops (olive -> brand green -> teal -> light blue -> lavender); geometry identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,48 +62,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, compass labels 42pt bold, ring and legend labels 34pt;
-          all readable in both themes
+        comment: Title 50pt, compass 42pt bold, ring and legend labels 34pt, caption
+          26pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ring labels sit in the clear strip above the
-          east spoke
+        comment: Ring labels in a row above the east spoke, clear of the short E/NE
+          wedges; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All wedges visible; legend keys at 40 px match the wedges in both
+        comment: All segments visible; 40 px legend keys match the wedges in both
           themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adjacent speed steps separated by lightness and by page-colored separator
-          lines; no red-green sole signal
+        comment: Neighbouring speed steps separate by lightness in both themes; page-colored
+          separators; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400; rose and legend use the canvas, nothing cut off
+        comment: Square 2400x2400; rose and legend use the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Rings labelled in %, compass labels, legend entries carry m/s units
+        comment: Ring labels carry %, legend entries carry m/s, caption 'Wind speed
+          (m/s)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Theme-correct chrome; the ordered speed bins are five steps of the
-          imprint_seq marks ramp with each theme's stops, calm to strong
+        comment: Ordered speed bins as five steps of the imprint_seq marks ramp with
+          each theme's stops; theme-correct chrome
     design_excellence:
       score: 9
       max: 20
@@ -100,25 +113,24 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: bold compass labels over muted ring labels,
-          nothing beyond'
+        passed: false
+        comment: 'Style-guide baseline: bold compass labels over muted ring labels;
+          the legend''s quantity sits as a detached caption at the bottom'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Refinement chosen for this chart: page-colored separators between
-          stacked segments, a small angular gap between sectors, ring labels placed
-          in the empty strip between wedges'
+        passed: false
+        comment: Page-colored separators between stacked segments and small angular
+          gaps between sectors
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the lopsided rose itself
+        comment: Data displayed; no hierarchy chosen beyond the lopsided rose
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -126,52 +138,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct wind rose: polar stacked histogram, no unasked layers (C5)'
+        comment: Standard wind rose; no reference lines, highlights or callouts (C5)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 8 sectors north up clockwise with rim labels (C1), % rings from zero
-          (C2), stacked bins in order (C3), legend with ranges (C4)
+        comment: 'C1, C3, C4 met; C2 missed: the rings do not keep one scale in every
+          direction (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Sectors centred on compass points (N spans 337.5-22.5); segment lengths
-          are bin frequencies; radius starts at zero
+        passed: false
+        comment: Wedges at their frequencies on the x scale, but the oval rings make
+          N/S spokes read 2-3 points short (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; legend labels give each speed range
+        comment: Title in the required format; legend entries give each speed range
+          with unit
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: All five speed bins appear; prevailing W/NW/SW against calm east
-          sectors
+        comment: All five bins appear, westerly prevailing; but the speed mix is identical
+          in every direction (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Coastal weather station, 5000 observations, westerly prevailing winds;
-          neutral and plausible
+        comment: Coastal weather station, 5000 observations; neutral, plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Weibull(k=2.2)x6 speeds, mean ~5.3 m/s, plausible coastal winds;
-          frequencies sum to 100%; no Check values in the spec
+        comment: Weibull(2.2) x 6 speeds, mean ~5.3 m/s; frequencies sum to 100%;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -182,7 +194,7 @@ review:
         max: 3
         passed: true
         comment: Imports, tokens, constants, data, plot, save top to bottom; only
-          short helpers above first use
+          the library prompt's ramp_color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,19 +206,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every import is used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.add.at bins, cumsum stacks; concise
+        comment: np.add.at binning, cumsum stacking, one vectorized glyph per bin
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
       score: 5
       max: 10
@@ -216,19 +228,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Vectorized annular_wedge per speed bin from a ColumnDataSource, Legend/LegendItem
-          linked to the renderers
+        comment: One vectorized annular_wedge per speed bin from a ColumnDataSource,
+          Legend/LegendItem linked to the renderers
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: annular_wedge carries the stacked polar bars; nothing beyond what
-          the library prompt mandates
+        comment: Nothing beyond what the library prompt mandates; no hover
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
   rendered_at: '2026-12-03T01:21:09Z'
+  last_kept:
+    pr: 24052
+    code: regression
+    note: '#24052 was kept because the review found it worse than the live version
+      here: data scenario replaced on a -basic spec (data and labels of both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - selenium
