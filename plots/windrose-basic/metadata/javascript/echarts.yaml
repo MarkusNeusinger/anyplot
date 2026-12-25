@@ -2,54 +2,55 @@ library: echarts
 language: javascript
 specification_id: windrose-basic
 created: '2026-08-05T15:42:52Z'
-updated: '2026-12-14T19:21:44Z'
+updated: '2026-12-25T23:18:13Z'
 generated_by: claude-sonnet
-workflow_run: 49370261807
+workflow_run: 51862236863
 issue: 1880
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Native ECharts polar stacked bars (category angleAxis, value radiusAxis, bar series
-    with coordinateSystem 'polar' and a shared stack), with N exactly at the top through
+    with coordinateSystem 'polar' sharing one stack), with N exactly at the top through
     the half-sector startAngle offset and clockwise compass order
-  - 'Speed bins colored as ordered steps of the theme''s imprint_seq marks ramp (t.seqMarks):
-    green to deep blue to violet on light, olive to green to pale blue on dark'
+  - 'Speed bins are ordered steps of the theme''s imprint_seq marks ramp (t.seqMarks):
+    green to navy to violet on light, olive to green to pale lavender on dark, matched
+    by the legend swatches'
+  - Ring labels 3%–15% sit upright in the empty NE–ENE sector on a page-colored backing,
+    off every colored spoke, with no 0% clutter at the hub; the ring scale reaches
+    15%, just past the longest spoke (SW, about 14.5%)
+  - A short subtitle 'Wind from each direction (% of hours)' states the measure and
+    that spokes point to where the wind comes from, as the Notes allow
   - Page-colored 1 px borders between stacked segments keep the speed bins readable
-    as rings across the whole rose in both themes
-  - Theme tokens threaded through title, compass labels, ring labels, grid and legend;
-    no dark-on-dark or light-on-light text
-  - Tidy, deterministic data with column constants and a realistic coastal climatology
-    (prevailing SW, secondary N lobe)
+    across the rose in both themes; the enlarged rose fills the square canvas without
+    crowding title or legend
+  - Theme tokens threaded through title, subtitle, compass and ring labels, grid and
+    legend; deterministic coastal climatology with a prevailing SW lobe, a secondary
+    N lobe and a speed mix shifting toward strong winds on the prevailing sides
   weaknesses:
-  - 'VQ-02 (both): with radiusAxis z: 10 the ring labels draw on top of the bars:
-    the 3% label lies on the NNW spoke''s navy and teal segments, where its soft-ink
-    text has little contrast in the light render, and 0% sits on the spoke hub → keep
-    the labels above the bars but give them a page-colored halo so they stay readable
-    on any fill. Likely cause: radiusAxis.axisLabel without textBorderColor: t.pageBg
-    / textBorderWidth (or a pageBg backgroundColor).'
-  - 'Suggestion: a radial axis name such as "Frequency (%)" would state the measure
-    explicitly.'
+  - 'Suggestion: the ring labels are scatter-series labels, which ECharts draws at
+    80 % opacity by default; label: { opacity: 1 } would set them in the same full
+    soft ink as the compass labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "windrose-basic · javascript · echarts · anyplot.ai" centred at top (~50% of width); 16 compass labels N…NNW in soft ink around the rim, all set alike; percent ring labels 0%/3%/6%/9%/12%/15% at 14 px along the NNW side, now drawn above the bars (3% lies on the NNW spoke's dark segments, low contrast; 0% on the hub); subtle grey rings and spoke lines; legend at bottom with 5 swatches "0-3 m/s" … "12+ m/s".
-      Data: 16 equal stacked polar bars; bins run brand green #009E73 → teal → deep blue → navy → dark violet (marks ramp, light stops), separated by thin page-colored borders. Long spokes at SW/WSW/W/SSW, secondary lobe at N, short spokes NE–SE.
-      Legibility verdict: PASS (the 3% ring label reads poorly on the dark bar fill)
+      Chrome: bold dark title "windrose-basic · javascript · echarts · anyplot.ai" centred at top (~50% of width) with the soft-ink subtitle "Wind from each direction (% of hours)" right under it; 16 compass labels N…NNW in soft ink around the rim, N at top and E to the right; ring labels 3%, 6%, 9%, 12%, 15% upright on a page-colored backing in the empty sector between NE and ENE, off every spoke, no 0% label; subtle grey rings every 3%, outer ring in soft ink; legend at the bottom with five swatches "0-3 m/s" … "12+ m/s". All text readable.
+      Data: 16 equal stacked polar bars, the rose now filling about 78% of the canvas; bins run brand green #009E73 → teal → blue-teal → navy → dark violet (marks ramp, light stops), separated by thin page-colored borders. Long spokes at SW/WSW/W/SSW (SW longest, ~14.5%), secondary N lobe (~10%), short spokes NE–ESE.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, compass and ring labels in light soft ink; rings faint grey but visible; legend text light. No dark-on-dark text; 3% label legible on the teal NNW segment.
-      Data: same geometry; ordered speed-bin steps use the dark marks stops: olive → brand green → mid teal → light blue → pale lavender-blue, borders in the dark page color. The ramp flips per theme as ordered categories require.
+      Chrome: title in light ink, subtitle, compass and ring labels in light soft ink; rings faint grey but visible, outer ring light; legend text light. No dark-on-dark text anywhere.
+      Data: same geometry; the ordered speed-bin steps use the dark marks stops (olive → brand green → mid teal → light blue → pale lavender), as ordered categories require; borders in the dark page color; legend swatches match.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,65 +58,68 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26 px, compass and ring labels 14 px, legend 15 px; all readable
-          in both themes
+        comment: Title 26 px, subtitle 18 px, compass and ring labels 14 px, legend
+          15 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'Ring labels now sit above the bars: the 3% label lies on the NNW
-          spoke''s dark segments (low contrast in light) and 0% on the spoke hub (defect
-          line)'
+        passed: true
+        comment: Ring labels in the empty NE–ENE sector on a page backing, off all
+          spokes; 15% clear of the ENE label; no 0% at the hub
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stacked segments separated by page-colored 1 px borders; legend swatches
+        comment: Stacked segments separated by page-colored borders; legend swatches
           match the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ordered ramp varies in lightness and hue; no red-green signal
+        comment: Ramp varies in lightness and hue; neighbouring steps distinguishable;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, rose centred and sized well, nothing clipped
+        comment: Square canvas; rose fills about 78% of the width, compass labels
+          clear of title and legend; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Compass labels, percent ring labels, legend entries with m/s units
+        comment: Compass labels, % ring labels, subtitle naming the measure, legend
+          with m/s
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Speed bins are ordered steps of the theme''s imprint_seq marks ramp
-          (t.seqMarks); #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Speed bins are ordered steps of t.seqMarks per theme; #FAF8F1 /
+          #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: Title/subtitle hierarchy with the subtitle in soft ink at 18 px;
+          restrained grey rings against a soft-ink outer rim
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Page-colored 1 px borders between stacked segments keep the bins
-          legible as rings across the rose
+        comment: Ring labels placed in the one sector the data leaves empty, upright
+          on a page backing, 0% dropped; page-colored segment borders
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,21 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 16 equal sectors, N at top clockwise, stacked speed bins in fixed
-          order, percent rings from zero, speed legend (C1-C5)
+        comment: 16 equal sectors centred on their directions, N at top clockwise,
+          stacked speed bins in fixed order, % rings from zero reaching past the longest
+          spoke, labels off the spokes, speed legend with unit (C1–C5); no calms in
+          the data, so no calm line needed
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Spoke totals and segment lengths are the frequencies; radial axis
-          starts at 0
+        comment: Spoke totals and segment lengths are the frequencies; radius from
+          0 to 15% in 3% steps; ring labels are text positions, not data marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries give each speed range with units
+        comment: Mandated title; legend gives each speed range with m/s
     data_quality:
       score: 15
       max: 15
@@ -161,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Prevailing SW lobe, secondary N lobe, speed mix shifting with direction
-          strength
+        comment: Prevailing SW lobe, secondary N lobe, speed mix shifting toward strong
+          winds on the prevailing sides
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Frequencies sum to 100%, max spoke about 14%; m/s bins sensible;
-          the spec has no Check values
+        comment: Frequencies sum to 100%, longest spoke about 14.5%; 3 m/s bins with
+          an open top bin; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -185,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only the rampAt helper from the library prompt
+        comment: Top to bottom; only the rampAt helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,14 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the echarts global and the token global
+        comment: Only the echarts and token globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the unused dominant-direction computation
-          is gone
+        comment: The label-only scatter series is needed because the polar radiusAxis
+          labels always follow the angleAxis start line; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,27 +227,30 @@ review:
         max: 5
         passed: false
         comment: 'Native polar coordinate system: category angleAxis, value radiusAxis,
-          bar series with coordinateSystem ''polar'' sharing one stack'
+          bar series with coordinateSystem ''polar'' sharing one stack; series data
+          computed from the tidy records'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: ECharts polar bars with angleAxis startAngle/clockwise put N at top
-          without reordering data
+        comment: angleAxis startAngle/clockwise put N at top without reordering data;
+          title subtext for the measure line
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T19:18:33Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-25T23:14:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - html-export
+  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - binning
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
