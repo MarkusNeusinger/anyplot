@@ -1,11 +1,11 @@
 // anyplot.ai
 // gantt-basic: Basic Gantt Chart
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-25
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 150, right: 70, bottom: 70, left: 270 };
+const margin = { top: 150, right: 70, bottom: 90, left: 270 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -16,23 +16,23 @@ const END = "End"; // role: end
 const CATEGORY = "Category"; // role: category
 
 // The current-date marker
-const TODAY = "2026-03-16";
+const TODAY = "2026-03-19";
 
-// Data: website redesign project schedule, ordered by start date (earliest on top)
+// Data: invented city run, grouped by phase, ordered by start date (earliest on top)
 const data = [
-  { [TASK]: "Requirements Gathering", [START]: "2026-01-05", [END]: "2026-01-16", [CATEGORY]: "Planning" },
-  { [TASK]: "Stakeholder Interviews", [START]: "2026-01-12", [END]: "2026-01-23", [CATEGORY]: "Planning" },
-  { [TASK]: "Budget Approval", [START]: "2026-01-19", [END]: "2026-01-26", [CATEGORY]: "Planning" },
-  { [TASK]: "Wireframe Design", [START]: "2026-01-26", [END]: "2026-02-13", [CATEGORY]: "Design" },
-  { [TASK]: "Visual Design", [START]: "2026-02-09", [END]: "2026-02-27", [CATEGORY]: "Design" },
-  { [TASK]: "Design Review", [START]: "2026-02-23", [END]: "2026-02-27", [CATEGORY]: "Design" },
-  { [TASK]: "Frontend Development", [START]: "2026-02-02", [END]: "2026-04-10", [CATEGORY]: "Development" },
-  { [TASK]: "Backend Development", [START]: "2026-02-02", [END]: "2026-04-24", [CATEGORY]: "Development" },
-  { [TASK]: "API Integration", [START]: "2026-04-06", [END]: "2026-05-01", [CATEGORY]: "Development" },
-  { [TASK]: "Unit Testing", [START]: "2026-04-20", [END]: "2026-05-07", [CATEGORY]: "Testing" },
-  { [TASK]: "Integration Testing", [START]: "2026-05-04", [END]: "2026-05-22", [CATEGORY]: "Testing" },
-  { [TASK]: "User Acceptance Testing", [START]: "2026-05-18", [END]: "2026-05-29", [CATEGORY]: "Testing" },
-  { [TASK]: "Production Launch", [START]: "2026-06-01", [END]: "2026-06-05", [CATEGORY]: "Testing" },
+  { [TASK]: "Set Budget and Goals", [START]: "2026-01-12", [END]: "2026-01-23", [CATEGORY]: "Planning" },
+  { [TASK]: "Form Organizing Committee", [START]: "2026-01-19", [END]: "2026-02-02", [CATEGORY]: "Planning" },
+  { [TASK]: "Choose Route and Date", [START]: "2026-01-26", [END]: "2026-02-13", [CATEGORY]: "Planning" },
+  { [TASK]: "Apply for Street Permit", [START]: "2026-02-09", [END]: "2026-03-02", [CATEGORY]: "Permits" },
+  { [TASK]: "Street Permit Review", [START]: "2026-03-02", [END]: "2026-04-06", [CATEGORY]: "Permits" },
+  { [TASK]: "Medical and Safety Plan", [START]: "2026-03-09", [END]: "2026-04-13", [CATEGORY]: "Permits" },
+  { [TASK]: "Build Registration Site", [START]: "2026-03-23", [END]: "2026-04-06", [CATEGORY]: "Registration" },
+  { [TASK]: "Runner Registration", [START]: "2026-04-06", [END]: "2026-06-06", [CATEGORY]: "Registration" },
+  { [TASK]: "Recruit Volunteers", [START]: "2026-04-20", [END]: "2026-05-25", [CATEGORY]: "Event" },
+  { [TASK]: "Order Medals and Bibs", [START]: "2026-05-04", [END]: "2026-05-25", [CATEGORY]: "Event" },
+  { [TASK]: "Packet Pickup", [START]: "2026-06-11", [END]: "2026-06-13", [CATEGORY]: "Event" },
+  { [TASK]: "Course Setup", [START]: "2026-06-12", [END]: "2026-06-14", [CATEGORY]: "Event" },
+  { [TASK]: "Race Day", [START]: "2026-06-14", [END]: "2026-06-15", [CATEGORY]: "Event" },
 ];
 
 // Plot: reads only data and the constants above
@@ -48,8 +48,13 @@ const legendStep = 160;
 const x = d3
   .scaleUtc()
   .domain([d3.min(tasks, (d) => d.start), d3.max(tasks, (d) => d.end)])
-  .nice(d3.utcMonth)
   .range([0, iw]);
+
+// Ticks every two weeks from the first start (every four weeks on a plan longer than 230 days)
+const spanDays = (x.domain()[1] - x.domain()[0]) / 864e5;
+const tickDates = d3.utcDay.range(x.domain()[0], x.domain()[1], spanDays > 230 ? 28 : 14).concat(
+  spanDays % (spanDays > 230 ? 28 : 14) === 0 ? [x.domain()[1]] : []
+);
 
 const y = d3
   .scaleBand()
@@ -69,7 +74,7 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "24px")
   .style("font-weight", "600")
-  .text("gantt-basic · javascript · d3 · anyplot.ai");
+  .text("City Run · gantt-basic · javascript · d3 · anyplot.ai");
 
 // --- Legend (category color key) ---------------------------------------------
 const legend = svg
@@ -102,17 +107,17 @@ g.selectAll(".row-band")
   .join("rect")
   .attr("class", "row-band")
   .attr("x", 0)
-  .attr("y", (d) => y(d[TASK]))
+  .attr("y", (d) => y(d[TASK]) - (y.step() - y.bandwidth()) / 2)
   .attr("width", iw)
-  .attr("height", y.bandwidth() / (1 - 0.35))
+  .attr("height", y.step())
   .attr("fill", t.elevatedBg)
   .attr("opacity", (_d, i) => (i % 2 === 0 ? 0.5 : 0));
 
-// --- Vertical gridlines (aligned to x-axis month ticks) -----------------------
+// --- Vertical gridlines (aligned to x-axis ticks) -----------------------
 g.append("g")
   .attr("class", "grid")
   .selectAll("line")
-  .data(x.ticks(d3.utcMonth.every(1)))
+  .data(tickDates)
   .join("line")
   .attr("x1", (d) => x(d))
   .attr("x2", (d) => x(d))
@@ -124,7 +129,7 @@ g.append("g")
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(d3.utcFormat("%b")).tickSizeOuter(0));
+  .call(d3.axisBottom(x).tickValues(tickDates).tickFormat(d3.utcFormat("%b %-d")).tickSizeOuter(0));
 xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxis.selectAll("line").attr("stroke", t.grid);
 xAxis.select(".domain").attr("stroke", t.inkSoft);
@@ -132,6 +137,18 @@ xAxis.select(".domain").attr("stroke", t.inkSoft);
 const yAxis = g.append("g").call(d3.axisLeft(y).tickSize(0));
 yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxis.select(".domain").remove();
+
+// --- Task bars -------------------------------------------------------------
+g.selectAll(".task-bar")
+  .data(tasks)
+  .join("rect")
+  .attr("class", "task-bar")
+  .attr("x", (d) => x(d.start))
+  .attr("y", (d) => y(d[TASK]))
+  .attr("width", (d) => Math.max(2, x(d.end) - x(d.start)))
+  .attr("height", y.bandwidth())
+  .attr("rx", (d) => Math.max(0, Math.min(4, (x(d.end) - x(d.start)) / 2)))
+  .attr("fill", (d) => color(d[CATEGORY]));
 
 // --- Reference line (current-date marker) -------------------------------------
 g.append("line")
@@ -147,17 +164,14 @@ g.append("text")
   .attr("y", -18)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text("Today");
+  .style("font-size", "15px")
+  .text(`Today, ${d3.utcFormat("%b %-d")(referenceDate)}`);
 
-// --- Task bars -------------------------------------------------------------
-g.selectAll(".task-bar")
-  .data(tasks)
-  .join("rect")
-  .attr("class", "task-bar")
-  .attr("x", (d) => x(d.start))
-  .attr("y", (d) => y(d[TASK]))
-  .attr("width", (d) => Math.max(2, x(d.end) - x(d.start)))
-  .attr("height", y.bandwidth())
-  .attr("rx", 4)
-  .attr("fill", (d) => color(d[CATEGORY]));
+// --- X axis title ----------------------------------------------------------
+g.append("text")
+  .attr("x", iw / 2)
+  .attr("y", ih + 62)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.ink)
+  .style("font-size", "16px")
+  .text(`Date (${referenceDate.getUTCFullYear()})`);

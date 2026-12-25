@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-street-network: City Street Network Map by Road Class
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 84/100 | Created: 2026-12-24
+// Quality: 90/100 | Updated: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -88,7 +88,7 @@ for (let i = 0; i <= 9; i++) {
 }
 
 // south-west suburbs: a jittered lattice with some links missing, filling the land up to the ring road, the works grid and the river road
-const LAT = 105;
+const LAT = 115;
 const lattice = new Map();
 for (let i = 0; i * LAT < 1900; i++) {
   for (let j = 0; j * LAT < 2300; j++) lattice.set(`${i},${j}`, [60 + i * LAT + jitter(28), GY0 + j * LAT + jitter(28)]);
@@ -115,23 +115,22 @@ for (let u = -16; u <= 16; u++) {
   }
 }
 
-// old town: bent lanes on irregular rings and spokes inside the ring road
-const SPOKES = 11;
-const rings = [0, 130, 250, 370];
-const node = rings.map((r) => Array.from({ length: SPOKES }, (_, k) => {
-  const a = (k / SPOKES) * 2 * Math.PI + jitter(0.18);
-  return r === 0 ? CENTER : [CENTER[0] + (r + jitter(25)) * Math.cos(a), CENTER[1] + (r + jitter(25)) * Math.sin(a)];
-}));
-const bent = (a, b) => [a, [(a[0] + b[0]) / 2 + jitter(22), (a[1] + b[1]) / 2 + jitter(22)], b];
-for (let r = 1; r < rings.length; r++) {
-  for (let k = 0; k < SPOKES; k++) {
-    if (rand() > 0.12) features.push({ cls: r === 1 ? "tertiary" : "residential", pts: bent(node[r][k], node[r][(k + 1) % SPOKES]) });
-    if (rand() > 0.3) features.push({ cls: "residential", pts: bent(node[r - 1][k], node[r][k]) });
-  }
+// old town: an even net of short bent lanes (blocks about 70 m wide) that end on the ring road
+const OLD = 70;
+const oldNodes = new Map();
+for (let i = -8; i <= 8; i++) {
+  for (let j = -8; j <= 8; j++) oldNodes.set(`${i},${j}`, [CENTER[0] + i * OLD + jitter(15), CENTER[1] + j * OLD + jitter(15)]);
 }
-node[rings.length - 1].forEach(([x, y]) => {
-  const a = Math.atan2(y - CENTER[1], x - CENTER[0]);
-  if (rand() > 0.25) features.push({ cls: "residential", pts: bent([x, y], [CENTER[0] + RING * Math.cos(a), CENTER[1] + RING * Math.sin(a)]) });
+const inOld = (p) => inDisk(p, RING - 1);
+const bent = (a, b) => [a, [(a[0] + b[0]) / 2 + jitter(9), (a[1] + b[1]) / 2 + jitter(9)], b];
+oldNodes.forEach((p, key) => {
+  const [i, j] = key.split(",").map(Number);
+  [[i + 1, j], [i, j + 1]].forEach(([a, b]) => {
+    const q = oldNodes.get(`${a},${b}`);
+    if (!q || (!inOld(p) && !inOld(q)) || rand() < 0.04) return;
+    const [from, to] = inOld(p) ? [p, q] : [q, p];
+    features.push({ cls: "residential", pts: bent(from, inOld(to) ? to : meet(from, to, inOld)) });
+  });
 });
 
 // ring road around the old town, and the main roads radiating out of it, the northern ones over bridges
@@ -268,8 +267,20 @@ const chart = new Chart(canvas, {
             return ds !== scaleSet && chartData.datasets.findIndex((other) => other.label === ds.label) === item.datasetIndex;
           },
         },
+        onClick: (e, item, legend) => {
+          const c = legend.chart;
+          const label = c.data.datasets[item.datasetIndex].label;
+          const show = !c.isDatasetVisible(item.datasetIndex);
+          c.data.datasets.forEach((ds, k) => {
+            if (ds.label === label) c.setDatasetVisibility(k, show);
+          });
+          c.update();
+        },
       },
-      tooltip: { filter: (item) => item.dataset !== scaleSet, callbacks: { label: (item) => item.dataset.label } },
+      tooltip: {
+        filter: (item, i, items) => item.dataset !== scaleSet && items.findIndex((o) => o.dataset.label === item.dataset.label) === i,
+        callbacks: { label: (item) => item.dataset.label },
+      },
     },
     scales: {
       x: { type: "linear", display: false, min: xMin, max: xMax },

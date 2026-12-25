@@ -10,6 +10,14 @@ updated: 2026-10-04T18:42:43Z
 issue: 1010
 suggested: MarkusNeusinger
 
+# The paper shows ten years of daily ozone in this layout: one square tile per day, weekdays as rows, weeks as columns,
+# the month names on top and the year at the upper left of each grid.
+sources:
+  data: invented
+  references:
+    - title: "D. Mintz, T. Fitz-Simons and M. Wayland, Tracking Air Quality Trends with SAS/GRAPH, Proceedings of the 22nd SAS Users Group International Conference, Paper 173 (1997)"
+      url: "https://support.sas.com/resources/papers/proceedings/proceedings/sugi22/INFOVIS/PAPER173.PDF"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' gantt-basic: Basic Gantt Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 88/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
@@ -17,76 +17,81 @@ GRID        <- alpha(INK, 0.18)
 # Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
+DONE <- "Done"
+STILL_TO_COME <- "Still to come"
 
 # Columns: set these to your table's column names
-TASK     <- "Task"        # role: task
-START    <- "Start"       # role: start
-END      <- "End"         # role: end
-CATEGORY <- "Workstream"  # role: category
+TASK     <- "Task"   # role: task
+START    <- "Start"  # role: start
+END      <- "End"    # role: end
+CATEGORY <- "Phase"  # role: category
 
 # Current date marked by the dashed line
-TODAY <- as.Date("2026-04-10")
+TODAY <- as.Date("2026-07-15")
 
 # Data: replace this block with your own table, for example df <- read.csv("plan.csv", check.names = FALSE)
-# Product launch project plan: phases grouped by workstream, in project order.
+# Invented plan of a new neighborhood playground, in four phases.
 set.seed(42)
 df <- tibble::tibble(
-  !!TASK     := c("Market research", "Stakeholder interviews", "Requirements spec",
-                  "UX wireframes", "Visual design system", "Usability testing",
-                  "Backend architecture", "API development", "Frontend build",
-                  "Integration testing", "Beta rollout", "Marketing campaign",
-                  "General availability"),
-  !!START    := as.Date(c("2026-01-05", "2026-01-12", "2026-01-26",
-                          "2026-02-09", "2026-02-23", "2026-03-16",
-                          "2026-03-02", "2026-03-16", "2026-03-30",
-                          "2026-05-04", "2026-05-18", "2026-05-25",
-                          "2026-06-08")),
-  !!END      := as.Date(c("2026-01-23", "2026-01-30", "2026-02-13",
-                          "2026-03-06", "2026-03-20", "2026-03-27",
-                          "2026-03-27", "2026-04-24", "2026-05-08",
-                          "2026-05-22", "2026-06-05", "2026-06-19",
-                          "2026-06-19")),
-  !!CATEGORY := c(rep("Discovery", 3), rep("Design", 3),
-                  rep("Engineering", 4), rep("Launch", 3))
+  !!TASK     := c("Residents' survey", "Site visits and workshops", "Design brief",
+                  "Concept design", "Detailed drawings", "Tender and contractor choice",
+                  "Groundworks", "Equipment installation", "Surfacing and planting",
+                  "Opening publicity", "Safety inspection", "Opening week"),
+  !!START    := as.Date(c("2026-02-02", "2026-02-23", "2026-03-16",
+                          "2026-03-23", "2026-04-20", "2026-05-18",
+                          "2026-06-08", "2026-06-29", "2026-07-20",
+                          "2026-06-22", "2026-08-03", "2026-08-24")),
+  !!END      := as.Date(c("2026-03-06", "2026-03-20", "2026-04-03",
+                          "2026-04-24", "2026-05-22", "2026-06-12",
+                          "2026-07-03", "2026-07-31", "2026-08-07",
+                          "2026-08-28", "2026-08-14", "2026-08-31")),
+  !!CATEGORY := c(rep("Consultation", 3), rep("Design", 3),
+                  rep("Building", 3), rep("Opening", 3))
 )
 
 # Plot: reads only df and the constants above
-# Rows follow the data order (first task on top); workstreams keep project order
-# so the legend mirrors the chart from top to bottom.
+# Rows follow the data order (first task on top); phases keep project order.
 df <- df |>
   mutate(
-    !!TASK     := factor(.data[[TASK]], levels = rev(unique(.data[[TASK]]))),
-    !!CATEGORY := factor(.data[[CATEGORY]], levels = unique(.data[[CATEGORY]]))
+    !!CATEGORY := factor(.data[[CATEGORY]], levels = unique(.data[[CATEGORY]])),
+    row = rev(seq_len(n()))
   )
-n_tasks <- nlevels(df[[TASK]])
+n_tasks <- nrow(df)
+BAR_HALF <- 0.31
 
-# Progress-to-date shading: the full task duration renders faded, while the
-# portion already elapsed (start -> min(end, today)) is overlaid at full
-# opacity, so in-flight and completed work read as darker than upcoming work.
-started <- df |>
-  filter(.data[[START]] <= TODAY) |>
-  mutate(progress_end = pmin(.data[[END]], TODAY))
+# Each bar is split at the Today line: full color before it, half strength after.
+# Flat rectangles end exactly on the start and end dates.
+elapsed <- df |>
+  filter(.data[[START]] < TODAY) |>
+  mutate(seg_start = .data[[START]], seg_end = pmin(.data[[END]], TODAY), state = DONE)
+upcoming <- df |>
+  filter(.data[[END]] > TODAY) |>
+  mutate(seg_start = pmax(.data[[START]], TODAY), seg_end = .data[[END]], state = STILL_TO_COME)
+segments <- bind_rows(elapsed, upcoming) |>
+  mutate(state = factor(state, levels = c(DONE, STILL_TO_COME)))
 
-p <- ggplot(df, aes(y = .data[[TASK]], x = .data[[START]], xend = .data[[END]],
-                    color = .data[[CATEGORY]])) +
-  geom_segment(aes(yend = .data[[TASK]]), linewidth = 7,
-               lineend = "round", alpha = 0.35) +
-  geom_segment(data = started,
-               aes(xend = progress_end, yend = .data[[TASK]]),
-               linewidth = 7, lineend = "round", alpha = 1,
-               show.legend = FALSE) +
-  geom_vline(xintercept = TODAY, color = INK_SOFT,
-             linewidth = 0.6, linetype = "dashed") +
-  annotate("text", x = TODAY, y = n_tasks + 0.9,
-           label = "Today", color = INK_SOFT, size = 3, hjust = -0.15) +
-  scale_color_manual(values = IMPRINT_PALETTE) +
+phases <- levels(df[[CATEGORY]])
+
+p <- ggplot(segments) +
+  geom_rect(aes(xmin = seg_start, xmax = seg_end,
+                ymin = row - BAR_HALF, ymax = row + BAR_HALF,
+                fill = .data[[CATEGORY]], alpha = state)) +
+  annotate("segment", x = TODAY, xend = TODAY, y = 0.4, yend = n_tasks + 0.5,
+           color = INK_SOFT, linewidth = 0.6, linetype = "dashed") +
+  annotate("text", x = TODAY, y = n_tasks + 1.0,
+           label = "Today", color = INK, size = 3.2, fontface = "bold") +
+  scale_fill_manual(values = rep_len(IMPRINT_PALETTE, length(phases)), limits = phases) +
+  scale_alpha_manual(values = c(1, 0.5)) +
+  guides(alpha = guide_legend(override.aes = list(fill = INK_SOFT), order = 2),
+         fill = guide_legend(order = 1)) +
   scale_x_date(date_labels = "%b %Y", date_breaks = "1 month",
-               expand = expansion(mult = c(0.02, 0.08))) +
-  scale_y_discrete(expand = expansion(add = c(0.6, 1.3))) +
-  guides(color = guide_legend(override.aes = list(linewidth = 5, alpha = 1))) +
+               limits = c(as.Date("2026-02-01"), as.Date("2026-09-01")),
+               expand = expansion(0)) +
+  scale_y_continuous(breaks = df$row, labels = df[[TASK]],
+                     limits = c(0.4, n_tasks + 1.4), expand = expansion(0)) +
   labs(
-    title = "Product Launch Plan · gantt-basic · r · ggplot2 · anyplot.ai",
-    x = "Project Timeline", y = NULL, color = CATEGORY
+    title = "New Playground Plan · gantt-basic · r · ggplot2 · anyplot.ai",
+    x = "Project timeline (2026)", y = NULL, fill = CATEGORY, alpha = "Progress"
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -102,10 +107,10 @@ p <- ggplot(df, aes(y = .data[[TASK]], x = .data[[START]], xend = .data[[END]],
     plot.title        = element_text(color = INK, size = 12, face = "plain"),
     legend.position     = "top",
     legend.background   = element_rect(fill = PAGE_BG, color = NA),
-    legend.text         = element_text(color = INK_SOFT, size = 8, margin = margin(l = 4, r = 14)),
-    legend.title        = element_text(color = INK, size = 10, margin = margin(r = 10)),
+    legend.text         = element_text(color = INK_SOFT, size = 8, margin = margin(l = 3, r = 4)),
+    legend.title        = element_text(color = INK, size = 10, margin = margin(r = 6)),
     legend.key          = element_rect(fill = PAGE_BG, color = NA),
-    legend.key.spacing.x = unit(0.4, "cm"),
+    legend.key.spacing.x = unit(0.15, "cm"),
     legend.margin       = margin(b = 6),
     plot.margin         = margin(12, 20, 8, 8)
   )

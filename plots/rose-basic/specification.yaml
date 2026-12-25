@@ -10,6 +10,15 @@ updated: 2026-07-25T10:02:46Z
 issue: 1003
 suggested: MarkusNeusinger
 
+# The article backs the cost that the first Note names: Nightingale's first diagram scaled the radius, and she turned to
+# the area because a doubled rate looked four times as large.
+sources:
+  data: invented
+  references:
+    - title: "M. Friendly and R. J. Andrews, The radiant diagrams of Florence Nightingale, SORT 45, 3 (2021)"
+      url: "https://www.idescat.cat/sort/sort451/45.1.0.friendly-andrews.pdf"
+      doi: "10.2436/20.8080.02.106"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:

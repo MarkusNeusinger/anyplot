@@ -32,7 +32,7 @@ A stacked dot plot shows every observation as one dot above a number line. Equal
 - A vertical axis is not needed. If one is drawn, it counts dots, so the tick 5 is level with the upper edge of the fifth dot; a bare vertical axis line without numbers is left out. Faint vertical grid lines at the ticks of the number line are not a vertical axis and are fine
 - The order of the dots inside a stack carries no meaning; a dot needs no label of its own
 - Check values: 40 answers to "How long does it take you to eat breakfast?" in whole minutes give stacks of 6, 2, 3, 5, 2, 5, 0, 0, 2, 3, 7, 4 and 1 dots over the values 0 to 12, with an empty place at 6 and 7. The same values, grouped only to check the binning, in equal bins of three whole minutes (from 0 up to 3 with the values 0, 1 and 2, from 3 up to 6 and so on) give 11, 12, 2, 14 and 1, with the stacks at 1.5, 4.5, 7.5, 10.5 and 13.5
-- Differs from the existing `histogram-basic` spec, whose bars hide the single cases, and from `swarm-basic` and `strip-basic`, which spread the points around the line of a category instead of stacking them on a baseline. `dot-matrix-proportional` fills a grid without a number line, and the Cleveland dot plot, a name that `dumbbell-basic` uses, shows summary values per category and not single observations
+- Differs from the existing `histogram-basic` spec, whose bars hide the single cases, and from `swarm-basic` and `strip-basic`, which spread the points around the line of a category instead of stacking them on a baseline. `dot-matrix-proportional` fills a grid without a number line, and the Cleveland dot plot, which `dumbbell-basic` extends, shows summary values per category and not single observations
 
 ## What a good version looks like
 

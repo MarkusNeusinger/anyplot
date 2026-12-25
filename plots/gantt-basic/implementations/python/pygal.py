@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-basic: Basic Gantt Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 80/100 | Updated: 2026-12-25
 """
 
 import os
@@ -76,6 +76,7 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     tooltip_font_size=36,
+    opacity="1",
 )
 
 chart = pygal.HorizontalBar(
@@ -94,6 +95,7 @@ chart = pygal.HorizontalBar(
     margin_bottom=170,
     spacing=20,
     range=(0, 1),
+    css=["file://style.css", "file://graph.css", "inline:.axis.y text { display: none; }"],
 )
 chart.x_labels = tasks[TASK].tolist()[::-1]  # pygal draws the first label at the bottom
 for phase in phases:
@@ -112,34 +114,36 @@ row_h = plot_h / n_tasks
 bar_h = row_h * BAR_SHARE
 
 
-def x_at(ts):
-    return plot_left + (ts - t0).days / span_days * plot_w
-
-
 elements = []
 
 # Month ticks: dashed guide plus a date label under the plot
 for tick in pd.date_range(t0.to_period("M").to_timestamp(), t1, freq="MS"):
     if tick < t0:
         continue
-    x = x_at(tick)
+    x = plot_left + (tick - t0).days / span_days * plot_w
     elements.append(
         f'<line x1="{x:.1f}" y1="{plot_top}" x2="{x:.1f}" y2="{plot_top + plot_h}" '
         f'stroke="{INK_MUTED}" stroke-width="2" stroke-dasharray="8,6" opacity="0.7"/>'
     )
     elements.append(
         f'<text x="{x:.1f}" y="{plot_top + plot_h + 52}" font-family="Consolas, monospace" font-size="40" '
-        f'fill="{INK}" text-anchor="middle">{tick.strftime("%b %Y")}</text>'
+        f'fill="{INK}" text-anchor="middle">{tick.strftime("%b")}</text>'
     )
 elements.append(
-    f'<text x="{plot_left + plot_w / 2:.1f}" y="{plot_top + plot_h + 110}" font-family="Consolas, monospace" '
-    f'font-size="44" fill="{INK}" text-anchor="middle">Date</text>'
+    f'<text x="{plot_left + plot_w / 2:.1f}" y="{plot_top + plot_h + 134}" font-family="Consolas, monospace" '
+    f'font-size="44" fill="{INK}" text-anchor="middle">Date ({df[START].min().year})</text>'
 )
 
 # One bar per task, from its start date to its end date, first task on top
 for i, row in tasks.iterrows():
-    x_start, x_end = x_at(row[START]), x_at(row[END])
+    x_start = plot_left + (row[START] - t0).days / span_days * plot_w
+    x_end = plot_left + (row[END] - t0).days / span_days * plot_w
     y_top = plot_top + i * row_h + (row_h - bar_h) / 2
+    elements.append(
+        f'<text x="{plot_left - 20}" y="{plot_top + (i + 0.5) * row_h:.1f}" font-family="Consolas, monospace" '
+        f'font-size="44" fill="{INK}" text-anchor="end" dominant-baseline="central">'
+        f"{row[TASK].replace('&', '&amp;')}</text>"
+    )
     elements.append(
         f'<rect x="{x_start:.1f}" y="{y_top:.1f}" width="{x_end - x_start:.1f}" height="{bar_h:.1f}" '
         f'fill="{colors[row[PHASE]]}" rx="6" ry="6">'

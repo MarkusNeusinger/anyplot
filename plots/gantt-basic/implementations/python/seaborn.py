@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-basic: Basic Gantt Chart
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-20
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-25
 """
 
 import os
@@ -42,7 +42,7 @@ sns.set_theme(
 )
 
 # Constants
-TODAY = "2026-05-10"  # current-date marker of the schedule
+TODAY = "2026-05-19"  # current-date marker of the schedule
 
 # Columns: set these to your table's column names
 TASK = "Task"  # role: task
@@ -78,9 +78,9 @@ df = pd.DataFrame(
                 "2026-05-03",
                 "2026-05-03",
                 "2026-05-10",
-                "2026-05-17",
-                "2026-06-07",
+                "2026-05-31",
                 "2026-06-21",
+                "2026-07-05",
             ]
         ),
         END: pd.to_datetime(
@@ -94,9 +94,9 @@ df = pd.DataFrame(
                 "2026-05-16",
                 "2026-05-30",
                 "2026-05-23",
-                "2026-06-06",
                 "2026-06-20",
-                "2026-06-28",
+                "2026-07-04",
+                "2026-07-12",
             ]
         ),
         CATEGORY: [
@@ -118,7 +118,7 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 df = df.sort_values(START, kind="stable").reset_index(drop=True)
-df["duration"] = (df[END] - df[START]).dt.days
+df["duration"] = (df[END] - df[START]).dt.days + 1  # the table gives the last day of work, so the bar runs to its end
 start_num = mdates.date2num(df[START])
 
 categories = list(df[CATEGORY].unique())
@@ -137,6 +137,7 @@ sns.barplot(
     orient="h",
     dodge=False,
     errorbar=None,
+    saturation=1,
     width=0.7,
     edgecolor=PAGE_BG,
     linewidth=0.8,
@@ -154,14 +155,14 @@ for bar in ax.patches:
 ax.xaxis_date()
 ax.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=0, interval=2))
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
-ax.set_xlim(start_num.min() - 3, mdates.date2num(df[END]).max() + 3)
+ax.set_xlim(start_num.min() - 3, mdates.date2num(df[END]).max() + 4)
 
 # Current-date line
 ax.axvline(mdates.date2num(pd.Timestamp(TODAY)), color=INK, linestyle="--", linewidth=1.4, alpha=0.8)
 
 # Style
 ax.set_title("gantt-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
-ax.set_xlabel("Timeline", fontsize=10)
+ax.set_xlabel("Timeline (2026)", fontsize=10)
 ax.set_ylabel(TASK, fontsize=10)
 ax.tick_params(axis="x", labelsize=8, rotation=45)
 ax.tick_params(axis="y", labelsize=8)
