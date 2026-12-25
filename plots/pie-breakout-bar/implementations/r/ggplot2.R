@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
-#' Library: ggplot2 | R 4.5
-#' Quality: pending | Created: 2026-12-25
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Created: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
