@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-25
+Quality: 91/100 | Created: 2026-12-25
 """
 
 import os
@@ -245,7 +245,7 @@ plot = (
         tooltips="none",
     )
 )
-# Hover on an event or worldline names it with both coordinate pairs; helper layers stay silent
+# Hover names an event with both coordinate pairs and a worldline by its name; helper layers stay silent
 coordinate_tips = (
     layer_tooltips()
     .title(f"@{{{OBJECT}}}")
@@ -254,8 +254,9 @@ coordinate_tips = (
     .format("@x_prime", ".2f")
     .format("@ct_prime", ".2f")
 )
+name_tip = layer_tooltips().line(f"@{{{OBJECT}}}")
 for name, line in worldlines.groupby(OBJECT, sort=False):
-    plot += geom_path(aes(x=POSITION, y=TIME), data=line, color=line_colors[name], size=2.6, tooltips=coordinate_tips)
+    plot += geom_path(aes(x=POSITION, y=TIME), data=line, color=line_colors[name], size=2.6, tooltips=name_tip)
 plot = (
     plot
     + geom_text(
