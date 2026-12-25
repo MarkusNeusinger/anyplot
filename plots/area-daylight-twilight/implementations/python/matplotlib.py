@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-daylight-twilight: Daylight and Twilight Chart over the Year
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-24
+Quality: 87/100 | Updated: 2026-12-25
 """
 
 import os
@@ -135,7 +135,7 @@ band_colors = [imprint_seq(s) for s in steps]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
-fig.subplots_adjust(left=0.075, right=0.985, top=0.9, bottom=0.27)
+fig.subplots_adjust(left=0.09, right=0.985, top=0.9, bottom=0.27)
 
 ax.fill_between(day, DAY_START, DAY_END, color=band_colors[0], linewidth=0)
 for i in range(len(levels)):
