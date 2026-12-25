@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-hype-maturity: Technology Hype Curve with Maturity Phases
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-25
+// Quality: 88/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F";
@@ -56,6 +56,7 @@ const classColor = classes.map((_, i) => rampAt(t.seqMarks, i / Math.max(1, clas
 const xMax = Math.max(1, ...placed.map((d) => d[POSITION]));
 const curve = Array.from({ length: 401 }, (_, i) => ({ x: (i / 400) * xMax, y: hype((i / 400) * xMax) }));
 const yMax = Math.max(...curve.map((p) => p.y)) * 1.12;
+const yMin = -yMax * 0.07; // headroom below the curve's start so a name can sit under its marker
 const bounds = [0, ...PHASE_LIMITS, xMax];
 const phaseCenters = PHASES.map((_, i) => (bounds[i] + bounds[i + 1]) / 2);
 const MARKER_R = 11;
@@ -77,7 +78,7 @@ const classDatasets = classes.map((cls, i) => ({
 const phaseLineDatasets = PHASE_LIMITS.map((lim) => ({
   label: "phase limit",
   type: "line",
-  data: [{ x: lim, y: 0 }, { x: lim, y: yMax }],
+  data: [{ x: lim, y: yMin }, { x: lim, y: yMax }],
   borderColor: MUTED,
   borderWidth: 1.2,
   pointRadius: 0,
@@ -105,9 +106,11 @@ const labelPlugin = {
     ctx.fillText(ruleText, ruleBox.x1, ruleBox.y1);
 
     ctx.font = font;
-    const marks = chart.data.datasets.flatMap((ds, i) => (ds.isClass ? chart.getDatasetMeta(i).data.map((el, j) => ({ x: el.x, y: el.y, name: ds.data[j].name, pos: ds.data[j].x })) : []));
+    const marks = chart.data.datasets.flatMap((ds, i) => (ds.isClass && chart.isDatasetVisible(i) ? chart.getDatasetMeta(i).data.map((el, j) => ({ x: el.x, y: el.y, name: ds.data[j].name, pos: ds.data[j].x })) : []));
     const curvePx = curve.map((p) => ({ x: scales.x.getPixelForValue(p.x), y: scales.y.getPixelForValue(p.y) }));
+    const limitsPx = PHASE_LIMITS.map((lim) => scales.x.getPixelForValue(lim));
     const boxes = [ruleBox];
+    const distToBox = (b, p) => Math.hypot(Math.min(Math.max(p.x, b.x0), b.x1) - p.x, Math.min(Math.max(p.y, b.y0), b.y1) - p.y);
     const leaders = [];
     const hits = (b, pad) =>
       boxes.some((o) => b.x0 < o.x1 + pad && b.x1 > o.x0 - pad && b.y0 < o.y1 + pad && b.y1 > o.y0 - pad) ||
@@ -125,28 +128,37 @@ const labelPlugin = {
       const side = slope > 0.01 ? -1 : slope < -0.01 ? 1 : 0;
       const dirs = side === 0 ? [[0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1], [1, 0], [-1, 0]] : [[side, 0], [side, -1], [side, 1], [0, -1], [0, 1], [-side, -1], [-side, 1], [-side, 0]];
       let best = null;
-      for (const dist of [MARKER_R + 8, 34, 58, 86, 120, 160, 210]) {
+      // pass 0: a name has every other marker at least twice as far from it as its own marker; pass 1 drops that rule
+      for (const pass of [0, 1]) {
+       for (const dist of [MARKER_R + 8, 34, 58, 86, 120, 160, 210]) {
         for (const [dx, dy] of dirs) {
           const cx = m.x + dx * (dist + (dx === 0 ? 0 : w / 2));
           const cy = m.y + dy * (dist + h / 2);
           const b = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 };
           if (b.x0 < area.left + 4 || b.x1 > area.right - 4 || b.y0 < area.top + 4 || b.y1 > area.bottom - 4 || hits(b, 4)) continue;
-          const end = { x: Math.min(Math.max(m.x, b.x0), b.x1), y: Math.min(Math.max(m.y, b.y0), b.y1) };
-          const gap = Math.hypot(end.x - m.x, end.y - m.y);
+          const edge = { x: Math.min(Math.max(m.x, b.x0), b.x1), y: Math.min(Math.max(m.y, b.y0), b.y1) };
+          const gap = Math.hypot(edge.x - m.x, edge.y - m.y);
+          const end = { x: edge.x - ((edge.x - m.x) / (gap || 1)) * 4, y: edge.y - ((edge.y - m.y) / (gap || 1)) * 4 };
           const tip = { x: m.x + ((end.x - m.x) / (gap || 1)) * (MARKER_R + 2), y: m.y + ((end.y - m.y) / (gap || 1)) * (MARKER_R + 2) };
           const leader = gap > MARKER_R + 14 ? [end, tip] : null;
+          if (pass === 0 && marks.some((o) => o !== m && distToBox(b, o) < 2 * gap)) continue;
           if (leader && leaders.some(([a, c]) => segmentsCross(a, c, leader[0], leader[1]))) continue;
           if (leader && marks.some((o) => o !== m && Math.abs((leader[1].x - leader[0].x) * (o.y - leader[0].y) - (leader[1].y - leader[0].y) * (o.x - leader[0].x)) / Math.max(1, Math.hypot(leader[1].x - leader[0].x, leader[1].y - leader[0].y)) < MARKER_R + 2 && o.x > Math.min(leader[0].x, leader[1].x) - MARKER_R && o.x < Math.max(leader[0].x, leader[1].x) + MARKER_R && o.y > Math.min(leader[0].y, leader[1].y) - MARKER_R && o.y < Math.max(leader[0].y, leader[1].y) + MARKER_R)) continue;
           best = { b, leader };
           break;
         }
         if (best) break;
+       }
+       if (best) break;
       }
       if (!best) {
         const cx = m.x + (side || 1) * (MARKER_R + 8 + w / 2);
         best = { b: { x0: cx - w / 2, x1: cx + w / 2, y0: m.y - h / 2, y1: m.y + h / 2 }, leader: null };
       }
       boxes.push(best.b);
+      // a small gap in every phase line that crosses the name
+      ctx.fillStyle = t.pageBg;
+      limitsPx.filter((lx) => lx > best.b.x0 - 4 && lx < best.b.x1 + 4).forEach((lx) => ctx.fillRect(lx - 5, best.b.y0 - 3, 10, best.b.y1 - best.b.y0 + 6));
       if (best.leader) {
         leaders.push(best.leader);
         ctx.strokeStyle = MUTED;
@@ -228,7 +240,7 @@ new Chart(canvas, {
         title: { display: true, text: "Time", color: t.ink, font: { size: 17 } },
       },
       y: {
-        min: 0,
+        min: yMin,
         max: yMax,
         ticks: { display: false },
         grid: { display: false, drawTicks: false },

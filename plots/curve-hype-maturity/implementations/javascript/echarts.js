@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-hype-maturity: Technology Hype Curve with Maturity Phases
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-25
+// Quality: 88/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
@@ -31,7 +31,7 @@ const YEARS_TO_PLATEAU = "Years to plateau"; // role: years_to_plateau
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [TECHNOLOGY]: "Hyperloop freight capsules", [POSITION]: 0.04, [YEARS_TO_PLATEAU]: "Over 10 years" },
+  { [TECHNOLOGY]: "Underground cargo tunnels", [POSITION]: 0.04, [YEARS_TO_PLATEAU]: "Over 10 years" },
   { [TECHNOLOGY]: "Quantum route optimization", [POSITION]: 0.08, [YEARS_TO_PLATEAU]: "Over 10 years" },
   { [TECHNOLOGY]: "Drone parcel delivery", [POSITION]: 0.15, [YEARS_TO_PLATEAU]: "5 to 10 years" },
   { [TECHNOLOGY]: "Autonomous long-haul trucks", [POSITION]: 0.2, [YEARS_TO_PLATEAU]: "Over 10 years" },
@@ -64,7 +64,8 @@ const rows = data
     const s = slope(x);
     const prev = placed.length ? placed[placed.length - 1].side : "top";
     let side;
-    if (s > 0.8) side = x > 0.12 ? "left" : "right";
+    if (x < 0.06) side = "start";
+    else if (s > 0.8) side = x > 0.12 ? "left" : "right";
     else if (s < -0.8) side = "right";
     else if (hype(x - 0.03) + hype(x + 0.03) - 2 * hype(x) < -0.02) side = "top";
     else side = prev === "bottom" ? "top" : "bottom";
@@ -72,10 +73,12 @@ const rows = data
   }, []);
 
 const sideStyle = {
-  left: { position: "left", distance: 14, align: "right", offset: [0, -14] },
-  right: { position: "right", distance: 14, align: "left", offset: [0, -6] },
-  top: { position: "top", distance: 16, align: "center" },
-  bottom: { position: "bottom", distance: 16, align: "center" },
+  left: { position: "left", distance: 10, align: "right", offset: [0, -10] },
+  right: { position: "right", distance: 10, align: "left", offset: [0, 8] },
+  top: { position: "top", distance: 10, align: "center" },
+  bottom: { position: "bottom", distance: 10, align: "center" },
+  // first name sits under its marker, starting right of the vertical axis
+  start: { position: "bottom", distance: 10, align: "left", offset: [-40, 0] },
 };
 
 const classSeries = CLASSES.map((cls, i) => ({
@@ -86,7 +89,7 @@ const classSeries = CLASSES.map((cls, i) => ({
   z: 5,
   itemStyle: { color: rampAt(t.seqMarks, i / (CLASSES.length - 1)), opacity: 1, borderColor: t.pageBg, borderWidth: 2 },
   label: { show: true, color: t.ink, fontSize: 15, opacity: 1, formatter: (p) => p.data.name },
-  labelLine: { show: true, lineStyle: { color: MUTED, width: 1 } },
+  labelLine: { show: false },
   data: rows
     .filter((d) => d[YEARS_TO_PLATEAU] === cls)
     .map((d) => ({ name: d[TECHNOLOGY], value: [d[POSITION], hype(d[POSITION])], label: sideStyle[d.side] })),
@@ -163,9 +166,17 @@ chart.setOption({
       data: curvePoints,
       showSymbol: false,
       smooth: false,
-      z: 2,
+      z: 3,
       silent: true,
       lineStyle: { color: t.ink, width: 3.5 },
+    },
+    {
+      // phase limits on their own series below the curve, so the curve runs unbroken over them
+      type: "line",
+      name: "Phase limits",
+      data: [],
+      z: 1,
+      silent: true,
       markLine: {
         silent: true,
         symbol: "none",
