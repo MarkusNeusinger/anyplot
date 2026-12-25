@@ -1,7 +1,7 @@
 # anyplot.ai
 # sankey-basic: Basic Sankey Diagram
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-08
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 84/100 | Updated: 2026-12-25
 
 using CairoMakie
 using Colors
@@ -19,18 +19,19 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const SOURCE = "Source"        # role: source
-const TARGET = "Target"        # role: target
-const VALUE = "Flow (GWh)"     # role: value
+const SOURCE = "Genre"                    # role: source
+const TARGET = "Channel"                  # role: target
+const VALUE = "Records sold (thousand)"   # role: value
 
-# Data: national electricity supply routed to end-use sectors, replace with your own table
+# Data: invented sales of one record label by genre and sales channel, replace with your own table
 df = DataFrame(
-    SOURCE => ["Coal", "Coal", "Natural Gas", "Natural Gas", "Natural Gas", "Natural Gas",
-               "Nuclear", "Nuclear", "Nuclear", "Wind", "Wind", "Solar", "Solar", "Solar"],
-    TARGET => ["Industrial", "Commercial", "Residential", "Commercial", "Industrial", "Transportation",
-               "Residential", "Commercial", "Industrial", "Residential", "Industrial",
-               "Residential", "Commercial", "Transportation"],
-    VALUE => [45.0, 15.0, 38.0, 30.0, 25.0, 22.0, 32.0, 18.0, 10.0, 20.0, 12.0, 18.0, 10.0, 8.0],
+    SOURCE => repeat(["Rock", "Jazz", "Classical", "Folk", "Electronic"]; inner = 4),
+    TARGET => repeat(["Record shops", "Online shops", "Concerts", "Export"], 5),
+    VALUE => [30.0, 48.0, 12.0, 20.0,
+              22.0, 16.0, 9.0, 14.0,
+              25.0, 19.0, 11.0, 9.0,
+              28.0, 15.0, 18.0, 10.0,
+              13.0, 44.0, 21.0, 38.0],
 )
 
 # Plot: reads only df and the constants above
@@ -45,12 +46,11 @@ source_color = Dict(name => IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))] fo
 # palette-assignment order above (which stays fixed so Coal keeps the brand green).
 function barycenter_order(names, other_order, edges; as_source::Bool)
     rank = Dict(n => i for (i, n) in enumerate(other_order))
-    score(name) = begin
+    return sort(names; by = name -> begin
         pairs = as_source ? [(t, v) for (s, t, v) in edges if s == name] :
                              [(s, v) for (s, t, v) in edges if t == name]
         sum(rank[p] * v for (p, v) in pairs) / sum(v for (_, v) in pairs)
-    end
-    return sort(names; by = score)
+    end)
 end
 
 source_order = barycenter_order(sources, targets, flows; as_source = true)
@@ -62,6 +62,9 @@ gap = sum(v for (_, _, v) in flows) * 0.025
 
 source_totals = [sum(v for (s, _, v) in flows if s == name) for name in source_order]
 target_totals = [sum(v for (_, t, v) in flows if t == name) for name in target_order]
+
+source_total = Dict(zip(source_order, source_totals))
+target_total = Dict(zip(target_order, target_totals))
 
 source_col_h = sum(source_totals) + gap * (length(source_order) - 1)
 target_col_h = sum(target_totals) + gap * (length(target_order) - 1)
@@ -100,14 +103,14 @@ for name in target_order
 end
 
 # --- Figure -------------------------------------------------------------------
-title_str = "sankey-basic · julia · makie · anyplot.ai"
+title_str = "Records Sold · sankey-basic · julia · makie · anyplot.ai"
 
 fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
     title           = title_str,
-    titlesize       = 52,
+    titlesize       = 38,
     titlecolor      = INK,
     backgroundcolor = PAGE_BG,
 )
@@ -121,7 +124,7 @@ x0 = node_width
 x1 = x_right - node_width
 xm = (x0 + x1) / 2
 
-xlims!(ax, -3.5, x_right + 3.5)
+xlims!(ax, -4.2, x_right + 4.2)
 ylims!(ax, -col_h * 0.05, col_h * 1.05)
 
 # --- Links: cubic-bezier ribbons, filled polygon between top/bottom curves --
@@ -141,16 +144,16 @@ for name in source_order
     b, t = source_pos[name]
     rect = Point2f[(0.0, b), (node_width, b), (node_width, t), (0.0, t)]
     poly!(ax, rect; color = source_color[name], strokewidth = 1.5, strokecolor = PAGE_BG)
-    text!(ax, -0.25, (b + t) / 2; text = name, align = (:right, :center),
-          color = INK, fontsize = 15)
+    text!(ax, -0.25, (b + t) / 2; text = "$name\n$(round(Int, source_total[name])) thousand records",
+          align = (:right, :center), color = INK, fontsize = 22)
 end
 
 for name in target_order
     b, t = target_pos[name]
     rect = Point2f[(x_right - node_width, b), (x_right, b), (x_right, t), (x_right - node_width, t)]
     poly!(ax, rect; color = ANYPLOT_MUTED, strokewidth = 1.5, strokecolor = PAGE_BG)
-    text!(ax, x_right + 0.25, (b + t) / 2; text = name, align = (:left, :center),
-          color = INK, fontsize = 15)
+    text!(ax, x_right + 0.25, (b + t) / 2; text = "$name\n$(round(Int, target_total[name])) thousand records",
+          align = (:left, :center), color = INK, fontsize = 22)
 end
 
 # --- Save ---------------------------------------------------------------------
