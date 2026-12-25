@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -135,11 +135,14 @@ units = step * np.arange(1, int(np.floor(min(ct_axis_t[1], x_axis_t[1]) / (gamma
 unit_labels = [f"{v:g}" for v in units]
 ticks = pd.concat(
     [
-        pd.DataFrame({"x": gamma * BETA * units, "y": gamma * units, "label": unit_labels, "hjust": 0.0, "dx": u}),
+        # ct' labels sit below-left of their ticks, clear of the light line x = ct and the simultaneity line
+        pd.DataFrame(
+            {"x": gamma * BETA * units, "y": gamma * units, "label": unit_labels, "hjust": 1.0, "dx": -0.85 * u}
+        ),
         pd.DataFrame({"x": gamma * units, "y": gamma * BETA * units, "label": unit_labels, "hjust": 0.5, "dx": 0.0}),
     ]
 )
-ticks["ly"] = ticks["y"] - np.where(ticks["dx"] == 0, 1.1 * u, 0)
+ticks["ly"] = ticks["y"] - np.where(ticks["dx"] == 0, 1.1 * u, 0.6 * u)
 ticks["lx"] = ticks["x"] + ticks["dx"]
 
 # Worldlines: the one along the ct' axis is the moving observer, drawn in the tilted-axes color
@@ -161,9 +164,12 @@ events["label"] = [
         events[OBJECT], events[POSITION], events[TIME], events["x_prime"], events["ct_prime"], strict=True
     )
 ]
-# Labels of events at or left of the origin go to their left, the others to their right
-events["hjust"] = np.where(events[POSITION] <= 0, 1.0, 0.0)
-events["lx"] = events[POSITION] + np.where(events[POSITION] <= 0, -0.85 * u, 0.85 * u)
+# Labels of events at or left of the origin go above-left (clear of the light line x = −ct), the others right
+left = events[POSITION] <= 0
+events["hjust"] = np.where(left, 1.0, 0.0)
+events["vjust"] = np.where(left, 0.0, 0.5)
+events["lx"] = events[POSITION] + np.where(left, -0.5 * u, 0.85 * u)
+events["ly"] = events[TIME] + np.where(left, 2.6 * u, 0.0)
 leads = pd.concat(
     [
         pd.DataFrame(
@@ -227,20 +233,24 @@ plot = (
         aes(x=POSITION, y=TIME, label=OBJECT, color="color"),
         data=line_labels,
         hjust=1,
+        vjust=0,
         nudge_x=-0.75 * u,
+        nudge_y=0.5 * u,
         size=6,
         fontface="bold",
     )
     + geom_point(aes(x=POSITION, y=TIME), data=events, color=INK, fill=INK, size=5.5, shape=21)
     + geom_label(
-        aes(x="lx", y=TIME, label="label", hjust="hjust"),
-        data=events,
+        aes(x="lx", y="ly", label="label", hjust="hjust", vjust="vjust"),
+        data=events[~left],
         color=INK,
         fill=PAGE_BG,
         alpha=0.9,
         size=5,
         label_size=0,
     )
+    # Unboxed above-left: the estimated box would reach across the light line x = −ct
+    + geom_text(aes(x="lx", y="ly", label="label", hjust="hjust", vjust="vjust"), data=events[left], color=INK, size=5)
     + geom_point(aes(x="x", y="y"), data=ticks, color=OBSERVER, fill=PAGE_BG, size=3.2, stroke=1.2, shape=21)
     + geom_text(aes(x="lx", y="ly", label="label", hjust="hjust"), data=ticks, color=OBSERVER, size=5)
     + geom_text(
@@ -270,12 +280,11 @@ plot = (
         x=end_ct["xend"] + 0.75 * u, y=end_ct["yend"] - 3.4 * u, label=f"v = {BETA:g}c", color=OBSERVER, size=6, hjust=0
     )
     + geom_text(
-        x=reach_neg[0] + 0.6 * u,
-        y=-reach_neg[0] - 1.35 * u,
+        x=0.55 * reach_neg[1] + 0.75 * u,
+        y=-0.55 * reach_neg[1] + 0.75 * u,
         label="light  x = −ct",
         color=LIGHT_COLOR,
         size=5.5,
-        hjust=0,
         angle=-45,
     )
     + geom_text(
