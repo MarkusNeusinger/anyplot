@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 83/100 | Created: 2026-12-25
+Quality: 86/100 | Created: 2026-12-25
 """
 
 import math
