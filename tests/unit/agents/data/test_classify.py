@@ -1,6 +1,5 @@
 """Tests for agents/anyplot/data/classify.py: code, a data request, a formula or a table, before any parser reads it."""
 
-import time
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,8 @@ from agents.anyplot.data.classify import (
     request_for_chat,
 )
 from agents.anyplot.schemas import MAX_MESSAGE_CHARS
+
+from ..cpu_time import cpu_seconds_under
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -75,9 +76,8 @@ def test_a_formula_past_the_chat_cap_is_left_to_the_parser_but_code_is_not() -> 
 )
 def test_long_space_runs_classify_in_linear_time(line: str) -> None:
     """CodeQL's polynomial-regex inputs (#12172 review): stripped, capped lines keep the patterns linear."""
-    started = time.perf_counter()
-    looks_like_code(line * 3)
-    assert time.perf_counter() - started < 0.5
+    with cpu_seconds_under(0.5):
+        looks_like_code(line * 3)
 
 
 DATA_REQUESTS = [
@@ -148,10 +148,9 @@ def test_the_transcribers_data_request_goes_to_the_chat_without_a_table_or_value
 def test_the_request_pattern_runs_in_linear_time() -> None:
     """The phrase gaps are bounded: a line of near misses stays fast."""
     line = ("generate me some a an few random " * 6 + "x ") * 40
-    started = time.perf_counter()
-    looks_like_data_request(line[:MAX_MESSAGE_CHARS])
-    classify_paste(line[:MAX_MESSAGE_CHARS])
-    assert time.perf_counter() - started < 0.5
+    with cpu_seconds_under(0.5):
+        looks_like_data_request(line[:MAX_MESSAGE_CHARS])
+        classify_paste(line[:MAX_MESSAGE_CHARS])
 
 
 def test_no_fixture_dataset_is_code_or_a_formula() -> None:
