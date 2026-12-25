@@ -1,0 +1,260 @@
+library: chartjs
+language: javascript
+specification_id: line-spacetime-minkowski
+created: '2026-12-25T04:37:24Z'
+updated: '2026-12-25T04:41:05Z'
+generated_by: claude-opus
+workflow_run: 51724856653
+issue: 22985
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/chartjs/plot-dark.html
+quality_score: 90
+review:
+  strengths:
+  - 'Every primed number is computed from x′ = γ(x − βct), ct′ = γ(ct − βx): Library
+    lamp (−1, 1.8) → (−2.6, 3) and Market Hall lamp (3.5, 4.5) → (1, 3) are both correct,
+    and the two lamps share ct′ = 3, so the simultaneity line in translucent brand
+    green runs through both'
+  - Tilted-axis ticks are placed at γβk / γk, giving the required page spacing √((1+β²)/(1−β²))
+    ≈ 1.46× the upright grid; tilt 30.96° = atan(0.6) is printed on the plot
+  - 'Worldlines along axes are thicker than the axes: City Hall (5 px) over the upright
+    ct axis (2 px), Express tram (7 px, brand green) over the ct′ axis (2.5 px)'
+  - Dashed projections from both events end exactly on the x′ and ct′ axes in the
+    tilted-axes color
+  - 'Square plot area enforced by padding the layout until chartArea width equals
+    height; light lines and cone fills are Chart.js datasets with fill: ''shape'',
+    clipped at the plot edges'
+  - Tick marks drawn as rotated pointStyle 'line' markers, an idiomatic Chart.js way
+    to put ticks on a tilted line; tooltip callbacks report both observers' coordinates
+    in the HTML
+  - Haloed direct labels (page-colored stroke) keep region names, event coordinates
+    and green tick labels readable in both themes
+  weaknesses:
+  - 'VQ-02 (both): the light line x = ct crosses the Market Hall lamp''s ''(x′, ct′)
+    = (1, 3)'' label, and the translucent ct′ = 3 simultaneity line runs through the
+    start of ''Market Hall lamp on''. The halo keeps both readable, but the label
+    sits on two lines → place the label where no line crosses it, for example below
+    and right of the event between the light line and the x′ axis. Likely cause: the
+    event-label offset dx: 18, dy: 0 for events with x′ ≥ 0.'
+  - 'Suggestion: the ''ct′'' axis name sits right next to the ''6'' tick label; ending
+    the label run one step earlier would give the name more room.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 with a slightly darker neutral tint filling the future and past cones.
+      Chrome: title "Express Tram Thought Experiment · line-spacetime-minkowski · javascript · chartjs · anyplot.ai" in dark ink, a gray subtitle with the unit note and the transformation formulas, axis titles "Position x (km)" and "Time ct (km)", gray tick labels on a 1-km grid from −4 to 7 and −3 to 8, upright x and ct axes in dark ink through the origin. All readable.
+      Data: square plot area; amber light lines x = ±ct at 45° to the edges; brand-green #009E73 ct′ and x′ axes tilted by 30.96° with green tick marks and labels (wider spacing than the grid), named ct′ and x′ at their ends; thick green Express tram worldline along ct′; purple City Hall vertical line along the ct axis (thicker than the axis), blue Market Hall vertical line at x = 3.5; two black diamond events with three-line labels giving (x, ct) and (x′, ct′); green dashed projections to both tilted axes; translucent green ct′ = 3 simultaneity line through both events; FUTURE, PAST and two ELSEWHERE labels in muted gray; green speed block "Moving observer: Express tram, v = 0.6c / γ = 1.25, tilt 30.96°" top left. Legend at top: Events, Express tram, City Hall, Market Hall, Light lines.
+      Legibility verdict: PASS (the light line and the simultaneity line pass behind the Market Hall lamp label, which a halo keeps readable)
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17 with a slightly lighter neutral cone fill.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; upright axes in light ink. No dark-on-dark text.
+      Data: categorical colors identical to light (green, purple, blue, amber); events flip to light-ink diamonds; the simultaneity line is a dim but visible translucent green; green tick labels and the speed block are readable with dark halos.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes, all text readable in both themes, haloed direct labels
+      - id: VQ-02
+        name: No Overlap
+        score: 5
+        max: 6
+        passed: true
+        comment: The light line and the simultaneity line pass behind the Market Hall
+          lamp label (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 'Line widths tiered: worldlines 5–7 px, axes 2–2.5 px; events 10
+          px diamonds with outline'
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Green, purple, blue and amber are distinct; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square plot area fills the 2400×2400 canvas; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Position x (km), Time ct (km)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Brand green only on the moving observer's elements; Imprint palette;
+          correct backgrounds in both themes
+    design_excellence:
+      score: 14
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'Clear typographic hierarchy: bold green observer block, muted small-caps
+          region names, haloed coordinate labels, scaled title'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Halo strokes on all direct labels, region labels placed in empty
+          space, layered draw order with fills under lines
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Coherent thought-experiment story; γ and tilt stated on the plot;
+          the subtitle gives the unit conversion and formulas
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Minkowski diagram with light cone and tilted axes
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: equal scales, filled cones,
+          region labels, tilted axes named at their ends, speed label, thicker worldlines
+          on axes, dashed projections, tick spacing, simultaneity line'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Marks at their data values; ticks readable
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title with descriptive prefix; legend names light lines once
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Rest objects, moving observer, two simultaneous-for-observer events,
+          past and future
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: A relativistic tram thought experiment, a standard teaching scenario
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: tilt atan(0.6) = 30.96°, tick spacing γ·√(1+β²) ≈ 1.46,
+          Library lamp → (−2.6, 3), Market Hall lamp → (1, 3), all computed in code'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers line/tickSet/axisScale and an inline
+          plugin
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; uses harness globals
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; squaring loop is needed because Chart.js
+          has no equal-aspect option
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Mounts in #container, animation: false, current Chart.js v4 API'
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Scatter datasets with showLine, fill: ''shape'' for the cones, dataset
+          order for layering, legend filter'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Rotated pointStyle 'line' markers as tilted-axis ticks, tooltip callbacks
+          giving both observers' coordinates, an afterDatasetsDraw plugin for haloed
+          labels
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-25T04:37:58Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  - manual-ticks
+  patterns:
+  - explicit-figure
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - edge-highlighting
+  - alpha-blending
+  - grid-styling
