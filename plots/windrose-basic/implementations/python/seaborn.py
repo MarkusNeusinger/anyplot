@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-22
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 80/100 | Updated: 2026-12-25
 """
 
 import os
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.colors import LinearSegmentedColormap
 
 
 # Theme tokens
@@ -19,8 +20,13 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette, in canonical order: one color per speed bin
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for marks: the ordered speed bins take evenly spaced steps of it
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 sns.set_theme(
     style="ticks",
@@ -81,7 +87,7 @@ df = freq.rename_axis(index=DIRECTION, columns=SPEED_BIN).stack().rename(FREQUEN
 df[DIRECTION] = df[DIRECTION] * sector_width
 
 # Plot
-table = df.pivot(index=DIRECTION, columns=SPEED_BIN, values=FREQUENCY).sort_index().fillna(0)
+table = df.dropna(subset=[DIRECTION]).pivot(index=DIRECTION, columns=SPEED_BIN, values=FREQUENCY).sort_index()
 speed_order = list(df[SPEED_BIN].drop_duplicates())
 angles = table.index.to_numpy(dtype=float)
 n_sectors = len(table)
@@ -94,32 +100,43 @@ ax.set_theta_zero_location("N")
 ax.set_theta_direction(-1)
 
 theta = np.deg2rad(angles)
-colors = IMPRINT_PALETTE[: len(speed_order)]
+colors = [imprint_seq(x) for x in np.linspace(0, 1, len(speed_order))]
 
 bottom = np.zeros(n_sectors)
 for label, color in zip(speed_order, colors, strict=False):
+    values = table[label].to_numpy(dtype=float)
+    drawn = np.isfinite(values)
     ax.bar(
-        theta,
-        table[label].to_numpy(),
+        theta[drawn],
+        values[drawn],
         width=np.deg2rad(sector_deg) * 0.92,
-        bottom=bottom,
+        bottom=bottom[drawn],
         color=color,
         edgecolor=PAGE_BG,
         linewidth=0.4,
         label=label,
     )
-    bottom += table[label].to_numpy()
+    bottom[drawn] += values[drawn]
 
 # Axes: frequency rings from zero, compass labels around the rim
 total_max = float(np.nanmax(bottom)) if n_sectors else 1.0
-magnitude = 10 ** np.floor(np.log10(total_max / 9))
-ring_step = next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= total_max / 9)
+ring_step = 10 ** np.floor(np.log10(total_max))
 max_freq = np.ceil(total_max / ring_step) * ring_step
 rings = np.arange(ring_step, max_freq + ring_step / 2, ring_step)
 ax.set_ylim(0, max_freq)
 ax.set_yticks(rings)
-ax.set_yticklabels([f"{r:g}%" for r in rings], fontsize=8, color=INK_SOFT)
-ax.set_rlabel_position(112.5)
+ax.set_yticklabels([])
+# Ring labels sit on bare page just outside their ring, in the empty ESE quadrant; the top one lies beyond the rim
+for r in rings:
+    ax.text(
+        np.deg2rad(112.5),
+        r + ring_step * (0.14 if r < max_freq else 0.7),
+        f"{r:g}%",
+        fontsize=8,
+        color=INK_SOFT,
+        ha="center",
+        va="center",
+    )
 ax.set_xticks(np.deg2rad(angles))
 compass = {i * 45.0: name for i, name in enumerate(COMPASS)}
 ax.set_xticklabels([compass.get(a, f"{a:g}°") for a in angles], fontsize=11, fontweight="medium", color=INK)
@@ -128,7 +145,17 @@ ax.grid(True, linewidth=0.6, color=INK_SOFT, alpha=0.25)
 ax.spines["polar"].set_color(INK_SOFT)
 ax.spines["polar"].set_linewidth(0.8)
 
-ax.set_title("windrose-basic · python · seaborn · anyplot.ai", fontsize=12, pad=18, fontweight="medium", color=INK)
+fig.text(
+    0.46,
+    0.965,
+    "windrose-basic · python · seaborn · anyplot.ai",
+    fontsize=12,
+    fontweight="medium",
+    color=INK,
+    ha="center",
+    va="center",
+)
+fig.text(0.46, 0.93, "Wind from each direction (% of hours)", fontsize=9, color=INK_SOFT, ha="center", va="center")
 
 legend = ax.legend(
     title="Wind speed", loc="lower right", bbox_to_anchor=(1.18, -0.02), fontsize=8, title_fontsize=9, framealpha=0.95
@@ -137,5 +164,5 @@ legend.get_title().set_color(INK)
 for text in legend.get_texts():
     text.set_color(INK)
 
-fig.subplots_adjust(left=0.08, right=0.84, top=0.88, bottom=0.08)
+fig.subplots_adjust(left=0.08, right=0.84, top=0.86, bottom=0.08)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
