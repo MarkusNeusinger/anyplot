@@ -64,8 +64,8 @@ snowfalls = {  # date: (water equivalent in mm, new-snow density in kg/m³)
     "2025-03-15": (10, 85),
     "2025-03-21": (34, 115),
     "2025-04-04": (20, 120),
-    "2025-04-17": (14, 130),
-    "2025-05-03": (9, 140),
+    "2025-04-17": (24, 130),
+    "2025-05-03": (26, 140),
 }
 hoar_day, hoar_mass, hoar_density = pd.Timestamp("2025-01-08"), 3.0, 200
 melt_start = pd.Timestamp("2025-03-28")
@@ -101,10 +101,13 @@ for i, day in enumerate(days):
     for layer in reversed(layers):
         age = (day - layer["born"]).days
         depth_from_surface += 100 * layer["mass"] / layer["rho"]
-        if layer["grain"] in ("surface hoar", "melt forms"):
+        wetted = day >= melt_start and age >= 4 and depth_from_surface - 100 * layer["mass"] / layer["rho"] < wet_depth
+        if layer["grain"] == "melt forms":
             pass
-        elif day >= melt_start and depth_from_surface - 100 * layer["mass"] / layer["rho"] < wet_depth:
+        elif wetted:
             layer["grain"] = "melt forms"
+        elif layer["grain"] == "surface hoar":
+            pass
         elif age >= 6 and layer["born"] < pd.Timestamp("2024-12-10"):
             layer["grain"] = "depth hoar" if age >= 40 and layer is layers[0] else "faceted crystals"
         elif age >= 6:
@@ -191,14 +194,20 @@ if not weak.empty:
     weak_band = weak[weak[LAYER] == weak_layer]
     covered = profiles[(profiles[LAYER] > weak_layer) & (profiles[DATE] >= weak_band[DATE].min())]
     buried = covered[DATE].min() if not covered.empty else weak_band[DATE].min()
-    target = weak_band.iloc[min(len(weak_band) - 1, len(weak_band) // 3)]
+    # Anchor the leader on a day after burial whose outline has the smallest jumps to its neighbours,
+    # so the vertical line crosses the snow-height outline once, on a flat stretch
+    heights = surface.reindex(weak_band[DATE]).to_numpy()
+    jumps = np.abs(np.diff(heights, prepend=heights[0])) + np.abs(np.diff(heights, append=heights[-1]))
+    after_burial = (weak_band[DATE] > buried).to_numpy()
+    jumps = np.where(after_burial, jumps, np.inf)
+    target = weak_band.iloc[int(np.argmin(jumps)) if after_burial.any() else len(weak_band) // 3]
     target_x = target[DATE] + step / 2
     target_y = (target[LAYER_BOTTOM] + target[LAYER_TOP]) / 2
     fig.add_annotation(
         x=target_x,
         y=target_y,
-        ax=target_x - (dates[-1] - dates[0]) * 0.06,
-        ay=top_height * 1.08,
+        ax=target_x,
+        ay=top_height * 1.06,
         axref="x",
         ayref="y",
         text=f"<b>Surface hoar</b>, buried {buried:%-d %b}",
@@ -209,8 +218,8 @@ if not weak.empty:
         font={"size": 12, "color": INK},
         bgcolor=PAGE_BG,
         borderpad=3,
-        xanchor="right",
-        yanchor="middle",
+        xanchor="center",
+        yanchor="bottom",
     )
 
 # Style
@@ -240,7 +249,10 @@ fig.update_layout(
         "showgrid": False,
         "showline": True,
         "linecolor": INK_SOFT,
-        "ticks": "",
+        "ticks": "outside",
+        "ticklen": 6,
+        "tickwidth": 1.5,
+        "tickcolor": INK_SOFT,
     },
     yaxis={
         "range": [0, top_height * 1.18],
