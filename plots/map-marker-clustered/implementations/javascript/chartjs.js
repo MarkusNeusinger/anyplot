@@ -286,7 +286,7 @@ new Chart(canvas, {
         display: true,
         text: "map-marker-clustered · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 24, weight: "500" },
+        font: { size: 30, weight: "500" },
         padding: { bottom: 20 },
       },
       legend: {
@@ -311,7 +311,7 @@ new Chart(canvas, {
         max: FULL_BOUNDS.xMax,
         title: { display: true, text: "Longitude (°)", color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${v}°` },
-        grid: { color: t.grid, lineWidth: 0.5 },
+        grid: { color: t.grid, lineWidth: 0.5, display: false },
       },
       y: {
         type: "linear",
@@ -319,7 +319,7 @@ new Chart(canvas, {
         max: FULL_BOUNDS.yMax,
         title: { display: true, text: "Latitude (°)", color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${v}°` },
-        grid: { color: t.grid, lineWidth: 0.5 },
+        grid: { color: t.grid, lineWidth: 0.5, display: false },
       },
     },
   },
