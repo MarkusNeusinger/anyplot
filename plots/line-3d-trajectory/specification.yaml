@@ -13,7 +13,6 @@ suggested: MarkusNeusinger
 # The chapter backs the sentence on depth: a point on a flat picture stands for a whole line of points in space, and
 # this matters less where the viewer can turn the view.
 sources:
-  data: computed
   references:
     - title: "C. O. Wilke, Fundamentals of Data Visualization, chapter 26: Don't go 3D, O'Reilly (2019)"
       url: "https://clauswilke.com/dataviz/no-3d.html"

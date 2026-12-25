@@ -17,6 +17,8 @@ A Circos plot is a circular visualization that displays data on concentric track
 - `target` (categorical) - Destination segment or category identifier
 - `value` (numeric) - Connection strength or flow magnitude between segments
 - `segment_size` (numeric, optional) - Size of each segment on the outer ring
+- `source_position`, `target_position` (numeric, optional) - where the connection starts on its source and on its target segment, in the unit of `segment_size`
+- `source_group`, `target_group` (categorical, optional) - the group of the connection's source and target segment, for coloring by group where the segments outnumber the palette
 - `track_data` (numeric) - Values for 1-3 concentric data tracks (at least one): one value per segment, preferably one that the ribbons do not already show, or several along each segment where it has a scale of its own, such as position on a chromosome
 - `track_position` (numeric, optional) - Position of a track value along its segment, where a track holds several per segment
 - Size: 5-8 segments with 10-40 connections; up to about 24 segments where a color stands for a group of them
@@ -33,7 +35,7 @@ A Circos plot is a circular visualization that displays data on concentric track
 ## What a good version looks like
 
 - A good version shows: an outer ring of segments around one circle, separated by gaps, each named at its own arc with no name upside down; arc lengths follow the segment sizes or else the sum of the ribbon ends on each segment; a caption says what the arc length means unless the ribbon ends fill the arcs.
-- A good version shows: every connection of the data in a ribbon that reaches both segments it joins, both directions as the Notes ask; the ribbon ends are as wide as the value, on one scale for the whole plot, and sit next to each other on each segment, not all on one spot; a caption or key says what the width means.
+- A good version shows: every connection in a ribbon that reaches both segments it joins, both directions as the Notes ask; ribbon ends as wide as the value, on one scale for the whole plot, side by side on each segment or at the positions the data gives, never all on one spot; a caption or key says what the width means.
 - A good version shows: one distinct color per segment, or as the Notes say where segments outnumber the palette, used for the segment and whatever is colored by it; each ribbon takes the color of a segment it connects, the source where it runs one way, and stays translucent enough to follow at crossings in both themes.
 - A good version shows: one to three data tracks as rings inside the outer ring, aligned with the segments they describe and clear of the ribbons; a caption or key names each track's quantity and gives its scale, such as the value of a full bar or both ends of a color ramp, and bars grow from zero or a stated lower end.
 - A good version shows: the basic variant's segment ring, ribbons and the inner data tracks the Notes ask for: no highlighted ribbons or segments, reference lines other than a track's own zero or scale, callouts or annotations of the strongest connection, or second circle or panel.

@@ -21,7 +21,7 @@ A spectrogram displaying time-frequency representation of a signal as a heatmap.
 ## Notes
 
 - Use a sequential colormap, so that a stronger magnitude always stands out more from the page
-- Include a color bar that names the quantity and its unit; decibels are usual and read best with the strongest level at 0 dB or with a label that says what 0 dB stands for (such as dB re peak); a power density is in dB/Hz
+- Include a color bar that names the quantity and its unit; decibels are usual and read best with the strongest level at 0 dB or with a label that says what 0 dB stands for (such as dB re peak); an absolute power density keeps its "per Hz", as in dB/Hz or dB re 1 µV²/Hz
 - Label the axes with their units: time on the x-axis, frequency on the y-axis, in units that suit the signal (such as ms, s or min; Hz or kHz)
 - A linear frequency axis is the usual choice; a logarithmic one suits signals that are read in octaves, such as musical notes, and then starts above 0 Hz
 - Window size and overlap affect time-frequency resolution trade-off

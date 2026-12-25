@@ -23,9 +23,9 @@ A Venn diagram shows how two or three sets overlap. Each circle is a set, each r
 
 - Limit to 2 or 3 circles for visual clarity (more circles become unreadable)
 - Circle areas follow the set sizes, and the whole area two circles share, the middle included, follows the number of elements the two sets share, as far as circles permit; with three circles the middle region itself usually only comes close to its count
-- Display the exclusive count (or percentage) of each region
+- Display the exclusive count (or percentage) of each region, worked out from the inclusive sizes in the data, where the row for A alone holds all of A and the row for A and B also counts the elements in all three sets
 - A set's total can stand next to its name, since each number inside the circles counts only its own region
-- Where the data tells it and the set names don't, say in a few words what the numbers count, and how many the circles hold altogether, for example in the title, a subtitle or a caption
+- Say in a few words what the numbers count, for example in the title, a subtitle or a caption, where the data tells it and the set names don't; how many the circles hold altogether can stand there too, and has to where the regions show percentages only
 - Where a region is too small for a readable number, the number stands just outside the circles with a thin line to the region; an empty region shows a 0, or is not drawn
 - Use distinct colors with transparency to show overlapping areas clearly
 - Ensure text labels are readable against all background colors
@@ -36,5 +36,5 @@ A Venn diagram shows how two or three sets overlap. Each circle is a set, each r
 - A good version shows: the exclusive count or percentage of each region, as the Notes ask, derived correctly from the inclusive sizes in the data and placed inside the region it belongs to, or just outside the circles with a thin line to it where the region is too small.
 - A good version shows: circle areas that follow the set sizes, and for every pair a whole overlap, the middle included, that takes about the same share of each of the two circles as the shared elements are of that set. How far two circles overlap is data; which one stands left, right or above is layout.
 - A good version shows: one distinct translucent color per circle, as the Notes ask, so each overlap reads as a blend and the edge of every circle can be followed all the way round, as a line or as a change of color, and region text readable against every fill in both themes.
-- A good version shows: the basic variant's circles, set names and region counts or percentages, a few words on what is counted and, where wanted, set totals, as the Notes say: no further set, highlighted or outlined focus region, reference lines, callouts with comments, or item names listed inside the regions.
-- Expected, not a defect: where every pair's whole overlap fits, single regions, above all the middle one, somewhat larger or smaller than their counts, because three circles rarely match all seven; an empty region with a 0 or not drawn; a thin line to a tiny region; and overlaps in blended hues close to each other.
+- A good version shows: the basic variant's circles, set names and region counts or percentages, a few words on what is counted and, where wanted, totals, as the Notes say: no further set, highlighted or outlined focus region, reference lines, callouts with comments, or item names listed inside the regions.
+- Expected, not a defect: where every pair's whole overlap fits, single regions larger or smaller than their counts, most visibly the small ones, because three circles rarely match all seven; an empty region with a 0 or not drawn; a thin line to a tiny region; and overlaps in blended hues close to each other.

@@ -24,7 +24,7 @@ A gauge chart (also known as a speedometer chart) displays a single value within
 
 - Use a semi-circular gauge for dashboard widgets where vertical space is limited
 - Values increase clockwise, as on a speedometer: the minimum at the left end of the arc, the maximum at the right end
-- Color each zone by what it means: green for the range where the reading should be, wherever on the scale that lies, amber for caution, red for bad. Where the measure has no good or bad range, all zones take ordered steps of one ramp, none in the green or red of a judgment. Neighboring zones differ
+- Color each zone by what it means: green for the range where the reading should be, wherever on the scale that lies, amber for caution, red for bad. Where the measure has no good or bad range, all zones take ordered steps from the blue part of one ramp, none green or red. Neighboring zones differ
 - Without thresholds the track of the dial is one neutral color, neither red nor green; a value arc drawn on it may be green
 - Threshold numbers at the zone boundaries, zone names on the dial, or a short key with each zone's range tell the zones apart without color too; the needle hides none of them
 - Display the current value prominently as a label, typically centered below the gauge, where the needle crosses it at no reading

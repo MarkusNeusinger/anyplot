@@ -27,13 +27,13 @@ A heatmap with hierarchical clustering dendrograms on both rows and columns, sho
 - Include a color bar with a title that names the quantity, and its unit where it has one; where the values are standardized, the title or the subtitle says so and, as far as it is known, over what, for example, z-score per row, z-score per measure or z-score against a control group
 - Where the rows or the columns are measures in different units, both the colors and the clustering use values brought to one scale per measure, for example, z-scores, so that no unit dominates by the size of its numbers; values that share one unit can stay as they are
 - Draw a group color strip beside the rows only when the optional `row_group` column is present
-- Ward's method with Euclidean distance is a common default for clustering
+- Ward's method with Euclidean distance is a common choice for the clustering; average or complete linkage serves as well
 - A missing value, or a row and column pair without a cell, stays recognizable as missing, for example, a gray or hatched cell with an entry in the legend, and never takes the color of a zero; the clustering leaves missing cells out of its distances or imputes them for the ordering only
 
 ## What a good version looks like
 
 - A good version shows: a dendrogram along the rows and another along the columns, as the Notes ask, each leaf lined up with its row or column of cells; a side that keeps an order of its own, as the Notes allow, has none.
-- A good version shows: rows and columns reordered by the clustering, as the Notes ask, so similar rows and columns sit next to each other and blocks of like values emerge, with every name that is shown at its own row or column.
+- A good version shows: rows and columns reordered by the clustering, except a side that keeps an order of its own as the Notes allow, so similar rows and columns sit next to each other and blocks of like values emerge, with every name that is shown at its own row or column.
 - A good version shows: a color bar whose title fits the values: under z-score per row, for example, each row that varies averages zero with a spread of about one, so no block of rows is much paler than the rest; for data on both sides of zero, a diverging colormap with zero in the middle, equally strong on both sides.
 - A good version shows: dendrograms drawn to scale, each joint at a height proportional to the distance of its merge and each bracket ending at the two branches or leaves it joins, in thin lines visible in both themes and taking a smaller share of the figure than the matrix.
 - A good version shows: a group color strip beside the rows where the data gives the optional row_group, as the Notes ask, aligned cell by cell with the rows it annotates and explained by a legend.

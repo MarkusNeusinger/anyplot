@@ -32,7 +32,7 @@ A timeline visualization that displays events and milestones along a temporal ax
 ## What a good version looks like
 
 - A good version shows: one marker per event at its date on a single time axis, horizontal in the most common layout, so the distance between markers is the time between events; markers are never moved or evenly spaced to make room for labels.
-- A good version shows: each event's label close to its own marker or to the end of its own connector, closer than to any other event's, with labels on alternating sides of the axis (above and below on a horizontal timeline), so neighboring labels neither collide nor get mixed up.
+- A good version shows: each event's label close to its own marker or to the end of its own connector, closer than to any other event's, so neighboring labels neither collide nor get mixed up; on a horizontal timeline the labels alternate above and below the axis, on a vertical one they may all stand on one side.
 - A good version shows: when each event happened, without guesswork: its date is printed at the event, or labeled date ticks with a visible mark are close enough together to read it off, to the month on a timeline of a year or two, to the year on a much longer one. Either is enough, in a format that suits the time scale.
 - A good version shows: marker color, if it encodes category as the Notes allow, as one distinct color per category named in a legend.
 - A good version shows: the basic variant's event markers, labels and connectors, besides the category colors the Notes allow: no duration bars or spans, second track of events, trend or reference lines, highlighted events or period bands, or callouts beyond the event labels.

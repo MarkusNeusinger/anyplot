@@ -26,7 +26,7 @@ A weighted network graph displays relationships between entities using edge thic
 - Explain the weight scale in a legend, in a caption or on the edges, with at least two weights and their unit, if they have one
 - Nodes can optionally be sized by weighted degree (sum of connected edge weights)
 - Use force-directed or spring layout to position nodes, allowing edge weights to influence attraction
-- Avoid edge overlap where possible to keep individual weights readable
+- Draw one line per pair of nodes, with the sum of the weights where a pair comes in several rows or once in each direction; avoid edge overlap where possible to keep individual weights readable
 
 ## What a good version looks like
 
