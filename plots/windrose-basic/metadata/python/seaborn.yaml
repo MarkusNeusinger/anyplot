@@ -2,60 +2,55 @@ library: seaborn
 language: python
 specification_id: windrose-basic
 created: '2025-12-24T22:16:59Z'
-updated: '2026-11-22T10:54:47Z'
+updated: '2026-12-25T23:11:02Z'
 generated_by: claude-sonnet
-workflow_run: 45013921556
+workflow_run: 51861413101
 issue: 1880
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 80
 review:
   strengths:
-  - Sectors centered on their compass points (wind_dir + sector_width/2), so every
-    spoke sits under its N/NE/... label
+  - Ordered speed bins take evenly spaced steps of imprint_seq with the theme's marks
+    stops, so calm-to-strong reads at a glance in both themes
+  - Sectors centred on their compass points (wind_dir + sector_width/2), so each spoke
+    sits under its N/NE/... label
   - pd.cut + pd.crosstab(normalize=True) compute the speed/direction frequency table
     in two calls
-  - Ring step derived from the data (1/2/5 x 10^n), giving clean 5 % rings from zero
-  - Ring labels at 112.5 degrees in the empty quadrant, clear of every spoke
-  - Theme tokens threaded through sns.set_theme rc, legend and ticks; both renders
+  - Clean 10% rings from zero to 50%, with labels on bare page beside their rings
+    in the empty quadrant and the top label beyond the rim
+  - Theme tokens threaded through sns.set_theme rc, legend, ticks and text; both renders
     fully readable
-  - Correct 2400x2400 canvas with explicit figsize x dpi and no bbox_inches='tight'
+  - A missing direction is dropped and NaN frequencies leave their segment out, so
+    the stacking stays robust
   weaknesses:
-  - 'VQ-07, SC-02 (both): the five ordered speed bins use the categorical Imprint
-    hues (green, purple, blue, ochre, red) that neither form one ramp nor run cool
-    to warm, so the bin order is hidden → discrete steps of one Imprint ramp (imprint_seq)
-    in bin order, calm to strong. Likely cause: colors = IMPRINT_PALETTE[: len(speed_order)].'
-  - 'VQ-02 (both): the ''45%'' ring label sits exactly on the outer polar spine, which
-    runs through its glyphs → keep the outermost ring label off the spine (e.g. limit
-    the ring labels to rings inside the rim or set ylim one step above the top ring).
-    Likely cause: max_freq equals the top tick, so the last yticklabel is drawn on
-    the spine.'
-  - 'CQ-01 (code): the missing_number smoke perturbation fails with ValueError: ''vertices''
-    must be 2D ... shape (0,) at line 141 → a NaN frequency must leave its segment
-    out instead of breaking the draw. Likely cause: NaN handling below the Data block
-    — table.fillna(0) fills a drawn value with zero (against prompts/adaptable-code.md)
-    while the stacking and the ring computation are not NaN-safe.'
-  - 'Suggestion: a light radial axis note such as ''Frequency (%)'' near the ring
-    labels would name the radial quantity explicitly.'
+  - 'LM-01 (code): seaborn draws none of the data — the only seaborn call is sns.set_theme(),
+    and the stacked spokes are matplotlib ax.bar() patches on a polar Axes (lines
+    105-119) → hand the binned frequencies to a seaborn plotting call (seaborn has
+    no polar wind-rose call, so a seaborn-drawn rose would need e.g. sns.barplot on
+    the long df into the polar Axes). Likely cause: the polar stacked bars written
+    with ax.bar in a loop.'
+  - 'Suggestion: a scale title near the ring labels (e.g. ''Frequency (%)'') would
+    tie the percentages to the radial axis without relying on the subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, polar spine in INK_SOFT
-      Chrome: title 'windrose-basic · python · seaborn · anyplot.ai' dark at top; compass labels N..NW dark around the rim; ring labels 5%..45% in soft gray along 112.5 deg; 'Wind speed' legend lower right on an elevated light frame — all readable
-      Data: 8 spokes centered on the compass points, N at top clockwise; stacked 0-3 green #009E73, 3-6 purple, 6-10 blue, 10-15 ochre, 15+ red; SW spoke dominant (~44 %), NE ~21 %, W ~14 %, small elsewhere. The '45%' label sits on the outer spine
+      Background: warm off-white #FAF8F1; polar spine in INK_SOFT, subtle gray rings and spokes
+      Chrome: title 'windrose-basic · python · seaborn · anyplot.ai' dark at top, subtitle 'Wind from each direction (% of hours)' in soft gray below; compass labels N..NW dark around the rim; ring labels 10%..40% just outside their rings along ~112 deg, '50%' beyond the rim; 'Wind speed' legend lower right on an elevated frame — all readable
+      Data: 8 spokes centred on the compass points, N at top clockwise; stacked bins 0-3 green #009E73, 3-6 teal, 6-10 petrol blue, 10-15 navy, 15+ dark plum (imprint_seq light marks stops); SW spoke dominant (~44%), NE ~21%, W ~14%, small elsewhere
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, spine light gray
-      Chrome: title, compass labels and legend text light; ring labels soft light gray; legend on #242420 frame — no dark-on-dark text
-      Data: identical bin colors and geometry to the light render; segment separators now dark page color
+      Background: warm near-black #1A1A17; spine light gray
+      Chrome: title, compass labels and legend text light; subtitle and ring labels soft light gray; legend on #242420 frame — no dark-on-dark text
+      Data: same geometry; the ordered bins take the dark marks stops of imprint_seq: olive, green #009E73, teal, light blue, lavender — low recedes, high stands out; separators in page color
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,77 +58,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, compass labels 11 pt, ring labels and legend 8 pt, all
-          set explicitly; readable in both themes
+        comment: Title 12 pt, subtitle 9 pt, compass labels 11 pt, ring labels and
+          legend 8 pt, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The '45%' ring label sits on the outer polar spine, which runs through
-          its glyphs (defect line); other labels clear
+        passed: true
+        comment: Ring labels sit on bare page just outside their rings in the empty
+          ESE quadrant; subtitle clear of title and N; legend clear of the rim
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stacked segments clearly visible with thin page-colored separators;
-          legend swatches match the marks in both themes
+        comment: Stacked segments visible with thin page-colored separators; legend
+          swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; no red-green-only signal
+        comment: The five ramp steps differ in lightness and hue; neighbouring steps
+          read as distinct colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; rose centered, legend outside the rim, nothing
-          clipped
+        comment: 2400x2400 square; rose fills the canvas with the legend outside the
+          rim at lower right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Compass labels and percent ring labels; legend titled 'Wind speed'
-          with units in the entries
+        comment: Percent ring labels, compass labels, subtitle 'Wind from each direction
+          (% of hours)', legend title with units in the entries
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds and chrome correct in both themes and data colors identical,
-          but the ordered speed bins use the categorical Imprint hues instead of steps
-          of one Imprint ramp (defect line)
+        passed: true
+        comment: 'Ordered speed bins take evenly spaced steps of imprint_seq with
+          the theme''s SEQ_MARKS stops (green→navy→plum on light, olive→green→lavender
+          on dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean typography hierarchy, nothing beyond
-          it'
+        comment: A title/subtitle hierarchy in INK and INK_SOFT centred over the rose
+          rather than the figure
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Ring labels placed at 112.5 degrees in the empty ESE quadrant, clear
-          of all spokes; page-colored segment separators
+        comment: Ring labels on bare page just outside their rings in the empty quadrant,
+          page-colored segment separators and small sector gaps
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: Data displayed; the lopsided SW rose reads on its own, no hierarchy
-          chosen beyond that
+          chosen beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,29 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard wind rose; no highlights, reference rings or callouts
+        comment: Standard stacked wind rose; no reference rings, highlights or callouts
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 8 sectors centered on compass points, N at top clockwise, stacked
-          bins, percent rings, legend; the bins do not run cool to warm (C4, defect
-          line)
+        passed: true
+        comment: 8 sectors centred on compass points, N at top clockwise, stacked
+          speed bins, rings from zero to beyond the longest spoke, sequential ramp
+          legend with units, '%' ring labels (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sector angle = direction bin center, radial = cumulative frequency
-          from 0; all data within range
+        comment: Angle = sector centre, radius = cumulative frequency from 0; rings
+          at 10% steps to 50%, longest spoke ~44%
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'windrose-basic · python · seaborn · anyplot.ai' correct; legend
-          entries are readable speed ranges
+        comment: Title 'windrose-basic · python · seaborn · anyplot.ai'; legend 'Wind
+          speed' with readable ranges
     data_quality:
       score: 15
       max: 15
@@ -173,34 +169,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Prevailing SW, secondary NE and W, nearly empty sectors elsewhere,
-          all five speed bins present
+        comment: Prevailing SW, secondary NE and W, sparse sectors elsewhere, all
+          five bins present, speed mix differs by direction
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'A year of hourly station measurements with Weibull speeds: plausible
-          and neutral'
+        comment: A year of hourly station measurements with Weibull speeds; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 8760 hourly observations, percentages sum to 100 (crosstab
-          normalize=True), SW spoke about 44 % matches the direction weights (~45
-          % of mass in 200-240 deg), speeds clipped at 25 m/s'
+        comment: 'Checked: 8760 hourly observations, crosstab normalize=True sums
+          to 100%, SW spoke ~44% matches the weights, speeds 0.5-25 m/s so no calms
+          to report'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Static layout passes, but the missing-number smoke perturbation crashes
-          the script (defect line)
+        passed: true
+        comment: Imports → tokens → data → plot → save at top level, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,13 +207,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, plt, np, pd, sns all used
+        comment: os, plt, np, pd, sns, LinearSegmentedColormap all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: pd.cut + pd.crosstab compute the bins; no hand-written algorithm
+        comment: pd.cut + pd.crosstab compute the table; no hand-written algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,40 +221,39 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: sns.set_theme rc for theme tokens; plotting is matplotlib polar bars
-          as a wind rose needs
+        comment: 'The file draws the data: matplotlib ax.bar patches, seaborn only
+          sets the theme (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing seaborn-specific beyond the mandated theming
+        comment: The file draws the data; no seaborn plotting feature used
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-22T10:50:15Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-25T23:06:58Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - layer-composition
   - manual-ticks
+  - annotations
   patterns:
   - data-generation
+  - long-to-wide
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - binning
-  - normalization
-  - long-to-wide
   styling:
-  - grid-styling
   - edge-highlighting
+  - grid-styling
