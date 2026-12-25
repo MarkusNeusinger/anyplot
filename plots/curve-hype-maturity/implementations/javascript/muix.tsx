@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-hype-maturity: Technology Hype Curve with Maturity Phases
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 86/100 | Created: 2026-12-25
+// Quality: 88/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";

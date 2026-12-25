@@ -2,7 +2,7 @@ library: muix
 language: javascript
 specification_id: curve-hype-maturity
 created: '2026-12-25T10:42:08Z'
-updated: '2026-12-25T10:46:07Z'
+updated: '2026-12-25T10:51:24Z'
 generated_by: claude-opus
 workflow_run: 51771511944
 issue: 22988
@@ -12,55 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-hyp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Curve shape follows the spec exactly: a narrow Gaussian bell added to a slow
-    logistic rise gives one peak inside Peak (0.13–0.33), one trough inside Trough
-    (0.33–0.5) and a plateau between them that levels off inside Plateau, drawn in
-    the theme''s ink by a MUI X LinePlot'
-  - Year classes take the seqMarks ramp at positions 0, 1/3, 2/3 and 1 via the library
-    prompt's rampAt helper, each with its own shape (circle, square, diamond, triangle);
-    the theme's own stops are used in the dark render and the legend keeps all four
-    classes in order
-  - 'Idiomatic MUI X v9 composition: ChartsDataProvider + ChartsSurface with LinePlot,
-    ScatterPlot (custom shape through slots.marker), ChartsReferenceLine for the four
-    muted phase limits behind the curve, and labelMarkType so the HTML legend shows
-    each class''s shape'
-  - Labels are placed by a collision search in free space read from useXScale/useYScale/useDrawingArea;
-    markers stay at their exact curve values, and flank labels prefer the open side
-    (left of the rising flank, right of the falling one)
-  - Phase names sit centred under each phase in one row between the axis and the 'Time'
-    title; no ticks, numbers or gridlines; the illustrative-assessment note sits in
-    the empty top-right corner
-  - 'Data respects every spec rule: 14 general-term technologies, every phase and
-    all four classes present, Plateau entries all ''Under 2 years'', neighbours in
-    different classes (Generative design vs Lights-out factories), no position on
-    a phase limit'
+  - 'Composes the chart from MUI X building blocks (ChartsDataProvider, ChartsSurface,
+    LinePlot, ScatterPlot, ChartsReferenceLine, ChartsXAxis/YAxis) so the curve and
+    the technologies are real line and scatter series, layered exactly as the spec
+    asks: phase lines behind, curve, then markers on top'
+  - Per-class marker shapes go through the ScatterPlot marker slot and the same shapes
+    reach the legend via labelMarkType, so legend glyphs match the marks in color
+    and shape in both themes
+  - Year classes take four even steps (0, 1/3, 2/3, 1) of t.seqMarks via rampAt, with
+    all four classes fixed in order regardless of the data, correct in both themes
+  - Label placement uses the drawing-area and scale hooks to search free space around
+    each marker with a side preference on the steep flanks; every label sits next
+    to its own marker, clear of the curve, other markers and the phase names
+  - Curve formula (bell + logistic) and phase limits place the peak inside Peak, the
+    trough inside Trough and the leveling inside Plateau; no technology touches a
+    phase line
+  - Page-colored outlines on the markers separate them cleanly from the curve passing
+    under them
   weaknesses:
-  - 'SC-02 (both): at the trough the labels of Powered exoskeletons (0.37) and Private
-    5G shop floors (0.42) read crossed: ''Powered exoskeletons'' sits directly above
-    the 0.42 marker and ''Private 5G shop floors'' directly below the 0.37 marker,
-    so each name stands closer to its neighbour''s marker than to its own, against
-    the bullet that every name stands beside its own marker → place each label on
-    the side of its own marker away from the neighbour (Powered exoskeletons up-left
-    of its marker, Private 5G below-right) or tie it with a leader line. Likely cause:
-    the placement cost in TechnologyLabels only checks box collisions, not which marker
-    is nearest to the chosen box.'
-  - 'Suggestion: give the subtitle ''Expected maturity of shop-floor technologies''
-    as the optional descriptive title prefix instead, so the domain reads in the title
-    line itself.'
+  - 'Suggestion: the 14 px legend glyphs are much smaller than the 22 px data markers;
+    matching their size would make the shapes easier to compare.'
+  - 'Suggestion: the band between the legend row and the top of the plot area is a
+    little loose; tightening it would give the curve more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold title "curve-hype-maturity · javascript · muix · anyplot.ai" with a soft subtitle "Expected maturity of shop-floor technologies"; legend row "Years to plateau" with circle/square/diamond/triangle entries; vertical axis title "Expectations", horizontal "Time"; phase names Trigger, Peak, Trough, Recovery, Plateau in semibold soft ink in one row under the axis; italic note "Positions are illustrative assessments" top-right. No ticks, numbers or gridlines. All text dark on light and readable.
-      Data: one thick ink curve rising to a single peak in the Peak phase, falling to a trough in Trough, then a gentle rise that levels off in Plateau; four thin muted phase lines behind it. 14 markers on the curve: Under 2 years in #009E73 green circles, 2 to 5 years teal squares, 5 to 10 years dark blue diamonds, Over 10 years deep purple triangles, each with a page-coloured outline. Labels in ink beside their markers; only the trough pair Powered exoskeletons / Private 5G shop floors reads crossed.
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: title "curve-hype-maturity · javascript · muix · anyplot.ai" bold and dark, subtitle "Expected maturity of shop-floor technologies" in soft ink, legend row "Years to plateau" with four entries; axis titles "Expectations" (vertical) and "Time"; no ticks, numbers or grid; phase names Trigger, Peak, Trough, Recovery, Plateau in bold soft ink in one row under the axis; four thin muted vertical phase lines; italic note "Positions are illustrative assessments" in the top-right corner. All readable.
+      Data: near-black hype curve (low start, steep peak, trough, gentle rise to a plateau); 14 markers on the curve: brand green #009E73 circles (Under 2 years), teal squares (2 to 5), deep blue diamonds (5 to 10), dark violet triangles (Over 10). Labels in dark ink beside each marker, none on the curve or on other marks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend, axis titles, phase names and note all switch to light ink; no dark-on-dark text anywhere. Phase lines a light muted grey, axis lines light.
-      Data: same curve (now light ink) and same layout; the ordered classes use the dark theme's seqMarks stops (olive green circles, teal squares, light cyan diamonds, lavender triangles), as the ramp has its own stops per theme; all four are distinct from each other and from the page, and the shapes repeat the classes.
+      Chrome: title, subtitle, legend, axis titles, phase names and note all in light inks; phase lines in light muted gray; no dark-on-dark text anywhere.
+      Data: curve in light ink; the ordered year classes use the dark marks ramp (olive circles, brand-green squares, pale teal diamonds, pale lavender triangles), as the ordered-category rule requires; shapes and positions identical to the light render; labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,52 +59,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, labels 15, phase names 16, axis titles
-          17 CSS px); all readable in both themes
+        comment: Explicit sizes (22 px title, 15-17 px labels); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label overlaps the curve, a marker, another label or the phase
-          names; labels crossing thin phase lines are allowed by the spec
+        comment: No label touches the curve, a marker, another label or the phase
+          names; labels crossing thin phase lines are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14 sparse markers at r=11 with page-coloured outlines, prominent;
-          legend glyphs visible and matching in both themes
+        comment: 14 markers at 11 px radius with page-colored outlines, clearly visible;
+          legend glyphs match color and shape
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring ramp steps distinguishable in both themes and doubly
-          encoded by shape
+        comment: Ramp steps distinct in both themes and doubled by shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Curve fills the plot area; legend, title and phase row balanced;
-          nothing cut off
+        comment: Curve fills the plot area; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Expectations'' and ''Time'' as the spec requires (no units by
-          design)'
+        comment: Expectations / Time as the spec requires (no units by design)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered classes in steps 0, 1/3, 2/3, 1 of the theme's Imprint seqMarks
-          ramp; curve in ink, phase lines muted; backgrounds correct in both themes
+        comment: Ordered classes on t.seqMarks at 0, 1/3, 2/3, 1 with theme stops;
+          curve in ink; correct page colors
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -125,23 +109,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold title, soft subtitle,
-          semibold soft-ink phase names, italic soft note, page-coloured marker outlines'
+        comment: 'Deliberate hierarchy: bold title over a soft subtitle, inline bold
+          legend title, bold soft-ink phase names, italic soft note'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Legend row with inline title above the plot, labels in free space
-          with consistent gaps, generous plot area
+        comment: Page-colored marker outlines, label search that keeps labels tight
+          to their markers and on the open side of the flanks, legend as one compact
+          row
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Shows what the spec asks; no focal point chosen beyond it
+        passed: false
+        comment: The data is displayed as the spec prescribes; no focal point chosen
+          beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,28 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hype curve with technologies placed on it
+        comment: Hype curve with labeled technologies
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets met except one label pairing: Powered exoskeletons
-          / Private 5G shop floors read crossed at the trough (defect line)'
+        comment: 'All Notes and A-good-version bullets met: phase names, four phase
+          lines, ramp + shapes, legend title, labels in ink, note in corner, no ticks/grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers centred on hype(position); labels move, markers never do;
-          curve not smoothed past its formula
+        comment: Markers at hype(position); no displacement; peak in Peak, trough
+          in Trough
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend titled 'Years to plateau' with the four classes
-          in order, colour and shape
+        comment: Correct title; legend titled Years to plateau in order with color
+          and shape
     data_quality:
       score: 15
       max: 15
@@ -180,23 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 14 technologies, every phase, all four classes, neighbours in different
-          classes, flank labels on the open side
+        comment: 14 technologies, every phase populated, all four classes, differing
+          neighbors (Industrial metaverse vs Generative design)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing shop-floor technologies in general terms, no products
-          or companies
+        comment: Shop-floor manufacturing technologies, general terms only
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: peak at x≈0.22 inside Peak, trough minimum ≈0.42 inside
-          Trough, plateau ≈0.46 between trough ≈0.08 and peak ≈0.92; Plateau entries
-          Under 2 years; no Check values in Notes'
+        comment: No Check values in the spec; plateau techs are Under 2 years, curve
+          shape constraints checked
     code_quality:
       score: 10
       max: 10
@@ -206,14 +190,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level data and constants; React components (ShapeMarker, TechnologyLabels,
-          PhaseNames) are the MUI X composition pattern; short helpers above use
+        comment: Top to bottom; components are what muix composition requires
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, deterministic layout
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,14 +208,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Label placement has no library equivalent; rampAt is the prompt's
-          helper
+        comment: Label search is needed for the spec's placement rules; rampAt is
+          the prompt's helper
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export for the harness, skipAnimation, current v9 API
+        comment: Default-export Chart, sized from ANYPLOT_SIZE, skipAnimation, current
+          v9 API
     library_mastery:
       score: 7
       max: 10
@@ -242,31 +226,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ChartsDataProvider/ChartsSurface composition with LinePlot, ScatterPlot,
-          axes, HTML ChartsLegend and drawing-area hooks
+        comment: Composition API with ChartsDataProvider/ChartsSurface, plot components
+          and ChartsReferenceLine instead of a monolithic chart
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: slots.marker for per-class shapes, labelMarkType for shaped legend
-          glyphs, ChartsReferenceLine for phase limits, useXScale/useYScale for label
-          layout
-  verdict: REJECTED
+        comment: ScatterPlot marker slot for per-class shapes, labelMarkType for matching
+          legend glyphs, useXScale/useYScale/useDrawingArea hooks for overlay layers
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-12-25T10:42:39Z'
+  rendered_at: '2026-12-25T10:48:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - custom-legend
-  - hover-tooltips
-  - html-export
+  - layer-composition
+  - reference-lines
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
+  - minimal-chrome
