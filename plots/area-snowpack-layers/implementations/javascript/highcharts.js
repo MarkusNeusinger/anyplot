@@ -61,7 +61,9 @@ const data = (() => {
       top -= (100 * l.mass) / l.density;
       const age = day - l.born;
       const rate = l.grain === "Melt forms" ? 0.05 : ["Faceted crystals", "Depth hoar", "Surface hoar"].includes(l.grain) ? 0.012 : 0.035;
-      l.density += Math.max(0, rate * (maxDensity[l.grain] - l.density) * (1 + load / 60));
+      // fresh, light snow compacts fastest and the rate fades over about a week, so each snowfall collapses in a thin spike
+      const fresh = l.grain === SURFACE_HOAR ? 0 : 0.2 * Math.exp(-age / 5);
+      l.density += Math.max(0, (rate + fresh) * (maxDensity[l.grain] - l.density) * (1 + load / 60));
       const nearGround = top < 25 && height < 55;
       if ((l.grain === "New snow" || l.grain === "Rounded grains") && nearGround && age >= 4 && day < meltStart) {
         l.grain = "Faceted crystals";
@@ -146,6 +148,7 @@ const layerSeries = layerIds.map((id) => {
   };
 });
 
+// the outline starts on the ground and rises along the first snowfall's bare edge
 const heights = dates.map((x) => ({ x, y: Math.max(...rows.filter((d) => ms(d) === x).map((d) => d[LAYER_TOP])) }));
 const maxHeight = Math.max(...heights.map((p) => p.y));
 
@@ -158,9 +161,10 @@ const labelSeries = [];
 if (buried) {
   const later = shPts.filter((p) => ms(p) >= ms(buried));
   const target = later[Math.floor(later.length * 0.3)];
-  const x = ms(target);
-  const window = (dates[dates.length - 1] - dates[0]) * 0.05;
-  const localTop = Math.max(...heights.filter((p) => Math.abs(p.x - x) <= window).map((p) => p.y));
+  // mid-hold of a profile date, halfway between two steps of the outline
+  const x = ms(target) + step / 2;
+  const span = (dates[dates.length - 1] - dates[0]) * 0.05;
+  const localTop = Math.max(...heights.filter((p) => Math.abs(p.x - x) <= span).map((p) => p.y));
   labelSeries.push({
     type: "line",
     name: "Surface hoar label",
@@ -261,7 +265,7 @@ Highcharts.chart("container", {
     {
       type: "line",
       name: "Snow height",
-      data: stepPath(heights),
+      data: [{ x: dates[0], y: 0 }, ...stepPath(heights)],
       color: t.ink,
       lineWidth: 2.5,
       marker: { enabled: false },
