@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-25
+Quality: pending | Updated: 2026-12-25
 """
 
 import math
@@ -122,6 +122,16 @@ for i in range(len(area_names) - 1):
 for a, b, strength in [(4, 0, 0.35), (4, 2, 0.5), (4, 3, 0.55), (5, 3, 0.7), (5, 0, 0.4), (6, 2, 0.45), (6, 0, 0.3)]:
     affinity[a, b] = affinity[b, a] = strength
 np.fill_diagonal(affinity, 0.35)
+# who supplies whom: logistics and utilities feed the line, the line runs press to final assembly, quality checks last
+supply_rank = {
+    "Logistics": 0,
+    "Utilities": 0,
+    "Press shop": 1,
+    "Body welding": 2,
+    "Paint shop": 3,
+    "Final assembly": 4,
+    "Quality lab": 5,
+}
 pairs = set()
 rows = []
 leaf_names = list(leaf_area)
@@ -130,8 +140,15 @@ while len(rows) < 190:
     a, b = area_names.index(leaf_area[src]), area_names.index(leaf_area[tgt])
     if (src, tgt) in pairs or (tgt, src) in pairs or np.random.rand() > affinity[a, b]:
         continue
+    # signals run from the supplying area to the one that uses them; within an area the order is free
+    if supply_rank[leaf_area[src]] > supply_rank[leaf_area[tgt]]:
+        src, tgt = tgt, src
+        a, b = b, a
     pairs.add((src, tgt))
-    rows.append((src, leaf_area[src], tgt, leaf_area[tgt], int(np.random.choice([1, 1, 1, 2, 2, 3, 4]))))
+    # the heaviest links join leaves of one area or of areas next to each other in the flow
+    strong = a == b or affinity[a, b] >= 0.5
+    weight = np.random.choice([1, 1, 2, 2, 3, 4] if strong else [1, 1, 1, 2])
+    rows.append((src, leaf_area[src], tgt, leaf_area[tgt], int(weight)))
 df = pd.DataFrame(rows, columns=[SOURCE, SOURCE_GROUP, TARGET, TARGET_GROUP, WEIGHT])
 
 # Plot: the leaf layout, the hierarchy paths and the curves all come from df
