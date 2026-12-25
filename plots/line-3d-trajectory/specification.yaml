@@ -10,6 +10,14 @@ updated: 2026-05-16T00:35:00Z
 issue: 3182
 suggested: MarkusNeusinger
 
+# The chapter backs the sentence on depth: a point on a flat picture stands for a whole line of points in space, and
+# this matters less where the viewer can turn the view.
+sources:
+  data: computed
+  references:
+    - title: "C. O. Wilke, Fundamentals of Data Visualization, chapter 26: Don't go 3D, O'Reilly (2019)"
+      url: "https://clauswilke.com/dataviz/no-3d.html"
+
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
@@ -25,5 +33,4 @@ tags:
     - general
   features:
     - 3d
-    - interactive
     - multi
