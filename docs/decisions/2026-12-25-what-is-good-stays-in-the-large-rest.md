@@ -7,4 +7,4 @@
   only for a real mistake or an improvement that matters, and a type whose text and pictures are
   already very good may be skipped. Small findings are no problem, because the nightly regeneration
   picks them up over time. His reason: drawing every type again would be too much.
-- Where: #NNNNN, `.claude/skills/optimize-spec/SKILL.md`
+- Where: #24049, `.claude/skills/optimize-spec/SKILL.md`

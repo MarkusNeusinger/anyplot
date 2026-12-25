@@ -5,4 +5,4 @@
   change requests now recompute what a picture states as fact (positions, counts, readable codes), let a real station,
   data set, or species name stand only over published numbers, and leave out trifles on a `-basic` spec, where one
   missed item keeps the old picture. The `babysit-pipeline` skill has a recipe for a merge run that stands still
-  before it merged anything.
+  before it merged anything. (#24049)
