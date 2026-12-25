@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2026-12-25
+// Quality: 89/100 | Created: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
@@ -83,11 +83,11 @@ const worldlineSeries = worldlines.map((w) => {
   const last = w.pts[w.pts.length - 1];
   return {
     type: "line", name: w.name, data: w.pts.map((d) => [d[POSITION], d[TIME]]), z: 6,
-    symbol: "circle", symbolSize: 11, itemStyle: { color, borderColor: t.pageBg, borderWidth: 2 },
+    symbol: "none",
     lineStyle: { color, width: 7 },
-    label: { show: true, formatter: (p) => (p.dataIndex === w.pts.length - 1 ? w.name : ""),
-      // the observer's ct′ tick numbers sit left of its worldline, so its name goes right
-      position: isObserver || last[POSITION] <= xMid ? "right" : "left", distance: 12, color, fontSize: 17, fontWeight: "bold" },
+    // symbols are off, so the name sits at the line's end; the observer's ct′ tick numbers are left of its worldline, so its name goes right
+    ...endName(w.name, color, { fontSize: 17, offset: isObserver || last[POSITION] <= xMid ? [6, 0] : [-18, 0],
+      ...(isObserver || last[POSITION] <= xMid ? {} : { align: "right" }) }),
   };
 });
 
@@ -142,7 +142,9 @@ for (let k = Math.ceil(-span * 2); k <= span * 2; k++) {
   if (k === 0) continue;
   const onX = fromPrimed(k, 0);
   const onCt = fromPrimed(0, k);
-  const inside = ([x, c]) => x > box.x0 + 0.2 && x < box.x1 - 0.6 && c > box.c0 + 0.2 && c < box.c1 - 0.6;
+  // a tick within 0.4 units of a worldline end would sit on that line's end and crowd its name
+  const nearEnd = ([x, c]) => worldlines.some((w) => { const e = w.pts[w.pts.length - 1]; return Math.hypot(e[POSITION] - x, e[TIME] - c) < 0.4; });
+  const inside = (p) => p[0] > box.x0 + 0.2 && p[0] < box.x1 - 0.6 && p[1] > box.c0 + 0.2 && p[1] < box.c1 - 0.6 && !nearEnd(p);
   if (inside(onX)) ticks.push({ value: point(onX), name: String(k).replace("-", "−"), axis: "x" });
   if (inside(onCt)) ticks.push({ value: point(onCt), name: String(k).replace("-", "−"), axis: "ct" });
 }
@@ -175,7 +177,7 @@ const sharedCtPrimes = [...new Set(ctPrimes.filter((v, i) => ctPrimes.indexOf(v)
 const simultaneitySeries = sharedCtPrimes.map((ctp) => {
   const ends = clipLine(...fromPrimed(0, ctp), 1, BETA, box);
   return segSeries(`Simultaneous ct′ = ${fmt(ctp)}`, ends, BRAND, 2, [2, 5], 5,
-    endName(`simultaneous, ct′ = ${fmt(ctp)}`, BRAND, { fontSize: 15, fontWeight: "normal", offset: [-175, 44], backgroundColor: t.pageBg, padding: [2, 4] }));
+    endName(`simultaneous, ct′ = ${fmt(ctp)}`, BRAND, { fontSize: 15, fontWeight: "normal", align: "right", offset: [30, 80] }));
 });
 
 // Events with their coordinates for both observers
@@ -187,14 +189,16 @@ const eventSeries = {
     return {
       name: d[OBJECT], value: [d[POSITION], d[TIME]],
       label: {
-        // keep the label off the ct′ axis: events left of it label to the left
-        position: d[POSITION] < BETA * d[TIME] || d[POSITION] > xMid ? "left" : "right",
+        // flash A (left of the ct′ axis) sits above its diamond, flash B lower right of it
+        position: d[POSITION] < BETA * d[TIME] ? "top" : "right",
+        distance: d[POSITION] < BETA * d[TIME] ? 44 : 14,
+        offset: d[POSITION] < BETA * d[TIME] ? [-15, 0] : [0, 48],
         formatter: `{n|${d[OBJECT]}}\n{u|(x, ct) = (${fmt(d[POSITION])}, ${fmt(d[TIME])})}\n{p|(x′, ct′) = (${fmt(xp)}, ${fmt(ctp)})}`,
       },
     };
   }),
   label: {
-    show: true, distance: 16, lineHeight: 24, backgroundColor: t.pageBg, padding: [4, 6], borderRadius: 4,
+    show: true, distance: 16, lineHeight: 24,
     rich: {
       n: { color: t.ink, fontSize: 17, fontWeight: "bold", lineHeight: 24 },
       u: { color: t.ink, fontSize: 15, lineHeight: 22 },

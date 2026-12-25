@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-25
+Quality: 91/100 | Created: 2026-12-25
 """
 
 import os
@@ -17,7 +17,6 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_hline,
-    geom_label,
     geom_path,
     geom_point,
     geom_ribbon,
@@ -29,6 +28,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_identity,
     scale_x_continuous,
     scale_y_continuous,
@@ -167,9 +167,11 @@ events["label"] = [
 # Labels of events at or left of the origin go above-left (clear of the light line x = −ct), the others right
 left = events[POSITION] <= 0
 events["hjust"] = np.where(left, 1.0, 0.0)
-events["vjust"] = np.where(left, 0.0, 0.5)
-events["lx"] = events[POSITION] + np.where(left, -0.5 * u, 0.85 * u)
-events["ly"] = events[TIME] + np.where(left, 2.6 * u, 0.0)
+# Right-hand events: label unboxed below the x′ axis, right of the event's worldline, joined by a leader
+events["lx"] = events[POSITION] + np.where(left, -0.5 * u, 2.2 * u)
+events["ly"] = np.where(left, events[TIME] + 2.6 * u, BETA * events[POSITION] + BETA * 2.2 * u - 3.5 * u)
+events["vjust"] = np.where(left, 0.0, 1.0)
+event_leaders = events[~left].assign(xend=lambda d: d["lx"] - 0.2 * u, yend=lambda d: d["ly"] + 0.3 * u)
 leads = pd.concat(
     [
         pd.DataFrame(
@@ -218,15 +220,43 @@ plot = (
         aes(x="x", ymin="ymin", ymax="ymax"), data=future, fill=INK_MUTED, alpha=0.16, size=0, tooltips="none"
     )
     + geom_ribbon(aes(x="x", ymin="ymin", ymax="ymax"), data=past, fill=INK_MUTED, alpha=0.16, size=0, tooltips="none")
-    + geom_hline(yintercept=0, color=INK, size=0.8)
-    + geom_vline(xintercept=0, color=INK, size=0.8)
-    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=light_lines, color=LIGHT_COLOR, size=1.3)
-    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=tilted_axes, color=OBSERVER, size=0.8)
-    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=simultaneous, color=OBSERVER, size=0.7, alpha=0.7)
-    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=leads, color=OBSERVER, size=0.9, linetype="dashed")
+    + geom_hline(yintercept=0, color=INK, size=0.8, tooltips="none")
+    + geom_vline(xintercept=0, color=INK, size=0.8, tooltips="none")
+    + geom_segment(
+        aes(x="x", y="y", xend="xend", yend="yend"), data=light_lines, color=LIGHT_COLOR, size=1.3, tooltips="none"
+    )
+    + geom_segment(
+        aes(x="x", y="y", xend="xend", yend="yend"), data=tilted_axes, color=OBSERVER, size=0.8, tooltips="none"
+    )
+    + geom_segment(
+        aes(x="x", y="y", xend="xend", yend="yend"),
+        data=simultaneous,
+        color=OBSERVER,
+        size=0.7,
+        alpha=0.7,
+        tooltips="none",
+    )
+    + geom_segment(
+        aes(x="x", y="y", xend="xend", yend="yend"),
+        data=leads,
+        color=OBSERVER,
+        size=0.9,
+        linetype="dashed",
+        tooltips="none",
+    )
 )
+# Hover names an event with both coordinate pairs and a worldline by its name; helper layers stay silent
+coordinate_tips = (
+    layer_tooltips()
+    .title(f"@{{{OBJECT}}}")
+    .line(f"(x, ct) = (@{{{POSITION}}}, @{{{TIME}}})")
+    .line("(x′, ct′) = (@x_prime, @ct_prime)")
+    .format("@x_prime", ".2f")
+    .format("@ct_prime", ".2f")
+)
+name_tip = layer_tooltips().line(f"@{{{OBJECT}}}")
 for name, line in worldlines.groupby(OBJECT, sort=False):
-    plot += geom_path(aes(x=POSITION, y=TIME), data=line, color=line_colors[name], size=2.6)
+    plot += geom_path(aes(x=POSITION, y=TIME), data=line, color=line_colors[name], size=2.6, tooltips=name_tip)
 plot = (
     plot
     + geom_text(
@@ -239,19 +269,21 @@ plot = (
         size=6,
         fontface="bold",
     )
-    + geom_point(aes(x=POSITION, y=TIME), data=events, color=INK, fill=INK, size=5.5, shape=21)
-    + geom_label(
-        aes(x="lx", y="ly", label="label", hjust="hjust", vjust="vjust"),
-        data=events[~left],
-        color=INK,
-        fill=PAGE_BG,
-        alpha=0.9,
-        size=5,
-        label_size=0,
+    + geom_point(
+        aes(x=POSITION, y=TIME), data=events, color=INK, fill=INK, size=5.5, shape=21, tooltips=coordinate_tips
     )
-    # Unboxed above-left: the estimated box would reach across the light line x = −ct
+    + geom_segment(
+        aes(x=POSITION, y=TIME, xend="xend", yend="yend"),
+        data=event_leaders,
+        color=INK_MUTED,
+        size=0.4,
+        tooltips="none",
+    )
+    + geom_text(aes(x="lx", y="ly", label="label", hjust="hjust", vjust="vjust"), data=events[~left], color=INK, size=5)
     + geom_text(aes(x="lx", y="ly", label="label", hjust="hjust", vjust="vjust"), data=events[left], color=INK, size=5)
-    + geom_point(aes(x="x", y="y"), data=ticks, color=OBSERVER, fill=PAGE_BG, size=3.2, stroke=1.2, shape=21)
+    + geom_point(
+        aes(x="x", y="y"), data=ticks, color=OBSERVER, fill=PAGE_BG, size=3.2, stroke=1.2, shape=21, tooltips="none"
+    )
     + geom_text(aes(x="lx", y="ly", label="label", hjust="hjust"), data=ticks, color=OBSERVER, size=5)
     + geom_text(
         aes(x="x", y="y", label="label"),

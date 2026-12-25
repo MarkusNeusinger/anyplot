@@ -1,0 +1,261 @@
+library: letsplot
+language: python
+specification_id: bracket-tournament
+created: '2026-12-25T06:45:27Z'
+updated: '2026-12-25T06:56:17Z'
+generated_by: claude-opus
+workflow_run: 51740960283
+issue: 22986
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/letsplot/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Layout fully computed from round and match: x0 from the round column, the match
+    middle from (match-0.5)*2^(round-1) first-round pitches, so every match sits exactly
+    centred between its two feeders'
+  - Right-angled connectors leave each match where its two slots meet and end at the
+    vertical middle of the slot the winner fills, without gaps, as geom_path groups
+  - 'Champion''s path is unbroken in brand green #009E73: Kingfisher''s slot border
+    in all four rounds, the connectors between them and a heavier-bordered Champion
+    box after the final; every other line is muted ink'
+  - Slot width derived from the longest name plus seed and score digits, with a fit
+    factor that shrinks everything when names are long; 'Great Crested Grebe' fits
+    with its seed and score
+  - Winners bold in main ink, losers in muted ink at normal weight; both 50–50 votes
+    carry an italic 're-vote' note beside their match on the side its connector leaves
+    free
+  - Seeds follow the standard 16-team order (1–16, 8–9, 5–12, 4–13, 3–14, 6–11, 7–10,
+    2–15), each pair summing to 17, with seeds 1 and 2 in opposite halves
+  - 'Elevated slot fill (#FFFDF6 / #242420) lifts the matches off the page in both
+    themes, and theme tokens carry all chrome'
+  - layer_tooltips gives every slot a hover card with team, seed and vote share in
+    the HTML output
+  weaknesses:
+  - 'Suggestion: the 9 px seed numbers could gain a few pixels of gap before two-digit
+    seeds such as ''16 Great Crested Grebe'', which sit close to the name.'
+  - 'Suggestion: the italic re-vote notes could use INK rather than INK_SOFT for slightly
+    more presence beside the bold winner score.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold title "bracket-tournament · python · letsplot · anyplot.ai" top left, grey subtitle explaining the scores are vote shares (%); bold round headers Round of 16, Quarterfinals, Semifinals, Final above their columns. No axes, ticks or grid. All text dark and readable.
+      Data: 16-species bracket, left to right. Each match is two touching slots on an elevated off-white fill with muted grey borders; small muted seed, name left, score right. Winners bold dark, losers muted grey. Grey right-angled connectors. Kingfisher's slots in all four rounds and the connectors between them are outlined in brand green #009E73, ending in a thick-green-bordered "Champion / Kingfisher" box right of the final. Italic "re-vote 54–46" and "re-vote 51–49" notes beside the two 50–50 matches. Nothing clipped; champion box ends inside the right edge.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, round headers and winner names in light ink; subtitle, seeds and loser names in light grey, all readable; no dark-on-dark text.
+      Data: identical layout; slot fill flips to #242420 with light-grey borders and connectors; the champion's path and box keep the same #009E73 green, clearly visible.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 16, subtitle 11, names 11 px, round headers 12 px; seeds and
+          tiebreak notes small as the spec asks; readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; tiebreak notes sit on the side the connector
+          leaves free; no line crosses a name
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Slot borders, connectors and the 1.6–2.2 wide green path clearly
+          visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: One highlight hue plus strong/muted ink weight; no red-green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Bracket and champion box span the canvas width; empty space toward
+          the final is permitted
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A axes; round names and a subtitle stating what the scores count
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Only #009E73 as highlight, muted ink elsewhere; correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Elevated slot fill against the page, three-level type hierarchy (bold
+          winner, muted loser, small muted seed) and a Champion box with a small label
+          over a larger bold name
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Width fitted to the longest name with a shrink factor, notes placed
+          on the free side of each match, the champion border drawn heavier and last
+          so nothing covers it
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Heavier box border and larger name make the champion the focal endpoint
+          beyond the spec's highlight
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Left-to-right knockout bracket
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Equal slots, seeds, round names, subtitle with units, level-score
+          notes, strong/muted text, unbroken green champion path to a champion box;
+          all characteristic bullets met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Positions computed from round and match; each match centred between
+          its feeders; odd-match winner in the upper slot
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; no legend needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 16 teams, upsets (9 over 8, 11 over 6, 4 over 1, 3 over 2), two level
+          matches decided by re-vote
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented public bird vote, an application the spec lists; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 15 matches for 16 teams, champion wins 4; first-round seeds
+          sum to 17; seeds 1 and 2 in opposite halves; each match''s shares sum to
+          100 and the higher share advances'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Imports → constants → data → layout → plot → save, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic hand data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Layout arithmetic is compact; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Grammar layering of geom_rect/geom_path/geom_text over separate data
+          frames, theme_void, fixed scales with expand=[0,0]
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips hover cards with seed and vote share in the HTML export
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-25T06:53:08Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - columnar-config
+  dataprep:
+  - hierarchical-layout
+  styling:
+  - publication-ready
+  - minimal-chrome
+  - theme-adaptive
