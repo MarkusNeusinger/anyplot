@@ -2,142 +2,144 @@ library: chartjs
 language: javascript
 specification_id: scatter-map-geographic
 created: '2026-09-02T05:56:37Z'
-updated: '2026-09-02T06:12:05Z'
+updated: '2026-12-25T02:53:23Z'
 generated_by: claude-sonnet
-workflow_run: 33596238147
+workflow_run: 51711755507
 issue: 3617
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Geophysically-grounded synthetic data: shallow thrust events near the trench
-    and progressively deeper Wadati-Benioff events inland, generated via a deterministic
-    seeded LCG + rejection-sampled Gaussian (no boundary pile-up artifacts)'
-  - Correct semantic use of imprint_seq (brand green -> blue) for the single-polarity
-    'depth' variable, with a custom afterDraw colorbar plugin drawn entirely outside
-    chartArea so it can never collide with a data marker
-  - Custom afterDraw magnitude-size legend with reference circles (M4.5/M6.0/M7.5)
-    gives the reader a concrete decoding key for point size, matching the spec's size-legend
-    requirement
-  - Basemap context via two mixed line datasets (coastline + approximate Japan Trench)
-    with a custom generateLabels legend, giving real geographic anchoring beyond bare
-    lat/lon points
-  - 'Both renders are theme-correct: warm off-white / near-black backgrounds, all
-    chrome (title, axis labels, ticks, legend, colorbar text) readable in both themes,
-    and the Imprint data colors are pixel-identical between light and dark'
-  - Rich tooltip with magnitude, depth, and lat/lon per epicenter — good use of interactivity
-    that doesn't need to show up in the static PNG
+  - Depth is colored with the theme's imprint_seq marks stops via rampAt, so shallow
+    events recede and deep events stand out on both pages, with a matching gradient
+    colorbar
+  - Magnitude size legend draws reference circles at the same radius scale as the
+    data, with its title clear above them
+  - Coastline and dashed Japan Trench line datasets give geographic anchoring, kept
+    in inkSoft so the basemap stays quieter than the points
+  - Map extent is computed from the data and basemap with whole-degree ticks, so every
+    epicenter sits fully inside the axes
+  - Chart.js afterDraw plugins place the colorbar and size key in reserved space outside
+    the data, and tooltips give magnitude, depth and location per epicenter in the
+    HTML
+  - 'Geophysically motivated seeded data: shallow thrust events near the trench, deeper
+    slab events inland'
   weaknesses:
-  - No zoom/pan is enabled to explore point clusters as the spec's interactivity note
-    suggests — likely acceptable since core Chart.js has no built-in zoom/pan and
-    the pinned bundle doesn't include chartjs-plugin-zoom, but worth confirming that's
-    truly unavailable before ruling it out permanently.
-  - In the densest cluster (~37-38.5°N, 141-143°E) many mid-sized markers fully occlude
-    smaller ones despite alpha=0.78 and the pageBg point-border halo — a touch more
-    transparency or slightly smaller radii floor in that band would help separate
-    overlapping shallow events.
-  - The 'basemap' is a single simplified coastline polyline rather than a filled landmass/terrain
-    context — adequate for orienting the reader but thinner geographic context than
-    the spec's 'basemap showing country boundaries, coastlines, or terrain' suggests;
-    a filled land polygon (even a rough one) would read more like a map and less like
-    an abstract scatter.
+  - 'SC-02 (both): the basemap is a single simplified Pacific coastline polyline (the
+    Sea of Japan coast is missing, so points at 137-138°E, 40.6°N float without land
+    context) and degrees of latitude are drawn about 0.53x the length of degrees of
+    longitude (≈93 px vs ≈175 px per degree), where a projection suited to 37°N needs
+    latitude ≥ longitude (Mercator ≈1.25x) → draw both coasts of Honshu as the coastline
+    and scale the axes so one degree of latitude is at least as long as one of longitude
+    (aspect via the scale ranges or layout padding). Likely cause: COASTLINE holds
+    only the eastern coast, and the x/y ranges are stretched independently across
+    the 16:9 canvas.'
+  - 'Suggestion: a filled land polygon in a quiet token color would read more like
+    a map than a single coastline stroke.'
+  - 'Suggestion: Chart.js core has no zoom/pan; if chartjs-plugin-zoom becomes available
+    in the harness, wheel zoom would serve the spec''s cluster-exploration note.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white, not dark.
-      Chrome: Title "Tohoku-Oki Earthquakes · scatter-map-geographic · javascript · chartjs · anyplot.ai" in bold dark ink, clearly readable. "Coastline"/"Japan Trench (approx.)" line-style legend readable below the title. Axis titles "Longitude (°E)" / "Latitude (°N)" and numeric tick labels all dark-on-cream and legible. Grid lines are faint light-gray, visible but not competing with data. Right-side "Depth" colorbar (green->blue gradient, "0 km"/"600 km" labels) and bottom-right "Magnitude" size legend (M4.5/M6.0/M7.5 outlined circles) both render in dark ink, fully legible.
-      Data: ~160 circular epicenter markers colored on a green (shallow) to blue (deep, ~600 km) sequential ramp, radius scaled to magnitude (M3.8-7.9), thin cream-colored halo around each marker for separation, solid dark coastline and dashed trench line for context. First/only continuous series correctly uses imprint_seq, no categorical palette misuse.
-      Legibility verdict: PASS — all text is clearly readable against the light background; no light-on-light issues observed.
+      Background: warm off-white consistent with #FAF8F1.
+      Chrome: bold title 'Tohoku-Oki Earthquakes · scatter-map-geographic · javascript · chartjs · anyplot.ai' at top; legend 'Coastline' (solid) and 'Japan Trench (approx.)' (dashed) below it; axes Longitude (°E) 135-145 and Latitude (°N) 32-42 with whole-degree ticks; subtle grid; right-side Depth colorbar labelled 8 km / 460 km; Magnitude size legend (M4.0/M5.5/M7.0) in the lower-right corner with its title above the circles. All text dark and readable.
+      Data: about 160 epicenters with cream halos, colored on the imprint_seq marks ramp from green (shallow, near the trench) through teal and blue to dark navy (deep, inland west of the coastline), sized by magnitude; dark grey coastline and dashed trench line as basemap. Every point fully inside the axes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, not pure black, not light.
-      Chrome: Title, "Coastline"/"Japan Trench" legend, axis titles, tick labels, colorbar labels, and magnitude legend text all render in light off-white ink against the near-black background — all clearly legible, no dark-on-dark failures observed. Grid lines are faint light gray on black, subtle but visible. Coastline/trench lines switch to a light stroke so they stay visible on dark (correct theme-adaptive chrome).
-      Data: Same green->blue depth ramp and magnitude-scaled radii as the light render — colors are pixel-identical between themes, only chrome (background, ink, grid, stroke colors) flipped, as required.
-      Legibility verdict: PASS — no dark-on-dark or light-on-dark legibility failures found in title, axes, ticks, legend, or colorbar text.
+      Background: warm near-black consistent with #1A1A17.
+      Chrome: title, legend labels, axis titles, ticks, colorbar labels and size legend all in light ink and readable; no dark-on-dark text; light grey coastline and trench lines.
+      Data: same positions and radii; the ramp takes the dark-theme marks stops (olive for shallow, green and teal in the middle, pale blue/lavender for deep), so deep events stand out on the dark page; the colorbar shows the same dark stops.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout (18px scaled title, 16px axis/legend,
-          14-15px ticks/colorbar); readable in both themes; slightly small colorbar/legend
-          labels at full mobile scale-down
+        comment: Explicit sizes (18px title, 16px axis titles and legend, 14-15px
+          ticks, colorbar and size legend); all text readable in both themes, legend
+          text now inked with t.ink in dark
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text/legend collisions; some dense marker clusters around 37-38.5N/141-143E
-          fully occlude smaller nearby points
+        comment: No text collisions; the Magnitude title sits above its reference
+          circles; dense cluster at 36-38.5N stays distinguishable through alpha and
+          the page-colored halo (C5 permits the pile-up)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker radii (4-23px) scale with magnitude and alpha=0.78 combats
-          overplotting for 160 points, but densest cluster still has heavy occlusion
+        comment: Radii 3-20px scaled to magnitude for 160 points; size-legend circles
+          and colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq sequential ramp is CVD-safe; no red-green-as-sole-signal
+        comment: imprint_seq marks ramp changes in hue and lightness; no red-green
+          signal; points stand out on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Colorbar/legend reserved in dedicated right padding band, nothing
-          clipped, good proportions, title fits comfortably
+        comment: Plot fills the canvas; colorbar in a reserved right band, size legend
+          in the empty lower-right corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°E) / Latitude (°N) with units
+        comment: Latitude (°N) / Longitude (°E), colorbar Depth with km labels, Magnitude
+          legend with M values
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq correctly used for single-polarity depth; correct theme
-          backgrounds; both renders theme-correct
+        comment: 'Depth uses t.seqMarks via rampAt with the theme''s stops (green-blue-navy
+          on light, olive-green-lavender on dark); backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct in both'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom colorbar + size-legend plugins, physically-motivated data,
-          coherent geographic composition
+        comment: 'Beyond baseline: page-colored halos on every epicenter, a clear
+          type hierarchy between bold title, ink axis titles and soft-ink ticks, inkSoft
+          basemap kept quieter than the data'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Size legend tucked into the empty lower-right map corner and colorbar
+          into a padded side band, so neither touches data; grid left at token strength
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtle grid, generous right-side whitespace for legends, restrained
-          styling
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Trench/coastline context plus depth-color and magnitude-size gradients
-          tell a clear subduction-zone story
+        comment: 'The dashed trench line plus coastline let the depth gradient read
+          as a story: shallow green events near the trench, darker deeper events inland'
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -145,28 +147,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct geographic scatter map with lat/lon positioning
+        comment: 'Geographic scatter: points by lat/lon on a coastline basemap'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: true
-        comment: Color + size encoding, basemap context, color+size legends, alpha
-          for density all present; no zoom/pan (core Chart.js limitation) and basemap
-          is a line-only coastline rather than filled land
+        comment: Color and size encoded with a colorbar and size legend, transparency
+          used; the basemap is one partial Pacific coastline and the lat/lon aspect
+          is not corrected (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=longitude, y=latitude correct, full data range shown
+        comment: x = longitude, y = latitude; extent computed from the data and basemap
+          with integer ticks; every point fully inside the axes, none moved
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated pattern with descriptive prefix; legend labels
-          match dataset semantics
+        comment: Title 'Tohoku-Oki Earthquakes · scatter-map-geographic · javascript
+          · chartjs · anyplot.ai'; basemap legend, colorbar and size legend each name
+          their variable
     data_quality:
       score: 15
       max: 15
@@ -176,59 +180,61 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: lat/lon/value(depth)/size(magnitude)/label(tooltip) all covered
+        comment: Shows lat/lon positioning, color by depth, size by magnitude, clusters
+          and empty map
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world plausible, neutral natural-hazard geoscience data
+        comment: 'Neutral natural-hazard scenario: subduction-zone earthquakes off
+          Tohoku'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitude 3.8-7.9 and depth 8-600km both plausible for a subduction-zone
-          dataset
+        comment: Magnitudes 3.8-7.9 and depths 8-460 km plausible; deeper events inland
+          as the slab dips west; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions (LCG, gaussian, clip, coastLonAtLat, hexToRgb,
-          seqColor, magToRadius) - justified by reproducible synthetic-geoscience
-          generation and custom plugin math, but more functions than a minimal scatter
-          plot needs
+        comment: Columns -> Data IIFE (helpers nested inside the Data block) -> Plot;
+          the two afterDraw plugins are the library's mechanism; short helpers (span,
+          rampAt, magToRadius) above use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Chart
+        comment: No imports beyond the harness's Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity, appropriate complexity for the encoding
+        comment: rampAt is the library prompt's helper; no fake UI; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation:false set, current Chart.js API'
+        comment: 'Canvas appended to #container, animation:false, current Chart.js
+          4 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -236,26 +242,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed scatter+line datasets, plugin hooks, generateLabels override
-          — idiomatic advanced Chart.js
+        comment: Mixed scatter + line datasets with per-point radius and color arrays,
+          a generateLabels override and tooltip callbacks
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom afterDraw colorbar and size-legend plugins are genuinely distinctive,
-          going beyond built-in legend/scale options
+        passed: false
+        comment: Chart.js plugin hooks (afterDraw) draw the colorbar and the magnitude
+          key beside chartArea using the layout padding
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-25T02:49:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-legend
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - alpha-blending
-  - gradient-fill
   - custom-colormap
+  - alpha-blending
+  - edge-highlighting
