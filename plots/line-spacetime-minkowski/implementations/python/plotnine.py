@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-25
@@ -61,16 +61,16 @@ TIME = "Time ct (light-years)"  # role: ct
 # Data: replace this block with your own table, for example df = pd.read_csv("spacetime.csv")
 path_ct = np.linspace(-4.0, 9.0, 14)
 worldlines = {
-    "Courier probe (moving)": BETA * path_ct,
-    "Mission server (at rest)": np.zeros_like(path_ct),
-    "Backup node (at rest)": np.full_like(path_ct, -3.5),
+    "Starship (moving)": BETA * path_ct,
+    "Earth (at rest)": np.zeros_like(path_ct),
+    "Relay station (at rest)": np.full_like(path_ct, -3.5),
 }
 rows = [
     {OBJECT: name, KIND: WORLDLINE, STEP: i + 1, POSITION: x, TIME: ct}
     for name, xs in worldlines.items()
     for i, (x, ct) in enumerate(zip(xs, path_ct, strict=True))
 ]
-events = [("Clock sync A", -1.0, 3.5), ("Clock sync B", 4.0, 6.0), ("Log write", 1.0, 5.0)]
+events = [("Beacon flash", -1.0, 3.5), ("Supernova", 4.0, 6.0), ("Radio signal", 1.0, 5.0)]
 rows += [{OBJECT: name, KIND: EVENT, STEP: 1, POSITION: x, TIME: ct} for name, x, ct in events]
 df = pd.DataFrame(rows)
 
@@ -200,8 +200,8 @@ plot = (
     + geom_segment(aes("x", "y", xend="xend", yend="yend"), data=tilted_axes, color=TILTED, size=0.8)
     + geom_segment(aes("xs", "ys", xend="xe", yend="ye"), data=ct_tick_segs, color=TILTED, size=0.8)
     + geom_segment(aes("xs", "ys", xend="xe", yend="ye"), data=x_tick_segs, color=TILTED, size=0.8)
-    + geom_text(aes("lx", "ly", label="value"), data=ct_tick_labels, color=TILTED, size=7, ha="left", va="center")
-    + geom_text(aes("lx", "ly", label="value"), data=x_tick_labels, color=TILTED, size=7, ha="center", va="top")
+    + geom_text(aes("lx", "ly", label="value"), data=ct_tick_labels, color=TILTED, size=8, ha="left", va="center")
+    + geom_text(aes("lx", "ly", label="value"), data=x_tick_labels, color=TILTED, size=8, ha="center", va="top")
     + geom_segment(
         aes("x", "y", xend="xend", yend="yend"), data=simultaneity, color=TILTED, size=0.7, linetype="dashdot"
     )
@@ -224,13 +224,13 @@ plot = (
     ]
     + geom_label(
         aes("x", "y", label="text"),
-        data=pd.DataFrame({"x": [hi - 0.3 * size], "y": [lo + 0.02 * size], "text": [event_key]}),
+        data=pd.DataFrame({"x": [hi - 0.31 * size], "y": [lo + 0.012 * size], "text": [event_key]}),
         color=INK,
         fill=ELEVATED_BG,
-        size=7,
+        size=8,
         label_size=0.4,
         boxcolor=INK_SOFT,
-        label_padding=0.5,
+        label_padding=0.4,
         ha="left",
         va="bottom",
     )
