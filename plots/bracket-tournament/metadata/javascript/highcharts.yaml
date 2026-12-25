@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: bracket-tournament
 created: '2026-12-25T06:44:02Z'
-updated: '2026-12-25T06:53:25Z'
-generated_by: claude-opus
-workflow_run: 51740559684
+updated: '2026-12-25T07:52:38Z'
+generated_by: claude-sonnet
+workflow_run: 51749780288
 issue: 22986
 language_version: 22.24.0
 library_version: 13.1.1
@@ -15,44 +15,44 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-t
 quality_score: 84
 review:
   strengths:
-  - 'Two-sided 16-team bracket computed entirely from round and match: each match
-    is centred between its feeders, the first half of every round stands on the left,
-    and the final sits in the centre with the champion''s box below it'
-  - The right-angled connectors leave each match where its two slots meet and end
-    flush at the middle of the slot the winner fills; no line crosses a name
-  - The champion's path (Kestrel) runs in brand green through the champion's slot
-    border in all four matches and the connectors between them, without a gap, down
-    into a CHAMPION box. Every other line and border is muted ink
-  - Winners are bold in the main ink and losers regular in the muted ink, readable
-    in both themes. Each of the three level matches has an italic blitz note directly
-    under its match
-  - 'Correct seeding: every first-round pair adds up to 17, and seeds 1 and 2 stand
-    in opposite halves. The bracket has 15 matches, and the champion wins 4'
-  - 'Typographic hierarchy set by the file: small muted seed numbers, a small-caps-style
-    CHAMPION kicker above the larger bold champion name, and italic decision notes'
-  - 'Library-native composition: line series with null breaks carry the slot fills,
-    borders and connectors, and scatter dataLabels carry the text, with the colour
-    scheme pinned and mouse tracking disabled'
+  - 'Two-sided 16-engine bracket computed entirely from round and match: each match
+    centred between its feeders, the first half of every round on the left, the final
+    in the centre with the champion''s box below it'
+  - Right-angled connectors leave each match where its two slots meet and end flush
+    at the middle of the slot the winner fills; no line crosses a name
+  - The champion's path runs in brand green through the champion's slot border in
+    all four matches and the connectors between them, without a gap, into a CHAMPION
+    box; every other line and border is muted ink
+  - Winners bold in the main ink and losers regular in the muted ink, readable in
+    both themes; every level match has an italic blitz note directly under it, upper
+    slot first like the scores
+  - 'Correct seeding: every first-round pair adds up to 17, seeds 1 and 2 in opposite
+    halves; 15 matches, the champion wins 4'
+  - 'Typographic hierarchy: small muted seed numbers, a CHAMPION kicker above the
+    larger bold champion name, italic decision notes'
+  - 'Library-native composition: line series with null breaks carry slot fills, borders
+    and connectors, scatter dataLabels carry the text, with the colour scheme pinned
+    and mouse tracking disabled'
   weaknesses:
-  - 'Suggestion: the band between the round names and the first row of matches is
-    about 100 px tall. Bringing the headers closer to their columns would tie each
-    name to its column more visibly'
-  - 'Suggestion: the blitz notes could name the side that won the playoff, for example
-    ''Basilisk won blitz 3–1'', so a reader doesn''t have to look up who is bold'
   - 'Suggestion: the slot fills, drawn as one line per slot at lineWidth = slotH,
-    work, but a core area series with null breaks would state ''filled box'' more
-    directly in the code'
+    work, but a core series that fills a closed shape with null breaks would state
+    ''filled box'' more directly'
+  - 'Suggestion: the band between the round names and the first row of matches is
+    about 100 px tall; bringing the headers closer would tie each name to its column
+    more visibly'
+  - 'Suggestion: the blitz notes could name the playoff winner, for example ''Skewerling
+    won blitz 3–1'''
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: The title "bracket-tournament · javascript · highcharts · anyplot.ai" is centred in dark bold ink and spans about 37 % of the width. Below it, a muted subtitle explains the scores (games won in a 10-game match, with a level match going to a blitz playoff). Seven bold round headers stand above their columns: Round of 16, Quarterfinals, Semifinals, Final, Semifinals, Quarterfinals, Round of 16. There are no axes or grid. All text is readable.
-      Data: This is a two-sided 16-team bracket. Each match is two equal slots separated by a thin rule, with a small muted seed, the name on the left and the score on the right. Winners are bold dark ink, losers regular muted ink. Muted right-angled connectors join each match to the next. Kestrel's path is brand green #009E73: the slot border in R16, QF, SF and Final, the connectors between them, and a vertical line down to a green-bordered CHAMPION box naming Kestrel below the final. Italic notes "blitz 3–1", "blitz 2–1" and "blitz 2–0" sit under the three level matches.
+      Chrome: The title "bracket-tournament · javascript · highcharts · anyplot.ai" is centred in dark bold ink; below it a muted subtitle reads "Chess engine knockout · scores count games won in each 10-game match (draws not counted) · a level match went to a blitz playoff". Seven bold round headers stand above their columns (Round of 16, Quarterfinals, Semifinals, Final, Semifinals, Quarterfinals, Round of 16). No axes or grid. All text readable.
+      Data: Two-sided 16-engine bracket. Each match is two equal slots split by a thin rule, with a small muted seed, the name left and the score right. Winners bold dark ink, losers regular muted ink. Muted right-angled connectors join matches. Knightfern's path is brand green #009E73: slot borders in R16, QF, SF and Final, the connectors between them and a vertical line down to a green CHAMPION box naming Knightfern below the final. Italic notes "blitz 1–3", "blitz 1–2" and "blitz 0–2" sit under the three level matches.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: The title, subtitle and round headers turn light. The slot fills are a slightly elevated dark grey with light-grey borders. No dark-on-dark text anywhere.
-      Data: The layout is the same as the light render. The highlight green is identical to light and reads clearly on the dark surface. Winners are bold near-white, losers a muted light grey, and the seeds and italic blitz notes are muted but readable.
+      Chrome: Title, subtitle and round headers turn light; slot fills a slightly elevated dark grey with light-grey borders. No dark-on-dark text.
+      Data: Same layout; the highlight green is identical to the light render and reads clearly. Winners bold near-white, losers muted light grey, seeds and italic blitz notes muted but readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,49 +64,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (22 px title, 16 px round names, names
-          sized to the longest name, 14 px notes). Everything reads in both themes
+        comment: Font sizes set explicitly (22 px title, 15 px subtitle, 16 px round
+          names, names sized from the longest name, 14 px notes); everything reads
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text, lines or slots. The blitz notes
+        comment: No text collides with other text, lines or slots; the blitz notes
           sit clear of the green champion line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Slots, muted connectors and the 3.5 px green path are all clearly
-          visible in both themes
+        comment: Slots, muted connectors and the 3.5 px green path are clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One highlight colour plus weight contrast. No red-green signal
+        comment: One highlight colour plus weight contrast; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The bracket spans the full width and most of the height. Nothing
-          is cut off, and the empty space toward the final is a permitted characteristic
+        comment: The bracket spans the full width and most of the height; nothing
+          is cut off; the empty space toward the final is permitted (C5)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes by spec. The round names and the subtitle explaining
-          the scores are descriptive'
+        comment: N/A for axes (none by spec); round names and the subtitle stating
+          what competes and what the scores count are descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'The only colour is brand green #009E73 for the champion''s path,
-          the backgrounds are correct and the chrome comes from tokens in both themes'
+        comment: 'Brand green #009E73 is the only colour, used for the champion''s
+          path only; backgrounds and chrome from theme tokens in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -116,23 +117,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'A deliberate hierarchy beyond the baseline: small muted seed numbers,
-          a CHAMPION kicker over the larger champion name, italic decision notes,
-          and name size derived from the longest name'
+        comment: 'Beyond the baseline: small muted seed numbers, a CHAMPION kicker
+          over a larger bold champion name, italic decision notes, name size derived
+          from the longest name'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Elevated slot fills with a thin inner rule, muted connectors at reduced
-          opacity and consistent padding inside slots
+        passed: false
+        comment: Elevated slot fills with a thin inner rule between the slots, connectors
+          at reduced opacity, consistent slot padding
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The focal path is exactly what the spec prescribes, with no further
-          hierarchy chosen
+        comment: The focal path is what the spec prescribes; no further hierarchy
+          chosen
     spec_compliance:
       score: 15
       max: 15
@@ -148,24 +149,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes bullet is met: equal slots, seeds, odd match feeding
-          the upper slot, centring, right-angled connectors at the slot junction ending
-          at the slot middle, round names, a score subtitle, playoff notes, bold winners
-          and muted losers, a gap-free green path to the champion''s box, no axes,
-          computed layout'
+        comment: 'All Notes and A good version shows bullets met: equal slots, seeds
+          before names, odd match feeds upper slot, centring, right-angled connectors
+          from the slot junction to the slot middle, round names, score subtitle,
+          playoff notes beside level scores, bold winners and muted losers, gap-free
+          green path to the champion''s box, no axes, computed layout'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every match is placed from round and match. All 15 matches are shown
+        comment: Every match is placed from round and match; all 15 matches shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format. No legend needed; the subtitle explains
-          the scores
+        comment: Title in the required format; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -175,23 +175,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 seeded teams, upsets (9 over 8, 13 over 4, 10 over 7), three level
-          matches decided by playoff, including the final
+        comment: 16 seeded engines, upsets (9 over 8, 13 over 4, 10 over 7), three
+          level matches decided by a playoff, including the final
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: An invented computer-chess engine knockout with plausible invented
-          engine names. Neutral
+        comment: An invented computer-chess engine knockout with invented chess-pun
+          names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 15 matches, champion wins 4 (R16, QF, SF, Final), every
-          first-round seed pair adds up to 17, and seeds 1 and 2 stand in opposite
-          halves. Decisive games stay at 10 or fewer per 10-game match'
+        comment: 'Checked: 15 matches; champion Knightfern wins 4 (R16, QF, SF, Final);
+          every first-round seed pair adds to 17; seeds 1 and 2 in opposite halves;
+          winner always has the higher score or the playoff; blitz notes read upper
+          slot first, consistent with the winner'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +202,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom. Only short helpers (place, box, rect, halfOf, textSeries)
-          above their first use, plus forEach arrows
+        comment: Top to bottom; only short helpers (halfOf, place, box, rect, textSeries)
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,20 +215,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports. Only the harness globals
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Geometry is computed once and stays lean, with no dead code
+        comment: Geometry computed once, lean, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Calls Highcharts.chart on #container with animation off and the
-          colour scheme pinned. Current API'
+        comment: 'Highcharts.chart on #container, animation off, colour scheme pinned,
+          current API'
     library_mastery:
       score: 4
       max: 10
@@ -237,9 +238,9 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Core line and scatter series with null breaks and dataLabels. Workable,
-          but slot fills drawn as very thick lines are a workaround rather than an
-          idiom
+        comment: Core line series with null breaks carry fills, borders and connectors
+          and scatter dataLabels carry the text; workable, but slot fills drawn as
+          very thick lines are a workaround rather than an idiom
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -249,7 +250,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-25T06:49:44Z'
+  rendered_at: '2026-12-25T07:48:47Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,9 +258,9 @@ impl_tags:
   - layer-composition
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
   - publication-ready
+  - edge-highlighting
