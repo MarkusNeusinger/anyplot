@@ -1,7 +1,7 @@
 // anyplot.ai
 // pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
-// Library: echarts | JavaScript
-// Quality: pending | Created: 2026-12-25
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Created: 2026-12-25
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const DARK_INK = "#1A1A17";
