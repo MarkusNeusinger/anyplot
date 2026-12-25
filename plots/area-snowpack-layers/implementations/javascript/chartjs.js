@@ -153,26 +153,8 @@ const weak = hoarLayers
 const heightUnit = (TOP.match(/\(([^)]*)\)\s*$/) || [])[1];
 const title = `Lärchenkopf Ski Area 1,950 m, Winter 2025/26 · area-snowpack-layers · javascript · chartjs · anyplot.ai`;
 
-// vertical gridlines stand at the first day of each month, in the middle of that day's column
+// the first day of each month: its tick, its gridline and the label placement all key off these columns
 const monthIdx = labels.map((iso, i) => (iso.endsWith("-01") ? i : -1)).filter((i) => i >= 0);
-const monthGrid = {
-  id: "monthGrid",
-  beforeDatasetsDraw(chart) {
-    const { ctx, chartArea, scales } = chart;
-    ctx.save();
-    ctx.strokeStyle = t.grid;
-    ctx.lineWidth = 1;
-    for (const i of monthIdx) {
-      const x = Math.round(scales.x.getPixelForValue(i)) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(x, chartArea.top);
-      ctx.lineTo(x, chartArea.bottom);
-      ctx.stroke();
-    }
-    ctx.restore();
-  },
-};
-
 const weakLabel = {
   id: "weakLayerLabel",
   afterDatasetsDraw(chart) {
@@ -256,7 +238,7 @@ new Chart(canvas, {
       })),
     ],
   },
-  plugins: [monthGrid, weakLabel],
+  plugins: [weakLabel],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -293,7 +275,7 @@ new Chart(canvas, {
           maxRotation: 0,
           callback: (v, i) => (labels[i].endsWith("-01") ? `${MONTHS[+labels[i].slice(5, 7) - 1]} ${labels[i].slice(0, 4)}` : null),
         },
-        grid: { display: false },
+        grid: { offset: false, color: t.grid },
         border: { color: t.inkSoft },
         title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
