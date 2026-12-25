@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-25
@@ -117,16 +117,13 @@ df[TASK] = pd.Categorical(df[TASK], categories=tasks, ordered=True)
 # Fixed reference date, an assumed one inside the season
 today = pd.Timestamp("2026-06-09")
 
-# One tick per month, from the month of the first start
-month_starts = pd.date_range(df[START].min().to_period("M").to_timestamp(), df[END].max(), freq="MS")
-
 plot = (
     ggplot(df, aes(x=START, xend=END, y=TASK, yend=TASK, color=CATEGORY))
     + geom_segment(size=6)
     + geom_vline(xintercept=today, linetype="dashed", color=INK, size=0.75, alpha=0.5)
     + annotate("text", x=today + pd.Timedelta(days=2), y=tasks[0], label="Today", ha="left", size=9, color=INK)
     + scale_color_manual(values=IMPRINT_PALETTE, limits=df[CATEGORY].unique().tolist())
-    + scale_x_datetime(breaks=list(month_starts), labels=[d.strftime("%b %Y") for d in month_starts])
+    + scale_x_datetime(date_breaks="1 month", date_labels="%b %Y")
     + scale_y_discrete(limits=tasks[::-1])
     + labs(title="gantt-basic · python · plotnine · anyplot.ai", x="Date")
     + theme_minimal()
@@ -142,7 +139,7 @@ plot = (
         axis_line=element_line(color=INK_SOFT, size=0.25),
         legend_title=element_text(size=9, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_margin=9,
         legend_position="right",
