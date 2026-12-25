@@ -8,4 +8,4 @@
   repeated keyword or parameter. The few that remain fail in the sandbox, like
   an error at run time. Dotted names of more than 100 parts and module paths of
   more than 200 characters are refused. No plot in the catalogue gains or loses
-  "Use with my data".
+  "Use with my data". (#23860)
