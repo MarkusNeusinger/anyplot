@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' gantt-basic: Basic Gantt Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-25
+#' Quality: 86/100 | Updated: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
@@ -17,8 +17,7 @@ GRID        <- alpha(INK, 0.18)
 # Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
-# Pale gray swatch for the legend entry of the work still to come
-PALE_GRAY <- "#CFCDC4"
+DONE <- "Done"
 STILL_TO_COME <- "Still to come"
 
 # Columns: set these to your table's column names
@@ -64,34 +63,27 @@ BAR_HALF <- 0.31
 # Flat rectangles end exactly on the start and end dates.
 elapsed <- df |>
   filter(.data[[START]] < TODAY) |>
-  mutate(seg_start = .data[[START]], seg_end = pmin(.data[[END]], TODAY))
+  mutate(seg_start = .data[[START]], seg_end = pmin(.data[[END]], TODAY), state = DONE)
 upcoming <- df |>
   filter(.data[[END]] > TODAY) |>
-  mutate(seg_start = pmax(.data[[START]], TODAY), seg_end = .data[[END]])
+  mutate(seg_start = pmax(.data[[START]], TODAY), seg_end = .data[[END]], state = STILL_TO_COME)
+segments <- bind_rows(elapsed, upcoming) |>
+  mutate(state = factor(state, levels = c(DONE, STILL_TO_COME)))
 
 phases <- levels(df[[CATEGORY]])
-fill_values <- c(rep_len(IMPRINT_PALETTE, length(phases)), PALE_GRAY)
 
-p <- ggplot() +
-  geom_rect(data = elapsed,
-            aes(xmin = seg_start, xmax = seg_end,
+p <- ggplot(segments) +
+  geom_rect(aes(xmin = seg_start, xmax = seg_end,
                 ymin = row - BAR_HALF, ymax = row + BAR_HALF,
-                fill = .data[[CATEGORY]])) +
-  geom_rect(data = upcoming,
-            aes(xmin = seg_start, xmax = seg_end,
-                ymin = row - BAR_HALF, ymax = row + BAR_HALF,
-                fill = .data[[CATEGORY]]),
-            alpha = 0.5, show.legend = FALSE) +
-  # Legend-only layer: no row of it is drawn, it just gives "Still to come" its key
-  geom_rect(data = tibble::tibble(seg_start = as.Date(NA), seg_end = as.Date(NA),
-                                  row = NA_real_, key = STILL_TO_COME),
-            aes(xmin = seg_start, xmax = seg_end, ymin = row, ymax = row, fill = key),
-            na.rm = TRUE) +
+                fill = .data[[CATEGORY]], alpha = state)) +
   annotate("segment", x = TODAY, xend = TODAY, y = 0.4, yend = n_tasks + 0.5,
            color = INK_SOFT, linewidth = 0.6, linetype = "dashed") +
   annotate("text", x = TODAY, y = n_tasks + 1.0,
            label = "Today", color = INK, size = 3.2, fontface = "bold") +
-  scale_fill_manual(values = fill_values, limits = c(phases, STILL_TO_COME)) +
+  scale_fill_manual(values = rep_len(IMPRINT_PALETTE, length(phases)), limits = phases) +
+  scale_alpha_manual(values = c(1, 0.5)) +
+  guides(alpha = guide_legend(override.aes = list(fill = INK_SOFT), order = 2),
+         fill = guide_legend(order = 1)) +
   scale_x_date(date_labels = "%b %Y", date_breaks = "1 month",
                limits = c(as.Date("2026-02-01"), as.Date("2026-09-01")),
                expand = expansion(0)) +
@@ -99,7 +91,7 @@ p <- ggplot() +
                      limits = c(0.4, n_tasks + 1.4), expand = expansion(0)) +
   labs(
     title = "New Playground Plan · gantt-basic · r · ggplot2 · anyplot.ai",
-    x = "Project timeline (2026)", y = NULL, fill = CATEGORY
+    x = "Project timeline (2026)", y = NULL, fill = CATEGORY, alpha = "Progress"
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -115,10 +107,10 @@ p <- ggplot() +
     plot.title        = element_text(color = INK, size = 12, face = "plain"),
     legend.position     = "top",
     legend.background   = element_rect(fill = PAGE_BG, color = NA),
-    legend.text         = element_text(color = INK_SOFT, size = 8, margin = margin(l = 4, r = 14)),
-    legend.title        = element_text(color = INK, size = 10, margin = margin(r = 10)),
+    legend.text         = element_text(color = INK_SOFT, size = 8, margin = margin(l = 3, r = 4)),
+    legend.title        = element_text(color = INK, size = 10, margin = margin(r = 6)),
     legend.key          = element_rect(fill = PAGE_BG, color = NA),
-    legend.key.spacing.x = unit(0.4, "cm"),
+    legend.key.spacing.x = unit(0.15, "cm"),
     legend.margin       = margin(b = 6),
     plot.margin         = margin(12, 20, 8, 8)
   )
