@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: map-street-network
 created: '2026-12-24T05:03:40Z'
-updated: '2026-12-24T05:13:17Z'
-generated_by: claude-opus
-workflow_run: 51513043111
+updated: '2026-12-25T18:39:08Z'
+generated_by: claude-sonnet
+workflow_run: 51829700213
 issue: 22884
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,42 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-stree
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - One XY series per road class with allow_interruptions=True and (None, None) breaks
-    draws hundreds of streets as a single polyline set, the idiomatic pygal way to
-    hand many lines over as data
-  - Per-series stroke_style with round linecap/linejoin and widths 3/6/10/16 px gives
-    a clear width hierarchy; primary roads are added last and sit on top of every
-    lower class
-  - Equal aspect computed from one meters-per-pixel scale for both axes, so the grid
-    blocks stay square and the 500 m scale bar is true
+    hands well over a thousand streets to pygal as data
+  - Per-series stroke_style with round linecap and linejoin and widths of 3, 6, 10
+    and 16 px gives a clear width hierarchy; primary roads are added last and sit
+    on top
+  - Equal aspect from one meters-per-pixel scale on both axes, so the blocks stay
+    square and the 500 m scale bar is true
+  - The old centre is built from a jittered hex lattice through scipy's Delaunay,
+    so its short bent lanes share junctions and leave small blocks as dense as the
+    fringe
   - Key, scale bar and 'Invented city' caption share one aligned column east of the
-    map; the key lines use the actual stroke widths of the roads they name
-  - 'Distinct street patterns read at a glance: a square grid quarter, an irregular
-    old centre inside a ring road, seven radial main roads, an organic fringe and
-    a turned grid south of the river, with only two primaries bridging the water'
-  - Water and parks are semantic Imprint blue and green at 50 % opacity beneath the
-    streets; the streets share one ink color that flips cleanly between themes
-  - Interactive SVG/HTML output alongside the PNG, with hoverable series
+    map; the key samples use the true stroke widths
+  - Water and parks in semantic Imprint blue and green at 50 % opacity beneath the
+    streets; the streets share one ink that flips cleanly between themes
   weaknesses:
-  - 'Suggestion: the grid quarter and the south grid connect to the rest only through
-    the radial roads; a few tertiary links into the fringe network would make the
-    city read as one network'
-  - 'Suggestion: the old centre is sparser than the fringe around it; more, shorter
-    bent streets inside the ring would make the dense old core the visual anchor'
+  - 'Suggestion: the change request asked for ten or more streets leading the grid
+    rows into the fringe; six are drawn (grid_y[::3]), which meets the spec''s ''several''
+    but not the request — grid_y[::2] or every row would give eight to sixteen.'
+  - 'Suggestion: PLOT_W and PLOT_H hard-code pygal''s plot-area pixel size for the
+    equal aspect; deriving them from width, height, margin and title size would survive
+    a font change.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: title "Invented City Streets · map-street-network · python · pygal · anyplot.ai" centered in dark ink at the top, about 83 % of the width; no axes, ticks or grid as the spec requires; key column on the right (Water, Park swatches, then Primary/Secondary/Tertiary/Residential line samples at their true widths), a 500 m scale bar with end ticks and an "Invented city" caption. All text dark and readable.
-      Data: near-black streets: a square grid quarter (NW) with a park block left open and secondary/tertiary lines every fifth street, a circular primary ring road around an irregular old centre of bent short streets, an organic fringe of jittered streets east and west of the ring, seven thick radial primaries, a meandering river (muted Imprint blue #4467A3 at 50 %) crossed by two primaries as bridges, a riverside park (green #009E73 at 50 %), and a grid turned 28° on the south bank with secondary avenues. Primaries clearly widest and on top.
+      Background: warm off-white #FAF8F1 across the canvas.
+      Chrome: title "Invented City Streets · map-street-network · python · pygal · anyplot.ai" in dark ink at the top, about 83 % of the width; no axes, ticks or grid as the spec requires; key column on the right (Water and Park swatches, then Primary, Secondary, Tertiary and Residential samples at their true widths), a 500 m scale bar with end ticks and an "Invented city" caption. All text dark and readable; the page around the key is clean.
+      Data: near-black streets: a square grid quarter in the north-west with a park block left open and wider lines every fifth street, six short streets leading its rows east into the fringe; a circular primary ring road around a dense old centre of short bent lanes with small blocks, as dense as the organic fringe east and west of it; seven wide radial primaries; a meandering river in Imprint blue #4467A3 at 50 % crossed by two primaries as bridges; a riverside park in Imprint green #009E73 at 50 %; a grid turned 28 degrees on the south bank with secondary avenues. Primaries widest and on top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, key labels, "500 m" and "Invented city" in light ink #F0EFE8; scale bar in soft light grey. No dark-on-dark text anywhere.
-      Data: identical geometry; streets flip to light ink; water and park use the same Imprint blue and green at 50 % opacity (reading as dark navy and dark green over the dark page), quiet and distinct from the streets. Area colors identical to the light render.
+      Data: identical geometry; streets flip to light ink; water and park keep the same Imprint blue and green at 50 % (reading as dark navy and dark green over the dark page), identical to the light render and quiet beside the streets.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,48 +58,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title ~60 px, key text 44 px, readable in both themes
+        comment: Title about 60 px, key, scale bar and caption text 44 px; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Key column sits clear of the map; no text collisions
+        comment: Key column, scale bar and caption sit clear of the map; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Residential streets thin but visible; key glyphs match the strokes
-          in both themes
+        comment: 3 px residential lanes stay visible even in the dense old centre;
+          key samples match the strokes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome streets; blue water vs green park also differ in lightness
+        comment: Streets in one ink; blue water and green park also differ in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map plus key column fill the landscape canvas; nothing cut off
+        comment: The map and the key column fill the landscape canvas; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes hidden by spec; descriptive title prefix and scale bar
-          in meters'
+        comment: 'N/A: the spec hides the axes; descriptive title prefix, and a scale
+          bar in meters'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint green park, Imprint blue water (semantic), ink streets, correct
-          backgrounds in both themes
+        comment: Imprint blue water and Imprint green park (semantic), ink streets,
+          correct page colors in both themes
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,21 +109,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Key built from the true stroke widths and the scale bar with end
-          ticks set as one typographic column beside the map
+        comment: Key drawn with the true stroke widths, and a scale bar with end ticks,
+          set as one typographic column beside the map
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Key, scale bar and caption left-aligned on one edge with even row
-          spacing; areas without outlines
+          spacing; areas have no outlines, and the grid park is inset from its streets
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Patterns as the spec asks; no further focal point chosen
+        comment: Shows the patterns the spec asks for; no further focal point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -132,27 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Figure-ground street network map with areas
+        comment: Figure-ground street network map with water and park areas
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal aspect, scale bar, invented note, mixed patterns, width by
-          class with primaries on top, areas beneath, few bridges, key, hidden axes,
-          one street color, round caps/joins
+        comment: Equal aspect, scale bar, 'Invented city' note, grid, dense irregular
+          old centre, ring road and radials joined into one network (six links from
+          the grid into the fringe), width by class with primaries on top, areas beneath,
+          two bridges, key, hidden axes, one street color, round caps and joins
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Streets at their coordinates, one scale on both axes
+        comment: Streets at their coordinates, one meters-per-pixel scale on both
+          axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with prefix; key names all road and area classes
+        comment: Correct title format with a prefix; the key names all road and area
+          classes
     data_quality:
       score: 15
       max: 15
@@ -162,21 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid, old centre, ring, radials, river with bridges, parks, organic
-          fringe, turned grid
+        comment: Grid, dense old centre, ring, radials, river with bridges, two parks,
+          organic fringe, turned grid
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible invented city, labelled invented
+        comment: Plausible invented city, labelled as invented
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 4 km x 2.4 km, 90 x 80 m blocks, 120 m river; no Check values
-          in the spec
+        comment: About 4 km by 2.4 km, 90 x 80 m blocks, 40-120 m old-centre lanes,
+          a 120 m river; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -187,33 +191,33 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; three short geometry helpers in the Data block above
-          first use
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: default_rng(7)
+        comment: default_rng(7), plus default_rng(11) for the old centre
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (Delaunay builds the old-centre lanes)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; nothing a library call replaces
+        comment: No fake UI; Delaunay used instead of a hand-written triangulation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -221,24 +225,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with allow_interruptions and None breaks to pack many polylines
-          per series; Style tokens
+        comment: pygal.XY with allow_interruptions and (None, None) breaks packs every
+          street of a class into one series; Style tokens
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Per-series stroke_style (width, linecap, linejoin), fill=True areas
+        comment: Per-series stroke_style (width, linecap, linejoin), fill=True areas,
           and print_labels value labels for the key
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-24T05:09:45Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-67ce66181f
+  rendered_at: '2026-12-25T18:35:12Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - custom-legend
+  - layer-composition
   - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups

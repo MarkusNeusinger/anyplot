@@ -12,45 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-stree
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-street-network/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'The whole map is one d3 data join per layer: d3.groups turns the vertex records
-    into features, d3.line with an equal meter-to-pixel factor k draws areas and streets,
-    so blocks are not stretched in either direction'
+    into features and one d3.line with a single meter-to-pixel factor k draws areas
+    and streets, so blocks are not stretched in either direction'
   - Road classes are drawn in ascending order as separate groups with widths 1.2/2.4/3.8/6
     px, round caps and joins and no casing, so primaries sit on top and every crossing
     stays joined even in the dense old center
-  - 'All four required street patterns read at a glance: a rectangular grid quarter
-    in the west, a jittered, rotated old-center lattice inside a ring road, curved
-    ring streets to the north-east and five radial primaries leaving the market square'
+  - 'All required street patterns read at a glance: a rectangular grid quarter, a
+    jittered, rotated old-center lattice inside the ring road, curved ring streets,
+    and five radial primaries leaving the market square'
   - The river is crossed by exactly three roads (one primary, two tertiary bridges)
-    between embankment roads on both banks, matching the 'only a few bridges' note
+    between embankment roads on both banks
   - A single bottom row holds the width key, the area swatches and a two-segment 0/250
     m/500 m scale bar, with key spacing measured by getComputedTextLength
   - 'Theme tokens drive every element: streets in t.ink flip from near-black to off-white,
-    area opacity is raised on the dark page so water and parks stay visible yet quiet'
+    and area opacity is raised on the dark page so water and parks stay visible yet
+    quiet'
   weaknesses:
+  - 'DQ-01 (both): the old-center lanes stop about 25 m short of the ring road, leaving
+    an empty band along it, and the curved streets north-east of the center stop short
+    of the grid quarter, so the old center and the grid quarter hang on the radial
+    and embankment roads instead of joining their neighbours by several streets →
+    let the outer lanes end on the ring road and run the outer arcs on to the grid''s
+    east edge. Likely cause: the lattice nodes are dropped at ringR − 25 and inArcs
+    cuts the arcs at x > 1200.'
   - 'Suggestion: the north-east and east primary roads end in a short hook where their
     last vertex is clamped to the 3 km boundary; stopping each road at its last inside
     vertex would end them cleanly.'
-  - 'Suggestion: the old-center lattice streets stop about 25 m short of the ring
-    road; letting the outermost nodes meet the ring would tie the old center into
-    the network.'
   - 'Suggestion: the secondary (3.8 px) and tertiary (2.4 px) widths read close on
     the map; a slightly wider secondary would separate the ring road from the grid''s
     tertiary streets more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas.
-      Chrome: bold title "Ashwell Street Plan · map-street-network · javascript · d3 · anyplot.ai" centered at top, grey subtitle "An invented city, generated from a fixed random seed: 514 streets on 3 km × 3 km"; no axes, ticks or grid. Bottom row: "Road class" key (Primary, Secondary, Tertiary, Residential as line samples of growing width), "Area" key (Water blue-grey swatch, Park mint swatch), and a "Scale" bar 0 / 250 m / 500 m. All text dark and readable.
-      Data: all streets in one near-black ink. West: rectangular grid quarter with heavier tertiary lines every fourth street and a square park block. Center-right: irregular jittered old center inside a slightly lobed ring road, a circular green market square at its heart, five thick radial primaries leaving it; north-east: concentric curved streets with spokes. South: a meandering river in quiet blue (#4467A3 at low opacity) between two secondary embankment roads, crossed by the southern primary and two tertiary bridges; a riverside park in green (#009E73 at low opacity); a grid quarter south of the river. Wide primaries clearly stand out over the dense thin residential texture.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
+      Chrome: bold title "Ashwell Street Plan · map-street-network · javascript · d3 · anyplot.ai" centered at the top, grey caption "An invented city, generated from a fixed random seed: 514 streets on 3 km × 3 km"; no axes, ticks or grid. Bottom row: "Road class" key (Primary, Secondary, Tertiary, Residential as line samples of growing width), "Area" key (blue-grey Water swatch, mint Park swatch) and a "Scale" bar 0 / 250 m / 500 m. All text dark and readable.
+      Data: all streets in one near-black ink. West: rectangular grid quarter with heavier tertiary streets every fourth line and a square block park. Center-right: a jittered, rotated old-center lattice of short bent lanes inside the lobed secondary ring road, its outer lanes stopping short of the ring and leaving a thin empty band along it, a round green market square at its heart, five wide primaries radiating from it. North-east: concentric curved streets with spokes; the outer arcs stop in loose ends short of the grid quarter's east edge. South: a meandering river in quiet blue between two secondary embankment roads, crossed by the southern primary and two tertiary bridges; a riverside park in quiet green; a grid quarter south of the river. Primaries clearly stand out over the thin residential texture.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, key labels and scale-bar labels in light ink, all readable; no dark-on-dark text. Scale bar segments flip to off-white fill / page fill.
-      Data: identical geometry; streets flip to off-white ink, water a deep blue and parks a deep green (same hues #4467A3 / #009E73, higher opacity on the dark page), still quiet beneath the streets. Area colors are the same Imprint positions as in light.
+      Chrome: title, caption, key labels and scale labels in light ink, all readable; no dark-on-dark text. The scale bar segments flip to off-white fill / page fill.
+      Data: identical geometry; streets flip to off-white ink; water deep blue and parks deep green (the same hues #4467A3 / #009E73, higher opacity on the dark page), still quiet beneath the streets. Area colors are the same Imprint positions as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,27 +67,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (22 title, 15 subtitle/key, 14 scale); all text
-          readable in both themes
+        comment: Explicit px sizes (22 title, 15 caption/key, 14 scale labels); every
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Key, scale bar and title clear of the map and each other
+        comment: Title, caption, key row and scale bar sit clear of the map and of
+          each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Residential lines thin but visible, primaries dominant; key line
-          samples and swatches match the marks in both themes
+        comment: Thin residential lines visible, primaries dominant; key line samples
+          and swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Road class by width, areas blue vs green with different lightness;
+        comment: Road class by width, water blue vs park green at different lightness;
           CVD-safe
       - id: VQ-05
         name: Layout & Canvas
@@ -96,7 +102,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden by spec); descriptive title and caption with
+        comment: N/A for axes (hidden by spec); descriptive title and a caption with
           units (km)
       - id: VQ-07
         name: Palette Compliance
@@ -104,7 +110,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint blue #4467A3 for water and brand green #009E73 for parks
-          (semantic), theme backgrounds correct, streets in theme ink'
+          (semantic), correct theme backgrounds, streets in theme ink'
     design_excellence:
       score: 11
       max: 20
@@ -115,22 +121,22 @@ review:
         max: 8
         passed: true
         comment: Figure-ground poster look with a computed caption (street count,
-          extent) and a single aligned key row that combines widths, areas and scale
-          with bold group headings
+          extent) and one aligned bottom row combining width key, area swatches and
+          scale with bold group headings
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: No casing so crossings stay joined, alternating-segment scale bar,
-          area opacity tuned per theme; small hooks at two primary ends left unrefined
+          area opacity tuned per theme
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The circular market square as focal point where all radials converge,
-          chosen by the implementation, guides the eye to the old center
+        comment: The circular market square, chosen by the implementation, is the
+          focal point where all radials converge
     spec_compliance:
       score: 15
       max: 15
@@ -154,8 +160,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: x_m/y_m mapped with one factor k for both axes, y flipped so north
-          is up; full extent shown
+        comment: x_m/y_m mapped with one factor k for both axes, north up; full extent
+          shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,16 +170,18 @@ review:
         comment: Title 'Ashwell Street Plan · map-street-network · javascript · d3
           · anyplot.ai'; key labels readable class names
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Grid quarter, irregular old center, ring road, radials, curved streets,
-          river with bridges, three parks, dense residential texture
+        comment: Grid quarter, old center, ring road, radials, curved streets, river
+          with bridges and parks present, but the old-center lanes stop about 25 m
+          short of the ring road and the curved streets stop short of the grid quarter
+          (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +194,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: 514 streets (spec 300-1,500), 4 areas (2-5), extent 3 km
-          x 3 km, grid blocks 110 m, river ~110 m wide, scale bar 500 m consistent
-          with the extent'
+          x 3 km, grid blocks 110 m, river about 110 m wide, scale bar 0/250/500 m
+          consistent with the extent'
     code_quality:
       score: 10
       max: 10
@@ -216,8 +224,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses d3.groups, d3.polygonContains, d3.extent instead of hand-rolled
-          versions
+        comment: Uses d3.groups, d3.polygonContains, d3.extent, d3.sort instead of
+          hand-rolled versions
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,19 +242,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: selectAll().data().join() per layer with a shared d3.line generator,
-          d3.groups/d3.sort to build features
+        comment: selectAll().data().join() per layer with one shared d3.line generator;
+          d3.groups/d3.sort build the features from vertex records
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: d3.polygonContains to cut streets out of parks; getComputedTextLength
-          for measured key layout
+        passed: false
+        comment: d3.polygonContains cuts streets out of parks; getComputedTextLength
+          lays out the key row by measured text
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
   rendered_at: '2026-12-24T05:26:15Z'
+  last_kept:
+    pr: 23958
+    code: no_defect_improvement
+    note: '#23958 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
