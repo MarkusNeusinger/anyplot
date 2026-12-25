@@ -2,7 +2,7 @@ library: ggplot2
 language: r
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:31:44Z'
-updated: '2026-12-25T04:35:37Z'
+updated: '2026-12-25T04:45:35Z'
 generated_by: claude-opus
 workflow_run: 51724100484
 issue: 22985
@@ -12,56 +12,59 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - 'All primed numbers are computed from the Lorentz transform (to_xp/to_ctp with
-    GAMMA) and every label checks out: Lightning A (−1, 2.4) → (−3.05, 3.75), Lightning
-    B (4, 5.4) → (0.95, 3.75), Swell (6, 4) → (4.5, 0.5); the dashed projections end
-    exactly on the ct′ axis at (0.375, 0.625) and on the x′ axis at (5.625, 3.375)'
-  - Tilted-axis ticks are placed at GAMMA·v along the axes, so one primed unit is
-    1.458× an upright unit, exactly the spec's √((1+β²)/(1−β²)) stretch at β = 0.6
-  - 'Two-observer color logic is clean: tilted axes, ticks, names, speed label, simultaneity
-    line and projections all in brand green, upright axes in neutral ink, light lines
-    in their own ochre'
-  - Square window built from the data with coord_fixed(ratio = 1, expand = FALSE)
-    keeps light lines at 45° and the origin inside with room for the past
-  - Worldlines are thick geom_path lines (1.6 mm) over 0.45 mm axes, so the Probe
-    on ct′ and the Weather station on ct read as objects, not axes
-  - Muted bold uppercase region labels, larger green axis names and translucent elevated
-    label boxes give a clear typographic hierarchy in both themes
+  - 'Every primed number is computed: to_xp()/to_ctp() feed the event labels, the
+    simultaneity label (ct′ = 3.75 for both flashes) and the projection endpoints,
+    and Flash A''s (x′, ct′) = (−3.05, 3.75) checks against γ = 1.25'
+  - Tilted-axis ticks are placed at γ·v along each axis, so one primed unit is 1.46×
+    the upright unit on the page, the √((1+β²)/(1−β²)) stretch the spec asks for
+  - Dashed projections from the Supernova end exactly on the ct′ axis at ct′ = 0.5
+    and on the x′ axis at x′ = 4.5, each marked with a small green endpoint dot
+  - 'Color separates the two observers cleanly: brand green only for the tilted axes,
+    their ticks, names, the simultaneity line, projections and the Spaceship worldline;
+    upright axes in INK; light lines in their own ochre and named once along x = −ct'
+  - coord_fixed(ratio = 1, expand = FALSE) on a square window keeps the light lines
+    at exactly 45 degrees with the origin inside and the past visible
+  - 'Clear typographic hierarchy: large bold green axis names, muted uppercase region
+    labels, and event labels on translucent elevated boxes stating both coordinate
+    pairs'
+  - 'A coherent physical story: Earth and a star at rest 6 light-years apart, the
+    star''s worldline ending at its supernova, and two flashes simultaneous for the
+    ship but not for Earth'
   weaknesses:
-  - 'VQ-02 (both): the rotated label ''simultaneous for Probe, ct′ = 3.75'' is crossed
-    by the ochre light line x = −ct through the word ''Probe'', and the ''Lightning
-    B'' label box sits over the Ocean buoy worldline, hiding about 1 unit of it →
-    place both labels clear of other lines (the simultaneity label further along its
-    line toward the lower left or upper right, the Lightning B box left of the event
-    or with a smaller footprint). Likely cause: simul_labels x = x_lim[1] + 2 * unit
-    and event_labels lx/hjust choosing the right side for Lightning B.'
-  - 'DQ-02 (both): the scenario mixes an everyday coastal storm (weather station,
-    ocean buoy, ''Swell reaches buoy'') with a probe at 0.6 c on a km scale, where
-    ct = 4 km is about 13 µs, so the swell event and the storm story are not physically
-    plausible → use a setting where relativistic speeds and these distances fit, for
-    example Earth, a star at 6 light-years, a spaceship and two flashes. Likely cause:
-    the Data block''s object names and the km unit in POS/TIME.'
-  - 'Suggestion: the upright axis tick labels use an ASCII hyphen (''-2'', ''-4'')
-    while the tilted ones use the typographic minus; formatting both with fmt() would
-    make them consistent.'
+  - 'VQ-02 (both): the bold ''Star'' worldline label sits directly on the green x′
+    axis line near (6.5, 3.9), and the Supernova label''s 85 % opaque box covers the
+    light line x = ct around (4, 4) → place both labels clear of the axis and light
+    lines (about 3–4 % of the span away). Likely cause: wl_labels y = top of the Star
+    worldline (ct = 4) with lx = x + 1.5·unit, and event_labels lx = x − 2.5·unit
+    with hjust = 1 for the Supernova.'
+  - 'CQ-04 (code): the light lines, the tilted axes and the simultaneity line are
+    written out as segments to ±4·span (lines 73, 93, 96–97, 121–123) → geom_abline(slope,
+    intercept) draws these infinite lines directly (slope ±1, 1/β, β; intercept GAMMA·ctp·(1
+    − β²) for the simultaneity line). Likely cause: hand-built `far` segments instead
+    of geom_abline().'
+  - 'Suggestion: use the Unicode minus on the upright axis tick labels too (scale
+    labels via scales::label_number(style_negative = "minus")) so they match the tilted-axis
+    ticks.'
+  - 'Suggestion: a slightly heavier weight for the ''simultaneous ct′ = 3.75'' label
+    would give it the same presence as the other green annotations.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; future and past cones filled in a light neutral grey tint, elsewhere unfilled.
-      Chrome: bold title "line-spacetime-minkowski · r · ggplot2 · anyplot.ai" centered (~80% width); axis titles "Position x (km)" and "Time ct (km)" in dark ink; tick labels dark grey; subtle grid. All readable.
-      Data: black upright axes through the origin; ochre light lines x = ±ct to the edges, labeled once "light ray, x = −ct"; green tilted x′ and ct′ axes with green ticks (−2, 2, 4, 6) spaced wider than the upright ticks and green names at the positive ends; thick green Probe worldline along ct′ labeled "Probe, v = 0.6c"; thick red vertical Weather station on ct and blue vertical Ocean buoy at x = 6; three lavender events with coordinate labels for both observers; green simultaneity line through Lightning A and B labeled "ct′ = 3.75"; dashed green projections from "Swell reaches buoy" ending on both tilted axes; FUTURE, PAST, ELSEWHERE ×2 labels in muted bold caps. The light line crosses the simultaneity label text; the Lightning B box covers part of the buoy worldline.
+      Background: warm off-white #FAF8F1 on a 2400×2400 square canvas; future and past cones in a light neutral grey tint, elsewhere unfilled.
+      Chrome: bold dark title "line-spacetime-minkowski · r · ggplot2 · anyplot.ai" centered (~80 % width); axis titles "Position x (light-years)" and "Time ct (light-years)"; tick labels −4…8 and −2…10 in soft ink; subtle grid; upright x and ct axes drawn through the origin in dark ink. All readable.
+      Data: ochre light lines x = ±ct crossing at the origin to the plot edges, labeled "light ray, x = −ct"; green tilted x′ and ct′ axes with ticks (±2, 4, 6) and large "x′"/"ct′" names; thick green Spaceship worldline along ct′ labeled "Spaceship, v = 0.6c"; thick red Earth worldline on the ct axis; thick blue Star worldline at x = 6 ending at the purple Supernova event; purple Flash A and Flash B on a green simultaneity line labeled "simultaneous ct′ = 3.75"; dashed green projections from the Supernova to both tilted axes with endpoint dots; FUTURE, PAST, ELSEWHERE (both sides) labels. First series green #009E73. Minor: "Star" label sits on the x′ line; Supernova label box covers part of the x = ct light line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; cones in a slightly lighter neutral tint.
-      Chrome: title, axis titles in light ink, tick labels light grey, upright axes in light ink; no dark-on-dark text. Label boxes use the dark elevated background with light text.
-      Data: identical categorical colors to the light render (green, ochre, red, blue, lavender); event outlines flip to light ink. Same layout and same overlaps.
+      Chrome: title, axis titles and ticks in light ink, upright axes in light ink, grid subtle; label boxes on the dark elevated tone with light text. No dark-on-dark text.
+      Data: identical categorical colors to the light render (green observer, ochre light lines, red Earth, blue Star, purple events); event outlines flip to light ink. Same layout and same minor label collisions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -69,45 +72,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, all text readable in both themes
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8, annotations 2.4–4.2
+          mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: false
-        comment: Light line crosses the simultaneity label; Lightning B box covers
-          the buoy worldline (defect line)
+        passed: true
+        comment: '''Star'' label sits on the x′ axis line; Supernova label box covers
+          part of the x = ct light line (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick worldlines, visible events and ticks
+        comment: Worldlines thick, axes thin, events large with outlines; all visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, all lines directly labeled
+        comment: Green, ochre, red, blue, purple well separated; observers also told
+          apart by direct labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used
+        comment: Square 2400×2400 canvas filled by the square plot area; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Quantity and unit on both axes
+        comment: Position x (light-years) / Time ct (light-years)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green reserved for the tilted axes; Imprint colors elsewhere;
-          correct backgrounds
+        comment: Brand green reserved for the moving observer; other elements in Imprint
+          positions; theme backgrounds correct
     design_excellence:
       score: 11
       max: 20
@@ -117,22 +124,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Muted bold uppercase region labels, larger green axis names, colored
-          direct labels form a deliberate hierarchy
+        comment: 'Hierarchy beyond baseline: large bold green axis names, muted uppercase
+          region labels, translucent elevated label boxes, Unicode minus on primed
+          numbers'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Translucent elevated label boxes, tick labels offset perpendicular
-          to the tilted axes, projection end dots
+        comment: Tilted tick labels offset perpendicular to their axis, simultaneity
+          label rotated along its line, endpoint dots on projections
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Simultaneity line labeled with its ct′ value, a chosen event pair
-          that shows relativity of simultaneity
+        comment: Star worldline ends at its supernova, tying the projected event to
+          an object; flashes tell the simultaneity story
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +150,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Minkowski diagram with light cone and tilted axes
+        comment: Minkowski diagram with light cone and tilted observer axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: filled cone, region labels,
-          tilted axes named, speed label, wider ticks, projections, simultaneity line,
-          thicker on-axis worldlines'
+        comment: 'All Notes and good-version bullets met: equal scales, filled cones,
+          region labels, named light line, tilted axes named with v = 0.6c, thicker
+          on-axis worldlines, dashed projections ending on the axes, both-observer
+          label, stretched tick spacing, simultaneity line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal scales, origin inside, lines to the edges
+        comment: Marks at their values; origin inside with past visible; fitted axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; all worldlines and the light line directly labeled
+        comment: Mandated title; all worldlines and events directly labeled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,23 +181,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rest objects, moving observer, simultaneous pair, projected event
+        comment: Rest and moving worldlines, simultaneity, projections, past and future
+          all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Coastal storm on a km scale with a 0.6 c probe is not physically
-          plausible (defect line)
+        passed: true
+        comment: Earth, a star 6 ly away, a supernova and a 0.6c spaceship
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked all three events' primed coordinates and the tick stretch
-          1.458 at β = 0.6; spec check values at β = 0.5/0.8 do not apply
+        comment: 'Check values are for β = 0.5/0.8 and do not apply at β = 0.6; verified
+          computed values instead: Flash A (−3.05, 3.75), Flash B (0.95, 3.75), Supernova
+          (4.5, 0.5), tick stretch 1.46'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -196,7 +206,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short math helpers
+        comment: Top to bottom; only short helpers to_xp/to_ctp/fmt
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,16 +221,17 @@ review:
         comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Complexity matches the plot
+        passed: false
+        comment: Infinite lines built as far segments (lines 73, 93, 96–97, 121–123)
+          that geom_abline() draws directly (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg, linewidth API
+        comment: plot-{THEME}.png via ragg; linewidth on geom_label
     library_mastery:
       score: 4
       max: 10
@@ -230,25 +241,28 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Layered geoms with .data pronoun and coord_fixed; default level
+        comment: Layered geoms, .data pronoun, coord_fixed; default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
-  verdict: REJECTED
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-25T04:32:22Z'
+  rendered_at: '2026-12-25T04:42:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
+  - minimal-chrome
   - alpha-blending
