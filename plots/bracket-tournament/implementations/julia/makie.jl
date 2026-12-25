@@ -47,12 +47,12 @@ const SEED_B = "Lower seed"               # role: seed_b
 df = DataFrame(
     ROUND => [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4],
     MATCH => [1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 1, 2, 1],
-    TEAM_A => ["Ashcombe Grammar", "St. Brigid's College", "Kingsmere Academy", "Northgate Lyceum",
+    TEAM_A => ["Ashcombe Grammar", "Thornwick College", "Kingsmere Academy", "Northgate Lyceum",
                "Oakhurst Gymnasium", "Marlow Hill School", "Pinecrest Institute", "Calder Valley High",
                "Ashcombe Grammar", "Kingsmere Academy", "Westbury Prep", "Pinecrest Institute",
                "Ashcombe Grammar", "Marlow Hill School", "Ashcombe Grammar"],
     TEAM_B => ["Fernvale High", "Holloway Park School", "Larchfield Collegiate", "Riverton Day School",
-               "Westbury Prep", "Elmstead Academy", "Ravensworth College", "Brookside School",
+               "Westbury Prep", "Elmstead Academy", "Ravensworth College", "Quillmoor School",
                "Holloway Park School", "Northgate Lyceum", "Marlow Hill School", "Calder Valley High",
                "Northgate Lyceum", "Calder Valley High", "Calder Valley High"],
     SCORE_A => [420, 260, 310, 345, 205, 385, 275, 360, 330, 270, 290, 225, 365, 280, 295],
@@ -61,8 +61,8 @@ df = DataFrame(
                "Westbury Prep", "Marlow Hill School", "Pinecrest Institute", "Calder Valley High",
                "Ashcombe Grammar", "Northgate Lyceum", "Marlow Hill School", "Calder Valley High",
                "Ashcombe Grammar", "Calder Valley High", "Calder Valley High"],
-    TIEBREAK => ["", "tiebreak question 20–0", "", "", "", "", "", "",
-                 "", "", "tiebreak question 10–0", "", "", "", ""],
+    TIEBREAK => ["", "tiebreak question 0–10", "", "", "", "", "", "",
+                 "", "", "tiebreak question 0–10", "", "", "", ""],
     SEED_A => [1, 8, 5, 4, 6, 3, 7, 2, 1, 5, 11, 7, 1, 3, 1],
     SEED_B => [16, 9, 12, 13, 11, 14, 10, 15, 9, 4, 3, 2, 4, 2, 2],
 )
@@ -104,14 +104,15 @@ limits!(ax, -4, AX_W + 4, AX_H, 0)  # y grows downward, so match 1 stands at the
 rowgap!(fig.layout, 1, 4)
 rowgap!(fig.layout, 2, 6)
 
-# Round names above their columns
+# Round names sit just above the first row of boxes, the same grey for every column
+header_y = match_y(1, 1) - slot_h - 12
 for r in 1:n_rounds
     left = 2^(n_rounds - r + 1)
-    text!(ax, col_x(r) + slot_w / 2, HEADER_H / 2 - 6; text = get(ROUND_NAMES, left, "Round of $left"), align = (:center, :center),
+    text!(ax, col_x(r) + slot_w / 2, header_y; text = get(ROUND_NAMES, left, "Round of $left"), align = (:center, :center),
           fontsize = 16, font = :bold, color = INK_SOFT)
 end
-text!(ax, col_x(n_rounds + 1) + slot_w / 2, HEADER_H / 2 - 6; text = "Champion",
-      align = (:center, :center), fontsize = 16, font = :bold, color = BRAND)
+text!(ax, col_x(n_rounds + 1) + slot_w / 2, header_y; text = "Champion",
+      align = (:center, :center), fontsize = 16, font = :bold, color = INK_SOFT)
 
 # Connecting lines: from where a match's slots meet to the middle of the slot its winner fills
 grey_path = Point2f[]
