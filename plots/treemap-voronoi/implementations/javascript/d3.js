@@ -1,7 +1,7 @@
 // anyplot.ai
 // treemap-voronoi: Voronoi Treemap with Area-Proportional Cells
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2026-12-25
+// Quality: 89/100 | Updated: 2026-12-25
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -167,14 +167,14 @@ svg.append("g").selectAll("path").data(groups.filter((g) => g.cell.length > 2)).
 svg.append("path").attr("d", line(circle)).attr("pointer-events", "none").attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
 // Item labels: the name (on one line, or split over two) above the share, placed where the whole block
-// fits inside the cell with a clear margin to its borders; type shrinks by up to 30 % before a cell stays bare
+// fits inside the cell with a clear margin to its borders; type shrinks by up to 20 % before a cell stays bare
 const measurer = svg.append("text").attr("visibility", "hidden");
 const textWidth = (str, size, weight) =>
   measurer.style("font-size", `${size}px`).style("font-weight", weight).text(str).node().getComputedTextLength();
-const NAME_SIZE = 15;
-const SHARE_SIZE = 14;
+const NAME_SIZE = 16;
+const SHARE_SIZE = 15;
 const LABEL_MARGIN = 7; // clearance between label text and the cell border, in px
-const MIN_SCALE = 0.7;
+const MIN_SCALE = 0.8;
 const LINE_GAP = 1.22;
 
 // Candidate line layouts for a label: name on one line, or split at the space that balances the halves
