@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -28,6 +28,8 @@ EVENT = IMPRINT_PALETTE[4]
 OTHER_WORLDLINES = [IMPRINT_PALETTE[2], IMPRINT_PALETTE[1], IMPRINT_PALETTE[5], IMPRINT_PALETTE[6]]
 
 # Constants
+NAME_SHIFT_X, NAME_SHIFT_CT = 0.24, 0.035  # offset of the moving worldline name from its head, as window fractions
+LEADER_FROM = 0.27  # where the leader leaves the readout block, as a fraction of the window
 BETA = 0.6  # speed of the moving observer (the probe) as a fraction of c
 GAMMA = 1 / np.sqrt(1 - BETA**2)
 WORLDLINE, EVENT_KIND = "worldline", "event"  # the two values of the kind column
@@ -45,7 +47,7 @@ arrival = 5.8 / BETA
 df = pd.DataFrame(
     {
         OBJECT: ["Earth", "Earth", "Verdant", "Verdant", "Kestrel probe", "Kestrel probe"]
-        + ["Flare A", "Flare B", "Meteor C"],
+        + ["Flare A", "Flare B", "Flash C"],
         KIND: [WORLDLINE] * 6 + [EVENT_KIND] * 3,
         STEP: [1, 2, 1, 2, 1, 2, 1, 1, 1],
         X: [0.0, 0.0, 5.8, 5.8, 0.0, 5.8, -5.0, 7.0, 2.0],
@@ -177,9 +179,20 @@ for name, path in worldlines.groupby(OBJECT, sort=False):
     colour = OBSERVER if on_ct_prime else next(others)
     points = list(zip(path[X], path[CT], strict=True))
     at_rest = np.allclose(path[X], path[X].iloc[0])
-    end = 0 if at_rest else -1  # objects at rest are named at their foot, moving ones at their head
-    points[end] = {"value": points[end], "label": name}
+    if at_rest:  # objects at rest are named at their foot
+        points[0] = {"value": points[0], "label": name}
     series.append((name, points, colour, colour, {"stroke_style": {"width": 12}, "dots_size": 0}))
+    if not at_rest:  # a moving one is named left of its head, above the dashed projection that ends near it
+        head_x, head_ct = points[-1]
+        series.append(
+            (
+                f"{name} name",
+                [{"value": (head_x - span * NAME_SHIFT_X, head_ct + span * NAME_SHIFT_CT), "label": name}],
+                colour,
+                colour,
+                {"stroke": False, "dots_size": 0},
+            )
+        )
 
 # Events: simultaneous ones for the moving observer share one line parallel to the x' axis
 events = df[df[KIND] == EVENT_KIND].copy()
@@ -218,14 +231,18 @@ if len(off_axes):
     focus = off_axes.loc[off_axes[CT].idxmax()]
     on_x_prime = (GAMMA * focus["x_prime"], GAMMA * BETA * focus["x_prime"])
     on_ct_prime = (GAMMA * BETA * focus["ct_prime"], GAMMA * focus["ct_prime"])
+    leader_opts = {"stroke_style": {"width": 2}, "show_dots": False}
     dashed = {"stroke_style": {"width": 4, "dasharray": "22, 14"}, "show_dots": False}
     series.append(("to x' axis", [(focus[X], focus[CT]), on_x_prime], OBSERVER, OBSERVER, dashed))
     series.append(("to ct' axis", [(focus[X], focus[CT]), on_ct_prime], OBSERVER, OBSERVER, dashed))
+    # A thin neutral leader joins the readout block to the event it describes
+    leader_start = (x_min + span * LEADER_FROM, focus[CT])
+    series.append(("Leader", [leader_start, (focus[X], focus[CT])], INK_MUTED, INK_MUTED, leader_opts))
     series.append(
         (
             "Coordinates",
             [
-                {"value": (x_min + span * 0.01, ct_max - span * (0.04 + 0.04 * i)), "label": text}
+                {"value": (x_min + span * 0.01, focus[CT] + span * 0.04 * (1 - i)), "label": text}
                 for i, text in enumerate(
                     [
                         f"{focus[OBJECT]}",
