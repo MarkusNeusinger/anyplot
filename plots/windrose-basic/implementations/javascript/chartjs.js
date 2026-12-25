@@ -16,38 +16,38 @@ const FREQUENCY = "Frequency of observations (%)";  // role: frequency
 // observations and sum to 100 (prevailing westerly/south-westerly wind with a
 // secondary north-westerly lobe from post-frontal outflow).
 const data = [
-  { [DIRECTION]: "N", [SPEED]: "0–5 m/s", [FREQUENCY]: 2.5 },
-  { [DIRECTION]: "N", [SPEED]: "5–10 m/s", [FREQUENCY]: 2.0 },
-  { [DIRECTION]: "N", [SPEED]: "10–15 m/s", [FREQUENCY]: 1.0 },
-  { [DIRECTION]: "N", [SPEED]: "15+ m/s", [FREQUENCY]: 0.5 },
-  { [DIRECTION]: "NE", [SPEED]: "0–5 m/s", [FREQUENCY]: 2.2 },
-  { [DIRECTION]: "NE", [SPEED]: "5–10 m/s", [FREQUENCY]: 1.8 },
-  { [DIRECTION]: "NE", [SPEED]: "10–15 m/s", [FREQUENCY]: 0.7 },
-  { [DIRECTION]: "NE", [SPEED]: "15+ m/s", [FREQUENCY]: 0.3 },
-  { [DIRECTION]: "E", [SPEED]: "0–5 m/s", [FREQUENCY]: 2.2 },
-  { [DIRECTION]: "E", [SPEED]: "5–10 m/s", [FREQUENCY]: 1.8 },
-  { [DIRECTION]: "E", [SPEED]: "10–15 m/s", [FREQUENCY]: 0.7 },
-  { [DIRECTION]: "E", [SPEED]: "15+ m/s", [FREQUENCY]: 0.3 },
-  { [DIRECTION]: "SE", [SPEED]: "0–5 m/s", [FREQUENCY]: 2.8 },
-  { [DIRECTION]: "SE", [SPEED]: "5–10 m/s", [FREQUENCY]: 2.5 },
-  { [DIRECTION]: "SE", [SPEED]: "10–15 m/s", [FREQUENCY]: 1.2 },
-  { [DIRECTION]: "SE", [SPEED]: "15+ m/s", [FREQUENCY]: 0.5 },
-  { [DIRECTION]: "S", [SPEED]: "0–5 m/s", [FREQUENCY]: 3.5 },
-  { [DIRECTION]: "S", [SPEED]: "5–10 m/s", [FREQUENCY]: 3.8 },
-  { [DIRECTION]: "S", [SPEED]: "10–15 m/s", [FREQUENCY]: 2.5 },
-  { [DIRECTION]: "S", [SPEED]: "15+ m/s", [FREQUENCY]: 1.2 },
-  { [DIRECTION]: "SW", [SPEED]: "0–5 m/s", [FREQUENCY]: 5.0 },
-  { [DIRECTION]: "SW", [SPEED]: "5–10 m/s", [FREQUENCY]: 8.0 },
-  { [DIRECTION]: "SW", [SPEED]: "10–15 m/s", [FREQUENCY]: 7.0 },
-  { [DIRECTION]: "SW", [SPEED]: "15+ m/s", [FREQUENCY]: 4.0 },
-  { [DIRECTION]: "W", [SPEED]: "0–5 m/s", [FREQUENCY]: 5.0 },
-  { [DIRECTION]: "W", [SPEED]: "5–10 m/s", [FREQUENCY]: 8.5 },
-  { [DIRECTION]: "W", [SPEED]: "10–15 m/s", [FREQUENCY]: 7.5 },
-  { [DIRECTION]: "W", [SPEED]: "15+ m/s", [FREQUENCY]: 4.0 },
-  { [DIRECTION]: "NW", [SPEED]: "0–5 m/s", [FREQUENCY]: 4.0 },
-  { [DIRECTION]: "NW", [SPEED]: "5–10 m/s", [FREQUENCY]: 6.0 },
-  { [DIRECTION]: "NW", [SPEED]: "10–15 m/s", [FREQUENCY]: 4.5 },
-  { [DIRECTION]: "NW", [SPEED]: "15+ m/s", [FREQUENCY]: 2.5 },
+  { [DIRECTION]: "N", [SPEED]: "0–3 m/s", [FREQUENCY]: 2.5 },
+  { [DIRECTION]: "N", [SPEED]: "3–6 m/s", [FREQUENCY]: 2.0 },
+  { [DIRECTION]: "N", [SPEED]: "6–9 m/s", [FREQUENCY]: 1.0 },
+  { [DIRECTION]: "N", [SPEED]: "9+ m/s", [FREQUENCY]: 0.5 },
+  { [DIRECTION]: "NE", [SPEED]: "0–3 m/s", [FREQUENCY]: 2.2 },
+  { [DIRECTION]: "NE", [SPEED]: "3–6 m/s", [FREQUENCY]: 1.8 },
+  { [DIRECTION]: "NE", [SPEED]: "6–9 m/s", [FREQUENCY]: 0.7 },
+  { [DIRECTION]: "NE", [SPEED]: "9+ m/s", [FREQUENCY]: 0.3 },
+  { [DIRECTION]: "E", [SPEED]: "0–3 m/s", [FREQUENCY]: 2.2 },
+  { [DIRECTION]: "E", [SPEED]: "3–6 m/s", [FREQUENCY]: 1.8 },
+  { [DIRECTION]: "E", [SPEED]: "6–9 m/s", [FREQUENCY]: 0.7 },
+  { [DIRECTION]: "E", [SPEED]: "9+ m/s", [FREQUENCY]: 0.3 },
+  { [DIRECTION]: "SE", [SPEED]: "0–3 m/s", [FREQUENCY]: 2.8 },
+  { [DIRECTION]: "SE", [SPEED]: "3–6 m/s", [FREQUENCY]: 2.5 },
+  { [DIRECTION]: "SE", [SPEED]: "6–9 m/s", [FREQUENCY]: 1.2 },
+  { [DIRECTION]: "SE", [SPEED]: "9+ m/s", [FREQUENCY]: 0.5 },
+  { [DIRECTION]: "S", [SPEED]: "0–3 m/s", [FREQUENCY]: 3.5 },
+  { [DIRECTION]: "S", [SPEED]: "3–6 m/s", [FREQUENCY]: 3.8 },
+  { [DIRECTION]: "S", [SPEED]: "6–9 m/s", [FREQUENCY]: 2.5 },
+  { [DIRECTION]: "S", [SPEED]: "9+ m/s", [FREQUENCY]: 1.2 },
+  { [DIRECTION]: "SW", [SPEED]: "0–3 m/s", [FREQUENCY]: 5.0 },
+  { [DIRECTION]: "SW", [SPEED]: "3–6 m/s", [FREQUENCY]: 8.0 },
+  { [DIRECTION]: "SW", [SPEED]: "6–9 m/s", [FREQUENCY]: 7.0 },
+  { [DIRECTION]: "SW", [SPEED]: "9+ m/s", [FREQUENCY]: 4.0 },
+  { [DIRECTION]: "W", [SPEED]: "0–3 m/s", [FREQUENCY]: 5.0 },
+  { [DIRECTION]: "W", [SPEED]: "3–6 m/s", [FREQUENCY]: 8.5 },
+  { [DIRECTION]: "W", [SPEED]: "6–9 m/s", [FREQUENCY]: 7.5 },
+  { [DIRECTION]: "W", [SPEED]: "9+ m/s", [FREQUENCY]: 4.0 },
+  { [DIRECTION]: "NW", [SPEED]: "0–3 m/s", [FREQUENCY]: 4.0 },
+  { [DIRECTION]: "NW", [SPEED]: "3–6 m/s", [FREQUENCY]: 6.0 },
+  { [DIRECTION]: "NW", [SPEED]: "6–9 m/s", [FREQUENCY]: 4.5 },
+  { [DIRECTION]: "NW", [SPEED]: "9+ m/s", [FREQUENCY]: 2.5 },
 ];
 
 // Plot: reads only data and the constants above
@@ -59,13 +59,44 @@ const speedBins = [...new Set(data.map((d) => d[SPEED]))];
 // wedges into a stacked ring per direction: each dataset's arc reaches exactly
 // its own cumulative frequency, so the band between two rings equals that
 // bin's real share.
-const cumulativeBySpeedBin = speedBins.map((_, bin) =>
+// Hiding a bin in the legend restacks the rest: the sums then skip hidden bins.
+const stackedAt = (bin, isShown) =>
   directions.map((dir) =>
     data
-      .filter((d) => d[DIRECTION] === dir && speedBins.indexOf(d[SPEED]) <= bin)
+      .filter((d) => d[DIRECTION] === dir && speedBins.indexOf(d[SPEED]) <= bin && isShown(speedBins.indexOf(d[SPEED])))
       .reduce((sum, d) => sum + d[FREQUENCY], 0),
-  ),
-);
+  );
+const cumulativeBySpeedBin = speedBins.map((_, bin) => stackedAt(bin, () => true));
+
+// The rings stay fixed whatever is hidden: every 5% up to the longest spoke.
+const RING_STEP = 5;
+const ringMax = Math.ceil(Math.max(...cumulativeBySpeedBin[speedBins.length - 1]) / RING_STEP) * RING_STEP;
+const rings = Array.from({ length: ringMax / RING_STEP }, (_, i) => (i + 1) * RING_STEP);
+
+// Ring labels stand upright just outside their rings on the boundary between
+// NE and E (67.5° clockwise from north), where no wedge reaches, on a page backing.
+const ringLabels = {
+  id: "ringLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx, scales: { r } } = chart;
+    const angle = (67.5 - 90) * (Math.PI / 180);
+    ctx.save();
+    ctx.font = "500 14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    rings.forEach((v) => {
+      const radius = r.getDistanceFromCenterForValue(v) + 17;
+      const x = r.xCenter + Math.cos(angle) * radius;
+      const y = r.yCenter + Math.sin(angle) * radius;
+      const w = ctx.measureText(v + "%").width;
+      ctx.fillStyle = t.pageBg;
+      ctx.fillRect(x - w / 2 - 4, y - 11, w + 8, 22);
+      ctx.fillStyle = t.ink;
+      ctx.fillText(v + "%", x, y);
+    });
+    ctx.restore();
+  },
+};
 
 // The speed bins are ordered, so they take evenly spaced steps of the Imprint
 // sequential marks ramp, calm to strong, instead of categorical colors.
@@ -83,6 +114,7 @@ document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
   type: "polarArea",
+  plugins: [ringLabels],
   data: {
     labels: directions,
     datasets: speedBins.map((_, bin) => ({
@@ -135,7 +167,20 @@ new Chart(canvas, {
             item.index,
             !chart.isDatasetVisible(item.index),
           );
+          chart.data.datasets.forEach((ds, bin) => {
+            ds.data = stackedAt(bin, (b) => chart.isDatasetVisible(b));
+          });
           chart.update();
+        },
+      },
+      tooltip: {
+        callbacks: {
+          title: () => "",
+          // The datasets hold running sums, so the tooltip reads the bin's own share.
+          label: (ctx) => {
+            const share = data.find((d) => d[DIRECTION] === directions[ctx.dataIndex] && d[SPEED] === speedBins[ctx.datasetIndex])[FREQUENCY];
+            return `${directions[ctx.dataIndex]}, ${speedBins[ctx.datasetIndex]}: ${share.toFixed(1)}%`;
+          },
         },
       },
     },
@@ -145,7 +190,8 @@ new Chart(canvas, {
         // rotate by half a sector and centre the labels: N is then centred on
         // north and each wedge on its compass label.
         startAngle: -22.5,
-        beginAtZero: true,
+        min: 0,
+        max: ringMax,
         angleLines: { color: t.grid },
         grid: { color: t.grid, circular: true },
         pointLabels: {
@@ -154,18 +200,8 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16, weight: "500" },
         },
-        ticks: {
-          color: t.ink,
-          // z > 0 draws tick labels after the datasets (see Chart.js core.scale
-          // _layers()) — without it the opaque wedges paint over the numbers
-          // wherever a wedge's radius exceeds a gridline.
-          z: 1,
-          showLabelBackdrop: true,
-          backdropColor: t.elevatedBg,
-          backdropPadding: 4,
-          font: { size: 13 },
-          callback: (value) => value + "%",
-        },
+        // Gridlines every RING_STEP; their labels come from the ringLabels plugin.
+        ticks: { display: false, stepSize: RING_STEP },
       },
     },
   },
