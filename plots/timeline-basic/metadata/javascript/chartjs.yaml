@@ -12,40 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
-  - Markers are drawn by Chart.js scatter datasets, one per category, at their true
-    day offsets on a single horizontal linear axis, so the spacing between events
-    is the time between them.
-  - Date ticks sit on UTC quarter starts (Jan, Apr, Jul, Oct) through afterBuildTicks,
-    so every 'Mon YYYY' tick marks the first of its month and the intervals read evenly.
+  - Markers are Chart.js scatter datasets, one per category, at their true day offsets
+    on one horizontal linear axis, so marker distance is the time between events.
+  - The date axis is Chart.js's own scale, with ticks on UTC quarter starts via afterBuildTicks
+    and a UTC tick callback.
   - Labels alternate above and below the spine, each tied to its marker by a stem,
     with a bold ink event name over a soft-ink month-year date; no label collides
     in either theme.
-  - 'Chart.js plugin lifecycle layers the drawing: spine and stems in beforeDatasetsDraw
+  - 'The plugin lifecycle layers the drawing: spine and stems in beforeDatasetsDraw
     under the markers, labels in afterDatasetsDraw over them.'
-  - 'Imprint palette in canonical order from ANYPLOT_TOKENS (API in #009E73), page-colored
-    marker outlines, chrome flips correctly between #FAF8F1 and #1A1A17.'
+  - 'Imprint palette in canonical order from ANYPLOT_TOKENS (API #009E73), page-colored
+    marker rings, chrome flips correctly between #FAF8F1 and #1A1A17.'
   weaknesses:
-  - 'Suggestion: the empty bands between the title and the upper labels and between
-    the lower labels and the date axis could be tightened so the timeline sits closer
-    to its date ticks.'
+  - 'VQ-05 (both): the title sits about 140 px below the top edge, an empty band of
+    about 290 px (of 1800) separates it from the upper labels and about 210 px more
+    lies between the lower labels and the date axis → bring the title to the top and
+    the stem rows toward title and axis so each band shrinks by more than half. Likely
+    cause: layout.padding.top 60 and the y range of ±1.8 around markers at ±1.'
+  - 'Suggestion: example events at an uneven cadence, with a few close together and
+    some clearly longer gaps, would show what the spec''s Data describes better than
+    the near-even six-week rhythm.'
+  - 'Suggestion: event names that say what happened on the date (a launch, a release)
+    read better than names of longer activities such as ''Multi-Region Deployment''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centered dark title 'timeline-basic · javascript · chartjs · anyplot.ai'; a faint grey horizontal spine across the middle with dark-grey stems; a date axis at the bottom with ticks Jan 2024, Apr 2024, Jul 2024, Oct 2024, Jan 2025, Apr 2025, Jul 2025 (quarter starts, evenly spaced) and the axis title 'Date'; legend API / Platform / Mobile centered below. All text in dark ink or soft ink, readable.
-      Data: 12 event markers (11px radius, page-colored outline) alternating above and below the spine, each with a bold event name and a soft-ink month-year date; API in #009E73 green, Platform lavender, Mobile blue.
+      Chrome: centered dark title 'timeline-basic · javascript · chartjs · anyplot.ai' set well below the top edge; a faint grey spine across the middle with soft-ink stems; a date axis at the bottom with ticks Jan 2024 ... Jul 2025 on quarter starts and the title 'Date'; legend API / Platform / Mobile centered below. Wide empty bands between the title and the upper labels and between the lower labels and the axis. All text readable, dark on light.
+      Data: 12 markers (11px radius, page-colored ring) at the ends of stems alternating above and below the spine, each with a bold event name and a soft-ink month-year date; API #009E73 green, Platform lavender, Mobile blue. No collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout; title, event names, ticks, axis title and legend in light ink, date sub-labels in light soft ink, stems light grey, spine a subtle dark grey. No dark-on-dark text.
-      Data: marker colors identical to the light render (green, lavender, blue).
+      Chrome: same layout; title, names, ticks, axis title and legend in light ink, dates and stems in light soft ink, spine a subtle dark grey. No dark-on-dark text.
+      Data: marker colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -53,43 +59,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Every size set explicitly (title 22px, event labels 600 15px, date
-          sub-labels 13px, ticks 14px, axis title and legend 16px, CSS px at dpr 2);
-          readable in both themes.
+        comment: Every size set explicitly (title 22px, names 600 15px, dates 13px,
+          ticks 14px, axis title and legend 16px); readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating above/below labels keep all 12 event names and date sub-labels
-          clear of each other, the stems and the markers.
+        comment: Alternating above/below labels keep all 12 names and dates clear
+          of each other, the stems and the markers.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse events as 11px-radius markers with a 2px page-colored outline,
-          clearly visible in both themes; legend point-style glyphs match the marks.
+        comment: 12 sparse markers at 11px radius with a page-colored ring, clearly
+          visible in both themes; legend glyphs match.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated Imprint hues (green, lavender, blue); no red-green
-          sole signal; text contrast good on both surfaces.
+        comment: Three well-separated Imprint hues; no red-green signal; text contrast
+          good on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Spine, labels, date axis and legend use the 3200x1800 canvas; nothing
-          cut off; end ticks inside the edges.
+        passed: false
+        comment: Title set about 140 px below the top edge, an empty band of about
+          290 px between it and the upper labels and about 210 px between the lower
+          labels and the date axis (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X axis titled 'Date', descriptive for a temporal axis; no units apply.
+        comment: X axis titled 'Date'; no units apply.
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,26 +111,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Raised one: a two-level label typography chosen for this chart (bold
-          600 ink event name over a smaller soft-ink date) gives each event a title-and-subtitle
-          hierarchy.'
+          ink event name over a smaller soft-ink date).'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: 'Raised one: hidden value axis, spine in the faint grid tone under
-          soft-ink stems, markers outlined in the page color so stems end cleanly
-          at them; large empty bands above the upper and below the lower label rows
-          remain.'
+          soft-ink stems, markers ringed in the page color so the stems end cleanly;
+          the wide empty bands hold it back.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: chronology and category colors displayed; no hierarchy
-          or focal point chosen beyond the Notes.'
+        comment: 'Default: chronology and category colors displayed; no focal point
+          chosen beyond the Notes.'
     spec_compliance:
       score: 15
       max: 15
@@ -134,24 +138,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct horizontal event timeline: markers on a time axis with labels
-          and connectors; no unasked layers.'
+        comment: Horizontal event timeline with markers, stems and labels; no unasked
+          layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 markers at their dates on one horizontal axis; C2 stems and alternating
-          labels; C3 month-year dates; C4 one color per category with a legend; C5
-          no extra layers. All Notes met.
+        comment: C1 markers at their dates on one horizontal axis (at the stem ends,
+          which C6 permits); C2 labels alternate above/below at their own markers;
+          C3 month-year printed at every event; C4 one color per category with a legend;
+          C5 nothing extra.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their true day offsets; the y alternation carries no value
-          (C6). Ticks on UTC quarter starts, each label on the first of its month,
-          so a date can be read off the axis.
+        comment: Markers at their true day offsets; ticks on UTC quarter starts so
+          a date can be read off the axis.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,22 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 events in 3 categories over 18 months; alternation, category coloring
-          and connectors all exercised.
+        comment: 12 events in 3 categories; alternation, category coloring and connectors
+          exercised. The near-even cadence departs from the spec's Data, which the
+          routing table does not deduct.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible cloud-platform product roadmap with realistic
-          milestone names.
+        comment: A neutral, plausible product roadmap with realistic milestone names.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Dates Jan 2024 to Jul 2025 at a ~6-week cadence suit a roadmap; checked
-          all 12 date sub-labels against the data rows. No Check values in the spec.
+        comment: Checked all 12 date labels against the data rows and their positions
+          against the quarter ticks. No Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -193,57 +197,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; the Chart.js plugin object and short date
-          helpers are what the library asks for.
+        comment: Flat top-to-bottom script; short dayOffset/formatDate helpers above
+          their use and the Chart.js plugin object.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic records; UTC-only date handling.
+        comment: Hard-coded records; UTC-only date handling.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the Chart global and ANYPLOT_TOKENS.
+        comment: No imports.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the afterBuildTicks quarter-start loop is
-          needed because the page has no date adapter for a time scale.
+        comment: Appropriate complexity; the afterBuildTicks loop is needed without
+          a date adapter.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract followed: canvas appended to #container, responsive,
-          maintainAspectRatio false, animation false; Chart.js 4 API.'
+        comment: Mount-node contract followed; animation false; Chart.js 4 API.
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'Default: scatter datasets carry the data on a linear axis with a
-          UTC tick callback, as the library prompt prescribes.'
+        passed: true
+        comment: 'Raised one: the date axis is Chart.js''s own linear scale, with
+          ticks placed on UTC quarter starts through the afterBuildTicks scale hook
+          and written back by a tick callback.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: 'Raised one: the Chart.js plugin lifecycle (beforeDatasetsDraw /
-          afterDatasetsDraw) layers spine, stems and labels around the library''s
-          own marks.'
+        passed: true
+        comment: 'Raised one: the plugin lifecycle (beforeDatasetsDraw / afterDatasetsDraw)
+          layers spine, stems and labels around the library''s own markers.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
   rendered_at: '2026-12-15T12:56:10Z'
+  last_kept:
+    pr: 24079
+    code: no_defect_improvement
+    note: '#24079 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
