@@ -91,7 +91,7 @@ miss is a prompt to look, not a verdict: open the rows behind it.
 | Metric | Target | When it misses, look at |
 |---|---|---|
 | Merge rate | 5–50 % over ≥ 30 decisions | High: are merges carried by real defects (§4)? Low: are good regens kept on technicalities (`no_visible_improvement` with visible fixes)? |
-| Merges without a carrier | 0 | Every one is a gate bug unless the code path carried it (`code_fixes` ≥ 1). |
+| Merges without a carrier | 0 | Counts only the reason code `merge`; every other code names the path that carried the merge, such as `change_request_identity`. Read the reason: the code path (`code_fixes` ≥ 1), the readiness path, and the native route also merge with this code. Anything else is a gate bug. |
 | Merges carried only by `P`/`new` | read each | The re-score found the defect itself. Real creep removal is fine; a "defect" invented to justify the new render is the motivated-classification risk. |
 | `regen_json_invalid` | 0 (alarm > 10 %) | The review prompt's step 8b; a pattern across libraries is a prompt fix. |
 | Unverified claims | 0 (alarm > 20 %) | The review claims a criterion moved that its own scores don't confirm. |

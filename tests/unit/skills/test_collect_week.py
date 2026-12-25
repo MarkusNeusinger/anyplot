@@ -108,6 +108,12 @@ class TestRows:
         row = cw.build_row(_pull(), _comments(record, None), None, PAIR)
         assert "merge_without_carrier" not in row["flags"]
 
+    @pytest.mark.parametrize("code", ["adapt_identity", "adapt_form", "change_request_identity", "score_floor"])
+    def test_a_merge_whose_code_names_its_path_is_not_flagged(self, cw, code):
+        record = _record(code=code, improvements={"carriers": 0, "carriers_pn": 0, "code": 0})
+        row = cw.build_row(_pull(), _comments(record, None), None, PAIR)
+        assert row["code"] == code and "merge_without_carrier" not in row["flags"]
+
     def test_merge_carried_only_by_p_items(self, cw):
         record = _record(improvements={"carriers": 2, "carriers_pn": 2, "code": 0})
         assert "merge_pn_only" in cw.build_row(_pull(), _comments(record, None), None, PAIR)["flags"]

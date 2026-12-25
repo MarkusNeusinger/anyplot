@@ -4270,6 +4270,9 @@ def _stale_pair() -> dict:
     return pair
 
 
+ONE_PIXEL = 1 / (3200 * 1800)  # the smallest difference a pair can show; rounded for the record it reads 0
+
+
 class TestChangeRequestPath:
     """A change only the code shows carries when a change request asked for it and the renders are the same."""
 
@@ -4288,6 +4291,68 @@ class TestChangeRequestPath:
         result = decide(_request_inp(regen=_regen(improvements=suggestion, change_request_applied=True)))
         assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
         assert "change-request path" not in result.reason
+
+    @pytest.mark.parametrize(
+        ("light", "dark", "expected"),
+        [
+            (0.0, 0.0, (MERGE, "change_request_identity")),
+            (0, 0, (MERGE, "change_request_identity")),
+            (ONE_PIXEL, 0.0, (KEEP, "no_defect_improvement")),
+            (0.0, ONE_PIXEL, (KEEP, "no_defect_improvement")),
+        ],
+    )
+    def test_a_listed_improvement_beside_an_unchanged_picture_carries_on_the_request(self, light, dark, expected):
+        """Without one changed pixel the listed improvement lies beside the picture, such as a hover text."""
+        adapt = _adapt(prev="pass", pair=_pair(light=_identity(light), dark=_identity(dark)))
+        hover = [{"ref": "P1", "rule": "LM-01", "what": "legend clicks do nothing", "where_visible": "the page"}]
+        regen = _regen(improvements=hover, change_request_applied=True)
+        result = decide(_request_inp(regen=regen, adapt=adapt))
+        assert (result.verdict, result.code) == expected
+        said = "the renders are the same to the pixel in both themes (1 listed improvement(s) carry nothing); 100 → 110"
+        assert (said in result.reason) is (expected[0] == MERGE)
+
+    @pytest.mark.parametrize("broken", [{"status": "error"}, {"library": "bokeh"}, None])
+    def test_an_unusable_pair_never_counts_as_unchanged(self, broken):
+        unchanged = {"light": _identity(0.0), "dark": _identity(0.0)}
+        adapt = _adapt(prev="pass", pair=None if broken is None else _pair(**unchanged, **broken))
+        hover = [{"ref": "P1", "rule": "LM-01", "what": "legend clicks do nothing", "where_visible": "the page"}]
+        result = decide(_request_inp(regen=_regen(improvements=hover, change_request_applied=True), adapt=adapt))
+        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
+
+    def test_a_pair_from_other_sources_never_counts_as_unchanged(self):
+        stale = {**_stale_pair(), "identity": {"light": _identity(0.0), "dark": _identity(0.0)}}
+        hover = [{"ref": "P1", "rule": "LM-01", "what": "legend clicks do nothing", "where_visible": "the page"}]
+        regen = _regen(improvements=hover, change_request_applied=True)
+        result = decide(_request_inp(regen=regen, adapt=_adapt(prev="pass", pair=stale)))
+        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
+
+    def test_an_unchanged_picture_lifts_no_other_condition(self):
+        unchanged = {"pair": _pair(light=_identity(0.0), dark=_identity(0.0))}
+        hover = [{"ref": "P1", "rule": "LM-01", "what": "legend clicks do nothing", "where_visible": "the page"}]
+        applied = {"improvements": hover, "change_request_applied": True}
+        loss = {"regressions": [{"what": "hover text lost", "where_visible": "the page"}]}
+        dropped = {**NEW_CHECKLIST, "DE-01": CRITERIA["DE-01"] - 1}
+        grown = "".join(f"value_{i} = {i}\n" for i in range(126))
+
+        def code(payload: dict | None = None, new: str = "pass", **overrides: Any) -> str:
+            adapt = _adapt(prev="pass", new=new, **unchanged)
+            return decide(_request_inp(regen=_regen(**{**applied, **(payload or {})}), adapt=adapt, **overrides)).code
+
+        assert code() == "change_request_identity"
+        assert code(change_request_present=False) == "no_defect_improvement"
+        assert code({"change_request_applied": False}) == "no_defect_improvement"
+        assert code({"scenario_changed": True}) == "no_defect_improvement"
+        assert code({"encodings_added": ["size by revenue"]}) == "no_defect_improvement"
+        assert code(new_source=grown) == "no_defect_improvement"
+        assert code(loss) == "regression"
+        assert code(score=83) == "below_tolerance"
+        assert code(new_checklist=dropped) == "criterion_below"
+        assert code(new="fail") == "adapt_regression"
+
+    def test_a_carrier_beside_an_unchanged_picture_keeps_its_code(self):
+        adapt = _adapt(prev="pass", pair=_pair(light=_identity(0.0), dark=_identity(0.0)))
+        result = decide(_request_inp(regen=_regen(change_request_applied=True), adapt=adapt))
+        assert (result.verdict, result.code) == (MERGE, "merge")
 
     @pytest.mark.parametrize(("present", "applied"), [(False, True), (True, None), (True, False)])
     def test_only_a_request_the_review_confirms_counts(self, present, applied):
