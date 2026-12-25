@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-snowpack-layers: Snowpack Layer Evolution over a Winter by Grain Type
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-25
@@ -93,7 +93,7 @@ for day in days:
         formed += 1
         layers.append({"n": formed, "mass": 2.4, "rho": 160.0, "grain": WEAK_LAYER, "born": day})
     # Spring melt removes mass from the top, faster as the days lengthen
-    melt = 0.0 if snowfall or day < melt_onset else 2.0 + 0.5 * (day - melt_onset).days
+    melt = 0.0 if snowfall or day < melt_onset else 2.0 + 0.8 * (day - melt_onset).days
     while melt > 0 and layers:
         taken = min(melt, layers[-1]["mass"])
         layers[-1]["mass"] -= taken
