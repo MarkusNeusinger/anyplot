@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-diagram-uml: Sequence Diagram with Lifelines, Messages and Activation Bars (UML)
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -74,6 +74,9 @@ HALF_BAR = 5.5 / px_x
 LOOP_W = 26 / px_x
 LOOP_DROP = 0.36
 FONT = 11
+EDGE_INSET = 0.75 / px_x
+HEAD_LEN = 17.0 / px_x  # filled head length in data units; its shaft stops inside the triangle
+SHAFT_BACK = HEAD_LEN * 0.5
 CHAR_W = FONT * 0.56 / px_x
 
 # Activation bars: the starter, every call until its reply, every async receiver, every self call
@@ -86,7 +89,8 @@ for step, sender, receiver, kind, y in zip(seq[STEP], seq[SENDER], seq[RECEIVER]
     if kind == REPLY:
         continue
     if sender == receiver:
-        bars.append({"who": receiver, "y0": y + LOOP_DROP, "y1": y + 0.62})
+        # starts a little above the loop's return leg so its head lands on the bar's side edge
+        bars.append({"who": receiver, "y0": y + LOOP_DROP - 0.12, "y1": y + 0.62})
     elif kind == ASYNC:
         bars.append({"who": receiver, "y0": float(y), "y1": y + 0.6})
     else:
@@ -99,8 +103,9 @@ for bar in bars:
 bars_df = pd.DataFrame(bars).sort_values("level")
 bars_df["x0"] = bars_df["xc"] - HALF_BAR
 bars_df["x1"] = bars_df["xc"] + HALF_BAR
-bars_df["from_step"] = bars_df["y0"].round(2)
-bars_df["to_step"] = bars_df["y1"].round(2)
+# Steps are whole numbers: a bar is active from the step it starts in until the step it ends in
+bars_df["from_step"] = bars_df["y0"].floordiv(1).astype(int)
+bars_df["to_step"] = bars_df["y1"].floordiv(1).astype(int)
 
 
 def bar_edge(who, y, right):
@@ -109,7 +114,8 @@ def bar_edge(who, y, right):
     if not running:
         return float(x_of[who])
     xc = max(running, key=lambda b: b["level"])["xc"]
-    return xc + HALF_BAR if right else xc - HALF_BAR
+    # the page-colored bar outline covers 0.75 px inside the edge: land on the colored fill
+    return xc + HALF_BAR - EDGE_INSET if right else xc - HALF_BAR + EDGE_INSET
 
 
 # Arrows, arrowheads, message texts and the patches that interrupt lifelines behind them
@@ -123,25 +129,31 @@ for sender, receiver, text, kind, y in zip(seq[SENDER], seq[RECEIVER], seq[MESSA
         for xa, ya, xb, yb in [
             (x_out, y, x_far, y),
             (x_far, y, x_far, y + LOOP_DROP),
-            (x_far, y + LOOP_DROP, x_in, y + LOOP_DROP),
+            (x_far, y + LOOP_DROP, x_in + SHAFT_BACK, y + LOOP_DROP),
         ]:
             segments.append({"x": xa, "y": ya, "x2": xb, "y2": yb, "kind": kind})
         heads.append({"x": x_in, "y": y + LOOP_DROP, "angle": 180, "kind": CALL})
-        x_text, y_text = x_far + 6 / px_x, y + LOOP_DROP / 2
+        # The text stands level with the upper edge of the loop
+        x_text, y_text = x_far + 6 / px_x, float(y)
         loop_labels.append({"x": x_text, "y": y_text, "text": text})
-        patches.append(
-            {
-                "x0": x_text - 3 / px_x,
-                "x1": x_text + text_w + 3 / px_x,
-                "y0": y_text - 7 / px_y,
-                "y1": y_text + 7 / px_y,
-            }
-        )
+        # Interrupt a lifeline only where the text really crosses one
+        loop_w = len(text) * FONT * 0.46 / px_x  # measured width of this font, tighter than CHAR_W
+        if any(x_text - 3 / px_x < x_of[p] < x_text + loop_w + 3 / px_x for p in participants):
+            patches.append(
+                {
+                    "x0": x_text - 3 / px_x,
+                    "x1": x_text + loop_w + 3 / px_x,
+                    "y0": y_text - 7 / px_y,
+                    "y1": y_text + 7 / px_y,
+                }
+            )
         continue
     to_right = x_of[receiver] > x_of[sender]
     x_start = bar_edge(sender, y, to_right)
     x_end = bar_edge(receiver, y, not to_right)
-    segments.append({"x": x_start, "y": y, "x2": x_end, "y2": y, "kind": kind})
+    # A filled head is sharp only when the shaft stops inside the triangle
+    x_line_end = x_end - SHAFT_BACK * (1 if to_right else -1) if kind == CALL else x_end
+    segments.append({"x": x_start, "y": y, "x2": x_line_end, "y2": y, "kind": kind})
     heads.append({"x": x_end, "y": y, "angle": 0 if to_right else 180, "kind": kind})
     x_text, y_text = (x_start + x_end) / 2, y - 3 / px_y
     labels.append({"x": x_text, "y": y_text, "text": text})
@@ -168,7 +180,10 @@ key_df = pd.DataFrame(
 )
 key_df["text"] = key_df["kind"]
 key_df["tx"] = key_df["x2"] + 8 / px_x
-segments += [{"x": r.x, "y": r.y, "x2": r.x2, "y2": r.y, "kind": r.kind} for r in key_df.itertuples()]
+segments += [
+    {"x": r.x, "y": r.y, "x2": r.x2 - (SHAFT_BACK if r.kind == CALL else 0), "y2": r.y, "kind": r.kind}
+    for r in key_df.itertuples()
+]
 heads += [{"x": r.x2, "y": r.y, "angle": 0, "kind": r.kind} for r in key_df.itertuples()]
 segments_df = pd.DataFrame(segments)
 heads_df = pd.DataFrame(heads)
