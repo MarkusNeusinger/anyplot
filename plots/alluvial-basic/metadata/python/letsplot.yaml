@@ -2,58 +2,52 @@ library: letsplot
 language: python
 specification_id: alluvial-basic
 created: '2025-12-26T10:37:09Z'
-updated: '2026-11-09T01:47:30Z'
-generated_by: claude-opus
-workflow_run: 42545914650
+updated: '2026-12-25T21:15:25Z'
+generated_by: claude-sonnet
+workflow_run: 51847854784
 issue: 1878
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'Block heights and band widths fall out of the flow table: every middle block''s
-    incoming total equals its outgoing total (Jul 2024: Annual 81k, Monthly 71k, Free
-    trial 10k, Inactive 69k), so both band stacks fit their blocks exactly'
+  - 'Block heights and band widths fall out of the flow table: every inner block balances
+    (2015: Heat pump 190, District heat 180, Gas 380, Oil 250 in and out) and every
+    column sums to 1,000 homes, so both band stacks fill their blocks exactly'
   - Bands are stacked inside their source block by target order and inside their target
-    block by source order, so every band attaches cleanly to the blocks it leaves
-    and enters
-  - Labels at every column carry category and value (e.g. 'Annual plan · 81k'), placed
-    left of the first column and right of the others, with bold column headers for
-    each snapshot
-  - Theme tokens threaded through every text layer and block outline; the Imprint
-    fills are identical in both renders and the translucent bands stay distinguishable
-    on both backgrounds
-  - 'Layered grammar with one data frame per layer: geom_polygon grouped by band,
-    geom_rect blocks, geom_text and geom_label for headers and labels on theme_void'
+    block by source order, so no two bands that share a block cross
+  - 'Name over count sits inside every block at every column, in whichever ink (#1A1A17
+    or #FAF8F1) contrasts more with the fill: light text on the blue Gas block, dark
+    text on green, purple and ochre'
+  - Subtitle names what heights and widths count and the fixed total ('homes, 1,000
+    in every year'), with bold year headers above each column as a separate typographic
+    tier
+  - Theme tokens threaded through title, subtitle, headers and block outlines; Imprint
+    fills identical in both renders, translucent bands distinguishable on both pages
+  - lets-plot layer_tooltips on bands (From → To, both years, homes) and blocks (heating,
+    year, homes) for the HTML view, with tooltips='none' on the text layers
   weaknesses:
-  - 'VQ-02 (both): the middle column''s labels (''Free trial · 10k'', ''Inactive ·
-    69k'', ''Monthly plan · 71k'') sit on top of the outgoing bands, and ''Free trial
-    · 10k'' crosses the green, purple and blue bands that leave that block, so text
-    and data marks collide (readable only through the 50 % label box) → keep the labels
-    off the bands, e.g. widen the gap between the middle blocks and the band start
-    or give the label box a fully opaque PAGE_BG fill. Likely cause: others label_x
-    = xmax + 0.008 places the labels inside the band region, with geom_label alpha=0.5.'
-  - 'Suggestion: configure lets-plot tooltips on the bands (source plan → next plan,
-    accounts moved) for the HTML detail view.'
+  - 'Suggestion: a single geom_text with the ink as a column and scale_color_identity()
+    would replace the two text layers split by dark_text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes, no grid (theme_void).
-      Chrome: bold near-black title "alluvial-basic · python · letsplot · anyplot.ai" at top left, INK_SOFT subtitle "Block heights and band widths: Accounts (thousands)", bold column headers Jan 2024 / Jul 2024 / Jan 2025; category labels with values at every block (left of the first column, right of the others; the middle labels on a translucent page-colored box over the bands). All readable.
-      Data: three columns of four stacked blocks — Annual plan #009E73, Monthly plan #C475FD, Free trial #4467A3, Inactive #BD8233 — with INK_SOFT outlines; translucent bands (alpha 0.55) colored by target category, width proportional to flow, smooth S-curves, thin bands for rare transitions.
+      Background: warm off-white #FAF8F1, theme_void, no axes or grid.
+      Chrome: bold near-black title "alluvial-basic · python · letsplot · anyplot.ai" top left (~50 % width), INK_SOFT subtitle "Block heights and band widths: homes, 1,000 in every year", bold headers 2005 / 2015 / 2025 centred above the columns. All readable.
+      Data: three columns of four wide outlined blocks in Imprint order — Heat pump #009E73 (100/190/290), District heat #C475FD (150/180/200), Gas #4467A3 (380/380/380), Oil #BD8233 (370/250/130) — each labelled name over count inside the block (white on Gas, near-black on the others). Translucent bands (alpha 0.55) colored by target heating, width proportional to homes moved, smooth S-curves; no band enters Oil except Oil→Oil.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and headers in light ink, labels and subtitle in light grey INK_SOFT; no dark-on-dark text; the middle label boxes are dark translucent.
-      Data: identical block and band colors to the light render; translucent bands read darker over the dark page but remain distinguishable, blue Free-trial bands dimmest yet visible; block outlines light grey.
+      Chrome: title and year headers in light ink, subtitle in light grey; no dark-on-dark text. Block outlines light grey.
+      Data: block fills and band hues identical to the light render; bands read deeper over the dark page (Gas bands dimmest) but remain distinguishable; block labels keep their contrast-chosen ink and stay readable on the fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,22 +55,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt bold, headers and labels sized in mm, all readable in
-          both themes and at thumbnail size
+        comment: Title 16 pt bold, headers ~12 px bold, block labels ~13 px in contrast-chosen
+          ink; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Middle-column labels sit on the outgoing bands; 'Free trial · 10k'
-          crosses several bands (defect line)
+        passed: true
+        comment: Labels inside their blocks, clear of every band; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks outlined, thin bands still visible in both themes; no legend
-          needed
+        comment: Outlined blocks, bands down to 10 homes still visible in both themes;
+          no legend needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,20 +82,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing cut off
+        comment: 3200x1800, diagram fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; column headers and subtitle naming the unit (accounts,
-          thousands)
+        comment: N/A axes; year headers and subtitle naming the unit (homes) and the
+          total
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order from #009E73, correct page backgrounds in both themes'
+        comment: 'Imprint order from #009E73; #FAF8F1 / #1A1A17 pages; theme-correct
+          chrome in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -112,21 +106,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: subtitle stating what heights and widths encode,
-          compact ''name · value'' labels, bold column headers as a typographic tier'
+        comment: 'Beyond baseline: name-over-count labels inside the blocks with ink
+          chosen per fill by contrast, bold year headers as a typographic tier, subtitle
+          stating unit and fixed total'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: labels flanking the outer columns, page-colored
-          hairline edges on the bands, band order sorted to keep stacks tidy'
+        comment: 'Beyond baseline: blocks sized to hold their labels, page-colored
+          hairline edges separating adjacent bands, band order sorted so stacks stay
+          tidy'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes (default)
     spec_compliance:
       score: 15
       max: 15
@@ -136,22 +132,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct alluvial diagram, no unasked layers
+        comment: Correct single alluvial diagram, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Chronological columns, consistent category colors, proportional bands,
-          transparency, headers and labels at every column — all good-version bullets
+          transparency, year headers and labels at every block; all good-version bullets
           met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights and band widths proportional to the values; bands attach
-          to their source and target blocks
+        comment: Block heights and band widths proportional to homes; bands attach
+          to their blocks and fill each block side
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,21 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows stable flows, crossings, thin rare transitions and blocks that
-          grow and shrink
+        comment: Stable flows, crossings, thin transitions and growing/shrinking blocks
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Subscription plan transitions between snapshots — neutral and plausible
+        comment: 'Main heating of 1,000 homes over 20 years: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: middle block inflows equal outflows (81/71/10/69k), Jan
-          2025 totals 85/78/10/58k computed from the flow table'
+        comment: 'Checked in code and render: columns sum to 1,000 (2005 100+150+380+370,
+          2015 190+180+380+250, 2025 290+200+380+130); inner blocks balance; smallest
+          band 10; no move into Oil'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Top to bottom; luminance/contrast are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,49 +206,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Layout computed with pandas groupby/cumsum; lets-plot has no alluvial
-          geom, so the polygon build is needed
+        comment: Layout with pandas groupby/cumsum; lets-plot has no alluvial geom,
+          so the polygon build is needed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
         comment: Layered grammar with per-layer data, theme_void, scale_fill_manual
           by named mapping
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates
+        comment: layer_tooltips with titled lines on bands and blocks, tooltips='none'
+          on helper text layers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-c82e6bcb31
-  rendered_at: '2026-11-09T01:44:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-25T21:11:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - bezier-curves
   - annotations
+  - bezier-curves
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  - columnar-constants
   dataprep:
   - groupby-aggregation
   - cumulative-sum
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
