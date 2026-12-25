@@ -410,6 +410,22 @@ class Staging:
         lines = self.objects.read_text(encoding="utf-8").splitlines()
         return sorted(line.removeprefix(f"{self.staging}/") for line in lines)
 
+    def html_uploads(self, workflow: str, step: str, shell: list[str]) -> list[str]:
+        """The step's `cp` calls for the interactive pages, with a page per theme beside the renders."""
+        for theme in ("light", "dark"):
+            (self.impl_dir / f"plot-{theme}.html").write_text("<svg/>", encoding="utf-8")
+        return [call for call in self.run(workflow, step, shell) if " cp " in call and call.endswith(".html")]
+
+    def expected_html_uploads(self) -> list[str]:
+        """lets-plot, and pygal where the file writes its own page, name no charset, and a
+        browser then reads "·" as "Â·"; so the upload names it."""
+        impl_dir = self.impl_dir.relative_to(self.ws)
+        return [
+            "-h Cache-Control:public, max-age=604800 -h Content-Type:text/html; charset=utf-8 "
+            f"cp {impl_dir}/plot-{theme}.html {self.staging}/plot-{theme}.html"
+            for theme in ("light", "dark")
+        ]
+
 
 @pytest.mark.parametrize("shell", SHELLS, ids=["bash-e", "pipefail"])
 class TestGenerateUpload:
@@ -463,10 +479,18 @@ class TestGenerateUpload:
         assert "::warning::adapt artifacts not staged; impl-review records them as missing" in staging.stdout
         assert any("plot-light" in call for call in calls)
 
+    def test_an_interactive_page_goes_up_with_its_charset(self, tmp_path: Path, shell: list[str]) -> None:
+        staging = Staging(tmp_path)
+        assert staging.html_uploads("impl-generate.yml", self.STEP, shell) == staging.expected_html_uploads()
+
 
 @pytest.mark.parametrize("shell", SHELLS, ids=["bash-e", "pipefail"])
 class TestRepairUpload:
     STEP = "Upload repaired plot to GCS staging"
+
+    def test_an_interactive_page_goes_up_with_its_charset(self, tmp_path: Path, shell: list[str]) -> None:
+        staging = Staging(tmp_path)
+        assert staging.html_uploads("impl-repair.yml", self.STEP, shell) == staging.expected_html_uploads()
 
     def test_the_repaired_files_record_replaces_the_staged_one(self, tmp_path: Path, shell: list[str]) -> None:
         staging = Staging(tmp_path)
