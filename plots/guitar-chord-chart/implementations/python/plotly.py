@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-25
@@ -83,6 +83,7 @@ dot_px = 2 * DOT_R * px_per_unit
 shape_list = []
 annotations = []
 dots = {f: {"x": [], "y": [], "text": [], "hover": []} for f in FINGER_NAMES}
+barre_hover = {"x": [], "y": [], "hover": []}
 loose = {"x": [], "y": [], "hover": []}
 opens = {"x": [], "y": [], "hover": []}
 mutes = {"x": [], "y": [], "hover": []}
@@ -181,6 +182,12 @@ for k, chord in enumerate(chords):
             )
         barre_strings.update(group[STRING].astype(int))
         strings_txt = f"strings {int(group[STRING].max())}–{int(group[STRING].min())}"
+        barre_text = f"{chord}: barre, finger {int(finger)}, fret {int(fret)}, {strings_txt}"
+        steps = int(round((x_right - x_left) / 0.25))
+        for i in range(steps + 1):
+            barre_hover["x"].append(x_left + (x_right - x_left) * i / steps)
+            barre_hover["y"].append(yc)
+            barre_hover["hover"].append(barre_text)
         d = dots[int(finger)]
         d["x"].append((x_left + x_right) / 2)
         d["y"].append(yc)
@@ -216,6 +223,18 @@ for k, chord in enumerate(chords):
                 dots[f]["hover"].append(f"{chord}: string {s}, fret {fret}, finger {f}")
 
 fig = go.Figure()
+# Invisible points along each barre, so its hover text shows along the whole bar
+fig.add_trace(
+    go.Scatter(
+        x=barre_hover["x"],
+        y=barre_hover["y"],
+        mode="markers",
+        marker={"size": dot_px, "opacity": 0},
+        hovertext=barre_hover["hover"],
+        hoverinfo="text",
+        showlegend=False,
+    )
+)
 for f, name in FINGER_NAMES.items():
     color = IMPRINT_PALETTE[f - 1]
     fig.add_trace(
@@ -308,6 +327,8 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
         "itemsizing": "constant",
+        "itemclick": False,
+        "itemdoubleclick": False,
     },
 )
 
