@@ -10,17 +10,6 @@ updated: 2026-10-04T18:42:43Z
 issue: 3069
 suggested: MarkusNeusinger
 
-# The first source backs shares instead of totals and the bias toward large areas. The second backs the equal-area
-# projection, three to seven classes, and gray for regions that lack a value.
-sources:
-  data: real
-  references:
-    - title: "M. Foster, Statistical Mapping (Enumeration, Normalization, Classification), The Geographic Information Science & Technology Body of Knowledge (2019)"
-      url: "https://doi.org/10.22224/gistbok/2019.2.2"
-      doi: "10.22224/gistbok/2019.2.2"
-    - title: "Centers for Disease Control and Prevention, Cartographic Guidelines for Public Health (2012)"
-      url: "https://stacks.cdc.gov/view/cdc/13359"
-
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
 tags:
