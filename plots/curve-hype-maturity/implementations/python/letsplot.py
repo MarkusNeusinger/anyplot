@@ -1,12 +1,11 @@
 """ anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-25
+Quality: 85/100 | Created: 2026-12-25
 """
 
 import math
 import os
-import textwrap
 from itertools import pairwise
 
 import numpy as np
@@ -138,7 +137,7 @@ peak_h, trough_h = heights.max(), heights[after_peak].min()
 curve = pd.DataFrame({POSITION: grid, "Expectations": heights})
 
 step = peak_h * 0.062  # height of one label line in data units
-char_w = 0.0092  # width of one label character in time-axis units
+char_w = 0.0084  # width of one label character in time-axis units
 gap_x = 0.03  # distance between a marker and a label beside it
 edge = 0.012  # clearance between a label and the ends of the time axis
 pad = 0.008  # a leader line stops this far short of its label's letters
@@ -169,13 +168,12 @@ def set_names(mask, wrap):
 
 points["name"] = ""
 set_names(points.index == points.index, two_lines)
-# A label left of its marker that would leave the time axis is broken into narrower lines;
+# A label left of its marker that would leave the time axis is broken once, at its balanced space;
 # one that still does not fit goes right of its marker and below the curve instead
-for line_width in (12, 9):
-    too_wide = left & (points["width"].to_numpy() > x - gap_x - edge)
-    set_names(too_wide, lambda s, w=line_width: "\n".join(textwrap.wrap(s, w, break_long_words=False)))
+too_wide = left & (points["width"].to_numpy() > x - gap_x - edge)
+set_names(too_wide, lambda s: two_lines(s, width=0))
 lowright = left & (points["width"].to_numpy() > x - gap_x - edge)
-set_names(lowright, lambda s: "\n".join(textwrap.wrap(s, 12, break_long_words=False)))
+set_names(lowright, two_lines)
 left = left & ~lowright
 right = on_fall
 above = at_peak
@@ -209,16 +207,22 @@ lifted = points[left].apply(
 )
 points.loc[left, "label_y"] = np.maximum(points.loc[left, "label_y"], lifted)
 
+# A label right of an early marker sits clear below the curve over it, the peak's falling flank included
+sunk = points[lowright].apply(
+    lambda r: hype_curve(np.linspace(r["x_from"], r["x_to"], 60)).min() - step * (r["lines"] / 2 + 0.3), axis=1
+)
+points.loc[lowright, "label_y"] = np.minimum(points.loc[lowright, "label_y"], sunk)
+
 # Labels of one flank keep apart: upward along a rise, downward along the fall and below the curve;
-# the labels right of the early markers are placed from the highest marker down
-for mask, sign, ascending in [
-    (on_rise & left, 1, True),
-    (on_recovery, 1, True),
-    (on_fall, -1, True),
-    (below, -1, True),
-    (lowright, -1, False),
+# the labels right of the early markers are placed from the highest marker down, under the labels below the curve
+for mask, sign, ascending, obstacles in [
+    (on_rise & left, 1, True, None),
+    (on_recovery, 1, True, None),
+    (on_fall, -1, True, None),
+    (below, -1, True, None),
+    (lowright, -1, False, below),
 ]:
-    placed = []
+    placed = [] if obstacles is None else [row for _, row in points[obstacles].iterrows()]
     for idx, row in points[mask].sort_values(POSITION, ascending=ascending).iterrows():
         y = row["label_y"]
         for other in placed:
@@ -302,6 +306,7 @@ plot = (
         axis_text_x=element_text(color=INK, size=11, margin=[6, 0, 4, 0]),
         axis_title=element_text(color=INK, size=12),
         axis_line=element_line(color=INK_SOFT, size=0.8),
+        axis_tooltip=element_blank(),
         plot_title=element_text(color=INK, size=title_size),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
         legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
