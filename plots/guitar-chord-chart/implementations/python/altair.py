@@ -31,6 +31,7 @@ FLAT_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B�
 FLAT_SIGN = "♭"  # a chord named with a flat spells its notes with flats
 OPEN_LABEL = "Open string (rings)"
 MUTED_LABEL = "Not played"
+NUT_PX = 7  # stroke width of the thick nut
 CROSS = "M-1,-1L1,1M1,-1L-1,1"  # an X drawn as two strokes
 
 
@@ -77,7 +78,7 @@ n_cols = math.ceil(math.sqrt(2 * len(chords)))
 n_rows = math.ceil(len(chords) / n_cols)
 fret_h = 1.25  # height of one fret space, in string spacings
 cell_w, cell_h = 8.6, 4.6 + N_FRETS * fret_h
-top_off, grid_off = 1.15, 1.9  # open/muted row and top line, below the chord name
+top_off, grid_off = 1.15, 2.15  # open/muted row and top line, below the chord name
 
 lines, dots, barres, marks, names, fret_labels, notes = [], [], [], [], [], [], []
 for k, chord in enumerate(chords):
@@ -92,7 +93,7 @@ for k, chord in enumerate(chords):
 
     names.append({"x": x0 + (n_strings - 1) / 2, "y": y0, "text": chord})
     for s in range(n_strings):
-        lines.append({"x": x0 + s, "x2": x0 + s, "y": top, "y2": top + N_FRETS * fret_h, "w": 1.6})
+        lines.append({"x": x0 + s, "x2": x0 + s, "y": top, "y2": top + N_FRETS * fret_h, "w": 1.6, "nut": False})
     for f in range(N_FRETS + 1):
         lines.append(
             {
@@ -100,7 +101,8 @@ for k, chord in enumerate(chords):
                 "x2": x0 + n_strings - 1,
                 "y": top + f * fret_h,
                 "y2": top + f * fret_h,
-                "w": 7 if f == 0 and base == 1 else 1.6,
+                "w": NUT_PX if f == 0 and base == 1 else 1.6,
+                "nut": f == 0 and base == 1,
             }
         )
     if base > 1:
@@ -121,7 +123,14 @@ for k, chord in enumerate(chords):
                     "finger": int(finger),
                 }
             )
-            dots.append({"x": x0 + n_strings - grp[STRING].mean(), "y": y, "finger": int(finger), "show": False})
+            dots.append(
+                {
+                    "x": x0 + n_strings - (grp[STRING].max() + grp[STRING].min()) / 2,
+                    "y": y,
+                    "finger": int(finger),
+                    "show": False,
+                }
+            )
 
     for _, row in rows.iterrows():
         x = x0 + n_strings - row[STRING]
@@ -159,6 +168,8 @@ x_span, y_span = n_cols * cell_w, n_rows * cell_h
 unit = min(view_w / x_span, view_h / y_span)
 x_dom = [-(view_w / unit - x_span) / 2, x_span + (view_w / unit - x_span) / 2]
 y_dom = [-0.6 - (view_h / unit - y_span) / 2, y_span - 0.6 + (view_h / unit - y_span) / 2]
+# The thick nut grows upward from the top line: its lower edge sits on the line
+lines.loc[lines["nut"], ["y", "y2"]] -= NUT_PX / 2 / unit
 dot_px = 0.72 * fret_h * unit
 # Round caps grow past the rule's ends: pull them in so each end stays on its outer string
 cap_inset = 0.35 * dot_px / unit
@@ -236,7 +247,7 @@ chart = (
         title=alt.Title(
             title,
             fontSize=round(16 * min(1.0, 67 / len(title))),
-            subtitle="Notes below each diagram are the sounding strings",
+            subtitle="The letters below each diagram name the notes of its sounding strings",
             subtitleColor=INK_SOFT,
             subtitleFontSize=11,
         ),
