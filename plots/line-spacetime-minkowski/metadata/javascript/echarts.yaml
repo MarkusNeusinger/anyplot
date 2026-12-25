@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:42:24Z'
-updated: '2026-12-25T04:52:24Z'
-generated_by: claude-opus
-workflow_run: 51725616631
+updated: '2026-12-25T05:47:29Z'
+generated_by: claude-sonnet
+workflow_run: 51733292062
 issue: 22985
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,61 +12,51 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Every primed number is computed: toPrimed/fromPrimed apply x′ = γ(x − β·ct),
-    ct′ = γ(ct − β·x); the event labels read (x′, ct′) = (−2.31, 2.89) and (3.75,
-    2.89), which match the formulas at β = 0.5, and the tilted-axis ticks are placed
-    via fromPrimed so one primed unit is 1.29 upright units on the page (the spec''s
-    check value)'
-  - Both beacon flashes share ct′ = 2.89, and the dotted brand-green simultaneity
-    line parallel to x′ runs through both and is labelled with its computed value
-    — simultaneity shown directly
-  - Brand green is reserved strictly for the moving frame (tilted axes, ticks, projections,
+  - 'Every primed number is computed: toPrimed/fromPrimed apply x'' = gamma(x - beta
+    ct) and ct'' = gamma(ct - beta x); the labels read (x'', ct'') = (-2.31, 2.89)
+    and (3.75, 2.89), and the tilted ticks are placed by fromPrimed so one primed
+    unit is 1.29 upright units on the page, the spec''s check value'
+  - Both beacon flashes share ct' = 2.89, and the dotted brand-green simultaneity
+    line parallel to x' runs through both, labelled with its computed value
+  - Brand green is reserved for the moving frame (tilted axes, ticks, projections,
     simultaneity line, probe worldline, primed coordinates, speed subtitle); upright
-    axes in ink, light lines in ochre with a single 'light x = ct' endLabel
-  - The probe worldline runs along the ct′ axis at width 7 against the axis's 2.5,
-    and the museum worldline lies along the ct axis thicker than it — the spec's thicker-than-axis
-    rule is met twice
-  - 'Idiomatic ECharts: a custom series with renderItem polygons for the light-cone
-    fill, endLabel to name axis and light lines at their ends, and rich-text labels
-    (n/u/p styles) for the two-observer coordinate blocks'
-  - The subtitle states v = 0.5c, γ = 1.155 and tilt 26.6°, all computed from BETA;
-    equal-scale square 1020×1020 grid with the origin inside and room on all sides
+    axes in ink, light lines in ochre with a single 'light x = ct' end label
+  - The probe worldline runs along ct' at width 7 against the axis's 2.5, and the
+    museum worldline along ct thicker than that axis
+  - 'Event labels sit in open space without boxes: flash B lower right of its diamond
+    above x'', flash A above its diamond between the light line and the museum line,
+    so no data line is interrupted'
+  - 'Idiomatic ECharts: a custom series with renderItem polygons for the cone fill,
+    endLabel to name worldlines, axes and light lines at their ends, and rich-text
+    label styles for the two-observer coordinate blocks'
   weaknesses:
-  - 'VQ-02 (both): the page-colored label boxes of the two beacon flashes hide data
-    lines — the ''Beacon flash B'' box cuts the Vault star worldline between ct ≈
-    5.1 and 6.1 and the light line x = ct near (5.5, 5.5); the ''Beacon flash A''
-    box cuts the light line x = −ct between about (−2.5, 2.5) and (−1.5, 1.5) and
-    the simultaneity line → place the labels where no line passes under them (e.g.
-    flash B''s label to the right/below of the diamond, flash A''s further left/above),
-    or drop the opaque backgroundColor so lines stay continuous. Likely cause: eventSeries
-    label backgroundColor: t.pageBg with position ''left'' for both events.'
-  - 'VQ-02 (both): the ct′ = 7 tick dot and its ''7'' label sit almost on the Archive
-    probe''s end marker at (4, 8), where the Vault star line also passes, so three
-    marks and a label crowd into one spot → keep the tick label clear of the end marker
-    (e.g. skip the tick that falls within ~0.3 units of a worldline endpoint or put
-    the probe''s end label/marker clear of it). Likely cause: tickSeries places a
-    tick at fromPrimed(0, 7) = (4.04, 8.08) next to the probe''s last point (4, 8).'
+  - 'VQ-02 (both): the ct'' = 7 tick dot at (4.04, 8.08) sits on the end of the Archive
+    probe worldline at (4, 8), where the Vault star line also passes, with its ''7''
+    label pressed against the thick probe line → keep tick dot and label clear of
+    a worldline end, for example by ending the probe one step earlier in the data
+    or skipping a tilted tick within about 0.3 units of a worldline end. Likely cause:
+    tickSeries places a tick at fromPrimed(0, 7) next to the probe''s last point.'
   - 'Suggestion: the axis tick labels use an ASCII hyphen (''-5'') while the tilted
     ticks and event labels use the true minus sign (''−4''); one style throughout
     would read more consistently.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; future and past cones filled in a light neutral grey tint, elsewhere regions unfilled.
-      Chrome: title "line-spacetime-minkowski · javascript · echarts · anyplot.ai" in dark ink, green bold subtitle "Moving observer: archive probe at v = 0.5c · γ = 1.155 · tilt 26.6°"; axis titles "Position x (light-years)" and "Time ct (light-years)"; ticks −5…10 on both axes, square equal-scale grid; all readable.
-      Data: upright x and ct axes through the origin in black ink; two ochre dashed light lines at 45°, named once "light x = ct"; brand-green #009E73 tilted x′ and ct′ axes with green tick dots and numbers (wider spacing than the grid), named x′ and ct′ at their positive ends; thick green Archive probe worldline along ct′ from (0,0) to (4,8); blue Museum on Earth worldline along ct axis and purple Vault star vertical at x=4, both thick; two black diamond events (Beacon flash A at (−1,2), B at (6,5.5)) with rich labels giving (x, ct) and green (x′, ct′) = (−2.31, 2.89)/(3.75, 2.89); green dashed projections to x′/ct′ axes, grey dotted to the upright axes; dotted green simultaneity line through both flashes labelled "simultaneous, ct′ = 2.89"; FUTURE, PAST and two ELSEWHERE labels in grey. The flash label boxes interrupt the Vault star line and the light lines.
+      Background: warm off-white #FAF8F1; future and past cones filled in one light neutral grey tint, elsewhere regions unfilled.
+      Chrome: title "line-spacetime-minkowski · javascript · echarts · anyplot.ai" in dark ink, green bold subtitle "Moving observer: archive probe at v = 0.5c · γ = 1.155 · tilt 26.6°"; axis titles "Position x (light-years)" and "Time ct (light-years)"; ticks −5…10 on both axes on a square equal-scale grid; all text readable.
+      Data: upright x and ct axes through the origin in black ink, named x and ct; two ochre dashed light lines at 45° to the plot edges, named once "light x = ct"; brand-green #009E73 x′ and ct′ axes with green tick dots and numbers spaced wider than the grid, named at their positive ends; thick green Archive probe worldline along ct′ from (0,0) to (4,8), thick blue Museum on Earth along the ct axis and thick purple Vault star at x = 4, all without point markers and named at their top ends; two black diamond events, Beacon flash A at (−1, 2) labelled above its diamond and Beacon flash B at (6, 5.5) labelled lower right of it, each with (x, ct) in ink and green (x′, ct′) = (−2.31, 2.89) / (3.75, 2.89), no label boxes; green dashed projections ending on x′ and ct′, grey dotted ones to the upright axes; dotted green simultaneity line through both flashes labelled "simultaneous, ct′ = 2.89" just below its right end; FUTURE, PAST and two ELSEWHERE labels in grey. The ct′ = 7 tick sits at the probe line's end beside the Vault star line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; cone fill a slightly lighter grey tint.
-      Chrome: title and axis-end letters in light ink, tick labels light grey, grid subtle; no dark-on-dark text. Event label boxes use the dark page color with light text.
-      Data: categorical colors identical to the light render (green tilted frame, blue museum, purple vault star, ochre light lines); events become light diamonds (ink token flips); brand green clearly visible. Same occlusion by the flash label boxes as in light.
+      Chrome: title, axis titles, axis names and event labels in light ink, tick labels light grey, grid subtle; no dark-on-dark text.
+      Data: categorical colors identical to the light render (green tilted frame, blue museum, purple vault star, ochre light lines); the event diamonds and the upright axes flip to light ink; brand green clearly visible; the same label placement as in light, every label readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -74,71 +64,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (22/17/15/14); all text readable in both themes
+        comment: Explicit font sizes (title 22, axis titles 17, axis ticks 14, labels
+          15-20) at the library prompt's reference; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: Flash label boxes hide parts of the Vault star worldline and both
-          light lines; ct′=7 tick crowds the probe end marker (defect lines)
+        comment: The ct' = 7 tick dot and its label crowd the probe worldline's end
+          where the Vault star line passes (defect line); event labels are now clear
+          of every line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Worldlines thick, ticks and events clearly visible in both themes
+        comment: Worldlines at width 7, axes 2-2.5, tick dots 9 px, event diamonds
+          24 px; all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/ochre/blue/purple distinct; line style also separates light
-          lines
+        comment: Green, ochre, blue and purple are distinct; the light lines are also
+          told apart by their dash pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used, nothing cut off
+        comment: Square 1020x1020 plot area uses the 2400x2400 canvas well; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Quantity and unit on both axes
+        comment: 'Position x (light-years) and Time ct (light-years): quantity and
+          unit on both axes'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green reserved for the tilted frame; Imprint colors; correct
-          backgrounds in both themes
+        comment: 'Brand green #009E73 reserved for the tilted frame and the observer;
+          other worldlines and light lines in other Imprint colors; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
       score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: rich-text labels with bold
-          green primed coordinates, letter-spaced region labels, computed γ/tilt subtitle'
+        comment: 'Beyond baseline: rich-text event labels with bold green primed coordinates
+          under ink upright ones, letter-spaced grey region labels, computed gamma
+          and tilt in a green subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Backgrounded labels and endLabel names placed at line ends; partly
-          offset by labels sitting over lines
+        comment: 'Label placement decided for this chart: event blocks set in open
+          space between the lines, worldline and axis names at line ends, the simultaneity
+          label just below its line''s end'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Scenario built so the probe reaches the vault star and the flashes
-          are simultaneous in the probe frame; subtitle gives γ and tilt
+        comment: Scenario chosen so the probe arrives at the vault star and both beacon
+          flashes share ct' = 2.89, so simultaneity and its relativity read at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -148,27 +146,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Minkowski diagram with light cone and tilted frame
+        comment: Minkowski diagram with light cone, upright and tilted axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Light lines, cone fill, region labels, tilted axes named, speed label,
-          thicker axis worldlines, projections, two-observer labels, wider tilted
-          ticks, simultaneity line — all present
+        comment: 'Light lines named once, cone fill, FUTURE/PAST/ELSEWHERE labels,
+          x'' and ct'' named at their positive ends, v = 0.5c stated, axis-running
+          worldlines thicker than their axes, dashed projections ending on the tilted
+          axes, two-observer coordinate labels, wider tilted ticks, simultaneity line:
+          all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal scales, origin inside, marks at their values
+        comment: Equal scales on a square area, origin inside with room on all sides,
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; light line named once; worldlines and events direct-labelled
+        comment: Correct title format; light line named once; worldlines and events
+          labelled directly
     data_quality:
       score: 15
       max: 15
@@ -178,22 +180,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rest worldlines, moving worldline, simultaneous events, past/future/elsewhere
-          all shown
+        comment: Rest worldlines (vertical), moving observer along ct', two events
+          simultaneous in the moving frame, past/future/elsewhere
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral teaching scenario (museum, probe, vault star, beacon flashes)
+        comment: 'Neutral fictional teaching scenario: museum, archive probe, vault
+          star, beacon flashes'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: β=0.5 tilt 26.6° and unit factor 1.29 (fromPrimed tick
-          placement); flashes'' x′, ct′ match γ(x−βct), γ(ct−βx); β=0.8 check not
-          applicable'
+        comment: 'Checked: beta = 0.5 gives tilt 26.6 deg (subtitle) and one primed
+          unit = 1.29 upright units (fromPrimed(1, 0) = (1.155, 0.577)); flash A (-1,
+          2) -> (-2.31, 2.89) and flash B (6, 5.5) -> (3.75, 2.89) match gamma(x -
+          beta ct), gamma(ct - beta x); the beta = 0.8 check does not apply'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +207,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short helpers above first use
+        comment: Top to bottom; short helpers (toPrimed, fromPrimed, fmt, clipLine,
+          segSeries, endName) above first use; renderItem is the library's callback
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,13 +220,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; globals only
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Computation derived from BETA; no fake UI
+        comment: Every line and number derived from BETA and the data; no fake UI,
+          nothing a library call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,30 +243,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: line/scatter series on value axes, custom series renderItem for polygons,
-          endLabel
+        comment: Line/scatter series on value axes, a custom series with renderItem
+          polygons for the cone, endLabel to name lines at their ends
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Rich-text label styles, endLabel naming, custom renderItem polygon
-          fill
+        comment: ECharts rich-text label styles (n/u/p) for the two-observer blocks,
+          endLabel naming and custom renderItem polygons
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
-  rendered_at: '2026-12-25T04:48:47Z'
+  rendered_at: '2026-12-25T05:42:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - manual-ticks
-  - patches
   - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
