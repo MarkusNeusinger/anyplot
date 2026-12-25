@@ -2,7 +2,7 @@ library: matplotlib
 language: python
 specification_id: curve-hype-maturity
 created: '2026-12-25T10:01:06Z'
-updated: '2026-12-25T10:05:06Z'
+updated: '2026-12-25T10:11:07Z'
 generated_by: claude-opus
 workflow_run: 51766192934
 issue: 22988
@@ -12,57 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-hyp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - 'Label placement follows the curve''s own slope and bend (lines 96-101, 133-145):
-    labels go left of the rising flank, right of the falling flank, above the crest
-    and into one shared row below the curve elsewhere, while every marker stays exactly
-    at hype(position)'
-  - Mixed-coordinate ax.annotate (textcoords=("data", "offset points")) with arrowprops
-    relpos ties each label to its own marker by a thin muted leader that leaves from
-    the label corner facing the marker
-  - Phase names sit in one row under the axis through blended_transform_factory(ax.transData,
-    ax.transAxes), centered under each phase computed from the PHASE_LIMITS constants
-  - Year classes take the four even steps 0, 1/3, 2/3, 1 of the theme's SEQ_MARKS
-    ramp with a distinct shape each, and the legend always lists all four classes
-    in order, whatever the data holds
-  - 'Typographic hierarchy beyond the baseline: phase names in medium-weight soft
-    ink, labels in text ink at a smaller size, the disclaimer in small muted italics
-    on a page-colored backing, and the legend on the elevated surface'
-  - 'Data follow the spec''s rules: the peak lies in Peak, the minimum in Trough,
-    the curve levels off in Plateau, both Plateau/late-Recovery technologies are Under
-    2 years, neighbours differ in class (e.g. Smart mouthguards vs AI referee assistants),
-    and no position touches a phase limit'
+  - 'Labels are placed from the curve itself: the code reads the slope and bend at
+    each position (np.gradient), then puts a label left of the rising flank, right
+    of the falling flank, above the crest or in one shared row below the curve. Every
+    marker stays exactly on hype(position).'
+  - ax.annotate with mixed textcoords=("data", "offset points") and relpos ties each
+    label to its marker with a thin muted leader that stops at the marker edge (shrinkB).
+    No leader crosses another leader or a marker.
+  - The four year classes take steps 0, 1/3, 2/3 and 1 of the theme's SEQ_MARKS ramp,
+    each with its own shape. The legend always lists all four classes in order, whatever
+    the data holds.
+  - The phase names sit in one row under the axis through a blended data/axes transform.
+    The phase limits are thin muted lines behind the curve, and no phase has a fill.
+  - The disclaimer sits in the empty lower-right corner on a page-colored box, so
+    it reads cleanly across the Plateau phase line.
+  - 'Clean adaptable structure: column constants, one short hype() formula helper,
+    and theme tokens threaded through every text, spine and legend element.'
   weaknesses:
-  - 'VQ-02, VQ-05 (both): the right-aligned label ''AI referee assistants'' starts
-    about 40 px (displayed) left of the y-axis, so the axis line runs through the
-    word ''referee'' and the label overflows the axes'' left edge → keep the whole
-    label inside the axes (start at x ≥ 0), for example by placing a rising-flank
-    label that would cross x = 0 below its marker in the shared row instead. Likely
-    cause: label_x = x - 0.02 with ha=''right'' (line 137) has no clamp against xlim
-    0, unlike the row branch''s max(..., 0.005).'
-  - 'Suggestion: the ''Interactive climbing walls'' label sits about 0.2 of the axis
-    width right of its marker, in the Recovery phase; a second label row under the
-    trough would keep it closer to its own phase.'
-  - 'Suggestion: the ''Connected rowing machines'' and ''Markerless motion capture''
-    labels nearly touch in the shared row; a slightly larger row gap would separate
-    them more clearly.'
+  - 'Suggestion: the leader from Interactive climbing walls (Trough) runs about 400
+    px across into the Recovery phase. A position a little further left, or a label
+    above the curve''s gentle rise, would keep the label inside its own phase.'
+  - 'Suggestion: the legend glyphs (markersize 8) are smaller than the plotted markers
+    (s=150). Matching them would make the key read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas; legend on the slightly lighter elevated surface.
-      Chrome: title "Hype Curve of Sports Technology · curve-hype-maturity · python · matplotlib · anyplot.ai" in dark ink at the top, about 70 % of the width; axis titles "Expectations" (vertical) and "Time" in dark ink; no ticks, numbers or gridlines; left and bottom spines in soft ink. Five phase names Trigger, Peak, Trough, Recovery, Plateau in one row between the axis and "Time", each centered under its phase; four thin muted vertical phase lines. Italic muted note "Positions are illustrative assessments" in the lower right corner. All text readable; only flaw: "AI referee assistants" starts left of the y-axis, so the axis line runs through "referee".
-      Data: one thick near-black smooth curve with a single peak (inside Peak), a single trough (inside Trough) and a plateau between the two (inside Plateau). 12 markers sit on the curve: green #009E73 circles (Under 2 years), teal squares (2 to 5), deep-blue triangles (5 to 10), dark-violet diamonds (Over 10), each with a page-colored edge. Labels in dark ink beside their markers or tied by thin gray leader lines; flank labels on the open side, the crest label above. Legend "Years to plateau" upper right with all four classes in order.
+      Background: warm off-white #FAF8F1 page across the whole 3200x1800 canvas.
+      Chrome: The title "Hype Curve of Sports Technology · curve-hype-maturity · python · matplotlib · anyplot.ai" is at about 9 pt in dark ink. The axis titles "Expectations" and "Time" are dark. The phase names Trigger, Peak, Trough, Recovery and Plateau sit in one row between the axis and "Time", in soft ink. There are no ticks, numbers or gridlines. Four thin muted vertical phase lines run the plot height. The legend "Years to plateau" is at the upper right on an elevated box. The italic muted disclaimer "Positions are illustrative assessments" is at the lower right. All text is readable.
+      Data: A thick near-black curve rises from a low start to a single peak in the Peak phase, falls to a trough in the Trough phase, then rises gently to a plateau in the Plateau phase. 12 markers sit on the curve: green circles (Under 2 years), teal squares (2 to 5), blue triangles (5 to 10) and dark violet diamonds (Over 10). Each label is in dark ink, with thin muted leader lines. No label overlaps another label, a marker or the curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend on the elevated #242420 surface.
-      Chrome: title, axis titles, labels and legend text in light ink; phase names and legend entries in soft light gray; spines light gray; no dark-on-dark text anywhere. Same layout and same "AI referee assistants" crossing of the y-axis line as in the light render.
-      Data: the curve flips to light ink. The ordered year classes use the dark theme's marks-ramp steps (olive circles, brand-green/teal squares, pale cyan triangles, pale lavender diamonds), as ordered-category steps should; shapes and positions identical to the light render. All four steps are distinct from each other and from the page.
+      Background: warm near-black #1A1A17.
+      Chrome: The title, axis titles and labels are in light ink, the phase names and legend entries in soft light gray, the disclaimer in muted gray. There is no dark-on-dark text. The legend box is the elevated #242420.
+      Data: The curve turns light ink. The year-class steps use the dark marks ramp, as the ordered-category rule asks: olive circles, brand-green squares, light teal triangles and pale blue diamonds. They are distinct from one another and from the page. The shapes, positions and labels match the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,51 +59,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title scaled to length, axis titles 10,
-          phase names 9, labels 7.5, legend 8); readable in both themes
+        comment: All font sizes set explicitly (title scaled to its length, labels
+          at 7.5 pt, phase names at 9 pt, axis titles at 10 pt). All text is readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The y-axis line runs through 'AI referee assistants' (defect line);
-          all other labels clear of curve, markers, each other and the phase names
+        comment: No text collides with other text, markers, the curve or the phase
+          names. The bottom label row stays clear of its neighbours.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse markers at s=150 with page-colored edges, prominent; legend
-          glyphs match marks in both themes
+        comment: 12 sparse markers at s=150 with page-colored edges stand out clearly.
+          Legend glyphs are visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundantly encodes class; neighbouring ramp steps distinct
-          in both themes
+        comment: Shape redundantly encodes the class. Neighbouring ramp steps are
+          distinct in both themes.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good canvas use, but 'AI referee assistants' overflows the axes'
-          left edge (defect line)
+        comment: The drawing fills the landscape canvas well and nothing is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Expectations'' and ''Time'' as the spec requires; units N/A'
+        comment: '"Expectations" and "Time" as the spec asks (no units needed).'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Ordered classes at steps 0, 1/3, 2/3, 1 of the theme's SEQ_MARKS
-          stops; curve in ink; correct backgrounds
+        comment: Ordered classes take steps 0, 1/3, 2/3 and 1 of SEQ_MARKS with the
+          theme's stops. The curve is in ink. Backgrounds are correct.
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -122,24 +111,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate hierarchy beyond the baseline: medium-weight soft-ink
-          phase names, smaller ink labels, muted italic disclaimer on a page-colored
-          backing, elevated legend surface'
+        comment: 'A clear hierarchy: the heavy ink curve as the backbone, light soft-ink
+          phase names, medium-weight title, and a muted italic disclaimer on a page-colored
+          box.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Labels placed by the curve's slope and bend, a shared non-colliding
-          label row with leaders from the facing corner, phase lines softened with
-          alpha
+        comment: Slope- and bend-driven label sides, a shared below-curve label row
+          that slides to avoid neighbours, and leaders that leave from a computed
+          label corner (relpos) and stop at the marker edge.
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Shows the data as the Notes prescribe; no hierarchy chosen beyond
-          them
+        passed: true
+        comment: 'The green-to-violet maturity gradient reads along the curve: the
+          mature greens sit on the recovery and plateau, and the far-off dark diamonds
+          sit at the trigger and peak.'
     spec_compliance:
       score: 15
       max: 15
@@ -149,28 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hype curve with phased markers
+        comment: A hype curve with labeled technology points.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets checked: curve shape
-          and phases, phase names and lines, markers on curve in ramp steps and shapes,
-          legend order, ink labels with leaders, axis titles, disclaimer'
+        comment: 'Checked every Notes bullet and every ''A good version shows'' bullet:
+          one smooth curve with peak, trough and plateau; five phase names in one
+          row; four thin limit lines with no fills; markers centered and clear of
+          the limits; label sides on the flanks; the legend; axes without ticks; and
+          the disclaimer. All are met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at hype(position) exactly; labels move, markers never do
+        comment: Markers sit at hype(position). Only the labels move.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title; legend titled 'Years to plateau',
-          four classes in order
+        comment: The title has the optional descriptive prefix plus the mandated format.
+          The legend is titled "Years to plateau" and lists the four classes in order
+          with color and shape.
     data_quality:
       score: 15
       max: 15
@@ -180,21 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Every phase populated, all four classes present, differing neighbours
+        comment: 12 technologies, at least one in every phase, all four year classes,
+          neighbouring points in different classes, and the Plateau point is Under
+          2 years.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sports technology with general terms only, no products or companies
+        comment: Sports technology with general terms only. No products or companies.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: peak (t=0.26) in Peak 0.17-0.37, minimum in Trough 0.37-0.60,
-          plateau level between trough and peak, Plateau technology is ''Under 2 years'',
-          no position on a limit'
+        comment: 'Checked: the peak at t=0.26 lies inside Peak (0.17 to 0.37), the
+          minimum after it inside Trough, and the plateau height (about 0.54) between
+          the trough and the peak (0.88). No point lies on a limit.'
     code_quality:
       score: 10
       max: 10
@@ -204,32 +199,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, constants, data, plot, save top to bottom; hype() is a short
-          math helper
+        comment: Imports, data, plot and save read top to bottom. The only function
+          is a short hype() formula helper.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Placement logic proportionate to the spec's labelling rules
+        comment: Complexity fits the label-placement task. np.gradient and np.interp
+          are used rather than hand-rolled.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png with the current API.
     library_mastery:
       score: 7
       max: 10
@@ -239,19 +235,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ax.annotate with arrowprops for leaders, ax.legend with Line2D proxy
-          handles, scatter per class
+        comment: ax.scatter per class, ax.annotate with arrowprops, a legend from
+          Line2D proxy handles, axvline.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Mixed-coordinate textcoords=("data", "offset points"), arrowprops
-          relpos, and blended_transform_factory for the phase row
-  verdict: REJECTED
+        comment: Mixed annotate textcoords=("data", "offset points"), arrowprops relpos
+          and shrinkA/B, and blended_transform_factory to place the phase names in
+          data x and axes y.
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-25T10:01:40Z'
+  rendered_at: '2026-12-25T10:07:44Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -261,9 +258,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
-  - custom-colormap
-  - edge-highlighting
