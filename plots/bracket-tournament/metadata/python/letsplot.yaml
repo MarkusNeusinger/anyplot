@@ -2,7 +2,7 @@ library: letsplot
 language: python
 specification_id: bracket-tournament
 created: '2026-12-25T06:45:27Z'
-updated: '2026-12-25T06:49:37Z'
+updated: '2026-12-25T06:56:17Z'
 generated_by: claude-opus
 workflow_run: 51740960283
 issue: 22986
@@ -12,107 +12,100 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bracket-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 88
 review:
   strengths:
-  - 'Layout computed entirely from round and match: x from the round index, each match''s
-    mid from (match - 0.5) * 2^(round-1), so every match sits exactly centered between
-    its two feeders'
-  - Champion's path is continuous in brand green from the Round of 16 slot through
-    every connector to the champion's box, with all other borders and lines in muted
-    ink, identical in both themes
-  - Winners in bold main ink, losers in muted ink at normal weight; seeds before the
-    names, scores right-aligned, every slot the same width and wide enough for 'Great
-    Crested Grebe'
-  - 'Check values hold: 15 matches for 16 teams, the champion wins 4, every first-round
-    seed pair adds up to 17, seeds 1 and 2 stand in different halves, and both level
-    matches carry a re-vote note'
-  - 'Idiomatic lets-plot grammar: slots, connectors and labels are tidy data frames
-    mapped through geom_rect, geom_path and geom_text, with layer_tooltips showing
-    team, seed and vote share in the HTML'
+  - 'Layout fully computed from round and match: x0 from the round column, the match
+    middle from (match-0.5)*2^(round-1) first-round pitches, so every match sits exactly
+    centred between its two feeders'
+  - Right-angled connectors leave each match where its two slots meet and end at the
+    vertical middle of the slot the winner fills, without gaps, as geom_path groups
+  - 'Champion''s path is unbroken in brand green #009E73: Kingfisher''s slot border
+    in all four rounds, the connectors between them and a heavier-bordered Champion
+    box after the final; every other line is muted ink'
+  - Slot width derived from the longest name plus seed and score digits, with a fit
+    factor that shrinks everything when names are long; 'Great Crested Grebe' fits
+    with its seed and score
+  - Winners bold in main ink, losers in muted ink at normal weight; both 50–50 votes
+    carry an italic 're-vote' note beside their match on the side its connector leaves
+    free
+  - Seeds follow the standard 16-team order (1–16, 8–9, 5–12, 4–13, 3–14, 6–11, 7–10,
+    2–15), each pair summing to 17, with seeds 1 and 2 in opposite halves
+  - 'Elevated slot fill (#FFFDF6 / #242420) lifts the matches off the page in both
+    themes, and theme tokens carry all chrome'
+  - layer_tooltips gives every slot a hover card with team, seed and vote share in
+    the HTML output
   weaknesses:
-  - 'VQ-01 (both): the fit factor (about 0.70) shrinks all bracket text: names print
-    at about 7.7 px, and seeds and tiebreak notes at about 6 px, below the 10 px tick-label
-    reference for annotation text, so the ''re-vote 54–46'' notes and the seed numbers
-    read small → names at about 10 px and notes and seeds at 8 px or more (+2 to +3
-    px). Likely cause: gap = notes.str.len().max() * CHAR_W * note_px + 10 makes every
-    column gap about 76 px wide to fit a note, which pushes total_w to about 1116
-    px and fit to 0.70. Size the gap from the connector alone and let the note use
-    the space it needs.'
-  - 'VQ-02 (both): the ''re-vote 51–49'' note in the Quarterfinals starts about 3
-    px from the 1.8-wide green border of the Kingfisher slot and touches it → keep
-    a clear gap of at least 4 px (+3 px). Likely cause: note_x = x1 + 3 * fit ignores
-    the stroke width of the champion''s border.'
-  - 'Suggestion: the empty upper-right area beside the Final could carry the champion''s
-    box a little higher or larger for a stronger end point.'
+  - 'Suggestion: the 9 px seed numbers could gain a few pixels of gap before two-digit
+    seeds such as ''16 Great Crested Grebe'', which sit close to the name.'
+  - 'Suggestion: the italic re-vote notes could use INK rather than INK_SOFT for slightly
+    more presence beside the bold winner score.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: bold title "bracket-tournament · python · letsplot · anyplot.ai" top left, soft-ink subtitle saying the scores are each species' share of the vote (%), bold round names (Round of 16, Quarterfinals, Semifinals, Final) above the four columns. No axes, ticks or grid. All text dark on light and readable; tiebreak notes and seed numbers are small.
-      Data: 15 matches as pairs of equal slots on a slightly elevated fill with muted-ink borders; seed small left, name, score right-aligned. Winners bold dark ink, losers muted. Right-angled muted connectors from each match's middle to the middle of the slot its winner fills. Kingfisher's path (R16, QF, SF, Final) in brand green #009E73 borders and thick green connectors, ending in a green-bordered "Champion / Kingfisher" box right of the Final. Italic notes "re-vote 54–46" and "re-vote 51–49" beside the two level matches.
+      Chrome: bold title "bracket-tournament · python · letsplot · anyplot.ai" top left, grey subtitle explaining the scores are vote shares (%); bold round headers Round of 16, Quarterfinals, Semifinals, Final above their columns. No axes, ticks or grid. All text dark and readable.
+      Data: 16-species bracket, left to right. Each match is two touching slots on an elevated off-white fill with muted grey borders; small muted seed, name left, score right. Winners bold dark, losers muted grey. Grey right-angled connectors. Kingfisher's slots in all four rounds and the connectors between them are outlined in brand green #009E73, ending in a thick-green-bordered "Champion / Kingfisher" box right of the final. Italic "re-vote 54–46" and "re-vote 51–49" notes beside the two 50–50 matches. Nothing clipped; champion box ends inside the right edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle and round names in light ink, all readable; no dark-on-dark text.
-      Data: slots on a #242420 elevated fill with light muted borders, winners in near-white bold, losers in light grey. The champion's path and box are the same #009E73 green as in light; only chrome flipped.
+      Chrome: title, round headers and winner names in light ink; subtitle, seeds and loser names in light grey, all readable; no dark-on-dark text.
+      Data: identical layout; slot fill flips to #242420 with light-grey borders and connectors; the champion's path and box keep the same #009E73 green, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes, but the fit factor shrinks names to about
-          7.7 px and seeds and notes to about 6 px, below the 10 px reference (defect
-          line)
+        comment: Title 16, subtitle 11, names 11 px, round headers 12 px; seeds and
+          tiebreak notes small as the spec asks; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The QF 're-vote 51–49' note touches the green champion border (defect
-          line); no other collisions
+        comment: No text collisions; tiebreak notes sit on the side the connector
+          leaves free; no line crosses a name
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Slots, connectors and the champion's path are clearly visible in
-          both themes
+        comment: Slot borders, connectors and the 1.6–2.2 wide green path clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One highlight color plus weight contrast; no red-green signal
+        comment: One highlight hue plus strong/muted ink weight; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Bracket fills the canvas width and height; the empty space toward
-          the final is expected by the spec
+        comment: Bracket and champion box span the canvas width; empty space toward
+          the final is permitted
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none, per spec); the subtitle states the unit (share
-          of the vote, %)
+        comment: N/A axes; round names and a subtitle stating what the scores count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 is the only color; theme backgrounds correct
-          in both renders'
+        comment: 'Only #009E73 as highlight, muted ink elsewhere; correct backgrounds
+          in both themes'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,23 +113,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Elevated slot fill on the page, a three-step type hierarchy in each
-          slot (small seed, name, right-aligned score) and a champion box with a label/name
-          hierarchy
+        comment: Elevated slot fill against the page, three-level type hierarchy (bold
+          winner, muted loser, small muted seed) and a Champion box with a small label
+          over a larger bold name
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Width fitted to the longest name with a shrink factor, notes placed
+          on the free side of each match, the champion border drawn heavier and last
+          so nothing covers it
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Seed, name and score columns aligned identically across all 30 slots;
-          the stroke weights step up from neutral 0.5 to path 1.8 to box 2.2
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: The champion's path is prescribed by the spec; no focal point chosen
-          beyond it
+        comment: Heavier box border and larger name make the champion the focal endpoint
+          beyond the spec's highlight
     spec_compliance:
       score: 15
       max: 15
@@ -146,30 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: One-sided knockout bracket, left to right
+        comment: Left-to-right knockout bracket
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Equal touching slots, seeds, round names, scores subtitle, bold
-          winners and muted losers, tiebreak notes, continuous green path to the champion
-          box, layout computed from round/match: all Notes and good-version bullets
-          met'
+        comment: Equal slots, seeds, round names, subtitle with units, level-score
+          notes, strong/muted text, unbroken green champion path to a champion box;
+          all characteristic bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each match centered between its feeders; connectors leave at the
-          slot seam and end at the target slot's middle without a gap
+        comment: Positions computed from round and match; each match centred between
+          its feeders; odd-match winner in the upper slot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed, the champion box names the
-          highlight
+        comment: Mandated title; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -179,23 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 seeded teams, two level matches with tiebreaks, upsets (8 v 9,
-          6 v 11, 1 v 4)
+        comment: 16 teams, upsets (9 over 8, 11 over 6, 4 over 1, 3 over 2), two level
+          matches decided by re-vote
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'An invented public vote for a favourite bird: neutral and plausible,
-          and an application the spec lists'
+        comment: Invented public bird vote, an application the spec lists; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 15 matches, the champion wins 4, seed pairs all add up
-          to 17, seeds 1 and 2 in different halves, every winner has the higher share,
-          and each match''s shares add up to 100'
+        comment: 'Checked: 15 matches for 16 teams, champion wins 4; first-round seeds
+          sum to 17; seeds 1 and 2 in opposite halves; each match''s shares sum to
+          100 and the higher share advances'
     code_quality:
       score: 10
       max: 10
@@ -205,13 +196,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; no functions or classes
+        comment: Imports → constants → data → layout → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic hand data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -223,13 +214,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized layout; small loops for slot and connector rows are appropriate
+        comment: Layout arithmetic is compact; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -239,31 +230,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Tidy frames mapped through geom_rect/geom_path(group=id)/geom_text
-          layers with theme_void and fixed scales; the grammar does all the drawing
+        comment: Grammar layering of geom_rect/geom_path/geom_text over separate data
+          frames, theme_void, fixed scales with expand=[0,0]
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips with a title and formatted lines on the slots (team,
-          seed, vote share) in the HTML output
-  verdict: REJECTED
+        passed: false
+        comment: layer_tooltips hover cards with seed and vote share in the HTML export
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
-  rendered_at: '2026-12-25T06:46:16Z'
+  rendered_at: '2026-12-25T06:53:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
   - html-export
-  - edge-highlighting
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  - columnar-config
+  dataprep:
+  - hierarchical-layout
   styling:
-  - minimal-chrome
   - publication-ready
+  - minimal-chrome
+  - theme-adaptive
