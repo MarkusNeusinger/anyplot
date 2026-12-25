@@ -2,11 +2,11 @@ library: d3
 language: javascript
 specification_id: sankey-basic
 created: '2026-07-25T12:10:49Z'
-updated: '2026-12-13T13:17:42Z'
+updated: '2026-12-25T20:38:25Z'
 generated_by: claude-sonnet
-workflow_run: 49113760632
+workflow_run: 51843959871
 issue: 810
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/javascript/d3/plot-dark.png
@@ -15,33 +15,34 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-ba
 quality_score: 87
 review:
   strengths:
-  - 'Faithful Sankey geometry: one value scale (ky) sizes both ribbons and node bars,
+  - 'Faithful Sankey geometry: one value scale (ky) sizes both links and node bars,
     and flow is conserved at every node (Electricity 130 in/130 out, Direct Heat 45
     in/45 out)'
+  - Links stacked at every bar in the order of the bars at their other end, so only
+    two crossings remain, one each side of the carrier column, and every flow can
+    be followed by its color
   - 'Imprint applied correctly: Coal on #009E73, canonical order for sources and carriers,
     theme-adaptive muted anchor on end-use sinks, identical categorical colors in
     both themes'
   - Two-tier node labels (bold name, soft-ink total with unit) with a page-color halo
-    stay clear of the ribbons in both themes
-  - 'Idiomatic d3: data joins, d3.groups/d3.sort for column grouping and accessor-configured
-    d3.linkHorizontal drawn as value-width ribbons'
-  - 'Data block now follows the adaptable records contract: columns and stages are
-    derived from source/target rows, so the plot adapts to any flow table'
+    stay clear of the links in both themes
+  - 'Idiomatic d3: data joins, d3.groups/d3.sort for column grouping, accessor-configured
+    d3.linkHorizontal drawn as value-width ribbons, and d3.pointer hover text for
+    links and bars in the HTML'
   weaknesses:
-  - 'Suggestion: stack each node''s outgoing and incoming links by the vertical position
-    of the node at the other end (as d3-sankey does), which removes the self-crossing
-    of Coal''s two ribbons and of Electricity''s Industrial ribbon.'
+  - 'Suggestion: reuse the `unit` constant in the node-total label instead of repeating
+    the VALUE.match regex there.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
       Chrome: bold title 'National Energy Flow · sankey-basic · javascript · d3 · anyplot.ai' and soft-ink subtitle at the top; node names in bold dark ink with soft-ink 'NN TWh' totals beside the outer columns and above the two carrier bars; all readable
-      Data: 5 sources (Gas lavender, Coal #009E73, Nuclear blue, Wind ochre, Solar matte red) -> 2 carriers (Direct Heat rose, Electricity cyan) -> 4 end uses in muted gray; ribbons colored by their source node at ~42% opacity, widths proportional to value
+      Data: 5 sources (Gas lavender, Coal #009E73, Nuclear blue, Wind ochre, Solar red) -> 2 carriers (Direct Heat rose, Electricity cyan) -> 4 end uses (Industrial, Residential, Commercial, Transport) in muted gray; links colored by their source node at ~42% opacity, widths proportional to value; at every bar the links stack in the order of the bars at their other end, leaving exactly two crossings (Gas->Electricity over Coal->Direct Heat, Direct Heat->Residential over Electricity->Industrial)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
       Chrome: title, subtitle, node names and totals switch to light ink tokens; no dark-on-dark text anywhere
-      Data: node and ribbon hues identical to the light render; ribbons read darker through translucency over the dark page; sinks take the lighter muted gray #A8A79F
+      Data: node and link hues identical to the light render; links read darker through translucency over the dark page, the two crossings stay distinguishable; sinks take the lighter muted gray #A8A79F
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,44 +61,44 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; interior labels sit above their bars in a 50px
+        comment: No text collisions; interior labels sit above their bars in the 50px
           gap, side labels outside the diagram, all with a page-colored halo
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbons from 15 to 45 TWh all clearly visible; node bars stroked
-          in the page color stand out on both surfaces
+        comment: Links from 10 to 45 TWh all clearly visible; node bars stroked in
+          the page color stand out on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues plus direct node labels; no red-green sole
-          signal
+        comment: Distinct Imprint hues plus a direct label on every node; color is
+          never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Three columns span the canvas with balanced 200px side margins; nothing
+        comment: Three stages span the canvas with balanced side margins; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; node totals carry the TWh unit, subtitle names the
-          stages
+        comment: N/A for axes; node totals carry the TWh unit and the subtitle names
+          the stages
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Coal (first source) is #009E73, remaining sources and carriers follow
-          canonical Imprint order, end-use sinks take the theme-adaptive muted anchor;
-          #FAF8F1 / #1A1A17 backgrounds, categorical colors identical across themes'
+        comment: 'Coal (first node in the table) on #009E73, sources and carriers
+          in canonical Imprint order, end-use sinks on the theme-adaptive muted gray;
+          #FAF8F1 / #1A1A17 backgrounds; categorical colors identical in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -107,24 +108,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: two-tier node typography (bold name over semibold
-          soft-ink total), page-color label halos, rounded node bars with page-color
-          stroke, descriptive subtitle'
+        comment: 'Beyond the baseline: two-tier node typography (bold name over semibold
+          soft-ink total), page-color label halos, rounded bars with a page-color
+          stroke, a descriptive subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Barycenter ordering and stage-specific padding keep interior labels
-          clear; links stacked in table order inside each node create avoidable self-crossings
-          (Coal, Electricity)
+        comment: 'Raised: barycenter node ordering and stage-specific padding chosen
+          so interior labels never sit on a stacked sibling'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Muted gray sinks put the colored sources and carriers in front, so
-          the eye follows supply into demand
+        comment: Muted gray end-use sinks put the colored sources and carriers in
+          front, so the eye follows supply into demand
     spec_compliance:
       score: 15
       max: 15
@@ -134,21 +134,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Sankey: value-proportional ribbons between staged node bars;
+        comment: 'Correct Sankey: value-proportional links between staged node bars;
           no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No self-loops (filtered), distinct source/carrier colors carried
-          by links, 0.42 link opacity, labels clear of links; C1-C5 all met
+        comment: 'All Notes and C1-C5 met: no self-loops, links stacked in the order
+          of the bars at their other end so no two links leaving one bar for the same
+          stage (or entering it from one stage) cross, colors carried by links, 0.42
+          opacity, labels clear of links'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ribbon widths and bar heights share one value scale (ky); every flow
+        comment: Link widths and bar heights share one value scale (ky); every flow
           drawn from its source to its target
       - id: SC-04
         name: Title & Legend
@@ -156,7 +158,7 @@ review:
         max: 3
         passed: true
         comment: Title 'National Energy Flow · sankey-basic · javascript · d3 · anyplot.ai'
-          in the mandated format; node labels replace a legend
+          in the mandated format; direct node labels replace a legend
     data_quality:
       score: 15
       max: 15
@@ -166,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three stages, 13 flows, nodes that only send or only receive, widths
-          from 10 to 45 TWh
+        comment: Three stages, 13 flows, nodes that only send or only receive, link
+          widths from 10 to 45 TWh
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible national energy-flow scenario with real source
-          and sector names
+        comment: Neutral, plausible national energy flow with real source and sector
+          names and invented amounts
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked conservation: Electricity 130 in/130 out, Direct Heat 45
-          in/45 out; totals on the labels match'
+        comment: 'Checked conservation: Electricity 130 in (40+25+30+20+15) / 130
+          out (45+35+30+20), Direct Heat 45 in / 45 out; Residential 70, Industrial
+          50 match their labels'
     code_quality:
       score: 10
       max: 10
@@ -204,14 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global and harness tokens
+        comment: Only the d3 global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The hand-written layout replaces d3-sankey, which the pinned bundle
-          does not carry; no dead code
+        comment: The written-out layout stands in for d3-sankey, which the pinned
+          bundle does not carry; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,24 +236,24 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: d3.linkHorizontal drawn as value-width stroked ribbons, the d3 Sankey
-          rendering idiom
+        passed: false
+        comment: 'Raised: d3.linkHorizontal drawn as value-width stroked ribbons,
+          plus d3.pointer-placed hover text naming each link''s value or each bar''s
+          total in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:14:10Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-25T20:34:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - annotations
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - groupby-aggregation
+  dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
   - minimal-chrome
