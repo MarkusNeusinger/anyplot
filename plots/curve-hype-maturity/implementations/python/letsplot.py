@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-25
