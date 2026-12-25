@@ -1,13 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 80/100 | Updated: 2026-12-25
 """
 
 import os
-import re
 
-import cairosvg
 import pandas as pd
 import pygal
 from pygal.style import Style
@@ -60,7 +58,6 @@ tasks = df.sort_values(START, kind="stable").reset_index(drop=True)
 t0 = df[START].min() - pd.Timedelta(days=PAD_DAYS)
 t1 = df[END].max() + pd.Timedelta(days=PAD_DAYS)
 span_days = (t1 - t0).days
-n_tasks = len(tasks)
 
 title = "Office Building Construction · gantt-basic · python · pygal · anyplot.ai"
 custom_style = Style(
@@ -69,7 +66,9 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=tuple(IMPRINT_PALETTE),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=("transparent", *IMPRINT_PALETTE),  # first series is the invisible offset
     title_font_size=round(66 * 67 / len(title)),
     label_font_size=44,
     major_label_font_size=44,
@@ -79,80 +78,54 @@ custom_style = Style(
     opacity="1",
 )
 
-chart = pygal.HorizontalBar(
+chart = pygal.HorizontalStackedBar(
     width=3200,
     height=1800,
     style=custom_style,
     title=title,
+    x_title=f"Date ({df[START].min().year})",
     show_legend=True,
     legend_at_bottom=False,
     legend_box_size=36,
     print_values=False,
-    show_y_guides=False,
+    show_y_guides=True,
     show_x_guides=False,
-    show_x_labels=False,
+    rounded_bars=6,
     margin=40,
-    margin_bottom=170,
-    spacing=20,
-    range=(0, 1),
-    css=["file://style.css", "file://graph.css", "inline:.axis.y text { display: none; }"],
+    spacing=40,
+    range=(0, span_days),
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.axis.x text { transform: translate(-14px, 0); }",
+        "inline:.axis.y text { transform: translate(0, 26px); }",
+        "inline:.legends .legend:nth-child(1) { display: none; }",
+        "inline:.axis.y .guides .line { stroke-dasharray: 8,6; }",
+    ],
 )
 chart.x_labels = tasks[TASK].tolist()[::-1]  # pygal draws the first label at the bottom
+# One tick per month start, placed at its day offset from the left edge of the axis
+months = [m for m in pd.date_range(t0.to_period("M").to_timestamp(), t1, freq="MS") if m >= t0]
+chart.y_labels = [{"value": (m - t0).days, "label": m.strftime("%b")} for m in months]
+
+# A stacked bar per row: a transparent offset up to the start date, then the duration in the phase colour
+chart.add("", [{"value": (start - t0).days, "color": "transparent"} for start in tasks[START][::-1]])
 for phase in phases:
-    chart.add(phase, [None] * n_tasks)
-
-svg = chart.render().decode("utf-8")
-
-# Read the plot area pygal laid out, so the bars land on its time axis
-plot_group = re.search(r'<g transform="translate\(([\d.]+), ([\d.]+)\)" class="plot">', svg)
-plot_bg = re.search(r'<rect [^>]*class="background"[^>]*>', svg[plot_group.end() :])
-plot_left, plot_top = float(plot_group.group(1)), float(plot_group.group(2))
-plot_w = float(re.search(r'width="([\d.]+)"', plot_bg.group(0)).group(1))
-plot_h = float(re.search(r'height="([\d.]+)"', plot_bg.group(0)).group(1))
-
-row_h = plot_h / n_tasks
-bar_h = row_h * BAR_SHARE
-
-
-elements = []
-
-# Month ticks: dashed guide plus a date label under the plot
-for tick in pd.date_range(t0.to_period("M").to_timestamp(), t1, freq="MS"):
-    if tick < t0:
-        continue
-    x = plot_left + (tick - t0).days / span_days * plot_w
-    elements.append(
-        f'<line x1="{x:.1f}" y1="{plot_top}" x2="{x:.1f}" y2="{plot_top + plot_h}" '
-        f'stroke="{INK_MUTED}" stroke-width="2" stroke-dasharray="8,6" opacity="0.7"/>'
-    )
-    elements.append(
-        f'<text x="{x:.1f}" y="{plot_top + plot_h + 52}" font-family="Consolas, monospace" font-size="40" '
-        f'fill="{INK}" text-anchor="middle">{tick.strftime("%b")}</text>'
-    )
-elements.append(
-    f'<text x="{plot_left + plot_w / 2:.1f}" y="{plot_top + plot_h + 134}" font-family="Consolas, monospace" '
-    f'font-size="44" fill="{INK}" text-anchor="middle">Date ({df[START].min().year})</text>'
-)
-
-# One bar per task, from its start date to its end date, first task on top
-for i, row in tasks.iterrows():
-    x_start = plot_left + (row[START] - t0).days / span_days * plot_w
-    x_end = plot_left + (row[END] - t0).days / span_days * plot_w
-    y_top = plot_top + i * row_h + (row_h - bar_h) / 2
-    elements.append(
-        f'<text x="{plot_left - 20}" y="{plot_top + (i + 0.5) * row_h:.1f}" font-family="Consolas, monospace" '
-        f'font-size="44" fill="{INK}" text-anchor="end" dominant-baseline="central">'
-        f"{row[TASK].replace('&', '&amp;')}</text>"
-    )
-    elements.append(
-        f'<rect x="{x_start:.1f}" y="{y_top:.1f}" width="{x_end - x_start:.1f}" height="{bar_h:.1f}" '
-        f'fill="{colors[row[PHASE]]}" rx="6" ry="6">'
-        f"<title>{row[TASK].replace('&', '&amp;').replace('<', '&lt;')}&#10;{row[START]:%b %d} - {row[END]:%b %d} ({(row[END] - row[START]).days} days)</title>"
-        f"</rect>"
+    chart.add(
+        phase,
+        [
+            {
+                "value": (end - start).days,
+                "color": colors[phase],
+                "label": f"{task}: {start:%b %d} - {end:%b %d} ({(end - start).days} days)",
+            }
+            if row_phase == phase
+            else None
+            for task, row_phase, start, end in zip(
+                tasks[TASK][::-1], tasks[PHASE][::-1], tasks[START][::-1], tasks[END][::-1], strict=True
+            )
+        ],
     )
 
-svg = svg.replace("</svg>", "\n".join(elements) + "\n</svg>").replace(">No data<", "><")
-
-with open(f"plot-{THEME}.html", "w") as f:
-    f.write(svg)
-cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
+chart.render_to_file(f"plot-{THEME}.html")
+chart.render_to_png(f"plot-{THEME}.png")
