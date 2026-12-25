@@ -1,0 +1,255 @@
+library: seaborn
+language: python
+specification_id: curve-hype-maturity
+created: '2026-12-25T10:03:45Z'
+updated: '2026-12-25T10:13:42Z'
+generated_by: claude-opus
+workflow_run: 51766562032
+issue: 22988
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - One sns.scatterplot call maps the year class to both hue and style with a fixed
+    hue_order/style_order, so every class keeps its color step and its shape whatever
+    the data holds; the legend lists all four classes in order
+  - 'Year classes take the exact theme-specific Imprint marks ramp (SEQ_MARKS) at
+    steps 0, 1/3, 2/3 and 1: green → teal → blue → violet on light, olive → green
+    → teal → pale blue on dark'
+  - 'The curve formula meets every shape rule: its peak (t≈0.20) lies inside Peak,
+    the single trough (t≈0.36) inside Trough, and it levels off at about 0.54–0.60
+    in the Plateau, between the trough and the peak'
+  - Label placement checks every candidate spot against the curve, markers, the legend,
+    the note and earlier leaders. All 14 names sit clear, two use thin muted leaders,
+    and no marker moves off the curve
+  - Phase names sit centered in one row between the axis and the 'Time' title, the
+    phase lines are muted and drawn behind the curve, and the italic illustrative
+    note sits in the empty bottom-right corner
+  weaknesses:
+  - 'Suggestion: the ''Robotic street sweepers'' label sits below and to the right
+    of its diamond, which is also near the ''Autonomous refuse trucks'' triangle;
+    placing it left of or directly under its own diamond would tie it to its marker
+    more clearly.'
+  - 'Suggestion: seaborn''s own legend (legend=''full'' with hue and style on the
+    same column) could replace the hand-built Line2D handles.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: the title "Hype Curve of City Services · curve-hype-maturity · python · seaborn · anyplot.ai" is in dark ink at about 85% of the width. Axis titles read "Expectations" and "Time". There are no ticks and no grid, and only the left and bottom spines are drawn. Phase names Trigger, Peak, Trough, Recovery and Plateau sit in one row under the axis in soft ink. Four thin muted phase lines run behind the curve. The legend "Years to plateau" is at the upper right on an elevated fill, and the italic muted note "Positions are illustrative assessments" sits at the bottom right. All text is readable.
+      Data: one thick soft-ink curve with a narrow peak, a trough and a logistic plateau. 14 markers sit on it: circles in #009E73 (Under 2 years), teal squares (2 to 5), deep-blue triangles (5 to 10) and dark-violet diamonds (Over 10), each with a page-colored edge. Names are in dark ink beside their markers. "Blockchain land registry" and "Smart waste bin sensors" use short muted leaders. No label touches the curve, another marker or the phase names.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: the title, axis titles, phase names, legend and note are in light ink and all readable. There is no dark-on-dark text. The phase lines are a subtle gray, the curve is light gray, and the legend frame and elevated fill have flipped correctly.
+      Data: same layout and shapes. The ordered year classes use the dark marks ramp: olive circles (Under 2), brand-green squares (2 to 5), light-teal triangles (5 to 10) and pale-blue diamonds (Over 10). Ordered-category steps flip per theme by design. Every marker stands out from the page.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (title 10, axis titles 10, labels 8, phase
+          names 9); everything is readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No label collides with the curve, a marker, another label, the legend
+          or the phase names
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 14 markers at s=150 with page-colored edges; legend glyphs match
+          the marks in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Neighbouring ramp steps stay distinct in both themes, and each class
+          also has its own shape
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The canvas gate passed; the curve fills the plot area and nothing
+          is cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Expectations'' and ''Time'' as the spec asks'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Exact SEQ_MARKS stops per theme at steps 0, 1/3, 2/3 and 1; correct
+          backgrounds
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'A deliberate text hierarchy beyond the baseline: soft-ink phase
+          names at 9 pt, an italic muted note, a lighter-weight legend frame'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Page-colored marker edges lift the markers off the curve, phase lines
+          are at alpha 0.7 behind the data, and the labels are spread evenly with
+          short leaders only where needed
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The data is displayed as the spec prescribes, with no extra focal
+          point
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A hype curve with technologies placed on it
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Every Notes bullet and every ''A good version shows'' bullet is
+          met: phase row, four lines, classes by color and shape, legend order, leaders,
+          illustrative note'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Markers sit exactly on hype_curve(position); only the labels move
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with a descriptive prefix; legend titled 'Years
+          to plateau' with all four classes in order
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 14 technologies covering all five phases and all four classes; neighbors
+          in different classes (e.g. Urban air taxis / Drone parcel lockers)
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: City-services technologies under general names; neutral
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: peak t≈0.20 in Peak (0.11–0.29), trough t≈0.36 in Trough
+          (0.29–0.45), plateau ≈0.54–0.60 between trough 0.13 and peak 1.1; no position
+          touches a limit; both Plateau technologies are ''Under 2 years'''
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom; one short curve helper
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Label placement is long, but no available call computes it
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: sns.lineplot plus sns.scatterplot with data=, hue/style mapping,
+          palette and markers dicts, sns.set_theme rc and sns.despine
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: seaborn's semantic mapping of one column to both hue and style with
+          fixed orders; the legend is hand-built
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-25T10:10:18Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
