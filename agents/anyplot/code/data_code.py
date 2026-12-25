@@ -12,6 +12,7 @@ No ADK import.
 import ast
 import textwrap
 
+from .syntax import parse_python
 from .validate import Finding, validate_data_code
 
 
@@ -37,8 +38,8 @@ def strip_main_guard(code: str) -> str:
     Code that does not parse is returned unchanged: the validator reports its syntax error.
     """
     try:
-        tree = ast.parse(code)
-    except SyntaxError, ValueError, RecursionError:
+        tree = parse_python(code)
+    except SyntaxError:
         return code
     guards = [node for node in tree.body if isinstance(node, ast.If) and not node.orelse and _is_main_test(node.test)]
     if not guards:

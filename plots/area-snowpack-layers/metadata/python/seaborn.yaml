@@ -1,0 +1,254 @@
+library: seaborn
+language: python
+specification_id: area-snowpack-layers
+created: '2026-12-25T08:06:42Z'
+updated: '2026-12-25T08:10:57Z'
+generated_by: claude-opus
+workflow_run: 51751737183
+issue: 22987
+language_version: 3.14.11
+library_version: 0.13.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/python/seaborn/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/python/seaborn/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 88
+review:
+  strengths:
+  - 'A layered snowpack model drives the data: each layer keeps its mass, its density
+    rises as it settles, and thickness = mass / density x 100 cm (30 kg/m² at 100
+    kg/m³ gives 30 cm, the spec''s check value). The stack has no gaps, and no band
+    thickens after its first date.'
+  - sns.histplot with one-day discrete bins, weights='thickness', a per-layer-and-grain
+    hue and multiple='stack' turns seaborn's stacked histogram into a seamless layer
+    chart. The bands keep their order and change color on a single date at the same
+    place in the stack.
+  - The surface hoar band is drawn at its true thickness (~1–1.7 cm) in lavender,
+    which contrasts with the ochre around it. It is followed from burial (12 Jan,
+    matching the label) down to ~33 cm, and the leader line ends with a dot on the
+    band.
+  - The snow-height outline in the theme ink uses steps-mid in step with the daily
+    bins, so it rises along the vertical edge of each new layer.
+  - The legend names all six grain types in words, with the two-letter codes beside
+    them.
+  - Every chrome element is threaded through the theme tokens. Both renders are fully
+    readable, and the categorical colors are identical in both.
+  weaknesses:
+  - 'Suggestion: a shorter leader line, with the label placed in the empty headroom
+    closer to the band, would avoid crossing the snow-height outline and the March
+    new-snow band.'
+  - 'Suggestion: a faint marker of the melt-onset date could help readers place the
+    spring transition.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1
+      Chrome: title (Hochmatt Station, 2,240 m, Winter 2024/25 · area-snowpack-layers · python · seaborn · anyplot.ai), axis titles 'Date' and 'Height above ground (cm)', month ticks Nov 2024–May 2025, y ticks 0–140, subtle grid; all dark and readable
+      Data: daily stacked layers colored by grain type: green new snow, ochre rounded grains, cyan faceted crystals, blue depth hoar, red melt forms, thin lavender surface hoar band buried 12 Jan sinking from ~68 to ~33 cm; dark stepped snow-height outline; boxed label with a leader line ending on the band; 2-column legend with words and codes
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17
+      Chrome: light title, axis titles and ticks; legend and label box on the elevated dark fill with light text; subtle grid; no dark-on-dark text
+      Data: grain colors identical to the light render; snow-height outline and leader line in light ink; layer seams in the page color
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All sizes set explicitly; the title is shrunk to fit its long text;
+          readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the legend sits in the empty space above the
+          early-winter stack
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thin layer seams, a clear snow-height outline, a visible surface
+          hoar band, legend swatches match the bands
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Distinct hues from the Imprint palette; the surface hoar label carries
+          the key band, as the spec asks
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The plot fills the canvas; the empty space after the melt is permitted
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Height above ground (cm)'' and ''Date'''
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Grain colors as the Notes map them (green PP, cyan FC, blue DH, red
+          MF, lavender SH, ochre RG); backgrounds correct in both themes
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Grain codes beside the words, elevated legend and label boxes, page-colored
+          layer seams
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Legend placed in the empty early-winter area, y headroom reserved
+          for the label, faint seams
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The surface hoar focus is what the Notes prescribe; no hierarchy
+          chosen beyond it
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Stacked snowpack layer chart over the winter
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Vertical edges at new layers, ink outline, buried surface hoar with
+          a label and leader, grain changes in place, month ticks, title names the
+          station and the winter
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Height from 0 cm, dates across the whole winter, marks at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Correct title with a descriptive prefix; the legend names every grain
+          type in words
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Snowfall jumps, settling, burial, metamorphism (PP to RG/FC/DH),
+          spring melt from the top
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented alpine station Hochmatt, 2,240 m, winter 2024/25
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Check value verified in the code: thickness = mass/rho*100 cm (30
+          kg/m² at 100 kg/m³ gives 30 cm, 10 cm at 300); peak ~125 cm; SH ~1–1.7 cm'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-down zones, no functions
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: np.random.seed(42)
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: The histplot stacking avoids a hand-built fill_between loop
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png, current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Tidy df into histplot/lineplot with hue_order/palette dicts and sns.despine
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: histplot multiple='stack' with weights and discrete bins used as
+          a layer-stack engine
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-25T08:07:35Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep:
+  - time-series
+  styling:
+  - publication-ready
+  - edge-highlighting

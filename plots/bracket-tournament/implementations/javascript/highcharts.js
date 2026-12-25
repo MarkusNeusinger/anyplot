@@ -8,7 +8,7 @@ const SIZE = window.ANYPLOT_SIZE;
 
 // Constants
 const SCORE_NOTE =
-  "Scores count games won in each 10-game match (draws not counted) · a level match went to a blitz playoff";
+  "Chess engine knockout · scores count games won in each 10-game match (draws not counted) · a level match went to a blitz playoff";
 const ROUND_NAMES = { 2: "Final", 4: "Semifinals", 8: "Quarterfinals" };
 
 // Columns: set these to your data's column names
@@ -25,21 +25,21 @@ const SEED_B = "Seed, lower"; // role: seed_b
 
 // Data: replace this block with your own records, one object per match
 const data = [
-  [1, 1, "Halcyon", "Vector Sage", 4, 1, "Halcyon", null, 1, 16],
-  [1, 2, "Ironwood", "Basilisk", 2, 2, "Basilisk", "blitz 3–1", 8, 9],
-  [1, 3, "Lumen", "Paragon", 3, 1, "Lumen", null, 5, 12],
-  [1, 4, "Ferrite", "Driftwood", 1, 2, "Driftwood", null, 4, 13],
-  [1, 5, "Quartzbit", "Cobalt Mind", 3, 2, "Quartzbit", null, 6, 11],
-  [1, 6, "Kestrel", "Monolith", 3, 0, "Kestrel", null, 3, 14],
-  [1, 7, "Nimbus", "Tern", 1, 3, "Tern", null, 7, 10],
-  [1, 8, "Obsidian", "Zephyr", 4, 2, "Obsidian", null, 2, 15],
-  [2, 1, "Halcyon", "Basilisk", 3, 1, "Halcyon", null, 1, 9],
-  [2, 2, "Lumen", "Driftwood", 3, 1, "Lumen", null, 5, 13],
-  [2, 3, "Quartzbit", "Kestrel", 1, 3, "Kestrel", null, 6, 3],
-  [2, 4, "Tern", "Obsidian", 2, 2, "Obsidian", "blitz 2–1", 10, 2],
-  [3, 1, "Halcyon", "Lumen", 2, 1, "Halcyon", null, 1, 5],
-  [3, 2, "Kestrel", "Obsidian", 3, 1, "Kestrel", null, 3, 2],
-  [4, 1, "Halcyon", "Kestrel", 2, 2, "Kestrel", "blitz 2–0", 1, 3],
+  [1, 1, "Rookmoss", "Kingthicket", 4, 1, "Rookmoss", null, 1, 16],
+  [1, 2, "Stalemoor", "Skewerling", 2, 2, "Skewerling", "blitz 1–3", 8, 9],
+  [1, 3, "Plyburrow", "Fianchip", 3, 1, "Plyburrow", null, 5, 12],
+  [1, 4, "Pawnquill", "Bitbramble", 1, 2, "Bitbramble", null, 4, 13],
+  [1, 5, "Quartzbit", "Checkbriar", 3, 2, "Quartzbit", null, 6, 11],
+  [1, 6, "Knightfern", "Prunewick", 3, 0, "Knightfern", null, 3, 14],
+  [1, 7, "Evalark", "Tablebard", 1, 3, "Tablebard", null, 7, 10],
+  [1, 8, "Zugthistle", "Castle Moth", 4, 2, "Zugthistle", null, 2, 15],
+  [2, 1, "Rookmoss", "Skewerling", 3, 1, "Rookmoss", null, 1, 9],
+  [2, 2, "Plyburrow", "Bitbramble", 3, 1, "Plyburrow", null, 5, 13],
+  [2, 3, "Quartzbit", "Knightfern", 1, 3, "Knightfern", null, 6, 3],
+  [2, 4, "Tablebard", "Zugthistle", 2, 2, "Zugthistle", "blitz 1–2", 10, 2],
+  [3, 1, "Rookmoss", "Plyburrow", 2, 1, "Rookmoss", null, 1, 5],
+  [3, 2, "Knightfern", "Zugthistle", 3, 1, "Knightfern", null, 3, 2],
+  [4, 1, "Rookmoss", "Knightfern", 2, 2, "Knightfern", "blitz 0–2", 1, 3],
 ].map(([round, match, a, b, sa, sb, winner, playoff, seedA, seedB]) => ({
   [ROUND]: round,
   [MATCH]: match,

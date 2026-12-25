@@ -2,9 +2,10 @@ library: altair
 language: python
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:29:52Z'
-updated: '2026-12-25T04:49:23Z'
+updated: '2026-12-25T07:30:09Z'
 generated_by: claude-opus
-workflow_run: 51722183932
+adopted_from: adopt/better-drafts (f05ca6eb802531ee069e6bff6fb88fb804471f2d)
+workflow_run: 51746560019
 issue: 22985
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,54 +13,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 90
 review:
   strengths:
-  - 'Every primed number is computed from the boost: Fireworks A (−1, 1.8) → (x′,
-    ct′) = (−2.6, 3.0) and Fireworks B (4, 4.8) → (1.4, 3.0), checked by hand, and
-    the simultaneity line through both lands at ct′ = 3.0'
-  - Dashed construction lines in brand green end exactly on the tilted axes at each
-    event's x′ and ct′
-  - 'Clear two-observer color logic: green owns the tilted axes, ticks, liner worldline,
-    speed label and simultaneity band; upright axes in ink; light lines in ochre with
-    their own direct label'
-  - Worldlines along axes drawn thicker than the axes (Sol Spaceport on ct, Aurora
-    liner on ct′); direct labels instead of a legend, page-colored halos on tick and
-    event labels
-  - 'Idiomatic Altair layering: mark_rule with x2/y2 clipped to the view for every
-    infinite line, scale=None identity channels, Order/Detail for worldlines, tooltips
-    with both coordinate sets in the HTML'
-  - Theme tokens threaded through all chrome; both renders read cleanly
+  - 'Every primed number is computed from the boost: Fireworks A (−1.0, 1.8) → (x′,
+    ct′) = (−2.6, 3.0) and Fireworks B (4.0, 4.8) → (1.4, 3.0) both check out, and
+    the simultaneity band passes through both at ct′ = 3.0'
+  - Tilted-axis ticks are placed via boost(), so their page spacing is 1.46× the upright
+    spacing, exactly √((1+β²)/(1−β²)) at β = 0.6
+  - 'Strict color roles: brand green only for the tilted axes, ticks, names, dashed
+    projections, simultaneity band, speed label and the liner on ct′; light lines
+    in ochre; upright axes in neutral ink'
+  - Worldlines along an axis (Sol Spaceport on ct, Aurora liner on ct′) are drawn
+    at 5.5 px over 1.4–2 px axes, and the liner ends on Halcyon Resort's worldline
+    at ct = 6.7, which tells the journey without extra layers
+  - Haloed two-line event labels with thin leaders and haloed tilted tick labels stay
+    readable over the cone tint, grid and band in both themes
+  - 'Idiomatic Altair layering: shared x/y encodings, mark_rule with x2/y2 for every
+    infinite line clipped to the view, detail/order for worldlines in step order,
+    identity color scales, and tooltips in the HTML for events and worldlines'
   weaknesses:
-  - 'VQ-02 (both): the green ct′ axis runs through the ''Halcyon Resort'' label at
-    the top of its worldline (ct ≈ 8), and the italic ''same ct′ = 3.0'' tag sits
-    across the x axis line at ct = 0 → keep both texts clear of lines (Halcyon label
-    at the lower end of its line; the tag started just above the x axis). Likely cause:
-    wl_label_layer align=''left'', dx=9 at the late end, and simul tag x = x_lo +
-    0.04·span.'
-  - 'SC-02 (both): the tilted ticks step 1 primed unit (1.46 on the page) while the
-    upright axes tick every 2 units (2.0 on the page), so the tilted ticks look closer
-    than the upright ones, against the Note that they stand farther apart → the same
-    step on both, 2 units, so the tilted spacing reads 1.46× wider (2.9 vs 2.0 on
-    the page). Likely cause: alt.Axis(tickCount=8) on the upright axes against tick_step
-    derived from span / unit_on_page / 10.'
-  - 'Suggestion: the x′ tick labels ''1'' and ''−1'' sit tight against the light lines;
-    a slightly larger offset would read cleaner.'
+  - 'Suggestion: the ''light line x = −ct'' label rides very close to its own line;
+    a slightly larger dy offset would give it breathing room.'
+  - 'Suggestion: the ct′ tick dots at 2 and 4 disappear under the thick liner worldline;
+    a page-colored outline on the tick dots drawn above the worldline would keep them
+    visible.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 square, square view with equal x and ct scales (about −5.5…8.5 by −5.2…8.9).
-      Chrome: title "line-spacetime-minkowski · python · altair · anyplot.ai" dark, ~68% width; axis titles "Position x (light-years)" and "Time ct (light-years)"; ink tick labels every 2 units; faint grid. All readable.
-      Data: ochre light lines x = ±ct to the edges, labeled "light line x = −ct"; future and past in one neutral tint; FUTURE, PAST, ELSEWHERE labels. Upright axes in ink. Brand green tilted ct′ and x′ axes with dot ticks every primed unit and halo'd numbers, named at their positive ends; thick green Aurora cruise liner along ct′ with "v = 0.6c". Sol Spaceport (blue, thick, on ct) and Halcyon Resort (purple, x = 4, labeled at its top end, where the ct′ axis crosses the text). Two black diamond events with three-line labels; translucent green simultaneity band "same ct′ = 3.0" whose tag crosses the x axis line; green dashed lines to the tilted axes.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas, square plot area with equal x and ct scales (−5.5 to 8.5 by −5 to 9), origin inside with room on every side.
+      Chrome: title "line-spacetime-minkowski · python · altair · anyplot.ai" in dark ink, axis titles "Position x (light-years)" and "Time ct (light-years)", dark-grey tick labels, subtle grid; all readable.
+      Data: ochre light lines x = ±ct at 45° to the plot edges, labeled once "light line x = −ct"; future and past cones in one light neutral tint; FUTURE, PAST, ELSEWHERE labels in muted bold. Upright x and ct axes in neutral ink through the origin. Green (#009E73) tilted x′ and ct′ axes named at their positive ends, with green tick dots and haloed labels (±2, 4, 6) spaced wider than the upright ticks. Thick blue Sol Spaceport worldline on the ct axis, purple Halcyon Resort at x = 4, thick green Aurora cruise liner on ct′ labeled "v = 0.6c", ending at Halcyon. Two dark diamond events (Fireworks A, B) with green dashed projections to both tilted axes, a translucent green band "same ct′ = 3.0" through both, and two-observer coordinate labels with leaders.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; subtle grid; no dark-on-dark text; halos in the dark page color.
-      Data: identical categorical colors; event diamonds in light ink; same layout and the same label crossings.
+      Background: warm near-black #1A1A17, same layout.
+      Chrome: title, axis titles and ticks in light ink; grid subtle; event labels light with dark halos; no dark-on-dark text.
+      Data: identical categorical colors (green, ochre, blue, purple); cone tint lifts slightly; event diamonds flip to light ink with dark outline; band darker green but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,79 +60,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set (title 16, axis titles 13, ticks 11, labels 11-19
-          at a 600 px chart); all text readable in both themes, halos on tick and
-          event labels
+        comment: Explicit sizes at or above the library prompt's reference; all text
+          readable in both themes, halos on labels over marks
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The ct′ axis runs through the 'Halcyon Resort' label; the 'same ct′
-          = 3.0' tag sits across the x axis line (defect line)
+        passed: true
+        comment: No text collisions; labels placed clear of axes and light lines;
+          dashes crossing lines are permitted
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines, thick worldlines, event diamonds and tick dots well sized
-          for the sparse content
+        comment: Worldlines, axes, events and dashes clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, blue, purple and ochre are distinct; every color also carries
-          a direct label
+        comment: Green, ochre, blue, purple distinct; roles also carried by labels
+          and line widths
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas filled; nothing cut off; balanced margins
+        comment: Square chart fills 2400x2400; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Position x (light-years) and Time ct (light-years): quantity and
-          unit'
+        comment: Quantity and unit on both axes
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 for the moving observer only; other worldlines
-          in Imprint purple and blue, light lines ochre; #FAF8F1 / #1A1A17 backgrounds;
-          same data colors in both themes'
+        comment: Imprint colors, brand green reserved for the moving observer, theme-correct
+          backgrounds
     design_excellence:
-      score: 13
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: 'Beyond baseline: deliberate hierarchy with bold soft-ink region
-          labels, large green axis names, bold event names over regular coordinate
-          lines, halo''d labels'
+        passed: true
+        comment: 'Deliberate hierarchy: muted bold region labels, bold event names
+          over regular two-observer coordinates, large green axis names'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: 'Beyond baseline: leader lines tie lifted event labels to their diamonds,
-          label sides chosen to avoid rest worldlines, round stroke caps'
+        passed: true
+        comment: Page-colored halos on tick and event labels, thin leaders, label
+          sides chosen to avoid rest worldlines, translucent wide band for simultaneity
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: 'Simultaneity drawn as a wide translucent green band through both
-          events with an inline tag: the relativity of simultaneity is the focal point'
+        passed: true
+        comment: The liner's worldline ends on Halcyon's arrival point, and the two
+          fireworks contrast different ct with equal ct′
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,29 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Minkowski diagram with light cone, upright and tilted axes
+        comment: Minkowski diagram with light cone and tilted axes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'All Notes met except the tick spacing: tilted ticks every 1 primed
-          unit (1.46 on the page) look closer than the upright ones every 2 (defect
-          line)'
+        passed: true
+        comment: 'All Notes and good-version bullets met: equal scales, cone tint,
+          labels, tilted axes named, speed label, thicker worldlines on axes, dashed
+          projections ending on axes, wider tilted ticks, simultaneity line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal scales, origin inside, marks at their values; upright ticks
-          every 2 and tilted ticks every primed unit make values easy to read off
+        comment: Marks at their data values; equal domains
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; light line, worldlines and events directly
-          labeled
+        comment: Correct title; direct labels for every worldline, event and the light
+          lines
     data_quality:
       score: 15
       max: 15
@@ -179,24 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two rest worldlines, the moving observer, two events simultaneous
-          for the moving observer, past and future regions
+        comment: Rest worldlines, moving observer, simultaneous events, projections,
+          past and future
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional interstellar cruise (Sol Spaceport, Halcyon Resort, Aurora
-          liner), neutral and plausible
+        comment: Neutral interstellar cruise scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'beta = 0.6 so the beta 0.5 / 0.8 check values do not apply; checked
-          the same formulas instead: gamma = 1.25, Fireworks A (-1, 1.8) -> (-2.6,
-          3.0), Fireworks B (4, 4.8) -> (1.4, 3.0), both computed in code; tilt atan
-          0.6 = 31 degrees; unit factor 1.458'
+        comment: 'Checked: β = 0.6 lean tan = 0.6; tilted tick page spacing 1.46 =
+          √(1.36/0.64); A → (−2.6, 3.0), B → (1.4, 3.0) computed by the boost. The
+          β = 0.5 and 0.8 check values do not apply to this configuration, but the
+          same formulas produce them'
     code_quality:
       score: 10
       max: 10
@@ -206,31 +192,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers boost and fmt
+        comment: Top to bottom; only short helpers boost() and fmt()
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; PIL for the canvas fit
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity matches the many required layers
+        comment: Dense but no removable hand-roll
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: plot-{THEME}.png and .html, canvas fit block from the library prompt
     library_mastery:
       score: 6
       max: 10
@@ -239,37 +225,29 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Above default: layered charts, mark_rule with x2/y2 and clip for
-          every infinite line, Order and Detail channels for worldlines, scale=None
-          identity color and strokeWidth channels'
+        passed: true
+        comment: Shared encodings across layers, mark_rule with x2/y2 for lines, detail/order
+          for step-ordered worldlines, identity color/strokeWidth scales
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: 'Above default: tooltips on events with both coordinate sets and
-          on worldlines in the HTML output'
+        passed: true
+        comment: Vega-Lite tooltips on events and worldlines in the HTML, view clipping
+          of infinite rules
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-25T04:45:44Z'
-  last_kept:
-    pr: 23838
-    code: regression
-    note: '#23838 was kept because the review found it worse than the live version
-      here: Axis ticks thinned from a step of 2 to a step of 5: the upright axes lost
-      the labels −4, −2, 2, 4, 6, 8 and keep only −5, 0, 5; the tilted axes lost all
-      numbered ticks but one (5), so coordinates can. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-25T07:26:52Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - annotations
   - layer-composition
-  - manual-ticks
+  - annotations
+  - custom-legend
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups

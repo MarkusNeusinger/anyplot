@@ -1,0 +1,271 @@
+library: echarts
+language: javascript
+specification_id: area-snowpack-layers
+created: '2026-12-25T08:44:16Z'
+updated: '2026-12-25T09:07:02Z'
+generated_by: claude-opus
+workflow_run: 51756546804
+issue: 22987
+language_version: 22.24.0
+library_version: 6.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/javascript/echarts/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/javascript/echarts/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/javascript/echarts/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-snowpack-layers/javascript/echarts/plot-dark.html
+quality_score: 86
+review:
+  strengths:
+  - 'The data comes from a real mass/density snowpack model: thickness = 100 * mass
+    / rho, so settling, burial and spring melt hold together and the spec''s check
+    values fall out of the computation.'
+  - 'Each layer and grain type is one stacked ECharts line series (stack: ''snowpack'',
+    step: ''end'', areaStyle): layers stay continuous bands with vertical start edges
+    and change color in place where the grain type changes.'
+  - The surface hoar band is drawn at its true 1-2 cm thickness in lavender, sinks
+    from about 54 cm to about 30 cm, and is labelled 'Surface hoar, buried 12 Jan'
+    with an ink leader ending in a dot on the band.
+  - The snow height is a 2.5 px neutral-ink step outline that rises vertically at
+    each snowfall and drops to 0 at melt-out.
+  - The legend names every grain type in words with its two-letter code and follows
+    the convention mapping (PP green, RG ochre, FC cyan, DH blue, SH lavender, MF
+    red).
+  - The time axis runs Nov to Jun with month ticks, keeps the empty early-November
+    and late-May space, and uses UTC.
+  weaknesses:
+  - 'LM-01 (code): the legend is clickable (selectedMode: true), and hiding a grain
+    type removes its series from the stack while the snow height line stays, so the
+    HTML shows the stack far below its outline → a static key with selectedMode: false.
+    Likely cause: legend.selectedMode set to true on a composite stack.'
+  - 'Suggestion: boundaries between same-color layers show as faint broken antialiasing
+    hairlines, pale in places and dark in others; one continuous faint page-colored
+    line per layer would make them deliberate.'
+  - 'Suggestion: the long title (station and winter prefix) is auto-shrunk to 16 px,
+    the same size as the legend; a shorter prefix would keep more title hierarchy.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: centered bold title 'Kalchstein Pass, 1,920 m · winter 2024/25 · area-snowpack-layers · javascript · echarts · anyplot.ai'; one-row legend New snow (PP), Rounded grains (RG), Faceted crystals (FC), Depth hoar (DH), Surface hoar (SH), Melt forms (MF), Snow height. Y axis 'Height above ground (cm)' 0-200, x axis 'Date' with month ticks Nov-Jun, subtle grid. All text dark and readable.
+      Data: stacked step bands from 0 cm; green new snow on top of each snowfall turns ochre; cyan faceted crystals and blue depth hoar at the base; a thin lavender surface hoar band buried 12 Jan sinks from about 54 to about 30 cm; red melt forms from late March to melt-out mid-May. Neighboring layers of one grain type run together; their boundaries show only as faint broken antialiasing hairlines. Black step outline for the snow height, peak about 157 cm in mid-March. Label 'Surface hoar, buried 12 Jan' above the pack with a black leader ending in a dot on the band. First series is #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis names and ticks in light ink; subtle grey grid; no dark-on-dark text.
+      Data: grain-type colors identical to the light render; the boundaries between same-color layers show as faint broken hairlines; the snow height outline, leader and legend line glyph flip to light ink; the label is light and readable.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit sizes (title 16 after auto-shrink, legend 16, axis names
+          16, ticks 14, label 16). All text readable in both themes.
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; the weak-layer label sits in reserved headroom
+          above the stack.
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Opaque bands, the 1-2 cm surface hoar band visible, 2.5 px snow height
+          outline, legend glyphs match marks in both themes.
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Convention colors as the spec asks; the weak layer is also named
+          in text.
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Plot fills the 3200x1800 canvas with headroom for the label; nothing
+          clipped.
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: '''Height above ground (cm)'' and ''Date''; title names station and
+          winter.'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'PP #009E73, RG ochre, FC cyan, DH blue, SH lavender, MF matte red;
+          correct backgrounds and chrome in both themes.'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: false
+        comment: Word-plus-code legend, a dot terminator on the leader, clear weight
+          hierarchy between title, legend and ticks.
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: false
+        comment: Month-only vertical grid and label headroom chosen for this chart;
+          layer boundaries left to antialiasing hairlines rather than a deliberate
+          treatment.
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: The y range leaves clear space so the weak-layer callout leads the
+          eye down to the band.
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Snowpack layer stack over time.
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: No gaps/overlaps, continuous bands with vertical start edges, one
+          step style, in-place color change, SH label with leader ending on the band,
+          ink snow height outline, word legend, month ticks, station and winter in
+          title.
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Y from 0 cm, the whole Nov-Jun winter on x, marks at their values.
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated suffix with descriptive prefix; legend in words with codes
+          and a Snow height key.
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Snowfall jumps, settling, burial, all six grain types, grain conversion,
+          melt from the top.
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Invented alpine station Kalchstein Pass, 1,920 m, winter 2024/25.
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked in code: thickness = 100*mass/rho cm, so 30 kg/m2 at 100
+          kg/m3 is 30 cm and at 300 kg/m3 is 10 cm, from the computation. SH 2.2 kg/m2
+          at 110-220 kg/m3 gives 2-1 cm. Peak about 157 cm read off the axis.'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Constants, Data (generator IIFE), Plot, top to bottom; only small
+          helpers and iterator lambdas.
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Seeded LCG.
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No unused globals.
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate for the model plus generic column mapping.
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: 'Renders into #container, animation off, current ECharts 6 API.'
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: false
+        comment: Native stacked line series with step:'end' and areaStyle, time axis
+          with useUTC; but the clickable legend toggles grain-type series out of the
+          stack while the snow height line stays, leaving a misleading state in the
+          HTML (defect line).
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-data-item label and symbolSize objects build the leader; legend
+          formatter adds the codes.
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-25T08:44:58Z'
+  last_kept:
+    pr: 23910
+    code: no_defect_improvement
+    note: '#23910 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
+impl_tags:
+  dependencies: []
+  techniques:
+  - stacked-area
+  - step-chart
+  - annotations
+  - custom-legend
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - time-series
+  - cumulative-sum
+  styling:
+  - publication-ready

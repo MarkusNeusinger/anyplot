@@ -1,0 +1,255 @@
+library: bokeh
+language: python
+specification_id: curve-hype-maturity
+created: '2026-12-25T10:09:48Z'
+updated: '2026-12-25T10:21:19Z'
+generated_by: claude-opus
+workflow_run: 51767304730
+issue: 22988
+language_version: 3.14.11
+library_version: 3.10.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/bokeh/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/bokeh/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/bokeh/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-hype-maturity/python/bokeh/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Markers sit exactly on the formula curve at their positions while a pixel-space
+    label search places every name beside its marker or on a short muted leader, with
+    no label on the curve, a marker or another label, and no crossing leaders
+  - 'Phase names are the x-axis tick labels via FixedTicker + major_label_overrides,
+    centered under each phase, with no y ticks and no gridlines: exactly the scale-free
+    axes the spec asks for'
+  - Year classes take the four even steps of the theme's imprint_seq marks ramp through
+    the library prompt's ramp_color helper, each with its own marker shape, and the
+    legend keeps all four classes in order
+  - The curve's peak falls inside Peak, its trough inside Trough and its levelling
+    inside Plateau; the two Plateau technologies are 'Under 2 years' and neighbours
+    differ in class
+  - 'Idiomatic bokeh: ColumnDataSource per class, LabelSet grouped by alignment, segment
+    glyph for leaders, explicit Legend/LegendItem, and a HoverTool for technology
+    and class in the HTML'
+  weaknesses:
+  - 'SC-02 (both): the four phase-limit Spans render above the curve, so a gray notch
+    crosses the curve''s ink where each line meets it (pixels at the crossings are
+    the muted blend, not the curve ink) → the lines lie behind the curve and markers
+    as the Notes require. Likely cause: Span uses bokeh''s default level ''annotation'';
+    set level=''underlay'' (or ''image'').'
+  - 'Suggestion: the legend''s triangle and diamond keys read noticeably smaller than
+    the data markers; a larger glyph box would match them more closely.'
+  - 'Suggestion: ''Cultivated meat'' sits inside the peak''s hollow; placing it right
+    of the falling flank would follow the Notes'' example more literally.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across canvas and plot frame.
+      Chrome: bold title "Hype Curve of Crop Farming Technologies · curve-hype-maturity · python · bokeh · anyplot.ai" at ~73 % width; "Expectations" (vertical) and "Time" axis titles; phase names Trigger, Peak, Trough, Recovery, Plateau centered under each phase; no numeric ticks or gridlines; four thin muted vertical phase lines; italic muted note "Positions are illustrative assessments" bottom right; legend "Years to plateau" top right on elevated fill. All text dark and readable.
+      Data: near-black smooth hype curve (single peak in Peak, trough in Trough, plateau leveling in Plateau); 14 markers on the curve: green circles (Under 2 years, #009E73), teal squares, deep-blue triangles, dark-violet diamonds; labels in ink beside markers or on thin muted leaders.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, phase names, note and legend in light ink; no dark-on-dark text.
+      Data: curve in light ink; markers use the dark marks ramp steps (olive circles, green-teal squares, light teal triangles, pale-lavender diamonds) — correct per-theme ordered steps; same shapes and positions as light.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title, labels, phase names, legend and note readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; labels crossing thin phase lines are permitted
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 50 px markers with page-colored outline, legend keys visible in both
+          themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Ordered ramp steps distinct in both themes, redundant marker shapes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Curve fills the canvas; legend and note in empty corners
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Expectations / Time as specified
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: imprint_seq marks ramp at 0, 1/3, 2/3, 1 with theme stops; ink curve;
+          correct backgrounds
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: false
+        comment: Title size scaled to its length, italic muted note, ink/soft/muted
+          hierarchy across labels, legend and phase names
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: Phase names replace ticks entirely, leaders start at marker edges,
+          labels search for room with a collision-aware layout
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed as the spec prescribes; no hierarchy chosen beyond
+          the Notes
+    spec_compliance:
+      score: 14
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Hype curve with labelled markers
+      - id: SC-02
+        name: Required Features
+        score: 3
+        max: 4
+        passed: false
+        comment: Phase lines render above the curve instead of behind it (defect line);
+          all other Notes and good-version bullets met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Markers exactly on the curve at their positions; no displacement
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format with descriptive prefix; legend 'Years to plateau' with
+          all four classes in order
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: All five phases populated, all four classes, neighbours in different
+          classes
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Crop farming technologies, general terms, no products
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 14 technologies within 10-16; positions clear of phase limits; plateau
+          items Under 2 years (no Check values in spec)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom script with short helpers above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data and layout
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Label layout is the spec's requirement; ramp_color is the library
+          prompt's helper
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.html + Selenium PNG as the library prompt mandates
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: ColumnDataSource per class, LabelSet grouped by alignment, segment
+          glyph, FixedTicker + major_label_overrides, Legend/LegendItem
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: HoverTool on marker renderers for the HTML, LabelSet with multi-line
+          text, screen-unit Label for the note
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-25T10:17:38Z'
+impl_tags:
+  dependencies:
+  - selenium
+  techniques:
+  - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - columndatasource
+  dataprep: []
+  styling:
+  - publication-ready
+  - minimal-chrome
