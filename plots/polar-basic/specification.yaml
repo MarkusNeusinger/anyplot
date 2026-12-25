@@ -10,6 +10,15 @@ updated: 2026-07-24T23:18:45Z
 issue: 800
 suggested: MarkusNeusinger
 
+# The study backs the sentence that exact values and close comparisons are easier to read on straight axes: 92 readers
+# read a day's counts from rose charts and from bar charts.
+sources:
+  data: invented
+  references:
+    - title: "M. Waldner et al., A Comparison of Radial and Linear Charts for Visualizing Daily Patterns, IEEE Transactions on Visualization and Computer Graphics 26, 1033 (2020)"
+      url: "https://arxiv.org/abs/1907.13534"
+      doi: "10.1109/TVCG.2019.2934784"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:
