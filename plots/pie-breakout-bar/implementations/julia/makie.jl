@@ -148,7 +148,9 @@ for (j, k) in enumerate(bar_idx)
     end
 end
 
-xlims!(ax, -1.12, bar_x0 + bar_w + 1.0)
+# Right edge: room for outside labels only when a segment needs one
+right_pad = any(seg_h .< min_inside) ? 1.0 : 0.12
+xlims!(ax, -1.12, bar_x0 + bar_w + right_pad)
 ylims!(ax, -1.08, 1.08)
 
 # Save
