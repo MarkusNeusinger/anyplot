@@ -75,7 +75,12 @@ const barHeight = Math.min(2 * R * 0.96, Math.max(1.5 * R, 2 * halfChord * 1.15)
 const barWidth = W * 0.1;
 const barLeft = cx + R + W * 0.14;
 const barTop = cy - barHeight / 2;
-const cornerX = cx + explode + R * Math.cos(otherAngle / 2);
+// The page-colored borders (2 px on the slice, 1.5 px on the bar) eat into the colored area, so the lines end INSET px inside it
+const INSET = 2.5;
+const cornerR = R - INSET;
+const cornerAngle = otherAngle / 2 - INSET / R;
+const cornerUpX = cx + explode + cornerR * Math.cos(cornerAngle);
+const cornerUpY = cornerR * Math.sin(cornerAngle);
 const minInsideHeight = 48; // a segment lower than two text lines takes its label outside
 
 const pieData = [
@@ -145,8 +150,9 @@ chart.setOption({
       radius: R,
       startAngle: (otherAngle / 2) * (180 / Math.PI),
       clockwise: true,
-      selectedMode: "single",
+      selectedMode: "multiple",
       selectedOffset: explode,
+      silent: true, // no click or hover moves a slice: the merged slice stays pulled out, the others stay in place
       avoidLabelOverlap: false,
       itemStyle: { borderColor: t.pageBg, borderWidth: 2 },
       label: {
@@ -168,13 +174,13 @@ chart.setOption({
   graphic: [
     {
       type: "line",
-      shape: { x1: cornerX, y1: cy - halfChord, x2: barLeft, y2: barTop },
+      shape: { x1: cornerUpX, y1: cy - cornerUpY, x2: barLeft + INSET, y2: barTop + INSET },
       style: { stroke: MUTED, lineWidth: 1.5 },
       silent: true,
     },
     {
       type: "line",
-      shape: { x1: cornerX, y1: cy + halfChord, x2: barLeft, y2: barTop + barHeight },
+      shape: { x1: cornerUpX, y1: cy + cornerUpY, x2: barLeft + INSET, y2: barTop + barHeight - INSET },
       style: { stroke: MUTED, lineWidth: 1.5 },
       silent: true,
     },
