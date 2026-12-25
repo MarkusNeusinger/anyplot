@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: line-spacetime-minkowski
 created: '2026-12-25T04:10:47Z'
-updated: '2026-12-25T04:20:59Z'
-generated_by: claude-opus
-workflow_run: 51721005194
+updated: '2026-12-25T06:03:06Z'
+generated_by: claude-sonnet
+workflow_run: 51735582713
 issue: 22985
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,58 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-spac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-spacetime-minkowski/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - The primed coordinates are computed from the Lorentz transformation, not typed
-    in. Laser pulse (3.5, 6.5) → (−0.5, 5.5), Flash A (0, 1.6) → (−1.2, 2.0) and Flash
-    B (6, 5.2) → (3.6, 2.0) all match γ = 1.25 at β = 0.6.
-  - The tilted-axis ticks are spaced γ·√(1+β²) = 1.46 times wider on the page than
-    the upright unit ticks, as the spec requires. The dashed construction lines end
-    exactly on the x′ and ct′ axes, with small green dots at the feet.
-  - Color tells the two observers apart cleanly. Brand green is used only for the
-    tilted axes, their ticks, their names, the speed label, the same-ct′ line and
-    the primed coordinates. The upright axes stay in neutral ink and the light lines
-    are a dashed ochre.
+  - 'The primed coordinates come from the Lorentz transformation in code: Laser pulse
+    (3.5, 6.5) → (−0.5, 5.5), Flash A (0, 1.6) → (−1.2, 2.0), Flash B (6, 5.2) → (3.6,
+    2.0), all matching γ = 1.25 at β = 0.6.'
+  - The tilted-axis ticks are spaced 1.46 times wider on the page than the upright
+    unit ticks, and the dashed construction lines end exactly on the x′ and ct′ axes,
+    marked by small green foot dots.
+  - 'Color separates the two observers: brand green only for the tilted axes and everything
+    parallel to them, neutral ink for the upright axes, dashed ochre for the light
+    lines.'
   - Worldlines are drawn idiomatically with sns.lineplot(hue=..., units=..., estimator=None,
-    sort=False) from a tidy table. The particle bunch on the ct′ axis is drawn at
-    3.4 pt, thicker than the 1.4 pt axis, and in the tilted-axes color.
-  - The labels use a deliberate hierarchy. Unprimed coordinates are in regular ink,
-    primed coordinates are in bold green, both sit in elevated-surface boxes on the
-    side away from the ct′ axis, and the worldline names are rotated along the bottom
-    edge.
-  - The beamline scenario (target, detector, particle bunch, in light-nanoseconds)
-    is plausible and neutral. Flash A and Flash B share ct′ = 2 but have different
-    ct, so the data shows the relativity of simultaneity.
+    sort=False) from a tidy table; the particle bunch on ct′ is 3.4 pt green, thicker
+    than the 1.4 pt axis.
+  - Flash A and Flash B share ct′ = 2 but have different ct, so the beamline data
+    shows the relativity of simultaneity.
   weaknesses:
-  - 'VQ-02 (both): the rotated ''same ct′ = 2'' label runs across the dashed ochre
-    light line x = ct, and the ''= 2'' collides with a dash near (x, ct) ≈ (3.8, 3.8)
-    → keep the label clear of the light line (end it before x ≈ 3.5, about −0.4 light-ns).
-    Likely cause: the label anchor at gamma·BETA·ct_prime + 0.025·span with ha=''left''
-    pushes the text out to the right.'
-  - 'VQ-02 (both): the Laser pulse label box (elevated fill at alpha 0.94) covers
-    the purple Target worldline from about ct = 6.2 to 7.0, so the worldline appears
-    broken there → place the label where it does not cover a worldline, or make its
-    box narrower than the 3.5 light-ns gap. Likely cause: the left-side placement
-    rule (POSITION ≤ BETA·TIME) with ha=''right'' extends the box past x = 0.'
-  - 'Suggestion: ''ELSE-WHERE'' broken across two lines with a hyphen reads awkwardly;
-    ''ELSEWHERE'' on one line, or labels in both elsewhere regions, would read more
-    naturally.'
+  - 'Suggestion: the Flash B leader crosses the x′ axis close to its x′ = 5 tick;
+    a shorter leader would keep that tick clean.'
+  - 'Suggestion: the event-label placement table names ''Laser pulse'' and ''Flash
+    A'' directly; a placement rule derived from the event''s position would carry
+    over to other data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1. Future and past cones are filled in a light neutral grey tint; the elsewhere regions are unfilled.
-      Chrome: the title 'line-spacetime-minkowski · python · seaborn · anyplot.ai' spans about 80% of the width in dark ink. Axis titles read 'Position x (light-nanoseconds)' and 'Time ct (light-nanoseconds)', with dark-grey tick labels at −2…8. Upright x and ct axes run through the origin in near-black ink with unit ticks and italic names x and ct. All text is readable.
-      Data: the ochre dashed light lines x = ±ct cross at the origin and reach the edges, labeled once as 'light x = −ct'. The tilted x′ and ct′ axes are in brand green #009E73 with wider ticks labeled ±2, 4, 6 and italic bold names at their positive ends. The thick green Particle bunch worldline runs along ct′, labeled 'Particle bunch / v = 0.6c, γ = 1.25'. Target (purple #C475FD) and Detector (blue #4467A3) are vertical rest worldlines, named by rotated labels at the bottom. Three black event dots with boxed two-line labels give (x, ct) in ink and (x′, ct′) in bold green. Green dashed construction lines run from Laser pulse and Flash B to both tilted axes. A thin green line parallel to x′, labeled 'same ct′ = 2', passes through Flash A and Flash B. FUTURE, PAST and ELSE-/WHERE are labeled in muted grey.
+      Background: warm off-white #FAF8F1; future and past cones filled in one light neutral tint, elsewhere unfilled.
+      Chrome: title 'line-spacetime-minkowski · python · seaborn · anyplot.ai' in dark ink at about 80 % of the width; axis titles 'Position x (light-nanoseconds)' and 'Time ct (light-nanoseconds)'; dark-grey ticks −2…8; upright x and ct axes through the origin in near-black with unit ticks and italic names. All text readable.
+      Data: ochre dashed light lines x = ±ct cross at the origin and reach the edges, named once ('light x = −ct'). Brand-green #009E73 tilted x′ and ct′ axes with wider ticks labelled ±2, 4, 6 and bold italic names at their positive ends; the two '−2' labels sit on the far side of their axes, away from the light line x = ct. Thick green Particle bunch worldline along ct′ with 'Particle bunch / v = 0.6c, γ = 1.25'. Target (purple) and Detector (blue) vertical rest worldlines named along the bottom. Three black event dots with boxless labels: (x, ct) in ink, (x′, ct′) in bold green. Green dashed construction lines from Laser pulse and Flash B end on both tilted axes with foot dots. Thin green 'same ct′ = 2' line through Flash A and Flash B. FUTURE, PAST and ELSEWHERE in muted bold.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17. The cone tint is a slightly lighter grey.
-      Chrome: the title, axis titles and tick labels are light (#F0EFE8 / #B8B7B0). The upright axes and their ticks flip to light ink. Label boxes use the #242420 elevated surface. There is no dark-on-dark text.
-      Data: the green, purple, blue and ochre colors are identical to the light render. The event dots flip to light ink with a dark outline. The construction lines, ticks and region labels are all visible.
+      Background: warm near-black #1A1A17; cone tint a slightly lighter grey.
+      Chrome: title, axis titles and tick labels in light ink; upright axes and ticks flip to light ink; leaders light muted grey. No dark-on-dark text.
+      Data: green, purple, blue and ochre identical to the light render; event dots flip to light ink with a dark outline. All lines, ticks and labels visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,76 +57,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes follow the seaborn prompt (12/10/8). All text is readable
-          in both themes.
+        comment: Font sizes set explicitly (12 title, 10 axis titles and region names,
+          8 ticks and labels, 11 axis names); every text element reads in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The 'same ct′ = 2' label crosses the light line x = ct, and the Laser
-          pulse box covers part of the Target worldline (defect lines).
+        comment: All labels sit in free space; the negative tilted tick labels sit
+          on the far side of their axes, clear of the light line.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Worldlines, axes, ticks, construction dashes and event dots are all
-          clearly visible in both themes.
+        comment: Worldlines at 3.4 pt, axes at 1.1–1.4 pt, construction dashes, foot
+          dots and event dots clearly visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue and ochre are distinct, and the light lines are
-          also dashed.
+        comment: Green, purple, blue and ochre are distinct; the light lines are also
+          dashed, so color is never the only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: A 2400×2400 square with an equal-aspect plot area fills the canvas.
-          Nothing is clipped.
+        comment: 2400×2400 square with an equal-aspect plot area that fills the canvas;
+          nothing clipped or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Quantity and unit are on both axes.
+        comment: 'Position x (light-nanoseconds) and Time ct (light-nanoseconds):
+          quantity and unit on both axes.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green is reserved for the moving observer. Other Imprint colors
-          are used for the other worldlines. Theme backgrounds are correct.
+        comment: 'Brand green #009E73 only for the moving observer; other worldlines
+          Imprint purple and blue; upright axes neutral ink; backgrounds #FAF8F1 /
+          #1A1A17; both renders theme-correct.'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: 'A typographic split goes beyond the baseline: italic axis names,
-          bold green primed coordinates against regular ink unprimed ones, and elevated-surface
-          label boxes.'
+        comment: 'Typographic split: italic axis names, bold green primed coordinates
+          under regular ink unprimed ones, muted bold capitals for the regions.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Labels sit on the side away from the ct′ axis, worldline names are
-          rotated along the bottom edge, only every second tilted tick is labeled,
-          and the frame tick marks are removed.
+        comment: Boxless event labels in free space with thin neutral leaders, only
+          every second tilted tick numbered, rotated worldline names along the bottom
+          edge clear of the axes.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The γ = 1.25 shown next to the speed, and the thick moving-observer
-          worldline as the focal line, go slightly beyond the Notes.
+        comment: γ = 1.25 shown next to the speed goes slightly beyond the Notes;
+          otherwise the hierarchy is what the spec prescribes.
     spec_compliance:
       score: 15
       max: 15
@@ -150,30 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A Minkowski diagram with the light cone and tilted axes.
+        comment: A Minkowski diagram with light cone, upright and tilted axes.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes bullet and every ''A good version shows'' bullet is
-          met: filled cones with labels, light lines named once, tilted axes named
-          with the speed label, a thicker worldline on ct′, dashed construction lines
-          ending on the axes, wider tilted ticks, and the same-ct′ line.'
+        comment: 'Every Notes and ''A good version shows'' bullet met: filled cones
+          with FUTURE/PAST/ELSEWHERE, light lines named once, tilted axes named with
+          v = 0.6c, green thick worldline on ct′, dashed construction lines ending
+          on the tilted axes, wider tilted ticks, same-ct′ line through Flash A and
+          B.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal scales, the origin inside the plot, and marks at their data
-          values.
+        comment: Equal scales, origin inside with room on all sides, marks at their
+          data values, readable ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title format is correct. Every worldline and event has a direct
-          label.
+        comment: Mandated title; every worldline and event directly labeled; light
+          lines named once.
     data_quality:
       score: 15
       max: 15
@@ -183,23 +171,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: The data shows rest worldlines, a moving observer, an event off all
-          axes, and simultaneity for the moving observer.
+        comment: Rest worldlines, a moving observer, events off all axes, two events
+          simultaneous for the moving observer but not at rest.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A neutral, plausible beamline lab measured in light-nanoseconds.
+        comment: Neutral, plausible beamline lab (target, detector 6 light-ns ≈ 1.8
+          m downstream, particle bunch at 0.6c).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The β = 0.5 and β = 0.8 check values do not apply at β = 0.6. Checked
-          instead: the axis tilt is atan(0.6), the tick factor is 1.46, and Laser
-          (−0.5, 5.5), Flash A (−1.2, 2.0) and Flash B (3.6, 2.0) are computed in
-          code (lines 95–96).'
+        comment: 'β = 0.5/0.8 check values do not apply at β = 0.6. Checked: tilt
+          atan(0.6), tilted tick factor γ·√(1+β²) = 1.46 = √(1.36/0.64), Laser pulse
+          (3.5, 6.5) → (−0.5, 5.5), Flash A (0, 1.6) → (−1.2, 2.0), Flash B (6, 5.2)
+          → (3.6, 2.0), all computed in code; construction feet at (γβct′, γct′) and
+          (γx′, γβx′).'
     code_quality:
       score: 10
       max: 10
@@ -209,7 +199,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save. No functions.
+        comment: Flat Imports → Data → Plot → Save; no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,19 +211,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports are used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: MaxNLocator picks the tick unit. Tilted ticks are computed from γ.
+        comment: MaxNLocator picks the tick unit; tilted ticks and feet computed from
+          γ; no avoidable hand-roll.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png.
+        comment: Saves plot-{THEME}.png with the current API.
     library_mastery:
       score: 5
       max: 10
@@ -243,29 +234,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.lineplot with hue, units, estimator=None and sort=False draws
-          the worldlines in step order from the tidy table. sns.scatterplot draws
-          the events. sns.set_theme rc carries the theme tokens.
+        comment: sns.lineplot with hue, units, estimator=None, sort=False and a palette
+          dict draws the worldlines in step order from the tidy table; sns.scatterplot
+          draws the events; sns.set_theme rc carries the theme tokens.
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-25T04:17:57Z'
+  rendered_at: '2026-12-25T05:59:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - publication-ready
+  - minimal-chrome
   - alpha-blending

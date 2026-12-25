@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Created: 2026-12-25
+#' Quality: 87/100 | Created: 2026-12-25
 
 library(ggplot2)
 library(dplyr)
@@ -43,7 +43,7 @@ TIME   <- "Time ct (light-years)"      # role: ct
 
 # Data: replace this block with your own table, for example df <- read.csv("spacetime.csv", check.names = FALSE)
 # Earth and a star 6 light-years away at rest; the star explodes as a supernova at ct = 4.
-# A spaceship leaves Earth at 0.6 c and sees two flashes, A and B, at the same moment
+# A spaceship leaves Earth at 0.6 c; two flashes, A and B, are simultaneous for the ship, not for Earth
 ct_path <- c(-2.5, 3.5, 9.5)
 df <- tibble::tibble(
   !!OBJECT := c(rep("Spaceship", 3), rep("Star", 3), rep("Earth", 3),
@@ -90,11 +90,10 @@ line_colors <- c(setNames(rep(OBSERVER, length(observer_name)), observer_name),
 cone <- tibble::tibble(x = c(0, far, -far, 0, far, -far),
                        y = c(0, far, far, 0, -far, -far),
                        part = rep(c("future", "past"), each = 3))
-light <- tibble::tibble(x = c(-far, -far), y = c(-far, far), xend = c(far, far), yend = c(far, -far))
+light <- tibble::tibble(slope = c(1, -1), intercept = 0)
 
 # Tilted axes, their ticks (spaced by the Lorentz unit stretch) and labels
-tilted <- tibble::tibble(x = c(-far, -far * BETA), y = c(-far * BETA, -far),
-                         xend = c(far, far * BETA), yend = c(far * BETA, far))
+tilted <- tibble::tibble(slope = c(BETA, 1 / BETA), intercept = 0)
 tick_vals <- seq(-10, 10) * step
 tick_vals <- tick_vals[tick_vals != 0]
 ticks <- bind_rows(
@@ -103,7 +102,9 @@ ticks <- bind_rows(
 ) |>
   filter(x > x_lim[1] + 2 * unit, x < x_lim[2] - 8 * unit, y > y_lim[1] + 2 * unit, y < y_lim[2] - 8 * unit) |>
   mutate(dx = if_else(axis == "x'", BETA, 1) / sqrt(1 + BETA^2) * unit * 1.4,
-         dy = if_else(axis == "x'", -1, -BETA) / sqrt(1 + BETA^2) * unit * 1.4)
+         dy = if_else(axis == "x'", -1, -BETA) / sqrt(1 + BETA^2) * unit * 1.4,
+         # a number that would sit on a light line goes to the other side of its axis
+         flip = if_else(abs(abs(x + 2.6 * dx) - abs(y + 2.6 * dy)) / sqrt(2) < 3 * unit, -1, 1))
 x_end_t  <- min(x_lim[2], y_lim[2] / BETA) - 3 * unit
 ct_end_t <- min(y_lim[2], x_lim[2] / BETA) - 3 * unit
 axis_names <- tibble::tibble(
@@ -119,8 +120,7 @@ simul <- events |>
   filter(n() > 1) |>
   summarise(ctp = first(ctp), .groups = "drop")
 simul_lines <- simul |>
-  mutate(x0 = GAMMA * BETA * ctp, y0 = GAMMA * ctp,
-         x = x0 - far, y = y0 - BETA * far, xend = x0 + far, yend = y0 + BETA * far)
+  mutate(slope = BETA, intercept = ctp / GAMMA)   # the line ct = beta x + ct' / gamma
 simul_labels <- simul |>
   mutate(x = 3 * unit,                  # between the upright ct axis and the ct' axis, clear of the light lines
          y = GAMMA * ctp + BETA * (3 * unit - GAMMA * BETA * ctp) + 1.5 * unit,
@@ -137,20 +137,28 @@ proj <- bind_rows(
 )
 proj_ends <- proj |> transmute(x = xend, y = yend)
 
+# Event labels sit beside their points, each clear of the lines; Flash B gets a leader
+placement <- tibble::tibble(
+  name = c("Flash A", "Flash B", "Supernova"),
+  ox = c(0.75, -1, 0.3), oy = c(1.2, 0.2, -0.5),
+  hjust = c(1, 1, 0), vjust = c(0, 0, 1), leader = c(FALSE, TRUE, FALSE)
+)
 event_labels <- events |>
-  mutate(label = paste0(.data[[OBJECT]],
+  mutate(name = as.character(.data[[OBJECT]]),
+         label = paste0(name,
                         "\n(x, ct) = (", fmt(.data[[POS]]), ", ", fmt(.data[[TIME]]), ")",
-                        "\n(x′, ct′) = (", fmt(xp), ", ", fmt(ctp), ")"),
-         left_of_ct = .data[[POS]] < BETA * .data[[TIME]],
-         right = !left_of_ct & .data[[POS]] < x_lim[2] - 0.3 * span,
-         lx = .data[[POS]] + if_else(right, 2.5, -2.5) * unit,
-         ly = .data[[TIME]] + if_else(left_of_ct, 2, 0) * unit,
-         hjust = if_else(right, 0, 1),
-         vjust = if_else(left_of_ct, 0, 0.5))
+                        "\n(x′, ct′) = (", fmt(xp), ", ", fmt(ctp), ")")) |>
+  left_join(placement, by = "name") |>
+  mutate(ox = coalesce(ox, 2.5 * unit), oy = coalesce(oy, 0), hjust = coalesce(hjust, 0),
+         vjust = coalesce(vjust, 0.5), leader = coalesce(leader, FALSE),
+         lx = .data[[POS]] + ox, ly = .data[[TIME]] + oy)
+leaders <- event_labels |> filter(leader) |>
+  transmute(x = .data[[POS]], y = .data[[TIME]], xend = lx + 0.1, yend = ly + 0.35)
 
 wl_labels <- worldlines |>
   group_by(.data[[OBJECT]]) |>
-  slice_max(.data[[STEP]], n = 1, with_ties = FALSE) |>
+  mutate(at_foot = isTRUE(n_distinct(.data[[POS]]) == 1 && any(.data[[POS]] %in% events[[POS]]))) |>
+  slice(if (isTRUE(first(at_foot)))which.min(.data[[STEP]]) else which.max(.data[[STEP]])) |>
   ungroup() |>
   mutate(name = as.character(.data[[OBJECT]]),
          is_observer = name %in% observer_name,
@@ -158,11 +166,12 @@ wl_labels <- worldlines |>
          to_left = .data[[POS]] <= BETA * .data[[TIME]] + 1e-6 * span,
          lx = .data[[POS]] + if_else(to_left, -1.5, 1.5) * unit,
          hjust = if_else(to_left, 1, 0),
-         y = pmin(.data[[TIME]], y_lim[2] - 3 * unit))
+         y = if_else(at_foot, .data[[TIME]] + 2 * unit, pmin(.data[[TIME]], y_lim[2] - 3 * unit)),
+         vjust = if_else(at_foot, 0, 1))
 
 region_labels <- tibble::tibble(
   x = c(0.5 * x_lim[1], 0.1 * span, x_lim[1] + 2 * unit, x_lim[2] - 2 * unit),
-  y = c(y_lim[2] - 12 * unit, y_lim[1] + 5 * unit, -0.06 * span, -0.06 * span),
+  y = c(y_lim[2] - 12 * unit, y_lim[1] + 5 * unit, -0.035 * span, 0.06 * span),
   label = c("FUTURE", "PAST", "ELSEWHERE", "ELSEWHERE"),
   hjust = c(0.5, 0, 0, 1)
 )
@@ -176,16 +185,16 @@ p <- ggplot() +
   geom_polygon(data = cone, aes(x = x, y = y, group = part), fill = CONE_FILL, color = NA) +
   geom_hline(yintercept = 0, color = INK, linewidth = 0.45) +
   geom_vline(xintercept = 0, color = INK, linewidth = 0.45) +
-  geom_segment(data = light, aes(x = x, y = y, xend = xend, yend = yend),
-               color = LIGHT_COLOR, linewidth = 0.8) +
-  geom_segment(data = tilted, aes(x = x, y = y, xend = xend, yend = yend),
-               color = OBSERVER, linewidth = 0.45) +
+  geom_abline(data = light, aes(slope = slope, intercept = intercept),
+              color = LIGHT_COLOR, linewidth = 0.8) +
+  geom_abline(data = tilted, aes(slope = slope, intercept = intercept),
+              color = OBSERVER, linewidth = 0.45) +
   geom_segment(data = ticks, aes(x = x - dx, y = y - dy, xend = x + dx, yend = y + dy),
                color = OBSERVER, linewidth = 0.45) +
-  geom_text(data = ticks, aes(x = x + 2.6 * dx, y = y + 2.6 * dy, label = fmt(v)),
+  geom_text(data = ticks, aes(x = x + 2.6 * flip * dx, y = y + 2.6 * flip * dy, label = fmt(v)),
             color = OBSERVER, size = 2.6, fontface = "bold") +
-  geom_segment(data = simul_lines, aes(x = x, y = y, xend = xend, yend = yend),
-               color = OBSERVER, linewidth = 0.55) +
+  geom_abline(data = simul_lines, aes(slope = slope, intercept = intercept),
+              color = OBSERVER, linewidth = 0.55) +
   geom_text(data = simul_labels, aes(x = x, y = y, label = label), color = OBSERVER,
             size = 2.6, hjust = 0, vjust = 0, lineheight = 0.9, angle = atan(BETA) * 180 / pi) +
   geom_segment(data = proj, aes(x = x, y = y, xend = xend, yend = yend),
@@ -196,11 +205,12 @@ p <- ggplot() +
             linewidth = 1.6, lineend = "round") +
   geom_point(data = events, aes(x = .data[[POS]], y = .data[[TIME]]),
              shape = 21, fill = EVENT_COLOR, color = INK, size = 3.2, stroke = 0.5) +
-  geom_label(data = event_labels, aes(x = lx, y = ly, label = label, hjust = hjust, vjust = vjust),
-             size = 2.4, color = INK, fill = alpha(ELEVATED_BG, 0.85), linewidth = 0,
-             lineheight = 0.95, label.padding = grid::unit(0.12, "lines")) +
-  geom_text(data = wl_labels, aes(x = lx, y = y, label = label, hjust = hjust, color = .data[[OBJECT]]),
-            vjust = 1, size = 2.9, fontface = "bold") +
+  geom_segment(data = leaders, aes(x = x, y = y, xend = xend, yend = yend),
+               color = INK_MUTED, linewidth = 0.3) +
+  geom_text(data = event_labels, aes(x = lx, y = ly, label = label, hjust = hjust, vjust = vjust),
+            size = 2.4, color = INK, lineheight = 0.95) +
+  geom_text(data = wl_labels, aes(x = lx, y = y, label = label, hjust = hjust, vjust = vjust, color = .data[[OBJECT]]),
+            size = 2.9, fontface = "bold") +
   geom_text(data = axis_names, aes(x = x, y = y, label = label, hjust = hjust),
             color = OBSERVER, size = 4.2, fontface = "bold") +
   geom_text(data = region_labels, aes(x = x, y = y, label = label, hjust = hjust),

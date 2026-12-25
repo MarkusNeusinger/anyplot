@@ -235,7 +235,26 @@ function Labels() {
   const [plotL, plotT] = px([xMin, ctMax]);
   const [plotR, plotB] = px([xMax, ctMin]);
   const around = ([x, y]: number[], w: number, h: number) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
+  // Simultaneity label: two lines above the left stretch of its line, between the x axis and the light line
+  const simulLabels = simultaneous.map((group) => {
+    const g = group[0];
+    const ax0 = Math.max(g.x - g.ct / BETA + 0.4, xMin + 0.3);
+    const [sx, sy] = px([ax0, g.ct + BETA * (ax0 - g.x)]);
+    const th = Math.atan2(px([ax0 + 1, g.ct + BETA * (ax0 + 1 - g.x)])[1] - sy, px([ax0 + 1, g.ct + BETA * (ax0 + 1 - g.x)])[0] - sx);
+    const corners = [[0, -42], [168, -42], [168, -4], [0, -4]].map(([lx, ly]) => [
+      sx + lx * Math.cos(th) - ly * Math.sin(th),
+      sy + lx * Math.sin(th) + ly * Math.cos(th),
+    ]);
+    const box = {
+      x0: Math.min(...corners.map((c) => c[0])) - 6,
+      y0: Math.min(...corners.map((c) => c[1])) - 6,
+      x1: Math.max(...corners.map((c) => c[0])) + 6,
+      y1: Math.max(...corners.map((c) => c[1])) + 6,
+    };
+    return { sx, sy, ang: (th * 180) / Math.PI, box, ctp: g.ctp };
+  });
   const placed: Box[] = [
+    ...simulLabels.map((s) => s.box),
     around([xpEnd[0] - 24, xpEnd[1] - 20], 48, 34),
     around([ctpEnd[0] + 50, ctpEnd[1] + 30], 110, 60),
     around([lightLabel[0] + 40, lightLabel[1] + 30], 80, 80),
@@ -310,17 +329,12 @@ function Labels() {
         );
       })}
 
-      {simultaneous.map((group, i) => {
-        const end = clipLine(group[0].x, group[0].ct, 1, BETA)[0];
-        const [sx, sy] = px(end);
-        const ang = (-Math.atan(BETA) * 180) / Math.PI;
-        return (
-          <text key={`simul-label-${i}`} x={sx + 30} y={sy + 6} fontSize={15} fontWeight={600} fill={TILT_COLOR}
-            transform={`rotate(${ang} ${sx + 30} ${sy + 6})`} dominantBaseline="hanging">
-            {`simultaneous for the freighter: ct′ = ${fmt(group[0].ctp)}`}
-          </text>
-        );
-      })}
+      {simulLabels.map((s, i) => (
+        <g key={`simul-label-${i}`} transform={`translate(${s.sx} ${s.sy}) rotate(${s.ang})`} fontSize={15} fontWeight={600} fill={TILT_COLOR}>
+          <text x={0} y={-28}>simultaneous for the</text>
+          <text x={0} y={-10}>{`freighter: ct′ = ${fmt(s.ctp)}`}</text>
+        </g>
+      ))}
 
       {worldlines.map((w) => {
         const anchor = w.atRest ? w.pts[0] : w.pts[w.pts.length - 1];
