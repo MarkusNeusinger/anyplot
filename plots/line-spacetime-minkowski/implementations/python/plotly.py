@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
-Library: plotly | Python 3.14
-Quality: pending | Created: 2026-12-25
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Created: 2026-12-25
 """
 
 import os
