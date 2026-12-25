@@ -1,50 +1,67 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const TIME_POINT = "Time point"; // role: time_point
-const NEXT_POINT = "Next time point"; // role: extra
-const FROM = "From category"; // role: category
-const TO = "To category"; // role: extra
-const FLOW = "Students"; // role: flow
-const VALUE = "Students in source block"; // role: value
+const TIME_POINT = "Season"; // role: time_point
+const NEXT_POINT = "Next season"; // role: extra
+const FROM = "Main craft"; // role: category
+const TO = "Main craft next season"; // role: extra
+const FLOW = "People"; // role: flow
+const VALUE = "People in source block"; // role: value
 
-// Data: students per performance track moving between neighboring semesters
+// Data: main craft of 300 hobby crafters in each season, and how they move between neighboring seasons
 const rows = [
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Advanced", [TO]: "Advanced", [FLOW]: 45 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Advanced", [TO]: "Proficient", [FLOW]: 15 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Proficient", [TO]: "Advanced", [FLOW]: 20 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Proficient", [TO]: "Proficient", [FLOW]: 50 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Proficient", [TO]: "Developing", [FLOW]: 20 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Developing", [TO]: "Proficient", [FLOW]: 25 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Developing", [TO]: "Developing", [FLOW]: 45 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Developing", [TO]: "Needs Support", [FLOW]: 20 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Needs Support", [TO]: "Developing", [FLOW]: 25 },
-  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Needs Support", [TO]: "Needs Support", [FLOW]: 35 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Advanced", [TO]: "Advanced", [FLOW]: 50 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Advanced", [TO]: "Proficient", [FLOW]: 15 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Proficient", [TO]: "Advanced", [FLOW]: 25 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Proficient", [TO]: "Proficient", [FLOW]: 45 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Proficient", [TO]: "Developing", [FLOW]: 20 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Developing", [TO]: "Proficient", [FLOW]: 30 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Developing", [TO]: "Developing", [FLOW]: 40 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Developing", [TO]: "Needs Support", [FLOW]: 20 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Needs Support", [TO]: "Developing", [FLOW]: 20 },
-  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Needs Support", [TO]: "Needs Support", [FLOW]: 35 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Advanced", [TO]: "Advanced", [FLOW]: 60 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Advanced", [TO]: "Proficient", [FLOW]: 15 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Proficient", [TO]: "Advanced", [FLOW]: 30 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Proficient", [TO]: "Proficient", [FLOW]: 45 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Proficient", [TO]: "Developing", [FLOW]: 15 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Developing", [TO]: "Proficient", [FLOW]: 25 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Developing", [TO]: "Developing", [FLOW]: 40 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Developing", [TO]: "Needs Support", [FLOW]: 15 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Needs Support", [TO]: "Developing", [FLOW]: 15 },
-  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Needs Support", [TO]: "Needs Support", [FLOW]: 40 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Knitting", [TO]: "Knitting", [FLOW]: 80 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Knitting", [TO]: "Crochet", [FLOW]: 8 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Knitting", [TO]: "Sewing", [FLOW]: 7 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Knitting", [TO]: "Embroidery", [FLOW]: 5 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Crochet", [TO]: "Knitting", [FLOW]: 12 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Crochet", [TO]: "Crochet", [FLOW]: 48 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Crochet", [TO]: "Sewing", [FLOW]: 6 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Crochet", [TO]: "Embroidery", [FLOW]: 4 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Sewing", [TO]: "Knitting", [FLOW]: 12 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Sewing", [TO]: "Crochet", [FLOW]: 6 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Sewing", [TO]: "Sewing", [FLOW]: 60 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Sewing", [TO]: "Embroidery", [FLOW]: 7 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Embroidery", [TO]: "Knitting", [FLOW]: 6 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Embroidery", [TO]: "Crochet", [FLOW]: 3 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Embroidery", [TO]: "Sewing", [FLOW]: 2 },
+  { [TIME_POINT]: "Autumn", [NEXT_POINT]: "Winter", [FROM]: "Embroidery", [TO]: "Embroidery", [FLOW]: 34 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Knitting", [TO]: "Knitting", [FLOW]: 55 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Knitting", [TO]: "Crochet", [FLOW]: 25 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Knitting", [TO]: "Sewing", [FLOW]: 22 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Knitting", [TO]: "Embroidery", [FLOW]: 8 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Crochet", [TO]: "Knitting", [FLOW]: 6 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Crochet", [TO]: "Crochet", [FLOW]: 40 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Crochet", [TO]: "Sewing", [FLOW]: 15 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Crochet", [TO]: "Embroidery", [FLOW]: 4 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Sewing", [TO]: "Knitting", [FLOW]: 5 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Sewing", [TO]: "Crochet", [FLOW]: 12 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Sewing", [TO]: "Sewing", [FLOW]: 52 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Sewing", [TO]: "Embroidery", [FLOW]: 6 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Embroidery", [TO]: "Knitting", [FLOW]: 4 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Embroidery", [TO]: "Crochet", [FLOW]: 3 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Embroidery", [TO]: "Sewing", [FLOW]: 11 },
+  { [TIME_POINT]: "Winter", [NEXT_POINT]: "Spring", [FROM]: "Embroidery", [TO]: "Embroidery", [FLOW]: 32 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Knitting", [TO]: "Knitting", [FLOW]: 35 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Knitting", [TO]: "Crochet", [FLOW]: 20 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Knitting", [TO]: "Sewing", [FLOW]: 12 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Knitting", [TO]: "Embroidery", [FLOW]: 3 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Crochet", [TO]: "Knitting", [FLOW]: 4 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Crochet", [TO]: "Crochet", [FLOW]: 62 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Crochet", [TO]: "Sewing", [FLOW]: 12 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Crochet", [TO]: "Embroidery", [FLOW]: 2 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Sewing", [TO]: "Knitting", [FLOW]: 4 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Sewing", [TO]: "Crochet", [FLOW]: 25 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Sewing", [TO]: "Sewing", [FLOW]: 68 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Sewing", [TO]: "Embroidery", [FLOW]: 3 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Embroidery", [TO]: "Knitting", [FLOW]: 2 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Embroidery", [TO]: "Crochet", [FLOW]: 8 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Embroidery", [TO]: "Sewing", [FLOW]: 18 },
+  { [TIME_POINT]: "Spring", [NEXT_POINT]: "Summer", [FROM]: "Embroidery", [TO]: "Embroidery", [FLOW]: 22 },
 ];
 // each row also carries the size of the block it leaves
 const data = rows.map((r) => ({
@@ -56,16 +73,8 @@ const data = rows.map((r) => ({
 const timePoints = [...new Set(data.flatMap((d) => [d[TIME_POINT], d[NEXT_POINT]]))];
 const categories = [...new Set(data.flatMap((d) => [d[FROM], d[TO]]))];
 
-// Ordered tracks (best first) take steps of one ramp: brand green at the good pole,
-// the theme's grey midpoint, matte red at the poor pole.
-const stops = [[0, t.palette[0]], [0.5, t.divMarks[1][1]], [1, "#AE3030"]];
-const rampAt = (v) => {
-  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
-  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
-  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * ((v - p0) / (p1 - p0))).toString(16).padStart(2, "0")).join("");
-};
-const categoryColor = (name) => rampAt(categories.indexOf(name) / Math.max(1, categories.length - 1));
+// Crafts are nominal: they take the first four Imprint palette colors in order.
+const categoryColor = (name) => t.palette[categories.indexOf(name)];
 const lowest = categories.length - 1;
 
 // Node ids are "timeIdx|catIdx" so every time point gets its own column.
@@ -106,9 +115,12 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: "alluvial-basic · javascript · echarts · anyplot.ai",
+    subtext: "Main craft of 300 hobby crafters in each season; heights and numbers count people",
     left: "center",
-    top: 30,
+    top: 24,
+    itemGap: 10,
     textStyle: { color: t.ink, fontSize: 22 },
+    subtextStyle: { color: t.inkSoft, fontSize: 16 },
   },
   graphic: { elements: headerGraphics },
   series: [
@@ -119,15 +131,15 @@ chart.setOption({
       top: 160,
       bottom: 70,
       nodeWidth,
-      nodeGap: 36,
+      nodeGap: 64,
       nodeAlign: "justify",
-      layoutIterations: 64,
+      layoutIterations: 0,
       emphasis: { focus: "adjacency" },
       label: {
         position: "top",
         color: t.ink,
         fontSize: 16,
-        formatter: (params) => categories[Number(params.name.split("|")[1])],
+        formatter: (params) => `${categories[Number(params.name.split("|")[1])]} · ${params.value}`,
       },
       lineStyle: { color: "source", opacity: 0.45, curveness: 0.45 },
       data: nodes,
