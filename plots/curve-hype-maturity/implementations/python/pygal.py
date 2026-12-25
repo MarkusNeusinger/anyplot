@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-hype-maturity: Technology Hype Curve with Maturity Phases
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-25
@@ -157,7 +157,10 @@ labels["start"] += [
     {"value": (legend_x + (MARK + 16) * px_x, legend_y - (i + 1.05) * row_gap), "formatter": lambda _, n=cls: n}
     for i, cls in enumerate(classes)
 ]
-labels["end"].append({"value": (1 - 12 * px_x, 22 * px_y), "formatter": lambda _: NOTE})
+# The note sits low and centered in the widest phase, so no phase limit runs into it
+phase_bounds = list(pairwise([0, *PHASE_LIMITS, 1]))
+note_lo, note_hi = max(phase_bounds, key=lambda b: b[1] - b[0])
+labels["middle"].append({"value": ((note_lo + note_hi) / 2, 22 * px_y), "formatter": lambda _: NOTE})
 
 style = Style(
     background=PAGE_BG,
