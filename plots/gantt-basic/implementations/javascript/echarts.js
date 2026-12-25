@@ -13,28 +13,41 @@ const START = "Start"; // role: start
 const END = "End"; // role: end
 
 // Constants
-const TODAY = "2026-09-05";
+const TODAY = "2026-05-14";
+const TITLE_PREFIX = "Short Film";
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [TASK]: "Requirements Gathering", [CATEGORY]: "Design", [START]: "2026-08-03", [END]: "2026-08-11" },
-  { [TASK]: "UX Wireframes", [CATEGORY]: "Design", [START]: "2026-08-10", [END]: "2026-08-21" },
-  { [TASK]: "Visual Design", [CATEGORY]: "Design", [START]: "2026-08-17", [END]: "2026-08-28" },
-  { [TASK]: "Backend API", [CATEGORY]: "Development", [START]: "2026-08-24", [END]: "2026-09-25" },
-  { [TASK]: "Database Migration", [CATEGORY]: "Development", [START]: "2026-08-31", [END]: "2026-09-11" },
-  { [TASK]: "Frontend Build", [CATEGORY]: "Development", [START]: "2026-09-07", [END]: "2026-10-02" },
-  { [TASK]: "Third-Party Integration", [CATEGORY]: "Development", [START]: "2026-09-14", [END]: "2026-09-30" },
-  { [TASK]: "Unit Testing", [CATEGORY]: "Testing", [START]: "2026-09-21", [END]: "2026-10-09" },
-  { [TASK]: "QA Regression", [CATEGORY]: "Testing", [START]: "2026-10-05", [END]: "2026-10-21" },
-  { [TASK]: "User Acceptance Testing", [CATEGORY]: "Testing", [START]: "2026-10-19", [END]: "2026-10-30" },
-  { [TASK]: "Staging Deployment", [CATEGORY]: "Deployment", [START]: "2026-10-26", [END]: "2026-11-02" },
-  { [TASK]: "Production Launch", [CATEGORY]: "Deployment", [START]: "2026-11-02", [END]: "2026-11-06" },
+  { [TASK]: "Script Outline", [CATEGORY]: "Writing", [START]: "2026-03-02", [END]: "2026-03-13" },
+  { [TASK]: "First Draft", [CATEGORY]: "Writing", [START]: "2026-03-09", [END]: "2026-04-04" },
+  { [TASK]: "Script Revision", [CATEGORY]: "Writing", [START]: "2026-03-30", [END]: "2026-04-10" },
+  { [TASK]: "Casting", [CATEGORY]: "Pre-production", [START]: "2026-04-06", [END]: "2026-04-24" },
+  { [TASK]: "Location Scouting", [CATEGORY]: "Pre-production", [START]: "2026-04-13", [END]: "2026-04-29" },
+  { [TASK]: "Rehearsals", [CATEGORY]: "Pre-production", [START]: "2026-04-27", [END]: "2026-05-02" },
+  { [TASK]: "Principal Photography", [CATEGORY]: "Filming", [START]: "2026-05-04", [END]: "2026-05-29" },
+  { [TASK]: "Second Unit Shoot", [CATEGORY]: "Filming", [START]: "2026-05-18", [END]: "2026-05-26" },
+  { [TASK]: "Picture Edit", [CATEGORY]: "Post-production", [START]: "2026-05-25", [END]: "2026-06-12" },
+  { [TASK]: "Sound Design", [CATEGORY]: "Post-production", [START]: "2026-06-01", [END]: "2026-06-19" },
+  { [TASK]: "Colour Grading", [CATEGORY]: "Post-production", [START]: "2026-06-08", [END]: "2026-06-18" },
+  { [TASK]: "Score Recording", [CATEGORY]: "Post-production", [START]: "2026-06-08", [END]: "2026-06-16" },
+  { [TASK]: "Final Mix", [CATEGORY]: "Post-production", [START]: "2026-06-22", [END]: "2026-06-27" },
 ];
 
 // Plot: reads only data and the constants above
+const DAY_MS = 86400000;
 const categories = [...new Set(data.map((d) => d[CATEGORY]))];
 const taskNames = data.map((d) => d[TASK]);
 const today = new Date(TODAY).getTime();
+const starts = data.map((d) => new Date(d[START]).getTime());
+const ends = data.map((d) => new Date(d[END]).getTime());
+const axisMin = Math.min(...starts);
+const axisMax = Math.max(...ends) + 2 * DAY_MS;
+
+// Two-week steps, wider for a longer plan
+const spanDays = (axisMax - axisMin) / DAY_MS;
+const stepDays = spanDays <= 150 ? 14 : spanDays <= 300 ? 28 : 56;
+const formatDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const year = new Date(axisMin).getUTCFullYear();
 
 // One rectangle per task, spanning [start, end] on the time axis
 function renderTaskBar(params, api) {
@@ -59,17 +72,22 @@ const series = categories.map((category, categoryPos) => ({
   data: data
     .map((d, rowIndex) => [rowIndex, new Date(d[START]).getTime(), new Date(d[END]).getTime(), d[CATEGORY]])
     .filter((row) => row[3] === category),
-  markLine:
-    categoryPos === categories.length - 1
-      ? {
-          silent: true,
-          symbol: "none",
-          lineStyle: { color: t.amber, type: "dashed", width: 2 },
-          label: { formatter: "Today", color: t.inkSoft, fontSize: 13, position: "insideEndTop" },
-          data: [{ xAxis: today }],
-        }
-      : undefined,
 }));
+
+// The current-date line sits on its own series, outside the legend, so hiding a phase never hides it
+series.push({
+  name: "Today",
+  type: "line",
+  data: [],
+  silent: true,
+  markLine: {
+    silent: true,
+    symbol: "none",
+    lineStyle: { color: t.ink, type: "dashed", width: 2 },
+    label: { formatter: `Today, ${formatDay(today)}`, color: t.ink, fontSize: 16, position: "start", rotate: 0 },
+    data: [{ xAxis: today }],
+  },
+});
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -78,7 +96,7 @@ chart.setOption({
   useUTC: true,
   backgroundColor: "transparent",
   title: {
-    text: "gantt-basic · javascript · echarts · anyplot.ai",
+    text: `${TITLE_PREFIX} · gantt-basic · javascript · echarts · anyplot.ai`,
     left: "center",
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
@@ -89,14 +107,17 @@ chart.setOption({
     itemWidth: 16,
     itemHeight: 10,
   },
-  grid: { left: 270, right: 70, top: 130, bottom: 90 },
+  grid: { left: 270, right: 70, top: 140, bottom: 90 },
   xAxis: {
-    type: "time",
-    name: "Date",
+    type: "value",
+    min: axisMin,
+    max: axisMax,
+    interval: stepDays * DAY_MS,
+    name: `Date (${year})`,
     nameLocation: "middle",
     nameGap: 44,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => formatDay(v), showMaxLabel: false },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: true, lineStyle: { color: t.grid } },
   },
