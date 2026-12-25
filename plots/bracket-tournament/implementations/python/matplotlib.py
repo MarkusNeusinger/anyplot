@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bracket-tournament: Knockout Tournament Bracket with Scores and the Champion's Path
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-25
@@ -101,7 +101,7 @@ ax.set_xlim(0, FIG_W)
 ax.set_ylim(FIG_H, 0)
 ax.set_axis_off()
 
-NAME_SIZE, SEED_SIZE, NOTE_SIZE, CHAMP_SIZE = 6.5, 5, 5, 7.5
+NAME_SIZE, SEED_SIZE, NOTE_SIZE, CHAMP_SIZE = 6.5, 6.5, 6.5, 7.5
 has_seeds = SEED_A in df.columns and SEED_B in df.columns
 rounds = sorted(df[ROUND].dropna().unique())
 column_of = {value: i + 1 for i, value in enumerate(rounds)}
