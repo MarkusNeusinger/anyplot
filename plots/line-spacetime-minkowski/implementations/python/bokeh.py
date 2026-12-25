@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-25
@@ -139,11 +139,12 @@ for k in np.arange(np.floor(-2 * half / tick_step), np.ceil(2 * half / tick_step
 # Axis names at the positive ends
 axis_t_top = t_range[1] - 0.06 * half
 axis_x_end = x_range[1] - 0.06 * half
-for x, y, text, color, align, dx in (
-    (BETA * axis_t_top, axis_t_top, "ct′", OBSERVER_COLOR, "left", 16),
-    (axis_x_end, BETA * axis_x_end, "x′", OBSERVER_COLOR, "right", -10),
-    (0, axis_t_top, "ct", INK, "left", 16),
-    (axis_x_end, 0, "x", INK, "right", -10),
+for x, y, text, color, align, dx, dy, baseline in (
+    (BETA * axis_t_top, axis_t_top, "ct′", OBSERVER_COLOR, "left", 16, 12, "bottom"),
+    # x' is named under its axis, leaving the space above it to the event labels
+    (axis_x_end, BETA * axis_x_end, "x′", OBSERVER_COLOR, "right", -10, -44, "top"),
+    (0, axis_t_top, "ct", INK, "left", 16, 12, "bottom"),
+    (axis_x_end, 0, "x", INK, "right", -10, 12, "bottom"),
 ):
     p.add_layout(
         Label(
@@ -151,7 +152,8 @@ for x, y, text, color, align, dx in (
             y=y,
             text=text,
             x_offset=dx,
-            y_offset=12,
+            y_offset=dy,
+            text_baseline=baseline,
             text_align=align,
             text_color=color,
             text_font_size="44pt",
@@ -205,9 +207,11 @@ p.add_layout(
 )
 
 # Regions of the light cone
+half_past = min(-t_range[0], half)
 for x, y, text, align in (
     (-0.3 * half, 0.75 * min(t_range[1], half), "FUTURE", "center"),
-    (-0.3 * half, 0.75 * max(t_range[0], -half), "PAST", "center"),
+    # PAST sits on the side of the ct axis away from the tilted ct' axis, which leans the other way below 0
+    (np.sign(BETA) * 0.5 * 0.75 * half_past, 0.75 * -half_past, "PAST", "center"),
     (x_range[1] - 0.05 * half, 0.3 * half, "ELSEWHERE", "right"),
 ):
     p.add_layout(
@@ -245,14 +249,16 @@ for tp, group in event_rows.groupby(event_rows["ct_prime"].round(6)):
         )
         p.add_layout(
             Label(
-                x=x_range[0] + 0.05 * half,
-                y=BETA * (x_range[0] + 0.05 * half) + tp / GAMMA,
-                text=f"simultaneous for the freighter, ct′ = {tp:g}",
+                # Under the right end of the line, past the last event and clear of the light lines
+                x=x_range[1] - 0.03 * half,
+                y=BETA * (x_range[1] - 0.03 * half) + tp / GAMMA,
+                text=f"simultaneous, ct′ = {tp:g}",
                 angle=np.arctan(BETA),
-                y_offset=14,
-                text_baseline="bottom",
+                y_offset=-12,
+                text_align="right",
+                text_baseline="top",
                 text_color=OBSERVER_COLOR,
-                text_font_size="26pt",
+                text_font_size="24pt",
                 text_font_style="bold",
             )
         )
@@ -266,8 +272,8 @@ event_glyphs = p.scatter(
     x=POSITION, y=TIME, source=events_source, size=38, fill_color="color", line_color=INK, line_width=3
 )
 for _, ev in event_rows.iterrows():
-    # Label on the side away from the origin, kept inside the view near the right edge
-    right = 0 <= ev[POSITION] < x_mid + 0.5 * half
+    # Label on the side away from the origin
+    right = ev[POSITION] >= 0
     above = ev[POSITION] < 0
     p.add_layout(
         Label(
@@ -282,7 +288,7 @@ for _, ev in event_rows.iterrows():
             text_align="left" if right else "right",
             text_baseline="bottom" if above else "top",
             text_color=INK,
-            text_font_size="26pt",
+            text_font_size="24pt",
             background_fill_color=ELEVATED_BG,
             background_fill_alpha=0.85,
             padding=8,
