@@ -1,7 +1,7 @@
 """anyplot.ai
 pie-breakout-bar: Bar of Pie Chart with the Small Slices Broken Out into a Stacked Bar
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-25
+Quality: pending | Created: 2026-12-25
 """
 
 import os
