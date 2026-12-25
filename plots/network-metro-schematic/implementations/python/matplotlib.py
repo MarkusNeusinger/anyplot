@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-metro-schematic: Schematic Metro Map with Lines and Interchanges
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-24
@@ -26,6 +26,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 LINE_WIDTH = 4.5  # stroke width of a line (pt)
 TRACK_GAP = 1.3  # centre distance of parallel strokes on shared track, in stroke widths
 LABEL_SIZE = 7.5  # station names (pt)
+TWO_LINE = {"Electrolyser Hubs"}  # names set on two lines, so they stay clear of the strokes beside their station
 DIRECTIONS = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)]  # label sides, preferred first
 
 
@@ -249,9 +250,11 @@ for name in order:
     interchange = len(station_lines[name]) > 1
     neighbours_xy = [xy for other, xy in station_xy.iterrows() if other != name and len(station_lines[other]) > 1]
     # each side one-line, then (interchanges only) two-line, before moving to the next side; the best side is the fallback
-    candidates = [(k, wrap) for k in ranked for wrap in ((False, True) if interchange else (False,))] + [
-        (ranked[0], False)
-    ]
+    candidates = [
+        (k, wrap)
+        for k in ranked
+        for wrap in ((True,) if name in TWO_LINE else (False, True) if interchange else (False,))
+    ] + [(ranked[0], False)]
     for attempt, (k, wrap) in enumerate(candidates):
         dx, dy = DIRECTIONS[k]
         label = ax.text(
@@ -265,7 +268,8 @@ for name in order:
             zorder=6,
         )
         x0, y0, x1, y1 = label.get_window_extent(renderer).transformed(to_data).extents
-        box = (x0 - margin, y0 - margin, x1 + margin, y1 + margin)
+        pad_box = margin * 2 if name in TWO_LINE else margin
+        box = (x0 - pad_box, y0 - pad_box, x1 + pad_box, y1 + pad_box)
         if attempt == len(candidates) - 1 or not blocked(box, obstacles, boxes, np.array(neighbours_xy)):
             break
         label.remove()
