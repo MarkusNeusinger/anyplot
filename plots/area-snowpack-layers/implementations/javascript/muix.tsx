@@ -154,7 +154,8 @@ const layerSeries = layerIds.flatMap((id) =>
         showMark: false,
         color: grainColor(g),
         labelMarkType: "square",
-        label: first ? grainLabel(g) : undefined,
+        // Every row of the hover box names its grain type; the legend lists each type once
+        label: (location) => (location === "legend" && !first ? undefined : grainLabel(g)),
         data: xTimes.map((_, i) => {
           const r = i === 0 || i > dates.length ? undefined : cell.get(`${id}|${dates[i - 1]}`);
           return r && r[GRAIN] === g ? r[TOP] - r[BOTTOM] : 0;
@@ -178,26 +179,60 @@ const fmtDay = (s) => {
   return `${dt.getUTCDate()} ${dt.toLocaleString("en-GB", { month: "short", timeZone: "UTC" })}`;
 };
 
+// Hoar leader: the date midway between the two snowfalls that frame the widest gap while the hoar is buried
+const hoarLife = hoarDates.filter((s) => !burial || s >= burial);
+const birthDates = layerIds
+  .filter((id) => id !== hoarId)
+  .map((id) => rows.filter((d) => d[LAYER] === id).map((d) => d[DATE]).sort()[0])
+  .filter((s) => hoarLife.length && s >= hoarLife[0] && s <= hoarLife[hoarLife.length - 1])
+  .sort();
+const framed = birthDates.slice(1).map((s, i) => [birthDates[i], s]);
+const widest = framed.sort((a, b) => (new Date(b[1]) - new Date(b[0])) - (new Date(a[1]) - new Date(a[0])))[0];
+const midDate = widest ? new Date((new Date(widest[0]).getTime() + new Date(widest[1]).getTime()) / 2) : null;
+const hoarTarget = hoarLife.length
+  ? hoarLife.reduce((best, s) => (midDate && Math.abs(new Date(s) - midDate) < Math.abs(new Date(best) - midDate) ? s : best), hoarLife[0])
+  : null;
+const LABEL_TEXT = burial ? `Surface hoar, buried ${fmtDay(burial)}` : "Surface hoar";
+const LABEL_HALF_WIDTH = LABEL_TEXT.length * 4.8 + 6;
+
 function HoarLabel() {
   const xScale = useXScale();
   const yScale = useYScale();
-  if (hoarId == null) return null;
-  const after = hoarDates.filter((s) => !burial || s >= burial);
-  const target = after[Math.floor(after.length * 0.35)];
-  const r = cell.get(`${hoarId}|${target}`);
-  const x = xScale(new Date(target).getTime()) + 4;
+  if (hoarId == null || hoarTarget == null) return null;
+  const r = cell.get(`${hoarId}|${hoarTarget}`);
+  const x = xScale(new Date(hoarTarget).getTime());
   const yBand = yScale((r[BOTTOM] + r[TOP]) / 2);
-  const ySurface = yScale(heights[dates.indexOf(target) + 1]);
-  const yText = ySurface - 46;
+  // The label sits above the highest snow surface within its own width
+  const reach = dates.filter((s) => Math.abs(xScale(new Date(s).getTime()) - x) <= LABEL_HALF_WIDTH + 8);
+  const ySurface = yScale(Math.max(...reach.map((s) => heights[dates.indexOf(s) + 1])));
+  const yText = ySurface - 26;
   return (
     <g>
       <line x1={x} x2={x} y1={yText + 8} y2={yBand} stroke={t.ink} strokeWidth={1.6} />
       <circle cx={x} cy={yBand} r={3.5} fill={t.ink} stroke={t.pageBg} strokeWidth={1} />
       <text x={x} y={yText} textAnchor="middle" fontSize={16} fontWeight={600} fill={t.ink}>
-        {burial ? `Surface hoar, buried ${fmtDay(burial)}` : "Surface hoar"}
+        {LABEL_TEXT}
       </text>
     </g>
   );
+}
+
+// One continuous faint page-coloured line along the bottom edge of every layer above the ground,
+// following the layer's own steps, so neighbours of one grain type stay visibly apart
+function Seams() {
+  const xScale = useXScale();
+  const yScale = useYScale();
+  const paths = layerIds.map((id) => {
+    const own = rows.filter((d) => d[LAYER] === id).sort((a, b) => (a[DATE] < b[DATE] ? -1 : 1));
+    if (!own.length || own[0][BOTTOM] <= 0) return null;
+    const pts = own.flatMap((d) => {
+      const i = dates.indexOf(d[DATE]);
+      const y = yScale(d[BOTTOM]);
+      return [`${xScale(xTimes[i + 1])},${y}`, `${xScale(xTimes[i + 2])},${y}`];
+    });
+    return <polyline key={id} points={pts.join(" ")} fill="none" stroke={t.pageBg} strokeOpacity={0.55} strokeWidth={1.2} />;
+  });
+  return <g pointerEvents="none">{paths}</g>;
 }
 
 const first = new Date(times[0]);
@@ -278,6 +313,7 @@ export default function Chart() {
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
         }}
       >
+        <Seams />
         <HoarLabel />
       </LineChart>
     </div>
