@@ -173,14 +173,17 @@ simultaneous.forEach((group) => {
   const c = group[0].ctp / gamma; // ct = β·x + ct′/γ
   const x0 = Math.max(xLo, (ctLo - c) / BETA);
   const x1 = Math.min(xHi, (ctHi - c) / BETA);
+  // name the line halfway between the light line x = −ct and its leftmost event, below it
+  const xLight = Math.max(x0, -c / (1 + BETA));
+  const xm = (xLight + Math.min(...group.map((e) => e.x))) / 2;
   series.push({
     ...structural,
     type: "line",
     color: t.palette[0],
     lineWidth: 1.5,
-    data: [{ x: x0, y: BETA * x0 + c,
-      dataLabels: label(`simultaneous for the probe: ct′ = ${fmt(group[0].ctp)}`, t.palette[0],
-        { align: "left", x: 8, y: 26, rotation: -Math.atan(BETA) * 180 / Math.PI, style: { color: t.palette[0], fontSize: "14px", fontWeight: "600", textOutline: `3px ${t.pageBg}` } }) },
+    data: [[x0, BETA * x0 + c], { x: xm, y: BETA * xm + c,
+      dataLabels: label(`simultaneous, ct′ = ${fmt(group[0].ctp)}`, t.palette[0],
+        { align: "center", verticalAlign: "top", x: 22, y: 6, rotation: -Math.atan(BETA) * 180 / Math.PI, style: { color: t.palette[0], fontSize: "14px", fontWeight: "600", textOutline: `3px ${t.pageBg}` } }) },
     [x1, BETA * x1 + c]],
   });
 });
@@ -227,7 +230,11 @@ series.push({
   color: t.ink,
   marker: { symbol: "diamond", radius: 10, lineWidth: 2, lineColor: t.pageBg },
   tooltip: { pointFormat: "{point.name}" },
-  data: events.map((e) => ({
+  data: events.map((e) => {
+    // a box beside an event on a simultaneity line would cover that line, so it sits above-left of the event
+    const onLine = simultaneous.some((g) => g.includes(e));
+    const left = onLine || e.x < BETA * e.ct;
+    return {
     x: e.x,
     y: e.ct,
     name: e.name,
@@ -235,9 +242,10 @@ series.push({
       enabled: true,
       useHTML: false,
       format: `<b>${e.name}</b><br/>(x, ct) = (${fmt(e.x)}, ${fmt(e.ct)})<br/><span style="color:${t.palette[0]}">(x′, ct′) = (${fmt(e.xp)}, ${fmt(e.ctp)})</span>`,
-      align: e.x < BETA * e.ct ? "right" : "left",
-      x: e.x < BETA * e.ct ? -16 : 16,
-      verticalAlign: "middle",
+      align: left ? "right" : "left",
+      x: left ? -12 : 16,
+      y: onLine ? -12 : 0,
+      verticalAlign: onLine ? "bottom" : "middle",
       backgroundColor: t.elevatedBg,
       borderColor: t.grid,
       borderWidth: 1,
@@ -245,7 +253,8 @@ series.push({
       padding: 7,
       style: { color: t.ink, fontSize: "14px", fontWeight: "400", textOutline: "none" },
     },
-  })),
+    };
+  }),
 });
 
 const axisStyle = (title, lo, hi) => ({
