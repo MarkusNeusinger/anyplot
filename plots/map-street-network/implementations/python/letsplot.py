@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-street-network: City Street Network Map by Road Class
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 85/100 | Created: 2026-12-24
+Quality: 84/100 | Updated: 2026-12-25
 """
 
 import os
@@ -137,11 +137,21 @@ for deg, step in [(90, grid_dy), (180, grid_dx), (45, 50), (-20, 50), (-60, 50),
     steps = np.arange(np.ceil((r0 + step / 2) / step) * step, 2 * extent, step)
     far = center + steps[:, None] * unit
     inside = np.cumprod(np.all((far > 10) & (far < extent - 10), axis=1)).astype(bool)
-    streets.append(("Primary", np.vstack([center + r0 * unit, far[inside]])))
+    reach = far[inside]
+    # Run the last radial piece on to the edge of the map
+    to_edge = np.where(unit > 0, extent - reach[-1], -reach[-1]) / np.where(unit == 0, 1e-9, unit)
+    edge_point = reach[-1] + unit * to_edge[to_edge > 0].min()
+    streets.append(("Primary", np.vstack([center + r0 * unit, reach, edge_point])))
 arc_t = np.deg2rad(np.arange(-60, 91, 5.0))
 streets.append(("Secondary", center + np.c_[np.cos(arc_t), np.sin(arc_t)] * 1000.0))
 lane = center + np.c_[np.cos(ring_t), np.sin(ring_t)] * 260.0
 streets += [("Tertiary", lane[:37]), ("Tertiary", np.vstack([lane[36:], lane[:1]]))]
+# South-east corner: cross streets from the main road beside it to the east edge, tied by a north-south street
+se_unit = np.array([np.cos(np.deg2rad(-60)), np.sin(np.deg2rad(-60))])
+se_rows = [(y, center + (y - center[1]) / se_unit[1] * se_unit) for y in (380.0, 230.0, 80.0)]
+for y, start in se_rows:
+    streets.append(("Tertiary", np.array([start, [3010.0, y], [extent, y]])))
+streets.append(("Residential", np.array([[3010.0, 0.0]] + [[3010.0, y] for y, _ in se_rows[::-1]])))
 major_vertices = np.unique(np.vstack([v for _, v in streets]).round(6), axis=0)
 seg_a = np.vstack([v[:-1] for _, v in streets])
 seg_b = np.vstack([v[1:] for _, v in streets])
@@ -238,6 +248,24 @@ keep = (
 )
 edges, pa, pb = edges[keep], pa[keep], pb[keep]
 edges = edges[~crosses(pa, pb, seg_a, seg_b)]
+
+# One network: drop streets that would dangle from a crossing, then groups that never reach a main road
+while True:
+    degree = np.bincount(edges.ravel(), minlength=len(pts))
+    dangling = (degree[edges[:, 0]] == 1) | ((edges[:, 1] < n_loose) & (degree[edges[:, 1]] == 1))
+    if not dangling.any():
+        break
+    edges = edges[~dangling]
+group = np.arange(len(pts))
+while True:
+    low = np.minimum(group[edges[:, 0]], group[edges[:, 1]])
+    before = group.copy()
+    np.minimum.at(group, edges[:, 0], low)
+    np.minimum.at(group, edges[:, 1], low)
+    group = group[group]
+    if (group == before).all():
+        break
+edges = edges[np.isin(group[edges[:, 0]], group[n_loose:])]
 
 # Chain the loose edges into streets, continuing straight on at each crossing where one exists
 incident = {}
@@ -348,7 +376,7 @@ plot = (
         ratio=1, xlim=[x_lo - 0.01 * span, x_hi + 0.01 * span], ylim=[bar_y - 0.03 * span, y_hi + 0.01 * span]
     )
     + labs(
-        title="Meridian street network · map-street-network · python · letsplot · anyplot.ai",
+        title="Quorlind street network · map-street-network · python · letsplot · anyplot.ai",
         subtitle="An invented observatory town, generated from a fixed random seed — no real map data",
     )
     + theme(
