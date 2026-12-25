@@ -21,7 +21,7 @@ A Walter-Lieth climate diagram (climograph) is the canonical visualization of a 
 - `temp_annual_mean` (numeric, metadata) - Annual mean temperature for the header
 - `precip_annual_total` (numeric, metadata) - Annual total precipitation for the header
 - Size: exactly 12 rows (one per month)
-- Example: A climate normal table for a single station, e.g. a Mediterranean station showing a summer arid period
+- Example: A climate normal table for a single station, e.g. a Mediterranean station showing a summer arid period. The name of a real station stands only over that station's published normals; invented values get an invented station name
 
 ## Notes
 
