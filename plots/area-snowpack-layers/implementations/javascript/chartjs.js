@@ -146,46 +146,77 @@ const weak = hoarLayers
     const buried = own.find((r) => rows.some((d) => dayOf(d) === dayOf(r) && d[BOTTOM] >= r[TOP] && d[LAYER] !== layer));
     if (!buried) return null;
     const after = own.filter((r) => dayOf(r) >= dayOf(buried));
-    return { buried, target: after[Math.min(after.length - 1, Math.round(after.length / 3))] };
+    return { buried, after };
   })
   .find((w) => w);
 
 const heightUnit = (TOP.match(/\(([^)]*)\)\s*$/) || [])[1];
 const title = `Lärchenkopf Ski Area 1,950 m, Winter 2025/26 · area-snowpack-layers · javascript · chartjs · anyplot.ai`;
 
+// vertical gridlines stand at the first day of each month, in the middle of that day's column
+const monthIdx = labels.map((iso, i) => (iso.endsWith("-01") ? i : -1)).filter((i) => i >= 0);
+const monthGrid = {
+  id: "monthGrid",
+  beforeDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    ctx.save();
+    ctx.strokeStyle = t.grid;
+    ctx.lineWidth = 1;
+    for (const i of monthIdx) {
+      const x = Math.round(scales.x.getPixelForValue(i)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, chartArea.top);
+      ctx.lineTo(x, chartArea.bottom);
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+};
+
 const weakLabel = {
   id: "weakLayerLabel",
   afterDatasetsDraw(chart) {
     if (!weak) return;
     const { ctx, chartArea, scales } = chart;
-    const iso = dayOf(weak.target);
-    const px = scales.x.getPixelForValue(labels.indexOf(iso));
-    const py = scales.y.getPixelForValue((weak.target[BOTTOM] + weak.target[TOP]) / 2);
-    const text = `Surface hoar, buried ${dayLabel(dayOf(weak.buried))}`;
+    const lines = ["Surface hoar,", `buried ${dayLabel(dayOf(weak.buried))}`];
     ctx.save();
     ctx.font = "600 16px sans-serif";
-    const w = ctx.measureText(text).width;
-    const lx = Math.min(px + 40, chartArea.right - w - 10);
-    // the label sits above the highest snow surface under its whole width
-    const span = labels.filter((_, i) => {
-      const x = scales.x.getPixelForValue(i);
-      return x >= lx - 20 && x <= lx + w + 20;
-    });
-    const peak = Math.max(...span.map((s) => heightByDay.get(s) ?? 0));
-    const ly = Math.max(chartArea.top + 22, scales.y.getPixelForValue(peak) - 24);
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const xOf = (iso) => scales.x.getPixelForValue(labels.indexOf(iso));
+    const gridX = monthIdx.map((i) => scales.x.getPixelForValue(i));
+    const jump = (iso) => {
+      const i = labels.indexOf(iso);
+      return [-3, -2, -1, 0, 1, 2, 3].map((o) => i + o).some((k) => (heightByDay.get(labels[k]) ?? 0) - (heightByDay.get(labels[k - 1]) ?? 0) > 1.5);
+    };
+    // a drop point whose label span crosses no gridline and whose column is not next to a snowfall edge
+    const place = (r) => {
+      const px = xOf(dayOf(r));
+      const lx = px - 20;
+      if (lx < chartArea.left + 6 || lx + w > chartArea.right - 6) return null;
+      if (gridX.some((g) => g > lx - 8 && g < lx + w + 8) || gridX.some((g) => Math.abs(g - px) < 8)) return null;
+      const peak = Math.max(...labels.filter((_, i) => scales.x.getPixelForValue(i) >= lx - 20 && scales.x.getPixelForValue(i) <= lx + w + 20).map((s) => heightByDay.get(s) ?? 0));
+      const ly = Math.max(chartArea.top + 44, scales.y.getPixelForValue(peak) - 24);
+      // ly is the baseline of the second line
+      return { px, lx, ly, r, near: jump(dayOf(r)) };
+    };
+    const options = weak.after.map(place).filter(Boolean);
+    const pick = options.find((o) => !o.near) ?? options[0];
+    if (!pick) return;
+    const { px, lx, ly, r } = pick;
+    const py = scales.y.getPixelForValue((r[BOTTOM] + r[TOP]) / 2);
     ctx.strokeStyle = t.ink;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(lx + 12, ly + 8);
+    ctx.moveTo(px, ly + 6);
     ctx.lineTo(px, py);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(px, py, 3.5, 0, 2 * Math.PI);
     ctx.fillStyle = t.ink;
     ctx.fill();
-    ctx.fillStyle = t.ink;
     ctx.textBaseline = "bottom";
-    ctx.fillText(text, lx, ly);
+    ctx.fillText(lines[0], lx, ly - 20);
+    ctx.fillText(lines[1], lx, ly);
     ctx.restore();
   },
 };
@@ -221,11 +252,11 @@ new Chart(canvas, {
         barPercentage: 1,
         categoryPercentage: 1,
         pointStyle: "rect",
-        order: 1,
+        order: g === WEAK_LAYER ? 0.5 : 1,
       })),
     ],
   },
-  plugins: [weakLabel],
+  plugins: [monthGrid, weakLabel],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -241,7 +272,7 @@ new Chart(canvas, {
       },
       legend: {
         position: "top",
-        labels: { color: t.ink, font: { size: 15 }, usePointStyle: true, boxWidth: 14, padding: 18 },
+        labels: { sort: (a, b) => a.datasetIndex - b.datasetIndex, color: t.ink, font: { size: 15 }, usePointStyle: true, boxWidth: 14, padding: 18 },
       },
       tooltip: {
         callbacks: {
@@ -262,7 +293,7 @@ new Chart(canvas, {
           maxRotation: 0,
           callback: (v, i) => (labels[i].endsWith("-01") ? `${MONTHS[+labels[i].slice(5, 7) - 1]} ${labels[i].slice(0, 4)}` : null),
         },
-        grid: { color: t.grid, drawTicks: false },
+        grid: { display: false },
         border: { color: t.inkSoft },
         title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
