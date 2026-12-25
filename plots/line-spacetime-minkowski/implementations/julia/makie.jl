@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-spacetime-minkowski: Spacetime Diagram with Light Cone and Moving Observer (Minkowski Diagram)
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 86/100 | Created: 2026-12-25
+# Quality: 88/100 | Created: 2026-12-25
 
 using CairoMakie
 using Colors
@@ -47,12 +47,12 @@ df = DataFrame(
         "Treatment nozzle", "Treatment nozzle",
         "Patient isocenter", "Patient isocenter",
         "Proton", "Proton",
-        "Flash A", "Flash B",
+        "Flash A", "Flash B", "Flash C",
     ],
-    KIND => [WORLDLINE, WORLDLINE, WORLDLINE, WORLDLINE, WORLDLINE, WORLDLINE, EVENT, EVENT],
-    STEP => [1, 2, 1, 2, 1, 2, 1, 1],
-    POSITION => [0.0, 0.0, 45.0, 45.0, 0.0, 51.0, 10.0, 40.0],
-    TIME => [-25.0, 85.0, -25.0, 85.0, 0.0, 85.0, 30.0, 48.0],
+    KIND => [WORLDLINE, WORLDLINE, WORLDLINE, WORLDLINE, WORLDLINE, WORLDLINE, EVENT, EVENT, EVENT],
+    STEP => [1, 2, 1, 2, 1, 2, 1, 1, 1],
+    POSITION => [0.0, 0.0, 45.0, 45.0, 0.0, 51.0, 10.0, 40.0, 55.0],
+    TIME => [-25.0, 85.0, -25.0, 85.0, 0.0, 85.0, 30.0, 48.0, 25.0],
 )
 
 # Plot: reads only df and the constants above
@@ -213,7 +213,9 @@ end
 box_x = lo + 0.06 * (hi - lo)
 box_gap = 0.075 * (hi - lo)
 box_ct = Dict{Int, Float64}()
-for i in sort(findall(shown); by = i -> ect[i])
+# An event in the right-hand elsewhere region gets its box right beside it instead of in the left column
+beside = [i for i in findall(shown) if ex[i] > abs(ect[i])]
+for i in sort(setdiff(findall(shown), beside); by = i -> ect[i])
     below = [v for v in values(box_ct)]
     box_ct[i] = isempty(below) ? ect[i] : max(ect[i], maximum(below) + box_gap)
     lines!(ax, [box_x, ex[i]], [box_ct[i], ect[i]]; color = INK_SOFT, linewidth = 1, linestyle = :dot)
@@ -221,7 +223,8 @@ end
 scatter!(ax, ex[shown], ect[shown]; color = INK, markersize = 17, strokecolor = PAGE_BG, strokewidth = 2)
 for i in findall(shown)
     xp, ctp = primed[i]
-    textlabel!(ax, box_x, box_ct[i];
+    bx, bct = i in beside ? (ex[i] + 0.055 * (hi - lo), ect[i] + 0.012 * (hi - lo)) : (box_x, box_ct[i])
+    textlabel!(ax, bx, bct;
           text = "$(events[i, OBJECT])\n(x, ct) = ($(fmt(ex[i])), $(fmt(ect[i])))\n(x′, ct′) = ($(fmt(xp)), $(fmt(ctp)))",
           text_color = INK, fontsize = 13, text_align = (:left, :center), offset = (0, 0),
           justification = :left, background_color = ELEVATED_BG, strokecolor = INK_SOFT, strokewidth = 1,
