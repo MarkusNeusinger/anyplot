@@ -131,6 +131,29 @@ const bandSeries = layerIds.flatMap((id) =>
     })),
 );
 
+// Seams: one continuous page-colored line on the top edge of each layer that has a layer above it,
+// skipped wherever the layer or the one above is surface hoar, so the weak layer keeps its own edges
+const above = (id, s) => {
+  const higher = rows.filter((d) => d[DATE] === s && Number(d[LAYER]) > Number(id)).sort((a, b) => a[BOTTOM] - b[BOTTOM]);
+  return higher[0];
+};
+const seamSeries = layerIds.map((id) => ({
+  type: "line",
+  name: `seam ${id}`,
+  step: "end",
+  symbol: "none",
+  silent: true,
+  z: 3,
+  lineStyle: { color: t.pageBg, width: 1.5, opacity: 0.55 },
+  itemStyle: { color: t.pageBg },
+  data: dates.map((s, i) => {
+    const d = byKey.get(`${id}|${s}`);
+    const up = d ? above(id, s) : null;
+    const open = d && up && d[GRAIN] !== WEAK_LAYER && up[GRAIN] !== WEAK_LAYER && d[TOP] != null;
+    return [times[i], open ? d[TOP] : null];
+  }),
+}));
+
 // Snow height: the top of the highest layer on each date, rising and falling with vertical edges
 const heights = dates.map((s) => Math.max(0, ...rows.filter((d) => d[DATE] === s && d[TOP] != null).map((d) => d[TOP])));
 const maxHeight = Math.max(...heights);
@@ -214,7 +237,7 @@ chart.setOption({
     itemHeight: 14,
     itemGap: 26,
     textStyle: { color: t.ink, fontSize: 16 },
-    selectedMode: true,
+    selectedMode: false,
   },
   grid: { left: 90, right: 50, top: 115, bottom: 75 },
   xAxis: {
@@ -242,6 +265,7 @@ chart.setOption({
   },
   series: [
     ...bandSeries,
+    ...seamSeries,
     {
       type: "line",
       name: "Snow height",
