@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 guitar-chord-chart: Guitar Chord Diagrams with Finger Positions on a Fretboard Grid
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-25
