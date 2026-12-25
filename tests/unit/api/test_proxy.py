@@ -4,7 +4,10 @@ Tests for api/routers/proxy.py - HTML proxy endpoint.
 Tests URL validation, security checks, and HTML injection.
 """
 
+import json
 import re
+import shutil
+import subprocess
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -16,6 +19,43 @@ from api.routers.proxy import ALLOWED_BUCKET, ALLOWED_HOST, build_safe_gcs_url, 
 
 
 SITE_SCRIPT = get_size_reporter_script("https://anyplot.ai")
+
+# Just enough of a browser for the size reporter: one chart in a body with a margin of 8px, as Plotly writes it. The
+# body is as large as the frame unless it is wrapped around the chart, and the frame takes every size it is told, as
+# the plot page's frame does. `chart` gives the chart's size in a frame.
+FAKE_PAGE = """
+const reports = [], timers = [];
+const setTimeout = (run) => timers.push(run);
+const window = {
+  innerWidth: 1600,
+  innerHeight: 900,
+  parent: {
+    postMessage(message, origin) {
+      reports.push([message.width, message.height, origin]);
+      window.innerWidth = message.width;
+      window.innerHeight = message.height;
+    },
+  },
+};
+const drawn = () => chart([window.innerWidth, window.innerHeight]);
+const rect = (width, height) => ({ left: 8, top: 8, width, height, right: 8 + width, bottom: 8 + height });
+const style = {
+  get cssText() { return ''; },
+  set cssText(css) { this.width = this.height = css; },
+};
+const body = {
+  style,
+  getBoundingClientRect: () => rect(
+    style.width === 'fit-content' ? drawn()[0] : window.innerWidth - 16,
+    style.height === 'fit-content' ? drawn()[1] : window.innerHeight - 16
+  ),
+};
+const documentElement = { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+const svg = { getBoundingClientRect: () => rect(...drawn()) };
+const document = { readyState: 'complete', documentElement, body, querySelectorAll: () => [svg] };
+const getComputedStyle = () => ({ 'margin-right': '8px', 'margin-bottom': '8px' });
+"""
+RUN_REPORTS = "timers.forEach((run) => run()); console.log(JSON.stringify(reports));"
 
 
 @pytest.fixture
@@ -229,6 +269,27 @@ class TestProxyHtmlEndpoint:
         assert response.text.endswith("</script>\n")
 
     @patch("api.routers.proxy.httpx.AsyncClient")
+    def test_script_goes_in_once_when_a_library_carries_a_closing_tag(self, mock_client_class, client):
+        """A "</body>" in a library's string is not the page's own: the script goes in once, before the last one."""
+        library = "<script>var page = '<body>' + image + '</body>'; draw();</script>"
+        mock_response = AsyncMock()
+        mock_response.text = f"<html><body>{library}</body></html>"
+        mock_response.raise_for_status = lambda: None  # Sync method, no-op
+
+        mock_client = AsyncMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=None)
+        mock_client_class.return_value = mock_client
+
+        response = client.get(
+            "/proxy/html", params={"url": "https://storage.googleapis.com/anyplot-images/plots/test/plot.html"}
+        )
+
+        assert response.status_code == 200
+        assert response.text == f"<html><body>{library}{SITE_SCRIPT}</body></html>"
+
+    @patch("api.routers.proxy.httpx.AsyncClient")
     def test_http_error_from_upstream(self, mock_client_class, client):
         """HTTP error from upstream should return appropriate status."""
         # Create a proper mock response for HTTPStatusError
@@ -296,6 +357,26 @@ class TestSizeReporterScript:
         """Script should report width and height."""
         assert "width:" in SITE_SCRIPT
         assert "height:" in SITE_SCRIPT
+
+    @pytest.mark.parametrize(
+        ("chart", "size"),
+        [
+            pytest.param("() => [700, 450]", [716, 466], id="smaller than the frame"),
+            pytest.param("() => [2400, 2400]", [2416, 2416], id="square and larger than the frame"),
+            pytest.param("(frame) => [frame[0] - 16, frame[1]]", [1600, 916], id="redraws itself for its frame"),
+            pytest.param("() => [0, 0]", [1600, 900], id="nothing drawn yet"),
+        ],
+    )
+    def test_all_reports_give_the_size_of_the_drawing(self, chart, size):
+        """The three reports agree on the chart plus the body's margin, whatever the size of the frame."""
+        node = shutil.which("node")
+        if node is None:
+            pytest.skip("Node.js is not available")
+        script = SITE_SCRIPT.replace("<script>", "").replace("</script>", "")
+        code = f"const chart = {chart};\n{FAKE_PAGE}\n{script}\n{RUN_REPORTS}"
+        result = subprocess.run([node, "-e", code], capture_output=True, text=True, timeout=30, check=True)
+
+        assert json.loads(result.stdout) == [[*size, "https://anyplot.ai"]] * 3
 
 
 class TestConstants:
