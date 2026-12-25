@@ -1,7 +1,7 @@
 """ anyplot.ai
 edge-bundling-hierarchical: Hierarchical Edge Bundling Diagram
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-24
+Quality: 86/100 | Updated: 2026-12-25
 """
 
 import math
@@ -271,7 +271,26 @@ def rotate_leaf_labels(root):
     return root
 
 
+# one line under the circle, centered on the canvas, explaining link color and width
+CAPTION = "Link color = area that sends the signals · wider link = more signals per cycle"
+CAPTION_SIZE = 40
+
+
+def add_caption(root):
+    """Write the key line as a single, unwrapped text centered under the circle."""
+    svg_ns = root.tag[: root.tag.index("}") + 1] if root.tag.startswith("{") else ""
+    text = root.makeelement(f"{svg_ns}text", {})
+    text.text = CAPTION
+    text.set("x", "1200")
+    text.set("y", "2350")
+    text.set("text-anchor", "middle")
+    text.set("style", f"fill: {INK_SOFT}; font-size: {CAPTION_SIZE}px")
+    root.append(text)
+    return root
+
+
 chart.add_xml_filter(rotate_leaf_labels)
+chart.add_xml_filter(add_caption)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
