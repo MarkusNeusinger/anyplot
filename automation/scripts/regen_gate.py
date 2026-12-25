@@ -114,10 +114,10 @@ the criterion floor apply as to any merge, but without the lift an applied
 change request otherwise gives the floor, and the merge carries the code
 ``change_request_identity``. A visible improvement the review lists, or
 renders beyond the bound, need a carrier as before, with one exception: where
-not one pixel changed in either theme (``renders_unchanged``), a listed
-improvement that carries nothing doesn't close the path, because it can only
-lie beside the picture. What remains is a visible change under the bound that
-the review does not list.
+the two sources draw the same picture to the pixel in both themes
+(``renders_unchanged``), a listed improvement that carries nothing doesn't
+close the path, because the new code did not change the picture. What remains
+is a visible change under the bound that the review does not list.
 
 The *score floor* (``below_score_floor``) comes before all of this: a live
 file re-scored below ``SCORE_FLOOR`` is not good enough to be protected, so a
@@ -1007,7 +1007,8 @@ ADAPT_IDENTITY = "adapt_identity"
 # no visible improvement in, carried by the code alone.
 ADAPT_FORM = "adapt_form"
 # The change-request path's merge (``change_request_problem``): a change a
-# change request asked for and only the code shows, on identical renders.
+# change request asked for and the picture does not show, only the code or the
+# interactive page, on identical renders.
 CHANGE_REQUEST_IDENTITY = "change_request_identity"
 # The score floor's merge (``below_score_floor``): the live file scores below
 # the floor and the new one does not. 50 is also the score below which
@@ -1670,11 +1671,13 @@ def render_identity_why(inp: GateInput) -> str | None:
 
 
 def renders_unchanged(inp: GateInput) -> bool:
-    """The render pair shows not one changed pixel in either theme (``core.render_identity`` counts every one).
+    """The two sources draw the same picture in both themes: not one pixel differs (``core.render_identity``).
 
     Stricter than ``render_identity_why``, whose bound leaves room for a small
-    visible change. At zero there is none, so whatever the review lists lies
-    beside the picture, such as the hover texts or legend clicks of the page.
+    visible change. At zero the new code changes nothing in the picture, so what
+    the review lists lies beside it, such as the hover texts or legend clicks of
+    the page, or comes from the live PNG, which an older library version may
+    have made. The unrounded fractions are read: one pixel is not zero.
     """
     return render_identity_why(inp) is None and all(
         inp.adapt.pair["identity"][theme]["fraction"] == 0 for theme in ADAPT_THEMES
@@ -1712,13 +1715,20 @@ def change_request_problem(inp: GateInput, result: GateResult) -> str | None:
 
 def change_request_text(inp: GateInput, result: GateResult) -> str:
     """What the change-request path rests on: the confirmed request, both themes' identity and the line counts."""
+    lines = f"{_score_text(result.prev_lines)} → {_score_text(result.new_lines)} lines"
+    if renders_unchanged(inp):
+        listed = sum(1 for i in result.improvements if _counted(i) and i["where_visible"])
+        beside = f" ({listed} listed improvement(s) carry nothing)" if listed else ""
+        return (
+            f"the review confirms the change request applied, and the renders are the same to the pixel in both "
+            f"themes{beside}; {lines}"
+        )
     pair = inp.adapt.pair
     fractions = _identity_fractions(pair) if isinstance(pair, Mapping) else {}
     return (
         f"the review confirms the change request applied, and the renders differ in "
         f"{_percent(fractions.get('light'))} (light) and {_percent(fractions.get('dark'))} (dark) of their "
-        f"pixels, within {_percent(IDENTITY_BOUND)}; "
-        f"{_score_text(result.prev_lines)} → {_score_text(result.new_lines)} lines"
+        f"pixels, within {_percent(IDENTITY_BOUND)}; {lines}"
     )
 
 
@@ -3045,9 +3055,9 @@ def criterion_floor(inp: GateInput, payload: Mapping[str, Any], *, lift: bool = 
     that fell (the change was asked for, so the loss is no trade the generator
     chose), never for missing scores: the floor's evidence must be complete
     either way. ``lift=False`` holds the floor despite such a request: on the
-    change-request path the review lists nothing visible and the renders stay
-    within the identity bound, so no visible change was gained that a loss
-    could pay for.
+    change-request path the review lists nothing visible on renders within the
+    identity bound, or only what carries nothing on renders that are the same to
+    the pixel, so no visible change was gained that a loss could pay for.
     """
     prev = flat_scores(payload.get("prev_checklist"))
     missing = [cid for cid in CRITERIA if cid not in prev]
@@ -3181,10 +3191,11 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     # A counted adapt route keeps its own code and floor (``_adapt_instead``). The
     # path opens where the review lists nothing visible: a small visible change can
     # stay inside the identity bound (new labels, a callout), and such a change
-    # needs a carrier, not the request alone. Without one changed pixel there is no
-    # such change, so a listed improvement that carries nothing doesn't close it.
-    nothing_visible = not visible or (not carriers and renders_unchanged(inp))
-    claimed = change_request_claim(inp, payload) and nothing_visible and not (adapt is not None and adapt.counted)
+    # needs a carrier, not the request alone. Where the two sources draw the same
+    # picture to the pixel there is no such change, so a listed improvement that
+    # carries nothing doesn't close the path (a carrier merges on its own below).
+    unseen = not visible or renders_unchanged(inp)
+    claimed = change_request_claim(inp, payload) and unseen and not (adapt is not None and adapt.counted)
     request_why = change_request_problem(inp, result) if claimed else None
     request = claimed and request_why is None
     if request_why:

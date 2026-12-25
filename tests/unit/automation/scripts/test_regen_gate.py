@@ -4270,6 +4270,9 @@ def _stale_pair() -> dict:
     return pair
 
 
+ONE_PIXEL = 1 / (3200 * 1800)  # the smallest difference a pair can show; rounded for the record it reads 0
+
+
 class TestChangeRequestPath:
     """A change only the code shows carries when a change request asked for it and the renders are the same."""
 
@@ -4294,8 +4297,8 @@ class TestChangeRequestPath:
         [
             (0.0, 0.0, (MERGE, "change_request_identity")),
             (0, 0, (MERGE, "change_request_identity")),
-            (0.000001, 0.0, (KEEP, "no_defect_improvement")),
-            (0.0, 0.000001, (KEEP, "no_defect_improvement")),
+            (ONE_PIXEL, 0.0, (KEEP, "no_defect_improvement")),
+            (0.0, ONE_PIXEL, (KEEP, "no_defect_improvement")),
         ],
     )
     def test_a_listed_improvement_beside_an_unchanged_picture_carries_on_the_request(self, light, dark, expected):
@@ -4305,7 +4308,23 @@ class TestChangeRequestPath:
         regen = _regen(improvements=hover, change_request_applied=True)
         result = decide(_request_inp(regen=regen, adapt=adapt))
         assert (result.verdict, result.code) == expected
-        assert ("differ in 0.00 % (light) and 0.00 % (dark)" in result.reason) is (expected[0] == MERGE)
+        said = "the renders are the same to the pixel in both themes (1 listed improvement(s) carry nothing); 100 → 110"
+        assert (said in result.reason) is (expected[0] == MERGE)
+
+    @pytest.mark.parametrize("broken", [{"status": "error"}, {"library": "bokeh"}, None])
+    def test_an_unusable_pair_never_counts_as_unchanged(self, broken):
+        unchanged = {"light": _identity(0.0), "dark": _identity(0.0)}
+        adapt = _adapt(prev="pass", pair=None if broken is None else _pair(**unchanged, **broken))
+        hover = [{"ref": "P1", "rule": "LM-01", "what": "legend clicks do nothing", "where_visible": "the page"}]
+        result = decide(_request_inp(regen=_regen(improvements=hover, change_request_applied=True), adapt=adapt))
+        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
+
+    def test_a_pair_from_other_sources_never_counts_as_unchanged(self):
+        stale = {**_stale_pair(), "identity": {"light": _identity(0.0), "dark": _identity(0.0)}}
+        hover = [{"ref": "P1", "rule": "LM-01", "what": "legend clicks do nothing", "where_visible": "the page"}]
+        regen = _regen(improvements=hover, change_request_applied=True)
+        result = decide(_request_inp(regen=regen, adapt=_adapt(prev="pass", pair=stale)))
+        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
 
     def test_an_unchanged_picture_lifts_no_other_condition(self):
         unchanged = {"pair": _pair(light=_identity(0.0), dark=_identity(0.0))}

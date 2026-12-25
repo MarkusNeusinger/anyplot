@@ -323,8 +323,9 @@ def row_flags(row: dict[str, Any], now: datetime) -> list[str]:
             flags.append("no_record")
     if "ai-review-failed" in labels:
         flags.append("review_failed")
-    # A record from before P3 has no carrier count at all; that is not a zero.
-    if row["verdict"] == "merge" and row["carriers"] == 0 and not (row["code_fixes"] or 0):
+    # A record from before P3 has no carrier count at all; that is not a zero. Every code but `merge`
+    # names the path that carried the merge without a carrier (`adapt_identity`, `change_request_identity`).
+    if row["code"] == "merge" and row["carriers"] == 0 and not (row["code_fixes"] or 0):
         flags.append("merge_without_carrier")
     if row["verdict"] == "merge" and row["carriers"] and row["carriers_pn"] == row["carriers"]:
         flags.append("merge_pn_only")
