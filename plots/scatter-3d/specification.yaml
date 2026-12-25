@@ -10,6 +10,14 @@ updated: 2026-10-02T15:00:51Z
 issue: 1945
 suggested: MarkusNeusinger
 
+# The study backs the drop lines and the shadow in the bullet on depth: 57 readers read the coordinates of one marked
+# point among ten off flat pictures, and drop lines with projections on the floor and walls cut their errors most.
+sources:
+  data: invented
+  references:
+    - title: "P. Papaphilippou and L. Hederman, Empirical Study on the Representation of 3D Scatterplots as 2D Figures, arXiv 2406.06146 (2024)"
+      url: "https://arxiv.org/abs/2406.06146"
+
 # Classification tags (applies to all library implementations)
 tags:
   plot_type:
