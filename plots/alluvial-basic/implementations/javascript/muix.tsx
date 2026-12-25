@@ -5,7 +5,7 @@
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
+import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -33,17 +33,28 @@ const data = (() => {
     Enterprise: { Free: 0, Basic: 0, Pro: 0.08, Enterprise: 0.9, Churned: 0.02 },
     Churned: { Free: 0.03, Basic: 0, Pro: 0, Enterprise: 0, Churned: 0.97 },
   };
+  const flowCount = {};
   const populations = [
     { Free: 500, Basic: 300, Pro: 150, Enterprise: 50, Churned: 0 },
   ];
   for (let i = 1; i < timePoints.length; i += 1) {
     const prev = populations[i - 1];
-    const next = {};
-    stackOrder.forEach((to) => {
-      next[to] = stackOrder.reduce(
-        (sum, from) => sum + prev[from] * transition[from][to],
-        0,
-      );
+    const next = Object.fromEntries(stackOrder.map((to) => [to, 0]));
+    stackOrder.forEach((from) => {
+      // whole customers: round each row down, then hand the leftovers to the largest remainders
+      const raw = stackOrder.map((to) => prev[from] * transition[from][to]);
+      const whole = raw.map((r) => Math.floor(r + 1e-9));
+      const order = raw
+        .map((r, k) => k)
+        .sort((a, b) => raw[b] - whole[b] - (raw[a] - whole[a]) || a - b);
+      let left = prev[from] - whole.reduce((a, b) => a + b, 0);
+      for (let k = 0; left > 0; k = (k + 1) % order.length, left -= 1) {
+        whole[order[k]] += 1;
+      }
+      stackOrder.forEach((to, k) => {
+        flowCount[`${i - 1}|${from}|${to}`] = whole[k];
+        next[to] += whole[k];
+      });
     });
     populations.push(next);
   }
@@ -53,14 +64,13 @@ const data = (() => {
     const pop = populations[step];
     stackOrder.forEach((from) => {
       stackOrder.forEach((to) => {
-        const rate = transition[from][to];
         rows.push({
           [TIME_POINT]: timePoints[step],
           [NEXT_TIME_POINT]: timePoints[step + 1],
           [CATEGORY]: from,
           [TO_CATEGORY]: to,
           [VALUE]: pop[from],
-          [FLOW]: pop[from] * rate,
+          [FLOW]: flowCount[`${step}|${from}|${to}`],
         });
       });
     });
@@ -199,9 +209,17 @@ function AlluvialNodes() {
           const midY = (yTop + yBottom) / 2;
           const segmentH = yBottom - yTop;
           const showMidLabel =
-            !isFirst && !isLast && segmentH >= MID_LABEL_MIN_HEIGHT;
-          const midPillW = cat.length * MID_LABEL_FONT * 0.6 + 14;
-          const midPillH = MID_LABEL_FONT + 8;
+            !isLast && segmentH >= MID_LABEL_MIN_HEIGHT;
+          const pillText = isFirst ? `${cat} · ${Math.round(value)}` : cat;
+          const pillW = pillText.length * MID_LABEL_FONT * 0.6 + 14;
+          const pillH = MID_LABEL_FONT + 8;
+          // the pill sits beside its block, on the widest band that leaves it
+          const widest = flows
+            .filter((f) => f.step === colIndex && f.from === cat)
+            .reduce((best, f) => (!best || f.value > best.value ? f : best), null);
+          const pillY = widest
+            ? yScale((widest.srcTop + widest.srcBottom) / 2)
+            : midY;
           return (
             <React.Fragment key={`${timePoint}-${cat}`}>
               <rect
@@ -213,11 +231,11 @@ function AlluvialNodes() {
                 stroke={t.pageBg}
                 strokeWidth={1.5}
               />
-              {(isFirst || isLast) && (
+              {isLast && (
                 <text
-                  x={isFirst ? cx - NODE_W / 2 - 10 : cx + NODE_W / 2 + 10}
+                  x={cx + NODE_W / 2 + 10}
                   y={midY + 4}
-                  textAnchor={isFirst ? "end" : "start"}
+                  textAnchor="start"
                   fontSize={MID_LABEL_FONT}
                   fill={t.inkSoft}
                 >
@@ -227,22 +245,22 @@ function AlluvialNodes() {
               {showMidLabel && (
                 <>
                   <rect
-                    x={cx - midPillW / 2}
-                    y={midY - midPillH / 2}
-                    width={midPillW}
-                    height={midPillH}
-                    rx={midPillH / 2}
+                    x={cx + NODE_W / 2 + 4}
+                    y={pillY - pillH / 2}
+                    width={pillW}
+                    height={pillH}
+                    rx={pillH / 2}
                     fill={t.pageBg}
                     opacity={0.92}
                   />
                   <text
-                    x={cx}
-                    y={midY + MID_LABEL_FONT / 2 - 1}
+                    x={cx + NODE_W / 2 + 4 + pillW / 2}
+                    y={pillY + MID_LABEL_FONT / 2 - 1}
                     textAnchor="middle"
                     fontSize={MID_LABEL_FONT}
                     fill={t.inkSoft}
                   >
-                    {cat}
+                    {pillText}
                   </text>
                 </>
               )}
@@ -251,23 +269,6 @@ function AlluvialNodes() {
         });
       })}
     </g>
-  );
-}
-
-function ValueAxisTitle() {
-  const { top, height } = useDrawingArea();
-  const cy = top + height / 2;
-  return (
-    <text
-      x={16}
-      y={cy}
-      textAnchor="middle"
-      fontSize={MID_LABEL_FONT}
-      fill={t.inkSoft}
-      transform={`rotate(-90, 16, ${cy})`}
-    >
-      {VALUE}
-    </text>
   );
 }
 
@@ -311,7 +312,7 @@ function Legend() {
         </div>
       ))}
       <span style={{ fontSize: "14px", color: t.inkSoft, fontStyle: "italic" }}>
-        Band width ∝ {FLOW.toLowerCase()}
+        Heights and band widths count {VALUE.toLowerCase()}
       </span>
     </div>
   );
@@ -352,7 +353,7 @@ export default function Chart() {
         width={width}
         height={chartHeight}
         series={[]}
-        margin={{ top: 20, bottom: 20, left: 150, right: 150 }}
+        margin={{ top: 20, bottom: 20, left: 40, right: 150 }}
         xAxis={[
           {
             id: "time",
@@ -377,7 +378,6 @@ export default function Chart() {
         skipAnimation
       >
         <ChartsXAxis axisId="time" />
-        <ValueAxisTitle />
         <AlluvialFlows />
         <AlluvialNodes />
       </ChartsContainer>
