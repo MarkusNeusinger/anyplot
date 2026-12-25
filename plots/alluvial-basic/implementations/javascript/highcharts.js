@@ -1,113 +1,135 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 75/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-25
 
 // The Sankey/alluvial series type lives in a Highcharts add-on module
 // (modules/sankey) that isn't vendored here — only the core bundle is loaded
 // (see prompts/library/highcharts.md, "Forbidden patterns"). The core
 // SVGRenderer is not a module, though, so this snippet draws the alluvial
-// bands and category nodes natively with chart.renderer primitives inside a
-// series-less chart, the same technique Highcharts itself used for flow
-// diagrams before the sankey module existed.
+// bands and category blocks natively with chart.renderer primitives inside a
+// series-less chart.
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const QUARTER = "Quarter"; // role: time_point
-const STAGE = "Stage"; // role: category
-const NEXT_STAGE = "Next stage"; // role: flow
-const LEADS = "Leads"; // role: value
+const VISIT = "Visit"; // role: time_point
+const PAIN = "Pain level"; // role: category
+const NEXT_PAIN = "Pain level at next visit"; // role: flow
+const PATIENTS = "Patients"; // role: value
 
-// Data: one row per flow of a 1,000-lead SaaS trial cohort between two
-// consecutive quarters; the leads of a quarter all sit in exactly one stage.
+// Data: one row per flow of a 400-patient knee-surgery cohort from a visit to the
+// next; the last visit has one row per pain level and no next level.
 const data = [
-  { [QUARTER]: "Q1", [STAGE]: "Lead", [NEXT_STAGE]: "Lead", [LEADS]: 200 },
-  { [QUARTER]: "Q1", [STAGE]: "Lead", [NEXT_STAGE]: "Trial", [LEADS]: 500 },
-  { [QUARTER]: "Q1", [STAGE]: "Lead", [NEXT_STAGE]: "Churned", [LEADS]: 300 },
-  { [QUARTER]: "Q2", [STAGE]: "Lead", [NEXT_STAGE]: "Lead", [LEADS]: 40 },
-  { [QUARTER]: "Q2", [STAGE]: "Lead", [NEXT_STAGE]: "Trial", [LEADS]: 120 },
-  { [QUARTER]: "Q2", [STAGE]: "Lead", [NEXT_STAGE]: "Churned", [LEADS]: 40 },
-  { [QUARTER]: "Q2", [STAGE]: "Trial", [NEXT_STAGE]: "Trial", [LEADS]: 180 },
-  { [QUARTER]: "Q2", [STAGE]: "Trial", [NEXT_STAGE]: "Customer", [LEADS]: 270 },
-  { [QUARTER]: "Q2", [STAGE]: "Trial", [NEXT_STAGE]: "Churned", [LEADS]: 50 },
-  { [QUARTER]: "Q2", [STAGE]: "Churned", [NEXT_STAGE]: "Churned", [LEADS]: 300 },
-  { [QUARTER]: "Q3", [STAGE]: "Lead", [NEXT_STAGE]: "Lead", [LEADS]: 10 },
-  { [QUARTER]: "Q3", [STAGE]: "Lead", [NEXT_STAGE]: "Trial", [LEADS]: 20 },
-  { [QUARTER]: "Q3", [STAGE]: "Lead", [NEXT_STAGE]: "Churned", [LEADS]: 10 },
-  { [QUARTER]: "Q3", [STAGE]: "Trial", [NEXT_STAGE]: "Trial", [LEADS]: 80 },
-  { [QUARTER]: "Q3", [STAGE]: "Trial", [NEXT_STAGE]: "Customer", [LEADS]: 190 },
-  { [QUARTER]: "Q3", [STAGE]: "Trial", [NEXT_STAGE]: "Churned", [LEADS]: 30 },
-  { [QUARTER]: "Q3", [STAGE]: "Customer", [NEXT_STAGE]: "Customer", [LEADS]: 240 },
-  { [QUARTER]: "Q3", [STAGE]: "Customer", [NEXT_STAGE]: "Churned", [LEADS]: 30 },
-  { [QUARTER]: "Q3", [STAGE]: "Churned", [NEXT_STAGE]: "Churned", [LEADS]: 390 },
+  { [VISIT]: "Week 1", [PAIN]: "No pain", [NEXT_PAIN]: "No pain", [PATIENTS]: 20 },
+  { [VISIT]: "Week 1", [PAIN]: "Mild", [NEXT_PAIN]: "No pain", [PATIENTS]: 25 },
+  { [VISIT]: "Week 1", [PAIN]: "Mild", [NEXT_PAIN]: "Mild", [PATIENTS]: 35 },
+  { [VISIT]: "Week 1", [PAIN]: "Moderate", [NEXT_PAIN]: "No pain", [PATIENTS]: 35 },
+  { [VISIT]: "Week 1", [PAIN]: "Moderate", [NEXT_PAIN]: "Mild", [PATIENTS]: 50 },
+  { [VISIT]: "Week 1", [PAIN]: "Moderate", [NEXT_PAIN]: "Moderate", [PATIENTS]: 70 },
+  { [VISIT]: "Week 1", [PAIN]: "Moderate", [NEXT_PAIN]: "Severe", [PATIENTS]: 15 },
+  { [VISIT]: "Week 1", [PAIN]: "Severe", [NEXT_PAIN]: "No pain", [PATIENTS]: 10 },
+  { [VISIT]: "Week 1", [PAIN]: "Severe", [NEXT_PAIN]: "Mild", [PATIENTS]: 35 },
+  { [VISIT]: "Week 1", [PAIN]: "Severe", [NEXT_PAIN]: "Moderate", [PATIENTS]: 40 },
+  { [VISIT]: "Week 1", [PAIN]: "Severe", [NEXT_PAIN]: "Severe", [PATIENTS]: 65 },
+  { [VISIT]: "Week 6", [PAIN]: "No pain", [NEXT_PAIN]: "No pain", [PATIENTS]: 85 },
+  { [VISIT]: "Week 6", [PAIN]: "No pain", [NEXT_PAIN]: "Mild", [PATIENTS]: 5 },
+  { [VISIT]: "Week 6", [PAIN]: "Mild", [NEXT_PAIN]: "No pain", [PATIENTS]: 40 },
+  { [VISIT]: "Week 6", [PAIN]: "Mild", [NEXT_PAIN]: "Mild", [PATIENTS]: 70 },
+  { [VISIT]: "Week 6", [PAIN]: "Mild", [NEXT_PAIN]: "Moderate", [PATIENTS]: 10 },
+  { [VISIT]: "Week 6", [PAIN]: "Moderate", [NEXT_PAIN]: "No pain", [PATIENTS]: 15 },
+  { [VISIT]: "Week 6", [PAIN]: "Moderate", [NEXT_PAIN]: "Mild", [PATIENTS]: 30 },
+  { [VISIT]: "Week 6", [PAIN]: "Moderate", [NEXT_PAIN]: "Moderate", [PATIENTS]: 60 },
+  { [VISIT]: "Week 6", [PAIN]: "Moderate", [NEXT_PAIN]: "Severe", [PATIENTS]: 5 },
+  { [VISIT]: "Week 6", [PAIN]: "Severe", [NEXT_PAIN]: "Mild", [PATIENTS]: 5 },
+  { [VISIT]: "Week 6", [PAIN]: "Severe", [NEXT_PAIN]: "Moderate", [PATIENTS]: 20 },
+  { [VISIT]: "Week 6", [PAIN]: "Severe", [NEXT_PAIN]: "Severe", [PATIENTS]: 55 },
+  { [VISIT]: "Month 3", [PAIN]: "No pain", [NEXT_PAIN]: "No pain", [PATIENTS]: 130 },
+  { [VISIT]: "Month 3", [PAIN]: "No pain", [NEXT_PAIN]: "Mild", [PATIENTS]: 10 },
+  { [VISIT]: "Month 3", [PAIN]: "Mild", [NEXT_PAIN]: "No pain", [PATIENTS]: 40 },
+  { [VISIT]: "Month 3", [PAIN]: "Mild", [NEXT_PAIN]: "Mild", [PATIENTS]: 60 },
+  { [VISIT]: "Month 3", [PAIN]: "Mild", [NEXT_PAIN]: "Moderate", [PATIENTS]: 10 },
+  { [VISIT]: "Month 3", [PAIN]: "Moderate", [NEXT_PAIN]: "No pain", [PATIENTS]: 25 },
+  { [VISIT]: "Month 3", [PAIN]: "Moderate", [NEXT_PAIN]: "Mild", [PATIENTS]: 25 },
+  { [VISIT]: "Month 3", [PAIN]: "Moderate", [NEXT_PAIN]: "Moderate", [PATIENTS]: 35 },
+  { [VISIT]: "Month 3", [PAIN]: "Moderate", [NEXT_PAIN]: "Severe", [PATIENTS]: 5 },
+  { [VISIT]: "Month 3", [PAIN]: "Severe", [NEXT_PAIN]: "No pain", [PATIENTS]: 5 },
+  { [VISIT]: "Month 3", [PAIN]: "Severe", [NEXT_PAIN]: "Mild", [PATIENTS]: 5 },
+  { [VISIT]: "Month 3", [PAIN]: "Severe", [NEXT_PAIN]: "Moderate", [PATIENTS]: 15 },
+  { [VISIT]: "Month 3", [PAIN]: "Severe", [NEXT_PAIN]: "Severe", [PATIENTS]: 35 },
+  { [VISIT]: "Month 12", [PAIN]: "No pain", [NEXT_PAIN]: null, [PATIENTS]: 200 },
+  { [VISIT]: "Month 12", [PAIN]: "Mild", [NEXT_PAIN]: null, [PATIENTS]: 100 },
+  { [VISIT]: "Month 12", [PAIN]: "Moderate", [NEXT_PAIN]: null, [PATIENTS]: 60 },
+  { [VISIT]: "Month 12", [PAIN]: "Severe", [NEXT_PAIN]: null, [PATIENTS]: 40 },
 ];
 
 // Plot: reads only data and the constants above
-// Flow columns are the quarters a flow leaves; the diagram has one more column
-// than that, for the quarter after the last flow.
-const sources = [...new Set(data.map((d) => d[QUARTER]))];
-const TIME_LABELS = [...sources, `Q${Number(sources[sources.length - 1].slice(1)) + 1}`];
-const CATEGORIES = [...new Set(data.flatMap((d) => [d[STAGE], d[NEXT_STAGE]]))];
-const TRANSITIONS = sources.map((q) => data.filter((d) => d[QUARTER] === q));
+// Columns in order of appearance; each transition is the flows leaving one visit.
+const TIME_LABELS = [...new Set(data.map((d) => d[VISIT]))];
+// Pain levels in order of appearance, which is the stack order, top to bottom.
+const CATEGORIES = [...new Set(data.flatMap((d) => [d[PAIN], d[NEXT_PAIN]]).filter((c) => c != null))];
+const rank = (cat) => CATEGORIES.indexOf(cat);
+const TRANSITIONS = TIME_LABELS.slice(0, -1).map((visit) => data.filter((d) => d[VISIT] === visit && d[NEXT_PAIN] != null));
 
-// Stack order, top to bottom: the later a category first sends leads on, the
-// higher it sits; a category that only keeps its own leads (churned) is last.
-const firstSource = (cat) => TRANSITIONS.findIndex((flows) => flows.some((d) => d[STAGE] === cat));
-const absorbing = (cat) => data.every((d) => d[STAGE] !== cat || d[NEXT_STAGE] === cat);
-const depth = (cat) => (firstSource(cat) < 0 || absorbing(cat) ? -1 : firstSource(cat));
-const STACK_ORDER = [...CATEGORIES].sort((a, b) => depth(b) - depth(a));
+// Ordered levels run along one green-to-red ramp: green for no pain, the lime
+// and amber anchors between, matte red for severe pain.
+const RAMP = [
+  [0, t.palette[0]],
+  [1 / 3, t.palette[7]],
+  [2 / 3, t.amber],
+  [1, t.palette[4]],
+];
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const CATEGORY_COLOR = Object.fromEntries(CATEGORIES.map((cat, i) => [cat, rampAt(RAMP, i / (CATEGORIES.length - 1 || 1))]));
 
-// Palette slots by stack position: green for the desired outcome (first),
-// semantic red (slot 5) for the loss (last).
-const SLOTS = [0, 2, 1, 4];
-const CATEGORY_COLOR = Object.fromEntries(
-  STACK_ORDER.map((cat, i) => [cat, t.palette[(SLOTS[i] ?? i) % t.palette.length]]),
-);
+// Text on a block takes whichever ink contrasts more with the block's fill.
+const luminance = (hex) => {
+  const lin = (k) => {
+    const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
+};
+const inkOn = (hex) => (luminance(hex) > 0.2 ? "#1A1A17" : "#F0EFE8");
 
 // Column totals per category, derived from the flows so the diagram can never
 // drift out of balance with the data it draws.
-const first = {};
-CATEGORIES.forEach((cat) => {
-  first[cat] = TRANSITIONS[0].filter((d) => d[STAGE] === cat).reduce((sum, d) => sum + d[LEADS], 0);
-});
-const nodeValues = [first];
-TRANSITIONS.forEach((flows) => {
-  const next = {};
-  CATEGORIES.forEach((cat) => {
-    next[cat] = flows.filter((d) => d[NEXT_STAGE] === cat).reduce((sum, d) => sum + d[LEADS], 0);
-  });
-  nodeValues.push(next);
-});
+const sumBy = (rows, key, cat) => rows.filter((d) => d[key] === cat).reduce((sum, d) => sum + d[PATIENTS], 0);
+const nodeValues = [
+  Object.fromEntries(CATEGORIES.map((cat) => [cat, sumBy(data.filter((d) => d[VISIT] === TIME_LABELS[0]), PAIN, cat)])),
+  ...TRANSITIONS.map((flows) => Object.fromEntries(CATEGORIES.map((cat) => [cat, sumBy(flows, NEXT_PAIN, cat)]))),
+];
 const TOTAL = CATEGORIES.reduce((sum, cat) => sum + nodeValues[0][cat], 0);
 
 // --- Chart (series-less; the alluvial is hand-drawn via chart.renderer) ----
-Highcharts.chart("container", {
+const chart = Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     spacingTop: 70,
-    spacingBottom: 64,
-    spacingLeft: 190,
-    spacingRight: 190,
+    spacingBottom: 50,
+    spacingLeft: 60,
+    spacingRight: 60,
     style: { fontFamily: "inherit" },
-    events: {
-      load() {
-        drawAlluvial(this);
-      },
-    },
   },
   credits: { enabled: false },
   title: {
     text: "alluvial-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
-    // Extra margin below the subtitle so the Q1-Q4 column headers (drawn at
+    // Extra margin below the subtitle so the column headers (drawn at
     // chart.plotTop - 24) clear the subtitle baseline instead of sitting on it.
     margin: 50,
   },
   subtitle: {
-    text: "SaaS trial funnel · 1,000-lead cohort tracked across four quarters",
+    text: `Pain level of ${TOTAL} patients at four visits after knee surgery`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
@@ -117,115 +139,97 @@ Highcharts.chart("container", {
   series: [],
 });
 
-function drawAlluvial(chart) {
-  const r = chart.renderer;
-  const nodeWidth = 30;
-  const gap = 6;
-  const usableHeight = chart.plotHeight - gap * (STACK_ORDER.length - 1);
-  const scale = usableHeight / TOTAL;
-  const usableWidth = chart.plotWidth - nodeWidth;
+const r = chart.renderer;
+const nodeWidth = 150;
+const gap = 6;
+const usableHeight = chart.plotHeight - gap * (CATEGORIES.length - 1);
+const scale = usableHeight / TOTAL;
+const usableWidth = chart.plotWidth - nodeWidth;
+const colX = (i) => chart.plotLeft + nodeWidth / 2 + (usableWidth * i) / (TIME_LABELS.length - 1 || 1);
 
-  const colX = (i) => chart.plotLeft + nodeWidth / 2 + (usableWidth * i) / (TIME_LABELS.length - 1);
-
-  // Segment top/bottom per column & category, stacked in STACK_ORDER.
-  const segments = nodeValues.map((values) => {
-    const seg = {};
-    let y = chart.plotTop;
-    STACK_ORDER.forEach((cat) => {
+// Block top/bottom per column and category, stacked in category order.
+const segments = nodeValues.map((values) => {
+  let y = chart.plotTop;
+  return Object.fromEntries(
+    CATEGORIES.map((cat) => {
       const h = values[cat] * scale;
-      seg[cat] = { top: y, bottom: y + h, height: h };
+      const seg = { top: y, bottom: y + h, height: h };
       y += h + gap;
+      return [cat, seg];
+    }),
+  );
+});
+
+// Flow bands — drawn first so the blocks sit cleanly on top of their flat
+// edges. A block's outgoing bands are ordered by the position of their target
+// and its incoming bands by the position of their source, so bands of one
+// block never cross each other.
+TRANSITIONS.forEach((flows, i) => {
+  const x0 = colX(i) + nodeWidth / 2;
+  const x1 = colX(i + 1) - nodeWidth / 2;
+  const cx = (x0 + x1) / 2;
+  const srcCursor = Object.fromEntries(CATEGORIES.map((cat) => [cat, segments[i][cat].top]));
+  const tgtCursor = Object.fromEntries(CATEGORIES.map((cat) => [cat, segments[i + 1][cat].top]));
+  const srcTop = new Map();
+  const tgtTop = new Map();
+  [...flows]
+    .sort((a, b) => rank(a[PAIN]) - rank(b[PAIN]) || rank(a[NEXT_PAIN]) - rank(b[NEXT_PAIN]))
+    .forEach((flow) => {
+      srcTop.set(flow, srcCursor[flow[PAIN]]);
+      srcCursor[flow[PAIN]] += flow[PATIENTS] * scale;
     });
-    return seg;
-  });
-
-  // Flow bands — drawn first so the node rectangles sit cleanly on top of
-  // their flat edges.
-  TRANSITIONS.forEach((flows, i) => {
-    const srcCursor = {};
-    const tgtCursor = {};
-    STACK_ORDER.forEach((cat) => {
-      srcCursor[cat] = segments[i][cat].top;
-      tgtCursor[cat] = segments[i + 1][cat].top;
+  [...flows]
+    .sort((a, b) => rank(a[NEXT_PAIN]) - rank(b[NEXT_PAIN]) || rank(a[PAIN]) - rank(b[PAIN]))
+    .forEach((flow) => {
+      tgtTop.set(flow, tgtCursor[flow[NEXT_PAIN]]);
+      tgtCursor[flow[NEXT_PAIN]] += flow[PATIENTS] * scale;
     });
-    const x0 = colX(i) + nodeWidth / 2;
-    const x1 = colX(i + 1) - nodeWidth / 2;
-    const cx = (x0 + x1) / 2;
 
-    flows.forEach((flow) => {
-      const h = flow[LEADS] * scale;
-      const y0Top = srcCursor[flow[STAGE]];
-      const y0Bottom = y0Top + h;
-      const y1Top = tgtCursor[flow[NEXT_STAGE]];
-      const y1Bottom = y1Top + h;
-      srcCursor[flow[STAGE]] = y0Bottom;
-      tgtCursor[flow[NEXT_STAGE]] = y1Bottom;
-
-      r.path([
-        "M", x0, y0Top,
-        "C", cx, y0Top, cx, y1Top, x1, y1Top,
-        "L", x1, y1Bottom,
-        "C", cx, y1Bottom, cx, y0Bottom, x0, y0Bottom,
-        "Z",
-      ])
-        .attr({ fill: CATEGORY_COLOR[flow[STAGE]], "fill-opacity": 0.45 })
-        .add();
-    });
-  });
-
-  // Category nodes.
-  segments.forEach((seg, i) => {
-    STACK_ORDER.forEach((cat) => {
-      const s = seg[cat];
-      if (s.height < 1) return;
-      r.rect(colX(i) - nodeWidth / 2, s.top, nodeWidth, s.height, 3)
-        .attr({ fill: CATEGORY_COLOR[cat], stroke: t.pageBg, "stroke-width": 1.5 })
-        .add();
-    });
-  });
-
-  // Column headers (time points).
-  TIME_LABELS.forEach((label, i) => {
-    r.text(label, colX(i), chart.plotTop - 24)
-      .attr({ align: "center" })
-      .css({ color: t.ink, fontSize: "16px", fontWeight: "600" })
+  flows.forEach((flow) => {
+    const h = flow[PATIENTS] * scale;
+    const y0Top = srcTop.get(flow);
+    const y1Top = tgtTop.get(flow);
+    r.path([
+      "M", x0, y0Top,
+      "C", cx, y0Top, cx, y1Top, x1, y1Top,
+      "L", x1, y1Top + h,
+      "C", cx, y1Top + h, cx, y0Top + h, x0, y0Top + h,
+      "Z",
+    ])
+      .attr({
+        fill: CATEGORY_COLOR[flow[PAIN]],
+        "fill-opacity": 0.45,
+        title: `${flow[PAIN]} at ${flow[VISIT]} → ${flow[NEXT_PAIN]} at ${TIME_LABELS[i + 1]}: ${flow[PATIENTS]} patients`,
+      })
       .add();
   });
+});
 
-  // Endpoint labels — category name + count, only at the first and last
-  // columns (color + column headers carry identity for the middle columns).
+// Blocks, each holding its name and count.
+segments.forEach((seg, i) => {
   CATEGORIES.forEach((cat) => {
-    const first = segments[0][cat];
-    if (first.height >= 1) {
-      r.text(`${cat} · ${nodeValues[0][cat].toLocaleString()}`, colX(0) - nodeWidth / 2 - 14, (first.top + first.bottom) / 2 + 5)
-        .attr({ align: "right" })
-        .css({ color: t.ink, fontSize: "14px" })
-        .add();
-    }
-    const lastIdx = segments.length - 1;
-    const last = segments[lastIdx][cat];
-    if (last.height >= 1) {
-      r.text(`${cat} · ${nodeValues[lastIdx][cat].toLocaleString()}`, colX(lastIdx) + nodeWidth / 2 + 14, (last.top + last.bottom) / 2 + 5)
-        .attr({ align: "left" })
-        .css({ color: t.ink, fontSize: "14px" })
-        .add();
-    }
-  });
-
-  // Legend — identifies category color for the two middle columns, where
-  // endpoint labels aren't drawn. Ordered to match the visual top-to-bottom
-  // stacking (STACK_ORDER), not category-definition order, so a swatch maps
-  // directly onto its band without hunting.
-  const itemWidth = 210;
-  const legendWidth = itemWidth * STACK_ORDER.length;
-  const legendY = chart.plotTop + chart.plotHeight + 34;
-  const legendStartX = chart.plotLeft + (chart.plotWidth - legendWidth) / 2;
-  STACK_ORDER.forEach((cat, i) => {
-    const itemX = legendStartX + i * itemWidth;
-    r.rect(itemX, legendY - 11, 14, 14, 2).attr({ fill: CATEGORY_COLOR[cat] }).add();
-    r.text(cat, itemX + 22, legendY)
-      .attr({ align: "left" })
-      .css({ color: t.inkSoft, fontSize: "14px" })
+    const s = seg[cat];
+    if (s.height < 1) return;
+    const n = nodeValues[i][cat];
+    r.rect(colX(i) - nodeWidth / 2, s.top, nodeWidth, s.height, 3)
+      .attr({
+        fill: CATEGORY_COLOR[cat],
+        stroke: t.pageBg,
+        "stroke-width": 1.5,
+        title: `${cat} at ${TIME_LABELS[i]}: ${n} patients`,
+      })
+      .add();
+    r.text(`${cat} · ${n}`, colX(i), (s.top + s.bottom) / 2 + 5)
+      .attr({ align: "center" })
+      .css({ color: inkOn(CATEGORY_COLOR[cat]), fontSize: "14px", fontWeight: "600", pointerEvents: "none" })
       .add();
   });
-}
+});
+
+// Column headers (visits).
+TIME_LABELS.forEach((label, i) => {
+  r.text(label, colX(i), chart.plotTop - 24)
+    .attr({ align: "center" })
+    .css({ color: t.ink, fontSize: "16px", fontWeight: "600" })
+    .add();
+});
