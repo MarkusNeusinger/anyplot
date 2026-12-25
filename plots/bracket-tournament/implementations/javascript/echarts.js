@@ -93,137 +93,138 @@ const centerY = (r, m) => top + (m - 0.5) * pitch * 2 ** (r - firstRound);
 // The champion's slot in each match, if any
 const champSide = (d) => (champion == null ? null : d[TEAM_A] === champion ? "a" : d[TEAM_B] === champion ? "b" : null);
 
-const elements = [];
-const lines = [];
-const greenLines = [];
+const byKey = new Set(matches.map((d) => `${d[ROUND]}-${d[MATCH]}`));
 
-// Round headers
-for (let r = firstRound; r <= nRounds + 1; r++) {
-  elements.push({
-    type: "text",
-    style: {
-      text: r > nRounds ? "Champion" : roundName(r),
-      x: colX(r) + slotW / 2, y: top - 30, textAlign: "center", textVerticalAlign: "middle",
-      font: `bold 16px ${FONT}`, fill: t.ink,
-    },
-  });
-}
-
-// Connectors: right edge of a match at the height where its slots meet → facing edge of the winner's slot
-const byKey = new Map(matches.map((d) => [`${d[ROUND]}-${d[MATCH]}`, d]));
-for (const d of matches) {
-  const r = d[ROUND];
-  const m = d[MATCH];
-  const x0 = colX(r) + slotW;
-  const y0 = centerY(r, m);
-  const xm = x0 + colGap / 2;
-  let x1;
-  let y1;
-  let onPath;
-  if (r === nRounds) {
-    x1 = colX(r + 1);
-    y1 = y0;
-    onPath = champion != null;
-  } else {
-    const nextM = Math.ceil(m / 2);
-    if (!byKey.has(`${r + 1}-${nextM}`)) continue;
-    x1 = colX(r + 1);
-    y1 = centerY(r + 1, nextM) + (m % 2 === 1 ? -slotH / 2 : slotH / 2);
-    onPath = champion != null && d[WINNER] === champion;
-  }
-  (onPath ? greenLines : lines).push({
-    type: "polyline",
-    shape: { points: [[x0, y0], [xm, y0], [xm, y1], [x1, y1]] },
-    style: { stroke: onPath ? HIGHLIGHT : MUTED, lineWidth: onPath ? 3.5 : 1.6, fill: null, lineJoin: "miter" },
-  });
-}
-
-// Match slots, champion's slot outlined in the highlight color
-const slotEls = [];
-for (const d of matches) {
-  const x = colX(d[ROUND]);
-  const yc = centerY(d[ROUND], d[MATCH]);
+// One match per data row: ECharts' custom series turns each row into its two slots, texts and connector
+const renderMatch = (params, api) => {
+  const d = matches[params.dataIndex];
+  const r = api.value(0);
+  const m = api.value(1);
+  const x = colX(r);
+  const yc = centerY(r, m);
   const side = champSide(d);
-  const level = d[SCORE_A] != null && d[SCORE_A] === d[SCORE_B];
+  const children = [];
+
+  // Connector: right edge of the match where its slots meet → facing edge of the winner's slot
+  const nextM = Math.ceil(m / 2);
+  if (r === nRounds || byKey.has(`${r + 1}-${nextM}`)) {
+    const x0 = x + slotW;
+    const xm = x0 + colGap / 2;
+    const x1 = colX(r + 1);
+    const y1 = r === nRounds ? yc : centerY(r + 1, nextM) + (m % 2 === 1 ? -slotH / 2 : slotH / 2);
+    const onPath = champion != null && d[WINNER] === champion;
+    children.push({
+      type: "polyline",
+      z2: onPath ? 1 : 0,
+      shape: { points: [[x0, yc], [xm, yc], [xm, y1], [x1, y1]] },
+      style: { stroke: onPath ? HIGHLIGHT : MUTED, lineWidth: onPath ? 3.5 : 1.6, fill: null, lineJoin: "miter" },
+    });
+  }
+
+  // Two slots; winner bold in the main ink, loser regular in the soft ink, champion's slot outlined
   [
-    ["a", d[TEAM_A], d[SCORE_A], d[SEED_A], yc - slotH],
-    ["b", d[TEAM_B], d[SCORE_B], d[SEED_B], yc],
+    ["a", d[TEAM_A], api.value(2), d[SEED_A], yc - slotH],
+    ["b", d[TEAM_B], api.value(3), d[SEED_B], yc],
   ].forEach(([s, name, score, seed, y]) => {
     const won = name === d[WINNER];
-    slotEls.push({
-      type: "rect",
+    const textStyle = { font: `${won ? "bold" : "normal"} ${NAME_SIZE}px ${FONT}`, fill: won ? t.ink : t.inkSoft };
+    children.push({
+      type: "rect", z2: 2,
       shape: { x, y, width: slotW, height: slotH },
       style: { fill: t.elevatedBg, stroke: MUTED, lineWidth: 1.2 },
     });
     if (hasSeeds && seed != null) {
-      slotEls.push({
-        type: "text",
+      children.push({
+        type: "text", z2: 3,
         style: {
-          text: String(seed), x: x + PAD, y: y + slotH / 2, textVerticalAlign: "middle",
+          text: String(seed), x: x + PAD, y: y + slotH / 2, verticalAlign: "middle",
           font: `normal ${SEED_SIZE}px ${FONT}`, fill: MUTED,
         },
       });
     }
-    const textStyle = { font: `${won ? "bold" : "normal"} ${NAME_SIZE}px ${FONT}`, fill: won ? t.ink : t.inkSoft };
-    slotEls.push({
-      type: "text",
-      style: { text: name ?? "", x: x + PAD + seedW, y: y + slotH / 2, textVerticalAlign: "middle", ...textStyle },
-    });
-    slotEls.push({
-      type: "text",
-      style: {
-        text: score == null ? "" : String(score), x: x + slotW - PAD, y: y + slotH / 2,
-        textAlign: "right", textVerticalAlign: "middle", ...textStyle,
+    children.push(
+      {
+        type: "text", z2: 3,
+        style: { text: name ?? "", x: x + PAD + seedW, y: y + slotH / 2, verticalAlign: "middle", ...textStyle },
       },
-    });
+      {
+        type: "text", z2: 3,
+        style: {
+          text: Number.isFinite(score) ? String(score) : "", x: x + slotW - PAD, y: y + slotH / 2,
+          align: "right", verticalAlign: "middle", ...textStyle,
+        },
+      },
+    );
     if (side === s) {
-      slotEls.push({
-        type: "rect",
+      children.push({
+        type: "rect", z2: 4,
         shape: { x, y, width: slotW, height: slotH },
         style: { fill: null, stroke: HIGHLIGHT, lineWidth: 3 },
-        z: 10,
       });
     }
   });
-  if (level && d[TIEBREAK] != null) {
-    slotEls.push({
-      type: "text",
+
+  // The decision beside a level score
+  if (Number.isFinite(api.value(2)) && api.value(2) === api.value(3) && d[TIEBREAK] != null) {
+    children.push({
+      type: "text", z2: 3,
       style: {
-        text: `Level ${d[SCORE_A]}–${d[SCORE_B]} · ${d[TIEBREAK]}`, x: x + PAD, y: yc + slotH + 5,
-        textAlign: "left", textVerticalAlign: "top", font: `italic ${NOTE_SIZE}px ${FONT}`, fill: t.inkSoft,
+        text: `Level ${api.value(2)}–${api.value(3)} · ${d[TIEBREAK]}`, x: x + PAD, y: yc + slotH + 5,
+        align: "left", verticalAlign: "top", font: `italic ${NOTE_SIZE}px ${FONT}`, fill: t.inkSoft,
       },
     });
   }
-}
+  return { type: "group", children };
+};
 
-// Champion's box after the final
-if (champion != null) {
-  const x = colX(nRounds + 1);
-  const yc = centerY(nRounds, finalMatch[MATCH]);
-  const seed = finalMatch[TEAM_A] === champion ? finalMatch[SEED_A] : finalMatch[SEED_B];
-  const wins = matches.filter((d) => d[WINNER] === champion).length;
-  slotEls.push(
-    {
-      type: "rect",
-      shape: { x, y: yc - slotH * 1.4, width: slotW, height: slotH * 2.8, r: 4 },
-      style: { fill: t.elevatedBg, stroke: HIGHLIGHT, lineWidth: 3.5 },
-    },
-    {
-      type: "text",
-      style: {
-        text: champion, x: x + slotW / 2, y: yc - 4, textAlign: "center", textVerticalAlign: "bottom",
-        font: `bold 18px ${FONT}`, fill: t.ink,
+// Champion's box after the final, one row of its own custom series
+const championRow = champion == null ? [] : [{
+  value: [nRounds + 1, finalMatch[MATCH]],
+  seed: finalMatch[TEAM_A] === champion ? finalMatch[SEED_A] : finalMatch[SEED_B],
+  wins: matches.filter((d) => d[WINNER] === champion).length,
+}];
+const renderChampion = (params, api) => {
+  const { seed, wins } = championRow[params.dataIndex];
+  const x = colX(api.value(0));
+  const yc = centerY(nRounds, api.value(1));
+  return {
+    type: "group",
+    children: [
+      {
+        type: "rect",
+        shape: { x, y: yc - slotH * 1.4, width: slotW, height: slotH * 2.8, r: 4 },
+        style: { fill: t.elevatedBg, stroke: HIGHLIGHT, lineWidth: 3.5 },
       },
-    },
-    {
-      type: "text",
-      style: {
-        text: `${hasSeeds && seed != null ? `Seed ${seed} · ` : ""}${wins} wins`,
-        x: x + slotW / 2, y: yc + 6, textAlign: "center", textVerticalAlign: "top",
-        font: `normal 14px ${FONT}`, fill: t.inkSoft,
+      {
+        type: "text",
+        style: {
+          text: champion, x: x + slotW / 2, y: yc - 4, align: "center", verticalAlign: "bottom",
+          font: `bold 18px ${FONT}`, fill: t.ink,
+        },
       },
+      {
+        type: "text",
+        style: {
+          text: `${hasSeeds && seed != null ? `Seed ${seed} · ` : ""}${wins} wins`,
+          x: x + slotW / 2, y: yc + 6, align: "center", verticalAlign: "top",
+          font: `normal 14px ${FONT}`, fill: t.inkSoft,
+        },
+      },
+    ],
+  };
+};
+
+// Round headers are chrome, not data
+const headers = [];
+for (let r = firstRound; r <= nRounds + 1; r++) {
+  headers.push({
+    type: "text",
+    style: {
+      text: r > nRounds ? "Champion" : roundName(r),
+      x: colX(r) + slotW / 2, y: top - 30, align: "center", verticalAlign: "middle",
+      font: `bold 16px ${FONT}`, fill: t.ink,
     },
-  );
+  });
 }
 
 const chart = echarts.init(document.getElementById("container"));
@@ -240,5 +241,36 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold", fontFamily: FONT },
     subtextStyle: { color: t.inkSoft, fontSize: 15, fontFamily: FONT },
   },
-  graphic: { elements: [...lines, ...greenLines, ...slotEls, ...elements] },
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: MUTED,
+    textStyle: { color: t.ink, fontFamily: FONT },
+    formatter: (p) => {
+      if (p.seriesIndex === 1) return `Champion: <b>${champion}</b>`;
+      const d = matches[p.dataIndex];
+      const note = d[TIEBREAK] != null ? `<br/>${d[TIEBREAK]}` : "";
+      return `${roundName(d[ROUND])} · match ${d[MATCH]}<br/>${d[TEAM_A]} ${d[SCORE_A] ?? ""} – ${d[SCORE_B] ?? ""} ${d[TEAM_B]}<br/>Winner: <b>${d[WINNER] ?? ""}</b>${note}`;
+    },
+  },
+  series: [
+    {
+      type: "custom",
+      name: "Matches",
+      coordinateSystem: "none",
+      dimensions: [ROUND, MATCH, SCORE_A, SCORE_B],
+      data: matches.map((d) => [d[ROUND], d[MATCH], d[SCORE_A], d[SCORE_B]]),
+      renderItem: renderMatch,
+      emphasis: { disabled: true },
+    },
+    {
+      type: "custom",
+      name: "Champion",
+      coordinateSystem: "none",
+      data: championRow,
+      renderItem: renderChampion,
+      emphasis: { disabled: true },
+    },
+  ],
+  graphic: { elements: headers },
 });
