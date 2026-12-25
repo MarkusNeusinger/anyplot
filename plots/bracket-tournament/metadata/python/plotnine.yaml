@@ -1,0 +1,257 @@
+library: plotnine
+language: python
+specification_id: bracket-tournament
+created: '2026-12-25T06:35:38Z'
+updated: '2026-12-25T06:39:20Z'
+generated_by: claude-opus
+workflow_run: 51739753682
+issue: 22986
+language_version: 3.14.11
+library_version: 0.15.9
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/plotnine/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bracket-tournament/python/plotnine/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 87
+review:
+  strengths:
+  - 'The layout is computed from round and match alone: column = round index × pitch,
+    yc = -(match - 0.5) · 2^col, so every match sits exactly midway between its two
+    feeders and the code adapts to 8 or 16 teams without hand-typed coordinates'
+  - Right-angled geom_path connectors leave each match at the seam of its two slots
+    and end flush on the edge of the winner's slot at its vertical middle, with no
+    gap, in both renders
+  - Champion's path is continuous in brand green from Seaglass Resort's quarterfinal
+    slot through semifinal and final to a champion box, drawn above the neutral connectors
+    so no muted line breaks it; all other strokes use INK_MUTED
+  - 'Winner/loser contrast is mapped through aes(color=ink, fontweight=weight) with
+    scale_color_identity: bold INK for the winner, normal-weight INK_MUTED for the
+    loser, with scores right-aligned and seeds as small numbers before the names'
+  - Slot width is derived from the longest name, so every name and score fits; the
+    level matches carry italic '4–3 pen.' and '5–4 pen.' notes beside them
+  - 'Check values hold: 8 teams, 7 matches, the champion wins 3; first-round seeds
+    1–8, 4–5, 3–6, 2–7 each add up to 9, and seeds 1 and 2 are in different halves'
+  - 'Theme tokens go through every element: the elevated slot fill (#FFFDF6 / #242420),
+    the page background, and text in INK / INK_SOFT / INK_MUTED are all readable in
+    both renders'
+  weaknesses:
+  - 'Suggestion: the ''4–3 pen.'' note sits in the gap about midway between the Coral
+    Cove/Juniper match and the Seaglass/Old Mill match; placing it inside the match
+    beside the level score would tie it to its match without relying on the 2–2 score'
+  - 'Suggestion: the bracket ends at about 88 % of the canvas height, leaving an empty
+    band at the bottom; a slightly taller SLOT_H would use it'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1; match slots filled with the elevated #FFFDF6 shade.
+      Chrome: bold left-aligned title "bracket-tournament · python · plotnine · anyplot.ai" with an INK_SOFT subtitle ("Hotel Staff Five-a-Side Cup · scores are goals, level matches were settled on penalties"); bold round headers Quarterfinals / Semifinals / Final / Champion above their columns; no axes, ticks or grid. All text is dark and readable.
+      Data: 4 quarterfinal, 2 semifinal and 1 final match, each two touching slots with a small seed, the name on the left and the score on the right; winners bold in INK, losers normal weight in muted gray. Gray right-angled connectors. Seaglass Resort's slot in every round and the lines between them are brand green #009E73, ending in a thick green box that names "Seaglass Resort". Italic "4–3 pen." and "5–4 pen." notes appear under the two level matches.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17; slots filled with #242420.
+      Chrome: title, headers and winner names in light #F0EFE8, subtitle and loser names in light grays; no dark-on-dark text anywhere.
+      Data: identical layout; the brand green champion's path is the same #009E73 as in the light render, and the neutral connectors and slot borders are light gray.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (12/9/8 pt; seeds 6 pt and pen. notes 7
+          pt are the small seed and note the spec asks for); everything is readable
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text, lines or slot borders; no connector crosses
+          a name
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Slot borders, connectors and the thicker green path are all clearly
+          visible
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: A single highlight hue plus line weight; no red/green signal
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: The bracket and champion box span the canvas width; nothing is cut
+          off; the growing empty space is permitted by the spec
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Round headers and a subtitle stating that the scores are goals; no
+          axes apply
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: '#009E73 is used only for the champion''s path; neutral ink everywhere
+          else; correct backgrounds in both themes'
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Elevated slot fill against the page, italic INK_SOFT tiebreak notes,
+          small muted seeds: a typographic hierarchy decided beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Consistent inner padding, a left-aligned title block over the bracket,
+          headers centred on their columns
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Stroke weight rises from 0.45 (neutral) to 1.3 (path slots) to 2.2
+          (champion box), so the eye ends on the champion
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: A left-to-right knockout bracket
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Equal touching slots, seeds, winner-to-upper-slot rule, centred matches,
+          right-angled connectors without gaps, round names, a scores subtitle, pen.
+          notes, bold/muted text, a continuous green champion's path to a box
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Positions computed from round and match; every match is drawn
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title format; no legend needed (N/A)
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Seeds, two level matches decided on penalties, an upset (seed 5 over
+          seed 4, seed 3 champion)
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: An invented hotel staff five-a-side cup with invented names
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 7 matches for 8 teams, the champion wins 3, first-round
+          seed sums are all 9, seeds 1 and 2 are in opposite halves, the higher score
+          goes to the winner, and each level score has a pen. note'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Reads top to bottom with no functions; lambdas only in .map
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports are used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png at 3200×1800 with the current API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Layered grammar: geom_rect, geom_path with group and geom_text from
+          tidy frames, and fontweight mapped as an aesthetic'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: scale_color_identity drives the per-row ink colour straight from
+          a data column, in the grammar-of-graphics style
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-25T06:36:10Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready
+  - edge-highlighting
