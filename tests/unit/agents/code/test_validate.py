@@ -8,7 +8,6 @@ and prints a per-rule summary under `-s`; the catalogue is not clean by design).
 import ast
 import builtins
 import functools
-import gc
 import importlib
 import pkgutil
 import re
@@ -48,7 +47,7 @@ from agents.anyplot.schemas import MAX_CODE_CHARS
 from core.palette import IMPRINT
 from tests.libraries import REQUIRE_LIBRARIES_ENV, import_library, libraries_required
 
-from .conftest import CATALOGUE_FILES, CODE_LIBRARIES
+from .conftest import CATALOGUE_FILES, CODE_LIBRARIES, cpu_seconds_under
 
 
 HEADER = """import os
@@ -227,9 +226,8 @@ class TestParse:
     )
     def test_code_nested_too_deeply_is_a_finding_in_no_time(self, body: str) -> None:
         """Several rules follow a chain from each of its links, so one as long as the file would hold the check up."""
-        started = time.process_time()
-        findings = validate_security(plot(body), library="matplotlib")
-        assert time.process_time() - started < 1
+        with cpu_seconds_under(1):
+            findings = validate_security(plot(body), library="matplotlib")
         assert [f.rule for f in findings] == ["syntax"]
         assert re.search("nested|complex|100 parts", findings[0].message)
 
@@ -246,14 +244,14 @@ class TestParse:
         self, body: str, rule: str, label: str | None
     ) -> None:
         """The rules look up every prefix of a path. The label goes to the log, so it holds no text of the code."""
-        started = time.process_time()
-        for findings in (
-            validate_security(plot(body), library="matplotlib"),
-            validate_data_code("import numpy as np\n" + body),
-        ):
+        with cpu_seconds_under(3):
+            results = (
+                validate_security(plot(body), library="matplotlib"),
+                validate_data_code("import numpy as np\n" + body),
+            )
+        for findings in results:
             assert [(finding.rule, finding.module) for finding in findings] == [(rule, label)]
             assert "200 characters" in findings[0].message and findings[0].line is not None
-        assert time.process_time() - started < 3
 
     def test_a_module_path_under_the_limit_is_read(self) -> None:
         findings = validate_security(plot("q = np\n" + "q = q.b\n" * 90 + "q.sys\n"), library="matplotlib")
@@ -279,9 +277,8 @@ class TestParse:
     def test_an_expression_string_over_the_limit_takes_no_time(self) -> None:
         """It is a finding for its length, so the rules do not follow what it holds."""
         code = library_plot("plotnine", "from plotnine import facet_grid\nfacet_grid('" + "a + " * 10_000 + "b')\n")
-        started = time.process_time()
-        assert "string-length" in rules_of(code, "plotnine")
-        assert time.process_time() - started < 1
+        with cpu_seconds_under(1):
+            assert "string-length" in rules_of(code, "plotnine")
 
     @pytest.mark.parametrize(
         ("library", "first", "level", "entry", "last"),
@@ -298,9 +295,8 @@ class TestParse:
         """Each name is read once, so constants that hold each other cost no more than their length."""
         lines = [f"A{n + 1} = " + level.format(entry.format(f"A{n}") * 200) + "\n" for n in range(3)]
         code = library_plot(library, first + "".join(lines) + last)
-        started = time.process_time()
-        validate_security(code, library=library)
-        assert time.process_time() - started < 2
+        with cpu_seconds_under(2):
+            validate_security(code, library=library)
 
     @pytest.mark.parametrize(
         ("library", "constant", "entry", "call"),
@@ -322,18 +318,16 @@ class TestParse:
         once, not once per call."""
         half = (MAX_CODE_CHARS - len(library_plot(library)) - 100) // 2
         body = constant.format(entry * (half // len(entry))) + call * (half // len(call))
-        started = time.process_time()
-        findings = validate_security(library_plot(library, body), library=library)
-        assert time.process_time() - started < 1
+        with cpu_seconds_under(1):
+            findings = validate_security(library_plot(library, body), library=library)
         assert "size" not in {finding.rule for finding in findings}
 
     def test_a_wide_assignment_takes_no_time(self) -> None:
         """The value of each name is found once, not searched again for every name."""
         count = (MAX_CODE_CHARS - len(plot()) - 100) // len("a,d.transform,")
         code = plot("a," * count + " = " + "d.transform," * count + "\n")
-        started = time.process_time()
-        assert validate_security(code, library="matplotlib") == []
-        assert time.process_time() - started < 1
+        with cpu_seconds_under(1):
+            assert validate_security(code, library="matplotlib") == []
 
     @pytest.mark.parametrize("line", ["A{} |= A{}\n", "A{}.update(A{})\n", "A{} = {{**A{}}}\n", "A{} = A{}\n"])
     def test_a_long_chain_of_names_never_raises(self, line: str) -> None:
@@ -4520,23 +4514,13 @@ def test_data_code_may_bind_theme() -> None:
 def test_catalogue_file_never_raises(path: Path) -> None:
     """The catalogue is not clean by design; the validator must still finish, fast, with sound findings.
 
-    "Fast" is the CPU time of this thread with the garbage collector paused, never the wall clock: a busy CI runner
-    once stalled a worker for 1.2 s of wall time (#12456), and the process's CPU time counts the worker's other
-    threads and a full collection of its heap, which pushed `network-weighted/matplotlib` to 1.05 s and
-    `heatmap-periodic-table/plotnine` past 1 s, files that take 3 ms. Measured so, the slowest file takes 7.3 ms
-    locally (2026-11-05), while a pathological validator burns its own thread's CPU whatever the collector does.
+    "Fast" is what `cpu_seconds_under` measures. The CPU time of the process once put `network-weighted/matplotlib` at
+    1.05 s and `heatmap-periodic-table/plotnine` past 1 s, files that take 3 ms. The slowest file takes 7.3 ms locally
+    (2026-11-05).
     """
     source = path.read_text(encoding="utf-8")
-    collecting = gc.isenabled()
-    gc.disable()
-    try:
-        started = time.thread_time()
+    with cpu_seconds_under(1):
         findings = validate_security(source, library=path.stem)
-        spent = time.thread_time() - started
-    finally:
-        if collecting:
-            gc.enable()
-    assert spent < 1.0
     for finding in findings:
         assert finding.rule and "\n" not in finding.message and len(finding.message) <= 300
         assert finding.line is None or finding.line >= 1

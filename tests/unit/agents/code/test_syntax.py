@@ -1,13 +1,14 @@
 """Tests for agents/anyplot/code/syntax.py: the one way the service parses Python code that a model wrote."""
 
 import ast
-import time
 
 import pytest
 
 from agents.anyplot.code import data_code, edits, syntax, validate
 from agents.anyplot.code.syntax import MAX_NAME_PARTS, parse_python
 from agents.anyplot.schemas import MAX_CODE_CHARS
+
+from .conftest import cpu_seconds_under
 
 
 LONG_NAME = "a" + ".a" * MAX_NAME_PARTS
@@ -71,9 +72,8 @@ def test_other_dots_are_no_long_name(code: str) -> None:
     ],
 )
 def test_the_search_for_long_names_takes_no_time(code: str) -> None:
-    started = time.process_time()
-    assert syntax._LONG_NAME.search(code) is None
-    assert time.process_time() - started < 0.5
+    with cpu_seconds_under(0.5):
+        assert syntax._LONG_NAME.search(code) is None
 
 
 @pytest.mark.parametrize(

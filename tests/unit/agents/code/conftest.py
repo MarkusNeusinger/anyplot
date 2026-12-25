@@ -4,7 +4,11 @@ The catalogue files are those of the pinned catalogue (`tests/catalogue_pin.py`)
 regeneration merged without a test run cannot change what these tests read.
 """
 
+import gc
 import textwrap
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from tests.catalogue_pin import PINNED_PLOTS
@@ -42,6 +46,27 @@ def merged_specs(language: str, library: str) -> set[str]:
 def source(text: str) -> str:
     """Dedent a triple-quoted snippet and drop its leading newline."""
     return textwrap.dedent(text).lstrip("\n")
+
+
+@contextmanager
+def cpu_seconds_under(limit: float) -> Iterator[None]:
+    """Fail when the block takes `limit` seconds or more of this thread's CPU time, with the garbage collector paused.
+
+    Never the wall clock: a busy CI runner once stalled a worker for 1.2 s of it (#12456). Nor the CPU time of the
+    process: it counts the worker's other threads, and a full collection of the heap of a long test run takes about a
+    second of its own and lands in any test, whatever the code under test does. Code that is slow by itself burns the
+    CPU time of its own thread, collector or not.
+    """
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        started = time.thread_time()
+        yield
+        spent = time.thread_time() - started
+    finally:
+        if collecting:
+            gc.enable()
+    assert spent < limit, f"{spent:.2f} s of CPU time, the limit is {limit} s"
 
 
 # A catalogue file in miniature: header, sys.path guard, theme block, palette, synthetic
