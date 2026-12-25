@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
-Library: plotnine 0.15.8 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-09
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-25
 """
 
 import os
@@ -34,8 +34,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions, one per plan tier in data order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint marks ramp (imprint_seq): the plan tiers are ordered, so they take even steps along it, low to high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 BAND_ALPHA = (
     0.5 if THEME == "light" else 0.7
 )  # translucent bands fade toward a dark page, so they need more opacity there
@@ -71,11 +75,18 @@ df = pd.DataFrame(
 flows = df.dropna(subset=[QUARTER, NEXT_QUARTER, PLAN, NEXT_PLAN, MOVED])
 stages = pd.unique(pd.concat([flows[QUARTER], flows[NEXT_QUARTER]])).tolist()
 tiers = pd.unique(pd.concat([flows[PLAN], flows[NEXT_PLAN]])).tolist()
-fill_colors = dict(zip(tiers, IMPRINT_PALETTE, strict=False))  # tiers past the eighth fall back to the muted anchor
+ramp_positions, ramp_hexes = zip(*SEQ_MARKS, strict=True)
+ramp_rgb = np.array([[int(h[i : i + 2], 16) for i in (1, 3, 5)] for h in ramp_hexes])
+steps = np.linspace(0, 1, len(tiers))
+fill_colors = {
+    tier: "#" + "".join(f"{round(np.interp(t, ramp_positions, ramp_rgb[:, ch])):02X}" for ch in range(3))
+    for tier, t in zip(tiers, steps, strict=True)
+}
 
 # Label ink per tier: WCAG relative luminance of the block fill and of both inks, then the higher contrast ratio
 srgb = {
-    c: np.array([int(c[i : i + 2], 16) for i in (1, 3, 5)]) / 255 for c in [*IMPRINT_PALETTE, INK_MUTED, *LABEL_INKS]
+    c: np.array([int(c[i : i + 2], 16) for i in (1, 3, 5)]) / 255
+    for c in [*fill_colors.values(), INK_MUTED, *LABEL_INKS]
 }
 lum = {
     c: np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722]
@@ -170,7 +181,7 @@ plot = (
     + coord_cartesian(xlim=(-0.35, len(stages) - 0.65), ylim=(0, header_y * 1.06), expand=False)
     + labs(
         title="alluvial-basic · python · plotnine · anyplot.ai",
-        subtitle=f"Block height: {SUBSCRIBERS} per {PLAN.lower()} · Band width: {MOVED.lower()} to the next {QUARTER.lower()}",
+        subtitle=f"Block height: {SUBSCRIBERS.lower()} per {PLAN.lower()} · Band width: {MOVED.lower()} to the next {QUARTER.lower()}",
     )
     + theme_void()
     + theme(
