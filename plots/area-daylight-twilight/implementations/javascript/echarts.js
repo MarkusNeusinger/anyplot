@@ -106,7 +106,11 @@ const rows = data.filter((d) => d[DATE] != null).sort((a, b) => (a[DATE] < b[DAT
 const days = rows.map((d, i) => {
   const prev = i > 0 ? rows[i - 1] : null;
   const carry = [CIVIL_DUSK, NAUTICAL_DUSK, ASTRONOMICAL_DUSK].map((c) => (prev ? afterMidnight(hoursOf(prev[c])) : null) ?? 0);
-  const morning = [ASTRONOMICAL_DAWN, NAUTICAL_DAWN, CIVIL_DAWN, SUNRISE].map((c) => hoursOf(d[c]));
+  // A dawn after a date that the band filled has no dusk before it, so the band still fills this date from 00:00
+  const levels = [[ASTRONOMICAL_DAWN, ASTRONOMICAL_DUSK], [NAUTICAL_DAWN, NAUTICAL_DUSK], [CIVIL_DAWN, CIVIL_DUSK], [SUNRISE, SUNSET]];
+  const occurs = ([dawn, dusk]) => prev[dawn] != null || prev[dusk] != null;
+  const morning = levels.map(([dawn, dusk], k) =>
+    (prev && !occurs([dawn, dusk]) && levels.slice(k + 1).some(occurs) ? null : hoursOf(d[dawn])));
   const evening = [SUNSET, CIVIL_DUSK, NAUTICAL_DUSK, ASTRONOMICAL_DUSK].map((c) => {
     const v = hoursOf(d[c]);
     return v == null || v < 12 ? 24 : v;
