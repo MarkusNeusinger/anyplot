@@ -2,49 +2,49 @@ library: seaborn
 language: python
 specification_id: volcano-basic
 created: '2025-12-31T05:31:24Z'
-updated: '2026-11-21T15:45:32Z'
+updated: '2026-12-26T19:42:09Z'
 generated_by: claude-sonnet
-workflow_run: 44920366895
+workflow_run: 51997922989
 issue: 2924
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Status categories drive sns.scatterplot through hue, hue_order and a palette dict,
-    and the column constants title the axes directly, the idiomatic tidy-data path
-  - Legend sits in the empty wedge above the volcano's center, covering no data point
-    in either theme
-  - Significant features are drawn after the gray mass, so the red and blue arms stay
-    on top
+  - Status drives sns.scatterplot through hue, hue_order, a palette dict and a sizes
+    dict on the same variable, so seaborn builds one merged legend and titles the
+    axes from the column constants
+  - Small faint gray points against larger, more opaque red and blue ones make a single
+    colored point stand out in both themes, while the gray base still reads as density
+  - The legend stands in its own band between title and axes, clear of every point
+    and threshold line
   - Theme tokens are threaded through set_theme rc, so every text element reads in
     both themes
   weaknesses:
-  - 'DQ-02 (both): the non-significant genes lie on a near-deterministic curve (-log10
-    p = |log2FC|^1.5 times a factor in 0.8-1.5), so the base reads as a thin parabola
-    where no near-zero fold change ever has a moderate p-value, unlike real differential-expression
-    results → generate p-values with independent noise (for example a mixture of null
-    uniform p-values and effect-driven ones) so the base spreads vertically. Likely
-    cause: the base_pvalues formula.'
-  - 'Suggestion: label a few of the top significant genes by name, which the Notes
-    allow.'
-  - 'Suggestion: a seaborn-specific touch such as sns.set_context could set the text
-    scale in one place.'
+  - 'DQ-01 (both): every responding transcript is generated beyond both cutoffs (log2
+    FC from FC_THRESHOLD + 0.05, -log10 p from PVAL_THRESHOLD + 0.1), so the red and
+    blue arms start as dense blocks with hard edges at the threshold corners and float
+    above an empty band, instead of carrying the gray cloud on (C4) → let the effect
+    features'' p-values and fold changes spread across the cutoffs so some fall gray
+    beyond the vertical lines or below the horizontal one. Likely cause: the up_fc/down_fc
+    and effect_y formulas.'
+  - 'Suggestion: name a few of the highest or farthest-out features with locus-tag
+    codes, which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'volcano-basic · python · seaborn · anyplot.ai' in dark ink, about 47% of width; axis labels 'Log2 fold change' and '-Log10(p-value)', dark-gray tick labels; top and right spines removed, no grid; legend 'Significance status' upper center on an elevated off-white frame. All text readable.
-      Data: 500 points; non-significant in muted gray forming a V-shaped base, down-regulated in Imprint blue #4467A3 on the left arm, up-regulated in Imprint red #AE3030 on the right arm, alpha 0.6. Dashed gray threshold lines at y=1.3 and x=+/-1, visible through the points.
+      Chrome: title 'Barley Roots under Salt · volcano-basic · python · seaborn · anyplot.ai' in dark ink, about 73% of the width; a horizontal legend 'Significance status' (Not significant, Down-regulated, Up-regulated) on an elevated off-white frame between title and axes; axis titles 'Log2 fold change (salt vs. control)' and '-Log10(p-value)', dark-gray ticks; top and right spines removed. All text readable.
+      Data: about 4,000 points; small faint gray points form a dense base between the vertical lines, reaching about 3.7; larger opaque blue (#4467A3) points rise on the left arm and red (#AE3030) on the right, the highest near 11.5, outliers at about -5.1 and +5.5. Dashed gray threshold lines at y=1.3 and x=+/-1, visible through the points. No first-series green: status colors use the semantic red/blue exception.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis labels and ticks in light ink, clearly readable; spines light gray; legend frame #242420 with light text. No dark-on-dark text.
-      Data: same blue and red as the light render (they read slightly deeper on the dark page through alpha 0.6, still distinct); the non-significant gray flips to the light muted token. Threshold lines remain visible.
+      Chrome: title, legend text, axis titles and ticks in light ink, clearly readable; legend frame #242420 with a light edge. No dark-on-dark text.
+      Data: identical red and blue to the light render; the gray flips to the light muted token, its dense core reading as a light mass; threshold lines remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,75 +56,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 12 pt, axis labels 10 pt, ticks 8 pt, legend 8/9 pt: the style-guide
-          sizes; all readable in both themes'
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, legend 8/9 pt, all set
+          explicitly; every text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits in the empty wedge above the center, clear of every point;
-          no text collisions
+        comment: No text collisions; the legend sits in its own band between the title
+          and the axes, clear of every point and threshold line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '500 points at s=40, alpha 0.6, no edge: suited to the density; legend
-          glyphs match the marks in both themes'
+        comment: '3,760 gray points at s=9 and alpha 0.3, colored points at s=30 and
+          alpha 0.85: suited to the density; legend glyphs match the marks in both
+          themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Red/blue/gray status colors, no red-green pairing; colored points
-          contrast with the gray mass in both themes
+          clearly separate from the gray mass in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, title about 47% of width, balanced axis labels,
-          no overflow
+        comment: tight_layout fills the 3200x1800 canvas; title about 73% of the width,
+          balanced axis titles, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Log2 fold change'' and ''-Log10(p-value)'' are descriptive; both
-          quantities are unitless'
+        comment: '''Log2 fold change (salt vs. control)'' names the comparison; ''-Log10(p-value)''
+          names raw p-values'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception: up-regulated #AE3030 and down-regulated #4467A3
-          from Imprint, non-significant in the muted gray token; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Semantic exception: up #AE3030 and down #4467A3 from Imprint, not
+          significant in the muted gray token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: 'Above baseline: a clear point hierarchy (small faint gray, larger
+          opaque status colors) and a horizontal legend set as a header band under
+          the title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Legend placed in the volcano's empty central wedge so it covers no
-          data, and significant points drawn last over the gray mass
+        comment: 'Above baseline: the legend gets its own band via the title pad,
+          so the data area stays clean; significant points drawn last over the gray
+          mass'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed with the status colors the Notes ask for; no hierarchy
-          chosen beyond them
+        comment: Size plus opacity contrast makes the two arms the focal point beyond
+          the Notes' opacity hint; no further storytelling
     spec_compliance:
       score: 15
       max: 15
@@ -134,52 +137,58 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Volcano plot with no unrequested layers
+        comment: Volcano plot; no reference lines, regions, callouts or marginals
+          beyond the spec; the size step only reinforces the status the spec colors
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal line at 1.3, vertical lines at +/-1, gray/red/blue status
-          colors, alpha transparency (C1-C5 all met)
+        comment: Horizontal line at 1.3, vertical lines at +/-1, red/blue/gray status,
+          alpha on the dense gray, raw p-value y title, comparison in the x title
+          (C1-C3, C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: log2 FC on x, -log10 p on y, every point at its values, all visible
+        comment: log2 FC on x, -log10 p on y, every point at its values; axes fitted
+          with readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'volcano-basic · python · seaborn · anyplot.ai'; legend 'Significance
-          status' with readable entries
+        comment: Title 'Barley Roots under Salt · volcano-basic · python · seaborn
+          · anyplot.ai' in the mandated form; legend 'Significance status' with reader-facing
+          entries
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Both arms, threshold crossings, non-significant mass and outliers
-          all shown
+        passed: false
+        comment: Base, both arms, outliers and one-cutoff gray points shown, but the
+          arms are separate populations that begin as blocks at the threshold corner
+          (defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Gene-expression scenario, but the non-significant genes lie on a
-          near-deterministic curve (defect line)
+        passed: true
+        comment: Invented barley salt-stress transcriptome with raw p-values, a plausible
+          neutral omics scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Fold changes within +/-3, -log10 p up to 6, threshold at -log10(0.05)=1.3
-          computed as a constant matching the spec
+        comment: 'Checked: significance line at -log10(0.05)=1.3 and fold-change lines
+          at +/-1 read off the axes; -log10 p up to about 11.5 and |log2 FC| mostly
+          under 4 are plausible'
     code_quality:
       score: 10
       max: 10
@@ -189,26 +198,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: 'Reads top to bottom: imports, tokens, constants, data, plot, save;
+          no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, plt, np, pd, sns all used
+        comment: os, plt, np, pd, sns and to_rgba all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.select for status, stable argsort for draw order; nothing a shorter
-          call replaces
+        comment: np.select for status, stable argsort for draw order, dict-driven
+          palette and sizes; nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,7 +226,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -224,24 +234,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Tidy df with column constants drives scatterplot hue/hue_order/palette
-          dict, so seaborn titles axes and legend from the column names; sns.despine
+        comment: Tidy df with column constants drives scatterplot hue, hue_order,
+          palette dict and size/sizes dict on the same semantic, so seaborn titles
+          axes and builds one merged legend; sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: seaborn's semantic mapping of hue and size onto one variable, merged
+          into a single legend, used for the status hierarchy
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-21T15:42:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-26T19:37:52Z'
+  last_kept:
+    pr: 24647
+    code: no_defect_improvement
+    note: '#24647 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
