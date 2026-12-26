@@ -12,43 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 77
+quality_score: 74
 review:
   strengths:
-  - Real soil-sample scenario with descriptive axis titles and units (Soil pH, Organic
-    matter (%), Moisture content (%))
-  - Oblique view (elev 20, azim 45) shows all three axes and the depth of three distinct
-    clusters
+  - Real soil-sample scenario with descriptive axis titles and units
+  - Oblique view (elev 20, azim 45) shows all three axes and the three clusters apart
   - Panes, pane edges and grid threaded through the theme tokens, readable in both
     renders
-  - Exact 3200x1800 canvas with tight_layout and no bbox trimming
   weaknesses:
+  - 'VQ-05 (both): the 3D box spans only about the middle 45 % of the canvas width,
+    leaving wide empty bands left and right and a gap under the title → enlarge the
+    box to use the width. Likely cause: matplotlib''s default 3D axes box inside the
+    landscape figure (no set_box_aspect zoom or axes rectangle).'
+  - 'SC-02 (both): C3 is missed in part — the grid at alpha 0.5 is about as strong
+    as the pale translucent markers, and no cue such as drop lines, a floor shadow,
+    smaller far points or a color for height tells high from distant → grid clearly
+    fainter than the points plus one such cue. Likely cause: grid alpha=0.5, marker
+    alpha=0.7, no depth cue drawn.'
+  - 'DQ-01 (both): the data are three roughly round Gaussian clusters with spreads
+    of about a tenth of each axis range, the round random clusters the spec''s Data
+    section asks to avoid → a structure that uses all three dimensions, such as a
+    layer, a bent band or stretched groups. Likely cause: np.random.normal blocks
+    with small equal relative spreads.'
   - 'LM-01 (code): the file draws the data — sns.set_theme (lines 22-33) only styles
     the figure and matplotlib''s ax.scatter (line 56) draws every marker; seaborn
     has no 3D plotting call that would take the data. Likely cause: seaborn has no
     3D axes support.'
-  - 'VQ-05 (both): the 3D box spans only about the middle 45 % of the canvas width,
-    leaving wide empty bands left and right and a gap under the title → enlarge the
-    box to use the width (for example ax.set_box_aspect with zoom, or tighter fig.subplots_adjust
-    margins). Likely cause: matplotlib''s default 3D axes box inside the landscape
-    figure.'
-  - 'Suggestion: group color by sampling site with a legend would use the optional
-    fourth dimension the Notes mention.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, panes in the page color with INK_SOFT edges; 3200x1800 landscape
-      Chrome: title 'Soil sample properties · scatter-3d · python · seaborn · anyplot.ai' in dark ink; axis titles Soil pH, Organic matter (%), Moisture content (%) in dark ink; tick labels in soft ink; grid in soft ink at half alpha; all readable
-      Data: 150 #009E73 markers, alpha 0.7 with page-colored edges, in three clusters (low pH/high moisture, mid pH, high pH/low moisture); 3D box occupies the middle of the canvas with empty side bands
+      Chrome: title 'Soil sample properties · scatter-3d · python · seaborn · anyplot.ai' in dark ink, clear above the box; axis titles Soil pH, Organic matter (%), Moisture content (%) in dark ink; ticks in soft ink; grid in soft ink at half alpha; all readable
+      Data: 150 translucent #009E73 markers (alpha 0.7, page-colored edges) in three round clusters; the 3D box occupies only the middle of the canvas width with wide empty bands left and right
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, panes matching
       Chrome: title, axis titles and ticks in light ink, readable; no dark-on-dark text; light-gray grid visible
-      Data: identical #009E73 markers and positions with dark edges; depth shading visible
+      Data: identical #009E73 markers and positions with dark edges, dimmer through the translucency
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -56,7 +60,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt set explicitly; all readable
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt set explicitly; readable
           in both themes
       - id: VQ-02
         name: No Overlap
@@ -64,27 +68,26 @@ review:
         max: 6
         passed: true
         comment: No text collisions; marker overlap inside the clusters is permitted
-          (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 markers at s=60, alpha 0.7 with a page-colored edge; clearly
-          visible in both themes
+        comment: 150 markers at s=60, alpha 0.7 with a page-colored edge; visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand green, good contrast on both surfaces
+        comment: Single brand green with good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: 3200x1800 canvas, but the 3D box fills only the middle of the width
-          with wide empty side bands (defect line)
+        comment: 3200x1800, but the 3D box spans only about the middle 45 % of the
+          width with wide empty side bands and a gap under the title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -120,9 +123,9 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Three sample sites displayed as clusters; no hierarchy chosen
+        comment: Three sites displayed as clusters; no hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,12 +136,13 @@ review:
         comment: Correct 3D scatter
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: C1 labeled axes with units, C2 oblique view (elev 20, azim 45), C3
-          pane grid and translucent markers; color optional, not used; rotation N/A
-          for a static library
+        comment: 'C1 and C2 met; C3 missed in part: the grid (alpha 0.5) is about
+          as strong as the pale translucent markers, and no cue such as drop lines,
+          a floor shadow, smaller far points or a color for height tells high from
+          distant (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -150,18 +154,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: '''Soil sample properties · scatter-3d · python · seaborn · anyplot.ai'';
-          single series, legend N/A'
+        comment: Title in the required format with a descriptive prefix; single series,
+          legend N/A
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Three separated clusters spread through all three dimensions
+        comment: Three roughly round Gaussian clusters (spread about a tenth of each
+          axis range) — the round random clusters the Data section says to avoid (defect
+          line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'pH 4.8-8, organic matter 1-7 %, moisture 3-46 %: plausible soil
-          values; no Check values in the spec'
+        comment: 'pH 4.8-8, organic matter 1-7 %, moisture 3-46 %: plausible; no Check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -209,7 +215,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox trimming
     library_mastery:
       score: 0
       max: 10
@@ -229,9 +235,17 @@ review:
         comment: The file draws the data; no Library Mastery points
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-12-03T14:13:13Z'
   drawn_by_file: unused
+  last_kept:
+    pr: 24400
+    code: regression
+    note: '#24400 was kept because the review found it worse than the live version
+      here: The title now collides with the 3D box: its top back edges and corner
+      cross the letters of ''Field · scatter-3d''; the predecessor''s title stood
+      clear above the box (title band, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
