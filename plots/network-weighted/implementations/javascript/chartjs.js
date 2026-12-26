@@ -7,44 +7,58 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const SOURCE = "Source country";  // role: source
-const TARGET = "Target country";  // role: target
-const WEIGHT = "Trade volume ($B)";  // role: weight
+const CHAR_A = "Character A";  // role: source
+const CHAR_B = "Character B";  // role: target
+const SIDE_A = "Side A";  // role: source_group
+const SIDE_B = "Side B";  // role: target_group
+const SCENES = "Shared scenes";  // role: weight
 
-// Data: replace this block with your own edges, one object per row
-// (annual bilateral trade volume between major economies, $B)
+// Data: replace this block with your own pairs, one object per row
+// (an invented novel: two families and a harbour crew, scenes two characters share)
+const H = "Harrow family";
+const V = "Valence family";
+const C = "Harbour crew";
 const data = [
-  { [SOURCE]: "USA", [TARGET]: "CHN", [WEIGHT]: 690 },
-  { [SOURCE]: "USA", [TARGET]: "DEU", [WEIGHT]: 210 },
-  { [SOURCE]: "USA", [TARGET]: "JPN", [WEIGHT]: 220 },
-  { [SOURCE]: "USA", [TARGET]: "GBR", [WEIGHT]: 150 },
-  { [SOURCE]: "DEU", [TARGET]: "FRA", [WEIGHT]: 190 },
-  { [SOURCE]: "GBR", [TARGET]: "IND", [WEIGHT]: 40 },
-  { [SOURCE]: "CHN", [TARGET]: "BRA", [WEIGHT]: 150 },
-  { [SOURCE]: "USA", [TARGET]: "CAN", [WEIGHT]: 780 },
-  { [SOURCE]: "USA", [TARGET]: "KOR", [WEIGHT]: 170 },
-  { [SOURCE]: "USA", [TARGET]: "MEX", [WEIGHT]: 740 },
-  { [SOURCE]: "DEU", [TARGET]: "ITA", [WEIGHT]: 160 },
-  { [SOURCE]: "DEU", [TARGET]: "NLD", [WEIGHT]: 210 },
-  { [SOURCE]: "CHN", [TARGET]: "SGP", [WEIGHT]: 130 },
-  { [SOURCE]: "CHN", [TARGET]: "JPN", [WEIGHT]: 340 },
-  { [SOURCE]: "CHN", [TARGET]: "KOR", [WEIGHT]: 300 },
-  { [SOURCE]: "CHN", [TARGET]: "DEU", [WEIGHT]: 260 },
-  { [SOURCE]: "CHN", [TARGET]: "IND", [WEIGHT]: 115 },
-  { [SOURCE]: "DEU", [TARGET]: "GBR", [WEIGHT]: 140 },
-  { [SOURCE]: "FRA", [TARGET]: "GBR", [WEIGHT]: 95 },
-  { [SOURCE]: "FRA", [TARGET]: "ITA", [WEIGHT]: 90 },
-  { [SOURCE]: "GBR", [TARGET]: "NLD", [WEIGHT]: 75 },
-  { [SOURCE]: "JPN", [TARGET]: "KOR", [WEIGHT]: 85 },
-  { [SOURCE]: "NLD", [TARGET]: "SGP", [WEIGHT]: 45 },
-  { [SOURCE]: "MEX", [TARGET]: "BRA", [WEIGHT]: 12 },
+  { [CHAR_A]: "Agnes", [CHAR_B]: "Bram", [SIDE_A]: H, [SIDE_B]: H, [SCENES]: 34 },
+  { [CHAR_A]: "Agnes", [CHAR_B]: "Cora", [SIDE_A]: H, [SIDE_B]: H, [SCENES]: 17 },
+  { [CHAR_A]: "Bram", [CHAR_B]: "Cora", [SIDE_A]: H, [SIDE_B]: H, [SCENES]: 12 },
+  { [CHAR_A]: "Bram", [CHAR_B]: "Dell", [SIDE_A]: H, [SIDE_B]: H, [SCENES]: 9 },
+  { [CHAR_A]: "Cora", [CHAR_B]: "Edda", [SIDE_A]: H, [SIDE_B]: H, [SCENES]: 14 },
+  { [CHAR_A]: "Dell", [CHAR_B]: "Edda", [SIDE_A]: H, [SIDE_B]: H, [SCENES]: 6 },
+  { [CHAR_A]: "Fenn", [CHAR_B]: "Greta", [SIDE_A]: V, [SIDE_B]: V, [SCENES]: 30 },
+  { [CHAR_A]: "Fenn", [CHAR_B]: "Hale", [SIDE_A]: V, [SIDE_B]: V, [SCENES]: 16 },
+  { [CHAR_A]: "Greta", [CHAR_B]: "Hale", [SIDE_A]: V, [SIDE_B]: V, [SCENES]: 11 },
+  { [CHAR_A]: "Greta", [CHAR_B]: "Iris", [SIDE_A]: V, [SIDE_B]: V, [SCENES]: 8 },
+  { [CHAR_A]: "Hale", [CHAR_B]: "Joss", [SIDE_A]: V, [SIDE_B]: V, [SCENES]: 13 },
+  { [CHAR_A]: "Iris", [CHAR_B]: "Joss", [SIDE_A]: V, [SIDE_B]: V, [SCENES]: 5 },
+  { [CHAR_A]: "Kit", [CHAR_B]: "Lars", [SIDE_A]: C, [SIDE_B]: C, [SCENES]: 27 },
+  { [CHAR_A]: "Kit", [CHAR_B]: "Mara", [SIDE_A]: C, [SIDE_B]: C, [SCENES]: 15 },
+  { [CHAR_A]: "Lars", [CHAR_B]: "Mara", [SIDE_A]: C, [SIDE_B]: C, [SCENES]: 10 },
+  { [CHAR_A]: "Lars", [CHAR_B]: "Nils", [SIDE_A]: C, [SIDE_B]: C, [SCENES]: 7 },
+  { [CHAR_A]: "Mara", [CHAR_B]: "Orla", [SIDE_A]: C, [SIDE_B]: C, [SCENES]: 12 },
+  { [CHAR_A]: "Nils", [CHAR_B]: "Orla", [SIDE_A]: C, [SIDE_B]: C, [SCENES]: 4 },
+  { [CHAR_A]: "Cora", [CHAR_B]: "Hale", [SIDE_A]: H, [SIDE_B]: V, [SCENES]: 6 },
+  { [CHAR_A]: "Edda", [CHAR_B]: "Fenn", [SIDE_A]: H, [SIDE_B]: V, [SCENES]: 2 },
+  { [CHAR_A]: "Dell", [CHAR_B]: "Kit", [SIDE_A]: H, [SIDE_B]: C, [SCENES]: 5 },
+  { [CHAR_A]: "Edda", [CHAR_B]: "Nils", [SIDE_A]: H, [SIDE_B]: C, [SCENES]: 3 },
+  { [CHAR_A]: "Iris", [CHAR_B]: "Lars", [SIDE_A]: V, [SIDE_B]: C, [SCENES]: 4 },
+  { [CHAR_A]: "Joss", [CHAR_B]: "Orla", [SIDE_A]: V, [SIDE_B]: C, [SCENES]: 8 },
+  { [CHAR_A]: "Bram", [CHAR_B]: "Mara", [SIDE_A]: H, [SIDE_B]: C, [SCENES]: 7 },
+  { [CHAR_A]: "Fenn", [CHAR_B]: "Kit", [SIDE_A]: V, [SIDE_B]: C, [SCENES]: 3 },
 ];
 
 // Plot: reads only data and the constants above
-// --- Nodes (in order of appearance), weighted degree and index lookup ------
-const nodes = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))].map((id) => ({ id }));
+// --- Nodes (in order of appearance), sides, weighted degree, adjacency -------
+const nodes = [...new Set(data.flatMap((d) => [d[CHAR_A], d[CHAR_B]]))].map((id) => ({ id }));
 const idIndex = new Map(nodes.map((nd, i) => [nd.id, i]));
-const links = data.map((d) => ({ s: idIndex.get(d[SOURCE]), d: idIndex.get(d[TARGET]), w: d[WEIGHT] }));
+const links = data.map((d) => ({ s: idIndex.get(d[CHAR_A]), d: idIndex.get(d[CHAR_B]), w: d[SCENES] }));
+
+const sides = [...new Set(data.flatMap((d) => [d[SIDE_A], d[SIDE_B]]))];
+const sideOf = new Array(nodes.length).fill(0);
+data.forEach((d) => {
+  sideOf[idIndex.get(d[CHAR_A])] = sides.indexOf(d[SIDE_A]);
+  sideOf[idIndex.get(d[CHAR_B])] = sides.indexOf(d[SIDE_B]);
+});
 
 const degree = new Array(nodes.length).fill(0);
 const adjacency = nodes.map(() => []);
@@ -56,11 +70,8 @@ links.forEach(({ s, d, w }) => {
 });
 
 // --- Force-directed layout (deterministic: circular seed, no RNG) ----------
-// Fruchterman-Reingold style simulation. Edge weight biases the attractive
-// force so heavily-traded pairs are pulled closer together, per spec notes.
-// A stronger repulsion constant (vs. the textbook sqrt(1/n)) keeps sparsely
-// connected nodes from collapsing into the dense center, so density stays
-// balanced across the square canvas rather than clumping one side.
+// Fruchterman-Reingold style: the attractive force grows with the weight, so
+// heavily shared pairs end up as the shortest edges.
 const n = nodes.length;
 const pos = nodes.map((_, i) => {
   const angle = (2 * Math.PI * i) / n;
@@ -72,7 +83,7 @@ const maxW = Math.max(...links.map((l) => l.w));
 const minW = Math.min(...links.map((l) => l.w));
 let temperature = 0.12;
 
-for (let iter = 0; iter < 300; iter++) {
+for (let iter = 0; iter < 400; iter++) {
   const disp = pos.map(() => ({ x: 0, y: 0 }));
 
   for (let i = 0; i < n; i++) {
@@ -94,7 +105,7 @@ for (let iter = 0; iter < 300; iter++) {
     const dx = pos[s].x - pos[d].x;
     const dy = pos[s].y - pos[d].y;
     const dist = Math.sqrt(dx * dx + dy * dy) || 1e-4;
-    const strength = 0.5 + 0.9 * ((w - minW) / (maxW - minW || 1));
+    const strength = 0.4 + 2.6 * ((w - minW) / (maxW - minW || 1));
     const force = ((dist * dist) / k) * strength;
     const ux = dx / dist;
     const uy = dy / dist;
@@ -109,37 +120,35 @@ for (let iter = 0; iter < 300; iter++) {
     pos[i].x += (disp[i].x / len) * Math.min(len, temperature);
     pos[i].y += (disp[i].y / len) * Math.min(len, temperature);
   }
-  temperature *= 0.98;
+  temperature *= 0.985;
 }
 
-// --- Fit layout to the canvas — each axis scaled to its own extent, since a
-// network diagram encodes topology, not metric distance, so isotropy isn't
-// required and independent-axis fitting uses the square canvas fully.
+// --- Fit the layout to the plot area with equal scale on both axes ----------
+// (a network encodes topology, but equal scale keeps edge lengths comparable)
+const KEY_H = 96; // the key row below the network
+const AREA_W = window.ANYPLOT_SIZE.width - 16;
+const AREA_H = window.ANYPLOT_SIZE.height - 16 - 70 - KEY_H;
 const xs = pos.map((p) => p.x);
 const ys = pos.map((p) => p.y);
 const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
 const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-const halfX = (Math.max(...xs) - Math.min(...xs)) / 2 * 1.16 + 0.11;
-const halfY = (Math.max(...ys) - Math.min(...ys)) / 2 * 1.16 + 0.11;
+const spanX = Math.max(...xs) - Math.min(...xs) || 1;
+const spanY = Math.max(...ys) - Math.min(...ys) || 1;
+const MARGIN = 110; // px kept free around the network for node radii and names
+const unitPx = Math.min((AREA_W - 2 * MARGIN) / spanX, (AREA_H - 2 * MARGIN) / spanY);
+const halfX = AREA_W / 2 / unitPx;
+const halfY = AREA_H / 2 / unitPx;
 
 // --- Visual scales: node radius from weighted degree, edge width from weight
 const minDeg = Math.min(...degree);
 const maxDeg = Math.max(...degree);
 const nodeRadius = degree.map((deg) => {
   const norm = (deg - minDeg) / (maxDeg - minDeg || 1);
-  return 13 + Math.sqrt(norm) * 17; // 13 .. 30 CSS px
+  return 13 + Math.sqrt(norm) * 15; // 13 .. 28 CSS px
 });
 
-function edgeWidth(w) {
-  const norm = (w - minW) / (maxW - minW || 1);
-  return 2 + norm * 12; // 2 .. 14 CSS px — distinguishable, never extreme
-}
-
-// The single heaviest trade corridor gets a subtle opacity boost (not a hue
-// change, so the single-series CVD-safe encoding is untouched) — a small
-// extra focal point beyond size/thickness alone, per the review's DE-03 note.
-const heaviestW = maxW;
-const edgeAlpha = (w) => (w === heaviestW ? 0.9 : 0.2 + ((w - minW) / (maxW - minW || 1)) * 0.55);
+const edgeWidth = (w) => 2 + ((w - minW) / (maxW - minW || 1)) * 12; // 2 .. 14 CSS px
+const edgeAlpha = (w) => 0.3 + ((w - minW) / (maxW - minW || 1)) * 0.6;
 const withAlpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
 
 // --- One line dataset per edge, drawn beneath the node dataset (higher order)
@@ -155,89 +164,125 @@ const edgeDatasets = links.map(({ s, d, w }) => ({
   order: 1,
 }));
 
-// --- Custom plugin: node labels and the weight legend, above the datasets ---
+// --- Custom plugin: names just outside the nodes, and the key row ----------
 const networkLayer = {
   id: "networkLayer",
   afterDatasetsDraw(chart) {
     const { ctx, scales, chartArea } = chart;
     ctx.save();
 
-    // node id labels — anchored in the widest open angular gap between a
-    // node's incident edges (falling back to straight south for isolated
-    // nodes), plus a page-background halo behind the text, so a label never
-    // visually merges with an edge stroke crossing beneath it.
     const px = pos.map((p) => scales.x.getPixelForValue(p.x));
     const py = pos.map((p) => scales.y.getPixelForValue(p.y));
 
-    ctx.font = "600 15px sans-serif";
+    // Each name takes the direction, out of 48 around its node, whose box
+    // (hugging the node) touches the fewest edges, nodes and earlier names;
+    // ties go to the direction farthest from the node's own edges.
+    ctx.font = "600 17px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
-    nodes.forEach((node, i) => {
-      const neighbors = adjacency[i];
-      let labelAngle = Math.PI / 2; // default: straight down
-      if (neighbors.length > 0) {
-        const angles = neighbors
-          .map((j) => Math.atan2(py[j] - py[i], px[j] - px[i]))
-          .sort((a, b) => a - b);
-        let bestGap = -Infinity;
-        let bestMid = labelAngle;
-        for (let gi = 0; gi < angles.length; gi++) {
-          const a0 = angles[gi];
-          const a1 = angles[(gi + 1) % angles.length];
-          const gap = ((a1 - a0 + 2 * Math.PI) % (2 * Math.PI)) || 2 * Math.PI;
-          if (gap > bestGap) {
-            bestGap = gap;
-            bestMid = a0 + gap / 2;
+    const placed = [];
+    const hitsBox = (b, x, y, pad) => x > b.x0 - pad && x < b.x1 + pad && y > b.y0 - pad && y < b.y1 + pad;
+    const order = nodes.map((_, i) => i).sort((a, b) => adjacency[a].length - adjacency[b].length);
+    const labelAt = new Array(nodes.length);
+    order.forEach((i) => {
+      const text = nodes[i].id;
+      const bw = ctx.measureText(text).width + 6;
+      const bh = 22;
+      const own = adjacency[i].map((j) => Math.atan2(py[j] - py[i], px[j] - px[i]));
+      let best = null;
+      for (let a = 0; a < 48; a++) {
+        const ang = (2 * Math.PI * a) / 48;
+        const ux = Math.cos(ang);
+        const uy = Math.sin(ang);
+        const reach = nodeRadius[i] + 5 + Math.abs(ux) * bw / 2 + Math.abs(uy) * bh / 2;
+        const cxl = px[i] + ux * reach;
+        const cyl = py[i] + uy * reach;
+        const box = { x0: cxl - bw / 2, x1: cxl + bw / 2, y0: cyl - bh / 2, y1: cyl + bh / 2 };
+        let penalty = 0;
+        links.forEach(({ s, d, w }) => {
+          const len = Math.hypot(px[d] - px[s], py[d] - py[s]);
+          const steps = Math.max(2, Math.ceil(len / 3));
+          const half = edgeWidth(w) / 2;
+          for (let q = 0; q <= steps; q++) {
+            const f = q / steps;
+            if (hitsBox(box, px[s] + (px[d] - px[s]) * f, py[s] + (py[d] - py[s]) * f, half)) {
+              penalty += 1;
+              break;
+            }
           }
+        });
+        nodes.forEach((_, j) => {
+          if (j === i) return;
+          const nx = Math.max(box.x0, Math.min(px[j], box.x1));
+          const ny = Math.max(box.y0, Math.min(py[j], box.y1));
+          if (Math.hypot(nx - px[j], ny - py[j]) < nodeRadius[j] + 2) penalty += 1;
+        });
+        placed.forEach((b) => {
+          if (box.x0 < b.x1 + 3 && box.x1 > b.x0 - 3 && box.y0 < b.y1 + 3 && box.y1 > b.y0 - 3) penalty += 1;
+        });
+        if (box.x0 < chartArea.left || box.x1 > chartArea.right || box.y0 < chartArea.top || box.y1 > chartArea.bottom) {
+          penalty += 1;
         }
-        labelAngle = bestMid;
+        const clear = own.length
+          ? Math.min(...own.map((o) => Math.abs(Math.atan2(Math.sin(ang - o), Math.cos(ang - o)))))
+          : Math.PI;
+        if (!best || penalty < best.penalty || (penalty === best.penalty && clear > best.clear)) {
+          best = { penalty, clear, box, cxl, cyl };
+        }
       }
-      const offset = nodeRadius[i] + 18;
-      const lx = px[i] + Math.cos(labelAngle) * offset;
-      const ly = py[i] + Math.sin(labelAngle) * offset;
-
+      placed.push(best.box);
+      labelAt[i] = best;
+    });
+    nodes.forEach((node, i) => {
       ctx.lineWidth = 4;
       ctx.strokeStyle = t.pageBg;
-      ctx.strokeText(node.id, lx, ly);
-      ctx.fillStyle = t.inkSoft;
-      ctx.fillText(node.id, lx, ly);
+      ctx.strokeText(node.id, labelAt[i].cxl, labelAt[i].cyl);
+      ctx.fillStyle = t.ink;
+      ctx.fillText(node.id, labelAt[i].cxl, labelAt[i].cyl);
     });
 
-    // edge-weight legend
-    const legendW = 300;
-    const legendH = 132;
-    const lx = chartArea.left + 8;
-    const ly = chartArea.top + 8;
-
-    ctx.fillStyle = t.elevatedBg;
-    ctx.fillRect(lx, ly, legendW, legendH);
-    ctx.strokeStyle = t.grid;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(lx, ly, legendW, legendH);
-
+    // key row: side colours, then edge samples for the lightest, middle and heaviest pair
+    const rowY = chartArea.bottom + KEY_H / 2 + 4;
     ctx.textAlign = "left";
+    ctx.font = "16px sans-serif";
+    const sideItems = sides.map((s) => ({ label: s, width: 28 + ctx.measureText(s).width }));
+    const samples = [minW, Math.round((minW + maxW) / 2), maxW];
+    const sampleItems = samples.map((w) => ({ w, label: String(w), width: 64 + ctx.measureText(String(w)).width }));
+    const gap = 36;
+    const caption = SCENES + ":";
+    ctx.font = "600 16px sans-serif";
+    const capW = ctx.measureText(caption).width + 14;
+    const total =
+      sideItems.reduce((a, b) => a + b.width + gap, 0) + capW + sampleItems.reduce((a, b) => a + b.width + gap, 0) - gap;
+    let x = (chart.width - total) / 2;
+
+    ctx.font = "16px sans-serif";
+    sideItems.forEach((it, i) => {
+      ctx.fillStyle = t.palette[i];
+      ctx.beginPath();
+      ctx.arc(x + 9, rowY, 9, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = t.ink;
+      ctx.fillText(it.label, x + 28, rowY + 1);
+      x += it.width + gap;
+    });
+    ctx.font = "600 16px sans-serif";
     ctx.fillStyle = t.ink;
-    ctx.font = "600 15px sans-serif";
-    ctx.fillText(WEIGHT, lx + 16, ly + 28);
-
-    const samples = [minW, (minW + maxW) / 2, maxW];
-    samples.forEach((w, i) => {
-      const rowY = ly + 56 + i * 26;
-
-      ctx.globalAlpha = edgeAlpha(w);
-      ctx.strokeStyle = t.ink;
-      ctx.lineWidth = edgeWidth(w);
+    ctx.fillText(caption, x, rowY + 1);
+    x += capW;
+    ctx.font = "16px sans-serif";
+    sampleItems.forEach((it) => {
+      ctx.strokeStyle = withAlpha(t.ink, edgeAlpha(it.w));
+      ctx.lineWidth = edgeWidth(it.w);
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(lx + 16, rowY);
-      ctx.lineTo(lx + 58, rowY);
+      ctx.moveTo(x + 7, rowY);
+      ctx.lineTo(x + 47, rowY);
       ctx.stroke();
-      ctx.globalAlpha = 1;
-
-      ctx.fillStyle = t.inkSoft;
-      ctx.font = "15px sans-serif";
-      ctx.fillText(`$${Math.round(w)}B`, lx + 70, rowY + 4);
+      ctx.fillStyle = t.ink;
+      ctx.fillText(it.label, x + 58, rowY + 1);
+      x += it.width + gap;
     });
 
     ctx.restore();
@@ -255,12 +300,12 @@ new Chart(canvas, {
     datasets: [
       ...edgeDatasets,
       {
-        label: "Countries",
+        label: "Characters",
         order: 0,
         data: pos,
         pointRadius: nodeRadius,
         pointHoverRadius: nodeRadius,
-        backgroundColor: t.palette[0],
+        backgroundColor: sideOf.map((s) => t.palette[s]),
         borderColor: t.pageBg,
         borderWidth: 2,
       },
@@ -270,7 +315,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: 8 },
+    layout: { padding: { top: 8, left: 8, right: 8, bottom: KEY_H + 8 } },
     plugins: {
       title: {
         display: true,
@@ -281,7 +326,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Edge thickness = trade volume · node size = total trade across all partners",
+        text: "Edge thickness = shared scenes · node size = sum of the scenes on a character's links",
         color: t.inkSoft,
         font: { size: 14, weight: "normal" },
         padding: { bottom: 12 },
