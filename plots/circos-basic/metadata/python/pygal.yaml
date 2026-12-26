@@ -2,57 +2,47 @@ library: pygal
 language: python
 specification_id: circos-basic
 created: '2026-05-15T09:31:54Z'
-updated: '2026-11-21T20:38:34Z'
+updated: '2026-12-26T05:28:36Z'
 generated_by: claude-sonnet
-workflow_run: 44946385751
+workflow_run: 51901156857
 issue: 3005
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - 'Faithful circos construction in pygal.XY: segmented outer ring with gaps, a radial
-    track and ribbons whose stroke width is proportional to the connection value'
-  - Ribbon ends partitioned into per-segment slots ordered by partner position, which
-    keeps crossings down
-  - All eight Imprint positions in canonical order, ribbons colored by source at 0.6
-    alpha, identical data colors in both themes
-  - Library-native interactive HTML output with tooltips and legend toggling
+  - 'Faithful circos construction in pygal.XY: gapped outer ring, a bar track on a
+    pale full-scale band, and ribbons whose stroke width is the value on one scale
+    for the whole plot'
+  - Ribbon ends fill each arc side by side, ordered by partner position to limit crossings
+  - All eight Imprint positions in canonical order, ribbons in the leaving room's
+    color at 0.6 alpha, identical data colors in both themes
+  - Room names placed level outside their arcs with one clear gap, and two captions
+    key ribbon width, color and the bar scale
+  - 'Library-native HTML hover text for every arc, bar and ribbon (e.g. ''Fossils
+    → Ships: 220 visitors'')'
   weaknesses:
-  - 'SC-02 (both): the inner track names its quantity ("Inner ring: expression level")
-    but gives no scale, and its radius is mapped min to max with no stated lower end
-    → state the scale, e.g. the values at the track''s inner and outer edge, or bars
-    from zero with the value of a full bar. Likely cause: the legend entry carries
-    only the track''s name.'
-  - 'SC-02 (both): arcs follow the summed connection strength, but each ribbon end
-    fills only half its slot (RIBBON_FILL = 0.5), so the ends do not fill the arcs
-    and no caption says what arc length means → let the ribbon ends fill their slots
-    or add a caption naming the arc length. Likely cause: RIBBON_FILL = 0.5 and no
-    arc caption.'
-  - 'CQ-04 (code): the series tuple carries a dots field that is always 0 and is unpacked
-    as _dots, the comment on RIBBON_ALPHA describes what RIBBON_FILL holds, and print_values=False
-    / include_x_axis=False restate defaults → drop the dead field and the default
-    options, fix the comment. Likely cause: leftovers from an earlier iteration.'
-  - 'DE-02 (both): the label series draws a tiny dot at each of the eight label anchors
-    (above Chr2, left of Chr4 and Chr5), stray marks with no data meaning → hide them
-    (dots_size=0). Likely cause: chart.add(None, labels, stroke=False, dots_size=1).'
-  - 'Suggestion: the left-side labels (Chr4, Chr5) sit closer to their arcs than the
-    right-side labels; a radial label offset would balance them.'
+  - 'Suggestion: ribbons between neighbouring rooms (Fossils → Ships, Coins → Armor)
+    bend so tightly that the wide stroke folds into a wedge; a control point further
+    from the centre for close pairs would keep them smooth.'
+  - 'Suggestion: the dark-theme ribbons in the darker Imprint hues (Minerals blue,
+    Coins plum) read muted on #1A1A17; a slightly higher ribbon alpha in dark would
+    lift them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid, square 2400x2400
-      Chrome: title "circos-basic · python · pygal · anyplot.ai" in dark ink at top; labels Chr1-Chr7 and ChrX beside their arcs; x title "Ribbon width: connection strength" above a two-row legend (eight segments + "Inner ring: expression level"); all dark on light and readable
-      Data: eight thick opaque arcs with gaps in Imprint order (Chr1 #009E73), a thin dark-grey inner track whose radius encodes expression, 18 translucent constant-width ribbons in their source segment's color crossing the middle; tiny stray dots at each label anchor (e.g. above Chr2, left of Chr4 and Chr5)
+      Chrome: title "circos-basic · python · pygal · anyplot.ai" in dark ink at top; room names Fossils, Ships, Minerals, Textiles, Clocks, Maps, Coins, Armor level outside their arcs with an even gap; two captions below ("Ribbon width: visitors per day · color: the room they leave", "Inner bars: average minutes in the room, full bar = 30"); all dark on light and readable
+      Data: eight opaque outer arcs with gaps in Imprint order (Fossils #009E73, Ships #C475FD, Minerals #4467A3, ...); inside each a pale grey full-scale band with a bar in the room's color growing outward from its inner edge (Ships nearly full, Coins and Clocks short); 32 translucent ribbons in the leaving room's color whose ends fill the inner ring side by side and cross in the middle; no stray dots
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, labels, x title and legend in light ink, all readable; no dark-on-dark text; track line in light grey
-      Data: segment and ribbon colors identical to the light render; ribbons more muted on the dark surface but distinguishable; brand green Chr1 visible; the stray anchor dots show as light specks
+      Chrome: title, room names and captions in light ink, all readable; no dark-on-dark text
+      Data: arc, bar and ribbon colors identical to the light render; the full-scale bands are dark grey and still visible; ribbons more muted on the dark surface but distinguishable at crossings; brand green Fossils clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,62 +54,67 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 64 px, segment labels and legend 44 px; all text readable in
-          both themes
+        comment: Title 64 px, room names and captions 48 px set explicitly; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data
+        comment: Every room name stands outside its arc with the same clear gap; captions
+          clear of the ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segment arcs, track line and ribbons clearly visible in both themes
+        comment: Outer arcs, pale full-scale bands, inner bars and translucent ribbons
+          all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Segments labelled directly, color is not the sole identifier
+        comment: Every room named directly; color is never the only identifier
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, centred circle, legend below; nothing overflows
+        comment: True circle about 70 % of the square canvas, centred, captions below;
+          nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x title names the ribbon-width encoding; legend names the inner ring
+        comment: No axes; the two captions name both encodings with units (visitors
+          per day, minutes)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Eight Imprint positions in order (Chr1 #009E73); correct backgrounds;
-          identical data colors across themes'
+        comment: 'All eight Imprint positions in order (Fossils #009E73); #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing decided beyond it
+        comment: A pale full-scale band behind each inner bar gives the track a frame
+          of its own, and a two-line caption block replaces the legend
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Ribbon ends ordered by partner position to limit crossings, offset
-          by tiny stray dots at all eight label anchors (defect line)
+        comment: Ribbon ends ordered by partner position to limit crossings; room
+          names placed by a box-clearance search so every name keeps the same gap
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,7 +122,7 @@ review:
         passed: false
         comment: Data displayed with no hierarchy chosen beyond the Notes (default)
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,28 +130,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Segmented outer ring, one inner track, ribbons; no unasked layers
+        comment: Segmented outer ring, one inner bar track, ribbons; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: The inner track names its quantity but gives no scale (C4), and arcs
-          follow the summed connection strength while ribbon ends fill only half of
-          each slot, with no caption saying what arc length means (C1) (defect lines)
+        passed: true
+        comment: 'C1: gaps, level names, arcs = visitors in plus out and the ribbon
+          ends fill them; C2: one ribbon per row, both directions, one width scale,
+          captioned; C3: one color per room, ribbons in the leaving room''s color
+          at 0.6 alpha; C4: bars from zero with full bar = 30 captioned, clear of
+          the ribbons; C5: no extra layers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arc lengths follow total connection strength; ribbons at their segments'
-          slots; one width scale
+        comment: Ribbon ends side by side at their slots, width = value on one scale;
+          bars grow from the band's inner edge
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; legend entries match the segments and the track
+        comment: Correct title; rooms labelled directly, captions key the ribbon width,
+          color and bar scale
     data_quality:
       score: 15
       max: 15
@@ -166,24 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal segments, weak to strong connections, both directions on
-          Chr1-Chr6, one varied track
+        comment: Unequal arcs, weak (40) to strong (310) walks, every pair of rooms
+          connected one or both ways, varied track 7-27 min
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented chromosomes Chr1-Chr7 and ChrX with links and expression
-          levels
+        comment: Walks between eight rooms of an invented museum; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Strengths 20-70 and expression 2.4-9.1 plausible; no Check values
-          in the spec
+        comment: 40-310 visitors per day and 7-27 minutes per room plausible; the
+          spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -191,13 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: polar(), arc() and with_alpha() are short helpers above first use
+        comment: Top to bottom; polar(), arc(), with_alpha() and clear_radius() are
+          short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,11 +204,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Dead dots field in the series tuple, a RIBBON_ALPHA comment that
-          describes RIBBON_FILL, and restated defaults (defect line)
+        passed: true
+        comment: No dead fields or restated defaults; the Bezier ribbon path has no
+          pygal call to replace it
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,29 +231,23 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Per-series stroke_style width with butt linecaps for the ribbons
-          and allow_interruptions with None breaks for the segmented track
+        comment: Per-series stroke_style width with butt linecaps for ribbons and
+          bars, allow_interruptions with None breaks for the band, print_labels value
+          labels, series titles as HTML hover text
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-11-21T20:33:41Z'
-  last_kept:
-    pr: 24186
-    code: regression
-    note: '#24186 was kept because the review found it worse than the live version
-      here: The width key now misstates the encoding: the caption says the ribbon
-      ends count visitors leaving the room, but each row is a separate ribbon equally
-      wide at both ends, so half the ends on every arc a. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-26T05:24:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - layer-composition
+  - hover-tooltips
   - html-export
+  - layer-composition
+  - annotations
   patterns:
   - groupby-aggregation
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
