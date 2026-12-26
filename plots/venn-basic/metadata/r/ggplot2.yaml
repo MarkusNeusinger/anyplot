@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: venn-basic
 created: '2026-09-09T21:17:40Z'
-updated: '2026-12-06T23:38:30Z'
+updated: '2026-12-26T08:20:56Z'
 generated_by: claude-sonnet
-workflow_run: 47716389230
+workflow_run: 51919803440
 issue: 2444
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,41 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Region counts derived from the inclusive rows by a general inclusion-exclusion
-    over the flag matrix (lines 43-46); all seven exclusive values (67, 37, 27, 28,
-    13, 18, 12) and their percentages check out against the data
-  - Circle radii scale with sqrt(set size), so circle area follows set size (Python
-    120 > SQL 95 > R 70) and the larger set is never the smaller circle
-  - Region labels sit at the centroid of each exclusive region computed on a grid
-    (lines 75-85), so every count lands inside its own region, and set labels sit
-    outside their circles clear of all outlines
-  - 'Clear typographic hierarchy: bold counts over smaller INK_SOFT percentages, bold
-    set labels carrying n=, a slightly larger triple-overlap count, all theme-adaptive
-    through PAGE_BG/INK/INK_SOFT'
-  - Data block keyed by column constants with one row per set and per overlap, exactly
-    the spec's inclusive table shape, so the file adapts to another two- or three-set
-    table
+  - Exclusive counts derived by a general inclusion-exclusion over the region flags;
+    all seven values (31, 28, 45, 9, 24, 16, 32) and their percentages of 185 check
+    out against the inclusive table
+  - Circle areas equal the set sizes and each pair's distance is solved with uniroot
+    so the whole lens has the area of the pair's shared count, as the spec asks
+  - Outlines drawn in a separate geom_path layer above all fills, so every circle
+    edge can be followed all the way round in both themes
+  - Region labels at the centroid of each exclusive region; set names with totals
+    in the free corner beside each circle; subtitle states what is counted and the
+    total
+  - View sized from the measured gtable layout (ggplotGrob) so the circles take a
+    chosen 83 % of the square canvas
   weaknesses:
-  - 'Suggestion: placing the circle centres so the pairwise overlap areas follow the
-    intersection sizes (Python-SQL 40 > SQL-R 30 > Python-R 25) would make the overlaps
-    proportional as well as the circles.'
-  - 'Suggestion: the INK_SOFT percentage under 13 on the teal Python-R blend in the
-    light render has the lowest contrast of the region text; INK at reduced weight
-    would lift it.'
+  - 'Suggestion: the Flour name sits in the top-left canvas corner while its circle
+    is centred at the top; a spot closer to the circle''s own edge would tie name
+    and circle together more directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white; square 2400x2400 canvas.
-      Chrome: title "venn-basic · r · ggplot2 · anyplot.ai" centred at the top in dark ink at ~50% width; bold dark set labels "Python (n=120)" above the top circle, "SQL (n=95)" below the lower-left circle and "R (n=70)" below the lower-right circle, all outside their circles and clear of the outlines. All text readable.
-      Data: three translucent circles with INK_SOFT outlines: Python #009E73 (largest, top), SQL #C475FD (lower left), R #4467A3 (smallest, lower right). Blends: Python-SQL lavender-blue, Python-R teal, SQL-R violet, triple overlap deeper blue. Each region shows a bold dark count with a smaller grey percentage: 67/33%, 37/18%, 27/13%, 28/14%, 13/6%, 18/9%, and a larger 12/6% at the centre. Diagram is centred and fills the canvas.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title "venn-basic · r · ggplot2 · anyplot.ai" centred at the top in dark ink, grey subtitle "Recipes in a cookbook by ingredient, 185 altogether" under it; bold dark set names "Flour (n=117)" top-left, "Egg (n=96)" bottom-left, "Milk (n=85)" bottom-right in the free corners. All readable.
+      Data: three translucent circles (alpha 0.5) with INK_SOFT outlines on top: Egg #009E73 lower left, Milk #C475FD lower right, Flour #4467A3 (largest) on top. Each region shows a bold count over a smaller percentage, all in dark ink: 45/24% (Flour only), 31/17% (Egg only), 28/15% (Milk only), 24/13% (Egg&Flour), 16/9% (Milk&Flour), 9/5% (Egg&Milk), 32/17% centre. Circles fill about 83 % of the height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, set labels and counts in light ink #F0EFE8, percentages in #B8B7B0; no dark-on-dark text anywhere, every label reads on the darker blended fills.
-      Data: same three Imprint hues in the same order and same geometry as the light render (green, lavender, blue at alpha 0.5); fills look deeper only because they composite over the dark page. Outlines in light grey stay visible. Brand green clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, set names, counts and percentages in light ink #F0EFE8, subtitle in #B8B7B0; no dark-on-dark text, every label reads on the darker blends.
+      Data: same three Imprint hues, same geometry; fills look deeper only because they composite over the dark page; light-grey outlines stay visible all the way round; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,47 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12 pt, counts 5.6/7.0 mm, set labels 4.6 mm,
-          percentages 3.6 mm); all readable in both themes
+        comment: Sizes set explicitly (title 12 pt, subtitle 9 pt, counts 5.6 mm,
+          percentages 3.6 mm, set names 4.2 mm); all text reads on every fill in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Set labels sit outside their circles clear of outlines; no text collisions
+        comment: No text collides with other text or outlines; set names stand in
+          free corners clear of the circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles, outlines and all seven regions clearly visible in both themes
+        comment: Circles, outlines (drawn on top of all fills) and all seven regions
+          clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Every region carries a numeric label, so identification never rests
-          on hue alone
+        comment: Every region carries a number, so nothing rests on hue alone; blended
+          overlap hues close to each other are permitted by the spec
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, diagram centred and filling it with balanced margins;
-          nothing cut off
+        comment: Square canvas for a round drawing; the circles fill about 83 % of
+          the height with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; set labels carry readable names and n=
+        comment: N/A (no axes); the subtitle says what is counted
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order #009E73, #C475FD, #4467A3; backgrounds #FAF8F1 / #1A1A17;
-          categorical colors identical across themes'
+        comment: 'Imprint order #009E73 (Egg), #C475FD (Milk), #4467A3 (Flour); backgrounds
+          #FAF8F1 / #1A1A17; categorical colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -108,22 +106,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Three-level type hierarchy (bold counts, soft smaller percentages,
-          bold n= set labels) decided beyond the baseline
+        comment: 'Two-level region typography (bold INK count over a lighter percentage),
+          bold set names carrying their totals, a soft subtitle under the title: decided
+          beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Region labels placed at computed region centroids and set labels
-          offset outside each circle by a fixed gap; theme_void with no chrome
+        comment: Outlines layered above every fill so each edge can be followed, region
+          labels at computed region centroids, set names placed in the free canvas
+          corner nearest each circle, drawing sized to a chosen share of the canvas
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: The triple-overlap count is set larger (7.0 vs 5.6 mm), a size-variation
-          focal point the implementation chose
+        passed: false
+        comment: Data displayed with context in the subtitle; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,26 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-set proportional Venn diagram; no extra encodings or layers
+        comment: Three-set area-proportional Venn diagram; no extra encodings or layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Exclusive counts and percentages in each region, translucent distinct
-          colors, area-proportional circles, set labels outside circles
+        comment: 'Checked every Notes and ''A good version shows'' bullet: exclusive
+          counts and percentages inside each region, circle areas follow set sizes,
+          each pair''s whole overlap solved to its shared count (lens area + uniroot),
+          translucent distinct colors, set totals beside names, subtitle says what
+          is counted and the total'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Labels at region centroids; radii follow sqrt(size)
+        comment: Labels sit at region centroids; circle areas and pair distances computed
+          from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; sets labelled directly, no legend needed
+        comment: Title format exact; sets named directly beside their circles, no
+          legend needed
     data_quality:
       score: 15
       max: 15
@@ -162,20 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 regions non-empty with distinct values
+        comment: All seven regions non-empty with uneven values; pairs share different
+          amounts
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral scenario: candidates'' skills in Python, SQL and R'
+        comment: 'Neutral, comprehensible scenario: recipes in a cookbook by ingredient
+          (egg, milk, flour)'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked inclusion-exclusion: 120-40-25+12=67, 95-40-30+12=37, 70-25-30+12=27,
-          28, 13, 18, 12; percentages of 202 total match the render'
+        comment: 'Checked inclusion-exclusion: Egg only 96-41-56+32=31, Milk only
+          85-41-48+32=28, Flour only 117-56-48+32=45, Egg&Milk 9, Egg&Flour 24, Milk&Flour
+          16, all 32; total 185; percentages 17/15/24/5/13/9/17 match the render'
     code_quality:
       score: 10
       max: 10
@@ -185,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only anonymous functions passed to vapply/lapply/apply,
-          no named helpers
+        comment: Top to bottom; one short pure math helper lens_area() above its first
+          use, otherwise anonymous functions passed to vapply/lapply/uniroot
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,7 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: General inclusion-exclusion and centroid placement; no fake UI
+        comment: Lens-area root finding and centroid placement have no available call;
+          no dead code or fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,7 +221,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png via ragg::agg_png at 2400x2400
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -220,26 +229,26 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'geom_polygon + geom_text layers, scale_fill_manual, coord_fixed,
-          theme_void: correct, at the default'
+        comment: 'geom_polygon + geom_path + geom_text layers, scale_fill_manual,
+          coord_fixed, theme_void: correct, at the default'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: Builds a frame plot and reads its gtable layout through ggplotGrob()
+          to size the view so the circles take a chosen share of the canvas - ggplot2/gtable-specific
+          introspection
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T23:35:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T08:17:03Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - annotations
   - layer-composition
-  patterns:
-  - matrix-construction
+  - annotations
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
