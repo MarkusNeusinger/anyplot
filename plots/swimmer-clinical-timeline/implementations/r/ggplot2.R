@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(dplyr)
@@ -174,7 +174,8 @@ p <- ggplot() +
     color     = INK,
     linewidth = 0.7
   ) +
-  coord_flip() +
+  coord_flip(clip = "off") +
+  scale_x_discrete(expand = expansion(add = c(0.6, 0.4))) +
   scale_fill_manual(values = IMPRINT_PALETTE, name = ARM) +
   scale_shape_manual(values = setNames(EVENT_SHAPES, EVENT_LABELS), name = "Clinical Event") +
   scale_color_manual(values = setNames(EVENT_COLORS, EVENT_LABELS), name = "Clinical Event") +
@@ -188,7 +189,7 @@ p <- ggplot() +
     title   = "swimmer-clinical-timeline · r · ggplot2 · anyplot.ai",
     x       = NULL,
     y       = DURATION,
-    caption = "→ Arrow indicates patient still on treatment at data cutoff"
+    caption = "Arrow: patient still on study at data cutoff"
   ) +
   theme_minimal(base_size = 8) +
   theme(
