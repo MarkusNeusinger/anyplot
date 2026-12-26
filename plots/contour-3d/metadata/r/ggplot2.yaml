@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: contour-3d
 created: '2026-09-10T00:14:34Z'
-updated: '2026-12-06T18:21:58Z'
+updated: '2026-12-26T17:02:30Z'
 generated_by: claude-sonnet
-workflow_run: 47684055495
+workflow_run: 51977845920
 issue: 3230
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,48 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Level curves lifted to their bilinearly interpolated surface heights and repeated
-    as dashed contours on the base plane directly below, matching the spec's 3D contour
-    form
-  - scale_fill_stepsn with the imprint_seq fields stops per theme; its 0.5-step breaks
-    coincide with the isoline levels, so bands and lines read as one contour system
-  - Theme tokens threaded through all chrome; isolines switch to INK so they stay
-    distinguishable on the surface in both themes
-  - Data block takes a long table with column constants and rebuilds the grid matrix
-    from it, tolerating missing cells
-  - The axis lines run behind the surface, so the relief hides the parts of the x,
-    y and z axes it covers
+  - Opaque surface cut exactly at every contour level into triangles that are sorted
+    far to near together with the level-curve ribbons, the dashed base rings and the
+    E axis, so every hidden curve part, ring and axis piece vanishes behind the relief
+    and each of the six level curves runs exactly along the edge between two color
+    bands
+  - Right-handed orthographic camera (x to the right, y to the left, E upward); x
+    and y run along the two front edges of the base plane and E stands at the left
+    corner, each numeral beside a short tick on its own axis and each bold axis name
+    set parallel to its own edge
+  - One scale_colour_stepsn object, trained once and reused with $map(), colors the
+    bands and draws the color bar, so the bands, the 0.5-step level curves and the
+    color bar breaks are one contour system using the imprint_seq fields stops for
+    each theme
+  - Theme tokens reach all chrome; level curves switch between INK in light and light
+    ink in dark, so they stand out from the surface in both themes
+  - The Data block takes a long table with column constants and rebuilds the grid
+    matrix from it, tolerating missing cells
   weaknesses:
-  - 'VQ-02 (both): the far halves of the 0.5 and 1.0 isoline rings and the dashed
-    base-plane contours are drawn on top of the hill and of the surface''s front edge
-    that should hide them, so hidden lines show through the relief → draw each line
-    segment only where the surface does not cover it (depth-sort the line segments
-    with the quads, or draw the base contours before the surface polygons). Likely
-    cause: geom_path(surface_lines) and geom_path(base_lines) layered after geom_polygon(surface_df).'
-  - 'Suggestion: color the bands from the isoline polygons (or a finer interpolated
-    mesh) so band edges follow the smooth level curves instead of the saw-toothed
-    quad steps.'
-  - 'Suggestion: the z tick column (-1..3) sits 4.5 units left of its axis line and
-    its ''-1'' interleaves with the y ticks ''-2'' and ''0''; short tick marks or
-    a smaller offset would tie each label to its axis.'
+  - 'Suggestion: the triangle mesh leaves faint anti-aliasing seams across the surface,
+    most visible on the dark olive bands; a hairline outline in each band''s own color
+    on the band polygons would close them.'
+  - 'Suggestion: the two ''-4'' numerals at the front corner sit side by side as ''-4
+    -4''; a slightly larger tick gap at that corner would separate them more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centred title 'contour-3d · r · ggplot2 · anyplot.ai' in dark ink; soft-ink axis lines from the back floor corner, now hidden behind the surface where it covers them (z axis visible above the summit, x and y axes emerging beside the surface); bold axis titles x (m), y (m), E (kV/m); floating tick labels (-4..4 on x and y, -1..3 on z); stepped color bar 'E (kV/m)' 0.5-3.0 on the right. All readable.
-      Data: single smooth peak as a 40x40 quad mesh filled with the imprint_seq light fields stops (pale mint low, brand green #009E73, deep blue, dark violet summit); six dark isolines at 0.5 steps on the surface, their far arcs visible through the hill; dashed grey contours on the base plane, drawn over the surface's front edge.
+      Chrome: centred title 'contour-3d · r · ggplot2 · anyplot.ai' in dark ink; x axis along the right front edge of the base plane (-4..4, ticks with numerals beside them), y axis along the left front edge (-4..4), E axis upright at the left corner (0, 1, 2, 3); bold axis names x (m) and y (m) parallel to their edges, E (kV/m) rotated beside the E axis; faint back edges hidden by the relief; stepped color bar 'E (kV/m)' with 0.5..3.0 on the right. All text readable.
+      Data: 40x40 field with a single smooth peak drawn as an opaque surface in imprint_seq light fields stops (pale mint low, brand green #009E73, deep blue, dark violet summit), banded at the six 0.5-step levels; six dark level curves run exactly on the band edges, each at one height; the surface hides everything behind it; one dashed grey base ring is visible through the gap under the lifted front-right edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout; title and axis titles in light ink, ticks and axis lines light grey; no dark-on-dark text.
-      Data: continuous ramp uses the dark fields stops (dark olive low, brand green, pale blue summit); isolines in light ink visible on the surface including the summit ring; dashed base contours faint grey but visible.
+      Chrome: same layout; title and axis names in light ink, numerals, ticks and axis lines in light grey; no dark-on-dark text.
+      Data: the ramp uses the dark fields stops (dark olive low, brand green, pale blue summit), as it should for a continuous ramp; level curves in light ink clearly visible on every band; faint triangle seams show slightly on the olive bands; dashed base ring faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,34 +60,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, bold axis titles ~9 pt, tick labels ~8 pt, legend text
-          set; all readable in both themes
+        comment: Title 12 pt, numerals ~9 pt, bold axis names, legend text set; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Axis lines now behind the surface; far isoline arcs and base contours
-          still drawn over the relief that hides them (defect line); no text collisions
+        passed: true
+        comment: No text collisions; the opaque surface hides the curve parts, rings
+          and axis pieces behind it
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 40x40 mesh with hairline page-colored edges, six isolines and dashed
-          base contours visible in both themes
+        comment: Level curves stand out from every band in both themes; color bar
+          swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness and hue; no red-green signal
+        comment: Sequential ramp varies in lightness; neighbouring bands distinct;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, relief centred with color bar right, nothing cut off
+        comment: 3200x1800; relief fills the canvas with the color bar at right, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,8 +101,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops per theme (mint-green-blue-violet light,
-          olive-green-pale blue dark); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq fields stops for each theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -111,15 +111,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bold ink axis titles against soft-ink ticks; stepped color bands
-          whose breaks coincide with the isoline levels
+        comment: 'Bold ink axis names set parallel to their own edges against soft-ink
+          numerals: a typographic hierarchy decided for the 3D box'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Hairline page-colored mesh edges and translucent dashed base contours
-          kept quiet beneath the relief
+        comment: Short ticks with numerals beside them, back edges kept faint at alpha
+          0.35, level curves exactly on the band edges; faint triangle seams keep
+          it from more
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,15 +143,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sequential colormap, regular 0.5-step isolines, base-plane projection,
-          color bar; C1-C5 met
+        comment: Sequential colormap, regular 0.5-step curves, base-plane rings, color
+          bar, axis names and numerals at their own edges, right-handed, opaque surface
+          hides what lies behind; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y/z mapped correctly; isolines at interpolated surface heights,
-          base contours directly below
+        comment: Bands cut exactly at the levels; curves at their z heights; base
+          rings directly below; E axis from 0 with whole-number ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,13 +168,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Surface, nested isolines and base projection on a 40x40 grid
+        comment: Surface, nested level curves, base projection on a 40x40 grid
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Electric field intensity around a point charge, neutral
+        comment: Electric field intensity over a plane, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -188,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short projection and interpolation helpers above first
-          use, lapply lambdas
+        comment: Top to bottom; short math helpers (projection, clip_level, ribbon)
+          above first use; lapply lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,14 +203,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr (bind_rows), ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Projection and painter's sort are needed since ggplot2 has no 3D
-          grammar; no fake UI
+        comment: Projection, triangle clipping and painter's sort are needed because
+          ggplot2 has no 3D grammar; contourLines used for the base rings; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,29 +227,34 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Layered geoms on data frames, coord_fixed, theme_void; default
+        comment: Layered geoms on data frames, scale_fill_identity, coord_fixed, theme_void;
+          default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Binned scale_fill_stepsn with per-theme stop positions, breaks aligned
-          to the contour levels
+        comment: A binned scale_colour_stepsn ggproto scale trained with $train()
+          and reused with $map() so one scale colors the polygons and draws the stepped
+          color bar
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:18:42Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T16:58:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - 3d-projection
   - colorbar
-  - contour-lines
+  - 3d-projection
+  - layer-composition
+  - manual-ticks
+  - patches
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - interpolation
-  - contour-extraction
   styling:
+  - minimal-chrome
+  - custom-colormap
   - publication-ready
