@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-21
@@ -55,10 +55,10 @@ def project(xn, yn, zn):
 
 
 # Columns: set these to your table's column names
-X_POS = "x"  # role: x
-Y_POS = "y"  # role: y
-Z_POS = "z"  # role: z
-TIME = "Time (s)"  # role: color
+X_POS = "Convection rate x"  # role: x
+Y_POS = "Temperature difference y"  # role: y
+Z_POS = "Vertical temperature variation z"  # role: z
+TIME = "Model time"  # role: color
 
 # Data: replace this block with your own table, for example df = pd.read_csv("trajectory.csv")
 sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
@@ -116,9 +116,9 @@ axis_rows = [
     (-0.5, -0.5, -0.5, -0.5, -0.5, 0.5),
 ]
 label_rows += [
-    (0.0, -0.5 - 0.22, -0.5, X_POS, "title"),
-    (0.5 + 0.22, 0.0, -0.5, Y_POS, "title"),
-    (-0.5, -0.5 - 0.2, 0.0, Z_POS, "title"),
+    (0.0, -0.5 - 0.27, -0.5, X_POS, "title"),
+    (0.5 + 0.24, -0.07, -0.5, Y_POS, "title"),
+    (-0.5, -0.5 - 0.24, 0.0, Z_POS, "title"),
 ]
 
 
@@ -135,7 +135,11 @@ edges = segments(axis_rows)
 labels = pd.DataFrame(label_rows, columns=["bx", "by", "bz", "text", "kind"])
 labels["sx"], labels["sy"] = project(labels["bx"], labels["by"], labels["bz"])
 tick_labels = labels[labels["kind"] == "tick"]
-axis_titles = labels[labels["kind"] == "title"]
+axis_titles = labels[labels["kind"] == "title"].copy()
+# Each axis name runs along its edge: angle of the projected edge, kept upright for reading
+edge_dirs = [edges.iloc[i] for i in range(3)]
+angles = [np.degrees(np.arctan2(e["sy1"] - e["sy0"], e["sx1"] - e["sx0"])) for e in edge_dirs]
+axis_titles["angle"] = [a + 180 if a > 90 else a - 180 if a < -90 else a for a in angles]
 
 plot = (
     ggplot()
@@ -146,7 +150,12 @@ plot = (
     + geom_path(path, aes(x="sx", y="sy", color=TIME), size=0.55, lineend="round")
     + geom_text(tick_labels, aes(x="sx", y="sy", label="text"), color=INK_SOFT, size=8, inherit_aes=False)
     + geom_text(
-        axis_titles, aes(x="sx", y="sy", label="text"), color=INK, size=10, fontstyle="italic", inherit_aes=False
+        axis_titles,
+        aes(x="sx", y="sy", label="text", angle="angle"),
+        color=INK,
+        size=9,
+        fontstyle="italic",
+        inherit_aes=False,
     )
     + scale_color_gradientn(
         colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS], guide=guide_colorbar(nbin=200)
