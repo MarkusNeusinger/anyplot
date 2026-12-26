@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:14:23Z'
-updated: '2026-12-26T11:44:53Z'
+updated: '2026-12-26T11:55:12Z'
 generated_by: claude-sonnet
-workflow_run: 51941856494
+workflow_run: 51943107961
 issue: 744
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,45 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Ink-colour halo path beneath each outline and ink-stroked shape-21 markers keep
+  - Ink-color halo path beneath each outline and ink-stroked shape-21 markers keep
     the lavender series crisp on both backgrounds
   - Ring values set on the data-free gap between Salty and Pungent, clear of both
-    outlines, at 10 px
-  - coord_fixed keeps the rings true circles; geom_path draws rings, spokes and closed
-    straight-sided polygons at the exact values
+    outlines
+  - coord_fixed in a one-panel gggrid keeps the rings true circles and paints the
+    whole square canvas; geom_path draws rings, spokes and closed straight-sided polygons
+    at the exact values
   - 'layer_tooltips shows the age over ''Attribute: value'' on the corners, with tooltips
-    switched off on the chrome layers and the axis tooltip blanked'
+    switched off on the chrome layers'
   - Subtitle names the kind of number and the scale (mean panel intensity from 0 to
     10); theme tokens threaded through all chrome
   weaknesses:
-  - 'VQ-02 (both): the legend title ''Age'' touches the box of the first legend key
-    with no gap → at least a few px of space between title and keys. Likely cause:
-    the default legend title spacing with legend_position=''bottom''; a legend_title
-    margin or a line break before the keys.'
-  - 'CQ-04 (code): the axis limits ±1.32×ring_max are set twice, in coord_fixed(xlim,
-    ylim) on line 159 and again in scale_x_continuous/scale_y_continuous on lines
-    161-162 → keep only coord_fixed. Likely cause: the older scale limits kept after
-    coord_fixed was added.'
   - 'Suggestion: a slightly smaller legend key box would let the legend sit lighter
     under the chart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: title 'radar-basic · python · letsplot · anyplot.ai' in dark ink top-left (~55% width), soft-ink subtitle 'One hard cheese at two ages, mean panel intensity from 0 to 10'; seven attribute names (Milky top, then clockwise Creamy, Sweet, Nutty, Salty, Pungent, Crumbly) in dark ink outside the outer ring; ring values 2-10 in soft ink in the gap between Salty and Pungent; legend 'Age' (3 months, 18 months) below in an elevated box, its title touching the first key. All readable.
-      Data: five faint grey circular rings and seven spokes; 3 months polygon #009E73 high on Milky/Creamy, 18 months #C475FD high on Nutty/Salty/Pungent/Crumbly, light alpha fills blending blue-grey where they overlap, outlines over a dark ink halo, large ink-stroked markers. First series is #009E73.
+      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas.
+      Chrome: title 'radar-basic · python · letsplot · anyplot.ai' in dark ink top-left, soft-ink subtitle 'One hard cheese at two ages, mean panel intensity from 0 to 10'; seven attribute names (Milky at the top, then clockwise Creamy, Sweet, Nutty, Salty, Pungent, Crumbly) in dark ink outside the outer ring; ring values 2-10 in soft ink between Salty and Pungent; legend 'Age' (3 months, 18 months) centred below in an elevated box with a clear gap between title and keys. All readable.
+      Data: five faint grey circular rings and seven spokes; 3 months polygon #009E73 high on Milky/Creamy, 18 months #C475FD high on Nutty/Salty/Pungent/Crumbly, light fills blending blue-grey where they overlap, outlines over a dark ink halo, large ink-stroked corner markers. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: same title, subtitle, names, ring values and legend in light ink (#F0EFE8 / #B8B7B0); legend box #242420. No dark-on-dark text.
-      Data: identical #009E73 / #C475FD series colours; halo and marker strokes flip to light ink; rings and spokes subtle but visible; fills darker against the page but outlines and rings readable through them.
+      Data: identical #009E73 / #C475FD series colors; halo and marker strokes flip to light ink; rings and spokes subtle but visible; outlines and rings readable through the fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,15 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, subtitle and category names 12 px, ring values 10 px,
-          legend 10-12 px; all set explicitly and readable in both themes
+        comment: Title 16 px, subtitle and attribute names 12 px, ring values 10 px,
+          legend 10-12 px, all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The legend title 'Age' butts against the first legend key's box (defect
-          line); no other text collisions, ring values clear of both outlines
+        passed: true
+        comment: No text collisions; the legend title 'Age' now stands clear of the
+          first key, ring values clear of both outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,28 +72,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe; ink halo adds contrast
+        comment: Green against lavender is CVD-safe; the ink halo adds contrast to
+          the lavender outline
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Legend below and limits at ±1.32×ring_max in a one-panel gggrid:
-          the radar with its names fills the square canvas'
+        comment: Square canvas filled by the radar and its names through a one-panel
+          gggrid; legend centred below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subtitle names the kind of number (mean panel intensity, 0 to 10);
-          attribute names at the spoke ends
+        comment: Subtitle names the kind of number and the scale (mean panel intensity
+          from 0 to 10); attribute names at the spoke ends
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '3 months #009E73 first, 18 months #C475FD, identical across themes;
-          #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
+        comment: '3 months #009E73 first, 18 months #C475FD second, identical across
+          themes; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -110,23 +104,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Ink-colour halo under each outline and ink-stroked shape-21 markers,
-          a contrast treatment beyond the baseline; quiet subtitle in soft ink under
-          the title
+        comment: Ink-color halo path under each outline and ink-stroked shape-21 markers,
+          a contrast treatment beyond the baseline; soft-ink subtitle under the title
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Ring values set on the data-free gap between Salty and Pungent, rings
-          and spokes kept faint at alpha 0.3
+        comment: Ring values placed on the data-free gap between Salty and Pungent;
+          rings and spokes kept faint at alpha 0.3
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with equal weight; no hierarchy chosen beyond the
-          Notes
+        comment: Both profiles displayed with equal weight; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,23 +129,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic radar chart with two polygons, no unasked layers
+        comment: Basic radar chart with two polygons on one set of spokes, no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Rings at 2/4/6/8/10 with values, centre at 0, names outside the outer
+        comment: Rings at 2/4/6/8/10 with values, center at 0, names outside the outer
           ring, closed straight-sided polygons, light fills, legend, spokes from the
-          top clockwise in table order, subtitle naming the kind of number; all 'A
-          good version shows' bullets met
+          top clockwise in table order, subtitle naming the kind of number; C1-C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at their values on seven evenly spaced spokes, coord_fixed
-          keeps the rings true circles
+        comment: Vertices at their values on seven evenly spaced spokes; coord_fixed
+          keeps the rings true circles; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,17 +170,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hard cheese tasting panel at two ages, a neutral sensory profile
+        comment: Hard cheese at two ages rated by a tasting panel, a neutral sensory
+          profile with clear attribute names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the requested values: Milky 7.2 at the top, Nutty
-          6.9, Crumbly 7.5, Pungent 0.9 read off the rings; data typed in the table;
-          no Check values in the spec'
+        comment: 'Read off the rings: Milky 7.2 at the top, Crumbly 7.5, Nutty 6.9,
+          Pungent 0.9 near the center; matches the table; no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -209,52 +203,49 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis limits set twice, in coord_fixed and again in scale_x/y_continuous
-          (defect line)
+        passed: true
+        comment: Axis limits set once, in coord_fixed; no redundant code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; current
+          API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
         comment: Grammar-of-graphics layering on a melted frame, manual scales, coord_fixed
-          for the equal aspect
+          and gggrid as the library prompt asks; polar geometry computed by hand
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'layer_tooltips with a series title and an ''Attribute: value'' line,
-          tooltips=''none'' on the chrome layers and axis_tooltip blanked: lets-plot''s
-          own tooltip API'
+        comment: 'layer_tooltips with the age as title and an ''Attribute: value''
+          line, tooltips=''none'' on the chrome layers, axis tooltip blanked'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
-  rendered_at: '2026-12-26T11:41:07Z'
+  rendered_at: '2026-12-26T11:52:01Z'
 impl_tags:
   dependencies: []
   techniques:
-  - polar-projection
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  dataprep:
   - wide-to-long
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
-  - dark-theme
+  - edge-highlighting
