@@ -25,7 +25,7 @@ An arc diagram arranges nodes along a single horizontal line and draws connectio
 - Use semi-transparent arcs when many connections overlap
 - Node labels should be readable along the axis
 - Consider color coding edges by type or weight when applicable
-- When arc thickness, opacity or color carries a value, a small legend or the subtitle names it
+- When arc thickness, opacity or color encodes a weight or a type, a small legend or the subtitle says what it stands for
 
 ## What a good version looks like
 
