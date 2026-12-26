@@ -54,7 +54,7 @@ spindle_centers = [5, 13, 21, 27, 36, 44, 50, 56]  # eight spindles, each about 
 spindle_freqs = [12, 13, 12.5, 13.5, 12, 14, 13, 12.5]  # 12 to 14 Hz
 spindle_gains = [1, 0.8, 1, 0.7, 0.9, 1, 0.6, 0.8]
 spindles = np.zeros_like(t)
-for center, freq, gain in zip(spindle_centers, spindle_freqs, spindle_gains):
+for center, freq, gain in zip(spindle_centers, spindle_freqs, spindle_gains, strict=True):
     spindles += 20 * gain * np.sin(2 * np.pi * freq * t) * np.exp(-0.5 * ((t - center) / 0.25) ** 2)
 noise_spectrum = np.fft.rfft(rng.normal(size=len(t)))
 noise_spectrum /= np.maximum(np.fft.rfftfreq(len(t), 1 / fs), 0.5)  # background falls with frequency
