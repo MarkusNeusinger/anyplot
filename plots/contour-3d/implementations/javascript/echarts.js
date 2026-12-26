@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-3d: 3D Contour Plot
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-26
+// Quality: 86/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
@@ -142,14 +142,14 @@ function projectRaw(x, y, zData) {
 // LABEL_FRAC extends the fitted box beyond the data cube so the axis titles
 // (anchored past the last tick) still land inside the canvas. Re-run after
 // every camera change since rotating shifts the projected bounding box.
-const LABEL_FRAC = 0.44;
-const TOP_MARGIN = 65;
-const BOTTOM_MARGIN = 35;
-const LEFT_MARGIN = 50;
-const RIGHT_MARGIN = 230; // room for the piecewise elevation legend
+const LABEL_FRAC = 0.3;
+const TOP_MARGIN = 60;
+const BOTTOM_MARGIN = 20;
+const LEFT_MARGIN = 40;
+const RIGHT_MARGIN = 200; // room for the piecewise elevation legend
 const drawW = size.width - LEFT_MARGIN - RIGHT_MARGIN;
 const drawH = size.height - TOP_MARGIN - BOTTOM_MARGIN;
-const PAD = 1.05;
+const PAD = 1.0;
 
 let scale, originX, originY;
 function fitProjection() {
@@ -287,14 +287,10 @@ const tickRange = (lo, hi) =>
 const kmText = (v) => String(Math.round(v * 10) / 10);
 const zTicks = [zMin, zMid, zMax].map((v) => Math.round(v / 10) * 10);
 const axisStyle = { stroke: t.inkSoft, lineWidth: 2 };
-function buildAxes() {
-  // Nearest base corner: the side of each axis that faces the viewer.
+// Per-view values: the base edges facing the viewer and the leftmost corner.
+function nearView() {
   const sx = cosAz >= 0 ? 1 : -1;
   const sy = sinAz >= 0 ? 1 : -1;
-  const xEdge = sx > 0 ? xMax : xMin;
-  const yEdge = sy > 0 ? yMax : yMin;
-  // Leftmost base corner on screen, and the outward direction (along x or y)
-  // that leads farthest to the left of the picture.
   let left = null;
   for (const cx of [-1, 1]) {
     for (const cy of [-1, 1]) {
@@ -302,72 +298,75 @@ function buildAxes() {
       if (!left || v < left.v - 1e-9) left = { cx, cy, v };
     }
   }
-  const outY = left.cy * cosAz <= -left.cx * sinAz + 1e-9;
   const leftward = -Math.min(left.cy * cosAz, -left.cx * sinAz);
-  const zShift = -Math.max(0, 0.7 - leftward) * 80; // px, keeps labels off the axis when it turns edge-on
-  const zx = left.cx > 0 ? xMax : xMin;
-  const zy = left.cy > 0 ? yMax : yMin;
+  return {
+    sx,
+    sy,
+    xEdge: sx > 0 ? xMax : xMin,
+    yEdge: sy > 0 ? yMax : yMin,
+    zx: left.cx > 0 ? xMax : xMin,
+    zy: left.cy > 0 ? yMax : yMin,
+    outY: left.cy * cosAz <= -left.cx * sinAz + 1e-9,
+    left,
+    leftward,
+    // px, keeps labels off the elevation axis when it turns edge-on
+    zShift: -Math.max(0, 0.7 - leftward) * 80,
+  };
+}
+function buildAxes() {
+  const v = nearView();
   const zOut = (k) =>
-    outY ? [zx, zy + left.cy * TICK_Y * k] : [zx + left.cx * TICK_X * k, zy];
+    v.outY
+      ? [v.zx, v.zy + v.left.cy * TICK_Y * k]
+      : [v.zx + v.left.cx * TICK_X * k, v.zy];
+  // Each axis: line ends, tick values, and where tick, label and title sit.
   const axes = [
     {
-      line: [[xMin, yEdge, FLOOR_Z], [xMax, yEdge, FLOOR_Z]],
-      ticks: tickRange(xMin, xMax).map((v) => ({
-        from: [v, yEdge, FLOOR_Z],
-        to: [v, yEdge + sy * TICK_Y, FLOOR_Z],
-        at: [v, yEdge + sy * TICK_Y * 2.4, FLOOR_Z],
-        text: kmText(v),
-        offset: [0, 0],
-      })),
+      ends: [[xMin, v.yEdge, FLOOR_Z], [xMax, v.yEdge, FLOOR_Z]],
+      values: tickRange(xMin, xMax),
+      at: (val, k) => [val, v.yEdge + v.sy * TICK_Y * k, FLOOR_Z],
       title: EASTING,
-      titleAt: [xMid, yEdge + sy * TICK_Y * 6.2, FLOOR_Z],
-      titleOffset: [0, 0],
+      titleAt: [xMid, v.yEdge + v.sy * TICK_Y * 6.2, FLOOR_Z],
+      shift: [0, 0],
+      titleShift: [0, 0],
     },
     {
-      line: [[xEdge, yMin, FLOOR_Z], [xEdge, yMax, FLOOR_Z]],
-      ticks: tickRange(yMin, yMax).map((v) => ({
-        from: [xEdge, v, FLOOR_Z],
-        to: [xEdge + sx * TICK_X, v, FLOOR_Z],
-        at: [xEdge + sx * TICK_X * 2.4, v, FLOOR_Z],
-        text: kmText(v),
-        offset: [0, 0],
-      })),
+      ends: [[v.xEdge, yMin, FLOOR_Z], [v.xEdge, yMax, FLOOR_Z]],
+      values: tickRange(yMin, yMax),
+      at: (val, k) => [v.xEdge + v.sx * TICK_X * k, val, FLOOR_Z],
       title: NORTHING,
-      titleAt: [xEdge + sx * TICK_X * 6.2, yMid, FLOOR_Z],
-      titleOffset: [0, 0],
+      titleAt: [v.xEdge + v.sx * TICK_X * 6.2, yMid, FLOOR_Z],
+      shift: [0, 0],
+      titleShift: [0, 0],
     },
     {
-      line: [[zx, zy, FLOOR_Z], [zx, zy, zMax]],
-      ticks: zTicks.map((v) => ({
-        from: [zx, zy, v],
-        to: [...zOut(1), v],
-        at: [...zOut(2.4), v],
-        text: String(v),
-        offset: [zShift, 0],
-      })),
+      ends: [[v.zx, v.zy, FLOOR_Z], [v.zx, v.zy, zMax]],
+      values: zTicks,
+      at: (val, k) => (k === 0 ? [v.zx, v.zy, val] : [...zOut(k), val]),
       title: ELEVATION_M,
-      titleAt: [zx, zy, zMax],
-      titleOffset: [zShift * 1.8 - Math.max(0, leftward - 0.72) * 220, -40],
+      titleAt: [v.zx, v.zy, zMax],
+      shift: [v.zShift, 0],
+      titleShift: [v.zShift * 1.8 - Math.max(0, v.leftward - 0.72) * 220, -40],
     },
   ];
   const items = [];
   axes.forEach((axis) => {
-    items.push({ kind: "seg", z2: Z_AXES, p1: axis.line[0], p2: axis.line[1], style: axisStyle });
-    axis.ticks.forEach((tick) => {
-      items.push({ kind: "seg", z2: Z_AXES, p1: tick.from, p2: tick.to, style: axisStyle });
+    items.push({ kind: "seg", z2: Z_AXES, p1: axis.ends[0], p2: axis.ends[1], style: axisStyle });
+    axis.values.forEach((val) => {
+      items.push({ kind: "seg", z2: Z_AXES, p1: axis.at(val, 0), p2: axis.at(val, 1), style: axisStyle });
       items.push({
         kind: "text",
         z2: Z_AXES,
-        at: tick.at,
-        offset: tick.offset,
-        style: { text: tick.text, fill: t.inkSoft, fontSize: 16 },
+        at: axis.at(val, 2.4),
+        offset: axis.shift,
+        style: { text: kmText(val), fill: t.inkSoft, fontSize: 16 },
       });
     });
     items.push({
       kind: "text",
       z2: Z_AXES,
       at: axis.titleAt,
-      offset: axis.titleOffset,
+      offset: axis.titleShift,
       style: { text: axis.title, fill: t.ink, fontSize: 20, fontWeight: "bold" },
     });
   });

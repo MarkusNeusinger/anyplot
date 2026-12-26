@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: contour-3d
 created: '2026-09-10T00:25:58Z'
-updated: '2026-12-26T17:01:10Z'
+updated: '2026-12-26T17:09:49Z'
 generated_by: claude-sonnet
-workflow_run: 51978214751
+workflow_run: 51979463891
 issue: 3230
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Each grid triangle is clipped exactly at the contour levels (clipHalf), so every
@@ -27,19 +27,19 @@ review:
     the custom series colors through api.visual('color')
   - Drag-to-rotate in the HTML re-sorts the terrain cells by view depth and rebuilds
     the axes on the near edges after every turn, so the opaque surface keeps covering
-    far slopes and the frame never lies on the terrain
+    far slopes
   weaknesses:
-  - 'VQ-05 (both): the scene spans only about the central half of the canvas width
-    (x 335-1400 of 2000 in display units), with an empty band of about 260 display
-    px between the title and the summit and a gap of about 350 display px between
-    the terrain and the elevation legend → let terrain, floor and axes fill the drawing
-    area and bring the legend nearer the scene. Likely cause: LABEL_FRAC = 0.44 reserves
-    label room beyond where the numerals and titles land, and RIGHT_MARGIN = 230 plus
-    PAD = 1.05 shrink the fitted scale further.'
-  - 'CQ-01 (code): line 290 `function buildAxes()` holds the whole axis drawing (axis
-    lines, ticks, numerals, titles, about 95 lines) → keep the per-view values (near
-    edges, leftmost corner) in a short helper and build the axis items in a top-level
-    loop over the three axes that rerender repeats. Likely cause: the axes were wrapped
+  - 'VQ-05 (both): the scene spans about 60 % of the canvas width (x 280-1490 of 2000
+    display px), with an empty band of about 270 display px between the title and
+    the summit and a gap of about 270 display px between the terrain and the elevation
+    legend → let terrain, floor and axes fill the drawing area. Likely cause: fitProjection
+    fits the box of the data cube widened by LABEL_FRAC = 0.3 with the back corners
+    at zMax, so the far corners above the summit and beside the terrain set the scale,
+    not the visible scene.'
+  - 'CQ-01 (code): line 316 `function buildAxes()` holds the axis drawing (axis lines,
+    ticks, numerals, titles, about 58 lines), fed by the nearView() helper → build
+    the axis items in a top-level loop over the three axes and keep in the rebuild
+    function only what a camera change recomputes. Likely cause: the axes were wrapped
     whole to rebuild them after a drag.'
   - 'Suggestion: pick a start azimuth that brings the third, smaller hill into view
     so all three summits read.'
@@ -47,7 +47,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: title 'Terrain Elevation · contour-3d · javascript · echarts · anyplot.ai' centred at the top in dark ink; bold axis titles Easting (km), Northing (km), Elevation (m); soft-ink numerals -5..5 km on both near ground edges and 140/450/770 m on the vertical axis at the left corner; piecewise legend at the top right titled 'Elevation (m)' with six ranges 142–247 m to 663–767 m. All text readable.
-      Data: terrain in six stepped bands from pale mint at the base through brand green and teal to navy at the summit (Imprint seqFields light stops); thin dark semi-transparent isolines form clean edges between the bands; dashed grey contour rings on a light elevated floor plane beneath, partly covered by the terrain. The scene sits in the central half of the width with empty space above and to the right.
+      Data: terrain in six stepped bands from pale mint at the base through brand green and teal to navy at the summit (Imprint seqFields light stops); thin dark semi-transparent isolines form clean edges between the bands; dashed grey contour rings on a light elevated floor plane beneath, partly covered by the terrain. The scene spans about x 280-1490 of 2000 display px, with an empty band above the summit and a gap to the legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -65,15 +65,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All sizes set: title 22 px, axis titles 20 px bold, ticks and legend
-          labels 16 px, legend title 18 px; readable in both themes'
+        comment: 'Sizes set explicitly: title 22 px, axis titles 20 px bold, ticks
+          and legend labels 16 px, legend title 18 px; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; axis titles sit clear of the tick labels and the
-          terrain
+        comment: No text collides; numerals and axis titles sit outside the base,
+          clear of the terrain
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -86,15 +86,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Monotonic-lightness sequential ramp plus isolines as a second cue;
-          no red-green signal
+        comment: Monotonic-lightness sequential ramp, six neighbouring steps distinct
+          in both themes, isolines as a second cue
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Scene spans only about the central half of the width, with an empty
-          band above the summit and a wide gap to the legend (defect line)
+        comment: Scene spans about 60 % of the width (x 280-1490 of 2000 display px);
+          an empty band of about 270 px remains above the summit and a gap of about
+          270 px to the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,7 +110,7 @@ review:
         comment: 'Bands from t.seqFields with the theme''s fields stops; #FAF8F1 /
           #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -121,7 +122,7 @@ review:
           bold ink axis titles over soft-ink numerals; range-labelled band legend
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Floor plane in the elevated tone with thin dashed projections, isolines
@@ -149,16 +150,15 @@ review:
         max: 4
         passed: true
         comment: Isolines at regular intervals (C2), floor projection at the same
-          levels (C3), named piecewise color bar (C4), three axes (C1); drag-to-rotate
-          re-sorts the terrain by view depth and moves the axes to the near edges,
-          so the opaque surface keeps covering what lies behind it at every angle
+          levels (C3), named piecewise color bar over the level range (C4), three
+          axes on their own edges (C1), drag-to-rotate in the HTML
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y/z mapped correctly, full grid shown, right-handed axes, ticks
-          at round values
+        comment: x/y/z mapped correctly, full grid shown, right-handed axes (x lower-left,
+          y lower-right, z up), ticks at round values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -200,8 +200,8 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: buildAxes() holds all axis drawing (lines, ticks, numerals, titles)
-          in one function of about 95 lines (defect line)
+        comment: buildAxes() (line 316, about 58 lines) holds the axis drawing (lines,
+          ticks, numerals, titles), fed by nearView() (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -248,20 +248,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
-  rendered_at: '2026-12-26T16:57:06Z'
+  rendered_at: '2026-12-26T17:05:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
+  - custom-legend
   - hover-tooltips
+  - manual-ticks
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
+  - iteration-over-groups
   dataprep:
   - interpolation
   styling:
-  - custom-colormap
   - alpha-blending
+  - edge-highlighting
