@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 82/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
