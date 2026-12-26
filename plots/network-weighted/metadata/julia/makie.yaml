@@ -2,55 +2,52 @@ library: makie
 language: julia
 specification_id: network-weighted
 created: '2026-09-02T04:21:27Z'
-updated: '2026-12-09T15:13:05Z'
+updated: '2026-12-26T00:42:41Z'
 generated_by: claude-sonnet
-workflow_run: 48328948444
+workflow_run: 51869293901
 issue: 3290
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Edge width maps linearly from 1.4 px to 9 px by trade volume in one batched linesegments!
-    call with a per-segment linewidth vector
-  - Each edge is bent by the smallest offset that keeps it clear of every non-endpoint
-    node, so no edge reads as passing through a hub
-  - Three-group Legend from MarkerElement and LineElement keys region color, node
-    size ($170B-$2450B total trade) and edge width ($65B-$575B), with samples in the
-    edges' own translucent color
-  - Page-colored text halos keep every node label legible where edges run beneath
-    it
+  - Edge width grows linearly from 1.8 px to 11 px with the summed hours of each pair,
+    drawn in one batched linesegments! call with a per-segment linewidth vector
+  - Several seeded force-directed layouts are scored and the one with no edge behind
+    a non-endpoint node and few crossings is kept, so the three groups form clear
+    clusters with heavy pairs closest
+  - Each name is placed on the side of its node where it touches no edge, node or
+    other label, with page-colored halos
+  - Grouped Legend keys group color, node size (30/60/90 h) and edge width (5/25/45
+    h) with samples drawn at the edges' own width and gray
   - Theme tokens threaded through every chrome element; categorical colors identical
     across themes
   weaknesses:
-  - 'VQ-02 (both): the ''Top corridor: $575B'' label starts against the USA node''s
-    rim and sits on the USA-Japan and Canada-China edges, readable only through its
-    halo → clear of the node by a few px and off the edge paths. Likely cause: text!
-    at edge_mid[top_idx] with a 10 px vertical offset while the USA-China midpoint
-    lies close to the USA node.'
-  - 'Suggestion: the corridor highlight reuses #009E73, which the legend also assigns
-    to Americas; an ink-colored highlight would keep green unambiguous.'
-  - 'Suggestion: the legend rows are widely spaced (rowgap 12 with 30 px patches);
-    a tighter legend would read as one unit.'
+  - 'CQ-01 (code): line 221 `orient(a, b, c)` is a function nested inside segments_cross
+    → define it at the top level above segments_cross or inline the cross products.
+    Likely cause: a nested helper definition.'
+  - 'Suggestion: the Wave-Spray and Wave-Sage edges run nearly parallel a few pixels
+    apart over most of their length; a layout cost term for near-parallel neighbors
+    could separate them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1; no axes or grid.
-      Chrome: bold dark title 'Global Trade Network · network-weighted · julia · makie · anyplot.ai'; 12 haloed country labels in dark ink below their nodes; framed elevated legend at the right with 'Region' (Americas green, Asia lavender, Europe blue), 'Node size: total trade' ($170B/$1310B/$2450B) and 'Edge width: trade volume' ($65B/$320B/$575B). All text readable.
-      Data: nodes colored by region, Americas #009E73, sized by weighted degree with USA and China largest at the center. Grey translucent edges, some bent at one midpoint, widths by weight; Brazil-China now routed above the USA hub. USA-China in brand green with a 'Top corridor: $575B' label that starts at the USA node and sits on the USA-Japan and Canada-China edges.
+      Background: warm off-white, consistent with #FAF8F1; no axes, ticks or grid.
+      Chrome: bold dark title 'Dolphin Pod · network-weighted · julia · makie · anyplot.ai' at about half the width; 15 dolphin names in dark ink beside their nodes, each on a side clear of edges; framed elevated legend at the right with 'Group' (Mothers with calves green, Young males lavender, Other adults blue), 'Node size: total hours' (30/60/90 h) and 'Edge width: hours together' (5/25/45 h). All text readable.
+      Data: nodes colored by group, first group #009E73, sized by total hours (Zephyr, Rio, Coral, Aria largest). Straight mid-gray edges from thin (3 h) to thick (Aria-Pip 46 h, Coral-Wave, Spray-Nerina); the three groups form clusters top right, middle left and bottom left, with light cross-group links between them. No edge passes behind a node it does not join.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, node labels and legend text in light ink, all readable; legend on the dark elevated surface. No dark-on-dark text.
-      Data: node colors, edge widths, routing and the green corridor identical to the light render; edges in translucent light grey.
+      Chrome: title, names and legend text in light ink, all readable; legend on the dark elevated surface. No dark-on-dark text.
+      Data: node colors, positions and edge widths identical to the light render; edges in a lighter gray that stays visible, the thinnest included.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,78 +55,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 20, node labels 13, legend 12-13); every text
-          element readable in both themes
+        comment: Explicit sizes (title 30, node labels 20, legend titles 20, legend
+          labels 18); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'The ''Top corridor: $575B'' label starts against the USA node and
-          sits on the USA-Japan and Canada-China edges; the halo keeps it readable
-          (defect line)'
+        comment: Each name placed on the side of its node clear of edges, nodes and
+          other labels; no text collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thinnest edge (1.4 px) visible in both themes, thickest does not
-          bury nodes; legend line samples use the edges' own (INK_SOFT, 0.4) color
+        comment: Thinnest edge (1.8 px, 3 h) visible in both themes, thickest (11
+          px) does not bury nodes; legend size circles and line samples drawn in the
+          edge gray and visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue regions are CVD-distinguishable; no red-green
+        comment: Green, lavender and blue groups are CVD-distinguishable; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the axis with the legend in its own column; nothing
-          cut off; canvas gate passed
+        comment: Network spans the axis left of the legend; nothing cut off; canvas
+          gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: 'N/A: spatial layout without axes; legend titles descriptive with
-          $B units'
+          the h unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Full eight-position Imprint list, first group #009E73; backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes'
+        comment: 'Imprint palette with the first group #009E73; backgrounds #FAF8F1/#1A1A17;
+          node colors identical across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Page-colored node outlines and page-colored halos on every label
-          lift text and nodes off a quiet translucent edge layer; legend on the elevated
-          surface with bold group titles
+        passed: true
+        comment: Page-colored node outlines and page-colored halos lift nodes and
+          names off a quiet single-gray edge layer; elevated legend with bold group
+          titles and tuned patch size
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Edges bent by the smallest offset that clears every non-endpoint
-          node, so no edge reads as passing through a hub; haloed labels stay legible
-          where edges cross them
+        passed: true
+        comment: Each label goes to the side of its node that touches no edge, node
+          or label; layout chosen among seeds to keep edges clear of non-endpoint
+          nodes and crossings low
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Self-chosen focal point: the USA-China corridor in brand green with
-          its value'
+        comment: Layout selection makes the three social groups read as separate clusters
+          with their heavy mother-calf and young-male bonds; no further focal point
     spec_compliance:
       score: 15
       max: 15
@@ -145,23 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: width grows with weight, weighted spring layout, labeled
-          width legend, node size and region color both keyed, edges routed clear
-          of non-endpoint nodes with labels on top'
+        comment: 'C1-C5 met: width grows continuously with weight, weighted spring
+          layout without axes, width legend with 5/25/45 h, node size and group color
+          both keyed, no edge behind a non-endpoint node and labels off the edges'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 12 nodes and 24 edges drawn; layout-positioned type; widths linear
-          in weight
+        comment: All 15 nodes and 27 pairs drawn; layout-positioned type; widths linear
+          in summed pair weight
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format with descriptive prefix; legend groups Region, Node
-          size: total trade, Edge width: trade volume'
+        comment: 'Title ''Dolphin Pod · network-weighted · julia · makie · anyplot.ai'';
+          legend groups Group, Node size: total hours, Edge width: hours together'
     data_quality:
       score: 15
       max: 15
@@ -171,38 +168,40 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weights $65B-$575B, hubs and single-link periphery, three regions
+        comment: Weights 3-46 h with a few heavy bonds, hubs, light cross-group links,
+          three groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real countries, neutral bilateral-trade scenario
+        comment: Invented dolphin pod with invented names, neutral nature scenario
+          as the spec asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Plausible trade magnitudes; checked the legend extremes against
-          the data: node size $170B (Brazil 80+90) to $2450B (USA sum), edge $65B
-          to $575B; no Check values in the spec'
+        comment: 'Checked legend against data: node totals 33 h (Echo) to 92 h (Zephyr)
+          keyed as 30/60/90 h, edges 3-46 h keyed 5/25/45 h; no Check values in the
+          spec'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Constants -> Data -> Plot -> Save at the top level; only short helpers
-          (seg_dist, node_size, edge_width, to_px)
+        comment: Top-level cells with layout helpers, but `orient` is a nested function
+          inside segments_cross (line 221) (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) drives the layout
+        comment: Random.seed!(42) and seeded MersenneTwister per layout candidate
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,8 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-rolled Fruchterman-Reingold justified (NetworkLayout.jl not
-          installed); edge routing has no library call to replace it
+        comment: Hand-rolled Fruchterman-Reingold and label placement have no available
+          call (NetworkLayout.jl not installed)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,31 +230,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Batched linesegments! with a per-segment linewidth vector, scatter!/text!
-          with vector offsets and stroke halos
+        comment: Batched linesegments! with a per-segment linewidth vector; scatter!/text!
+          with per-label align and offset vectors and stroke halos
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Three-group Legend built from MarkerElement size samples and LineElement
-          width samples
+        comment: Grouped Legend from MarkerElement size samples and LineElement width
+          samples; viewport read after update_state_before_display! so one data unit
+          is one figure pixel
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T15:09:10Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-26T00:38:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - custom-legend
   - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
-  - normalization
+  - groupby-aggregation
   styling:
   - minimal-chrome
-  - alpha-blending
   - edge-highlighting
