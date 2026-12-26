@@ -13,7 +13,7 @@ A waterfall chart visualizes how an initial value is affected by a series of int
 
 ## Data
 
-- `category` (string) - step labels describing each change (e.g., "Starting Balance", "Sales", "Costs", "Taxes", "Net Profit")
+- `category` (string) - step labels describing each change (e.g., "Revenue", "Cost of Goods", "Operating Expenses", "Taxes", "Net Profit")
 - `value` (numeric) - change values (positive for increases, negative for decreases)
 - Size: 5-15 steps
 - Example: quarterly financial breakdown from revenue to net income
@@ -23,8 +23,9 @@ A waterfall chart visualizes how an initial value is affected by a series of int
 - Color positive and negative changes differently (e.g., green for positive, red for negative)
 - Show connecting lines between bars to emphasize the cumulative flow
 - Include distinct start and end total bars (often in a different color like blue or gray)
-- Display running total labels on or near bars for clarity
+- Display running total labels on or near bars for clarity; where a bar carries its change as well, the two can be told apart, for example by an equals sign before the total, and never by parentheses, which mean a negative amount in financial tables
 - First and last bars typically represent totals, middle bars represent changes
+- In example data both totals are the same kind of amount: a chart that opens with a balance closes with a balance, and one that ends in net profit starts from the whole revenue of the period
 
 ## What a good version looks like
 
