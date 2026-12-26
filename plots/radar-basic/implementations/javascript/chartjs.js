@@ -34,6 +34,7 @@ const datasets = ROASTS.map((roast, i) => ({
   pointBorderColor: t.pageBg,
   pointBorderWidth: 2,
   pointRadius: 6,
+  pointHoverRadius: 8,
   pointStyle: pointStyles[i % pointStyles.length],
 }));
 
