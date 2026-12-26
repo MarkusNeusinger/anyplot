@@ -1,7 +1,7 @@
 // anyplot.ai
 // dumbbell-basic: Basic Dumbbell Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 78/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
