@@ -2,50 +2,47 @@ library: muix
 language: javascript
 specification_id: heatmap-calendar
 created: '2026-07-23T22:24:51Z'
-updated: '2026-12-12T18:14:11Z'
+updated: '2026-12-26T10:33:53Z'
 generated_by: claude-sonnet
-workflow_run: 49007858970
+workflow_run: 51934266532
 issue: 1010
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/muix/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'MUI X draws every day: one stacked bar series per weekday with unit bars, BarPlot
-    renders them, and a per-item colorGetter colors each cell from the Imprint ramp'
-  - 'imprint_seq with the theme''s field stops (t.seqFields): pale mint to deep navy
-    on the light page, dark olive to pale lavender on the dark page'
-  - The color bar carries round ticks 1, 5, 10, 15, 18, so a cell's color reads back
-    as a commit count
-  - Days without data are shaded neutral cells matched by a 'No data' legend swatch,
-    distinct from low-value days in both themes
-  - Month labels sit on the week column holding each month's 1st, the first carrying
-    the year ('Jan 2023')
-  - Seeded LCG data with a believable weekday/weekend rhythm, a release spike every
-    37 days and a 9-day August gap
+  - 'MUI X draws every day: stacked unit-bar weekday series rendered by BarPlot, colored
+    per item through colorGetter from the Imprint sequential ramp'
+  - Square tiles in one Monday-start grid per year, each year named in bold at its
+    left, month names over the week where each month begins
+  - 'imprint_seq with the theme''s field stops: mint to plum on the light page, olive
+    to pale lavender on the dark page'
+  - Color bar ticks 40, 60, 80, 100 at their values with the unit in the legend title,
+    so a tile reads back as an occupancy
+  - The November closures are neutral grey tiles, distinct from low values in both
+    themes, matched by a 'No data' swatch
+  - 'useItemTooltip inside ChartsTooltipContainer gives a themed per-day hover such
+    as ''Fri, Jul 12, 2024: 98%'' in the HTML'
   weaknesses:
-  - 'CQ-04 (code): each weekday series carries a valueFormatter and a label (lines
-    104, 110-113) that nothing consumes, since the composition renders no ChartsTooltip
-    and no series legend → delete them, or add <ChartsTooltip /> to the composition
-    so the formatter serves the HTML hover. Likely cause: a tooltip formatter kept
-    from a ChartContainer template without the tooltip component.'
-  - 'Suggestion: the cells are about 4x taller than they are wide; a squarer cell
-    with the spare height given to whitespace would read more like a calendar'
+  - 'Suggestion: the color bar could use ContinuousColorLegend over a zAxis colorMap
+    instead of a CSS gradient, keeping the legend inside MUI X'
+  - 'Suggestion: month names could be centered over their days rather than start-anchored
+    at the first week'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold dark title 'heatmap-calendar · javascript · muix · anyplot.ai' centered, grey subtitle (Jan 1, 2023 – Dec 31, 2023 · 356 days with data, 9 without (shaded cells) · 2021 in total); month labels Jan 2023 … Dec along the top; Mon–Sun on the left; legend bottom right ('Commits per day', gradient bar with ticks 1, 5, 10, 15, 18, grey 'No data' swatch). All text dark and readable.
-      Data: 53 week columns × 7 weekday rows of square-cornered cells with a page-colored gap, imprint_seq field stops pale mint (low) → green → teal → deep navy/plum (high); weekend rows pale, weekday rows darker, release spikes dark navy; a lone Sunday Jan 1 cell in the first column; light grey shaded cells for Aug 4–12. No categorical colors.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'heatmap-calendar · javascript · muix · anyplot.ai', grey subtitle 'Rooms occupied at a lake hotel, closed for two weeks each November'; bold rotated year labels 2024 and 2025 at the left of each grid; Mon-Sun row labels; month names Jan-Dec above each grid; legend bottom right: 'Rooms occupied (%)', gradient bar ticks 40/60/80/100, grey 'No data' swatch. All text dark and readable.
+      Data: two stacked calendars of square tiles with page-colored gaps; imprint_seq field stops mint (low) -> green -> teal -> navy -> plum (high); winter in mint/green, Jul-Aug in navy/plum, Fri/Sat rows darker; two grey columns in November; ragged part weeks at Jan 2025 start and Dec ends. No categorical colors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, month and weekday labels and legend text in light ink, clearly readable; no dark-on-dark text.
-      Data: same cell positions; the continuous ramp takes the dark stops, dark olive (low) → green → bright teal → pale lavender (high); weekends recede, spikes glow pale lavender; no-data cells dark grey, distinct from the olive low values.
+      Chrome: title, subtitle, year, weekday, month and legend text in light ink, all readable; no dark-on-dark text.
+      Data: same tile positions; ramp takes the dark stops, dark olive (low) -> green -> teal -> pale lavender (high); summer glows pale lavender; no-data tiles dark grey, distinct from the olive lows.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,49 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px bold, subtitle, month and weekday labels 15 px, legend
-          ticks 14 px, all set explicitly; readable in both themes
+        comment: Title 22 px bold, subtitle, month and weekday labels 15 px, year
+          labels 22 px bold, legend ticks 14 px, all set explicitly; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; month labels spaced by their week columns; legend
-          tick labels clear of each other
+        comment: No text collisions; month labels clear of each other and of the tiles;
+          legend ticks 40/60/80/100 spaced apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large cells separated by an even page-colored gap; shaded no-data
-          cells and the matching legend swatch visible in both themes
+        comment: 731 square tiles separated by a page-colored gap; grey no-data tiles
+          and the matching swatch visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq light-to-dark (light) / dark-to-bright (dark) ramp, CVD-safe;
-          no red-green signal
+        comment: imprint_seq runs light-to-dark (light) and dark-to-bright (dark)
+          in lightness, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; grid fills the canvas under the header, legend
-          bottom right, nothing clipped
+        comment: Canvas gate passed; the two year grids span the full width with square
+          tiles; the free space above and below is the permitted one of C6; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Weekday and month labels self-explanatory; legend titled 'Commits
-          per day'
+        comment: Weekday, month and year labels self-explanatory; legend titled 'Rooms
+          occupied (%)' with its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq from t.seqFields with the theme''s stops; page backgrounds
+        comment: 'imprint_seq from t.seqFields with the theme''s field stops; backgrounds
           #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
@@ -109,24 +108,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: A muted summary subtitle (date range, days with/without data, total)
-          adds a hierarchy beyond the baseline; the shaded No-data swatch matches
-          the shaded cells
+        passed: false
+        comment: Bold year labels at the left of each grid as a second level of hierarchy,
+          a muted subtitle naming the November closure, legend text and no-data swatch
+          in the same muted ink
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Cell gaps tuned through a page-colored bar stroke, axis lines and
-          ticks removed, the year attached only to the first month label
+        passed: false
+        comment: Tile gap tuned with a page-colored 3 px bar stroke, axis lines and
+          ticks removed, a fixed gap between the two year grids that keeps their columns
+          aligned
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The subtitle quantifies coverage and the total, pointing the reader
-          to the 9-day gap
+        passed: false
+        comment: The subtitle points the reader to the November gap while the summer
+          peak forms a visible focal band in both years
     spec_compliance:
       score: 15
       max: 15
@@ -136,30 +136,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Calendar heatmap: weekday rows, week columns, one cell per day'
+        comment: 'Calendar heatmap: weekday rows, week columns, one tile per day,
+          one run per year; no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Weekday labels, month labels at each month''s start with the year
-          on the first, a light-to-dark sequential ramp, shaded no-data cells, a color
-          legend: all present (C1-C4 met)'
+        comment: Square tiles (C1), Monday-start columns also in part weeks, month
+          names where their days begin and each year named at its grid (C2), sequential
+          ramp with value legend and unit (C3), closures as neutral tiles with a 'No
+          data' entry (C4), a seasonal pattern (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each day at its own week/weekday (Jan 1 2023 = Sunday alone in the
-          first column); the color bar carries ticks 1, 5, 10, 15, 18 so a cell reads
-          back as a value
+        comment: Each day at its own week/weekday (Jan 1, 2025 on Wed, Dec 31, 2024
+          on Tue); color bar ticks 40, 60, 80, 100 placed at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend title 'Commits per day' and 'No data'
-          entry readable
+        comment: Mandated title format; legend title 'Rooms occupied (%)' and 'No
+          data' entry
     data_quality:
       score: 15
       max: 15
@@ -169,22 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full year, weekly rhythm, release-day spikes, a missing-data stretch
+        comment: Two full years, summer season, Friday/Saturday lift, two-week closures
+          each November, day-to-day noise
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A developer's daily commit counts, neutral
+        comment: An invented lake hotel's daily occupancy, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1-18 commits/day plausible; 365 days in the spec's range; the spec
-          has no Check values
+        comment: Occupancy clamped to 35-100 %, about 45 % on winter weekdays and
+          95 % in Jul-Aug as read off the colors; 731 days inside the spec range;
+          the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,8 +195,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; rampAt is the library prompt's short helper,
-          Chart is the component muix requires
+        comment: Reads top to bottom; rampAt and seriesOf are short helpers above
+          their use, DayTip is a tooltip component the library asks for, Chart is
+          the required default export
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,18 +212,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Per-series valueFormatter and label feed no tooltip or legend (defect
-          line)
+        passed: true
+        comment: Per-series valueFormatter feeds the item tooltip; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, current v9 composition API; harness
-          writes the outputs
+        comment: Default export, skipAnimation, current v9 composition API (ChartsDataProvider,
+          ChartsSurface, ChartsTooltipContainer); harness writes the outputs
     library_mastery:
       score: 5
       max: 10
@@ -228,36 +231,33 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'MUI X draws the data: BarPlot over stacked weekday bar series in
-          a ChartsDataProvider composition, zAxis colorMap shared with ContinuousColorLegend;
-          a stack of unit bars standing in for the Pro heatmap keeps it at the default'
+        passed: false
+        comment: 'MUI X draws the data: BarPlot over stacked unit-bar weekday series
+          in a ChartsDataProvider composition; the color bar is a CSS gradient rather
+          than ContinuousColorLegend, so it stays at the default'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Per-item colorGetter on bar series turns a stacked bar plot into
-          a calendar grid, a MUI X v9 feature used beyond the prompt's mandate
+        passed: false
+        comment: Per-item colorGetter on bar series turns a stack into a calendar
+          grid, and useItemTooltip inside ChartsTooltipContainer builds a themed per-day
+          tooltip
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T18:10:34Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-26T10:29:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-legend
-  - layer-composition
-  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
   - time-series
-  - normalization
   styling:
-  - custom-colormap
   - minimal-chrome
