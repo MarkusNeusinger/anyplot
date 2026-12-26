@@ -96,7 +96,7 @@ Highcharts.chart("container", {
       name: "Raw Data",
       data: rawSeries,
       color: t.palette[0],
-      opacity: 0.35,
+      opacity: t.theme === "dark" ? 0.75 : 0.35, // stronger on the dark page so the daily cycle stays traceable
       lineWidth: 1.5,
       zIndex: 1,
     },
