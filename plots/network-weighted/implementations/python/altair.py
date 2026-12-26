@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-05
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import os
@@ -22,120 +22,175 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Exporter"  # role: source
-TARGET = "Importer"  # role: target
-WEIGHT = "Trade volume (billion USD)"  # role: weight
-SOURCE_GROUP = "Exporter region"  # role: source_group
-TARGET_GROUP = "Importer region"  # role: target_group
+SOURCE = "District A"  # role: source
+TARGET = "District B"  # role: target
+WEIGHT = "Passengers"  # role: weight
+SOURCE_GROUP = "District A type"  # role: source_group
+TARGET_GROUP = "District B type"  # role: target_group
 
-# Data: replace this block with your own edge list, for example df = pd.read_csv("trade.csv")
-np.random.seed(42)
-region_of = {
-    "USA": "Americas",
-    "China": "Asia",
-    "Germany": "Europe",
-    "Japan": "Asia",
-    "UK": "Europe",
-    "France": "Europe",
-    "India": "Asia",
-    "Italy": "Europe",
-    "Brazil": "Americas",
-    "Canada": "Americas",
-    "S. Korea": "Asia",
-    "Australia": "Oceania",
-    "Mexico": "Americas",
-    "Spain": "Europe",
-    "Netherlands": "Europe",
+# Data: replace this block with your own edge list, for example df = pd.read_csv("bus_trips.csv")
+type_of = {
+    "Old Market": "Center",
+    "Crown Square": "Center",
+    "Harbor Gate": "Center",
+    "Mill Campus": "Work and study",
+    "Tech Park": "Work and study",
+    "Rail Yards": "Work and study",
+    "Hospital Row": "Work and study",
+    "North Works": "Work and study",
+    "Elm Hill": "Housing",
+    "Birchfield": "Housing",
+    "Lakeside": "Housing",
+    "Orchard Way": "Housing",
+    "Westmere": "Housing",
+    "Kestrel Heights": "Housing",
+    "Southgate": "Housing",
 }
 edges = [
-    ("USA", "China", 560),
-    ("USA", "Germany", 185),
-    ("USA", "Japan", 210),
-    ("USA", "UK", 140),
-    ("USA", "Canada", 580),
-    ("USA", "Mexico", 490),
-    ("China", "Japan", 320),
-    ("China", "S. Korea", 280),
-    ("China", "Germany", 175),
-    ("China", "Australia", 145),
-    ("Germany", "France", 165),
-    ("Germany", "Italy", 130),
-    ("Germany", "Netherlands", 195),
-    ("Germany", "UK", 125),
-    ("Japan", "S. Korea", 85),
-    ("Japan", "Australia", 75),
-    ("UK", "France", 95),
-    ("UK", "Netherlands", 85),
-    ("France", "Italy", 80),
-    ("France", "Spain", 75),
-    ("India", "USA", 95),
-    ("India", "China", 110),
-    ("Brazil", "USA", 60),
-    ("Brazil", "China", 115),
-    ("Canada", "UK", 25),
-    ("S. Korea", "USA", 120),
-    ("Australia", "China", 190),
-    ("Mexico", "China", 45),
-    ("Spain", "France", 55),
-    ("Netherlands", "UK", 70),
+    ("Elm Hill", "Old Market", 5200),
+    ("Birchfield", "Mill Campus", 4700),
+    ("Lakeside", "Crown Square", 3900),
+    ("Orchard Way", "Tech Park", 3300),
+    ("Westmere", "Old Market", 2100),
+    ("Kestrel Heights", "North Works", 2600),
+    ("Southgate", "Harbor Gate", 1800),
+    ("Old Market", "Crown Square", 3600),
+    ("Old Market", "Harbor Gate", 1400),
+    ("Crown Square", "Harbor Gate", 950),
+    ("Old Market", "Mill Campus", 2400),
+    ("Crown Square", "Tech Park", 1700),
+    ("Harbor Gate", "Rail Yards", 1250),
+    ("Mill Campus", "Tech Park", 780),
+    ("Mill Campus", "Hospital Row", 640),
+    ("Tech Park", "Rail Yards", 520),
+    ("Rail Yards", "North Works", 900),
+    ("Hospital Row", "Crown Square", 1100),
+    ("Elm Hill", "Birchfield", 420),
+    ("Birchfield", "Lakeside", 350),
+    ("Lakeside", "Orchard Way", 290),
+    ("Westmere", "Elm Hill", 610),
+    ("Southgate", "Kestrel Heights", 330),
+    ("Kestrel Heights", "Rail Yards", 480),
+    ("Westmere", "Hospital Row", 1300),
+    ("Orchard Way", "Crown Square", 560),
+    ("Southgate", "Rail Yards", 250),
+    ("Birchfield", "Old Market", 880),
 ]
 df = pd.DataFrame(edges, columns=[SOURCE, TARGET, WEIGHT])
-df[SOURCE_GROUP] = df[SOURCE].map(region_of)
-df[TARGET_GROUP] = df[TARGET].map(region_of)
+df[SOURCE_GROUP] = df[SOURCE].map(type_of)
+df[TARGET_GROUP] = df[TARGET].map(type_of)
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-TOTAL = "Total trade (billion USD)"
-REGION = "Region"
-NODE = "Country"
+TOTAL = "Total passengers"
+REGION = "District type"
+NODE = "District"
 ends = pd.concat(
     [
         df[[SOURCE, SOURCE_GROUP]].set_axis([NODE, REGION], axis=1),
         df[[TARGET, TARGET_GROUP]].set_axis([NODE, REGION], axis=1),
     ]
 )
-nodes = ends.drop_duplicates(NODE)
-# Layout seed order: listed countries first in this order, any other node after them
-LAYOUT_ORDER = ["USA", "China", "Germany", "Japan", "UK", "France", "India", "Italy", "Brazil", "Canada", "S. Korea"]
-LAYOUT_ORDER += ["Australia", "Mexico", "Spain", "Netherlands"]
-rank = {name: i for i, name in enumerate(LAYOUT_ORDER)}
-nodes = nodes.assign(rank=nodes[NODE].map(rank).fillna(len(rank))).sort_values("rank", kind="stable")
-nodes = nodes.drop(columns="rank").reset_index(drop=True)
+nodes = ends.drop_duplicates(NODE).reset_index(drop=True)
 regions = list(dict.fromkeys(nodes[REGION]))
 names = list(nodes[NODE])
 index = {name: i for i, name in enumerate(names)}
 src = df[SOURCE].map(index).to_numpy()
 tgt = df[TARGET].map(index).to_numpy()
 w = df[WEIGHT].to_numpy(dtype=float)
-
-# Force-directed layout (Fruchterman-Reingold), attraction scaled by edge weight
 n = len(names)
-pos = np.random.rand(n, 2) * 2 - 1
-k = 0.3
-w_rel = w / np.nanmax(w)
-steps = 200
-for it in range(steps):
-    delta = pos[:, None, :] - pos[None, :, :]
-    dist = np.maximum(np.linalg.norm(delta, axis=2), 0.01)
-    disp = ((delta / dist[..., None]) * (k * k / dist)[..., None]).sum(axis=1)
-    for s, t, wr in zip(src, tgt, w_rel, strict=True):
-        d = pos[s] - pos[t]
-        dd = max(np.linalg.norm(d), 0.01)
-        pull = (d / dd) * dd * dd / k * (0.25 + 0.5 * wr)
-        disp[s] -= pull
-        disp[t] += pull
-    length = np.maximum(np.linalg.norm(disp, axis=1), 0.01)
-    temp = 0.1 * (1 - it / steps)
-    pos += (disp / length[:, None]) * np.minimum(length, temp)[:, None]
-    pos = np.clip(pos, -1, 1)
 
 # Weighted degree: sum of the weights of every edge at a node
 strength = np.zeros(n)
 np.add.at(strength, src, w)
 np.add.at(strength, tgt, w)
 
-node_df = pd.DataFrame({NODE: names, REGION: nodes[REGION], TOTAL: strength, "x": pos[:, 0], "y": pos[:, 1]})
-# One drawn edge per country pair: both directions summed
+# Drawing area in view pixels, used to judge distances between nodes, edges and labels
+PLOT_W, PLOT_H = 660.0, 395.0
+X_SPAN, Y_SPAN = 1.35, 1.2
+node_r = np.sqrt((150 + (strength - strength.min()) / np.ptp(strength) * 750) / np.pi)
+scale_px = np.array([PLOT_W / (2 * X_SPAN), PLOT_H / (2 * Y_SPAN)])
+w_rel = w / np.nanmax(w)
+steps = 200
+k = 0.3
+
+best_cost, pos = np.inf, None
+for seed in range(40):
+    # Force-directed layout (Fruchterman-Reingold), attraction scaled by edge weight
+    cand = np.random.default_rng(seed).random((n, 2)) * 2 - 1
+    for it in range(steps):
+        delta = cand[:, None, :] - cand[None, :, :]
+        dist = np.maximum(np.linalg.norm(delta, axis=2), 0.01)
+        disp = ((delta / dist[..., None]) * (k * k / dist)[..., None]).sum(axis=1)
+        for s, t, wr in zip(src, tgt, w_rel, strict=True):
+            d = cand[s] - cand[t]
+            dd = max(np.linalg.norm(d), 0.01)
+            pull = (d / dd) * dd * dd / k * (0.25 + 0.5 * wr)
+            disp[s] -= pull
+            disp[t] += pull
+        length = np.maximum(np.linalg.norm(disp, axis=1), 0.01)
+        temp = 0.1 * (1 - it / steps)
+        cand += (disp / length[:, None]) * np.minimum(length, temp)[:, None]
+        cand = np.clip(cand, -1, 1)
+    cand = (cand - cand.min(axis=0)) / np.ptp(cand, axis=0) * 2 - 1
+    px = cand * scale_px
+    # Penalty: an edge passing behind a node it does not join, or two touching nodes
+    cost = 0.0
+    for s, t in zip(src, tgt, strict=True):
+        seg = px[t] - px[s]
+        frac = np.clip(((px - px[s]) @ seg) / (seg @ seg), 0, 1)
+        gap = np.linalg.norm(px - (px[s] + frac[:, None] * seg), axis=1) - node_r - 5
+        gap[[s, t]] = 1
+        cost += 10 * (gap < 0).sum()
+    pair_gap = np.linalg.norm(px[:, None] - px[None, :], axis=2) - node_r[:, None] - node_r[None, :] - 8
+    cost += 10 * (np.triu(pair_gap < 0, 1)).sum()
+    if cost < best_cost:
+        best_cost, pos = cost, cand
+px = pos * scale_px
+
+# Label placement: each name beside its node, away from nodes, edges and other labels
+FONT_PX = 11
+placed = []
+label_xy = np.zeros((n, 2))
+sample = np.concatenate(
+    [px[s] + (px[t] - px[s]) * f for s, t in zip(src, tgt, strict=True) for f in [np.linspace(0, 1, 60)[:, None]]]
+).reshape(-1, 2)
+edge_pad = np.repeat(1 + 6 * w_rel, 60)
+for i in np.argsort(-strength):
+    half_w = len(str(names[i])) * FONT_PX * 0.27 + 2
+    half_h = FONT_PX * 0.5 + 2
+    best = (np.inf, px[i])
+    for angle in np.linspace(0, 2 * np.pi, 16, endpoint=False):
+        for gap in (5, 12):
+            reach = node_r[i] + gap
+            centre = px[i] + np.array([np.cos(angle) * (reach + half_w), -np.sin(angle) * (reach + half_h)])
+            near = np.abs(sample - centre) < np.array([half_w, half_h])[None, :] + edge_pad[:, None] / 2
+            cost = near.all(axis=1).sum() * 12
+            dx = np.maximum(np.abs(px - centre) - np.array([half_w, half_h]), 0)
+            cost += 50 * ((np.linalg.norm(dx, axis=1) < node_r + 2).sum() - 0)
+            for c, hw in placed:
+                cost += 50 * float(np.all(np.abs(c - centre) < np.array([hw + half_w, half_h * 2])))
+            out = max(0, half_w - centre[0] - PLOT_W / 2 + 0) + max(0, centre[0] + half_w - PLOT_W / 2)
+            out += max(0, centre[1] + half_h - PLOT_H / 2) + max(0, -centre[1] + half_h - PLOT_H / 2)
+            cost += 5 * out + gap * 0.05 + abs(np.sin(angle)) * 0.5
+            if cost < best[0]:
+                best = (cost, centre)
+    label_xy[i] = best[1]
+    placed.append((best[1], half_w))
+label_xy = label_xy / scale_px
+
+node_df = pd.DataFrame(
+    {
+        NODE: names,
+        REGION: nodes[REGION],
+        TOTAL: strength,
+        "x": pos[:, 0],
+        "y": pos[:, 1],
+        "lx": label_xy[:, 0],
+        "ly": label_xy[:, 1],
+    }
+)
+# One drawn edge per district pair: both directions summed
 pair = (
     pd.DataFrame({"a": np.minimum(src, tgt), "b": np.maximum(src, tgt), WEIGHT: w})
     .groupby(["a", "b"], as_index=False)
@@ -143,6 +198,8 @@ pair = (
 )
 edge_df = pd.DataFrame(
     {
+        SOURCE: [names[a] for a in pair["a"]],
+        TARGET: [names[b] for b in pair["b"]],
         WEIGHT: pair[WEIGHT],
         "x": pos[pair["a"], 0],
         "y": pos[pair["a"], 1],
@@ -151,9 +208,8 @@ edge_df = pd.DataFrame(
     }
 )
 
-limit = float(np.abs(pos).max()) * 1.2
-x_scale = alt.Scale(domain=[-limit, limit])
-y_scale = alt.Scale(domain=[-limit, limit])
+x_scale = alt.Scale(domain=[-X_SPAN, X_SPAN])
+y_scale = alt.Scale(domain=[-Y_SPAN, Y_SPAN])
 legend_style = {"titleFontSize": 12, "labelFontSize": 11, "offset": 6, "padding": 6}
 
 edge_layer = (
@@ -167,11 +223,16 @@ edge_layer = (
         strokeWidth=alt.StrokeWidth(
             WEIGHT.translate(ESCAPE),
             type="quantitative",
-            title="Trade (billion USD)",
+            title=WEIGHT,
             scale=alt.Scale(domain=[float(edge_df[WEIGHT].min()), float(edge_df[WEIGHT].max())], range=[1, 7]),
             legend=alt.Legend(**legend_style, symbolStrokeColor=INK_SOFT, symbolType="stroke"),
         ),
         color=alt.value(INK_SOFT),
+        tooltip=[
+            alt.Tooltip(SOURCE.translate(ESCAPE), title=SOURCE),
+            alt.Tooltip(TARGET.translate(ESCAPE), title=TARGET),
+            alt.Tooltip(WEIGHT.translate(ESCAPE), title=WEIGHT, format=","),
+        ],
     )
 )
 
@@ -184,7 +245,7 @@ node_layer = (
         size=alt.Size(
             TOTAL.translate(ESCAPE),
             type="quantitative",
-            title="Total trade (billion USD)",
+            title="Total passengers",
             scale=alt.Scale(domain=[float(strength.min()), float(strength.max())], range=[150, 900]),
             legend=alt.Legend(**legend_style, symbolFillColor=INK_SOFT),
         ),
@@ -201,28 +262,19 @@ node_layer = (
 )
 
 label_encoding = {
-    "x": alt.X("x", type="quantitative", axis=None, scale=x_scale),
-    "y": alt.Y("y", type="quantitative", axis=None, scale=y_scale),
+    "x": alt.X("lx", type="quantitative", axis=None, scale=x_scale),
+    "y": alt.Y("ly", type="quantitative", axis=None, scale=y_scale),
     "text": alt.Text(NODE.translate(ESCAPE), type="nominal"),
 }
 halo_layer = (
     alt.Chart(node_df)
     .mark_text(
-        fontSize=11,
-        fontWeight="bold",
-        dy=-17,
-        align="center",
-        color=PAGE_BG,
-        stroke=PAGE_BG,
-        strokeWidth=4,
-        strokeOpacity=0.9,
+        fontSize=11, fontWeight="bold", align="center", color=PAGE_BG, stroke=PAGE_BG, strokeWidth=4, strokeOpacity=0.9
     )
     .encode(**label_encoding)
 )
 label_layer = (
-    alt.Chart(node_df)
-    .mark_text(fontSize=11, fontWeight="bold", dy=-17, align="center", color=INK)
-    .encode(**label_encoding)
+    alt.Chart(node_df).mark_text(fontSize=11, fontWeight="bold", align="center", color=INK).encode(**label_encoding)
 )
 
 chart = (
@@ -235,11 +287,11 @@ chart = (
         padding=10,
         background=PAGE_BG,
         title=alt.Title(
-            "International trade flows · network-weighted · python · altair · anyplot.ai",
+            "Weekday bus passengers · network-weighted · python · altair · anyplot.ai",
             fontSize=15,
             anchor="middle",
             color=INK,
-            subtitle="Edge thickness shows bilateral trade volume; node size shows total trade",
+            subtitle="Edge thickness shows bilateral passengers; node size shows total passengers",
             subtitleFontSize=11,
             subtitleColor=INK_SOFT,
         ),
