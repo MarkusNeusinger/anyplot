@@ -84,23 +84,24 @@ const vertices = [...data, data[0]].map((d, i) => ({
   custom: { actualValue: d[VISITS] },
 }));
 
-// Radial scale: ring numbers along the 12 AM spoke plus one "Visits" unit label
-const ringLabelData = RING_LEVELS.map((level) => {
-  const [x, y] = pointAt(0, level / MAX_VALUE);
-  return { x, y, dataLabels: { format: level.toLocaleString(), align: "left", verticalAlign: "middle", x: 8, y: 4 } };
-});
-const [unitX, unitY] = pointAt(0, RING_LEVELS[RING_LEVELS.length - 1] / MAX_VALUE);
-ringLabelData.push({
-  x: unitX,
-  y: unitY,
-  dataLabels: {
-    format: VISITS,
-    align: "left",
-    verticalAlign: "middle",
-    x: 54,
-    y: 4,
-    style: { color: t.inkSoft, fontSize: "11px", fontStyle: "italic", fontWeight: "400", textOutline: "none" },
-  },
+// Radial scale: ring numbers stand on their rings midway between 12 AM and 3 AM,
+// each on a page-colored backing so no ring line runs through the text; the
+// outermost one carries the italic "Visits" unit after its number
+const LABEL_HOUR = SPOKE_EVERY / 2;
+const ringLabelData = RING_LEVELS.map((level, i) => {
+  const [x, y] = pointAt(LABEL_HOUR, level / MAX_VALUE);
+  const isLast = i === RING_LEVELS.length - 1;
+  return {
+    x,
+    y,
+    dataLabels: {
+      format: level.toLocaleString() + (isLast ? ` <i>${VISITS}</i>` : ""),
+      align: "center",
+      verticalAlign: "middle",
+      x: 0,
+      y: 0,
+    },
+  };
 });
 
 // Hour labels just outside the outer ring
@@ -144,7 +145,7 @@ Highcharts.chart("container", {
       return `<b>${this.point.name}</b><br/>${this.point.custom.actualValue.toLocaleString()} visits`;
     },
   },
-  plotOptions: { series: { animation: false } },
+  plotOptions: { series: { animation: false, states: { inactive: { enabled: false } } } },
   series: [
     ...ringSeries,
     ...spokeSeries,
@@ -177,7 +178,10 @@ Highcharts.chart("container", {
         enabled: true,
         crop: false,
         overflow: "allow",
-        style: { color: t.inkSoft, fontSize: "12px", fontWeight: "400", textOutline: "none" },
+        backgroundColor: t.pageBg,
+        padding: 4,
+        borderRadius: 4,
+        style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
       },
       data: ringLabelData,
     },
