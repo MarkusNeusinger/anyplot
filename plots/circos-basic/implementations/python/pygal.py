@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circos-basic: Circos Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
@@ -22,62 +22,87 @@ from pygal.style import Style  # noqa: E402
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions, one per segment in order
+# Imprint palette: all eight positions, one per room in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-GAP = 0.09  # radians of empty ring between two neighbouring segments
-RING_PX = 755  # pixels per data unit of radius on the 2400 x 2400 canvas (measured)
-RIBBON_FILL = 0.5
-RIBBON_ALPHA = 0.6  # share of a segment's arc slot that a ribbon end occupies
-
-LABEL_DX, LABEL_DY = 0.156, 0.066  # pygal's fixed label offset from its anchor point, in data units
+GAP = 0.09  # radians of empty ring between two neighbouring rooms
+RIBBON_ALPHA = 0.6  # translucency of the ribbons, so that crossings stay readable
+BAND_ALPHA = 0.22  # the pale full-scale band behind the inner bars
+FULL_BAR = 30  # minutes that fill the band
+RING_PX = 818  # pixels per data unit of radius on the 2400 x 2400 canvas (measured)
+RING_WIDTH_PX = 44  # stroke width of the outer ring
+LABEL_GAP_PX = 36  # clear gap between the outer edge of the ring and a room name
 
 # Columns: set these to your table's column names
-SOURCE = "Source chromosome"  # role: source
-TARGET = "Target chromosome"  # role: target
-VALUE = "Connection strength"  # role: value
-EXPRESSION = "Expression level at source"  # role: track_data
+SOURCE = "From room"  # role: source
+TARGET = "To room"  # role: target
+VALUE = "Visitors"  # role: value
+MINUTES = "Average minutes"  # role: track_data
 
-# Data: replace this block with your own table, for example df = pd.read_csv("links.csv")
-df = pd.DataFrame(
-    {
-        SOURCE: ["Chr1", "Chr1", "Chr2", "Chr2", "Chr3", "Chr3", "Chr4", "Chr4", "Chr5", "Chr5"]
-        + ["Chr6", "Chr6", "Chr7", "Chr7", "ChrX", "ChrX", "Chr1", "Chr4"],
-        TARGET: ["Chr4", "ChrX", "Chr5", "Chr7", "Chr6", "Chr1", "Chr7", "Chr2", "ChrX", "Chr3"]
-        + ["Chr1", "Chr2", "Chr5", "Chr6", "Chr3", "Chr4", "Chr6", "Chr6"],
-        VALUE: [45, 70, 60, 48, 55, 30, 40, 35, 65, 28, 50, 32, 38, 26, 52, 24, 20, 22],
-        EXPRESSION: [6.2, 6.2, 3.1, 3.1, 8.4, 8.4, 4.7, 4.7, 7.3, 7.3, 2.4, 2.4, 5.5, 5.5, 9.1, 9.1, 6.2, 4.7],
-    }
-)
+# Data: replace this block with your own table, for example df = pd.read_csv("walks.csv")
+flows = [
+    ("Fossils", "Ships", 220, 22),
+    ("Fossils", "Minerals", 150, 22),
+    ("Fossils", "Maps", 90, 22),
+    ("Fossils", "Armor", 60, 22),
+    ("Ships", "Fossils", 130, 27),
+    ("Ships", "Textiles", 180, 27),
+    ("Ships", "Coins", 70, 27),
+    ("Ships", "Clocks", 310, 27),
+    ("Minerals", "Fossils", 200, 14),
+    ("Minerals", "Clocks", 110, 14),
+    ("Minerals", "Armor", 45, 14),
+    ("Minerals", "Textiles", 85, 14),
+    ("Textiles", "Minerals", 95, 18),
+    ("Textiles", "Maps", 160, 18),
+    ("Textiles", "Ships", 120, 18),
+    ("Textiles", "Coins", 40, 18),
+    ("Clocks", "Maps", 140, 9),
+    ("Clocks", "Ships", 75, 9),
+    ("Clocks", "Coins", 250, 9),
+    ("Clocks", "Minerals", 55, 9),
+    ("Maps", "Textiles", 105, 24),
+    ("Maps", "Armor", 190, 24),
+    ("Maps", "Fossils", 65, 24),
+    ("Maps", "Clocks", 85, 24),
+    ("Coins", "Armor", 170, 7),
+    ("Coins", "Clocks", 135, 7),
+    ("Coins", "Fossils", 50, 7),
+    ("Coins", "Minerals", 80, 7),
+    ("Armor", "Coins", 115, 16),
+    ("Armor", "Ships", 100, 16),
+    ("Armor", "Textiles", 70, 16),
+    ("Armor", "Maps", 125, 16),
+]
+df = pd.DataFrame(flows, columns=[SOURCE, TARGET, VALUE, MINUTES])
 
 # Plot: reads only df and the constants above
-segments = list(dict.fromkeys(df[SOURCE].tolist() + df[TARGET].tolist()))
-n = len(segments)
-index = {name: i for i, name in enumerate(segments)}
-flow = pd.concat([df.groupby(SOURCE, sort=False)[VALUE].sum(), df.groupby(TARGET, sort=False)[VALUE].sum()])
-size = flow.groupby(level=0).sum().reindex(segments)  # arc length follows the total connection strength
-rad_per_unit = (2 * math.pi - n * GAP) / size.sum()
+rooms = list(dict.fromkeys(df[SOURCE].tolist() + df[TARGET].tolist()))
+n = len(rooms)
+index = {name: i for i, name in enumerate(rooms)}
+color_of = {name: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, name in enumerate(rooms)}
+size = (df.groupby(SOURCE)[VALUE].sum().add(df.groupby(TARGET)[VALUE].sum(), fill_value=0)).reindex(rooms)
+minutes = df.groupby(SOURCE)[MINUTES].mean().reindex(rooms)
+rad_per_unit = (2 * math.pi - n * GAP) / size.sum()  # arc length = visitors leaving plus visitors arriving
 start = {}
 angle = GAP / 2
-for name in segments:
+for name in rooms:
     start[name] = angle
     angle += size[name] * rad_per_unit + GAP
-track_level = df.groupby(SOURCE, sort=False)[EXPRESSION].mean().reindex(segments)
 
-R_OUT, R_TRACK0, R_TRACK1, R_RIBBON = 1.0, 0.80, 0.93, 0.74
-lo, hi = track_level.min(), track_level.max()
+R_RING, R_BAND0, R_BAND1, R_RIBBON = 1.0, 0.80, 0.93, 0.74
+ring_edge = R_RING + RING_WIDTH_PX / 2 / RING_PX
 
-# Ribbon end slots: ends on one segment are ordered by where the partner sits, which limits crossings
-ends = {name: [] for name in segments}
+# Ribbon end slots: ends on one room sit side by side, ordered by where the partner is, which limits crossings
+ends = {name: [] for name in rooms}
 for row, (src, dst) in enumerate(zip(df[SOURCE], df[TARGET], strict=True)):
     ends[src].append((row, "s", (index[dst] - index[src]) % n))
     ends[dst].append((row, "t", (index[src] - index[dst]) % n))
 slot = {}
-for name in segments:
+for name in rooms:
     cursor = start[name]
     for row, side, _ in sorted(ends[name], key=lambda e: -e[2]):
         width = df[VALUE].iloc[row] * rad_per_unit
@@ -93,26 +118,28 @@ def arc(radius, a0, a1, steps=40):
     return [polar(radius, a0 + (a1 - a0) * k / steps) for k in range(steps + 1)]
 
 
-series = []  # (name, points, color, stroke width px, legend, dots)
-for i, name in enumerate(segments):
-    span = size[name] * rad_per_unit
-    series.append(
-        (name, arc(R_OUT, start[name], start[name] + span), IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], 44, True, 0)
-    )
+def with_alpha(hex_color, alpha):
+    r, g, b = (int(hex_color[k : k + 2], 16) for k in (1, 3, 5))
+    return f"rgba({r},{g},{b},{alpha})"
 
-track = []
-for name in segments:
-    span = size[name] * rad_per_unit
-    level = R_TRACK0 + (R_TRACK1 - R_TRACK0) * (track_level[name] - lo) / (hi - lo)
-    track += arc(level, start[name] + 0.01, start[name] + span - 0.01, 30) + [None]
-series.append(("Inner ring: expression level", track[:-1], INK_SOFT, 10, True, 0))
 
-labels = []
-for name in segments:
-    mid = start[name] + size[name] * rad_per_unit / 2
-    x, y = polar(1.13, mid)
-    x, y = x - LABEL_DX, y + LABEL_DY  # pygal draws a label right of and below its anchor point
-    labels.append({"value": (x, y), "label": name})
+series = []  # (hover text, points, color, stroke width px)
+for name in rooms:
+    a0 = start[name]
+    a1 = a0 + size[name] * rad_per_unit
+    series.append((f"{name}: {size[name]:.0f} visitors in and out", arc(R_RING, a0, a1), color_of[name], RING_WIDTH_PX))
+
+band = []
+for name in rooms:
+    a0 = start[name] + 0.008
+    band += arc((R_BAND0 + R_BAND1) / 2, a0, start[name] + size[name] * rad_per_unit - 0.008, 30) + [None]
+series.append(("Full bar = 30 minutes", band[:-1], with_alpha(INK_MUTED, BAND_ALPHA), (R_BAND1 - R_BAND0) * RING_PX))
+
+for name in rooms:
+    top = R_BAND0 + (R_BAND1 - R_BAND0) * minutes[name] / FULL_BAR
+    a0 = start[name] + 0.008
+    pts = arc((R_BAND0 + top) / 2, a0, start[name] + size[name] * rad_per_unit - 0.008, 30)
+    series.append((f"{name}: {minutes[name]:.0f} average minutes", pts, color_of[name], (top - R_BAND0) * RING_PX))
 
 for row in range(len(df)):
     p0, p2 = polar(R_RIBBON, slot[(row, "s")]), polar(R_RIBBON, slot[(row, "t")])
@@ -120,17 +147,39 @@ for row in range(len(df)):
     for k in range(41):
         t = k / 40
         pts.append(((1 - t) ** 2 * p0[0] + t**2 * p2[0], (1 - t) ** 2 * p0[1] + t**2 * p2[1]))
-    px = df[VALUE].iloc[row] * rad_per_unit * R_RIBBON * RING_PX * RIBBON_FILL
-    series.append(("", pts, IMPRINT_PALETTE[index[df[SOURCE].iloc[row]] % len(IMPRINT_PALETTE)], px, False, 0))
+    px = df[VALUE].iloc[row] * rad_per_unit * R_RIBBON * RING_PX
+    hover = f"{df[SOURCE].iloc[row]} → {df[TARGET].iloc[row]}: {df[VALUE].iloc[row]} visitors"
+    series.append((hover, pts, with_alpha(color_of[df[SOURCE].iloc[row]], RIBBON_ALPHA), px))
+
+# Room names stand level outside their arcs; pygal starts a label's text at its anchor, so the anchor is the box's left edge
+TEXT_PX = 48  # label font size
+CHAR_PX = 0.59 * TEXT_PX  # glyph advance of the monospace font
+BASELINE_PX = 9  # pygal sets text on a baseline below its anchor; this moves the text centre onto the anchor
 
 
-def with_alpha(hex_color, alpha):
-    r, g, b = (int(hex_color[k : k + 2], 16) for k in (1, 3, 5))
-    return f"rgba({r},{g},{b},{alpha})"
+def clear_radius(c, s, half_w, half_h, clearance):
+    """Radius along direction (c, s) where the text box first stays `clearance` px away from the ring centre."""
+    r = clearance
+    while math.hypot(max(abs(r * c) - half_w, 0), max(abs(r * s) - half_h, 0)) < clearance:
+        r += 1
+    return r
 
 
-# Ribbons are translucent so that crossings stay readable
-colors = [s[2] if s[4] else with_alpha(s[2], RIBBON_ALPHA) for s in series] + [INK]
+names = []
+for name in rooms:
+    mid = start[name] + size[name] * rad_per_unit / 2
+    c, s = math.cos(mid), math.sin(mid)
+    r = clear_radius(c, s, CHAR_PX * len(name) / 2, TEXT_PX * 0.35, ring_edge * RING_PX + LABEL_GAP_PX)
+    x, y = polar(r / RING_PX, mid)
+    names.append({"value": (x - CHAR_PX * len(name) / 2 / RING_PX, y - BASELINE_PX / RING_PX), "label": name})
+captions = [
+    "Ribbon width: visitors per day · color: the room they leave",
+    "Inner bars: average minutes in the room, full bar = 30",
+]
+for k, text in enumerate(captions):
+    names.append({"value": (-CHAR_PX * len(text) / 2 / RING_PX, -1.21 - 0.08 * k), "label": text})
+
+colors = [s[2] for s in series] + [INK]
 style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -139,51 +188,42 @@ style = Style(
     foreground_subtle=INK_MUTED,
     colors=tuple(colors),
     title_font_size=64,
-    label_font_size=44,
-    major_label_font_size=44,
-    legend_font_size=44,
-    value_font_size=50,
-    value_label_font_size=56,
+    value_label_font_size=TEXT_PX,
     value_colors=tuple([INK] * len(colors)),
     stroke_width="inherit",
     stroke_width_hover="inherit",
-    stroke_opacity="inherit",
-    stroke_opacity_hover="inherit",
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
+    dot_opacity="0",
 )
 
-view = 1.22
-xview = view * 1.3
+view = 1.33  # half height in data units; the width is wider because pygal's plot area is not square
+xview = 1.371
 chart = pygal.XY(
     style=style,
     width=2400,
     height=2400,
     title="circos-basic · python · pygal · anyplot.ai",
-    x_title="Ribbon width: connection strength",
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
+    show_legend=False,
     xrange=(-xview, xview),
     range=(-view, view),
-    legend_at_bottom=True,
-    legend_at_bottom_columns=5,
-    legend_box_size=28,
-    truncate_legend=-1,
     print_labels=True,
-    print_values=False,
-    stroke=True,
     margin=30,
-    include_x_axis=False,
 )
-for name, pts, _color, px, legend, _dots in series:
+for hover, pts, _color, px in series:
     chart.add(
-        name if legend else None,
+        hover,
         pts,
-        show_dots=False,
+        dots_size=14,
         allow_interruptions=True,
         stroke_style={"width": px, "linecap": "butt"},
+        formatter=lambda _p: "",
     )
-chart.add(None, labels, stroke=False, dots_size=1)
+chart.add(None, names, stroke=False, dots_size=0)
 
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
