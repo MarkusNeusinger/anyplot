@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Created: 2026-12-05
@@ -30,111 +30,156 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Constants
-HUB_SHARE = 0.15  # the best-connected share of nodes counts as hubs and gets a printed name
+PLOT_W, PLOT_H = (
+    3080,
+    1474,
+)  # pygal's plot area in px for this canvas, margin and two-row bottom legend: one unit = one px on x and y
+NODE_R_MIN, NODE_R_MAX = 16, 36  # node radius in px, by number of links
+LABEL_SIZE = 40  # printed word size in px
+VALUE_FONT = 36  # pygal draws a point's printed text this many px right of and below the point
+PAD = 0.0192  # pygal keeps this share of the plot area free on each side of the data range
+HUB_LINKS = 9  # a word with this many links or more is a hub
 
 # Columns: set these to your table's column names
-SOURCE = "Source protein"  # role: source
-TARGET = "Target protein"  # role: target
-MODULE = "Functional module"  # role: source_group
-TARGET_MODULE = "Target module"  # role: target_group
-BRIDGE = "Cross-module"  # role: extra
+SOURCE = "Word A"  # role: source
+TARGET = "Word B"  # role: target
+SOURCE_TOPIC = "Topic A"  # role: source_group
+TARGET_TOPIC = "Topic B"  # role: target_group
 
-# Data: replace this block with your own edge list, for example df = pd.read_csv("interactions.csv")
-# Protein-protein interaction network with three functional modules (nodes = proteins,
-# edges = confirmed physical interactions from co-IP experiments). A protein without
-# interactions is a row with an empty target.
-np.random.seed(42)
-proteins = {
-    "Metabolism": [
-        "HK1", "HK2", "GPI", "PFKM", "ALDOA", "TPI1", "GAPDH", "PGK1",
-        "PGAM1", "ENO1", "PKM", "LDHA", "G6PD", "PGD", "TKT",
-    ],
-    "Signaling": [
-        "EGFR", "GRB2", "SOS1", "HRAS", "RAF1", "MAP2K1", "MAPK1",
-        "MAPK3", "PIK3CA", "AKT1", "PTEN", "MTOR", "SHC1",
-    ],
-    "Gene Regulation": ["TP53", "MYC", "MAX", "SP1", "JUN", "FOS", "CREB1", "EP300", "CTNNB1", "STAT3"],
+# Data: replace this block with your own edge list, for example df = pd.read_csv("word_pairs.csv")
+# Invented town newspaper: two words are linked when they occur in the same article.
+topics = {
+    "Harbor": ["trawler", "pier", "catch", "cod", "net", "dock", "mooring", "ferry", "lighthouse", "skipper", "ice", "auction"],
+    "Town council": ["council", "mayor", "budget", "vote", "bridge", "permit", "tax", "school", "hearing", "zoning", "library"],
+    "Weather": ["storm", "gale", "rain", "forecast", "fog", "swell", "frost", "wind", "flood", "sunshine", "warning"],
 }  # fmt: skip
-names = [p for group in proteins.values() for p in group]
-module_of = [module for module, group in proteins.items() for _ in group]
-bounds = np.cumsum([0, *(len(group) for group in proteins.values())])
-pairs = []
-for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):  # dense within functional groups
-    for i in range(lo, hi):
-        for j in range(i + 1, hi):
-            if np.random.random() < 0.25:
-                pairs.append((i, j, False))
-# Sparse bridges: crosstalk between pathways
-pairs += [(i, j, True) for i, j in [(0, 15), (5, 18), (10, 22), (15, 28), (20, 32), (25, 35), (3, 30)]]
-linked = {p for pair in pairs for p in pair[:2]}
-rows = [(names[i], names[j], module_of[i], module_of[j], flag) for i, j, flag in pairs]
-rows += [(names[i], None, module_of[i], None, False) for i in range(len(names)) if i not in linked]
-df = pd.DataFrame(rows, columns=[SOURCE, TARGET, MODULE, TARGET_MODULE, BRIDGE])
+links = [
+    # Harbor, hub "trawler"
+    ("trawler", "pier"), ("trawler", "catch"), ("trawler", "cod"), ("trawler", "net"), ("trawler", "dock"),
+    ("trawler", "skipper"), ("trawler", "ice"), ("trawler", "auction"), ("trawler", "mooring"), ("trawler", "ferry"),
+    ("pier", "dock"), ("pier", "mooring"), ("pier", "lighthouse"), ("catch", "cod"),
+    ("catch", "auction"), ("cod", "auction"), ("dock", "ferry"), ("skipper", "ice"), ("lighthouse", "mooring"),
+    # Town council, hub "council"
+    ("council", "mayor"), ("council", "budget"), ("council", "vote"), ("council", "bridge"), ("council", "permit"),
+    ("council", "tax"), ("council", "school"), ("council", "hearing"), ("council", "zoning"), ("council", "library"),
+    ("mayor", "vote"), ("mayor", "hearing"), ("budget", "tax"), ("budget", "school"), ("budget", "bridge"),
+    ("permit", "zoning"), ("hearing", "zoning"), ("school", "library"), ("vote", "hearing"), ("tax", "school"),
+    # Weather, hub "storm"
+    ("storm", "gale"), ("storm", "rain"), ("storm", "forecast"), ("storm", "fog"), ("storm", "swell"),
+    ("storm", "wind"), ("storm", "flood"), ("storm", "warning"), ("storm", "frost"),
+    ("gale", "wind"), ("gale", "swell"), ("gale", "warning"), ("rain", "flood"), ("rain", "fog"),
+    ("forecast", "warning"), ("forecast", "sunshine"), ("forecast", "frost"), ("fog", "sunshine"),
+    ("frost", "rain"), ("wind", "warning"),
+    # Between topics
+    ("trawler", "storm"), ("lighthouse", "fog"), ("ferry", "gale"), ("mooring", "swell"), ("bridge", "pier"),
+    ("council", "dock"),
+]  # fmt: skip
+topic_of = {word: topic for topic, words in topics.items() for word in words}
+df = pd.DataFrame(
+    [(a, b, topic_of[a], topic_of[b]) for a, b in links], columns=[SOURCE, TARGET, SOURCE_TOPIC, TARGET_TOPIC]
+)
 
 # Plot: nodes, degrees and the layout are derived from df
-linked_rows = df[df[TARGET].notna()]
-edges = list(zip(linked_rows[SOURCE], linked_rows[TARGET], strict=True))
-bridge_flags = [pd.notna(flag) and bool(flag) for flag in linked_rows[BRIDGE]]
-module_by_node = dict(zip(df[SOURCE], df[MODULE], strict=True))
-module_by_node.update(zip(linked_rows[TARGET], linked_rows[TARGET_MODULE], strict=True))
-module_names = list(dict.fromkeys(module_by_node.values()))
-n = len(module_by_node)
-nodes = [{"id": p, "module": module_names.index(module)} for p, module in module_by_node.items()]
-# Node ids are labels, not positions: the layout arrays are indexed by each node's place in `nodes`
-index_of = {node["id"]: i for i, node in enumerate(nodes)}
-edge_index = [(index_of[s], index_of[t]) for s, t in edges]
+topic_by_word = dict(zip(df[SOURCE], df[SOURCE_TOPIC], strict=True))
+topic_by_word.update(zip(df[TARGET], df[TARGET_TOPIC], strict=True))
+words = list(topic_by_word)
+topic_names = list(dict.fromkeys(topic_by_word.values()))
+n = len(words)
+index_of = {word: i for i, word in enumerate(words)}
+edge_index = [(index_of[a], index_of[b]) for a, b in zip(df[SOURCE], df[TARGET], strict=True)]
+is_bridge = [a != b for a, b in zip(df[SOURCE_TOPIC], df[TARGET_TOPIC], strict=True)]
+degree = np.zeros(n, dtype=int)
+for a, b in edge_index:
+    degree[a] += 1
+    degree[b] += 1
+radius = NODE_R_MIN + (NODE_R_MAX - NODE_R_MIN) * degree / degree.max()
 
-# Force-directed layout (Fruchterman-Reingold) with a weak pull towards the centre
-positions = np.random.rand(n, 2) * 2 - 1
-k = 1.1
-gravity = 1.2
-iterations = 320
-
+# Force-directed layout (Fruchterman-Reingold), same on every run: seeded start, 400 cooling steps.
+# Gravity pulls less along x, so the settled cloud is wider than tall and fills the landscape canvas.
+edge_a, edge_b = np.array(edge_index).T
+rng = np.random.default_rng(5)
+positions = rng.uniform(-1, 1, (n, 2))
+k = 0.5
+gravity = np.array([0.5, 1.0])
+iterations = 400
 for iteration in range(iterations):
-    displacement = -gravity * positions
+    diff = positions[:, None, :] - positions[None, :, :]
+    dist = np.maximum(np.linalg.norm(diff, axis=2), 0.01)
+    displacement = (k * k / dist**2)[:, :, None] * diff
+    displacement = displacement.sum(axis=1) - gravity * positions
+    delta = positions[edge_a] - positions[edge_b]
+    pull = np.linalg.norm(delta, axis=1, keepdims=True) / k * delta
+    np.subtract.at(displacement, edge_a, pull)
+    np.add.at(displacement, edge_b, pull)
+    step = np.linalg.norm(displacement, axis=1, keepdims=True)
+    positions += displacement / np.maximum(step, 1e-9) * np.minimum(step, 0.1 * (1 - iteration / iterations))
 
-    # Repulsive forces between all node pairs
-    for i in range(n):
-        for j in range(i + 1, n):
-            diff = positions[i] - positions[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            repulsive_force = (k * k / dist) * (diff / dist)
-            displacement[i] += repulsive_force
-            displacement[j] -= repulsive_force
+# Fit onto the plot area with one factor for x and y, keeping room for the largest node and its word
+margin_x, margin_y = 190, 120
+centred = positions - (positions.max(axis=0) + positions.min(axis=0)) / 2
+extent = positions.max(axis=0) - positions.min(axis=0)
+scale = min((PLOT_W - 2 * margin_x) / extent[0], (PLOT_H - 2 * margin_y) / extent[1])
+xy = centred * scale + np.array([PLOT_W, PLOT_H]) / 2
 
-    # Attractive forces along edges
-    for src, tgt in edge_index:
-        diff = positions[src] - positions[tgt]
-        dist = max(np.linalg.norm(diff), 0.01)
-        attractive_force = (dist * dist / k) * (diff / dist)
-        displacement[src] -= attractive_force
-        displacement[tgt] += attractive_force
+# Place every word beside its own node: try eight directions, take the one that touches the fewest nodes, lines and words
+text_w = np.array([0.6 * LABEL_SIZE * len(str(word)) for word in words])
+text_h = 1.1 * LABEL_SIZE
 
-    # Apply displacement with cooling schedule
-    temperature = 1 - iteration / iterations
-    for i in range(n):
-        disp_norm = np.linalg.norm(displacement[i])
-        if disp_norm > 0:
-            positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.15 * temperature)
 
-# Normalize positions onto the canvas with a margin on each side
-pos_min = positions.min(axis=0)
-pos_max = positions.max(axis=0)
-span = 9
-margin = 1.5
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * span + margin
-pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
+def box_hits_circle(cx, cy, w, h, px, py, r):
+    nearest_x = min(max(px, cx - w / 2), cx + w / 2)
+    nearest_y = min(max(py, cy - h / 2), cy + h / 2)
+    return (nearest_x - px) ** 2 + (nearest_y - py) ** 2 < (r + 4) ** 2
 
-# Node degrees (for size encoding)
-degrees = {node["id"]: 0 for node in nodes}
-for src, tgt in edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
 
-# Style — module series use Imprint positions 1-3; intra edges use INK_MUTED; bridge edges use Imprint[3]
-module_colors = tuple(IMPRINT[i % len(IMPRINT)] for i in range(len(module_names)))
-BRIDGE_COLOR = IMPRINT[3]  # #BD8233 amber — visually distinct cross-module connector
-series_colors = (*module_colors, INK_MUTED, BRIDGE_COLOR)  # nodes first → Metabolism gets #009E73
+line_points = xy[edge_a][:, None, :] + (xy[edge_b] - xy[edge_a])[:, None, :] * np.linspace(0, 1, 40)[None, :, None]
+
+
+def lines_under_box(cx, cy, w, h):
+    """Per line: does any of its sample points lie under the word's box?"""
+    under = (np.abs(line_points[..., 0] - cx) < w / 2 + 3) & (np.abs(line_points[..., 1] - cy) < h / 2 + 3)
+    return under.any(axis=1)
+
+
+angles = np.deg2rad(np.arange(0, 360, 22.5))
+label_xy = np.zeros((n, 2))
+placed = []
+for i in np.argsort(-degree):
+    best, best_cost = None, None
+    for angle in angles:
+        # The box centre sits on an ellipse around the node, so its near edge is a few px from the node's rim
+        cx = xy[i, 0] + np.cos(angle) * (radius[i] + 8 + text_w[i] / 2)
+        cy = xy[i, 1] + np.sin(angle) * (radius[i] + 6 + text_h / 2)
+        cost = 0.0
+        if not (
+            text_w[i] / 2 + 10 < cx < PLOT_W - text_w[i] / 2 - 10 and text_h / 2 + 10 < cy < PLOT_H - text_h / 2 - 10
+        ):
+            cost += 100
+        cost += 10 * sum(box_hits_circle(cx, cy, text_w[i], text_h, *xy[j], radius[j]) for j in range(n))
+        own_line = (edge_a == i) | (edge_b == i)
+        cost += (np.where(own_line, 1, 3) * lines_under_box(cx, cy, text_w[i], text_h)).sum()
+        cost += 10 * sum(abs(cx - ox) < (text_w[i] + ow) / 2 + 4 and abs(cy - oy) < text_h + 4 for ox, oy, ow in placed)
+        cost += 0.3 * abs(np.sin(angle))  # prefer a word beside its node over one above or below
+        if best_cost is None or cost < best_cost:
+            best, best_cost = (cx, cy), cost
+    label_xy[i] = best
+    placed.append((*best, text_w[i]))
+
+
+def to_data(px):
+    """Plot-area px (y up) to the chart's data units, so the layout's px are the picture's px on both axes."""
+    size = np.array([PLOT_W, PLOT_H])
+    return tuple((np.asarray(px) - PAD * size) / (1 - 2 * PAD))
+
+
+# A word's carrier point sits up and left of the word by pygal's text offset
+carrier_xy = label_xy + np.array([-VALUE_FONT, VALUE_FONT])
+
+# Style — topic series use Imprint positions 1-3; links within a topic use INK_MUTED, links between topics Imprint[3]
+BRIDGE_COLOR = IMPRINT[3]
+topic_colors = tuple(IMPRINT[i % len(IMPRINT)] for i in range(len(topic_names)))
+# Series order: the two line series, the topics, the word carrier
+series_colors = (INK_MUTED, BRIDGE_COLOR, *topic_colors, INK)
 
 custom_style = Style(
     background=PAGE_BG,
@@ -144,15 +189,17 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=series_colors,
     value_colors=(INK,) * len(series_colors),
-    value_label_font_size=46,
+    value_label_font_size=LABEL_SIZE,
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=36,
+    value_font_size=VALUE_FONT,
     stroke_width=2.5,
-    opacity=0.9,
-    opacity_hover=1.0,
+    opacity="1",
+    stroke_opacity="1",
+    opacity_hover="1",
+    dot_opacity="1",
     tooltip_font_size=28,
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
 )
@@ -162,7 +209,7 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="network-force-directed · python · pygal · anyplot.ai",
-    x_title="Node size = number of interactions (degree)",
+    x_title="Line = words of the same article · node size = number of links",
     print_labels=True,
     show_legend=True,
     show_x_guides=False,
@@ -170,53 +217,55 @@ chart = pygal.XY(
     show_x_labels=False,
     show_y_labels=False,
     stroke=True,
+    allow_interruptions=True,
     dots_size=18,
-    stroke_style={"width": 2.5, "linecap": "round"},
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
+    truncate_legend=-1,
     legend_box_size=24,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.legends .legend:last-child{display:none} .text-overlay .label{text-anchor:middle}",
+    ],
     margin=60,
-    range=(0, span + 2 * margin),
-    xrange=(0, span + 2 * margin),
+    range=(0, PLOT_H),
+    xrange=(0, PLOT_W),
 )
 
-# Node series added FIRST — Metabolism is series 0 and receives Imprint #009E73.
-# Hubs (the top share of nodes by degree) carry a printed label; every node keeps its tooltip.
-min_radius, max_radius = 12, 35
-max_degree = max(max(degrees.values()), 1)
-hub_count = max(1, round(HUB_SHARE * n))
-hub_degree = sorted(degrees.values(), reverse=True)[hub_count - 1]
-for mod_idx, mod_name in enumerate(module_names):
-    node_points = []
-    for node in (node for node in nodes if node["module"] == mod_idx):
-        x, y = pos[node["id"]]
-        degree = degrees[node["id"]]
-        radius = min_radius + (max_radius - min_radius) * (degree / max_degree)
-        point = {
-            "value": (x, y),
-            "formatter": lambda _, p=node["id"], d=degree: f"{p} · {d} interactions",
-            "node": {"r": round(radius, 1)},
-        }
-        if degree >= hub_degree and degree > 0:
-            point["label"] = node["id"]
-        node_points.append(point)
-    chart.add(mod_name, node_points, stroke=False)
-
-# Edges as None-separated segments: intra-module in INK_MUTED, cross-module bridges in amber
-intra_edge_points = []
-bridge_edge_points = []
-for (src, tgt), is_bridge in zip(edges, bridge_flags, strict=True):
-    segment = [tuple(pos[src]), tuple(pos[tgt]), None]
-    (bridge_edge_points if is_bridge else intra_edge_points).extend(segment)
-
-chart.add("Interactions", intra_edge_points, stroke=True, show_dots=False, fill=False)
+# Lines first so the nodes sit on top: links within a topic solid, links between topics dashed
+within, between = [], []
+for (a, b), cross in zip(edge_index, is_bridge, strict=True):
+    (between if cross else within).extend([to_data(xy[a]), to_data(xy[b]), None])
+chart.add("Link within a topic", within, stroke=True, show_dots=False, fill=False)
 chart.add(
-    "Cross-module Bridges",
-    bridge_edge_points,
+    "Link between topics",
+    between,
     stroke=True,
     show_dots=False,
     fill=False,
-    stroke_style={"width": 2.5, "dasharray": "8 5", "linecap": "round"},
+    stroke_style={"width": 2.5, "dasharray": "10 8", "linecap": "round"},
+)
+
+# One series per topic: the nodes, sized by number of links, with a hover text per node
+for topic in topic_names:
+    points = [
+        {
+            "value": to_data(xy[i]),
+            "formatter": lambda _, w=words[i], d=degree[i]: f"{w} · {d} links",
+            "node": {"r": round(float(radius[i]), 1)},
+        }
+        for i in range(n)
+        if topic_by_word[words[i]] == topic
+    ]
+    chart.add(topic, points, stroke=False)
+
+# Words: invisible points at each word's place, one series that carries every printed name
+chart.add(
+    "Word",
+    [{"value": to_data(carrier_xy[i]), "label": words[i], "node": {"r": 0}} for i in range(n)],
+    stroke=False,
+    dots_size=1,
 )
 
 # Save outputs (theme-aware filenames)
