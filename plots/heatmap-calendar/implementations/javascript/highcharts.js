@@ -83,7 +83,19 @@ cells.forEach((c) => {
   c.color = rampColor(c.value);
 });
 
-const PLOT_ROWS = BLOCK_GAP * (years.length - 1) + 7;
+// Frame in the title's color with a thin page-colored gap inside, drawn on renderer r
+const frame = (r, fx, fy, size) => {
+  r.rect(fx - size / 2, fy - size / 2, size, size, 2)
+    .attr({ fill: "none", stroke: t.ink, "stroke-width": 2, zIndex: 5 })
+    .css({ pointerEvents: "none" })
+    .add();
+  r.rect(fx - size / 2 + 2.5, fy - size / 2 + 2.5, size - 5, size - 5, 1)
+    .attr({ fill: "none", stroke: t.pageBg, "stroke-width": 1.5, zIndex: 5 })
+    .css({ pointerEvents: "none" })
+    .add();
+};
+
+const PLOT_ROWS =BLOCK_GAP * (years.length - 1) + 7;
 const MARGIN_TOP = 140;
 const PLOT_HEIGHT = 500;
 
@@ -199,23 +211,13 @@ Highcharts.chart(
     r.text("No data", sx + 32, sy + 17).css({ color: t.inkSoft, fontSize: "15px" }).add();
     // Busiest day(s): a frame in the title's color with a thin page-colored gap inside
     const half = 12.5;
-    const frame = (fx, fy, size) => {
-      r.rect(fx - size / 2, fy - size / 2, size, size, 2)
-        .attr({ fill: "none", stroke: t.ink, "stroke-width": 2, zIndex: 5 })
-        .css({ pointerEvents: "none" })
-        .add();
-      r.rect(fx - size / 2 + 2.5, fy - size / 2 + 2.5, size - 5, size - 5, 1)
-        .attr({ fill: "none", stroke: t.pageBg, "stroke-width": 1.5, zIndex: 5 })
-        .css({ pointerEvents: "none" })
-        .add();
-    };
     busiest.forEach((c) => {
-      frame(chart.xAxis[0].toPixels(c.x, false), chart.yAxis[0].toPixels(c.y, false), half * 2);
+      frame(r, chart.xAxis[0].toPixels(c.x, false), chart.yAxis[0].toPixels(c.y, false), half * 2);
     });
     // Key entry for the framed tile, right of "No data"
     const kx = sx + 120;
     r.rect(kx, sy, 22, 22, 2).attr({ fill: rampColor(peak.value) }).add();
-    frame(kx + 11, sy + 11, 24);
+    frame(r, kx + 11, sy + 11, 24);
     const names = busiest.map((c) => fmtLong(c.date)).join(" and ");
     r.text(`Busiest day${busiest.length > 1 ? "s" : ""}: ${peak.value} visits, ${names}`, kx + 38, sy + 17)
       .css({ color: t.inkSoft, fontSize: "15px" })
