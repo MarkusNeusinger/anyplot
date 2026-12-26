@@ -1,7 +1,7 @@
 # anyplot.ai
 # venn-basic: Venn Diagram
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 82/100 | Updated: 2026-12-26
 
 using CairoMakie
 using Colors
@@ -93,6 +93,9 @@ ax = Axis(
     title           = "venn-basic · julia · makie · anyplot.ai",
     titlesize       = 22,
     titlecolor      = INK,
+    subtitle        = "Developers in a survey by the languages they use, $(total) altogether",
+    subtitlesize    = 16,
+    subtitlecolor   = INK_SOFT,
     backgroundcolor = PAGE_BG,
     aspect          = DataAspect(),
 )
