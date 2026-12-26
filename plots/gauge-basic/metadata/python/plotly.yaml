@@ -2,12 +2,11 @@ library: plotly
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:02:46Z'
-updated: '2026-12-05T14:22:03Z'
-generated_by: claude-opus-5-5
-adopted_from: 2ed3ab0df810eb24f358a217376563955062bdc8 (2ed3ab0df810eb24f358a217376563955062bdc8)
-workflow_run: 47529172345
+updated: '2026-12-26T09:36:59Z'
+generated_by: claude-sonnet
+workflow_run: 51928336958
 issue: 857
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/plotly/plot-dark.png
@@ -16,40 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 quality_score: 86
 review:
   strengths:
-  - 'Native go.Indicator in gauge+number mode carries the whole chart: the gauge axis
-    gives the evenly spaced 0–100% scale with both ends labeled, gauge.steps draws
-    the three zones and gauge.threshold serves as the needle'
-  - 'Zones change exactly at 30% and 70% and follow the semantic exception: matte
-    red #AE3030 for the bad range, amber #DDCC77 for caution, brand green #009E73
-    for the good range, identical in both renders'
-  - The needle uses the INK token, near-black on light and near-white on dark, so
-    it stands out against the green zone in both themes
-  - The 72% value label at 48 px is the clear focal number, centered below the arc
-    and agreeing with the needle position
-  - Zone and cut lists are derived from the min, threshold and max columns, so a different
-    number of thresholds still yields red, amber and green zones without code changes
-  - Theme tokens run through the title, the subtitle, the ticks, the dial border and
-    the elevated dial background; both renders read cleanly
+  - 'Zones change exactly at 70 and 85 dB and follow the semantic exception (green
+    #009E73 below the EPA limit, amber #DDCC77 to the NIOSH limit, red #AE3030 above),
+    with the boundary numbers and scale ends printed just outside the band'
+  - The needle and hub use the INK token, near-black on light and near-white on dark,
+    and stop above the value so nothing crosses the read-out
+  - Bold 44 px '78 dB' over a soft 20 px 'Workplace noise level' gives a clear value-first
+    hierarchy centered below the hub
+  - hoveron='fills' makes each zone report its own range ('70 to 85 dB') in the HTML,
+    and the hub reports measure and value
+  - Thresholds, scale ends and the clamp of the needle are derived from the table,
+    so any number of boundaries or an out-of-range reading draws without code changes
   weaknesses:
-  - 'SC-04 (both): the title splits into a bold ''Sales Target Achievement'' line
-    and a separate ''gauge-basic · python · plotly · anyplot.ai'' subtitle line, so
-    it does not read as the mandated ''{Descriptive Title} · {spec-id} · python ·
-    plotly · anyplot.ai'' form → one line, ''Sales Target Achievement · gauge-basic
-    · python · plotly · anyplot.ai'', with the fontsize scaled to its length. Likely
-    cause: the ''<br><span ...>'' in the Indicator title text.'
-  - 'Suggestion: a value arc in place of the zero-thickness bar would remove the hidden
-    gauge.bar setting, though the threshold needle reads well as it is.'
+  - 'LM-01 (code): lines 63–96 compute the arc geometry by hand (point() over cos/sin,
+    61 steps per zone filled with fill=''toself'') where go.Indicator''s gauge.axis
+    and gauge.steps draw the scale and zones natively → draw the scale and zones with
+    go.Indicator(mode=''gauge+number'') and add only the hub needle on top. Likely
+    cause: the needle request read as needing a fully hand-built dial.'
+  - 'Suggestion: zone_color() interpolates hex values linearly, so with more than
+    two thresholds the middle zones become mixed colors outside Imprint; ordered steps
+    from the palette would stay on it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas; the dial interior is the page color.
-      Chrome: bold near-black title "Sales Target Achievement" with a soft grey subtitle "gauge-basic · python · plotly · anyplot.ai" below it; tick labels 0%–100% every 10% in INK_SOFT grey around the arc, the 0% and 100% end labels fully visible at the bottom corners; a thin grey border around the dial. All readable.
-      Data: semi-circular 180° gauge, red #AE3030 from 0–30%, amber #DDCC77 from 30–70%, green #009E73 from 70–100%; a thick near-black needle stroke across the band at 72%, just inside the green zone; large "72%" number (48 px) centered at the bottom of the bowl.
+      Background: warm off-white #FAF8F1 across the canvas, the dial interior the page color.
+      Chrome: one-line near-black title 'Workplace Noise · gauge-basic · python · plotly · anyplot.ai' at top; muted grey numbers 30, 70, 85, 120 just outside the band at the scale ends and zone boundaries; bold near-black '78 dB' and grey 'Workplace noise level' centered below the hub. All readable.
+      Data: semi-circular ring, green #009E73 from 30 to 70, amber #DDCC77 70 to 85, red #AE3030 85 to 120, separated by thin page-colored gaps; a near-black needle from a 28 px hub to just short of the band, pointing at 78, slightly right of vertical.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in near-white, subtitle and tick labels in light grey #B8B7B0, dial border light grey; no dark-on-dark text anywhere.
-      Data: zone colors identical to the light render (red, amber, green); the needle flips to near-white and stays clearly visible on the green zone; "72%" in near-white.
+      Chrome: title and '78 dB' in near-white, boundary numbers and measure name in light grey; no dark-on-dark text.
+      Data: zone colors identical to the light render; needle and hub flip to near-white and stand out on the dark interior; gaps between zones in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,50 +57,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (16 title, 11 subtitle, 10 ticks, 48 number);
-          all text readable in both themes
+        comment: 'Explicit sizes: title 16, boundary numbers 17, value 44 bold, measure
+          name 20; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels clear of the arc and the value number
-          clear of the dial
+        comment: No collisions; the needle stops at the hub above the value, boundary
+          numbers clear of the band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Needle 4 px in the INK token, visible on green in both themes; zones
-          clearly distinct
+        comment: 5 px needle and 28 px hub in the INK token, clearly visible on both
+          surfaces; zones separated by page-colored gaps
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and green zones are separated by amber and by position on the
-          arc, so color is not the only cue
+        comment: Red and green separated by amber and by boundary numbers; color is
+          not the only cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dial fills the landscape canvas; nothing cut off; canvas gate passed
+        comment: Dial, value and name fill the landscape canvas height; nothing cut
+          off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title and percent-suffixed ticks give the unit
+        comment: Descriptive title prefix, measure named below the value, unit dB
+          beside it
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint semantic exception: #AE3030 bad, amber anchor #DDCC77 caution,
-          #009E73 good; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Semantic exception: #009E73 good, #DDCC77 caution, #AE3030 bad,
+          identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -112,24 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear typographic hierarchy chosen beyond baseline: bold title,
-          soft subtitle, oversized 48 px value'
+        comment: 'Three-level typographic hierarchy chosen beyond the baseline: bold
+          44 px value, soft 20 px measure name, muted boundary numbers'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Thin INK_SOFT dial border and elevated dial background separate zones
-          crisply; 10% tick step with % suffix
+        comment: Page-colored gaps between zones, a hub ringed in the page color,
+          a needle that stops just short of the band
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The prominent value and needle are what the Notes ask for; no hierarchy
-          chosen beyond them
+        comment: Value and measure stacked below the hub as one read-out; the needle
+          leads the eye from the zone to the number
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,21 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Semi-circular dial, intuitive red/amber/green zones, prominent centered
-          value, needle at 72; all good-version properties met
+        comment: Clockwise 30→120 dial, ends labeled, zones change at 70 and 85 with
+          numbers, needle at 78, value centered below, measure named with unit; C1–C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Range 0–100 from the data, zones at 30 and 70, needle at 72
+        comment: Linear mapping 30–120 over 180°; needle at 78 just right of vertical;
+          zone edges at 70 and 85
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title split over two lines without the ' · ' joiner (defect line);
-          legend N/A
+        passed: true
+        comment: '''Workplace Noise · gauge-basic · python · plotly · anyplot.ai''
+          on one line; legend N/A (zones numbered)'
     data_quality:
       score: 15
       max: 15
@@ -173,14 +173,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Sales target achievement in percent, neutral and plausible
+        comment: Workplace noise in dB with the real 70 dB EPA and 85 dB NIOSH limits;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: value 72, zones change at 30 and 70, range 0–100 match
-          the spec example in code and render'
+        comment: 'Checked: 78 dB lies clearly inside the 70–85 caution zone (8 and
+          7 dB from its edges), scale 30–120 dB plausible for workplace noise'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports, tokens, data, plot, save; no functions
+        comment: Top to bottom; zone_color, point and num are short math helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,50 +204,57 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, pandas, plotly.graph_objects all used
+        comment: math, os, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Steps built by one comprehension from the cut list; native threshold
-          used as needle
+        comment: Ring segments built by one loop over the cut list; no named shorter
+          form gives the same needle-on-hub output
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html; current
-          API
+        comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: 'go.Indicator gauge+number with gauge.axis, steps and threshold:
-          plotly''s high-level gauge API'
+        passed: false
+        comment: Scatter traces with fill='toself' over hand-computed polar coordinates
+          instead of go.Indicator's gauge axis and steps (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Plotly-specific Indicator trace with number suffix, step bands and
-          threshold needle, plus HTML hover export
+        passed: false
+        comment: hoveron='fills' gives each zone its own range read-out in the HTML;
+          a hover text written for the values the chart shows
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-05T14:19:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-26T09:32:53Z'
+  last_kept:
+    pr: 24357
+    code: no_defect_improvement
+    note: '#24357 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
+  - annotations
+  - patches
   - hover-tooltips
+  - html-export
   patterns:
-  - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting
