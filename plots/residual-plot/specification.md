@@ -9,7 +9,7 @@ A residual plot displays the difference between observed and predicted values (r
 - Validating linear regression model assumptions by checking for random residual distribution
 - Detecting non-linear relationships that suggest the need for polynomial or transformed features
 - Identifying heteroscedasticity where prediction errors vary with fitted values
-- Locating influential outliers and leverage points that may distort model coefficients
+- Locating observations with unusually large residuals that deserve a closer look before the model is trusted
 - Comparing model fit quality across different regression specifications
 
 ## Data

@@ -23,11 +23,13 @@ A hexagonal binning plot that visualizes the density of 2D point data by aggrega
 - Include a color bar to show the density scale
 - Use a sequential colormap, so that sparse and dense hexagons are clearly told apart
 - Gridsize parameter controls bin resolution (higher = smaller hexagons, more detail)
+- The hexagons look regular on screen, neither flattened nor stretched: a hexagon with a point at the top is about 0.87 times as wide as it is high
+- Each point counts for the hexagon whose center is nearest, which is the one it lies in
 - Consider log scale for color mapping when density varies widely
 
 ## What a good version looks like
 
-- A good version shows: regular hexagons of one size tiling the occupied area edge to edge, each colored by the number of points that fall inside it, so the dense cores and sparse fringes of the cloud read at a glance.
+- A good version shows: hexagons of one size that look regular on screen, tiling the occupied area edge to edge, each colored by the number of points that fall inside it, so the dense cores and sparse fringes of the cloud read at a glance.
 - A good version shows: a sequential colormap, as the Notes ask, in which the sparsest filled hexagons still stand out from the page in both themes, and a color bar labeled as a count or density, or as a log count when the log scale the Notes suggest is applied.
 - A good version shows: hexagons sized to the sample: small enough to resolve clusters and gradients, large enough that the filled area reads as a continuous density surface rather than a speckle of single-count cells.
 - Expected, not a defect: empty hexagons left blank or in the lowest color around the cloud, a ragged outer outline, and a few isolated low-count hexagons from outlying points.

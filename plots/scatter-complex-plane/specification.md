@@ -17,7 +17,7 @@ An Argand diagram plots complex numbers as points in the complex plane, with the
 - `imaginary` (numeric) - Imaginary part of each complex number (y-coordinate)
 - `label` (string, optional) - Point labels such as z1, z2, z1+z2, or symbolic names
 - Size: 5-50 complex numbers
-- Example: A set of complex numbers including 3rd roots of unity, their sum, and a few arbitrary points with vector arrows and annotations
+- Example: A set of complex numbers including the 3rd roots of unity, a few arbitrary points, and the sum of two of the arbitrary points, with vector arrows and annotations
 
 ## Notes
 
@@ -32,7 +32,7 @@ An Argand diagram plots complex numbers as points in the complex plane, with the
 
 - A good version shows: every complex number as a point at its real part along the horizontal axis and its imaginary part along the vertical, never displaced, with both axes drawn through the origin and carrying labeled tick marks, as the Notes ask.
 - A good version shows: the unit circle as a dashed reference circle centered at the origin that appears circular because the aspect ratio is equal, as the Notes require, with points of unit modulus lying exactly on it.
-- A good version shows: an arrow from the origin to each point, as the Notes ask, its head ending at the point, so length reads as magnitude and direction as phase angle.
+- A good version shows: an arrow from the origin to each point that doesn't lie on the origin itself, as the Notes ask, its head turned along the vector and visible at the point instead of hidden under the marker, so length reads as magnitude and direction as phase angle.
 - A good version shows: each point annotated with its rectangular form a+bi, as the Notes ask, with the polar form beside it where the Notes' option is taken, every annotation readable as belonging to one point.
 - A good version shows: categories of points told apart by distinct colors or markers, as the Notes ask, so that, for example, roots of unity can be picked out from arbitrary points in both themes.
 - Expected, not a defect: arrows converging and overlapping at the origin, several points sitting on the unit circle at regular angles, a unit circle that looks small when points lie far outside it, conjugate pairs mirrored across the real axis, and empty quadrants.
