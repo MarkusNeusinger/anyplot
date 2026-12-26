@@ -4,9 +4,6 @@
 // Quality: 86/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
-// ANYPLOT_TOKENS has no "muted" anchor — derive it the same way the style
-// guide's INK_MUTED reference snippet does (tertiary text / disabled tone).
-const inkMuted = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
 // --- Custom markers (core Highcharts has no star/arrow symbol) -------------
 Highcharts.SVGRenderer.prototype.symbols.star = function (x, y, w, h) {
