@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 barcode-ean13: EAN-13 Barcode
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-26
@@ -22,9 +22,11 @@ from PIL import Image
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# The symbol is a light tile with near-black bars in both themes, so a reader scans it on the dark page too
+TILE_BG = "#FAF8F1"
+BAR_INK = "#1A1A17"
 
 # EAN-13 encoding patterns (7 modules per digit)
 # L-codes (left side, odd parity): space, bar, space, bar
@@ -53,19 +55,8 @@ G_CODES = {
     "8": [3, 1, 2, 1],
     "9": [2, 1, 1, 3],
 }
-# R-codes (right side): bar, space, bar, space
-R_CODES = {
-    "0": [3, 2, 1, 1],
-    "1": [2, 2, 2, 1],
-    "2": [2, 1, 2, 2],
-    "3": [1, 4, 1, 1],
-    "4": [1, 1, 3, 2],
-    "5": [1, 2, 3, 1],
-    "6": [1, 1, 1, 4],
-    "7": [1, 3, 1, 2],
-    "8": [1, 2, 1, 3],
-    "9": [3, 1, 1, 2],
-}
+# R-codes (right side): bar, space, bar, space; the L widths read bar-first
+R_CODES = L_CODES
 # First digit determines L/G pattern for left 6 digits
 FIRST_DIGIT_PATTERNS = {
     "0": "LLLLLL",
@@ -105,12 +96,15 @@ right_digits = code[7:13]
 BAR_H = 1.0
 DATA_BOTTOM = 0.2  # digit bars stop above the guard bars, which reach down between the digit groups
 LABEL_Y = 0.09  # digits sit in the strip where only the guards continue
-ZONE_Y = BAR_H + 0.12
+ZONE_Y = BAR_H + 0.15
+TILE_BOTTOM = -0.07
 
 # Build barcode bar data
 bars_data = []
-quiet_zone = 9
-x_pos = quiet_zone
+QUIET_LEFT = 11  # modules of blank space before the start guard
+QUIET_RIGHT = 7  # modules of blank space after the end guard
+TILE_MARGIN = 3  # page showing around the tile
+x_pos = TILE_MARGIN + QUIET_LEFT
 
 # Start guard: 101 (bar, space, bar)
 for i, width in enumerate([1, 1, 1]):
@@ -154,13 +148,15 @@ for i, width in enumerate([1, 1, 1]):
         bars_data.append({"x": x_pos, "x2": x_pos + width, "y": 0, "y2": BAR_H})
     x_pos += width
 
-total_width = x_pos + quiet_zone
+tile_right = x_pos + QUIET_RIGHT
+total_width = tile_right + TILE_MARGIN
+df_tile = pd.DataFrame([{"x": TILE_MARGIN, "x2": tile_right, "y": TILE_BOTTOM, "y2": BAR_H + 0.06}])
 df_bars = pd.DataFrame(bars_data)
 
 # Human-readable digit labels below the barcode, first digit outside the left guard
 df_text = pd.DataFrame(
     [
-        {"x": quiet_zone - 3, "y": LABEL_Y, "text": first_digit},
+        {"x": TILE_MARGIN + QUIET_LEFT - 3, "y": LABEL_Y, "text": first_digit},
         {"x": (left_start + left_end) / 2, "y": LABEL_Y, "text": left_digits},
         {"x": (right_start + right_end) / 2, "y": LABEL_Y, "text": right_digits},
     ]
@@ -174,12 +170,24 @@ df_zones = pd.DataFrame(
     ]
 )
 
-y_domain = [-0.06, ZONE_Y + 0.14]
+y_domain = [TILE_BOTTOM - 0.03, ZONE_Y + 0.14]
+
+# Light tile behind the symbol, quiet zones included
+tile_chart = (
+    alt.Chart(df_tile)
+    .mark_rect(color=TILE_BG)
+    .encode(
+        x=alt.X("x:Q", scale=alt.Scale(domain=[0, total_width]), axis=None),
+        x2="x2:Q",
+        y=alt.Y("y:Q", scale=alt.Scale(domain=y_domain), axis=None),
+        y2="y2:Q",
+    )
+)
 
 # Barcode bars chart
 bars_chart = (
     alt.Chart(df_bars)
-    .mark_rect(color=INK)
+    .mark_rect(color=BAR_INK)
     .encode(
         x=alt.X("x:Q", scale=alt.Scale(domain=[0, total_width]), axis=None),
         x2="x2:Q",
@@ -191,7 +199,7 @@ bars_chart = (
 # Digit labels below barcode
 text_chart = (
     alt.Chart(df_text)
-    .mark_text(fontSize=22, font="monospace", fontWeight="bold", color=INK)
+    .mark_text(fontSize=22, font="monospace", fontWeight="bold", color=BAR_INK)
     .encode(x="x:Q", y="y:Q", text="text:N")
 )
 
@@ -203,7 +211,7 @@ zone_chart = (
 # Combined chart: the whole chart is exactly 800x450 (3200x1800 at scale 4)
 TITLE = "barcode-ean13 · python · altair · anyplot.ai"
 chart = (
-    (bars_chart + text_chart + zone_chart)
+    (tile_chart + bars_chart + text_chart + zone_chart)
     .properties(
         width=800,
         height=450,
