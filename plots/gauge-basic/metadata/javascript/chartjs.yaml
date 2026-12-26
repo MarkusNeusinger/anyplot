@@ -2,54 +2,51 @@ library: chartjs
 language: javascript
 specification_id: gauge-basic
 created: '2026-06-30T22:11:01Z'
-updated: '2026-12-15T07:39:52Z'
+updated: '2026-12-26T09:34:15Z'
 generated_by: claude-sonnet
-workflow_run: 49489169499
+workflow_run: 51928022881
 issue: 857
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Chart.js doughnut configured as a gauge via rotation:-90, circumference:180 and
-    cutout, with the zones carried by the dataset values derived from the thresholds
-  - Needle, threshold ticks and scale labels drawn in an afterDatasetsDraw plugin
-    from the arc element's own geometry (getDatasetMeta(0).data[0].getProps), so they
-    follow the layout
-  - 'Semantic zone colors #AE3030 / #DDCC77 / #009E73 change exactly at 30 and 70
-    and are identical in both themes'
-  - Theme tokens t.ink / t.inkSoft / t.pageBg drive needle, hub, text and the zone
-    separators, so both renders read cleanly
-  - Bold value '72' centered under the hub with a softer metric label below forms
-    a clear typographic hierarchy
+    cutout:'62%', with the zones carried by dataset values derived from the limits
+    in the record
+  - Needle, limit numbers, end numbers and reading drawn in an afterDatasetsDraw plugin
+    from the arc element's own geometry (getDatasetMeta(0).data[0].getProps), in Chart.defaults.font.family
+    so plugin and library text share one typeface
+  - 'Semantic zone colors #009E73 / #DDCC77 / #AE3030 change exactly at 1,000 and
+    2,000 ppm and are identical in both themes; the key repeats each zone''s name
+    and range'
+  - Bold 76px '1,450 ppm' centered below the hub over a softer measure name forms
+    a clear hierarchy, and the slim needle with a page-colored edge stays clear of
+    all text
+  - 'Tooltip callbacks show ''Stuffy: 1,000 to 2,000 ppm'' on hover in the HTML view,
+    and a key click leaves the dial intact'
   weaknesses:
-  - 'VQ-05 (both): the 2:1 semicircle sits on the 2400×2400 square canvas, leaving
-    an empty band of about 500 px between the title and the threshold labels and about
-    200 px under the legend, so the dial uses only the middle of the height → a canvas
-    whose proportions match a semicircle gauge (landscape 3200×1800), letting the
-    dial grow. Likely cause: the //# anyplot-orientation: square directive.'
-  - 'Suggestion: the plugin-drawn text uses `system-ui` while Chart.js draws the title
-    and legend in its default family; using Chart.defaults.font.family in the plugin
-    would unify the typography.'
+  - 'Suggestion: the minimum and maximum numbers sit about 70 px below the arc ends;
+    placing them directly under the band ends would tie them closer to the scale.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'gauge-basic · javascript · chartjs · anyplot.ai' in dark ink at top center; threshold numbers 30 and 70 in inkSoft gray outside the arc; end labels 0 and 100 under the arc ends; legend 'Poor (0–30)', 'Average (30–70)', 'Good (70–100)' at the bottom; all readable.
-      Data: semi-circular dial opening downward, red #AE3030 on the left (0–30), amber #DDCC77 over the top (30–70), green #009E73 on the right (70–100), with page-colored gaps at 30 and 70. Dark ink needle from a hub at the center points just into the green zone (72). Bold '72' centered under the hub, 'Customer Satisfaction Score' below it. Empty band of about 500 px between the title and the dial.
+      Chrome: title 'gauge-basic · javascript · chartjs · anyplot.ai' in dark ink at top center; limit numbers 1,000 and 2,000 in inkSoft just outside the arc at the zone boundaries; end numbers 400 and 3,000 under the arc ends; key 'Fresh: 400 to 1,000 ppm', 'Stuffy: 1,000 to 2,000 ppm', 'Unacceptable: 2,000 to 3,000 ppm' at the bottom; all readable.
+      Data: landscape 3200x1800 canvas; semicircle running clockwise from green #009E73 (400–1,000) on the left over amber #DDCC77 (1,000–2,000) to red #AE3030 (2,000–3,000) on the right, separated by thin page-colored borders. Slim dark-ink needle with a page-colored edge points into the amber zone at about 73° from the left end (1,450). Bold '1,450 ppm' centered below the hub, 'Carbon dioxide in a classroom (ppm)' in softer ink under it; the needle crosses no text.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, scale numbers, metric label and legend text in light gray; no dark-on-dark text.
-      Data: zone colors identical to the light render; needle, hub and '72' flip to light ink and stand out against the dark page; separators in the page color.
+      Chrome: title in light ink; limit, end numbers, measure name and key text in light gray; no dark-on-dark text.
+      Data: zone colors identical to the light render; needle, hub and '1,450 ppm' flip to light ink and stand out; zone borders and needle edge in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,52 +54,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px and legend 16px (library reference), threshold/end labels
-          at outerRadius*0.075 and metric label at 0.065 scale with the dial; all
-          text readable in both themes.
+        comment: 'Explicit sizes: title 24px, limit and end numbers 20px, key 22px,
+          reading 76px bold, measure name 24px (CSS px at 2x); all readable in both
+          themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: threshold labels sit outside the arc, end labels
-          below the arc ends, value and metric label below the hub, legend clear.'
+        comment: 'No collisions: limits sit outside the arc, end numbers under the
+          arc ends, reading and name below the hub, key well below; the needle crosses
+          no text.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Zones, needle, hub and page-colored separators clearly visible in
-          both themes; legend swatches match the zone fills.
+        comment: Zones, slim needle with page-colored edge and hub stand out in both
+          themes; key swatches match the zone fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/amber/green as the spec asks, with the amber middle, the legend
-          words Poor/Average/Good, the needle and the numeric label as non-color redundancy.
+        comment: Red/amber/green carried also by the limit numbers 1,000 and 2,000,
+          the zone names and ranges in the key, and the needle plus label.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Dial opens downward and is centered, but on the square canvas the
-          2:1 semicircle leaves an empty band of about 500 px between title and dial
-          (defect line).
+        passed: true
+        comment: Landscape canvas fits the 2:1 semicircle; dial fills the height between
+          title and key with nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (N/A); the metric label 'Customer Satisfaction Score' and
-          the zone legend are descriptive.
+        comment: No axes; the measure 'Carbon dioxide in a classroom (ppm)' is named
+          with its unit, the reading carries 'ppm'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception: #AE3030 bad, #DDCC77 caution, #009E73 good;
-          backgrounds #FAF8F1 / #1A1A17; chrome from t.ink/t.inkSoft/t.pageBg; zone
+        comment: 'Semantic exception: #009E73 Fresh (good), amber anchor #DDCC77 Stuffy
+          (caution), #AE3030 Unacceptable (bad); backgrounds #FAF8F1 / #1A1A17; zone
           colors identical across themes.'
     design_excellence:
       score: 10
@@ -113,22 +110,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy beyond the baseline: bold value at outerRadius*0.22
-          in ink over a softer inkSoft metric label and inkSoft scale numbers.'
+        comment: 'Clear typographic hierarchy beyond baseline: 76px bold reading in
+          ink over a 24px inkSoft measure name, inkSoft scale numbers, one font family
+          (Chart.defaults.font.family) for plugin and library text.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored threshold separators cut clean gaps, threshold numbers
-          set just outside the arc, end labels under the arc ends; raised one above
-          default.
+        comment: Page-colored zone borders and needle edge cut clean separations,
+          limit numbers placed just outside the arc at each boundary; one above default.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Value and label are what the Notes prescribe; no hierarchy chosen
+        comment: Reading and needle are what the Notes prescribe; no hierarchy chosen
           beyond them.
     spec_compliance:
       score: 15
@@ -139,29 +136,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single semi-circular dial with a needle; no unasked additions.
+        comment: One semi-circular dial with a needle; no target, reference or extra
+          element.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 met: dial runs 0 (left) to 100 (right) with
-          both ends labeled, needle at 72, zones change at 30/70, value centered below
-          the hub, nothing extra.'
+        comment: 'All Notes and C1-C5 met: clockwise 400 (left) to 3,000 (right) with
+          ends labeled, needle at 1,450, zones change at 1,000 and 2,000 with numbers
+          and a key, reading centered below and clear of the needle, measure and unit
+          named.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Needle angle from (value-min)/(max-min) = 0.72, pointing just past
-          the 70 boundary; zone arcs 30/40/30 change exactly at 30 and 70.
+        comment: Needle angle from (1450-400)/2600 = 0.404 (about 73 deg from the
+          left end, checked on the render); zone arcs 600/1000/1000 change exactly
+          at 1,000 and 2,000; needle clamped at the ends.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'gauge-basic · javascript · chartjs · anyplot.ai' correct;
-          legend 'Poor (0–30)', 'Average (30–70)', 'Good (70–100)' matches the zones.
+        comment: 'Title ''gauge-basic · javascript · chartjs · anyplot.ai'' correct;
+          key ''Fresh: 400 to 1,000 ppm'', ''Stuffy: 1,000 to 2,000 ppm'', ''Unacceptable:
+          2,000 to 3,000 ppm'' matches the zones.'
     data_quality:
       score: 15
       max: 15
@@ -171,22 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dial, three threshold zones, needle, scale labels and value label
-          — all aspects of the type.
+        comment: 'Dial, three threshold zones, needle, limit and end numbers, value
+          label and key: all aspects of the type.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Customer Satisfaction Score, a KPI the spec's applications name;
-          neutral and plausible.
+        comment: CO2 in a classroom, a common indoor air reading; neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–100, value 72, thresholds 30/70 — the spec's example; no Check
-          values in the Notes.
+        comment: 400 ppm outdoor baseline to 3,000 ppm, guide values 1,000 and 2,000,
+          reading 1,450 clearly inside the Stuffy zone; no Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -196,26 +196,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; arcAngle is a short math helper and needlePlugin
-          is a Chart.js plugin, neither deducted.
+        comment: Reads top to bottom; rampAt and arcAngle are short math helpers and
+          needlePlugin is a Chart.js plugin, none deducted.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded record.
+        comment: Deterministic hard-coded record.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart is the harness global; every variable used.
+        comment: No imports; Chart is the harness global; every constant used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI, nothing an available call replaces.
+        comment: Zone coloring generalizes for any number of limits without dead code;
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,24 +234,26 @@ review:
         max: 5
         passed: false
         comment: Doughnut with rotation/circumference/cutout as the gauge dial, zones
-          as dataset values, getDatasetMeta(0).data[0].getProps() for the arc geometry.
+          as dataset values, getDatasetMeta(0).data[0].getProps() for the arc geometry,
+          legend.onClick override.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Inline plugin on the afterDatasetsDraw lifecycle hook reusing the
-          arc element's computed geometry — a Chart.js-specific extension point.
+        comment: afterDatasetsDraw plugin hook on the arc element's computed geometry
+          plus tooltip label callbacks giving each zone's range on hover.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T07:36:43Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T09:30:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome

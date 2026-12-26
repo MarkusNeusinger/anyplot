@@ -2,48 +2,45 @@ library: bokeh
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:02:34Z'
-updated: '2026-12-06T13:57:41Z'
-generated_by: claude-opus-5-5
-adopted_from: ef02db93552063f0df6eaaea5e8a63601d1bf97e (ef02db93552063f0df6eaaea5e8a63601d1bf97e)
-workflow_run: 47657542536
+updated: '2026-12-26T09:40:01Z'
+generated_by: claude-sonnet
+workflow_run: 51928446418
 issue: 857
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Zone arcs drawn with bokeh's annular_wedge from a ColumnDataSource whose zones
-    change exactly at the thresholds 30 and 70, in red / amber / green per the Notes'
-    convention
-  - Needle points exactly to 72, just inside the green zone, and the bold 80pt value
-    label centered below the dial agrees with it
-  - Zone status labels set tangent along the arc in the ink that reads on each fill
-    (light on red and green, dark on amber), readable in both themes; labels too long
-    for a narrow zone are left out
-  - 'Clear typographic hierarchy: bold 80pt value, soft 30pt metric caption, 34pt
-    scale labels at 0/25/50/75/100 with both ends labeled'
-  - HoverTool on the zone wedges names each zone and its range in the HTML output
-  - Theme tokens threaded through title, ticks, needle and hub, so both renders read
-    cleanly
+  - 'Zone arcs drawn with bokeh''s annular_wedge from a ColumnDataSource; colors follow
+    the data: the zone holding the recommended value is green, the farthest red, those
+    between amber'
+  - Scale numbers only at the ends and at the thresholds 1, 2, 3, so every color change
+    is labeled with its value
+  - Needle points exactly to 1.6 and ends in the band below the zone names; the bold
+    80pt '1.6' and the 'Boiler Pressure (bar)' caption sit centered below the hub
+  - Zone names set tangent along the arc in the ink that reads on each fill, readable
+    in both themes
+  - 'HoverTool scoped to the zone renderer shows e.g. ''Normal: 1 to 2'' in the size
+    of the scale numbers in the HTML output'
+  - Theme tokens threaded through title, ticks, needle, hub and separators, so both
+    renders read cleanly
   weaknesses:
-  - 'Suggestion: label the threshold values 30 and 70 on the scale, so a reader can
-    see the zone boundaries on the dial and not only in the hover.'
   - 'Suggestion: drop the unused ELEVATED_BG token from the theme block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold dark title "gauge-basic · python · bokeh · anyplot.ai" centered at the top; scale labels 0, 25, 50, 75, 100 in dark grey beside short tick marks outside the arc; caption "Quarterly Sales Target Reached (%)" in soft grey under the value. All readable.
-      Data: semi-circular dial with three zones: red #AE3030 0–30 ("Behind", white text), amber #DDCC77 30–70 ("At Risk", dark text), brand green #009E73 70–100 ("On Track", white text), separated by thin page-colored lines. A near-black triangular needle from a hub at the center points at 72, just inside the green zone. Bold "72" centered below the hub.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: bold dark title "gauge-basic · python · bokeh · anyplot.ai" centered at the top; scale numbers 0, 1, 2, 3, 4 in dark grey beside short tick marks outside the arc (ends and zone boundaries only); caption "Boiler Pressure (bar)" in soft grey under the value. All readable.
+      Data: semi-circular dial 0-4 with four zones: amber #DDCC77 0-1 "Low" (dark text), brand green #009E73 1-2 "Normal" (light text), amber 2-3 "High" (dark text), red #AE3030 3-4 "Too high" (light text), separated by page-colored lines. A slim near-black needle with a page-colored edge rises from the hub to 1.6 and ends just below the "Normal" name. Bold "1.6" centered below the hub.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, scale labels and tick marks in light grey, caption in light grey; no dark-on-dark text anywhere.
-      Data: zone colors identical to the light render (red, amber, green); zone separators now in the dark page color; needle and hub flip to light ink #F0EFE8 and stand out clearly against the dark interior; "72" in light bold ink.
+      Chrome: title in light ink; scale numbers, ticks and caption in light grey; no dark-on-dark text.
+      Data: zone colors identical to the light render; separators and needle edge in the dark page color; needle and hub flip to light ink and stand out clearly against the dark interior; "1.6" in light bold ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,72 +53,76 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (50pt title, 34pt scale and zone labels,
-          80pt value); readable in both themes, zone labels in the ink that reads
-          on each fill
+          80pt bold value, 30pt caption); readable in both themes, zone names in the
+          ink that reads on each fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; needle crosses the arc as a gauge needle should
+        comment: No text collisions; the needle tip ends in the band below the 'Normal'
+          label without touching it and never crosses the value
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Needle, hub and zones clearly visible in both themes
+        comment: Needle, hub and four zones clearly visible in both themes; page-colored
+          needle edge separates it from the green zone
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green zones are backed by position and text labels, not color
+        comment: Red/green zones backed by zone names and boundary numbers, not color
           alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dial, value and caption fill the canvas height in balance; nothing
+        comment: Dial, value and caption fill the landscape canvas in balance; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Metric caption with unit (%) describes the value
+        comment: Caption 'Boiler Pressure (bar)' names the measure with its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint red #AE3030, amber #DDCC77 and green #009E73 for the semantic
-          zones; correct backgrounds in both themes'
+        comment: 'Imprint red #AE3030, amber #DDCC77 and brand green #009E73 used
+          semantically; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Typography hierarchy decided for this chart: bold 80pt value over
-          a soft 30pt caption, tangent zone labels'
+        passed: false
+        comment: 'Hierarchy decided for this chart: bold 80pt value over a soft 30pt
+          caption, zone names set tangent along the arc in fill-matched ink'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Page-colored separators between zones, labels set along the arc tangent,
-          narrow-zone label suppression
+        passed: false
+        comment: Page-colored separators between zones and around needle and hub,
+          scale numbers placed only at the ends and the zone boundaries, narrow-zone
+          label suppression
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Zone status names (Behind / At Risk / On Track) let the reader read
-          the value's meaning at a glance
+        passed: false
+        comment: Zone names (Low / Normal / High / Too high) let the reader read the
+          reading's meaning at a glance; the needle stops below the names so the focal
+          zone name stays legible
     spec_compliance:
       score: 15
       max: 15
@@ -131,21 +132,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular gauge, single value, no extra layers
+        comment: Semi-circular gauge, single value, no extra layers (the recommended
+          value only decides zone colors and is not drawn)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Zones at thresholds, red/green convention, prominent centered value,
-          needle at the value, ends labeled
+        comment: Clockwise 0-4 arc with both ends labeled, zones change exactly at
+          1/2/3, green for the good middle range, amber caution, red bad, value centered
+          below, measure and unit named
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Linear value-to-angle mapping; needle at 72, boundaries at 30 and
-          70
+        comment: Linear value-to-angle mapping; needle at 1.6 (108 deg), boundaries
+          at 1, 2, 3
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,20 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three zones, needle, scale and value all shown
+        comment: Four zones with a green zone mid-scale, needle, scale and value all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales target reached (%) - plausible and neutral
+        comment: Home boiler pressure 1.6 bar with the 1-2 bar usual range and safety
+          valve at 3 bar is realistic and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 percent scale with thresholds 30/70 and value 72 as the spec's
-          example; no Check values in the Notes
+        comment: 0-4 bar scale fits the measure; 1.6 sits clearly inside the 1-2 Normal
+          zone (0.4 bar from each boundary); no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -202,13 +207,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity for the data-driven zone statuses and label
+          fitting
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the mandated Selenium
+          path; current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -217,30 +224,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource-driven annular_wedge glyph, Label annotations, patch
-          and scatter glyphs
+        passed: false
+        comment: ColumnDataSource-driven annular_wedge glyph for the zones, Label
+          annotations, patch and scatter glyphs
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Bokeh's annular_wedge glyph with per-row columns plus a HoverTool
-          scoped to the zone renderer
+        comment: HoverTool scoped to the zone renderer with an HTML tooltip template
+          sized like the scale numbers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-06T13:55:06Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-26T09:36:37Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
+  - manual-ticks
+  - patches
   - hover-tooltips
   - html-export
-  - patches
   patterns:
-  - columndatasource
+  - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
+  - edge-highlighting
