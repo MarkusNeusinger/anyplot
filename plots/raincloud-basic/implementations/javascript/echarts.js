@@ -16,32 +16,36 @@ function makeLcg(seed) {
 const rand = makeLcg(42);
 
 // Columns: set these to your data's column names
-const DOSE = "Caffeine dose"; // role: category
-const REACTION = "Reaction Time (ms)"; // role: value
+const ZONE = "Reef zone"; // role: category
+const LENGTH = "Parrotfish length (cm)"; // role: value
 
 // Data: replace this block with your own records, one object per row
-// Reaction time (ms) in a cognitive task under increasing caffeine dosage.
-// "Medium Dose" is a deliberate two-component mixture (responders vs.
-// non-responders) that a plain box plot would hide.
+// Invented body lengths of 450 parrotfish in four reef zones. "Lagoon" is a
+// mixture of young and grown fish that a plain box plot would hide.
 const randNormal = (mean, std) => {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
   return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
 };
+// Redraw until the length falls inside the zone's range, rounded to 0.1 cm
+const drawIn = (lo, hi, draw) => {
+  let v = draw();
+  while (v < lo || v > hi) v = draw();
+  return Math.round(v * 10) / 10;
+};
 const groups = [
-  { name: "Placebo", n: 70, draw: () => randNormal(520, 42) },
-  { name: "Low Dose", n: 65, draw: () => randNormal(478, 38) },
-  { name: "Medium Dose", n: 90, draw: () => (rand() < 0.55 ? randNormal(430, 26) : randNormal(505, 30)) },
-  { name: "High Dose", n: 60, draw: () => randNormal(452, 48) },
-  { name: "Very High Dose", n: 55, draw: () => randNormal(498, 58) },
+  { name: "Lagoon", n: 180, draw: () => drawIn(5, 34, () => (rand() < 0.5 ? randNormal(10, 1.6) : randNormal(26, 3))) },
+  { name: "Seagrass bed", n: 120, draw: () => drawIn(7, 22, () => 7 - 3.4 * Math.log(Math.max(rand(), 1e-9))) },
+  { name: "Reef crest", n: 60, draw: () => drawIn(22, 32, () => randNormal(27, 2.4)) },
+  { name: "Outer slope", n: 90, draw: () => drawIn(24, 42, () => randNormal(32, 4.2)) },
 ];
 const data = groups.flatMap((g) =>
-  Array.from({ length: g.n }, () => ({ [DOSE]: g.name, [REACTION]: g.draw() }))
+  Array.from({ length: g.n }, () => ({ [ZONE]: g.name, [LENGTH]: g.draw() }))
 );
 
 // Plot: reads only data and the constants above
-const categories = [...new Set(data.map((d) => d[DOSE]))];
-const rawData = categories.map((c) => data.filter((d) => d[DOSE] === c).map((d) => d[REACTION]));
+const categories = [...new Set(data.map((d) => d[ZONE]))];
+const rawData = categories.map((c) => data.filter((d) => d[ZONE] === c).map((d) => d[LENGTH]));
 
 // --- Statistics helpers -------------------------------------------------
 function quantile(sorted, p) {
@@ -76,13 +80,15 @@ rawData.forEach((data, i) => {
   const median = quantile(sorted, 0.5);
   const q3 = quantile(sorted, 0.75);
   const iqr = q3 - q1;
-  const whiskerLow = Math.max(sorted[0], q1 - 1.5 * iqr);
-  const whiskerHigh = Math.min(sorted[sorted.length - 1], q3 + 1.5 * iqr);
+  // Whiskers end at the outermost observations within 1.5 box lengths
+  const whiskerLow = sorted.find((v) => v >= q1 - 1.5 * iqr);
+  const whiskerHigh = [...sorted].reverse().find((v) => v <= q3 + 1.5 * iqr);
   boxStats.push({ whiskerLow, q1, median, q3, whiskerHigh });
 
   const bw = 0.9 * Math.min(stdDev(data), iqr / 1.34) * Math.pow(data.length, -0.2);
-  const gridMin = sorted[0] - 3 * bw;
-  const gridMax = sorted[sorted.length - 1] + 3 * bw;
+  // The cloud ends at the lowest and the highest observation
+  const gridMin = sorted[0];
+  const gridMax = sorted[sorted.length - 1];
   const grid = Array.from(
     { length: GRID_SIZE },
     (_, k) => gridMin + ((gridMax - gridMin) * k) / (GRID_SIZE - 1)
@@ -108,9 +114,10 @@ rawData.forEach((data, i) => {
   globalMax = Math.max(globalMax, gridMax);
 });
 
-const xPad = (globalMax - globalMin) * 0.04;
-const xMin = Math.floor((globalMin - xPad) / 25) * 25;
-const xMax = Math.ceil((globalMax + xPad) / 25) * 25;
+// Bounds on multiples of the 5 cm gridline step
+const X_STEP = 5;
+const xMin = Math.floor(globalMin / X_STEP) * X_STEP;
+const xMax = Math.ceil(globalMax / X_STEP) * X_STEP;
 // Integer bounds so the yAxis interval:1 ticks land exactly on category rows.
 const yMin = -1;
 const yMax = categories.length;
@@ -213,22 +220,27 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
-  grid: { left: 60, right: 60, top: 100, bottom: 80, containLabel: true },
+  grid: { left: 70, right: 60, top: 100, bottom: 80, containLabel: true },
   xAxis: {
     type: "value",
-    name: REACTION,
+    name: LENGTH,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 15 },
     min: xMin,
     max: xMax,
-    axisLabel: { color: t.inkSoft, fontSize: 14, showMinLabel: false, showMaxLabel: false },
+    interval: X_STEP,
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
   yAxis: {
     type: "value",
+    name: ZONE,
+    nameLocation: "middle",
+    nameGap: 125,
+    nameTextStyle: { color: t.ink, fontSize: 15 },
     min: yMin,
     max: yMax,
     interval: 1,
