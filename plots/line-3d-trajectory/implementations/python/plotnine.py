@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-26
@@ -45,13 +45,14 @@ SEQ_MARKS = (
 # Constants
 AZIMUTH = np.radians(-50)  # camera turn around the vertical axis
 ELEVATION = np.radians(22)  # camera tilt above the floor plane
+Z_STRETCH = 1.3  # taller box so the square canvas is used top to bottom
 
 
 def project(xn, yn, zn):
     """Oblique projection of box-normalised coordinates to screen x, screen y."""
     u = xn * np.cos(AZIMUTH) - yn * np.sin(AZIMUTH)
     depth = xn * np.sin(AZIMUTH) + yn * np.cos(AZIMUTH)
-    return u, zn * np.cos(ELEVATION) + depth * np.sin(ELEVATION)
+    return u, zn * Z_STRETCH * np.cos(ELEVATION) + depth * np.sin(ELEVATION)
 
 
 # Columns: set these to your table's column names
@@ -164,10 +165,10 @@ plot = (
     + labs(title="Lorenz Attractor · line-3d-trajectory · python · plotnine · anyplot.ai", color=TIME)
     + theme_void()
     + theme(
-        figure_size=(8, 4.5),
+        figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        plot_title=element_text(color=INK, size=11, weight="medium", ha="center"),
+        plot_title=element_text(color=INK, size=9, weight="medium", ha="center"),
         legend_background=element_blank(),
         legend_title=element_text(color=INK, size=9),
         legend_text=element_text(color=INK_SOFT, size=8),
@@ -178,4 +179,4 @@ plot = (
 )
 
 # Save
-plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
+plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
