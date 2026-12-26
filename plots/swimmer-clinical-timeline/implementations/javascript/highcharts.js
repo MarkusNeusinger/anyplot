@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-26
+// Quality: 88/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
