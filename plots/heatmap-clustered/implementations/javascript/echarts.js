@@ -1,56 +1,59 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 83/100 | Updated: 2026-12-19
+// Quality: 87/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: square
 // Columns: set these to your table's column names
-const CUSTOMER = "Customer";  // role: y
-const METRIC = "Metric";  // role: x
-const ZSCORE = "Z-score";  // role: value
+const SHOP = "Shop";  // role: y
+const CATEGORY = "Category";  // role: x
+const ZSCORE = "Sales per customer (z-score per category)";  // role: value
 
 // Data: replace this block with your own records, one object per cell (y, x, value)
-// 24 customers profiled on 10 behavioral metrics, drawn from 4 latent segments
-// so the clustering has real structure to recover. Each metric is z-scored
-// across customers so the values center on zero. A fixed-seed LCG + Box-Muller
-// stands in for a seeded RNG (the browser has none).
+// 20 invented shops and 10 product categories. Each shop sits somewhere on two
+// continuous latent axes (transit-and-visitor trade vs. residential trade), so
+// similarity between shops and between categories is graded, not split into
+// tight blocks. Sales per customer are z-scored per category over all shops
+// (mean 0, standard deviation 1). A fixed-seed LCG + Box-Muller stands in for
+// a seeded RNG (the browser has none).
 const data = (() => {
+  const NOISE = 0.8;
   let state = 42;
   const uniform = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
   const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(uniform(), 1e-9))) * Math.cos(2 * Math.PI * uniform());
-  const metricNames = [
-    "Purchase Frequency",
-    "Avg Order Value",
-    "Cart Abandonment",
-    "Email Open Rate",
-    "Discount Usage",
-    "Return Rate",
-    "Session Duration",
-    "Referrals Made",
-    "Loyalty Points",
-    "Support Tickets",
+  const shopNames = [
+    "Main Station", "Airport", "Harbor Market", "Old Town", "University", "Riverside", "Central Plaza",
+    "Hilltop", "Lakeside", "Westgate", "Maple Court", "Sunset Mall", "Park Avenue", "Elm Street",
+    "Fairview", "Northfield", "Cedar Grove", "Brookside", "Greenway", "Oakridge",
   ];
-  const profiles = [
-    [-0.5, -1.2, 1.5, 0.2, 1.8, 1.3, 0.3, -0.8, -0.9, 0.6],
-    [1.6, 0.8, -1.3, 1.2, -0.9, -1.0, 0.4, 1.5, 1.7, -0.6],
-    [-1.4, -0.9, 1.2, -0.3, 0.2, 0.4, 1.6, -1.1, -1.2, 0.9],
-    [1.1, 1.7, -1.0, -0.4, -1.1, -0.7, -0.6, 0.7, 0.8, -0.5],
+  const categoryLoadings = [
+    ["Snacks", 1.0, 0.1],
+    ["Pet food", -0.6, 0.9],
+    ["Beverages", 0.9, -0.3],
+    ["Fresh produce", -0.8, 0.4],
+    ["Bakery", 0.1, 0.8],
+    ["Dairy", -0.7, 0.7],
+    ["Frozen meals", 0.5, -0.8],
+    ["Cleaning supplies", -0.9, -0.2],
+    ["Baby care", -0.4, 0.5],
+    ["Magazines", 0.8, -0.6],
   ];
-  const raw = profiles.flatMap((profile) =>
-    Array.from({ length: 6 }, () => profile.map((mean) => mean + gaussian() * 0.35)),
+  const factors = shopNames.map(() => [gaussian(), gaussian()]);
+  const raw = factors.map(([f1, f2]) =>
+    categoryLoadings.map(([, l1, l2]) => f1 * l1 + f2 * l2 + gaussian() * NOISE),
   );
-  const stats = metricNames.map((_, j) => {
+  const stats = categoryLoadings.map((_, j) => {
     const mean = raw.reduce((s, row) => s + row[j], 0) / raw.length;
     const variance = raw.reduce((s, row) => s + (row[j] - mean) ** 2, 0) / raw.length;
     return { mean, std: Math.sqrt(variance) || 1 };
   });
   return raw.flatMap((row, i) =>
-    metricNames.map((name, j) => ({
-      [CUSTOMER]: `Customer ${i + 1}`,
-      [METRIC]: name,
+    categoryLoadings.map(([name], j) => ({
+      [SHOP]: shopNames[i],
+      [CATEGORY]: name,
       [ZSCORE]: (row[j] - stats[j].mean) / stats[j].std,
     })),
   );
@@ -61,18 +64,18 @@ const t = window.ANYPLOT_TOKENS;
 
 // Pivot the long table: rows and columns in order of appearance, a missing
 // cell stays null (drawn uncolored, never zero).
-const customers = [...new Set(data.map((d) => d[CUSTOMER]))];
-const metrics = [...new Set(data.map((d) => d[METRIC]))];
-const cellValue = new Map(data.map((d) => [`${d[CUSTOMER]}\u0000${d[METRIC]}`, d[ZSCORE]]));
-const matrix = customers.map((c) =>
-  metrics.map((m) => {
+const shops = [...new Set(data.map((d) => d[SHOP]))];
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
+const cellValue = new Map(data.map((d) => [`${d[SHOP]}\u0000${d[CATEGORY]}`, d[ZSCORE]]));
+const matrix = shops.map((c) =>
+  categories.map((m) => {
     const v = cellValue.get(`${c}\u0000${m}`);
     return Number.isFinite(v) ? v : null;
   }),
 );
 
 // Ordering only: a missing cell takes its metric's mean over the cells present.
-const columnMean = metrics.map((_, j) => {
+const columnMean = categories.map((_, j) => {
   const present = matrix.map((row) => row[j]).filter((v) => v != null);
   return present.length ? present.reduce((a, b) => a + b, 0) / present.length : 0;
 });
@@ -170,20 +173,24 @@ const wardCluster = (vectors) => {
 };
 
 const rowClusters = wardCluster(filled);
-const colVectors = metrics.map((_, col) => filled.map((row) => row[col]));
+const colVectors = categories.map((_, col) => filled.map((row) => row[col]));
 const colClusters = wardCluster(colVectors);
 
-const orderedRows = rowClusters.leafOrder.map((i) => customers[i]);
-const orderedCols = colClusters.leafOrder.map((j) => metrics[j]);
+const orderedRows = rowClusters.leafOrder.map((i) => shops[i]);
+const orderedCols = colClusters.leafOrder.map((j) => categories[j]);
 const orderedMatrix = rowClusters.leafOrder.map((i) => colClusters.leafOrder.map((j) => matrix[i][j]));
 
 // --- Heatmap cells + colorbar range ------------------------------------------
 const heatmapData = [];
+const missingData = [];
 let maxAbsValue = 0;
 for (let r = 0; r < orderedRows.length; r++) {
   for (let c = 0; c < orderedCols.length; c++) {
     const value = orderedMatrix[r][c];
-    if (value == null) continue;
+    if (value == null) {
+      missingData.push([c, r, null]);
+      continue;
+    }
     heatmapData.push([c, r, value]);
     maxAbsValue = Math.max(maxAbsValue, Math.abs(value));
   }
@@ -250,7 +257,7 @@ const BAR_RIGHT = 100;
 const BAR_WIDTH = 22;
 const BAR_HEIGHT = 420;
 // Symmetric color domain rounded up to a whole sigma, so integer ticks land on round values
-const barMax = Math.ceil(maxAbsValue * 2) / 2;
+const barMax = Math.max(1, Math.ceil(maxAbsValue));
 const barStops = even(t.divFields).map((c, k, a) => ({ offset: k / (a.length - 1), color: c }));
 
 // --- Option -------------------------------------------------------------------
@@ -259,7 +266,7 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: title,
-    subtext: "Customer behavior metrics reordered by Ward's hierarchical clustering (Euclidean distance)",
+    subtext: "Sales of 20 shops by category, reordered by Ward's hierarchical clustering (Euclidean distance)",
     left: "center",
     top: 22,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
@@ -280,12 +287,9 @@ chart.setOption({
       axisTick: { show: false },
       axisLabel: { color: t.inkSoft, fontSize: 14, rotate: 45 },
     },
-    {
-      type: "category",
-      gridIndex: 1,
-      data: orderedCols,
-      show: false,
-    },
+    // Leaf i sits at position i, the centre of its cell: a value axis keeps a stem
+    // midway between its two branches, which a category axis would snap to a cell.
+    { type: "value", gridIndex: 1, min: -0.5, max: orderedCols.length - 0.5, show: false },
     {
       type: "value",
       gridIndex: 2,
@@ -314,24 +318,18 @@ chart.setOption({
       max: colClusters.maxHeight * 1.08,
       show: false,
     },
-    {
-      type: "category",
-      gridIndex: 2,
-      data: orderedRows,
-      inverse: true,
-      show: false,
-    },
+    { type: "value", gridIndex: 2, min: -0.5, max: orderedRows.length - 0.5, inverse: true, show: false },
     {
       type: "value",
       gridIndex: 3,
       min: -barMax,
       max: barMax,
       position: "right",
-      interval: 0.5,
+      interval: 1,
       axisLine: { show: false },
       axisTick: { show: true, length: 5, lineStyle: { color: t.inkSoft } },
       splitLine: { show: false },
-      axisLabel: { color: t.inkSoft, fontSize: 14, margin: 10, formatter: (v) => (Number.isInteger(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "σ" : "") },
+      axisLabel: { color: t.inkSoft, fontSize: 14, margin: 10, formatter: (v) => (v < 0 ? "−" : "") + Math.abs(v) },
     },
   ],
   graphic: [
@@ -342,12 +340,28 @@ chart.setOption({
       shape: { width: BAR_WIDTH, height: BAR_HEIGHT },
       style: { fill: { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: barStops.slice().reverse().map((s) => ({ offset: 1 - s.offset, color: s.color })) } },
     },
+    {
+      type: "text",
+      right: BAR_RIGHT - 70,
+      top: GRID_TOP + BAR_HEIGHT / 2,
+      rotation: Math.PI / 2,
+      style: { text: ZSCORE, fill: t.inkSoft, fontSize: 15, textAlign: "center", textVerticalAlign: "middle" },
+    },
   ],
+  tooltip: {
+    trigger: "item",
+    confine: true,
+    formatter: (p) =>
+      p.seriesType !== "heatmap"
+        ? ""
+        : `${orderedRows[p.value[1]]}<br>${orderedCols[p.value[0]]}<br>${ZSCORE}: ${p.value[2] == null ? "missing" : p.value[2].toFixed(2)}`,
+  },
   visualMap: {
     type: "continuous",
     min: -barMax,
     max: barMax,
     show: false,
+    seriesIndex: 0,
     inRange: { color: even(t.divFields) },
   },
   series: [
@@ -357,6 +371,14 @@ chart.setOption({
       yAxisIndex: 0,
       data: heatmapData,
       itemStyle: { borderColor: t.pageBg, borderWidth: 1 },
+    },
+    {
+      // A missing cell still draws: a muted gray, never the color of a zero
+      type: "heatmap",
+      xAxisIndex: 0,
+      yAxisIndex: 0,
+      data: missingData,
+      itemStyle: { color: t.inkSoft, opacity: 0.3, borderColor: t.pageBg, borderWidth: 1 },
     },
     {
       type: "custom",
