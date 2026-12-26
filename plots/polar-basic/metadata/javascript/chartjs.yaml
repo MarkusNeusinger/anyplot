@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: polar-basic
 created: '2026-07-24T23:48:33Z'
-updated: '2026-12-15T10:37:53Z'
+updated: '2026-12-26T10:04:57Z'
 generated_by: claude-sonnet
-workflow_run: 49519584944
+workflow_run: 51931204522
 issue: 800
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/chartjs/plot-dark.png
@@ -15,32 +15,40 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bas
 quality_score: 83
 review:
   strengths:
-  - Native Chart.js polarArea type maps wind speed to wedge radius on a zero-based
-    linear r scale, with N at the top and compass point labels at 45° steps
-  - 'Radial tick labels lifted above the wedges with ticks.z: 1 and a page-colored
-    backdrop, so every ring from 2 to 16 km/h is labelled and readable over the green
-    fill in both themes'
-  - 'One #009E73 fill for all eight wedges with 2 px page-colored separators keeps
-    the basic variant''s single-color encoding while every wedge stays distinct'
-  - Theme tokens threaded through title, subtitle, point labels, ticks, tick backdrops,
-    grid and angle lines; both renders read cleanly with no dark-on-dark text
-  - Clean column-constant data block (DIRECTION/WIND_SPEED) with the subtitle derived
-    from the column names, stating the measure and its unit
+  - 'The rose curve is handed to a Chart.js scatter dataset (parsing: false, showLine:
+    true, tension: 0) as 181 points every 2°, so the library draws one closed straight-segment
+    line in angle order, each point at its exact angle and radius with no smoothing'
+  - Rings at 1, 2 and 3 come from a round-step computation off the data, so the last
+    ring sits exactly at the largest radius and the center is zero; ring and spoke
+    lines in the grid token stay fainter than the 5 px green line yet visible in both
+    themes
+  - Ring values stand upright on the 90° spoke, a direction where the curve returns
+    to zero, on small page-colored chips, so they never touch the line or the 90°
+    label
+  - Angle labels every 45° in degrees, 0° on the right and running counterclockwise,
+    the default for a plain mathematical angle
+  - The square plot area is trimmed after the first layout so both axes share one
+    unit and the rings stay round on the canvas
+  - 'Tooltip callback formats each hovered point as ''44°: r = 3.00'' in the theme''s
+    elevated surface for the HTML view'
   weaknesses:
-  - 'Suggestion: tick labels could use the inkSoft token, as the library prompt''s
-    chrome mapping does, so the radial scale sits one step quieter than the compass
-    labels.'
+  - 'DQ-02 (both): the data is an abstract mathematical curve labelled only ''Angle
+    θ (°)'' and ''Radius r'', so the radius measures nothing a reader recognizes →
+    a measured quantity named with its unit (for example a directional reading). Likely
+    cause: the column names ANGLE/RADIUS and the computed rose-curve data block.'
+  - 'Suggestion: the ring labels at 14 px could match the 16 px angle labels so both
+    scales read at the same weight.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'polar-basic · javascript · chartjs · anyplot.ai' and italic soft-ink subtitle 'Average wind speed (km/h) by compass direction'; compass labels N, NE, E, SE, S, SW, W, NW in dark ink at 45° steps with N at the top; radial ticks 2-16 along the north axis in dark ink, the ones over the wedges (2, 4, 6, 8) on small page-colored backdrops and fully readable. Concentric rings and angle lines thin and light, lighter than the data.
-      Data: 8 polarArea wedges all in #009E73 with 2 px page-colored separators; SW (14.2) and W (12.6) longest, E (5.1) shortest; r scale 0-16 spreads the data.
+      Chrome: bold dark title 'polar-basic · javascript · chartjs · anyplot.ai' and an italic soft-ink subtitle 'Radius r of the rose curve r = 3 |sin 2θ| at each angle θ'; dark angle labels 0°…315° every 45°, 0° on the right, counterclockwise; ring values 1, 2, 3 in soft ink on page-colored chips on the 90° spoke. Three round rings and eight spokes in the light grid token, fainter than the data. All text readable.
+      Data: one closed #009E73 line, 5 px, no markers or fill, four equal petals peaking on ring 3 at 45°, 135°, 225° and 315° and meeting in the center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, compass labels and all tick labels in light ink, readable; tick backdrops are near-black boxes so 2-8 read over the green wedges; no dark-on-dark text. Gridlines subtle but visible.
-      Data: wedge fill #009E73 identical to the light render; only separators (now near-black), text, backdrops and grid flipped.
+      Chrome: title, subtitle, angle labels and ring values in light ink, all readable; ring chips are near-black; rings and spokes dark grey, subtle but visible; no dark-on-dark text.
+      Data: the same #009E73 line as in the light render; only background, text and grid flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,50 +60,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 22, subtitle 14, point labels 16, ticks
-          14); readable in both themes
+        comment: Sizes set (title 22, subtitle 14, angle labels 16, ring values 14
+          CSS px at 2x); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Tick labels drawn above the wedges on page-colored backdrops; no
-          text hidden or colliding
+        comment: Ring values on chips on the empty 90° spoke, clear of the curve and
+          the 90° label; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 large wedges, separators visible in both themes
+        comment: 5 px line, clearly visible; no markers needed for a dense smooth
+          curve
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green fill with strong contrast on both backgrounds; no color
-          signal to confuse
+        comment: Single green line with strong contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas well used; nothing cut off
+        comment: Square 2400x2400; the rings fill the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subtitle states the radial measure with unit (km/h); compass labels
-          name the angle
+        comment: Subtitle names what the radius is; angle labels carry the degree
+          unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; data color
-          identical across themes'
+        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; identical
+          data color in both themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -103,15 +111,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline (theme tokens, italic soft-ink subtitle); nothing
-          beyond it
+        comment: 'Style-guide baseline: theme tokens, italic soft-ink subtitle, explicit
+          sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Grid and angle lines in the grid token, page-colored separators;
-          nothing beyond the baseline
+        comment: Ring values on page-colored chips break the spoke cleanly, and the
+          plot area is trimmed to a square so rings stay round
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,31 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Native polarArea; one color for all wedges, no unasked encodings
+        comment: Polar line chart, one color, no wedges, no added layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: each direction at its angle and radius, rings lighter
-          than data, compass labels at 45° with N at top, zero-based scale spreads
-          5.1-14.2, single color'
+        comment: 'C1-C5 met: closed line in angle order, round rings with value labels,
+          the last at the maximum, degree labels every 45° counterclockwise from the
+          right, zero center, one color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta = compass direction, radius = wind speed from zero; ticks every
-          2 km/h
+        comment: Each point at its exact angle and radius, straight segments; rings
+          0-3 fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend N/A for a single series, wedges labelled by
-          compass points
+        comment: Mandated title; legend N/A for one series
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -159,19 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full polar layout with clear directional variation across all 8 sectors
+        comment: Full closed turn with peaks and dips to the center
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Average wind speed by compass direction, neutral meteorological scenario
+        passed: false
+        comment: An abstract mathematical rose curve; the radius measures nothing
+          recognizable (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 5.1-14.2 km/h averages plausible; no Check values in the Notes
+        comment: 'Checked: r = 3|sin 2θ| peaks at 3 on 45°, 135°, 225°, 315° and is
+          0 on the axes, as the render shows; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -181,60 +190,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: tokens, constants, data, mount, chart; no functions'
+        comment: Top to bottom; the polarGrid object is a Chart.js plugin, not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Deterministic computed data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the global Chart
+        comment: No imports; global Chart
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Grid plugin needed for arbitrary-angle polar lines on a linear scatter;
+          ring step computed compactly
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract honored, animation: false, current Chart.js
-          4 API'
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
       score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Native polarArea with radial-scale configuration (pointLabels, angleLines,
-          ticks.z and tick backdrop) rather than workarounds
+        comment: 'Scatter dataset with parsing: false and showLine; correct, the grid
+          itself is a hand-drawn extra'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: 'Tooltip callbacks written for the plotted values (title suppressed,
+          ''44°: r = 3.00'' label, displayColors off)'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:35:02Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T10:00:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - annotations
   - hover-tooltips
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
-  - edge-highlighting
+  - minimal-chrome
