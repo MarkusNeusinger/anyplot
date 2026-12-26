@@ -1,7 +1,7 @@
 """ anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import os
@@ -61,6 +61,15 @@ MAT_BOX = (BAR_BOX[0], 990, BAR_BOX[2], 120 * n_sets)  # dot matrix
 SET_BOX = (520, MAT_BOX[1], 560, MAT_BOX[3])  # set-size bars
 
 
+# Hover box: filled with the page color, with a thin frame, so it reads on both themes
+TOOLTIP_CSS = [
+    "file://style.css",
+    "file://graph.css",
+    f"inline:.tooltip rect {{ fill: {PAGE_BG}; fill-opacity: 1; stroke: {EMPTY_DOT}; stroke-width: 3; }}",
+    f"inline:.tooltip text {{ fill: {INK}; }}",
+]
+
+
 def style(colors, value_colors=(INK_SOFT,) * 8, stroke_width=2.5):
     """Shared chart chrome on a transparent background; each chart brings its own colors."""
     return Style(
@@ -72,6 +81,8 @@ def style(colors, value_colors=(INK_SOFT,) * 8, stroke_width=2.5):
         foreground=INK_SOFT,
         foreground_strong=INK,
         foreground_subtle=GRID,
+        guide_stroke_color=EMPTY_DOT,  # grid lines take the pale grey of the empty matrix dots
+        major_guide_stroke_color=EMPTY_DOT,
         opacity="1",
         opacity_hover="1",
         title_font_size=60,
@@ -79,6 +90,7 @@ def style(colors, value_colors=(INK_SOFT,) * 8, stroke_width=2.5):
         major_label_font_size=44,
         legend_font_size=44,
         value_font_size=40,
+        tooltip_font_size=48,
         font_family="Arial, Helvetica, sans-serif",
     )
 
@@ -99,6 +111,8 @@ bars = pygal.StackedBar(
     show_x_labels=False,
     show_y_guides=True,
     show_x_guides=False,
+    tooltip_fancy_mode=False,  # the box shows the intersection name and its count only
+    css=TOOLTIP_CSS,
     print_values=True,
     print_values_position="top",
     legend_at_bottom=False,
@@ -107,15 +121,20 @@ bars = pygal.StackedBar(
     min_scale=4,
     spacing=30,
 )
-bars.x_labels = [str(i) for i in range(n_int)]
+names = [" & ".join(s for s in sets if s in c) for c, _ in top]  # intersection names, largest set first
+bars.x_labels = names
 for d in degrees:
-    bars.add("1 add-on" if d == 1 else f"{d} add-ons", [n if len(c) == d else None for c, n in top])
+    bars.add(
+        "1 add-on" if d == 1 else f"{d} add-ons",
+        [{"value": n, "label": names[i]} if len(c) == d else None for i, (c, n) in enumerate(top)],
+    )
 
 # Set-size bars: horizontal bars, one row per set, named on the left; this chart carries the page title
 set_bars = pygal.HorizontalBar(
     style=style((IMPRINT_PALETTE[0],), value_colors=(PAGE_BG,) * 8),
     title="Subscription Add-on Overlap · upset-basic · python · pygal · anyplot.ai",
     show_legend=False,
+    css=TOOLTIP_CSS,
     y_title="Set size",
     y_labels=list(range(0, int(set_size.max()) + 1, 200)),
     show_y_guides=True,
@@ -132,6 +151,8 @@ set_bars.add("Set size", [int(set_size[s]) for s in sets[::-1]])
 matrix = pygal.XY(
     style=style((EMPTY_DOT, *[IMPRINT_PALETTE[len(c) - 1] for c, _ in top]), stroke_width=22),
     show_legend=False,
+    tooltip_fancy_mode=False,
+    css=TOOLTIP_CSS,
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
@@ -139,10 +160,17 @@ matrix = pygal.XY(
     xrange=(0, n_int),
     range=(0, n_sets),
 )
-empty = [(i + 0.5, n_sets - r - 0.5) for i, (c, _) in enumerate(top) for r, s in enumerate(sets) if s not in c]
+
+
+def dot(i, r):
+    """A matrix dot whose hover box reads the column's intersection name and count."""
+    return {"value": (i + 0.5, n_sets - r - 0.5), "label": names[i], "formatter": lambda _, n=top[i][1]: str(n)}
+
+
+empty = [dot(i, r) for i, (c, _) in enumerate(top) for r, s in enumerate(sets) if s not in c]
 matrix.add("Not in set", empty, stroke=False, dots_size=24)
 for i, (c, _n) in enumerate(top):
-    pts = [(i + 0.5, n_sets - r - 0.5) for r in sorted(sets.index(s) for s in c)]
+    pts = [dot(i, r) for r in sorted(sets.index(s) for s in c)]
     matrix.add(str(i), pts, stroke_style={"width": 22, "linecap": "round"}, dots_size=40)
 
 # Compose: each chart is rendered at the size that puts its plot area exactly on its box, then nested on the canvas.
@@ -167,7 +195,9 @@ for chart, (tx, ty, tw, th) in [(bars, BAR_BOX), (set_bars, SET_BOX), (matrix, M
             chart.margin_top = max(chart.margin_top + round(ty - cy), 0)
             chart.height += round(ty - cy)
     svg = svg[svg.index("<svg") :]
-    layers += svg.replace("<svg ", f'<svg x="{dx:.1f}" y="{dy:.1f}" width="{chart.width}" height="{chart.height}" ', 1)
+    layers += svg.replace(
+        "<svg ", f'<svg x="{dx:.1f}" y="{dy:.1f}" overflow="visible" width="{chart.width}" height="{chart.height}" ', 1
+    )
 
 svg = (
     f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
