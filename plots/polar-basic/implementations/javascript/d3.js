@@ -8,153 +8,161 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Constants — the cycle is one day; spokes every 3 hours
-const CYCLE = 24;
-const SPOKE_STEP = 3;
+// Constants — spokes every 30°
+const SPOKE_STEP = 30;
 
 // Columns: set these to your data's column names
-const HOUR = "Hour of day"; // role: theta
-const USE = "Energy use (kWh)"; // role: radius
+const ANGLE = "True wind angle (°)"; // role: theta
+const SPEED = "Boat speed (knots)"; // role: radius
 
-// Data: household energy consumption by hour of day, a cyclical pattern
-const consumption = [
-  0.42, 0.38, 0.35, 0.33, 0.36, 0.48, 0.72, 1.15, 1.28, 0.95, 0.78, 0.71, 0.68,
-  0.65, 0.62, 0.66, 0.74, 0.98, 1.42, 1.85, 1.76, 1.34, 0.89, 0.58,
-];
-const data = consumption.map((value, hour) => ({ [HOUR]: hour, [USE]: value }));
+// Data: boat speed of an invented sailing boat in 12 knots of wind, one reading
+// every 10° from 40° (closest to the wind it can sail) to 180° (straight downwind)
+const speeds = [5.3, 6.0, 6.6, 7.0, 7.3, 7.5, 7.6, 7.7, 7.6, 7.4, 7.0, 6.5, 6.0, 5.4, 5.0];
+const data = speeds.map((speed, i) => ({ [ANGLE]: 40 + i * 10, [SPEED]: speed }));
 
 // Plot: reads only data and the constants above
-const formatHour = d3.utcFormat("%-I%p");
-const hourLabel = (h) => formatHour(new Date(Date.UTC(2000, 0, 1, h))).toLowerCase();
+// The angle runs clockwise from the top; a table that stays within 180° gets the
+// right half circle, a table beyond 180° gets the full circle.
+const known = data.filter((d) => d[ANGLE] != null && d[SPEED] != null);
+const span = d3.max(known, (d) => d[ANGLE]) > 180 ? 360 : 180;
+const rad = (deg) => (deg * Math.PI) / 180;
 
-// Layout — circle centered in the square mount, room reserved for the title
-// and the hour labels ringed just outside the plot circle
-const margin = { top: 170, right: 110, bottom: 110, left: 110 };
-const iw = width - margin.left - margin.right;
-const ih = height - margin.top - margin.bottom;
-const cx = margin.left + iw / 2;
-const cy = margin.top + ih / 2;
-const outerRadius = Math.min(iw, ih) / 2 - 50;
-const innerRadius = outerRadius * 0.13;
+// Layout — the circle's center sits on the vertical edge of the half circle; the
+// drawing is shifted so the half circle is centered on the canvas
+const outerRadius = Math.min(440, width / 2 - 90);
+const cx = span === 180 ? width / 2 - outerRadius / 2 : width / 2;
+const cy = 640;
 
-// Scales — angle 0 at top (12 o'clock), increasing clockwise through the day.
-// A small inner-radius offset keeps low overnight values from the exact center.
-const angle = (hour) => (hour / CYCLE) * 2 * Math.PI;
-const radiusScale = d3
-  .scaleLinear()
-  .domain([0, d3.max(data, (d) => d[USE]) * 1.1])
-  .range([innerRadius, outerRadius]);
-const pointAt = (rad, r) => [r * Math.sin(rad), -r * Math.cos(rad)];
-const anchorFor = (rad) => {
-  const s = Math.sin(rad);
+// Zero stands in the center: twice the speed lies twice as far out
+// Rings: a round step from the data's range (2 knots for the sample, four rings)
+const ringStep = d3.tickStep(0, d3.max(known, (d) => d[SPEED]), 4);
+const topValue = Math.ceil(d3.max(known, (d) => d[SPEED]) / ringStep) * ringStep;
+const radiusScale = d3.scaleLinear().domain([0, topValue]).range([0, outerRadius]);
+const pointAt = (deg, r) => [r * Math.sin(rad(deg)), -r * Math.cos(rad(deg))];
+const anchorFor = (deg) => {
+  const s = Math.sin(rad(deg));
   return Math.abs(s) < 0.01 ? "middle" : s > 0 ? "start" : "end";
 };
-const baselineFor = (rad) => {
-  const c = Math.cos(rad);
+const baselineFor = (deg) => {
+  const c = Math.cos(rad(deg));
   return Math.abs(c) < 0.01 ? "middle" : c > 0 ? "hanging" : "auto";
 };
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const plot = svg.append("g").attr("transform", `translate(${cx},${cy})`);
 
-// Radial gradient — subtle depth cue, fill grows denser toward the outer edge
-const gradient = svg
-  .append("defs")
-  .append("radialGradient")
-  .attr("id", "areaFill")
-  .attr("gradientUnits", "userSpaceOnUse")
-  .attr("cx", cx)
-  .attr("cy", cy)
-  .attr("r", outerRadius);
-gradient.append("stop").attr("offset", "0%").attr("stop-color", t.palette[0]).attr("stop-opacity", 0.05);
-gradient.append("stop").attr("offset", "100%").attr("stop-color", t.palette[0]).attr("stop-opacity", 0.28);
-
-// Radial gridlines (concentric circles) with value labels along the top spoke
-const radiusTicks = radiusScale.ticks(4).filter((v) => v > 0);
+// Rings: arcs from 0° to the end of the span, with their numbers just left of the upright edge
+const rings = d3.range(1, Math.round(topValue / ringStep) + 1).map((i) => i * ringStep);
+const ringPath = d3
+  .lineRadial()
+  .angle((deg) => rad(deg))
+  .radius((r) => r);
 plot
   .selectAll(".radial-grid")
-  .data(radiusTicks)
-  .join("circle")
+  .data(rings)
+  .join("path")
   .attr("class", "radial-grid")
-  .attr("r", (d) => radiusScale(d))
+  .attr("d", (v) => ringPath.radius(radiusScale(v))(d3.range(0, span + 1)))
   .attr("fill", "none")
   .attr("stroke", t.grid)
-  .attr("stroke-width", 1);
+  .attr("stroke-width", 1.5);
 
 plot
   .selectAll(".radial-tick-label")
-  .data(radiusTicks)
+  .data(rings)
   .join("text")
   .attr("class", "radial-tick-label")
-  .attr("x", 10)
-  .attr("y", (d) => -radiusScale(d) - 6)
+  .attr("x", -10)
+  .attr("y", (v) => -radiusScale(v) + 6)
+  .attr("text-anchor", "end")
   .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
-  .text((d, i) => (i === radiusTicks.length - 1 ? `${d.toFixed(1)} kWh` : d.toFixed(1)));
+  .style("font-size", "17px")
+  .text((v) => v);
 
-// Angular gridlines (spokes) every 3 hours, drawn from the inner-radius hole
-// out to the rim, with hour labels ringed outside
-const spokeHours = d3.range(0, CYCLE, SPOKE_STEP);
+// Spokes every 30°, with the angle labels outside the rim
+const spokes = d3.range(0, span + 1, SPOKE_STEP);
 plot
   .selectAll(".angular-grid")
-  .data(spokeHours)
+  .data(spokes)
   .join("line")
   .attr("class", "angular-grid")
-  .attr("x1", (h) => pointAt(angle(h), innerRadius)[0])
-  .attr("y1", (h) => pointAt(angle(h), innerRadius)[1])
-  .attr("x2", (h) => pointAt(angle(h), outerRadius)[0])
-  .attr("y2", (h) => pointAt(angle(h), outerRadius)[1])
+  .attr("x1", 0)
+  .attr("y1", 0)
+  .attr("x2", (deg) => pointAt(deg, outerRadius)[0])
+  .attr("y2", (deg) => pointAt(deg, outerRadius)[1])
   .attr("stroke", t.grid)
-  .attr("stroke-width", 1);
+  .attr("stroke-width", 1.5);
 
 plot
   .selectAll(".angular-label")
-  .data(spokeHours)
+  .data(spokes)
   .join("text")
   .attr("class", "angular-label")
-  .attr("x", (h) => pointAt(angle(h), outerRadius + 28)[0])
-  .attr("y", (h) => pointAt(angle(h), outerRadius + 28)[1])
-  .attr("text-anchor", (h) => anchorFor(angle(h)))
-  .attr("dominant-baseline", (h) => baselineFor(angle(h)))
+  .attr("x", (deg) => pointAt(deg, outerRadius + 36)[0])
+  .attr("y", (deg) => pointAt(deg, outerRadius + 36)[1])
+  .attr("text-anchor", anchorFor)
+  .attr("dominant-baseline", baselineFor)
   .attr("fill", t.inkSoft)
-  .style("font-size", "18px")
-  .text(hourLabel);
+  .style("font-size", "20px")
+  .text((deg) => `${deg}°`);
 
-// Marks — closed radial line with a gradient fill and marker dots
-const known = data.filter((d) => d[USE] != null);
+// Marks — one open line in angle order, with a marker and a hover label per reading
+const ordered = [...known].sort((a, b) => a[ANGLE] - b[ANGLE]);
 const radialLine = d3
   .lineRadial()
-  .angle((d) => angle(d[HOUR]))
-  .radius((d) => radiusScale(d[USE]))
-  .curve(d3.curveLinearClosed);
+  .angle((d) => rad(d[ANGLE]))
+  .radius((d) => radiusScale(d[SPEED]))
+  .curve(d3.curveLinear);
 
 plot
   .append("path")
-  .datum(known)
+  .datum(ordered)
   .attr("d", radialLine)
-  .attr("fill", "url(#areaFill)")
+  .attr("fill", "none")
   .attr("stroke", t.palette[0])
-  .attr("stroke-width", 3);
+  .attr("stroke-width", 4)
+  .attr("stroke-linejoin", "round");
 
 plot
   .selectAll(".data-point")
-  .data(known)
+  .data(ordered)
   .join("circle")
   .attr("class", "data-point")
-  .attr("cx", (d) => pointAt(angle(d[HOUR]), radiusScale(d[USE]))[0])
-  .attr("cy", (d) => pointAt(angle(d[HOUR]), radiusScale(d[USE]))[1])
-  .attr("r", 6)
+  .attr("cx", (d) => pointAt(d[ANGLE], radiusScale(d[SPEED]))[0])
+  .attr("cy", (d) => pointAt(d[ANGLE], radiusScale(d[SPEED]))[1])
+  .attr("r", 8)
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 2)
+  .append("title")
+  .text((d) => `${d[ANGLE]}°: ${d[SPEED]} knots`);
 
-// Title
+// Angle axis title, centered under the drawing
+svg
+  .append("text")
+  .attr("x", span === 180 ? cx + outerRadius / 2 : cx)
+  .attr("y", cy + outerRadius + 90)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.ink)
+  .style("font-size", "22px")
+  .text(ANGLE);
+
+// Title and subtitle
 svg
   .append("text")
   .attr("x", width / 2)
-  .attr("y", 64)
+  .attr("y", 60)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "26px")
+  .style("font-size", "28px")
   .style("font-weight", "600")
-  .text("Household Energy Use by Hour · polar-basic · javascript · d3 · anyplot.ai");
+  .text("Sailing Speed by Wind Angle · polar-basic · javascript · d3 · anyplot.ai");
+
+svg
+  .append("text")
+  .attr("x", width / 2)
+  .attr("y", 104)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "22px")
+  .text("Boat speed (knots) in 12 knots of wind, 0° = into the wind");
