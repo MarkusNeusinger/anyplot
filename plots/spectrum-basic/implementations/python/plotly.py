@@ -1,7 +1,7 @@
 """ anyplot.ai
 spectrum-basic: Frequency Spectrum Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import os
@@ -23,68 +23,69 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 N_PEAKS = 3  # the dominant components that get a label
+PEAK_WINDOW = 151  # bins (±150 Hz); a peak is the highest bin within a full window
+Y_HEADROOM = 1.2  # share of the level range kept free above the highest peak for its label
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (Hz)"  # role: frequency
-AMPLITUDE = "Amplitude (dB)"  # role: amplitude
+LEVEL = "Sound level (dB re 20 µPa)"  # role: amplitude
 
 # Data: replace this block with your own table, for example df = pd.read_csv("spectrum.csv")
-np.random.seed(42)
-sample_rate = 1000  # Hz
-n_samples = 1000  # one second of signal
-t = np.arange(n_samples) / sample_rate
-signal = (
-    1.0 * np.sin(2 * np.pi * 50 * t)
-    + 0.5 * np.sin(2 * np.pi * 120 * t)
-    + 0.3 * np.sin(2 * np.pi * 300 * t)
-    + 0.1 * np.random.randn(n_samples)
-)
-fft_result = np.fft.rfft(signal)
-df = pd.DataFrame(
-    {
-        FREQUENCY: np.fft.rfftfreq(n_samples, 1 / sample_rate),
-        AMPLITUDE: 20 * np.log10(np.abs(fft_result) / n_samples + 1e-10),
-    }
-)
+# Invented hum of a beehive: a wide hump near 250 Hz, weaker ones near 500 and 750 Hz,
+# over a floor that falls with frequency, averaged over many records to a calm line.
+rng = np.random.default_rng(42)
+freq = np.arange(0, 1001, 2.0)  # bins every 2 Hz
+floor_db = np.interp(freq, [0, 1000], [35, 20])
+humps = [(250, 55, 38), (500, 42, 30), (750, 33, 28)]  # centre Hz, peak dB, width Hz
+power = 10 ** (floor_db / 10)
+for centre, peak_db, width in humps:
+    power += 10 ** (peak_db / 10) * np.exp(-((freq - centre) ** 2) / (2 * width**2))
+df = pd.DataFrame({FREQUENCY: freq, LEVEL: 10 * np.log10(power) + rng.normal(0, 0.5, freq.size)})
 
 # Plot: reads only df and the constants above
+y_low = np.floor(df[LEVEL].min() / 5) * 5 - 5
+y_high = df[LEVEL].max() + Y_HEADROOM * (df[LEVEL].max() - df[LEVEL].min()) * 0.3
+
 fig = go.Figure()
+# Invisible baseline at the bottom of the axis, so the fill reaches down to the plot's edge
+fig.add_trace(go.Scatter(x=df[FREQUENCY], y=np.full(len(df), y_low), mode="lines", line={"width": 0}, hoverinfo="skip"))
 fig.add_trace(
     go.Scatter(
         x=df[FREQUENCY],
-        y=df[AMPLITUDE],
+        y=df[LEVEL],
         mode="lines",
         line={"color": IMPRINT_PALETTE[0], "width": 2.5},
-        fill="tozeroy",
+        fill="tonexty",
         fillcolor="rgba(0, 158, 115, 0.15)",
         name="Spectrum",
-        hovertemplate="<b>Frequency:</b> %{x:.1f} Hz<br><b>Amplitude:</b> %{y:.1f} dB<extra></extra>",
+        hovertemplate=f"<b>{FREQUENCY}:</b> %{{x:.0f}}<br><b>{LEVEL}:</b> %{{y:.1f}}<extra></extra>",
     )
 )
 
-# Label the strongest bins, found by rule
-for idx in df[AMPLITUDE].nlargest(N_PEAKS).index:
+# Label the highest bin of each hump, found by rule
+is_peak = df[LEVEL] == df[LEVEL].rolling(PEAK_WINDOW, center=True).max()
+for idx in df.loc[is_peak, LEVEL].nlargest(N_PEAKS).index:
     fig.add_annotation(
         x=df.loc[idx, FREQUENCY],
-        y=df.loc[idx, AMPLITUDE],
+        y=df.loc[idx, LEVEL],
         text=f"{df.loc[idx, FREQUENCY]:.0f} Hz",
         showarrow=True,
         arrowhead=2,
         arrowsize=1.2,
         arrowwidth=1.5,
         arrowcolor=INK_SOFT,
-        font={"size": 11, "color": INK},
+        font={"size": 12, "color": INK},
         ax=0,
-        ay=-30,
+        ay=-40,
     )
 
 fig.update_layout(
     autosize=False,
     width=800,
     height=450,
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 80, "r": 40, "t": 70, "b": 60},
     title={
-        "text": "spectrum-basic · python · plotly · anyplot.ai",
+        "text": "Hum of a Beehive · spectrum-basic · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
@@ -92,19 +93,23 @@ fig.update_layout(
     xaxis={
         "title": {"text": FREQUENCY, "font": {"size": 13, "color": INK}},
         "tickfont": {"size": 11, "color": INK_SOFT},
-        "range": [0, df[FREQUENCY].max()],
+        "type": "linear",
+        "range": [0, 1000],
+        "dtick": 100,
+        "tickformat": ",d",
         "gridcolor": GRID,
         "gridwidth": 0.8,
         "linecolor": INK_SOFT,
-        "zerolinecolor": INK_SOFT,
+        "zeroline": False,
     },
     yaxis={
-        "title": {"text": AMPLITUDE, "font": {"size": 13, "color": INK}},
+        "title": {"text": LEVEL, "font": {"size": 13, "color": INK}},
         "tickfont": {"size": 11, "color": INK_SOFT},
+        "range": [y_low, y_high],
         "gridcolor": GRID,
         "gridwidth": 0.8,
         "linecolor": INK_SOFT,
-        "zerolinecolor": INK_SOFT,
+        "zeroline": False,
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
