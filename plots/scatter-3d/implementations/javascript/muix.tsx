@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-3d: 3D Scatter Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 90/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
