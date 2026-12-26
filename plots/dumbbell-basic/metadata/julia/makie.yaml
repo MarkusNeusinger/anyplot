@@ -2,41 +2,45 @@ library: makie
 language: julia
 specification_id: dumbbell-basic
 created: '2026-06-30T23:10:47Z'
-updated: '2026-12-09T06:57:30Z'
+updated: '2026-12-26T09:20:17Z'
 generated_by: claude-sonnet
-workflow_run: 48246423328
+workflow_run: 51925768834
 issue: 945
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - 'Horizontal dumbbell sorted by gain with #009E73 start and #C475FD end dots, identical
-    in both themes, and a thin subtle connector visible on both surfaces'
+  - 'Horizontal dumbbell in the gauges'' own downstream order (source on top), with
+    Spring dots in #009E73 and Autumn dots in #C475FD, identical in both themes and
+    named by a frameless horizontal legend above the rows'
+  - Dots about 45 px wide dominate a thin, translucent INK_MUTED connector that still
+    reads on both surfaces
+  - Data shows clearly different gaps, a near-tied row (Corbridge, −0.1 m) whose two
+    dots both stay visible at their values, and one reversed row (Marlow Locks, +0.4
+    m)
+  - Signed difference labels with unit sit on each autumn dot's free side via screen-space
+    offset, with a page-coloured halo so the grid never crosses them
   - linesegments! draws every connector from one paired-endpoint array; axislegend
-    picks up the scatter labels
-  - Plain 13 pt difference labels above each segment quantify the gain the sort orders
-    by, readable in both themes
-  - Axis limits and integer ticks derived from the data; column constants and a single
-    DataFrame make the file adaptable
+    picks up the scatter labels; ticks and limits derive from the data
   weaknesses:
-  - 'Suggestion: the x range runs to 10 with no data beyond 8.8; a slightly tighter
-    right margin would give the rows more width while keeping room for the legend.'
+  - 'Suggestion: the x range runs to 6.3 with no dot beyond 5.1; limiting the upper
+    tick to the data would give the rows more width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title 'Employee Satisfaction · dumbbell-basic · julia · makie · anyplot.ai'; axis labels 'Satisfaction Score (1–10)' and 'Department' dark; tick labels INK_SOFT with integer x ticks 5–10; subtle x-only grid; legend top right (Pre-Program / Post-Program) on elevated box — all readable
-      Data: 10 horizontal dumbbells sorted by gain (Finance +2.1 top, Sales +1.3 bottom); start dots #009E73, end dots #C475FD, thin grey connectors; uniform 13 pt '+x.x' difference labels above each segment
+      Chrome: bold dark title 'River Level in Spring and Autumn · dumbbell-basic · julia · makie · anyplot.ai' at ~45 % width; axis labels 'River level (m)' and 'Gauge' dark; INK_SOFT tick labels, x ticks 0–6, ten gauge names on y; subtle x-only grid; frameless horizontal legend 'Spring' / 'Autumn' centred above the rows — all readable
+      Data: ten horizontal dumbbells in downstream order (Highmoor top, Tidewater bottom); Spring dots #009E73, Autumn dots #C475FD, ~45 px; thin translucent grey connectors; signed labels '−1.9 m' … '+0.4 m' beside each autumn dot on its free side; Corbridge dots nearly coincide but both visible; Marlow Locks runs the other way
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, axis labels and ticks; faint grid visible; legend on #242420 box with light text; no dark-on-dark text
-      Data: same #009E73 and #C475FD dots as the light render; light-grey connectors clearly visible; difference labels light grey and readable
+      Chrome: light title, axis labels and tick labels; faint grid visible; legend labels light grey; no dark-on-dark text
+      Data: the same #009E73 and #C475FD dots as the light render; connectors light grey and visible; difference labels light grey with dark halo, readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -48,71 +52,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 20, labels 14, ticks 12, delta
-          labels 13); all text readable in both themes
+        comment: All font sizes set explicitly (title 20, labels 14, ticks 12, difference
+          labels 13); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Delta labels sit clear above their segments; legend sits in empty
-          space at top right
+        comment: Difference labels sit on each autumn dot's free side, clear of dots,
+          lines and grid; legend in empty band above rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: markersize 18 suits 10 rows; legend glyphs match the dots in both
-          themes
+        comment: 45 px dots suit 10 rows; legend glyphs match the dots in both themes;
+          near-tied Corbridge dots both visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair is CVD-safe and has good contrast on both surfaces
+        comment: Green/lavender pair is CVD-safe with good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; plot fills it, nothing cut off, balanced axis labels
+        comment: 3200x1800; plot fills the canvas, nothing cut off, balanced axis
+          labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Satisfaction Score (1–10)'' with scale and ''Department'''
+        comment: '''River level (m)'' with unit and ''Gauge'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pre-Program #009E73, Post-Program #C475FD, identical in both themes;
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Spring #009E73, Autumn #C475FD, identical in both themes; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline, nothing beyond it
+        passed: false
+        comment: Frameless horizontal legend in the empty band above the rows instead
+          of a boxed corner legend; consistent type hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Grid chosen for this chart: x-only grid with integer ticks and y
-          tick marks removed (ytickwidth=0), so rows read as clean lanes'
+        passed: false
+        comment: Page-coloured halo behind labels so grid never crosses text; labels
+          placed on each dot's free side; y tick marks removed so rows read as lanes
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Plain difference labels (+1.3 … +2.1) above each segment quantify
-          the gain the sort orders by; the Notes do not require them
+        passed: false
+        comment: Signed difference labels with unit make the single rising row (Marlow
+          Locks, +0.4 m) stand out against the falls
     spec_compliance:
       score: 15
       max: 15
@@ -122,28 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal dumbbell; two dots and one line per row, only plain difference
+        comment: Horizontal dumbbell; two dots and one line per row; only plain difference
           labels (allowed by C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: distinct start/end colors, thin subtle connector
-          visible in both themes, sorted by difference, horizontal'
+        comment: 'C1–C5 met: two distinct named colours, thin subtle connector visible
+          in both themes, categories'' own downstream order, horizontal, near-tied
+          row still shows two dots'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dots at their values; x-limits derived from data; integer ticks readable
+        comment: Dots at their values; limits and integer ticks derived from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Employee Satisfaction · dumbbell-basic · julia · makie · anyplot.ai';
-          legend Pre-Program / Post-Program
+        comment: Title in mandated format with descriptive prefix; legend Spring /
+          Autumn
     data_quality:
       score: 15
       max: 15
@@ -153,20 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 categories with varied gaps and start positions
+        comment: Gaps from 0.1 to 1.9 m, a near-tied row and a reversed row
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Department satisfaction before/after a program; realistic and neutral
+        comment: Mean river level at ten invented gauges, spring vs autumn; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1–10 scale, pre 5.1–7.2, post 7.1–8.8; delta labels checked against
-          data (e.g. Finance 7.2−5.1 = +2.1). No Check values in the spec
+        comment: Levels 0.2–5.1 m; labels checked against data (Highmoor 3.2−5.1 =
+          −1.9, Marlow Locks 2.8−2.4 = +0.4, Penwick 1.2−1.9 = −0.7). No Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -176,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot → Save, top to bottom, no functions
+        comment: Columns → Data → Plot → Save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,28 +209,29 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: linesegments! with paired endpoints draws all connectors in one call;
           axislegend picks up scatter labels
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: Nothing beyond what the library prompt mandates
+        passed: false
+        comment: Makie's screen-space text offset places labels a fixed pixel distance
+          from each dot independent of data scale
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T06:54:02Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-26T09:16:34Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -229,7 +239,7 @@ impl_tags:
   - manual-ticks
   - layer-composition
   patterns:
-  - explicit-figure
+  - data-generation
   dataprep: []
   styling:
-  - grid-styling
+  - minimal-chrome
