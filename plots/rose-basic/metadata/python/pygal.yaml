@@ -2,51 +2,45 @@ library: pygal
 language: python
 specification_id: rose-basic
 created: '2025-12-23T19:43:33Z'
-updated: '2026-11-27T17:59:29Z'
+updated: '2026-12-26T06:32:35Z'
 generated_by: claude-sonnet
-workflow_run: 46045174173
+workflow_run: 51908522379
 issue: 1003
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'True rose geometry: each month is a closed equal-angle wedge with a curved outer
-    arc, centred on its spoke, radius linear from zero'
-  - Radial value labels are moved into an SVG group drawn after the series, so the
-    mm scale stays crisp above the wedge fill in both themes
-  - 'Theme-correct chrome and identical brand-green #009E73 wedges in both renders;
-    grid colored from INK_MUTED'
-  - Neutral deterministic rainfall data with named column roles and a HEADROOM-derived
-    range
+  - 'True rose geometry on pygal''s own XY series: twelve equal-angle filled wedges
+    from the center, radius linear in value, months clockwise with Jan centered at
+    12 o''clock'
+  - Ring numbers sit just above true circular rings in the empty sector left of Jan's
+    spoke, clear of every wedge, in a muted tone beneath the ink month names
+  - 'Opaque brand-green #009E73 wedges separated by thin angular gaps, identical in
+    both renders; chrome flips cleanly between #FAF8F1 and #1A1A17'
+  - Title names what the value counts (Ice Cream Portions Sold), and a round-step
+    ring computation fits the scale just above the 5,850 maximum
+  - Native pygal tooltips with per-series formatters show 'Jul' and '5,850 portions'
+    in large text in the HTML
   weaknesses:
-  - 'SC-02 (both): the months run counter-clockwise (Jan at the top, Feb to its left,
-    Dec to its right), against the clockwise reading of a calendar or clock face (C2)
-    → clockwise order with Jan still at 12 o''clock. Likely cause: pygal''s Radar
-    lays x_labels out counter-clockwise; reverse the category order after Jan or flip
-    the angle in the wedge geometry.'
-  - 'CQ-01 (code): the wedges are drawn inside a RoseChart(Radar) class that overrides
-    pygal''s private _plot() → build the wedges at the top level with a public pygal
-    chart type. Likely cause: the subclass approach to wedge geometry.'
-  - 'Suggestion: a labelled outer ring just above the largest value (for example 160
-    mm) would let the reader bound the Dec wedge.'
-  - 'Suggestion: circular rather than 12-sided polygon rings would match the curved
-    wedge arcs between spokes.'
+  - 'Suggestion: the label_point offset arithmetic (FONT and character-width estimates)
+    could give way to a CSS text-anchor rule, so the labels stay centred whatever
+    the font.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "rose-basic · python · pygal · anyplot.ai" in dark ink across ~67% of the width; twelve month labels in dark ink, Jan at 12 o'clock then Feb, Mar ... counter-clockwise (Dec to the right of Jan); radial value labels 0 mm–140 mm along the Jan spoke drawn above the wedges in dark ink. Dashed muted-grey 12-sided rings and thin spokes, subtle but visible.
-      Data: twelve brand-green #009E73 wedges at 0.7 opacity with a same-hue outline separating neighbours; large winter wedges (Nov–Feb, Dec longest at 155 mm) and slivers in summer (Jul 20 mm). No dots, no legend.
+      Chrome: title "Ice Cream Portions Sold · rose-basic · python · pygal · anyplot.ai" in dark ink near the top, about 83% of the width; twelve month labels in dark ink on a ring outside the scale, Jan at 12 o'clock, then Feb, Mar ... clockwise; ring numbers 1,000-6,000 in muted grey just above each ring, left of Jan's spoke, clear of every wedge. Six faint true-circle rings, no spokes.
+      Data: twelve opaque brand-green #009E73 wedges separated by thin angular gaps; summer wedges dominate (Jul 5,850 the longest, May-Aug large), winter slivers near the center (Jan 620 the shortest). No legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, month labels and radial value labels in light cream ink, all clearly readable; value labels sit above the fill. Grid rings and spokes in muted light grey, visible. No dark-on-dark text.
-      Data: the same #009E73 wedges, identical shapes and color to the light render (only chrome flipped).
+      Chrome: title and month labels in light cream ink, ring numbers in a lighter muted grey, all clearly readable; no dark-on-dark text. Rings in a faint dark grey, still visible.
+      Data: the same #009E73 wedges with identical shapes and color to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,73 +52,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 66, labels 56); radial value labels
-          drawn above the fill, crisp in both themes
+        comment: Explicit sizes (title 50, month and ring labels 56); ink month names
+          and muted ring numbers read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; month labels clear of the wedges
+        comment: Ring numbers sit just above their rings left of Jan's line, clear
+          of every wedge and of the Jan label; month labels clear of the outer ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Twelve brand-green wedges at 0.7 opacity with same-hue outlines;
-          small summer wedges still read
+        comment: Opaque brand-green wedges, the 620-850 winter slivers still clearly
+          visible; no legend needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, adequate contrast on both surfaces, no red-green signal
+        comment: Single hue with strong contrast on both pages; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rose with month labels fills the square canvas with even margins;
-          nothing cut off
+        comment: Square 2400x2400 canvas; rose with labels fills it, title gap above
+          roughly matches the gap below Jul
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial values carry mm units; month labels self-explanatory
+        comment: Title names what is counted (Ice Cream Portions Sold); ring numbers
+          formatted with thousands separators
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 for every wedge in both renders, backgrounds
-          #FAF8F1 / #1A1A17, grid in INK_MUTED'
+        comment: 'Wedges #009E73 at opacity 1 in both renders; backgrounds #FAF8F1
+          / #1A1A17; rings from a faint grid token'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, single brand
-          color'
+        comment: 'Raised one: a deliberate two-level text hierarchy, muted ring numbers
+          under ink month names, with unrotated month labels evenly set on a ring
+          outside the scale'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Raised one: radial value labels moved into a layer above the wedge
-          fill so the scale stays crisp over the data'
+        comment: 'Raised two: ring numbers placed in the empty sector beside Jan''s
+          spoke instead of over the data; no spokes; thin angular gaps instead of
+          outlines separate the wedges; whitespace balanced above the title and below
+          the rose'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; the summer peak reads from the shape alone, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,28 +132,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True equal-angle wedges with curved outer arcs; no unasked layers
+        comment: 'True rose: equal-angle wedges from the center with curved arcs,
+          radius linear in value; no unasked layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Radius proportional, start at top, gridlines with labels, consistent
-          color; months run counter-clockwise (defect line, C2)
+        passed: true
+        comment: C1 radius from zero, no hole; C2 clockwise, Jan centered at top,
+          labels at wedges; C3 circular faint rings with value labels beside the wedges,
+          title names the count; C4 one color with gaps; C5 single series
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each wedge centred on its spoke, radius linear from zero (20 mm ≈
-          98 px, Jan 145 mm ≈ 716 px); readable 20 mm ticks
+        comment: Radial scale from zero, rings every 1,000 to 6,000 just above the
+          5,850 maximum; values readable off the rings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend correctly hidden (all wedges
-          one quantity, labelled at their spokes)
+        comment: '''Ice Cream Portions Sold · rose-basic · python · pygal · anyplot.ai''
+          follows the format with a prefix; legend N/A (single series, direct month
+          labels)'
     data_quality:
       score: 15
       max: 15
@@ -163,57 +166,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Twelve months, winter-high / summer-low range 20–155 mm with dominant
-          and sliver wedges
+        comment: Twelve months with a clear summer high (Jul 5,850) and winter low
+          (Jan 620), dominant and sliver wedges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral monthly rainfall scenario
+        comment: Neutral, invented ice cream parlor with a plausible seasonal cycle
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 20–155 mm plausible for a wet-winter maritime climate;
-          radii read off the rings match the data (Jan ≈ 145, Jul ≈ 20). No Check
-          values in the spec'
+        comment: 'Checked: Jul wedge ends between the 5,000 and 6,000 rings near 5,850,
+          Jan below the 1,000 ring near 620, Apr near 2,700; values match the data
+          block. No Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The wedge drawing sits in a RoseChart(Radar) class overriding _plot()
-          (defect line)
+        passed: true
+        comment: Top to bottom; only two short helpers (polar, label_point), each
+          above its first use; no class
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pi, pandas, Radar, Style all used
+        comment: os, cos, floor, log10, pi, sin, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a chart type pygal lacks; no fake functionality
+        comment: Geometry and ring-step computation are needed for a chart type pygal
+          lacks; no available call replaces them; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal 3
+          API
     library_mastery:
       score: 5
       max: 10
@@ -223,37 +228,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Style/add/x_labels/value_formatter idiomatic; the wedges rely on
-          a private _plot() override, so default
+        comment: 'Default: data goes in through chart.add on an XY chart with fill=True;
+          the label placement relies on pixel-offset arithmetic around pygal''s label
+          anchor'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised one: wedges built on pygal''s polar view() transform and
-          SVG node tree, kept as reactive elements'
+        comment: 'Raised one: per-series formatter lambdas give pygal''s native tooltips
+          the text ''Jul / 5,850 portions'' in the HTML, and value dicts with ''label''
+          plus print_labels typeset the month and ring labels'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  rendered_at: '2026-11-27T17:55:04Z'
-  last_kept:
-    pr: 15187
-    code: regression
-    note: '#15187 was kept because the review found it worse than the live version
-      here: Radial value labels (0–140 mm) now sit beneath the wedge fill and read
-      green-tinted with lower contrast instead of crisp ink above the data (value
-      labels along the Jan spoke, both renders (most visibl. Keep these as the live
-      version has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T06:27:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - patches
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
-  - grid-styling
+  - minimal-chrome

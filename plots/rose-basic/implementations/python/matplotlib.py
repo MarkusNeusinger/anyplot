@@ -1,7 +1,7 @@
 """ anyplot.ai
 rose-basic: Basic Rose Chart
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
@@ -25,62 +25,70 @@ BRAND = IMPRINT_PALETTE[0]
 
 # Columns: set these to your table's column names
 MONTH = "Month"  # role: category
-RAINFALL = "Rainfall (mm)"  # role: value
+SPECIES = "Species in flower"  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("rainfall.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("flowering.csv")
 df = pd.DataFrame(
     {
         MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-        RAINFALL: [85, 72, 95, 110, 145, 160, 180, 165, 130, 105, 90, 80],
+        SPECIES: [33, 30, 52, 79, 104, 118, 111, 96, 74, 55, 41, 35],
     }
 )
 
 # Plot: reads only df and the constants above
 categories = df[MONTH].tolist()
-values = df[RAINFALL].to_numpy(dtype=float)
+values = df[SPECIES].to_numpy(dtype=float)
 
 # Equal-angle segments, one per category
 n_categories = len(categories)
 angles = np.linspace(0, 2 * np.pi, n_categories, endpoint=False)
 
-# Square canvas (2400x2400 px at 400 dpi) — a circular chart fills a square frame
-fig, ax = plt.subplots(figsize=(6, 6), dpi=400, subplot_kw={"projection": "polar"}, facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
+# Square canvas (2400x2400 px at 400 dpi); the polar axes take almost all of it
+fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
+ax = fig.add_axes([0.08, 0.015, 0.84, 0.84], projection="polar", facecolor=PAGE_BG)
 
 # Orientation - set BEFORE plotting
 ax.set_theta_zero_location("N")  # 12 o'clock start
 ax.set_theta_direction(-1)  # Clockwise
 
-# Bar width fills the circle, leaving a small angular gap between wedges
-width = 2 * np.pi / n_categories * 0.9
+# Wedges span the full sector; a hairline in the page color is the gap between neighbours
+width = 2 * np.pi / n_categories
+ax.set_axisbelow(True)
+ax.bar(angles, np.nan_to_num(values), width=width, bottom=0, color=BRAND, edgecolor=PAGE_BG, linewidth=0.8)
 
-# Per-wedge alpha scaled by value: single color with varying saturation
-alpha_min, alpha_max = 0.55, 0.95
-span = np.nanmax(values) - np.nanmin(values)
-alphas = alpha_min + (values - np.nanmin(values)) / (span if span else 1.0) * (alpha_max - alpha_min)
-bars = ax.bar(angles, np.nan_to_num(values), width=width, bottom=0, color=BRAND)
-for bar, a in zip(bars, alphas, strict=True):
-    bar.set_alpha(float(np.nan_to_num(a, nan=alpha_min)))
+# Rings every 40 species up to the one that holds the peak; no spokes, no outer circle
+ring_step = 40
+outer = ring_step * np.ceil(np.nanmax(values) / ring_step)
+rings = np.arange(ring_step, outer + 1, ring_step)
+ax.set_ylim(0, outer)
+ax.set_yticks(rings)
+ax.yaxis.grid(True, color=INK, alpha=0.14, linestyle="-", linewidth=1)
+ax.xaxis.grid(False)
+ax.spines["polar"].set_visible(False)
 
-# Category labels around the circumference
+# Month names just outside the last ring
 ax.set_xticks(angles)
-ax.set_xticklabels(categories, fontsize=9, fontweight="bold", color=INK_SOFT)
+ax.set_xticklabels(categories, fontsize=10, fontweight="bold", color=INK_SOFT)
+ax.tick_params(axis="x", pad=5)
 
-# Radial gridlines and tick labels, in the angular gap between the first two wedges (15°).
-# A page-colored box keeps each label clear of any wedge edge it meets.
-ax.set_ylim(0, np.nanmax(values) * 1.2)
+# Ring numbers centered on their ring in the gap between the first two wedges
 ax.set_rlabel_position(15)
 ax.tick_params(axis="y", labelsize=8, colors=INK_MUTED)
 for label in ax.get_yticklabels():
-    label.set_bbox({"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5, "alpha": 0.9})
-ax.grid(True, alpha=0.2, linestyle="--", linewidth=1, color=INK)
-ax.spines["polar"].set_color(INK_SOFT)
-ax.spines["polar"].set_linewidth(1.2)
+    label.set_horizontalalignment("center")
+    label.set_verticalalignment("center")
 
-# Title — fontsize scaled down from the 12pt/67-char landscape baseline for the 2400px square canvas
-title = "Monthly Rainfall (mm) · rose-basic · python · matplotlib · anyplot.ai"
-square_char_budget = round(67 * 2400 / 3200)
-title_fontsize = 12 if len(title) <= square_char_budget else max(8, round(12 * square_char_budget / len(title)))
-ax.set_title(title, fontsize=title_fontsize, fontweight="bold", color=INK, pad=20)
+# Title and subtitle; fontsize fits the square canvas
+fig.text(
+    0.5,
+    0.98,
+    "rose-basic · python · matplotlib · anyplot.ai",
+    ha="center",
+    va="center",
+    fontsize=12,
+    fontweight="bold",
+    color=INK,
+)
+fig.text(0.5, 0.947, "Plant species in flower by month", ha="center", va="center", fontsize=10, color=INK_SOFT)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
