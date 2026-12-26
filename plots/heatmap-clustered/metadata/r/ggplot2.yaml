@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: heatmap-clustered
 created: '2026-09-05T03:18:24Z'
-updated: '2026-12-26T05:54:25Z'
+updated: '2026-12-26T06:03:27Z'
 generated_by: claude-sonnet
-workflow_run: 51904713342
+workflow_run: 51905818189
 issue: 2021
 language_version: 4.6.1
 library_version: 4.0.3
@@ -17,44 +17,36 @@ review:
   strengths:
   - Both dendrograms are built from hclust() merge heights as geom_segment layers,
     drawn to scale in thin INK_SOFT lines that read in both themes, with every leaf
-    on its row or column of tiles and the column tree touching the matrix
-  - 'Ward''s-linkage reordering on both axes turns the 24 x 12 table into clear blocks:
+    on its row or column of tiles
+  - Ward's-linkage reordering on both axes turns the 24 x 12 table into clear blocks;
     the four row clusters coincide with the clay-source strip (Marl, River, Volcanic,
-    Hill)'
+    Hill)
   - Clay-source strip sits between the row tree and the matrix, aligned cell by cell,
     explained by a legend whose square keys match the strip; it skips the blue and
-    the matte red that the color scale owns
-  - 'Diverging #AE3030 -> midpoint -> #4467A3 scale symmetric around zero, with a
-    color bar titled ''Element content (z-score per element)'' that names both the
-    quantity and what the standardization ran over'
-  - Theme tokens thread through every text element; long matrix labels on the right,
-    opposite the row tree, keep the left side clean
-  - Data block reads one table row per cell through named column constants, and a
-    missing cell is drawn gray (na.value) and imputed only for the clustering
+    the matte red the color scale owns
+  - imprint_div fields ramp with the page-colored midpoint in both themes, symmetric
+    around zero, with a color bar titled 'Element content (z-score per element)'
+  - Data block reads one table row per cell through named column constants; a missing
+    cell is drawn gray (na.value) and imputed only for the clustering
   weaknesses:
-  - 'VQ-07 (both): the diverging field ramp''s midpoint is ELEVATED_BG (#FFFDF6 light,
-    #242420 dark) instead of the page color the style guide fixes for fields (#FAF8F1
-    / #1A1A17), so near-zero cells and the color bar''s center do not match the imprint_div
-    fields stops → mid = DIV_MID_FIELDS (the page color); the page-colored tile borders
-    keep near-zero cells visible as a grid. Likely cause: DIV_MID <- ELEVATED_BG.'
   - 'Suggestion: the sherd labels (7 pt) could match the element labels (8 pt).'
   - 'Suggestion: the clay-source legend keys sit far from their labels; a smaller
     legend.key.spacing.x would tie each swatch to its name.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on the 2400x2400 square canvas.
-      Chrome: bold dark title 'heatmap-clustered · r · ggplot2 · anyplot.ai' and grey subtitle 'Invented element contents of pottery sherds, Ward's-linkage clustering on both axes'; column dendrogram in thin grey lines touching the top of the matrix; row dendrogram on the left, its leaves touching a clay-source strip that touches the matrix; sherd labels (Sherd 16 ... Sherd 15) on the right, element names rotated 45 degrees below; bottom legends 'Element content (z-score per element)' color bar with ticks -2..2 and 'Clay source' with square keys River/Marl/Hill/Volcanic. All text readable.
-      Data: 24 x 12 red-to-blue diverging tiles with page-colored gutters; rows fall into four clusters that match the strip (lavender Marl, green River #009E73, cyan Volcanic, ochre Hill); column tree splits Potassium..Aluminium from Calcium..Silicon; the near-zero cells and the color bar center are a slightly lighter cream than the page. No missing cells in the data.
+      Chrome: bold dark title 'heatmap-clustered · r · ggplot2 · anyplot.ai' and grey subtitle about invented element contents of pottery sherds with Ward's-linkage clustering; thin grey column dendrogram touching the top of the matrix; row dendrogram on the left, its leaves touching a clay-source strip that touches the matrix; sherd labels on the right, element names rotated 45 degrees below; bottom legends 'Element content (z-score per element)' color bar (ticks -2..2) and 'Clay source' (River, Marl, Hill, Volcanic). All text readable.
+      Data: 24 x 12 red-to-blue diverging tiles with page-colored gutters; near-zero cells and the color bar center are the page color; four row clusters match the strip (lavender Marl, green River #009E73, cyan Volcanic, ochre Hill); column tree splits Potassium..Aluminium from Calcium..Silicon.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, soft grey subtitle, tick labels and legend text, light grey dendrogram lines; no dark-on-dark text anywhere.
-      Data: strip and legend colors identical to the light render; the diverging ramp runs through a dark midpoint (#242420, a shade above the page) to #AE3030 and #4467A3; same block pattern and same layout.
+      Chrome: light title, soft grey subtitle, tick labels and legend text, light grey dendrogram lines; no dark-on-dark text.
+      Data: strip and legend colors identical to the light render; the diverging ramp runs from #AE3030 through the dark page color to #4467A3, so near-zero cells sit at the page tone; same blocks and layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,28 +54,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, subtitle 8, ticks 8/7, legend 8/9); all
-          text reads in both themes
+        comment: Explicit sizes (title 12, subtitle 8, ticks 8/7, legend 8/9); every
+          text element reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, strip, trees and legends
+        comment: No collisions between sherd labels, element labels, strip, trees
+          and the two legends
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin dendrogram lines visible on both pages; legend keys match the
-          strip
+        comment: Thin dendrogram lines visible on both pages; strip legend keys match
+          the strip
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging scale, strip hues distinct from it and from each
-          other
+        comment: Red/blue diverging scale (no red-green), strip hues distinct from
+          the scale and from each other
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -96,17 +89,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Self-descriptive sherd and element labels; legend titles name quantity
-          and standardization
+        comment: Self-descriptive sherd and element labels; legend titles name the
+          quantity and the standardization
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Field midpoint is ELEVATED_BG, not the page color (defect line);
-          first strip color #009E73, backgrounds correct'
+        passed: true
+        comment: 'imprint_div fields ramp #AE3030 -> page color -> #4467A3 in both
+          themes; first strip color #009E73; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,22 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy, INK legend titles over INK_SOFT text, strip
-          set flush between tree and matrix
+        comment: 'Above the default: bold INK title over INK_SOFT subtitle, INK legend
+          titles over INK_SOFT legend text, strip set flush between tree and matrix'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Page-colored tile gutters, both trees flush to the matrix, labels
-          on the side opposite the row tree, legends grouped at the bottom
+        comment: 'Above the default: page-colored tile gutters, both trees flush with
+          the matrix and strip, sherd labels on the side opposite the row tree, legends
+          grouped side by side at the bottom'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data built so the row clusters recover the clay sources, which the
-          strip makes readable at a glance
+        comment: 'Above the default: data built so the four row clusters recover the
+          clay sources, which the strip makes readable at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -139,22 +133,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Clustermap with dendrograms on rows and columns
+        comment: 'Clustermap: heatmap with dendrograms on rows and columns'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Both axes clustered and reordered (C1, C2), color bar title names
-          the z-score per element (C3), trees to scale (C4), strip with legend (C5);
-          missing cells gray (none in the data)
+          z-score per element (C3), trees to scale (C4), strip with legend (C5); missing
+          cells gray via na.value (none in the data)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every cell at its clustered position; color bar symmetric around
-          zero with readable ticks
+          zero with integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,14 +170,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Archaeometric pottery provenance by element content, neutral
+        comment: Archaeometric pottery provenance by element content, neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: z-scores via scale() per element, within about +-2.9; no Check values
-          in the Notes, so none checked
+        comment: z-scores via scale() per element, within about +-2.9; the Notes carry
+          no Check values, so none checked
     code_quality:
       score: 10
       max: 10
@@ -218,7 +213,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg at 6x6 in, 400 dpi
+        comment: plot-{THEME}.png via ragg at 6x6 in, 400 dpi; current API
     library_mastery:
       score: 5
       max: 10
@@ -228,24 +223,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered geom_tile + geom_segment from hclust output, I() identity
-          fills, right-positioned y axis, ordered guides
+        comment: 'Above the default: layered geom_tile + geom_segment from hclust
+          output, I() identity fills for the strip, right-positioned y scale, ordered
+          guides with guide_colourbar/guide_legend'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-26T05:49:43Z'
+  rendered_at: '2026-12-26T06:00:23Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
+  - layer-composition
   - colorbar
   - custom-legend
-  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
