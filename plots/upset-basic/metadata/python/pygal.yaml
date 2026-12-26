@@ -2,17 +2,17 @@ library: pygal
 language: python
 specification_id: upset-basic
 created: '2026-05-13T20:51:42Z'
-updated: '2026-12-04T10:48:21Z'
+updated: '2026-12-26T13:03:22Z'
 generated_by: claude-sonnet
-workflow_run: 47318106609
+workflow_run: 51950722177
 issue: 5250
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Real pygal charts (StackedBar, HorizontalBar, XY) composited with plot areas aligned
@@ -23,8 +23,10 @@ review:
     connectors
   - Exact-combination counting via one frozenset per subscriber from a wide boolean
     table, columns sorted by size descending
-  - Both themes fully readable; muted non-member dots stay present and distinct from
-    the larger filled member dots
+  - 'Guides drawn in the pale grey of the non-member dots: subtle but visible on both
+    pages'
+  - Native pygal tooltips in the HTML name each intersection and its count in a page-colored
+    box
   weaknesses:
   - 'Suggestion: the vertical ''Set size'' title sits beside the set names; placing
     it under the 0-600 count axis of the set bars would read more directly.'
@@ -33,14 +35,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'Subscription Add-on Overlap · upset-basic · python · pygal · anyplot.ai' in dark ink at the top; intersection count axis 20-180 with dotted guides and a one-line 'Subscribers' title right beside the ticks; set names Series/Movies/Music/Live Sports/Kids with a 0-600 count axis and a vertical 'Set size' title at the left; legend '1/2/3 add-ons' in the top-left quadrant beside the bar chart. All text readable.
-      Data: 10 intersection bars sorted descending (196 … 47) colored by degree — #009E73 (1), #C475FD (2), #4467A3 (3) — with count labels; green set-size bars with page-colored counts inside (744/634/452/307/259); dot matrix with large degree-colored member dots joined by degree-colored lines, small muted beige non-member dots; bars aligned with columns and rows. First series #009E73.
+      Chrome: title 'Subscription Add-on Overlap · upset-basic · python · pygal · anyplot.ai' in dark ink; intersection count axis 20-180 with pale dashed guides and a 'Subscribers' title; set names Series/Movies/Music/Live Sports/Kids with a 0-600 count axis, pale guides and a vertical 'Set size' title at the far left; legend '1/2/3 add-ons' in the top-left quadrant. All text readable; no guide crosses a count label.
+      Data: 10 intersection bars sorted descending (196 ... 47) colored by degree — #009E73 (1), #C475FD (2), #4467A3 (3) — with count labels; green set-size bars with page-colored counts inside (744/634/452/307/259); dot matrix with large degree-colored member dots joined by degree-colored lines and smaller muted beige non-member dots; bars aligned with columns and rows. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, ticks, axis titles, set names and legend in light ink; no dark-on-dark text; guides subtle
-      Data: bar, dot and connector colors identical to the light render; non-member dots muted dark gray, still visible; set-size counts inside the green bars dark and readable
+      Chrome: title, ticks, axis titles, set names and legend in light ink; no dark-on-dark text; guides dark grey, subtle but visible
+      Data: bar, dot and connector colors identical to the light render; non-member dots muted dark grey, still visible; set-size counts inside the green bars dark and readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,15 +55,13 @@ review:
         max: 8
         passed: true
         comment: Title 60 px, ticks/labels/legend 44 px, value labels 40 px on 3200x1800;
-          all readable in both themes, including page-colored counts inside the green
-          set bars
+          all readable in both themes, including the counts inside the green set bars
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels clear above the bars and inside
-          the set-size bars
+        comment: No text collisions; the pale guides no longer cross the count labels
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -75,28 +75,30 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/purple/blue degree colors, CVD-safe; member vs non-member
-          also differ in size
+        comment: Imprint green/purple/blue degree colors, CVD-safe; member and non-member
+          dots also differ in size
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas; the three panels fill it with the legend
-          in the otherwise empty top-left quadrant; nothing cut off
+        comment: 3200x1800 canvas; the three panels fill it, legend in the otherwise
+          empty top-left quadrant; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Count axes titled; set names on the category axis
+        comment: '''Subscribers'' and ''Set size'' count titles; set names on the
+          category axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Degrees 1-3 in Imprint positions 1-3 (#009E73 first); backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+          #FAF8F1 / #1A1A17; guides in the theme''s pale grey, visible but subtle
+          in both themes; data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -106,23 +108,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Degree color carried from the intersection bars into the matrix dots
-          and connectors; set counts printed inside the bars in the page color
+        comment: Degree color carried from the intersection bars into matrix dots
+          and connectors; set counts printed inside the bars in the page color; descriptive
+          title prefix
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Three pygal plot areas solved onto shared edges so each bar lines
-          up with its matrix column and row; 'Subscribers' title sits right beside
-          its ticks; legend tucked next to the bar chart
+        comment: Three pygal plot areas solved onto shared edges so every bar lines
+          up with its matrix column and row; axis title right beside its ticks
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed sorted with the degree coloring the Notes allow; no
-          hierarchy chosen beyond the Notes
+        comment: Sorted bars with the degree coloring the Notes allow; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -147,7 +149,7 @@ review:
         max: 3
         passed: true
         comment: Bars from a zero baseline; exact-combination counts via one frozenset
-          per subscriber; columns and rows aligned to their bars
+          per subscriber; columns and rows aligned with their bars
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,15 +172,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Streaming-service add-on subscriptions for 1500 subscribers: plausible
-          and neutral'
+        comment: 'Streaming add-on subscriptions for 1500 subscribers: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: set sizes 744/634/452/307/259 of 1500 match shares 0.50/0.42/0.30/0.20/0.17;
-          intersection labels match bar heights on the count axis'
+        comment: 'Checked: set sizes 744/634/452/307/259 of 1500 fit shares 0.50/0.42/0.30/0.20/0.17;
+          bar labels match the count axis'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only two short helpers (style, plot_rect) above first
+        comment: Top to bottom; short helpers (style, plot_rect, dot) above first
           use; the composition loop is top-level
       - id: CQ-02
         name: Reproducibility
@@ -216,7 +218,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -225,29 +227,30 @@ review:
         max: 5
         passed: true
         comment: pygal StackedBar, HorizontalBar, XY and Style carry all data marks;
-          one rendering step aligns their plot areas
+          per-value dicts with label; value_formatter
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: One StackedBar series per degree gives a native degree legend; print_values_position,
-          value_formatter, value_colors, XY stroke_style linecap
+          value_colors, XY stroke_style linecap; native per-point tooltips with intersection
+          names via value dicts and custom inline css
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T10:45:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T12:59:36Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - subplots
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - groupby-aggregation
+  dataprep: []
   styling:
-  - minimal-chrome
+  - grid-styling

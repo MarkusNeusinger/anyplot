@@ -2,48 +2,44 @@ library: letsplot
 language: python
 specification_id: upset-basic
 created: '2026-05-13T20:50:53Z'
-updated: '2026-12-05T05:31:17Z'
+updated: '2026-12-26T13:01:19Z'
 generated_by: claude-sonnet
-workflow_run: 47483712950
+workflow_run: 51950503501
 issue: 5250
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - ggbunch composes the intersection bars, set-size bars and dot matrix on one 3200x1800
-    canvas with shared limits, and the top panel's region is offset so every intersection
-    bar sits above its matrix column and every set-size bar beside its matrix row
-    (C1)
-  - Intersection degree is colored in ordered steps of the imprint_seq marks ramp
-    with each theme's own stops, and the legend lists only the degrees drawn
-  - Active dots, connecting segments and muted dots stay distinguishable in both themes
-    (C2); intersections are sorted by size descending (C3)
-  - Data follows the spec's shape (one boolean column per set), so set sizes are a
-    plain df[SETS].sum(); seeded, neutral user-acquisition scenario with native HTML
-    export
+  - ggbunch composes intersection bars, set-size bars and dot matrix on one canvas
+    with shared limits; the panel regions are offset so every intersection bar sits
+    above its matrix column and every set-size bar beside its matrix row
+  - Intersection degree in ordered steps of the imprint_seq marks ramp with each theme's
+    own stops; the legend lists only the degrees drawn
+  - Active dots, connecting segments and muted dots stay distinguishable in both themes;
+    intersections sorted by size descending
+  - Set sizes are readable from direct count labels beside each bar (530 for Social)
+    on a grid-free panel
+  - layer_tooltips name each intersection ('Social & Email', '66 users') and axis_tooltip=element_blank()
+    suppresses position pop-ups in the HTML
   weaknesses:
-  - 'Suggestion: the set-size axis carries only the ticks 0 and 500; a break every
-    100 would let a reader read each set''s size off the axis.'
-  - 'Suggestion: the 0-11 index ticks under the matrix carry no information a reader
-    needs and could be dropped.'
   - 'Suggestion: the set-size bars keep a dark grey outline while the intersection
     bars use a page-colored one; matching them would unify the two bar panels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 over the whole canvas, no frame; panels borderless with bottom axis lines.
-      Chrome: Bold title "upset-basic · python · letsplot · anyplot.ai" above the top panel; axis titles Intersection Size, Set Size, Intersection in dark ink; ticks 0-100, 0/500, 0-11 and the set names Social, Email, Search, Direct, Referral in soft ink; Degree legend (1, 2, 3) on an elevated box in the top-right corner. All readable.
-      Data: 12 intersection bars sorted descending (101 to 33): degree 1 #009E73, degree 2 deep blue, degree 3 deep plum (imprint_seq marks steps), each above its matrix column. Green set-size bars on the left aligned with the matrix rows. Matrix: green dots joined by green segments, light grey muted dots.
+      Background: Warm off-white #FAF8F1 across the whole canvas, borderless panels.
+      Chrome: Bold dark title "upset-basic · python · letsplot · anyplot.ai" above the top panel; axis titles Intersection Size and Set Size in dark ink; ticks 0-100 and 0/250/500 and set names Social, Email, Search, Direct, Referral in soft ink; Degree legend (1, 2, 3) on an elevated box top right. The matrix has no axis, numbers or title below it. All readable.
+      Data: 12 intersection bars sorted descending (about 101 to 33): degree 1 #009E73, degree 2 deep blue, degree 3 deep plum; each above its matrix column. Green set-size bars (grey outline) with counts 530, 438, 375, 322, 260 right beside their ends, aligned with matrix rows. Matrix: green dots joined by green segments, light grey muted dots.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 over the whole canvas, no frame.
-      Chrome: Title and axis titles in light ink, ticks and set names light grey, legend on a slightly elevated dark box. No dark-on-dark text.
-      Data: Degree steps use the dark stops of the marks ramp (olive, teal, pale lavender), all distinct from the background; set-size bars, active dots and segments in the same #009E73 as light; muted dots dark grey but visible. Same layout and alignment.
+      Background: Warm near-black #1A1A17 across the whole canvas.
+      Chrome: Title, axis titles and count labels in light ink, ticks and set names light grey, legend on a slightly elevated dark box. No dark-on-dark text.
+      Data: Degree steps use the dark stops of the marks ramp (olive, teal, pale lavender), distinct from the background; set-size bars, active dots and segments in the same #009E73 as light; muted dots dark grey but visible. Same layout and alignment.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,22 +51,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks, set names and legend 10 pt;
-          all readable in both themes
+        comment: Title 16, axis titles 12, ticks, set names, legend 10, count labels
+          about 10 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; the Degree legend sits in the empty top-right corner
-          above the tail bars
+        comment: No collisions; count labels sit clear right of their bars, Degree
+          legend in the empty top-right corner
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Active dots, connecting segments and muted dots visible in both themes;
-          legend swatches match the bars
+        comment: Active dots (size 4), connecting segments and muted dots all visible
+          in both themes; legend swatches match the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,23 +79,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape; the three panels fill the canvas, nothing cut
-          off
+        comment: 3200x1800 landscape; three panels fill the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Intersection Size, Set Size, Intersection; counts are unitless
+        comment: Intersection Size, Set Size; counts are unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Ordered degree in imprint_seq marks-ramp steps with each theme''s
-          stops; #009E73 for set bars and active dots; page color on the whole canvas'
+          own stops; #009E73 for set bars and active dots; page color on the whole
+          canvas'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,17 +106,18 @@ review:
         comment: The style-guide baseline; title aligned with the top panel
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond the spine rule: the top panel region is offset so each bar
-          sits exactly above its matrix column, the legend is tucked into the empty
-          panel corner'
+        comment: 'Beyond the spine rule: top-panel region offset so each bar sits
+          exactly above its matrix column, matrix region shortened by the set-size
+          axis height so rows align with the bars, direct count labels in place of
+          a grid, legend tucked into the empty corner'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Degree coloring follows the Notes; no hierarchy chosen beyond them
     spec_compliance:
       score: 15
@@ -137,15 +134,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: bars aligned with columns and rows, connected
-          and muted dots, size sort, zero baselines'
+        comment: 'All Notes and characteristic bullets met: bars aligned with columns
+          and rows, connected and muted dots, size sort, zero baselines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero; counts readable on the 0-100 and 0/500 axes; each
-          bar counts exactly its combination
+        comment: Bars from zero; intersection counts on a 0-100 axis, set sizes as
+          count labels plus 0/250/500 ticks; matrix carries no meaningless index axis
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,14 +165,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'User acquisition channels: plausible and neutral'
+        comment: 'User acquisition channels (Email, Social, Search, Referral, Direct):
+          plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000 users, set sizes about 265-530, intersections 33-101; the spec
-          has no Check values
+        comment: 1000 users, set sizes 260-530, intersections about 33-101; labels
+          computed from df[SETS].sum(); the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -185,7 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; ramp_color is a short helper above its first use
+        comment: Flat script; ramp_color is the library prompt's short helper above
+          its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,16 +202,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Set sizes via df[SETS].sum() on boolean columns, combinations via
-          groupby; nothing hand-rolled a call replaces
+        comment: Set sizes via df[SETS].sum(), combinations via groupby; ramp sampling
+          follows the library prompt; nothing a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png and .html
+        comment: ggsave plot-{THEME}.png (scale=4) and .html; current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -221,30 +220,31 @@ review:
         max: 5
         passed: true
         comment: Grammar-of-graphics layers per panel (geom_bar, geom_point, geom_segment,
-          geom_rect) with shared scale limits
+          geom_rect, geom_text) with shared scale limits
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: ggbunch free-region composition, a lets-plot layout feature; HTML
-          export is mandated
+        passed: true
+        comment: ggbunch free-region composition plus layer_tooltips with named titles
+          ('Social & Email', '66 users') and axis_tooltip=element_blank()
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-05T05:28:21Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T12:57:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - layer-composition
+  - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
   - minimal-chrome
-  - grid-styling
+  - alpha-blending
+  - edge-highlighting

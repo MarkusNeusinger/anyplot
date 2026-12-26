@@ -16,18 +16,18 @@ quality_score: 87
 review:
   strengths:
   - The dot matrix is drawn in a ChartsContainer that shares band axes with both BarCharts
-    via useXScale/useYScale, so every matrix column sits exactly under its intersection
-    bar and every row beside its set-size bar in both renders
+    through useXScale/useYScale/useDrawingArea, so every matrix column sits under
+    its intersection bar and every row beside its set-size bar
   - Intersections are computed as exact set combinations from element-level data and
     sorted by size descending with degree as tie-break; bars rise from zero against
     labelled count axes
   - Participating dots are filled and joined by a 4 px line in the degree color; non-member
     dots stay present as small muted circles, distinguishable in both themes
-  - Alternating subtle row bands through the matrix and a computed subtitle (2,000
-    genes, 6 assays, 15 of 57 intersections) aid reading
-  - Realistic genomics scenario with a seeded LCG in the spec's wide shape, one row
-    per gene with a boolean column per assay
+  - Computed subtitle and alternating subtle row bands aid reading
+  - Realistic genomics scenario from a seeded generator in the spec's wide shape
   weaknesses:
+  - 'Suggestion: the intersection bars could take the degree color of their column,
+    so the ''Intersection degree'' key holds for bars and dots alike.'
   - 'Suggestion: the empty upper-left corner could hold the degree key closer to the
     matrix, or the set-size panel could be narrowed to give the matrix more width.'
   - 'Suggestion: count labels on top of the intersection bars would let readers read
@@ -35,14 +35,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas.
-      Chrome: bold title "upset-basic · javascript · muix · anyplot.ai" top-left with grey subtitle "2,000 genes across 6 assays · the 15 largest of 57 intersections, sorted by size"; top panel y-axis "Genes per intersection" 0-700 with subtle horizontal grid; left panel set names (RNA-seq ... CRISPR screen) and x-axis "Genes per assay" 0-1,500; "Intersection degree" key 1/2/3. All text dark and readable.
+      Chrome: bold title "upset-basic · javascript · muix · anyplot.ai" top-left with grey subtitle "2,000 genes across 6 assays · the 15 largest of 57 intersections, sorted by size"; top panel y-axis "Genes per intersection" 0-700 with subtle horizontal grid; left panel set names and x-axis "Genes per assay" 0-1,500; "Intersection degree" key 1/2/3. All text dark and readable.
       Data: 15 intersection bars in #009E73 sorted descending (~665 down to ~25); six horizontal set-size bars in #009E73; dot matrix with filled member dots joined by vertical lines colored by degree from the light marks ramp (green 1, dark blue 2, dark purple 3) and muted grey non-member dots; alternating light row bands. Columns align with bars, rows with set bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, axis titles, ticks and set names in light ink, all readable; grid lines and row bands subtle but visible; no dark-on-dark text.
-      Data: bars #009E73 identical to light; the degree steps take the dark marks ramp (olive 1, teal 2, pale lavender 3), all clearly visible on the dark page; non-member dots dim grey, still visible and distinct from filled member dots.
+      Data: bars #009E73 identical to light; the degree steps take the dark marks ramp (olive 1, teal 2, pale lavender 3) on dots and connectors, all clearly visible; non-member dots dim grey, still distinct from filled member dots.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -75,8 +75,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Degree is also readable from the number of filled dots; no red-green
-          signal
+        comment: Degree also readable from the number of filled dots; neighbouring
+          ramp steps distinct in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,11 +94,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73, correct page backgrounds; degree steps are steps of
-          t.seqMarks with the theme''s stops (green-blue-purple on light, olive-teal-lavender
-          on dark)'
+        comment: 'Set bars #009E73, correct page backgrounds; degree is ordered and
+          takes steps of t.seqMarks with each theme''s stops'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -106,11 +105,10 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with a computed subtitle (2,000 genes, 6
-          assays, 15 of 57 intersections) beyond the baseline
+        comment: Title/subtitle hierarchy with a computed subtitle beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: Alternating subtle row bands tie each matrix row to its set-size
@@ -119,8 +117,9 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed as the Notes prescribe; no further focal point chosen
+        passed: false
+        comment: Data displayed with the degree coloring the Notes allow; no further
+          focal point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -214,7 +213,7 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation set;
           harness saves PNG+HTML
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -226,15 +225,20 @@ review:
           on shared band axes, v9 axis width/height bands
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: useXScale/useYScale/useDrawingArea hooks draw the dot matrix on the
           bar charts' own band scales
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
   rendered_at: '2026-12-12T23:34:06Z'
+  last_kept:
+    pr: 24477
+    code: no_defect_improvement
+    note: '#24477 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
