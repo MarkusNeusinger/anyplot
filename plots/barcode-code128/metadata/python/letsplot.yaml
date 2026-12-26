@@ -2,11 +2,11 @@ library: letsplot
 language: python
 specification_id: barcode-code128
 created: '2026-01-19T10:58:41Z'
-updated: '2026-11-26T11:33:57Z'
+updated: '2026-12-26T14:55:13Z'
 generated_by: claude-sonnet
-workflow_run: 45810891162
+workflow_run: 51963592890
 issue: 3809
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/python/letsplot/plot-dark.png
@@ -18,25 +18,26 @@ review:
   - 'Correct Code 128B encoding: weighted mod-103 checksum (31), Start B → data →
     check → stop, 10-module quiet zones, all widths whole modules from the pattern
     table'
+  - Bars drawn with size=0, so no stroke widens them and 1-module bars and spaces
+    are equally wide
   - White tile behind the symbol keeps black-on-white bars in the dark theme while
     all chrome uses theme tokens
   - layer_tooltips() exposes the character, position and code value of every symbol
     in the HTML output
   - Flat, deterministic, readable code
-  - Solid, sharp-edged black bars (outline matched to fill) on a frameless canvas
   weaknesses:
   - 'Suggestion: move the title and subtitle into labs(title=..., subtitle=...) with
     theme plot_title/plot_subtitle styling instead of geom_text at fixed data coordinates.'
   - 'Suggestion: the weighted checksum loop could be one sum(...) expression.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, frameless; a white tile holds the barcode with wide quiet zones left and right.
-      Chrome: title 'barcode-code128 · python · letsplot · anyplot.ai' in dark ink at top, subtitle 'Shipping label · Code 128B · 16 characters' in secondary grey; large 'SHIP-2024-ABC123' below the tile and caption '16 chars · Code 128B · check digit: 31'. All readable.
-      Data: solid, sharp-edged black Code 128 bars of whole-module widths on white, no outline stroke. No categorical palette (black on white per spec).
+      Background: warm off-white #FAF8F1; a white tile holds the barcode with wide quiet zones left and right.
+      Chrome: title 'barcode-code128 · python · letsplot · anyplot.ai' in dark ink, subtitle 'Shipping label · Code 128B · 16 characters' in secondary grey; large 'SHIP-2024-ABC123' below the tile and caption '16 chars · Code 128B · check digit: 31'. All readable.
+      Data: solid, sharp-edged black Code 128 bars of whole-module widths on white, no outline stroke; 1-module spaces as wide as 1-module bars. No categorical palette (black on white per spec).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, frameless; the white barcode tile is unchanged.
+      Background: warm near-black #1A1A17; the white barcode tile is unchanged.
       Chrome: title and human-readable text in light ink #F0EFE8, subtitle and caption in light secondary grey; no dark-on-dark text.
       Data: identical solid black bars on the white tile; bar pattern identical to the light render.
       Legibility verdict: PASS
@@ -57,14 +58,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or bars; human-readable text sits clear
-          below the white tile
+        comment: No text collides with text or bars; the human-readable text sits
+          clear below the white tile
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars at full tile height; 1-module bars and spaces clearly distinguishable
+        comment: Bars at full tile height; 1-module bars and 1-module spaces equally
+          wide and clearly distinguishable
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -77,20 +79,20 @@ review:
         max: 4
         passed: true
         comment: Label-card composition fills the 3200x1800 canvas; nothing clipped;
-          title ~65 % of width
+          title about 65 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A — no axes; title and subtitle descriptive
+        comment: 'N/A: no axes; title and subtitle descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Backgrounds #FAF8F1 / #1A1A17 correct; INK/INK_SOFT chrome; black-on-white
-          bars are the spec''s requirement (white tile permitted in dark)'
+          bars as the spec requires (white tile permitted in dark)'
     design_excellence:
       score: 9
       max: 20
@@ -99,23 +101,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: title/subtitle/content/caption hierarchy,
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Frameless canvas; even white-tile margins frame the quiet zones and
-          balanced whitespace between title block, symbol and caption
+        passed: false
+        comment: Even white-tile margins frame the quiet zones; balanced whitespace
+          between title block, symbol and caption
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: barcode and its readable text displayed; no focal choice
-          beyond the Notes'
+        comment: 'Default: barcode and its readable text shown; no focal choice beyond
+          the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -132,14 +134,16 @@ review:
         max: 4
         passed: true
         comment: Quiet zones, Start B, data, mod-103 check, stop, human-readable text
-          (C1, C3, C4) and solid sharp-edged black bars (C5) all present
+          (C1, C3, C4), whole-module widths without outline (C2) and solid sharp-edged
+          black bars on white (C5) all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bar and space widths come from the Code 128 pattern table as whole
-          modules (C2); marks at constructed positions
+          modules; size=0 removes the stroke, so bars sit exactly at their module
+          boundaries
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,8 +173,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: weighted mod-103 checksum of SHIP-2024-ABC123 = 31 (recomputed),
-          computed in code and shown in caption; Start B 211214, stop 2331112; 10-module
-          quiet zones'
+          computed in code and shown in the caption; Start B 211214, stop 2331112;
+          10-module quiet zones'
     code_quality:
       score: 10
       max: 10
@@ -198,15 +202,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Pattern table and encoding loop are the encoding itself; no installed
-          package (python-barcode is not available) computes it
+        comment: The pattern table and encoding loop are the encoding itself; no installed
+          call computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png (scale=4 → 3200x1800) and plot-{THEME}.html
-          with current API
+          with the current API
     library_mastery:
       score: 5
       max: 10
@@ -215,9 +219,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: geom_rect + scale_fill_identity + theme_void idiomatic; title/subtitle
-          drawn as geom_text at typed coordinates rather than labs/ggtitle
+        passed: false
+        comment: geom_rect + scale_fill_identity + theme_void are idiomatic; title
+          and subtitle drawn as geom_text at typed coordinates rather than labs()
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -227,15 +231,13 @@ review:
           Code 128B value) in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T11:31:15Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T14:51:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   dataprep: []
