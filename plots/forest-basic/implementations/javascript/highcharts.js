@@ -1,7 +1,7 @@
 // anyplot.ai
 // forest-basic: Meta-Analysis Forest Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-26
+// Quality: pending | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
