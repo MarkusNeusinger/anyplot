@@ -2,54 +2,55 @@ library: d3
 language: javascript
 specification_id: contour-3d
 created: '2026-09-10T00:12:08Z'
-updated: '2026-12-13T08:49:25Z'
+updated: '2026-12-26T17:02:05Z'
 generated_by: claude-sonnet
-workflow_run: 49088284859
+workflow_run: 51978335088
 issue: 3230
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - Real drag-to-orbit rotation with d3.drag that re-projects the whole scene, fulfilling
     the spec's rotation note in the HTML output
+  - 'Axis frame rebuilt for every camera: x and y run along the two floor edges meeting
+    at the nearest corner, z stands at the left corner, and each numeral and name
+    is placed from its own tick''s screen direction, so labels stay beside their ticks
+    after any drag'
   - 'Level curves computed once with d3.contours and used twice: draped on the surface
     at their true heights and as opaque filled bands on the base plane that match
     the color bar'
   - Isoline segments depth-sorted together with the surface quads, so far arcs hide
-    behind nearer relief and the near arcs sit on top
-  - z-axis ticks placed at the heights the surface is drawn at, so the axis reads
-    the surface correctly
+    behind nearer relief and near arcs sit on top
   - imprint_div from the theme's t.divMarks stops with the midpoint at 0; data colors
     identical in both renders, isolines in the page color stay distinct in both themes
   weaknesses:
-  - 'CQ-01 (code): line 221 `function refresh(elevation, azimuth)` holds the projection
-    and drawing of the floor, surface, extrema and the whole axis frame (lines 221-296),
-    with a nested `label` helper at line 281 → build the axis-label groups once at
-    the top level with joins and let refresh() only update the camera, the `d` and
-    `transform` attributes. Likely cause: the axis frame re-created inside the orbit
-    update.'
+  - 'CQ-01 (code): line 241 `function refresh(elevation, azimuth)` holds the projection
+    and drawing of the floor, surface, extrema and the whole axis frame (lines 241-341),
+    with nested `depth`, `outward` and `beyond` helpers, and `axisFrame()` (lines
+    156-216) nests `inner` → build the static groups and label joins once at the top
+    level and let refresh() only update the camera and the `d`/`transform` attributes.
+    Likely cause: the axis frame and labels re-created inside the orbit update.'
   - 'Suggestion: round-capped zero-length isoline segments leave four faint dots on
-    the floor near the valley (about x 1065, y 635-792 in the 2000-px view) and a
-    short isoline stub sticks out past the bowl''s rim next to ''Minimum''; skipping
+    the floor near the valley (about x 1180, y 680-855 in the 2000-px view); skipping
     degenerate segments would clean them up.'
   - 'Suggestion: the scene leaves a wide empty band between the surface''s right corner
     and the color bar; moving the color bar closer would tighten the composition.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Optimization Landscape · contour-3d · javascript · d3 · anyplot.ai' dark bold, centered; axis titles 'Parameter X', 'Parameter Y' (now beside the y ticks, off the surface), 'Objective Value' dark bold; tick labels mid-grey at 15px; z ticks -2.0, 0.0, 2.0 at the drawn heights; color bar 'Objective Value' with 9 discrete steps and ticks -3.0..3.0 on the right.
-      Data: oblique orthographic 3D surface shaded with the diverging ramp (blue peak labelled Maximum at back-left, red bowl labelled Minimum at right, grey saddle), white isolines draped at their heights with only the visible arcs drawn; opaque banded contour map on a floor plane below, its saturated red and blue centres matching the color bar. Faint stray dots near the floor's valley.
+      Chrome: title 'Optimization Landscape · contour-3d · javascript · d3 · anyplot.ai' dark bold, centered; 'Parameter X' beside the front-left floor edge below its numerals -2, 0, 2; 'Parameter Y' beside the right-front edge outside its numerals -2, 0, 2; the z axis at the left corner with numerals -2.0, 0.0, 2.0 right beside its ticks and the rotated name 'Objective Value' outside them; color bar 'Objective Value' with 9 discrete steps and ticks -3.0..3.0 on the right. No axis line crosses a name.
+      Data: oblique orthographic 3D surface shaded with the diverging ramp (blue peak labelled Maximum at back-left, red bowl labelled Minimum at right, grey saddle), white isolines draped at their heights with only visible arcs drawn; opaque banded contour map on a floor plane below, centred under the peak and the bowl. Four faint stray dots on the floor near the valley.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and color-bar title light; tick labels light grey; axis lines light; no dark-on-dark text.
-      Data: surface and floor colors identical to the light render (same divMarks stops); isolines now near-black (page color) and still distinct on the surface; same layout, labels and halo-stroked extrema markers.
+      Chrome: title, axis names and color-bar title light; numerals light grey; axis lines light; no dark-on-dark text.
+      Data: surface and floor colors identical to the light render (same divMarks stops); isolines near-black (page color) and still distinct on the surface; same layout, labels and halo-stroked extrema markers.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,15 +62,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 18px, tick and color-bar labels 15px; all
+        comment: Title 22px, axis names 18px, tick and color-bar numerals 15px; all
           readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 'Parameter Y' sits off the surface, occluded
-          isoline arcs are hidden by the depth sort
+        comment: No text collisions; every numeral beside its tick end, axis names
+          clear of axis lines and surface; occluded isoline arcs hidden by the depth
+          sort
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -83,29 +85,29 @@ review:
         max: 2
         passed: true
         comment: Red-grey-blue diverging ramp with luminance steps; isolines and color
-          bar reinforce the encoding
+          bar reinforce it
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Scene, color bar and title fit the 3200x1800 canvas; nothing cut
-          off
+        comment: Scene, color bar and title fit the 3200x1800 canvas, height-bound
+          fit; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles 'Parameter X', 'Parameter Y', 'Objective
-          Value' for a dimensionless objective
+        comment: '''Parameter X'', ''Parameter Y'', ''Objective Value'' for a dimensionless
+          optimization objective'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'imprint_div from t.divMarks with the midpoint at 0 (grey midpoint
-          keeps the floating surface visible against the page); #FAF8F1 / #1A1A17
-          backgrounds; chrome theme-correct'
+          keeps the floating surface and floor visible against the page); #FAF8F1
+          / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -116,24 +118,24 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: isolines take the page token so they contrast with
-          the surface in each theme; clear bold/regular hierarchy between titles and
-          ticks'
+          the surface in each theme; clear bold/regular hierarchy between names and
+          numerals'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: isoline segments depth-sorted with the quads so
-          far arcs hide behind nearer relief; axis frame anchored at the camera''s
-          left floor corner with a corner guard against tick collisions; base plane
-          dropped below the surface so both read'
+        comment: 'Beyond baseline: isolines depth-sorted with the quads; axis frame
+          rebuilt per camera at the nearest floor corner with a corner guard; numerals
+          and names placed from each tick''s screen direction so they stay beside
+          their ticks after any drag'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Zero-centred diverging ramp splits the peak (blue) from the valley
-          (red) with a neutral saddle; floor map repeats the story under the relief
+        comment: Zero-centred diverging ramp splits peak (blue) from valley (red)
+          with a neutral saddle; Maximum/Minimum callouts are unasked and earn nothing
     spec_compliance:
       score: 15
       max: 15
@@ -144,28 +146,30 @@ review:
         max: 5
         passed: true
         comment: 'Genuine 3D contour plot: shaded surface with draped level curves
-          over a projected base map, all three axes drawn'
+          over a projected base map, three axes drawn'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Isolines at 8 regular levels, base-plane projection, drag-to-orbit
-          rotation and a color bar; C1-C5 met
+        comment: 8 regular isoline levels, base-plane projection, drag-to-orbit, color
+          bar, right-handed axes with numerals and names beside their own edges, opaque
+          surface hiding what lies behind; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: z ticks placed at v*Z_EXAGGERATION match the drawn heights; opaque
-          floor bands match the color bar's steps
+        comment: z ticks at v*Z_EXAGGERATION match the drawn heights; floor bands
+          match the color bar's steps; peak at (-2,-1.5) and valley at (2,1.8) read
+          correctly off the axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with a descriptive prefix; color bar
-          titled 'Objective Value'
+        comment: Mandated title with a descriptive prefix; color bar titled 'Objective
+          Value'
     data_quality:
       score: 15
       max: 15
@@ -182,26 +186,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Optimization landscape objective, one of the spec's applications;
+        comment: Optimization landscape over two parameters, one of the spec's applications;
           neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values -2.6 to 3.2, sensible for a normalized objective; the spec
-          has no Check values
+        comment: Values -2.6 to 3.2 for a normalized objective; the spec has no Check
+          values
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 1
         max: 3
         passed: false
-        comment: refresh() holds the re-projection and drawing of floor, surface,
-          extrema and axis frame, with a nested label helper (defect line)
+        comment: refresh() and axisFrame() together hold the drawing of floor, surface,
+          extrema and axis frame, with nested helpers (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,8 +223,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Extrema via d3.greatest / d3.least; contours via d3.contours; no
-          hand-rolled algorithm
+        comment: d3.contours for marching squares, d3.greatest/least for extrema;
+          the orthographic projection has no d3 call to replace it
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,19 +241,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: d3.cross for the grid, d3.contours for marching squares, data joins
-          with .join(), d3.ticks / d3.format / d3.greatest
+        comment: d3.cross for the grid, d3.contours, data joins with .join(), d3.ticks
+          / d3.format / d3.greatest
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
         comment: d3.drag drives a real orbit that re-projects the scene; d3.contours
-          geometry reused for the draped isolines and the floor bands
+          geometry reused for draped isolines and floor bands
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T08:44:40Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T16:57:06Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,6 +261,7 @@ impl_tags:
   - colorbar
   - annotations
   - layer-composition
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
@@ -264,4 +269,4 @@ impl_tags:
   dataprep: []
   styling:
   - custom-colormap
-  - publication-ready
+  - minimal-chrome
