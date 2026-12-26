@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -55,8 +55,8 @@ feature_types = list(dict.fromkeys(ft_values))
 type_colors = {ft: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, ft in enumerate(feature_types)}
 
 # Equal-area (Schmidt) projection of poles to planes
-# Pole to plane: trend = dip direction, plunge = 90° - dip
-pole_trend_rad = np.radians(df[DIP_DIRECTION].to_numpy())
+# Pole to plane: trend = dip direction + 180°, plunge = 90° - dip
+pole_trend_rad = np.radians((df[DIP_DIRECTION].to_numpy() + 180) % 360)
 pole_plunge_rad = np.radians(90 - df[DIP].to_numpy())
 pole_r = np.sqrt(2) * np.sin((np.pi / 2 - pole_plunge_rad) / 2)
 pole_x = pole_r * np.sin(pole_trend_rad)
@@ -64,9 +64,8 @@ pole_y = pole_r * np.cos(pole_trend_rad)
 
 fig = go.Figure()
 
-# Density contours on pole data (Kamb-style KDE).
-# Continuous density → single-polarity imprint_seq (green → blue), with rising alpha
-# so low density fades into the page and the peak reads clearly over the markers.
+# Density contours on pole data (Gaussian kernel density), neutral ink lines without fill
+# so the net keeps the page color.
 finite = np.isfinite(pole_x) & np.isfinite(pole_y)
 xy_poles = np.vstack([pole_x[finite], pole_y[finite]])
 kde = gaussian_kde(xy_poles, bw_method=0.2)
@@ -77,24 +76,22 @@ GX, GY = np.meshgrid(gx, gy)
 Z = kde(np.vstack([GX.ravel(), GY.ravel()])).reshape(grid_n, grid_n)
 Z[GX**2 + GY**2 > 1.0] = np.nan
 
-density_colorscale = [
-    [0.0, "rgba(0,158,115,0.0)"],  # imprint_seq low — transparent green
-    [0.25, "rgba(0,158,115,0.16)"],
-    [0.5, "rgba(0,158,115,0.34)"],
-    [0.75, "rgba(68,103,163,0.50)"],
-    [1.0, "rgba(68,103,163,0.66)"],  # imprint_seq high — blue
-]
-
+density_levels = [0.10, 0.35, 0.60, 0.85]  # fractions of the peak density
 fig.add_trace(
     go.Contour(
         x=gx,
         y=gy,
         z=Z,
-        colorscale=density_colorscale,
+        contours={
+            "coloring": "none",
+            "start": density_levels[0] * np.nanmax(Z),
+            "end": density_levels[-1] * np.nanmax(Z),
+            "size": (density_levels[1] - density_levels[0]) * np.nanmax(Z),
+            "showlines": True,
+            "showlabels": False,
+        },
+        line={"color": INK, "width": 1.6},
         showscale=False,
-        contours={"coloring": "fill", "showlines": True, "showlabels": False},
-        line={"color": RULE, "width": 0.8},
-        ncontours=6,
         showlegend=False,
         hoverinfo="skip",
     )
@@ -286,12 +283,13 @@ fig.update_layout(
     title={
         "text": (
             "stereonet-equal-area · python · plotly · anyplot.ai"
-            f"<br><sup style='color:{INK_SOFT}'>Lower Hemisphere, Equal-Area (Schmidt) Projection</sup>"
+            f"<br><sup style='color:{INK_SOFT}'>Lower Hemisphere, Equal-Area (Schmidt) Projection · 3 great circles per type"
+            f"<br>Contours: kernel density at {', '.join(f'{int(q * 100)}' for q in density_levels)} % of peak</sup>"
         ),
         "font": {"size": 18, "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.97,
+        "y": 0.975,
         "yanchor": "top",
     },
     xaxis={
@@ -318,7 +316,7 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    margin={"l": 20, "r": 20, "t": 70, "b": 20},
+    margin={"l": 20, "r": 20, "t": 95, "b": 20},
 )
 
 # Annotation highlighting dominant bedding cluster (first feature type), offset in pixels
@@ -326,8 +324,8 @@ bedding = (ft_values == feature_types[0]) & finite
 fig.add_annotation(
     x=pole_x[bedding].mean(),
     y=pole_y[bedding].mean(),
-    ax=10,
-    ay=70,
+    ax=-50,
+    ay=-185,
     axref="pixel",
     ayref="pixel",
     text=f"Dominant {feature_types[0].lower()} fabric<br>(mean strike {df.loc[bedding, STRIKE].mean():.0f}°)",
