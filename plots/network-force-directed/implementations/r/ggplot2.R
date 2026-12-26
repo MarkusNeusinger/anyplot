@@ -119,7 +119,12 @@ place_labels <- function(x, y, from_i, to_i, with_lines) {
       for (o in placed) {
         clash <- clash + (rr[1] < o[3] + pad && rr[3] > o[1] - pad && rr[2] < o[4] + pad && rr[4] > o[2] - pad)
       }
-      cost <- clash * 100 + abs(d[2]) * 0.2 + (d[1] <= 0) * 0.1 + gm * 0.3
+      # A name stacked close to another hub's name reads as one label: soft cost
+      near <- 0
+      for (o in placed) {
+        near <- near + (rr[1] < o[3] + 3 * pad && rr[3] > o[1] - 3 * pad && rr[2] < o[4] + 3 * pad && rr[4] > o[2] - 3 * pad)
+      }
+      cost <- clash * 100 + near * 3 + abs(d[2]) * 0.2 + (d[1] <= 0) * 0.1 + gm * 0.3
       if (with_lines && length(from_i) > 0) {
         sx <- outer(tt, x[to_i] - x[from_i]) + rep(x[from_i], each = length(tt))
         sy <- outer(tt, y[to_i] - y[from_i]) + rep(y[from_i], each = length(tt))
