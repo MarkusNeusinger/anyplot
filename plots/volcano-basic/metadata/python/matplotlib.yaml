@@ -2,58 +2,51 @@ library: matplotlib
 language: python
 specification_id: volcano-basic
 created: '2025-12-31T05:31:28Z'
-updated: '2026-11-21T15:49:15Z'
+updated: '2026-12-26T19:39:14Z'
 generated_by: claude-sonnet
-workflow_run: 44920634539
+workflow_run: 51997426922
 issue: 2924
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
   - 'Status colors follow the spec''s semantic triple inside the Imprint palette:
-    Imprint blue for down, Imprint matte red for up, the muted anchor for non-significant,
+    Imprint blue for down, Imprint matte red for up, the muted anchor for all others,
     identical in both themes'
-  - Two-tier marker hierarchy (s=14 at alpha 0.5 for the gray mass, s=22 at alpha
-    0.8 for significant features) keeps 2000 points readable as density while the
-    colored arms stand out
+  - Two-tier mark hierarchy (gray s=8 at alpha 0.4, colored s=16 at alpha 0.85) lets
+    5,200 points read as density while a single colored point clearly outweighs a
+    gray one in both themes
   - Threshold lines drawn above the cloud at reduced alpha stay visible through the
-    points in both themes
-  - 'Fully theme-adaptive chrome: ticks, spines, grid, legend frame and gene names
-    all read correctly on #FAF8F1 and #1A1A17'
-  - 'Clean adaptable-code structure: column constants, one tidy df, a group table
-    driving a single scatter loop, canonical 3200x1800 canvas'
+    dense base in both themes
+  - Six locus-tag names sit right beside their own points on the outer side of each
+    arm, clear of every other name
+  - One-row legend band with per-status counts sits under the title and off the data;
+    x title names the comparison (cold vs. warm)
+  - 'Fully theme-adaptive chrome: ticks, spines, grid, legend frame and names read
+    correctly on #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-02 (both): the ''Gene_668'' label sits on the Gene_262 point at about (−4.9,
-    4.6) and its baseline touches the ''Gene_1591'' label just below → every name
-    clear of other points and of the neighbouring label by a few px. Likely cause:
-    the staircase offset xytext=(dx, 3 + 9 * (k % 3)) stacks the five left-side labels
-    into the crowded upper-left arm regardless of where the neighbours are.'
-  - 'DQ-02 (both): the labelled features read Gene_1971, Gene_262, Gene_209 … — placeholder
-    identifiers that make the gene-expression scenario look generic → plausible gene
-    symbols for the features. Likely cause: the GENE column is built from f"Gene_{i}".'
-  - 'Suggestion: thin leader lines from each staggered name to its point would make
-    the name-to-point pairing unambiguous where the offset lifts a label well above
-    its point (Gene_1971, Gene_209).'
+  - 'Suggestion: a short label on the horizontal cutoff line (p = 0.05) would tell
+    the reader which threshold is drawn without consulting the code.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape
-      Chrome: title 'volcano-basic · python · matplotlib · anyplot.ai' in dark ink centered on top; axis titles 'Log₂ fold change' and '-Log₁₀ (p-value)' dark; ticks -6..6 and 0..6 in soft ink; subtle horizontal grid; top/right spines removed; legend (lower right, elevated off-white frame) reads Not significant / Down-regulated / Up-regulated; ten gene names in dark ink
-      Data: ~2000 points forming a V; gray (muted) non-significant mass at the base, Imprint blue #4467A3 down-regulated arm on the left, Imprint matte red #AE3030 up-regulated arm on the right; dashed threshold lines at y=1.3 and x=±1 drawn over the points; top 5 per side named (Gene_1971, Gene_262, Gene_668, Gene_1591, Gene_1539 / Gene_1957, Gene_209, Gene_1615, Gene_179, Gene_478). 'Gene_668' sits on a blue point and touches 'Gene_1591'.
+      Chrome: title 'Yeast Grown in the Cold · volcano-basic · python · matplotlib · anyplot.ai' in dark ink; one-row legend band below it (elevated off-white frame) reading 'Not significant (4,809) / Down-regulated (183) / Up-regulated (208)'; axis titles 'Log₂ fold change (cold vs. warm)' and '-Log₁₀ (p-value)' dark; ticks -4..4 and 0..10 in soft ink; subtle horizontal grid; top/right spines removed
+      Data: 5,200 points; dense gray (muted #6B6A63) mass at the base around zero rising into two arms; Imprint blue #4467A3 down features left of -1, Imprint matte red #AE3030 up features right of +1, all above the dashed line at 1.3; dashed verticals at ±1 drawn over the points; top point ≈ 10.9; names YC_2465, YC_1252, YC_4394 (left) and YC_3327, YC_0732, YC_3574 (right) beside their points
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and gene names in light ink; ticks in light soft ink; grid subtle but visible; legend frame #242420 with light text; no dark-on-dark text anywhere
-      Data: identical blue and red; the muted gray flips to its light-theme-adaptive value so the base mass reads as light gray density; threshold lines visible in light gray through the points
+      Chrome: title, axis titles and names in light ink; ticks and legend text in light soft ink; legend frame #242420; grid subtle but visible; no dark-on-dark text
+      Data: blue and red identical to the light render; the muted gray flips to its light value so the base reads as light-gray density; threshold lines light gray and visible through the points
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,50 +54,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, gene names
-          7 pt; all readable at full size in both themes (INK / INK_SOFT tokens)
+        comment: Title 11 pt (scaled for the 76-char title), axis titles 10 pt, ticks
+          and legend 8 pt, names 7 pt; all readable at full size in both themes via
+          INK / INK_SOFT tokens
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '''Gene_668'' sits on the Gene_262 point and touches the ''Gene_1591''
-          label below it (defect line)'
+        passed: true
+        comment: 'No text collisions: the six locus-tag names sit beside their points,
+          clear of each other and of other points; legend band sits between title
+          and axes without touching either'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '2000 points at s=14 (gray, alpha 0.5) and s=22 (colored, alpha 0.8):
-          density-appropriate; legend glyphs visible in both themes'
+        comment: '5,200 points: gray mass at s=8, alpha 0.4 reads as density; colored
+          features s=16, alpha 0.85 stand out; legend glyphs match the marks in both
+          themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue/gray status triple is CVD-distinguishable by hue and lightness,
-          and side of zero also encodes direction
+        comment: Red/blue/gray status triple differs in hue and lightness, and side
+          of zero encodes direction redundantly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, axes fill the canvas with balanced margins; title about
-          49% of width; legend in the empty lower-right corner
+        comment: Canonical 3200x1800; axes fill the canvas with balanced margins,
+          legend band above the plot, title about 69% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Log₂ fold change / -Log₁₀ (p-value) with proper notation
+        comment: '''Log₂ fold change (cold vs. warm)'' names the comparison; ''-Log₁₀
+          (p-value)'' says raw p-values are drawn'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception per spec: down #4467A3 (Imprint blue), up #AE3030
-          (Imprint matte red), non-significant the muted anchor; backgrounds #FAF8F1
-          / #1A1A17 correct; data colors identical across themes'
+        comment: 'Semantic exception per spec: down Imprint blue #4467A3, up Imprint
+          matte red #AE3030, others the muted anchor; backgrounds #FAF8F1 / #1A1A17;
+          data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -114,24 +111,25 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Clean style-guide baseline; typography hierarchy is the library-prompt
-          defaults, nothing beyond
+        comment: Clean style-guide typography; title prefix and one-row legend band
+          were asked for by the change request, so nothing beyond the baseline is
+          credited
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: legend placed in the one empty data-free corner,
-          threshold lines drawn above the points (zorder 3) at reduced alpha so they
-          read through the cloud without dominating'
+        comment: 'Beyond baseline: threshold lines drawn above the cloud (zorder 3)
+          at reduced alpha, legend moved off the data into a band under the title,
+          names placed on the outer side of each arm'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Gray features drawn smaller and fainter than the larger, more opaque
-          significant ones, so the two colored arms come forward as the focal layer
-          — a hierarchy the Notes do not prescribe
+        comment: 'Two-tier mark hierarchy the Notes do not prescribe: gray features
+          half the size and fainter, so the colored arms lead; status counts in the
+          legend give the share at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -141,31 +139,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct volcano plot; only the Notes' threshold lines, status colors
-          and a few top-feature names — no variant creep
+        comment: Correct volcano plot; only points, threshold lines, status colors,
+          a few names and per-status counts (all allowed by C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Horizontal line at 1.3, verticals at ±1, gray/red/blue status colors,
-          alpha, top-5 names per side: all Notes and C1–C5 met'
+        comment: 'Horizontal line at 1.3, verticals at ±1, red/blue/gray by both cutoffs,
+          alpha with colored more opaque, three names per side beside their own points,
+          comparison in x title: all Notes and C1–C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point at its (log2FC, -log10 p); full range shown with symmetric
-          x limits
+        comment: Every point at its (log2FC, -log10 p); no displacement of marks;
+          symmetric x limits and y from 0 to just above the max
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'volcano-basic · python · matplotlib · anyplot.ai'; legend
-          entries read 'Not significant / Down-regulated / Up-regulated'
+        comment: Title 'Yeast Grown in the Cold · volcano-basic · python · matplotlib
+          · anyplot.ai'; legend 'Not significant / Down-regulated / Up-regulated'
+          with counts
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,22 +173,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both arms, dense non-significant base, sparse high-significance tails,
-          threshold crossings all shown
+        comment: Dense gray base around zero, two loose arms rising with only a loose
+          fold-change/significance link, small colored share (391 of 5,200), stray
+          gray points between the arms
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible RNA-seq differential-expression scenario, but the named
-          features are placeholder 'Gene_N' identifiers (defect line)
+        passed: true
+        comment: Invented yeast cold-shock RNA-seq experiment with locus-tag codes
+          (YC_0732); neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: log2FC within about ±6, -log10 p up to about 6, standard 0.05 / 2-fold
-          cutoffs
+        comment: 'No ''Check values:'' in the Notes; checked thresholds: line at -log10
+          = 1.3 and ±1 log2FC; counts 208 up / 183 down, top point ≈ 10.9 match the
+          change request'
     code_quality:
       score: 10
       max: 10
@@ -198,13 +200,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear Imports → constants → Data → Plot → Save; no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(49)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -216,15 +219,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Group table drives one scatter loop; nlargest picks the labelled
-          features; no dead code
+        comment: Group table drives one scatter loop; nlargest selects names; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
-          API
+        comment: Saves plot-{THEME}.png at dpi=400, bbox_inches default; current API
     library_mastery:
       score: 5
       max: 10
@@ -234,8 +236,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes API throughout, axhline/axvline for thresholds, annotate with
-          textcoords='offset points' for labels, legend frame styled via get_frame()
+        comment: Axes API throughout, axhline/axvline for cutoffs, annotate with textcoords='offset
+          points', legend placed with bbox_to_anchor + ncols, frame styled via get_frame()
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -244,13 +246,12 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-21T15:45:22Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T19:35:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
