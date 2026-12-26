@@ -1,7 +1,7 @@
 """ anyplot.ai
 barcode-ean13: EAN-13 Barcode
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-26
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import base64
@@ -28,6 +28,9 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# The symbol sits on a light tile in both themes so a reader sees dark bars on a light ground
+TILE = "#FAF8F1"
+TILE_INK = "#1A1A17"
 
 # Constants: the EAN-13 encoding tables hold for any code
 L_CODES = {
@@ -232,7 +235,11 @@ source = ColumnDataSource(
     data={"left": bar_lefts, "right": bar_rights, "top": bar_tops, "bottom": bar_bottoms, "section": bar_sections}
 )
 
-bars = p.quad(left="left", right="right", top="top", bottom="bottom", color=INK, source=source)
+# Light tile behind the symbol, covering both quiet zones
+tile_top = guard_height + 150 + 50
+p.quad(left=x_offset, right=x_offset + total_barcode_width, top=tile_top, bottom=0, color=TILE, line_color=None)
+
+bars = p.quad(left="left", right="right", top="top", bottom="bottom", color=TILE_INK, source=source)
 
 # HoverTool reveals which digit or guard section each bar encodes
 hover = HoverTool(renderers=[bars], tooltips=[("Encodes", "@section")])
@@ -253,7 +260,7 @@ p.add_layout(
         text_font_size="48pt",
         text_align="center",
         text_baseline="bottom",
-        text_color=INK,
+        text_color=TILE_INK,
         text_font="monospace",
     )
 )
@@ -266,7 +273,7 @@ p.add_layout(
         text_font_size="48pt",
         text_align="center",
         text_baseline="bottom",
-        text_color=INK,
+        text_color=TILE_INK,
         text_font="monospace",
     )
 )
@@ -279,14 +286,14 @@ p.add_layout(
         text_font_size="48pt",
         text_align="center",
         text_baseline="bottom",
-        text_color=INK,
+        text_color=TILE_INK,
         text_font="monospace",
     )
 )
 
 # Zone annotations: bracket lines + labels above the barcode showing structure
 # EAN-13 structure: Country (400) | Manufacturer (6381) | Product (33393) | Check (1)
-zone_line_y = guard_height + 200  # just above guard bar tops
+zone_line_y = guard_height + 290  # above the tile
 zone_name_y = zone_line_y + 60  # zone name text y
 zone_val_y = zone_line_y + 160  # zone digit value y
 
