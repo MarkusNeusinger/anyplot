@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-02
@@ -112,6 +112,12 @@ colors = [dept_color[dept] for dept in departments] + leaf_colors
 text = [f"<b>{dept}</b><br>${total:,.0f}K" for dept, total in totals.items()]
 text += [f"{sub}<br>${val:,.0f}K" for sub, val in zip(df[SUBCATEGORY], df[VALUE], strict=True)]
 
+# Hover share line: department headers show their share of the whole budget,
+# cost centers their share of the department.
+dept_total = df.groupby(CATEGORY)[VALUE].transform("sum")
+hover_share = [f"Share of total budget: {t / totals.sum():.1%}" for t in totals]
+hover_share += [f"Share of department: {v / t:.1%}" for v, t in zip(df[VALUE], dept_total, strict=True)]
+
 # Depth-aware text: bold 24px headers and 16px leaf labels each pick black or cream
 # from their own fill, so every label reads in both themes.
 textsizes = [24] * len(departments) + [16] * len(df)
@@ -135,9 +141,8 @@ fig = go.Figure(
             "cornerradius": 6,
             "pad": {"t": 22, "l": 4, "r": 4, "b": 4},
         },
-        hovertemplate=(
-            "<b>%{label}</b><br>Budget: $%{value:,.0f}K<br>Share of department: %{percentParent:.1%}<extra></extra>"
-        ),
+        customdata=hover_share,
+        hovertemplate="<b>%{label}</b><br>Budget: $%{value:,.0f}K<br>%{customdata}<extra></extra>",
     )
 )
 
