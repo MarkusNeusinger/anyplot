@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
@@ -22,37 +22,49 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 UP_COLOR = IMPRINT_PALETTE[4]  # matte red: up-regulated (semantic)
 DOWN_COLOR = IMPRINT_PALETTE[2]  # blue: down-regulated (semantic)
-REST_COLOR = INK_MUTED  # muted anchor: non-significant
+REST_COLOR = "#6B6A63"  # muted gray anchor: non-significant, the same in both themes
 
 # Constants
-POINT_ALPHA = 0.65  # transparency so the dense non-significant mass reads as density
+GRAY_ALPHA = 0.22  # non-significant mass: pale, so the dense base reads as density
+COLOR_ALPHA = 0.85  # status colors: a single colored point outranks a gray one
 FC_THRESHOLD = 1.0  # |log2 fold change| cutoff (2-fold)
 P_THRESHOLD = 0.05  # significance cutoff on the raw p-value
+FONT_TICK = 44  # px; tick labels and the hover text share it
 
 # Columns: set these to your table's column names
-LOG2_FC = "Log₂ Fold Change"  # role: log2_fold_change
+LOG2_FC = "Log₂ fold change (fasted vs. fed)"  # role: log2_fold_change
 NEG_LOG10_P = "-Log₁₀(p-value)"  # role: neg_log10_pvalue
-GENE = "Gene"  # role: label
+SITE = "Site"  # role: label
 
-# Data: replace this block with your own table, for example df = pd.read_csv("de_results.csv")
-rng = np.random.default_rng(42)
-fold_change = np.concatenate([rng.normal(0, 0.5, 400), rng.normal(2.5, 0.5, 50), rng.normal(-2.5, 0.5, 50)])
-p_value = rng.uniform(0.001, 0.9, 500)
-p_value[400:] = rng.uniform(0.0001, 0.01, 100)
-df = pd.DataFrame({GENE: [f"Gene {i}" for i in range(500)], LOG2_FC: fold_change, NEG_LOG10_P: -np.log10(p_value)})
+# Data: replace this block with your own table, for example df = pd.read_csv("phospho_sites.csv")
+rng = np.random.default_rng(7)
+n_sites = 2400
+fold_change = rng.normal(0, 0.3, n_sites)
+p_value = rng.uniform(0, 1, n_sites)  # unchanged sites: p spread evenly over 0 to 1
+n_up, n_down = 101, 75
+for sign, start, count in ((1, 0, n_up), (-1, n_up, n_down)):
+    effect = 0.7 + rng.gamma(1.6, 0.75, count)  # |log2 FC| of the responding sites
+    stop = start + count
+    fold_change[start:stop] = sign * effect
+    neg_log = 0.4 + 1.5 * effect + rng.gamma(2.0, 0.4, count) * (0.5 + 0.3 * effect)
+    p_value[start:stop] = 10.0**-neg_log
+order = rng.permutation(n_sites)
+fold_change, p_value = fold_change[order], p_value[order]
+codes = [f"PS-{1000 + i}" for i in rng.permutation(n_sites)]
+df = pd.DataFrame({SITE: codes, LOG2_FC: fold_change, NEG_LOG10_P: -np.log10(p_value)})
 
 # Plot: reads only df and the constants above
 neg_log10_cut = -np.log10(P_THRESHOLD)
 is_sig = df[NEG_LOG10_P] > neg_log10_cut
 groups = [
-    ("Not significant", ~(is_sig & (df[LOG2_FC].abs() > FC_THRESHOLD)), REST_COLOR),
-    ("Up-regulated", is_sig & (df[LOG2_FC] > FC_THRESHOLD), UP_COLOR),
-    ("Down-regulated", is_sig & (df[LOG2_FC] < -FC_THRESHOLD), DOWN_COLOR),
+    ("Not significant", ~(is_sig & (df[LOG2_FC].abs() > FC_THRESHOLD)), REST_COLOR, GRAY_ALPHA),
+    ("Up-regulated", is_sig & (df[LOG2_FC] > FC_THRESHOLD), UP_COLOR, COLOR_ALPHA),
+    ("Down-regulated", is_sig & (df[LOG2_FC] < -FC_THRESHOLD), DOWN_COLOR, COLOR_ALPHA),
 ]
 
 x_lo = float(np.floor(df[LOG2_FC].min() * 1.1))
 x_hi = float(np.ceil(df[LOG2_FC].max() * 1.1))
-y_hi = float(np.ceil(df[NEG_LOG10_P].max() * 1.1))
+y_hi = float(np.ceil(df[NEG_LOG10_P].max() * 1.03))
 
 
 def rgba(hex_color, alpha):
@@ -60,18 +72,23 @@ def rgba(hex_color, alpha):
     return f"rgba({r},{g},{b},{alpha})"
 
 
-title = "volcano-basic · python · pygal · anyplot.ai"
+title = "Mouse Liver After Fasting · volcano-basic · python · pygal · anyplot.ai"
+GRID = rgba(INK_MUTED, 0.25)  # pale solid grid, the same at zero change
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(rgba(REST_COLOR, POINT_ALPHA), rgba(UP_COLOR, POINT_ALPHA), rgba(DOWN_COLOR, POINT_ALPHA), INK, INK, INK),
+    guide_stroke_color=GRID,
+    major_guide_stroke_color=GRID,
+    guide_stroke_dasharray="none",
+    major_guide_stroke_dasharray="none",
+    colors=tuple(rgba(color, alpha) for _, _, color, alpha in groups) + (INK, INK, INK),
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
-    legend_font_size=44,
+    label_font_size=FONT_TICK,
+    major_label_font_size=FONT_TICK,
+    legend_font_size=FONT_TICK,
     value_font_size=36,
     stroke_width=4,
     opacity=1,
@@ -100,15 +117,26 @@ chart = pygal.XY(
     margin=30,
     range=(0, y_hi),
     xrange=(x_lo, x_hi),
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # hover text: the title's color, as large as the tick labels
+        f"inline:.tooltip text {{ fill: {INK}; font-size: {FONT_TICK}px; }}",
+        f"inline:.tooltip .value, .tooltip .label, .tooltip .legend {{ fill: {INK}; font-size: {FONT_TICK}px; }}",
+        f"inline:.axis.line {{ stroke: {GRID} !important; }}",
+        f"inline:.axis.major.line {{ stroke: {GRID} !important; }}",
+        # the three threshold lines stay out of the legend
+        "inline:.legends .legend:nth-of-type(n+4) { display: none; }",
+    ],
 )
 
-for name, mask, _color in groups:
+for name, mask, _color, _alpha in groups:
     sub = df[mask]
     points = [
-        {"value": (float(fc), float(nl)), "label": gene}
-        for gene, fc, nl in zip(sub[GENE], sub[LOG2_FC], sub[NEG_LOG10_P], strict=True)
+        {"value": (float(fc), float(nl)), "label": site}
+        for site, fc, nl in zip(sub[SITE], sub[LOG2_FC], sub[NEG_LOG10_P], strict=True)
     ]
-    chart.add(name, points)
+    chart.add(name, points, formatter=lambda p: f"log₂ FC {p[0]:.2f}, -log₁₀ p {p[1]:.1f}")
 
 # Threshold lines: dashed, drawn in the ink color so they read through the points
 line_style = {"width": 4, "dasharray": "14, 10"}
