@@ -2,42 +2,43 @@ library: plotly
 language: python
 specification_id: spectrogram-basic
 created: '2025-12-31T05:35:16Z'
-updated: '2026-11-21T19:30:13Z'
+updated: '2026-12-26T01:41:41Z'
 generated_by: claude-sonnet
-workflow_run: 44940594519
+workflow_run: 51878164360
 issue: 2927
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - 'Continuous power uses the Imprint sequential ramp (imprint_seq, #009E73 to #4467A3)
-    with data colors identical in both themes'
-  - zmin/zmax pin a 40 dB dynamic range below the peak, so the noise floor shows beside
-    the 10, 20 and 50 Hz ridges and the 15 Hz burst
-  - scipy.signal.spectrogram with a 128-sample window and 15/16 overlap gives continuous
-    horizontal ridges instead of coarse blocks
-  - Canonical 3200x1800 canvas via width=800, height=450, scale=4 with autosize=False
-    and pinned margins
+  - Continuous power uses imprint_seq with the theme's fields stops (light mint to
+    violet, dark olive to pale blue), so the strongest level stands out from the page
+    in both renders
+  - Colorbar 'Power (dB re peak)' puts the strongest cell at 0 dB and runs to -50
+    dB in round 10 dB ticks via tickmode linear, tick0 and dtick
+  - scipy.signal.spectrogram with a 1 s window, 0.2 s hop and 0.25 Hz rows shows the
+    eight sleep spindles as narrow marks and the slow waves as a continuous low band
+  - Invented minute of sleep EEG named in the title, with slow waves that swell and
+    fade, 12-14 Hz spindles of about 1 s and a background that falls with frequency
   - hovertemplate reports time, frequency and power with units in the HTML view
   weaknesses:
-  - 'Suggestion: a slightly more generous colorbar length (len 0.85 to about 0.9)
-    would align its ends with the plot area.'
+  - 'Suggestion: the colorbar''s 0.85 length could match the plot area''s height so
+    its ends align with the frequency axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page and plot area
-      Chrome: centered title 'spectrogram-basic · python · plotly · anyplot.ai', axis titles 'Time (seconds)' and 'Frequency (Hz)', ticks 0.5-3.5 s and 0-60 Hz, colorbar 'Power (dB)' with ticks 0 to -30 - all dark text, readable
-      Data: heatmap in the Imprint sequential ramp from brand green #009E73 (low power) to blue #4467A3 (high); blue horizontal ridges at 10, 20 and 50 Hz, a blue block at about 13-17 Hz between 1.5 and 2.2 s (the burst), mottled green-teal noise floor elsewhere
+      Chrome: centered title 'Sleep EEG · spectrogram-basic · python · plotly · anyplot.ai', axis titles 'Time (s)' and 'Frequency (Hz)', ticks 10-50 s and 0-30 Hz, colorbar 'Power (dB re peak)' with ticks 0 to -50 every 10 - all dark text, readable
+      Data: heatmap in the imprint_seq fields ramp, pale mint (-50 dB) through brand green #009E73 and deep blue to dark violet (0 dB); dark blue-violet slow-wave band below 2 Hz that swells and fades, eight compact dark-blue spindle marks at 12-14 Hz spaced through the minute, mint-green noise floor fading toward 30 Hz
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: same title, axis titles, ticks and colorbar in light ink; axis lines and colorbar outline light grey; no dark-on-dark text
-      Data: identical colors and cells to the light render; only chrome flipped
+      Data: same cells with the dark fields stops, dark olive (-50 dB) through brand green to pale blue (0 dB); the slow-wave band and spindles glow pale blue-green over an olive background; a continuous ramp flips per theme as required
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes per the plotly prompt (title 16, axis titles 12, ticks
-          10, colorbar 12/10 at scale 4); all text readable in both themes
+        comment: Title 16, axis titles 12, ticks 10, colorbar 12/10 at scale 4; every
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -62,60 +63,62 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Heatmap cells fill the plot; the 10, 20 and 50 Hz ridges and the
-          15 Hz burst read clearly against the noise floor
+        comment: Heatmap cells fill the plot; spindles and slow waves read clearly
+          against the noise floor in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single sequential ramp, no red-green signal; chrome contrast good
-          in both themes
+        comment: Single sequential ramp with a wide lightness range; no red-green
+          signal; chrome contrast good in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canonical canvas, pinned margins, nothing cut off, balanced
-          axis titles
+        comment: 3200x1800 canvas, pinned margins, the field fills the plot area;
+          nothing cut off; axis titles balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (seconds), Frequency (Hz), Power (dB) - descriptive with units
+        comment: 'Time (s), Frequency (Hz), Power (dB re peak): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous magnitude uses imprint_seq (#009E73 to #4467A3); backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'imprint_seq fields stops per theme (light #66E2B2-#009E73-#024582-#351E45,
+          dark #404C02-#009E73-#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit font sizes, Imprint
-          ramp; nothing beyond it'
+        comment: 'Beyond baseline: a 50 dB range chosen so the 0 dB peak sits at the
+          strong end and the colorbar ticks fall on round 10 dB steps aligned to both
+          ends'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Grid off, axis lines in INK_SOFT, outlined colorbar - the baseline
-          rules met, nothing beyond
+        comment: 'Beyond baseline: frequency range pinned to exactly 0-30 Hz so the
+          cells meet the axis frame without a half-bin overhang; grid off for a field'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed; the components stand out on their own, no hierarchy
-          chosen beyond the Notes
+        comment: The recurring spindles at 12-14 Hz stand out as distinct marks above
+          the swelling and fading slow waves; the 50 dB range keeps the background
+          in the low half so the eye goes to the components
     spec_compliance:
       score: 15
       max: 15
@@ -125,30 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single time-frequency heatmap with colorbar; no added panels, lines
-          or callouts
+        comment: Single time-frequency heatmap with colorbar; no panels, reference
+          lines or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar in dB, time/frequency axes labeled, 94% overlap window gives
-          continuous ridges (C1-C4 met; log axis optional and not needed for 0-60
-          Hz)
+        comment: 'Sequential colormap, colorbar names quantity and unit (dB re peak,
+          0 dB = strongest), axes with units; C1-C5 met: 1 s window shows spindles
+          as narrow marks, background in the lower half of the scale'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = segment times, y = frequency bins, z = power in dB; every cell
-          at its time and frequency
+        comment: x = window centers, y = frequency rows, z = power; axes fitted (0-30
+          Hz, 0.5-59.5 s); round ticks on both axes and the colorbar
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'spectrogram-basic · python · plotly · anyplot.ai'; colorbar
-          title names quantity and unit; no legend needed (single heatmap)
+        comment: Title 'Sleep EEG · spectrogram-basic · python · plotly · anyplot.ai';
+          colorbar title names quantity and unit; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -158,22 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steady tones (10/20/50 Hz), a transient burst (15 Hz, 1.5-2.2 s)
-          and a noise floor - shows what a spectrogram reveals
+        comment: 'Slow waves below 1.5 Hz, eight transient spindles, a falling noise
+          floor: steady, transient and background components a spectrogram reveals'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated EEG at 256 Hz with alpha, beta rhythms and a muscle artifact
-          - plausible and neutral
+        comment: 'Invented minute of sleep EEG named in the title, slow waves and
+          12-14 Hz spindles of about 1 s: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1024 samples (within 1000-50000), 0-60 Hz band, 40 dB dynamic range
-          below the peak; no Check values in the spec
+        comment: 'Checked: fs 100 Hz, 6000 samples (within range), spindles 12-14
+          Hz with sigma 0.25 s (~1 s), slow waves 0.6 and 1.1 Hz, axis to 30 Hz; no
+          Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -183,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Top to bottom; the short swell() helper sits in the Data block above
+          its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,14 +206,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy.signal.spectrogram computes the STFT; no hand-rolled algorithm
+        comment: scipy.signal.spectrogram computes the STFT; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at width=800, height=450, scale=4 plus plot-{THEME}.html;
-          autosize=False
+        comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html; current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -218,19 +223,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: go.Heatmap with zmin/zmax to set the dynamic range natively, structured
-          colorbar dict, update_layout with autosize=False
+        comment: go.Heatmap with zmin/zmax setting the dynamic range natively, colorbar
+          tickmode linear with tick0/dtick for round dB ticks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovertemplate reporting time, frequency and power with units for
-          the HTML view
+        comment: hovertemplate reports time, frequency and power with units in the
+          HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-21T19:26:46Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-26T01:37:24Z'
 impl_tags:
   dependencies:
   - scipy
@@ -240,9 +245,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - matrix-construction
   dataprep:
-  - time-series
-  - interpolation
+  - normalization
   styling:
-  - custom-colormap
-  - minimal-chrome
+  - publication-ready
