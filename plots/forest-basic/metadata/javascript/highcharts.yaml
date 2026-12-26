@@ -2,11 +2,11 @@ library: highcharts
 language: javascript
 specification_id: forest-basic
 created: '2026-09-05T01:47:23Z'
-updated: '2026-12-14T22:17:32Z'
+updated: '2026-12-26T12:16:59Z'
 generated_by: claude-sonnet
-workflow_run: 49405594644
+workflow_run: 51945536322
 issue: 2378
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/highcharts/plot-dark.png
@@ -16,37 +16,37 @@ quality_score: 87
 review:
   strengths:
   - 'Pooled estimate computed in the file by fixed-effect inverse-variance pooling
-    on the log scale: 0.79 (0.72–0.87), not typed into the data'
-  - Pooled diamond drawn as a stacked pair of core area series over the row axis,
-    so its left and right tips sit exactly on 0.72 and 0.87 and it is centered on
-    0.79, in the theme ink that flips between renders
-  - Inverted chart with a categories axis gives one named row per study in chronological
-    order, the pooled row at the bottom
-  - Null-effect line as a native yAxis.plotLines entry with its own label, running
-    through every study row and the diamond's row
-  - 'Marker radius scales with study weight: Silva 2017 smallest but clearly visible,
-    Fischer 2019 largest and inside its row'
-  - dataLabels formatter reads each point's low/high fields to print the estimate
-    with its interval; the pooled label set apart in bold ink
-  - 'Theme tokens threaded through all chrome; #009E73 study series identical in both
-    renders'
+    from the intervals: -2.0 (-2.3 to -1.7), not typed into the data'
+  - Marker area proportional to the inverse-variance weight (radius by the square
+    root), so the three narrowest intervals carry the three largest markers and the
+    smallest stays clearly visible
+  - Pooled diamond drawn as two core area series with the threshold at the pooled
+    value, tips exactly on the interval bounds, in the theme ink that flips between
+    renders
+  - 'Inverted chart with a categories axis: one named row per study, ordered from
+    the largest saving down, the pooled row at the bottom'
+  - Null-effect line at 0 as a native yAxis.plotLines entry labelled 'No effect',
+    running through every study row and the diamond's row
+  - Axis title names the measure, the comparison, the unit and the 95% confidence
+    level
+  - 'Library-native hover: every mark of a row, the diamond too, shows the row name
+    and figures, with states.inactive keeping the other rows from fading'
   weaknesses:
-  - 'Suggestion: a logarithmic value axis (yAxis.type ''logarithmic'') would draw
-    each risk-ratio interval symmetric around its estimate, the usual scale for ratio
-    measures.'
-  - 'Suggestion: the ''Weight (%)'' values could come from the same inverse-variance
-    precision the pooling uses, so the marker sizes match the pooled weights.'
+  - 'Suggestion: the value axis could end at the next tick past the largest upper
+    bound (1.0) rather than one unit beyond it, which leaves the 1.0-2.0 band empty.'
+  - 'Suggestion: a slightly stronger whisker tone in the dark render would tie the
+    intervals more firmly to their opaque markers.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: Bold dark-ink title "forest-basic · javascript · highcharts · anyplot.ai" centered at the top; study names Chen 2015 … Rossi 2022 and "Pooled Estimate" on the left category axis in soft ink; value axis 0.4–1.2 in 0.1 steps titled "Risk ratio"; subtle vertical grid; dashed ink line at 1 labelled "No effect (RR = 1)" in the top band; legend at the bottom (green circle "Study estimate", black diamond "Pooled estimate"). All text readable.
-      Data: Seven #009E73 circles sized by weight on translucent green capped whiskers (thickness also scales with weight), value labels such as "0.72 (0.55–0.94)" above each marker. Bottom row: a filled black diamond from 0.72 to 0.87, centered on 0.79, with the bold label "0.79 (0.72–0.87)" above it.
+      Chrome: Bold dark-ink title "Home Energy Reports and Electricity Use · forest-basic · javascript · highcharts · anyplot.ai" centered at the top; town names Tarnholt 2018 … Pellam 2022 and "Pooled estimate" on the left category axis in soft ink; value axis -5.0 to 2.0 in steps of 1 with typographic minus signs, titled "Change in electricity use, reports against no reports (%, 95% CI)"; subtle vertical grid; dashed ink line at 0.0 labelled "No effect" above the plot; legend at the bottom (green circle "Study estimate", black diamond "Pooled estimate"). All text readable.
+      Data: Eight #009E73 circles whose area follows the weight (Kelderby, Oakhollow, Dunwick largest; Vossmere and Pellam smallest but clearly visible) on equally thick translucent green capped whiskers, ordered from -3.2 down to -0.6; figures such as "-3.2 (-4.6 to -1.8)" above each marker. Bottom row: a solid black diamond from -2.3 to -1.7 centered on -2.0, with the bold label "-2.0 (-2.3 to -1.7)" above it. Only Pellam's interval crosses the null line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: Title, category labels, ticks, axis title, null-line label and legend in light ink / soft ink; grid subtle dark gray; dashed null line light gray. No dark-on-dark text.
-      Data: Study markers the same #009E73 as in the light render; translucent whiskers read as darker green but stay visible. The pooled diamond flips to off-white with a bold white label, same geometry as in the light render.
+      Chrome: Title, category labels, ticks, axis title, "No effect" label and legend in light ink / soft ink; grid subtle dark gray; dashed null line light gray. No dark-on-dark text.
+      Data: Study markers the same #009E73 as in the light render; translucent whiskers read darker green but stay visible. The pooled diamond flips to off-white with a bold light label, same geometry as in the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,28 +58,30 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set (title 25px, axis title 16px, ticks and legend
-          14px, value labels 12-13px); every text readable in both themes
+        comment: All font sizes set (title 25px, axis title 16px, category labels
+          15px, ticks and legend 14px, value labels 13px); every text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value labels sit above their markers clear of whiskers; null-line
-          label in the empty top band; no collisions
+        comment: Value labels sit above their markers clear of the whiskers; 'No effect'
+          in the top band; pooled label clear of the diamond; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Seven sparse markers at radius 6-16 px, the smallest still clearly
-          visible; whiskers visible in both themes; legend glyphs match the marks
+        comment: Eight sparse markers, the smallest (Vossmere, Pellam) clearly visible;
+          whiskers equally thick and visible in both themes; legend glyphs match the
+          marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green studies against an ink pooled row, also separated by shape;
+        comment: Green study marks against an ink diamond, also separated by shape;
           no red-green signal
       - id: VQ-05
         name: Layout & Canvas
@@ -93,15 +95,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Value axis titled 'Risk ratio' (unitless ratio); study names on the
-          category axis
+        comment: 'Axis title names measure, comparison, unit and confidence level:
+          ''Change in electricity use, reports against no reports (%, 95% CI)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Study series #009E73 in both themes; pooled row in the theme ink
-          token; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Study series #009E73 in both themes; pooled diamond in the theme
+          ink token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -111,22 +113,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy beyond the baseline: bold ink pooled label
-          against soft-ink study labels, semibold 25px title'
+        comment: 'Typographic hierarchy beyond the baseline: bold ink pooled figures
+          against regular soft-ink study figures, typographic minus signs in every
+          printed value'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Classic CI end-caps, value labels placed above each marker, category
-          grid suppressed leaving only the value grid
+        comment: Classic CI end-caps, translucent whiskers under opaque markers with
+          a page-colored outline, category grid suppressed leaving only the 1-unit
+          value grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Pooled row set as the focal point by a bold ink label against the
-          soft-ink study labels
+        comment: Pooled row made the focal point by the solid ink diamond and bold
+          label against the green study rows; rows ordered from largest saving down
     spec_compliance:
       score: 15
       max: 15
@@ -136,30 +140,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Forest plot: one row per study with CI whiskers, pooled row at the
-          bottom, null line; no subgroups, bands or extra reference lines'
+        comment: 'Forest plot: one row per study with CI whiskers, pooled diamond
+          at the bottom, null line; printed figures and the null-line label are permitted
+          by C5; no subgroups or extra lines'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: named rows in chronological order, pooled diamond at
-          the bottom with tips at 0.72 and 0.87 centered on 0.79, null line through
-          all rows, weight-sized markers'
+        comment: 'C1-C5 met: named rows ordered by effect size, diamond at the bottom
+          with tips at -2.3 and -1.7 centered on -2.0, null line at 0 through all
+          rows on a linear axis for a difference, marker area proportional to inverse-variance
+          weight'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Markers at their effect sizes, whiskers from lower to upper bound;
-          axis 0.4-1.2 fitted to all intervals with readable 0.1 ticks
+          axis -5 to 2 covers every interval with readable 1-unit ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend 'Study estimate' / 'Pooled estimate'
-          matches the marks
+        comment: Title in the mandated format with a descriptive prefix; legend 'Study
+          estimate' / 'Pooled estimate' matches the marks
     data_quality:
       score: 15
       max: 15
@@ -169,23 +175,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Intervals of varying width, some crossing the null and some not,
-          varying weights, a narrower pooled interval
+        comment: Intervals of clearly different width, one crossing the null, weights
+          following the intervals, a pooled interval narrower than every study's
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral drug-vs-placebo RCT meta-analysis on a risk-ratio
-          scale
+        comment: Invented town programs of home energy reports, a plausible and neutral
+          behavioural-energy scenario with effects of a few percent
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Risk ratios and CIs plausible. Checked the pooled row: computed
-          in the file by inverse-variance pooling on the log scale, 0.79 (0.72-0.87),
-          and the render shows those values'
+        comment: 'Checked the pooled row: fixed-effect inverse-variance pooling of
+          the eight rows gives -2.0 (-2.3 to -1.7) by hand, computed in the file and
+          shown in the render'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +202,7 @@ review:
         max: 3
         passed: true
         comment: 'Reads top to bottom: column constants, data, pooling and scales,
-          series, chart call; only short helpers'
+          series, chart call; only short helpers (markerRadius, fmt, diamondHalf)'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,9 +220,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Whiskers as null-broken line series and the diamond as stacked core
-          areas, since errorbar/polygon live in highcharts-more which is not loaded;
-          no fake UI
+        comment: Whiskers as null-broken line series and the diamond as a pair of
+          threshold areas, since errorbar/polygon live in highcharts-more, which is
+          not loaded; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,19 +240,20 @@ review:
         max: 5
         passed: false
         comment: chart.inverted for the horizontal layout, categories axis, yAxis.plotLines
-          with a label for the null line
+          with a label for the null line, a shared tooltip formatter on per-point
+          fields
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: dataLabels formatter reading custom point fields, per-point marker
-          radius, Highcharts.color().setOpacity(), stacked area pair with reversedStacks
-          for the diamond
+        comment: Area series with threshold at the pooled value for the diamond halves,
+          per-point marker radius, Highcharts.color().setOpacity(), states.inactive
+          opacity to keep hover from fading rows
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T22:14:12Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T12:12:43Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,7 +263,8 @@ impl_tags:
   - html-export
   patterns:
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
   - edge-highlighting
