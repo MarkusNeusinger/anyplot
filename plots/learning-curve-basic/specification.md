@@ -19,12 +19,12 @@ A learning curve visualizes model performance (training and validation scores) a
 - `validation_scores` (numeric) - the validation score at that size in that fold
 - Size: 5-20 different training set sizes, typically with 5-10 cross-validation folds each
 - Example: Scikit-learn's `learning_curve` function output, with its two score arrays (sizes × folds) stacked into one row per size and fold
-- Invented scores behave as those of a usual model: the training score is best at the smallest size and gets worse or stays level as the set grows, the validation score improves toward it, and no accuracy lies above 1
+- In invented data the scores follow the typical pattern: the training score is best at the smallest size and gets worse or stays level as the set grows, the validation score improves toward it, and no single fold's accuracy exceeds 1 (100%)
 
 ## Notes
 
 - Compute each curve as the mean score across folds at each training set size, from the rows
-- Where several folds share a training set size, show the spread across folds as shaded bands (e.g., ±1 standard deviation), ideally named in the legend or the axis title; with one row per size, the lines stand without bands
+- Where several folds share a training set size, show the spread across folds as shaded bands (e.g., ±1 standard deviation), ideally with that measure stated in the legend or the axis title; with one row per size, the lines stand without bands
 - Clearly label the y-axis with the metric being evaluated (accuracy, F1, MSE, etc.)
 - Include a legend distinguishing training from validation curves
 - X-axis should show actual sample sizes or percentages of total training data
@@ -32,7 +32,7 @@ A learning curve visualizes model performance (training and validation scores) a
 
 ## What a good version looks like
 
-- A good version shows: the training score and the validation score as two lines against training set size, each passing through its mean across folds at every evaluated size and not smoothed between them; in invented data the two run toward each other as the set grows.
+- A good version shows: the training score and the validation score as two lines against training set size, each passing through its mean across folds at every evaluated size and not smoothed between them; in invented data the training score starts at or near its best and the gap between the two narrows as the set grows.
 - A good version shows: where several folds share a size, a shaded band around each line for the variability across folds, as the Notes ask, translucent enough that the other curve and band stay visible where they overlap, in both themes.
 - A good version shows: a legend that distinguishes the training curve from the validation curve, as the Notes ask, with the two told apart at a glance, by distinct colors if the Notes' suggestion is followed.
 - A good version shows: the x axis in actual sample sizes or percentages of the training data and the y axis labeled with the metric being evaluated, as the Notes ask.

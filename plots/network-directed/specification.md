@@ -27,14 +27,14 @@ A directed network graph visualizes relationships between entities using nodes c
 - Consider curved edges when nodes have bidirectional connections to avoid arrow overlap
 - Node position can use force-directed layout, hierarchical layout, or circular layout depending on data structure
 - Arrow style (filled, open, curved) should be consistent throughout the graph
-- An edge that would run beneath a node it doesn't join is led around it, or the node moves, so that no edge seems to start or end at the wrong node
-- Where edge thickness or node size varies, a key or a short line of text says what it stands for
+- An edge that would run beneath or across a node it doesn't join is led around it, or the node moves, so that no edge seems to start or end at the wrong node
+- Where edge thickness, node size or node color encodes something, a key or a short line of text says what it stands for
 
 ## What a good version looks like
 
 - A good version shows: every edge ending in an arrowhead that points from source to target, visible at the border of the target node instead of hidden beneath it and sized in proportion to the nodes, as the Notes ask.
 - A good version shows: a consistent arrow style throughout the graph, as the Notes ask; where edges differ in thickness, the difference encodes the optional weight by one rule, as the Data allows, and the picture says what the thickness stands for.
 - A good version shows: two nodes linked in both directions, if the data has such a pair, drawn so that both arrowheads can be told apart, for example as two curved edges, as the Notes suggest.
-- A good version shows: node positions from a force-directed, hierarchical or circular layout, as the Notes allow, not from data: no axes or grid, edges thinner and lighter than the nodes they join, and none that seems to start or end at a node it doesn't join because it runs beneath that node.
+- A good version shows: node positions from a force-directed, hierarchical or circular layout, as the Notes allow, not from data, so without axes or grid; edges are thinner and lighter than the nodes they join, and no edge seems to start or end at a node that it only passes.
 - A good version shows: every node labeled with its name, as the Data asks, each label readable and attached to its node, with edges and arrowheads kept out of the text; a legend alone does not name the nodes.
 - Expected, not a defect: edge crossings, edges that run against the main direction where the data has cycles, arrowheads gathering around a node with many incoming edges, and nodes with only incoming or only outgoing edges.

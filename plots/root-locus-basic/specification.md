@@ -17,12 +17,12 @@ A root locus plot traces how the closed-loop poles of a transfer function migrat
 - `imaginary` (numeric) — imaginary part of pole locations in the complex plane
 - `gain` (numeric) — corresponding gain parameter K for each pole position
 - `branch` (categorical) — branch identifier to distinguish separate locus paths
-- Size: 500-2000 points per branch, typically 2-5 branches, dense enough around a breakaway point that the branches visibly meet there
+- Size: 500-2000 points per branch, typically 2-5 branches; where branches meet at a breakaway or break-in point, the points lie close enough together that the branches visibly touch
 
 ## Notes
 
 - Mark open-loop poles with x markers and open-loop zeros with o markers
-- Show locus branches as continuous curves with arrows indicating the direction of increasing gain, away from the open-loop poles, also on a branch that stays on the real axis
+- Show locus branches as continuous curves with arrows indicating the direction of increasing gain, away from the open-loop pole where the branch starts, also on a real-axis branch long enough to carry one
 - Draw real axis segments that are part of the root locus (segments to the left of an odd number of real-axis poles/zeros)
 - Mark imaginary axis crossings prominently as they represent the stability boundary
 - Use a dashed or light grid to indicate constant damping ratio and natural frequency lines
