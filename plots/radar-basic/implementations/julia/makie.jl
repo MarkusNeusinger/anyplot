@@ -1,7 +1,7 @@
 # anyplot.ai
 # radar-basic: Basic Radar Chart
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 84/100 | Updated: 2026-12-26
 
 using CairoMakie
 using Colors
