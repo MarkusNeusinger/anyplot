@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 histogram-kde: Histogram with KDE Overlay
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
