@@ -2,29 +2,30 @@ library: pygal
 language: python
 specification_id: bar-diverging-likert
 created: '2026-03-04T06:08:42Z'
-updated: '2026-11-28T01:29:30Z'
+updated: '2026-12-26T16:34:07Z'
 generated_by: claude-sonnet
-workflow_run: 46092915783
+workflow_run: 51975202502
 issue: 4429
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - 'Correct diverging construction with HorizontalStackedBar and negative stacks:
     neutral split evenly across one shared midpoint in every row'
-  - Neutral percentage printed once as its full value through a per-series formatter,
-    while narrow segments below 8 % stay unlabeled
-  - Legend re-flowed into scale order SD | D | N | A | SA with 36 px swatches that
-    clearly key each level in both themes
-  - 'Theme chrome fully threaded through the pygal Style: both renders readable, guides
-    removed except the thin centre line'
-  - Rows sorted by net agreement, realistic employee engagement data that sums to
-    100 % per row
+  - Per-value dicts print each segment's label (full neutral share once, nothing under
+    8 %) while a per-series formatter gives every segment's hover box the full share
+  - Value axis labelled at every 10 % step with 0% under the centre line, counting
+    up on both sides
+  - Legend re-flowed into scale order SD | D | N | A | SA with Neutral named once
+    and clear swatches in both themes
+  - 'Theme chrome fully threaded through the pygal Style and css list: both renders
+    readable'
+  - Rows sorted by net agreement; realistic engagement data summing to 100 % per row
   weaknesses:
   - 'VQ-07 (both): the five Likert steps are not even steps of the imprint_div marks
     ramp — Disagree sits 35 % of the way from #AE3030 to the grey midpoint while Agree
@@ -32,19 +33,18 @@ review:
     light midpoint #6B6A63 instead of its own #686762 → symmetric steps at ramp positions
     0, 0.25, 0.5, 0.75, 1 with the theme''s midpoint. Likely cause: lerp_hex(SD_COLOR,
     NEUTRAL_GREY, 0.35) and the theme-invariant NEUTRAL_GREY.'
-  - 'Suggestion: a ''0%'' tick under the centre line would anchor the two scales.'
   - 'Suggestion: centre the neutral label on the whole neutral segment instead of
     its right half.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title "Employee Engagement Survey · bar-diverging-likert · python · pygal · anyplot.ai" (~84 % width), eight question labels on the left, x ticks 60% … 10% | 10% … 80% (no 0 at the centre), axis title "Response Percentage (%)", legend Strongly Disagree | Disagree | Neutral | Agree | Strongly Agree with 36 px swatches — all dark ink, readable, no collisions.
-      Data: 8 horizontal diverging bars at full opacity: #AE3030 strongly disagree, a red-grey blend for disagree, grey #6B6A63 neutral split across a thin centre line, a grey-blue agree, #4467A3 strongly agree. Light percentage labels inside segments >= 8 %; the neutral full value is printed once on its right half (10%, 15%, 16%, 22% …). Sorted by net agreement: Team collaboration on top, fair compensation at the bottom. First-series green does not apply (ordered categories).
+      Chrome: title 'Employee Engagement Survey · bar-diverging-likert · python · pygal · anyplot.ai' (~84 % width), eight question labels on the left, x ticks 60% … 10% | 0% | 10% … 80% with 0% under the thin centre line, axis title 'Response Percentage (%)', one-row legend Strongly Disagree | Disagree | Neutral | Agree | Strongly Agree — all dark ink, readable, no collisions.
+      Data: 8 horizontal diverging bars at full opacity: #AE3030 strongly disagree, a red-grey blend for disagree, grey #6B6A63 neutral split across the centre line, a grey-blue agree, #4467A3 strongly agree. Light percentage labels inside segments >= 8 %; the neutral full value printed once on its right half. Sorted by net agreement, Team collaboration on top, fair compensation at the bottom. First-series green does not apply (ordered categories).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same elements in light ink #F0EFE8; no dark-on-dark text anywhere; centre line visible.
+      Chrome: same elements in light ink #F0EFE8; no dark-on-dark text; centre line and 0% label visible.
       Data: identical segment colors to the light render (the neutral grey stays #6B6A63 rather than the dark stop #686762); all value labels readable on their fills.
       Legibility verdict: PASS
   criteria_checklist:
@@ -57,8 +57,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66 px, labels 48, legend 44, values 36); all
-          text readable in both themes, light value labels read on every fill
+        comment: Explicit sizes (title 66 px scaled, labels 48, legend 44, values
+          36); all text readable in both themes, light value labels read on every
+          fill
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,21 +71,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bars bold at full opacity; 36 px legend swatches clearly key the
-          five levels in both themes
+        comment: Opaque bold bars; 36 px legend swatches key the five levels in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red vs blue poles with grey neutral; no red-green reliance
+        comment: Red vs blue poles with a grey neutral; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the 3200x1800 canvas; long question labels fit; legend
-          and axis title clear
+        comment: Chart fills the 3200x1800 canvas; long question labels, axis title
+          and legend fit
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +98,11 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Red–grey–blue imprint_div steps on correct backgrounds, but the steps
-          are uneven and the dark render keeps the light midpoint (defect line)
+        comment: 'Red–grey–blue imprint_div steps on correct backgrounds, but the
+          steps are uneven (Disagree 35 % toward grey, Agree 50 %) and the dark render
+          keeps the light midpoint #6B6A63 (defect line)'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -108,17 +110,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Consistent monospace hierarchy, value labels in a quiet light ink
-          sized well below the question labels, legend re-flowed and spaced by label
-          length
+        comment: 'Above baseline: value labels in a quiet light ink well below the
+          question labels, legend re-flowed into scale order and spaced by label length'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: All guides removed except a thin shared centre line, label threshold
-          keeps narrow segments clean, legend set in scale order on one line under
-          the axis title
+        comment: 'Above baseline: all guides removed except one thin shared centre
+          line; label threshold keeps narrow segments clean'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -149,15 +149,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Segments at their values on one shared midpoint; the neutral percentage
-          is printed once, as its full value
+        comment: Segments at their values on one shared midpoint; value axis labelled
+          at every 10 % step including 0% at the centre line
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title with descriptive prefix; legend SD|D|N|A|SA in scale
-          order, the second neutral half hidden
+          order with Neutral named once
     data_quality:
       score: 15
       max: 15
@@ -167,7 +167,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rows from strongly positive to net-negative, every level varies
+        comment: Rows from strongly positive to net-negative; every level varies
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Rows sum to 100 %; checked 'Team collaboration' 3/7/10/42/38 and
-          'I receive fair compensation' 22/30/18/20/10 against the render
+        comment: Rows sum to 100 %; checked 'Team collaboration is effective' 3/7/10/42/38
+          and 'I receive fair compensation' 22/30/18/20/10 against the render; no
+          Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -190,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → constants → Data → Plot → Save; one short lerp_hex
-          helper
+        comment: Imports → tokens → constants → Data → Plot → Save; short helpers
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,30 +227,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: HorizontalStackedBar with negative stacks, Style object, print_values_position='center',
-          an untitled series to keep the second neutral half out of the legend, and
-          a per-series formatter so the neutral value prints once
+        comment: HorizontalStackedBar with negative stacks, per-value dicts carrying
+          the printed label, per-series formatter for the hover share, Style and css
+          options
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: SVG-native output post-processed for legend order and guide removal;
-          HTML keeps pygal's native hover tooltips
+        comment: print_labels with per-point labels, tooltip styling via pygal's css
+          list, y_labels dicts for the |x| axis; native HTML hover boxes
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  rendered_at: '2026-11-28T01:26:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T16:30:39Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - custom-legend
-  - hover-tooltips
   - html-export
+  - hover-tooltips
+  - manual-ticks
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
   - custom-colormap
+  - minimal-chrome

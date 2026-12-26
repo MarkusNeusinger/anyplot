@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-diverging-likert: Likert Scale Diverging Bar Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-28
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import importlib.util
@@ -109,42 +109,68 @@ custom_style = Style(
     major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
+    value_label_font_size=36,
+    tooltip_font_size=40,
     stroke_width=2.5,
     opacity=1,
     opacity_hover=1,
-    value_colors=("#F0EFE8",) * 6,
 )
+
+# Printed numbers are pygal point labels (light ink on the fills); they never take the pointer, so the hover box
+# of the segment underneath stays reachable, and the box itself never blocks the segments around it
+chart_css = [
+    "file://style.css",
+    "file://graph.css",
+    "inline:.text-overlay text.label { fill: #F0EFE8 !important; text-anchor: middle; pointer-events: none; }",
+    "inline:.tooltip-overlay, .tooltip { pointer-events: none; }",
+    f"inline:.tooltip .value, .tooltip .legend, .tooltip .x_label, .tooltip .label {{ fill: {INK} !important; }}",
+    "inline:.tooltip .value { font-size: 44px; }",
+    "inline:.tooltip .legend, .tooltip .x_label { font-size: 38px; }",
+]
+
+# Value axis: a label at every step of its range, 0% at the center line
+ticks = list(range(-60, 81, 10))
 
 chart = pygal.HorizontalStackedBar(
     width=3200,
     height=1800,
     style=custom_style,
+    css=chart_css,
     title=title,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=5,
+    legend_at_bottom_columns=6,
     show_x_guides=False,
     show_y_guides=False,
-    print_values=True,
-    print_values_position="center",
-    value_formatter=lambda x: f"{abs(x):.0f}%" if abs(x) >= 8 else "",
+    print_values=False,
+    print_labels=True,
     legend_box_size=36,
     x_title="Response Percentage (%)",
+    y_labels=[{"value": t, "label": f"{abs(t)}%"} for t in ticks],
     margin=50,
     spacing=15,
     truncate_label=-1,
     truncate_legend=-1,
 )
 
-# Add series in stacking order (center outward); legend shows N, D, SD, A, SA
-chart.add(NEUTRAL, (-df[NEUTRAL] / 2).tolist(), formatter=lambda x: "")  # label shown once, on the right half
-chart.add(DISAGREE, (-df[DISAGREE]).tolist())
-chart.add(STRONGLY_DISAGREE, (-df[STRONGLY_DISAGREE]).tolist())
-chart.add(
-    None, (df[NEUTRAL] / 2).tolist(), formatter=lambda x: f"{2 * x:.0f}%" if 2 * x >= 8 else ""
-)  # right half hidden from legend; carries the full neutral percentage
-chart.add(AGREE, df[AGREE].tolist())
-chart.add(STRONGLY_AGREE, df[STRONGLY_AGREE].tolist())
+
+def points(values, sign, scale, show):
+    """Bar values carrying the printed number; the hover box reads the full share through the series formatter."""
+    return [{"value": sign * v * scale, "label": f"{v:.0f}%" if show and v >= 8 else None} for v in values]
+
+
+def share(scale):
+    return lambda x: f"{abs(x) / scale:.0f}%"
+
+
+# Add series in stacking order (center outward); every segment has a hover box with level, question and full share.
+# Both neutral halves carry the title Neutral; the right half's legend entry is dropped below, so Neutral is named once.
+chart.add(NEUTRAL, points(df[NEUTRAL], -1, 0.5, False), formatter=share(0.5))
+chart.add(DISAGREE, points(df[DISAGREE], -1, 1, True), formatter=share(1))
+chart.add(STRONGLY_DISAGREE, points(df[STRONGLY_DISAGREE], -1, 1, True), formatter=share(1))
+chart.add(NEUTRAL, points(df[NEUTRAL], 1, 0.5, True), formatter=share(0.5))
+chart.add(AGREE, points(df[AGREE], 1, 1, True), formatter=share(1))
+chart.add(STRONGLY_AGREE, points(df[STRONGLY_AGREE], 1, 1, True), formatter=share(1))
 
 chart.x_labels = df[QUESTION].tolist()
 
@@ -153,6 +179,11 @@ chart.x_labels = df[QUESTION].tolist()
 svg_content = chart.render().decode("utf-8")
 
 svg_content = re.sub(r'<path [^>]*class="(?:major )?(?:axis major )?guide line"[^/]*/>', "", svg_content)
+
+# Drop the legend entry of the right neutral half so Neutral appears once
+second_neutral = re.search(r'<g id="activate-serie-3".*?</g>', svg_content)
+if second_neutral is not None:
+    svg_content = svg_content.replace(second_neutral.group(0), "")
 
 # Re-flow the legend entries left to right as SD | D | N | A | SA, spaced by label length
 char_width, swatch, gap = 27, 54, 90
