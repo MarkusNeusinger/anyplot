@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' forest-basic: Meta-Analysis Forest Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-07
+#' Quality: 85/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(scales)
@@ -20,45 +20,49 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 BRAND <- IMPRINT_PALETTE[1]
 
 # Constants
-NULL_EFFECT    <- 1     # odds ratio of no effect
+NULL_EFFECT    <- 1     # rate ratio of no effect
+Z_CRIT         <- 1.96  # two-sided 95 % interval
 WHISKER_CAP    <- 0.15  # half height of the interval end caps, in rows
 DIAMOND_HALF_H <- 0.32  # half height of the pooled diamond, in rows
-POOLED_LABEL   <- "Pooled estimate"
-SEPARATOR_Y    <- 0.55  # rule between the study rows and the pooled row
+MAX_MARKER     <- 7     # side of the heaviest square in mm, below one row's height
+POOLED_LABEL   <- "Pooled (random effects)"
+SEPARATOR_Y    <- 0.5   # rule between the study rows and the pooled row
+AXIS_BREAKS    <- c(0.25, 0.5, 1, 2)
 
 # Columns: set these to your table's column names
 STUDY  <- "Study"                       # role: study
-EFFECT <- "Odds ratio"                  # role: effect_size
+EFFECT <- "Rate ratio"                  # role: effect_size
 LOWER  <- "CI lower"                    # role: ci_lower
 UPPER  <- "CI upper"                    # role: ci_upper
 WEIGHT <- "Weight (%)"                  # role: weight
 
-# Data: RCTs of a novel antihypertensive vs. placebo on stroke risk, odds ratio per study.
+# Data: invented trials of handwashing promotion vs. no promotion, rate ratio of childhood diarrhea.
 # Replace this block with your own table, for example df <- read.csv("studies.csv", check.names = FALSE)
-set.seed(42)
-surname     <- c("Bergstrom", "Chen", "Diaz", "Okafor", "Kowalski",
-                 "Nguyen", "Patel", "Silva", "Haddad", "Kim")
-year        <- sort(sample(2010:2023, length(surname)))
-sample_size <- round(runif(length(surname), 90, 640))
-study_se    <- 1.6 / sqrt(sample_size)
-log_or      <- rnorm(length(surname), mean = log(0.72), sd = 0.18)
-inv_var     <- 1 / study_se^2
 df <- tibble::tibble(
-  !!STUDY  := paste0(surname, " (", year, ")"),
-  !!EFFECT := exp(log_or),
-  !!LOWER  := exp(log_or - 1.96 * study_se),
-  !!UPPER  := exp(log_or + 1.96 * study_se),
-  !!WEIGHT := 100 * inv_var / sum(inv_var)
+  !!STUDY  := c("Okello 2016", "Mwangi 2017", "Rahman 2017", "Haque 2018", "Castillo 2018",
+                "Ndlovu 2019", "Sharma 2019", "Tran 2020", "Abara 2021", "Lindqvist 2022",
+                "Banda 2023"),
+  !!EFFECT := c(0.42, 0.71, 0.63, 0.85, 0.55, 1.24, 0.78, 0.66, 0.92, 0.74, 0.60),
+  !!LOWER  := c(0.24, 0.50, 0.42, 0.58, 0.36, 0.61, 0.60, 0.49, 0.52, 0.55, 0.38),
+  !!UPPER  := c(0.73, 1.01, 0.95, 1.25, 0.84, 2.54, 1.01, 0.89, 1.63, 1.00, 0.95)
 )
 
 # Plot: reads only df and the constants above
-# Pooled estimate: inverse-variance fixed-effect model (the weights are proportional to 1 / se^2)
-w             <- df[[WEIGHT]]
-pooled_log_or <- sum(log(df[[EFFECT]]) * w) / sum(w)
-pooled_se     <- sqrt(1 / sum(1 / ((log(df[[UPPER]]) - log(df[[LOWER]])) / (2 * 1.96))^2))
-pooled_effect <- exp(pooled_log_or)
-pooled_lower  <- exp(pooled_log_or - 1.96 * pooled_se)
-pooled_upper  <- exp(pooled_log_or + 1.96 * pooled_se)
+# Random-effects pooling (DerSimonian-Laird) on the log scale; a single study is its own estimate
+log_effect <- log(df[[EFFECT]])
+study_se   <- (log(df[[UPPER]]) - log(df[[LOWER]])) / (2 * Z_CRIT)
+fixed_w    <- 1 / study_se^2
+fixed_mean <- sum(fixed_w * log_effect) / sum(fixed_w)
+q_stat     <- sum(fixed_w * (log_effect - fixed_mean)^2)
+c_scale    <- sum(fixed_w) - sum(fixed_w^2) / sum(fixed_w)
+tau2       <- if (nrow(df) > 1) max(0, (q_stat - (nrow(df) - 1)) / c_scale) else 0
+re_w       <- 1 / (study_se^2 + tau2)
+df[[WEIGHT]]  <- 100 * re_w / sum(re_w)
+pooled_log    <- sum(re_w * log_effect) / sum(re_w)
+pooled_se     <- sqrt(1 / sum(re_w))
+pooled_effect <- exp(pooled_log)
+pooled_lower  <- exp(pooled_log - Z_CRIT * pooled_se)
+pooled_upper  <- exp(pooled_log + Z_CRIT * pooled_se)
 
 # Rows: studies top-down in the data's order, the pooled estimate in its own row at 0
 df$y_pos <- rev(seq_len(nrow(df)))
@@ -66,7 +70,8 @@ diamond_df <- tibble::tibble(
   x = c(pooled_lower, pooled_effect, pooled_upper, pooled_effect),
   y = c(0, DIAMOND_HALF_H, 0, -DIAMOND_HALF_H)
 )
-x_range <- range(c(df[[LOWER]], df[[UPPER]], pooled_lower, pooled_upper, NULL_EFFECT), na.rm = TRUE)
+x_range <- range(c(df[[LOWER]], df[[UPPER]], pooled_lower, pooled_upper, NULL_EFFECT, AXIS_BREAKS),
+                 na.rm = TRUE)
 
 p <- ggplot(df, aes(x = .data[[EFFECT]], y = y_pos)) +
   geom_vline(xintercept = NULL_EFFECT, linetype = "dashed", linewidth = 0.5, color = INK_SOFT) +
@@ -82,18 +87,19 @@ p <- ggplot(df, aes(x = .data[[EFFECT]], y = y_pos)) +
   geom_point(aes(size = .data[[WEIGHT]]), shape = 15, color = BRAND) +
   geom_polygon(data = diamond_df, aes(x = x, y = y),
                inherit.aes = FALSE, fill = BRAND, color = INK) +
-  scale_x_log10(breaks = scales::breaks_extended(n = 6),
-                labels = scales::label_number(accuracy = 0.01),
+  scale_x_log10(breaks = AXIS_BREAKS,
+                labels = scales::label_number(accuracy = 0.01, drop0trailing = TRUE),
                 limits = x_range * c(0.97, 1.03)) +
   scale_y_continuous(
     breaks = c(0, df$y_pos),
     labels = c(POOLED_LABEL, df[[STUDY]]),
-    expand = expansion(add = c(0.9, 0.9))
+    expand = expansion(add = c(0.6, 0.6))
   ) +
-  scale_size_continuous(range = c(3, 9)) +
+  # scale_size_area: marker area, in the plot and in the legend, is proportional to the weight
+  scale_size_area(max_size = MAX_MARKER, breaks = scales::breaks_extended(n = 4)) +
   labs(
-    title = "forest-basic · r · ggplot2 · anyplot.ai",
-    x = "Odds ratio (stroke, log scale)",
+    title = "Handwashing and Childhood Diarrhea · forest-basic · r · ggplot2 · anyplot.ai",
+    x = "Rate ratio of childhood diarrhea (95% CI, log scale)",
     y = NULL,
     size = WEIGHT
   ) +
