@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -14,9 +14,9 @@ from plotnine import (
     element_blank,
     element_rect,
     element_text,
+    geom_label,
     geom_point,
     geom_segment,
-    geom_text,
     ggplot,
     guide_legend,
     guides,
@@ -121,13 +121,10 @@ for iteration in range(iterations):
     displacement = np.zeros((n, 2))
 
     # Repulsive forces between all node pairs
-    for i in range(n):
-        for j in range(i + 1, n):
-            diff = positions[i] - positions[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            force = (k * k / dist) * (diff / dist)
-            displacement[i] += force
-            displacement[j] -= force
+    diff = positions[:, None, :] - positions[None, :, :]
+    dist = np.maximum(np.linalg.norm(diff, axis=2), 0.01)
+    np.fill_diagonal(dist, np.inf)
+    displacement += ((k * k / dist**2)[:, :, None] * diff).sum(axis=1)
 
     # Attractive forces along edges, scaled by collaboration weight
     for src, tgt, weight in zip(edge_src, edge_tgt, edge_weight, strict=True):
@@ -138,15 +135,13 @@ for iteration in range(iterations):
         displacement[tgt] += force
 
     # Weak gravity toward origin pulls clusters inward
-    for i in range(n):
-        displacement[i] += gravity * (-positions[i])
+    displacement -= gravity * positions
 
     # Simulated annealing cooling
     cooling = temperature * (1 - iteration / iterations)
-    for i in range(n):
-        disp_norm = np.linalg.norm(displacement[i])
-        if disp_norm > 0:
-            positions[i] += (displacement[i] / disp_norm) * min(disp_norm, cooling * 0.1)
+    disp_norm = np.linalg.norm(displacement, axis=1)
+    step = np.minimum(disp_norm, cooling * 0.1) / np.where(disp_norm > 0, disp_norm, 1.0)
+    positions += displacement * step[:, None]
 
 # Normalize to [0.05, 0.95]
 pos_min = positions.min(axis=0)
@@ -155,6 +150,37 @@ positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.9 + 0.05
 
 # Node degrees for size scaling
 degrees = np.bincount(np.concatenate([edge_src, edge_tgt]), minlength=n)
+node_size = 3.0 + degrees * 0.4
+
+# Panel geometry in points: the data-to-points scale lets distances be judged as drawn
+margin = 0.07
+PANEL_W_PT, PANEL_H_PT = 8 * 72, 4.5 * 72 - 30
+span = positions.max(axis=0) - positions.min(axis=0) + 2 * margin
+to_pt = np.array([PANEL_W_PT, PANEL_H_PT]) / span
+NODE_RADIUS_PT = node_size * 0.8  # drawn radius of a node
+EDGE_GAP_PT = 5.0  # clear ground between a node's rim and a line that does not join it
+
+# Keep lines from running behind nodes they do not join: push such a node off the line
+pts = positions * to_pt
+for _ in range(400):
+    moved = False
+    for src, tgt in zip(edge_src, edge_tgt, strict=True):
+        seg = pts[tgt] - pts[src]
+        seg_len2 = max(float(seg @ seg), 1e-9)
+        t = np.clip(((pts - pts[src]) @ seg) / seg_len2, 0.0, 1.0)
+        away = pts - (pts[src] + t[:, None] * seg)
+        dist = np.linalg.norm(away, axis=1)
+        need = NODE_RADIUS_PT + EDGE_GAP_PT
+        hit = dist < need
+        hit[[src, tgt]] = False
+        if hit.any():
+            away[dist < 1e-6] = [-seg[1], seg[0]]
+            dist = np.maximum(np.linalg.norm(away, axis=1), 1e-9)
+            pts[hit] += (away[hit] / dist[hit, None]) * ((need - dist)[hit, None]) * 0.6
+            moved = True
+    if not moved:
+        break
+positions = pts / to_pt
 
 # Department centroids — order legend spatially (left → right)
 node_depts = [node_dept[node] for node in node_ids]
@@ -166,13 +192,68 @@ node_df = pd.DataFrame(
         "x": positions[:, 0],
         "y": positions[:, 1],
         "group": pd.Categorical(node_depts, categories=legend_order, ordered=True),
-        "size": 3.0 + degrees * 0.4,
+        "size": node_size,
         "name": node_ids,
     }
 )
-hubs = node_df.iloc[np.argsort(-degrees, kind="stable")[:6]]
 
-# Split edges into internal (solid) vs. cross-department bridges (dashed)
+# Axis limits sit a fixed margin outside the node cloud
+x_lo, x_hi = node_df["x"].min() - margin, node_df["x"].max() + margin
+y_lo, y_hi = node_df["y"].min() - margin, node_df["y"].max() + margin
+to_pt = np.array([PANEL_W_PT, PANEL_H_PT]) / np.array([x_hi - x_lo, y_hi - y_lo])
+pts = positions * to_pt
+
+# Names for the three best-connected people of each department, placed beside their node
+LABEL_PT, LABEL_PAD_PT = 8.0, 2.0
+LEGEND_BOX_PT = np.array([84.0, 78.0])  # legend footprint in the panel's top-left corner
+hub_idx = [
+    i
+    for dept in dept_names
+    for i in sorted((i for i in range(n) if node_depts[i] == dept), key=lambda i: (-degrees[i], i))[:3]
+]
+label_boxes: list[np.ndarray] = []  # (x0, y0, x1, y1) in points, panel origin at its lower-left corner
+label_centers = []
+origin = np.array([x_lo, y_lo]) * to_pt
+rel = pts - origin
+node_boxes = np.column_stack([rel - NODE_RADIUS_PT[:, None], rel + NODE_RADIUS_PT[:, None]])
+legend_box = np.array([0.0, PANEL_H_PT - LEGEND_BOX_PT[1], LEGEND_BOX_PT[0], PANEL_H_PT])
+caption_box = np.array([0.0, 0.0, PANEL_W_PT, 12.0])
+
+
+def overlap(a: np.ndarray, b: np.ndarray) -> float:
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    return w * h if w > 0 and h > 0 else 0.0
+
+
+for i in sorted(hub_idx, key=lambda i: -degrees[i]):
+    half_w = 0.62 * LABEL_PT * len(node_ids[i]) / 2 + LABEL_PAD_PT
+    half_h = LABEL_PT * 0.6 + LABEL_PAD_PT
+    reach = NODE_RADIUS_PT[i] + 7.0
+    best = None
+    for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]:
+        cx = rel[i, 0] + dx * (reach + half_w * (abs(dx) + 0.0))
+        cy = rel[i, 1] + dy * (reach + half_h * abs(dy)) + (0 if dy else 0)
+        box = np.array([cx - half_w, cy - half_h, cx + half_w, cy + half_h])
+        cost = sum(overlap(box, nb) for j, nb in enumerate(node_boxes) if j != i) * 5
+        cost += sum(overlap(box, lb) for lb in label_boxes) * 20
+        cost += overlap(box, legend_box) * 20 + overlap(box, caption_box) * 20
+        cost += 0 if (0 <= box[0] and box[2] <= PANEL_W_PT and 0 <= box[1] and box[3] <= PANEL_H_PT) else 1e4
+        cost += 0.01 * (abs(dx) + abs(dy))
+        if best is None or cost < best[0]:
+            best = (cost, box, (cx, cy))
+    label_boxes.append(best[1])
+    label_centers.append((i, best[2]))
+
+hubs = pd.DataFrame(
+    {
+        "x": [(c[0] + origin[0]) / to_pt[0] for _, c in label_centers],
+        "y": [(c[1] + origin[1]) / to_pt[1] for _, c in label_centers],
+        "name": [node_ids[i] for i, _ in label_centers],
+    }
+)
+
+# Split edges into internal (solid) vs. cross-department bridges (dashed), one width scale for both
 is_internal = (df[SOURCE_DEPT] == df[TARGET_DEPT]).to_numpy()
 edge_df = pd.DataFrame(
     {
@@ -180,7 +261,7 @@ edge_df = pd.DataFrame(
         "y": positions[edge_src, 1],
         "xend": positions[edge_tgt, 0],
         "yend": positions[edge_tgt, 1],
-        "thickness": np.where(is_internal, 0.40 + edge_weight * 0.35, 0.55 + edge_weight * 0.35),
+        "thickness": (0.40 + edge_weight * 0.35) * 0.75,
     }
 )
 internal_edges = edge_df[is_internal]
@@ -188,11 +269,6 @@ bridge_edges = edge_df[~is_internal]
 
 EDGE_COLOR = INK_SOFT
 BRIDGE_COLOR = INK_MUTED
-
-# Axis limits sit a fixed margin outside the node cloud
-margin = 0.07
-x_lo, x_hi = node_df["x"].min() - margin, node_df["x"].max() + margin
-y_lo, y_hi = node_df["y"].min() - margin, node_df["y"].max() + margin
 
 plot = (
     ggplot()
@@ -213,7 +289,16 @@ plot = (
     )
     # Nodes on top, sized by degree
     + geom_point(data=node_df, mapping=aes(x="x", y="y", color="group", size="size"), alpha=0.95, stroke=0.5)
-    + geom_text(data=hubs, mapping=aes(x="x", y="y", label="name"), color=INK, size=7, nudge_y=0.045, fontweight="bold")
+    + geom_label(
+        data=hubs,
+        mapping=aes(x="x", y="y", label="name"),
+        color=INK,
+        fill=PAGE_BG,
+        size=LABEL_PT,
+        fontweight="bold",
+        label_size=0,
+        boxstyle="square,pad=0.15",
+    )
     + scale_color_manual(values=dept_colors, breaks=legend_order)
     + scale_size_identity()
     + guides(color=guide_legend(override_aes={"size": 3}))
@@ -224,7 +309,7 @@ plot = (
         "text",
         x=(x_lo + x_hi) / 2,
         y=y_lo + 0.005,
-        label=f"{n} people · {len(df)} collaborations · node size ∝ degree · dashed = cross-team",
+        label="Line = two people who work together · width = how closely · dashed = cross-team · node size = number of links",
         size=8,
         color=INK_MUTED,
         ha="center",
