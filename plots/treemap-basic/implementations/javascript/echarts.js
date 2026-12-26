@@ -33,19 +33,6 @@ const data = [
 ];
 
 // Plot: group the rows into the division -> project tree (order of appearance)
-const hex = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-const mix = (c1, c2, f) =>
-  "#" +
-  [0, 1, 2]
-    .map((k) => Math.round(hex(c1, k) + (hex(c2, k) - hex(c1, k)) * f).toString(16).padStart(2, "0"))
-    .join("");
-const lum = (c) => {
-  const [r, g, b] = [0, 1, 2].map((k) => {
-    const v = hex(c, k) / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
 const fmt = (v) => v.toLocaleString("en-US");
 
 const divisions = [...new Set(data.map((d) => d[DIVISION]))].map((name, i) => {
@@ -57,12 +44,12 @@ const divisions = [...new Set(data.map((d) => d[DIVISION]))].map((name, i) => {
     itemStyle: { color: base },
     children: rows.map((d) => {
       // the largest project keeps the Imprint hue; smaller ones step darker
-      const fill = mix(base, DARK_INK, 0.45 * (1 - d[BUDGET] / top));
+      const fill = echarts.color.lerp(0.45 * (1 - d[BUDGET] / top), [base, DARK_INK]);
       return {
         name: d[PROJECT],
         value: d[BUDGET],
-        itemStyle: { color: fill, borderColor: mix(fill, CREAM, 0.22) },
-        label: { color: lum(fill) > 0.25 ? DARK_INK : CREAM },
+        itemStyle: { color: fill, borderColor: echarts.color.lerp(0.22, [fill, CREAM]) },
+        label: { color: echarts.color.lum(fill, 0) > 0.4 ? DARK_INK : CREAM },
       };
     }),
   };
