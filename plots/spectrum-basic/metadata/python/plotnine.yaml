@@ -2,13 +2,12 @@ library: plotnine
 language: python
 specification_id: spectrum-basic
 created: '2025-12-31T05:36:25Z'
-updated: '2026-11-09T01:02:30Z'
-generated_by: claude-opus-5-5
-adopted_from: 0ca591aee075d91f7645ba2f225de785ff69674c (0ca591aee075d91f7645ba2f225de785ff69674c)
-workflow_run: 42543054854
+updated: '2026-12-26T15:39:25Z'
+generated_by: claude-sonnet
+workflow_run: 51968838296
 issue: 2926
-language_version: 3.14.10
-library_version: 0.15.8
+language_version: 3.14.11
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -16,35 +15,33 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - The dB values come straight from the computed FFT. The 1.0, 0.5, 0.25 and 0.15
-    sines appear as peaks at 0, −6, −12 and −16.5 dB at 50/100/150/500 Hz, and the
-    noise floor sits near −50 dB, which matches 0.1·2/√4096.
-  - Uses scale_x_log10 with annotation_logticks for the wide 10–1000 Hz span. It blanks
-    the minor grid and lets the log ticks carry the decade structure, so the only
-    grid is a quiet major grid.
-  - 'The machinery-vibration scenario is realistic: a 50 Hz motor fundamental, two
-    harmonics and a 500 Hz bearing tone. The four peaks stand far above the floor
-    on one amplitude range.'
-  - Axis titles come from the tidy df column names ('Frequency (Hz)', 'Amplitude (dB)'),
-    so labs() only sets the title, which is idiomatic plotnine.
+  - Axis titles name quantity, unit and dB reference ('Acceleration (dB re 1 (m/s²)²/Hz)'),
+    the real unit of seismic acceleration PSD, taken straight from the tidy column
+    names so labs() only sets the title.
+  - scale_x_log10 over four decades (0.01-50 Hz) with decade labels plus annotation_logticks,
+    with the minor grid blanked so the log ticks carry the decade structure.
+  - 'A believable single source: flat floor near -175 dB, primary microseism hump
+    at 0.07 Hz, the higher secondary hump at 0.2 Hz, and broad city noise peaking
+    near -118 dB, all summed in power before the dB conversion.'
   - Theme tokens are threaded through every chrome element, so both renders are correct
     and readable.
   weaknesses:
-  - 'Suggestion: the four dominant peaks (50, 100, 150, 500 Hz) could carry small
-    frequency labels at their tips, which the spec''s Notes allow.'
-  - 'Suggestion: the y-axis title could name the dB reference (for example ''Amplitude
-    (dB re 1 unit)'') for vibration readers.'
+  - 'Suggestion: the y axis carries only three labelled ticks (-120, -140, -160) and
+    the floor near -175 dB sits below the lowest one; ticks every 10 dB would make
+    the floor level easier to read off.'
+  - 'Suggestion: the two microseism humps could carry their frequency (0.07 Hz, 0.2
+    Hz) next to their tops, which the spec''s Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the plot and panel, not pure white.
-      Chrome: bold near-black title "spectrum-basic · python · plotnine · anyplot.ai" centered at the top, about 55 % of the width. Axis titles "Frequency (Hz)" and "Amplitude (dB)" are dark ink. Tick labels (10, 100, 1000; 0 to −80 dB) are dark grey. A subtle major grid is visible, and log-tick marks run along the bottom. All text is readable.
-      Data: a single thin #009E73 line spectrum on a log x axis from 10 to 1000 Hz. A jagged noise floor sits around −50 to −60 dB. Narrow peaks rise to 0 dB (50 Hz), about −6 dB (100 Hz), about −12 dB (150 Hz) and about −16 dB (500 Hz). The bins crowd toward the high end into a dense band, which the spec permits.
+      Background: warm off-white #FAF8F1 across plot and panel, not pure white.
+      Chrome: bold near-black title 'Ground Motion at a Seismic Station · spectrum-basic · python · plotnine · anyplot.ai' spanning about 90 % of the width, unclipped. Axis titles 'Frequency (Hz)' and 'Acceleration (dB re 1 (m/s²)²/Hz)' in dark ink; tick labels 0.01/0.1/1/10 and -120/-140/-160 in dark grey. Subtle major grid; log ticks along the bottom; no minor grid. All readable.
+      Data: one thin #009E73 line of 512 log-spaced bins from 0.01 to 50 Hz: a slightly jagged flat floor near -175 dB to 0.05 Hz, a hump at 0.07 Hz near -145 dB, a higher hump at 0.2 Hz near -125 dB, a dip near -155 dB at 0.35 Hz, then broad city noise rising to about -118 dB around 5-10 Hz and falling to about -132 dB at 50 Hz.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: the title and axis titles are light #F0EFE8 and the tick labels light grey #B8B7B0. The grid is subtle but visible, and the log ticks are light grey. There is no dark-on-dark text.
-      Data: the same #009E73 line with identical peaks; only the chrome flipped. Brand green reads well on the dark surface.
+      Chrome: title and axis titles light #F0EFE8, tick labels light grey #B8B7B0, log ticks light grey, grid subtle but visible. No dark-on-dark text.
+      Data: the identical #009E73 line; only chrome flipped. Brand green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,7 +53,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (12/10/8 pt); all text readable in both themes
+        comment: Explicit sizes (11/10/8 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,8 +65,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: A 0.6 line suits 990 bins; peaks are clearly visible; high-end crowding
-          is permitted by the spec
+        comment: A 0.6 line suits 512 averaged bins; humps and floor clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,19 +78,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced labels; nothing overflows
+        comment: 3200x1800, drawing fills the canvas; long prefixed title at about
+          90 % of the width without clipping, expected for the mandated title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz), Amplitude (dB)
+        comment: Frequency (Hz) and Acceleration (dB re 1 (m/s²)²/Hz), quantity and
+          unit with reference
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 single series; correct backgrounds in both themes'
+        comment: '#009E73 single series; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -109,14 +108,14 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Grid density chosen for the log axis: the minor grid is blanked
-          and bottom log ticks carry the decade structure'
+        comment: 'Grid density chosen for the log axis: minor grid blanked, annotation_logticks
+          carries the decade structure'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed, with no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,20 +131,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Log frequency axis with log ticks, Hz/dB units, peaks over the floor
-          on one range; optional peak annotations not drawn (no deduction)
+        comment: Log frequency axis over four decades with decade labels and log ticks,
+          units and dB reference named, humps over the floor; optional peak annotations
+          not drawn (no deduction)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every bin at its own frequency and amplitude
+        comment: Every bin at its own frequency and amplitude; axes fitted to the
+          data; ticks readable at 20 dB and decades
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend N/A for a single series
+        comment: Title 'Ground Motion at a Seismic Station · spectrum-basic · python
+          · plotnine · anyplot.ai'; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -155,20 +157,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fundamental, harmonics, a separate tone and the noise floor
+        comment: 'Flat floor, primary and secondary microseism humps and broad cultural
+          noise: the aspects of a spectrum with broad components'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Motor vibration with a bearing tone; neutral
+        comment: Invented seismic station; acceleration PSD in dB re 1 (m/s²)²/Hz
+          is the field's real unit; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked the peak dB values (0/−6/−12/−16.5) and the floor (about
-          −50 dB) against the computation; 990 bins within 256–4096
+        comment: 'No Check values in the Notes. Checked in the code and on the axis:
+          floor at -175 dB (line 44), hump 0.07 Hz near -145 dB, 0.2 Hz near -125
+          dB, city noise peaking near -118 dB around 5-10 Hz; levels lie between the
+          seismological low- and high-noise models; 512 bins within 256-4096'
     code_quality:
       score: 10
       max: 10
@@ -178,13 +184,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script, Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -196,7 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses np.fft.rfft/rfftfreq; no hand-rolled algorithm
+        comment: Model spectrum summed in power and converted to dB in a few vectorised
+          lines; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,7 +219,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Clean grammar chain; axis titles from the column names; plot_title_position='plot'
+        comment: Clean grammar chain; axis titles taken from the tidy column names;
+          plot_title_position='plot'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -221,14 +229,15 @@ review:
         comment: annotation_logticks, the ggplot-grammar log-tick annotation
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-63bb674708
-  rendered_at: '2026-11-09T00:59:54Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-26T15:36:06Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep:
-  - fft
+  dataprep: []
   styling:
+  - minimal-chrome
   - grid-styling

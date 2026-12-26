@@ -2,48 +2,44 @@ library: seaborn
 language: python
 specification_id: spectrum-basic
 created: '2025-12-31T05:34:05Z'
-updated: '2026-11-21T15:04:59Z'
+updated: '2026-12-26T15:38:14Z'
 generated_by: claude-sonnet
-workflow_run: 44916701162
+workflow_run: 51968597993
 issue: 2926
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - 'Correct spectrum form: rfft magnitude in dB as a filled seaborn line, every bin
-    from 1 to 500 Hz at its own value on a logarithmic frequency axis with 1-2-5 tick
-    labels'
-  - Dominant components picked from the data (tallest local maxima) and labelled with
-    their frequency right at each peak
-  - Fill runs down to a computed floor, so the noise floor and the peaks read together
-    on one amplitude range
-  - Theme tokens threaded through set_theme rc; both renders fully legible with identical
-    data colours
-  - Tidy df with column constants passed to sns.lineplot/scatterplot, canvas exactly
-    3200x1800
+  - 'Correct spectrum form: an averaged power spectral density as a filled seaborn
+    line, every 0.125 Hz bin from 1 to 45 Hz at its own value on a linear frequency
+    axis, fill down to the plot bottom'
+  - 'Axis labels name quantity, unit and the dB reference: ''Power density (dB re
+    1 µV²/Hz)'' and ''Frequency (Hz)'''
+  - Clear peaks found with scipy.signal.find_peaks and a prominence threshold, so
+    only the alpha hump gets its '10 Hz' label, sitting at the peak
+  - Theme tokens threaded through sns.set_theme rc; both renders fully legible with
+    identical data colours
+  - Tidy df with column constants passed to sns.lineplot/scatterplot; tight_layout
+    fills the 3200x1800 canvas
   weaknesses:
-  - 'CQ-04 (code): lines 49-50 detect local maxima by hand with np.r_ neighbour comparisons
-    → scipy.signal.find_peaks(amp) returns the same indices. Likely cause: peak detection
-    written out instead of calling SciPy.'
-  - 'Suggestion: the major tick labels 10 and 100 sit a few pixels lower than the
-    minor labels 2, 5, 20, 50; matching the major and minor tick pad would align the
-    row.'
+  - 'Suggestion: a slightly heavier spectrum line (about 1.5 px) would give the averaged
+    curve a bit more presence over the fill.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'spectrum-basic · python · seaborn · anyplot.ai' in dark ink; 'Frequency (Hz)' and 'Amplitude (dB)' labels; log x ticks 1-500 with 2/5 minor labels, y ticks -70 to 10; subtle horizontal grid; left and bottom spines only. All readable.
-      Data: #009E73 spectrum line with translucent green fill to -70 dB; noise floor around -30 to -45 dB crowding toward 500 Hz; four purple #C475FD markers at 50, 100, 150, 220 Hz labelled '50 Hz', '100 Hz', '150 Hz', '220 Hz'.
+      Chrome: title 'Resting EEG, Eyes Closed · spectrum-basic · python · seaborn · anyplot.ai' in dark ink near the top; 'Frequency (Hz)' and 'Power density (dB re 1 µV²/Hz)' labels; linear x ticks 5-45, y ticks -10 to 20; subtle horizontal grid; left and bottom spines only. All readable.
+      Data: #009E73 spectrum line with translucent green fill to -10 dB (plot bottom); floor falling from about 19 dB at 1 Hz to about -6 dB at 45 Hz, slightly jagged; alpha hump at 10 Hz reaching about 16 dB, topped by one #C475FD marker with a '10 Hz' label clear above it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis labels and peak labels in light ink, ticks in light grey, grid subtle; no dark-on-dark text.
-      Data: same #009E73 line and fill (darker-looking because of the 0.25 alpha over the dark page) and the same #C475FD markers; data colours identical to light.
+      Chrome: title, axis labels and peak label in light ink, ticks in light grey, grid subtle; no dark-on-dark text.
+      Data: same #009E73 line and fill (darker over the dark page because of 0.25 alpha) and the same #C475FD marker; data colours identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,71 +51,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis labels 10 pt, ticks and peak labels 8 pt, all readable
-          in both themes
+        comment: Title 11 pt, axis labels 10 pt, ticks and peak label 8 pt, all set
+          explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak labels sit clear of each other and of the line
+        comment: The '10 Hz' label sits clear above its marker and the line; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.2 px line, 0.25 alpha fill, peak markers with page-coloured outline
-          all visible
+        comment: 1.2 px line over a 0.25 alpha fill, peak marker outlined in the page
+          colour, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green spectrum and purple markers differ in hue and lightness; no
+        comment: Green spectrum and purple marker differ in hue and lightness; no
           red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, title about 48 % of width, balanced labels, nothing overflows
+        comment: tight_layout fills the 3200x1800 canvas; title near the top, axes
+          reach the sides, margins balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz), Amplitude (dB)
+        comment: Frequency (Hz) and Power density (dB re 1 µV²/Hz)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Spectrum #009E73, accent #C475FD, backgrounds #FAF8F1/#1A1A17'
+        comment: 'Spectrum #009E73, marker #C475FD, backgrounds #FAF8F1/#1A1A17, theme-correct
+          chrome'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Peak markers outlined in the page colour so they lift off the line;
-          restrained 8 pt peak labels in ink
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, page-outlined
+          marker; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Fill drops to a computed floor and the headroom above the tallest
-          peak is sized for its label; log axis carries 2 and 5 minor labels
+        comment: Spine and grid rules met (left/bottom spines, subtle y grid); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Peak annotations are what the Notes suggest; no hierarchy beyond
-          that
+        comment: The single alpha-peak label is what the Notes suggest and the change
+          request asked; no hierarchy beyond
     spec_compliance:
       score: 15
       max: 15
@@ -129,26 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled line spectrum; only the peak annotations the Notes allow
+        comment: Filled-line spectrum; only the peak annotation the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log frequency axis, dB scale, units, dominant peaks annotated (C1-C5
-          met)
+        comment: C1 fill reaches the plot bottom, C2 dB reference named and linear
+          axis for 1-45 Hz, C3 alpha hump over a sloping floor, C4 label at the peak,
+          C5 single spectrum
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every bin from 1 to 500 Hz at its value; markers at their peaks
+        comment: All 353 bins at their values from 1 to 45 Hz; x limits fitted to
+          the band; readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed for one series (N/A)
+        comment: Descriptive prefix plus the mandated title; one series, no legend
+          needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -158,22 +160,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fundamental, harmonics, an inharmonic component and a noise floor
+        comment: A broad resonance hump over a 1/f-like floor, the aspects the spec
+          names
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Machinery vibration at 50 Hz with harmonics, neutral
+        comment: 'Invented resting EEG with eyes closed, alpha rhythm at 10 Hz: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peaks at 50/100/150/220 Hz fall out of the FFT; 50 Hz at about +6
-          dB matches amplitude 2.0; no Check values in the spec
+        comment: 'Checked: floor about 19 dB at 1 Hz and about -3 dB at 30 Hz, hump
+          about 16 dB at 10 Hz, 0.125 Hz bins; values fall out of the computation;
+          no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -181,43 +186,43 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script, imports, data, plot, save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (MaxNLocator, find_peaks)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written local-maximum detection where scipy.signal.find_peaks
-          computes it (defect line)
+        passed: true
+        comment: Peaks via scipy.signal.find_peaks with a prominence threshold; no
+          hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, no bbox_inches
+        comment: plot-{THEME}.png, no bbox_inches, current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
         comment: sns.lineplot/scatterplot on the tidy df with column constants, sns.set_theme
-          rc, sns.despine
+          rc, sns.despine; default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -226,19 +231,16 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-21T15:01:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-26T15:34:12Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - annotations
-  - log-scale
-  - layer-composition
   patterns:
   - data-generation
   dataprep:
-  - fft
   - peak-detection
   styling:
   - alpha-blending
-  - minimal-chrome
