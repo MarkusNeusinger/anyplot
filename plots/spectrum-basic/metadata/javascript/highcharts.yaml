@@ -2,42 +2,44 @@ library: highcharts
 language: javascript
 specification_id: spectrum-basic
 created: '2026-09-09T18:26:10Z'
-updated: '2026-12-15T03:05:41Z'
+updated: '2026-12-26T15:36:08Z'
 generated_by: claude-sonnet
-workflow_run: 49451350883
+workflow_run: 51968343305
 issue: 2926
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Single filled-line spectrum on a logarithmic 20 Hz-20 kHz axis with every bin
-    at its own frequency and amplitude
-  - Fundamental highlighted through Highcharts' per-point marker and dataLabels override,
-    its 440 Hz text computed from the data
-  - Axis range derived from the data (yMin/yMax) with the area threshold at the axis
-    floor, so peaks and noise floor show together
-  - Theme tokens threaded through all chrome and the color scheme pinned with palette.colorScheme;
-    identical Imprint green in both themes
-  - Column constants and a marked Data block keep the plot code data-driven
+  - Single filled-line spectrum on a linear 985-1013 kHz axis suited to the limited
+    band, every 0.02 kHz bin at its own frequency and power, fill reaching the plot
+    bottom
+  - Carrier highlighted through Highcharts' per-point marker and dataLabels override,
+    its '999 kHz' text computed from the data
+  - Y axis names its dB reference ('Received power (dBm)') and uses a true minus glyph
+    on ticks and tooltip
+  - Tooltip formatter gives the nearest bin as '999 kHz' / '−35.0 dBm' in the HTML
+    view
+  - 'Believable AM source: narrow carrier, mirrored speech sidebands ending 4.5 kHz
+    away, jagged floor near −110 dBm'
   weaknesses:
-  - 'Suggestion: the harmonics at 880-2200 Hz could carry their frequencies in the
-    same per-point dataLabel style, kept to the dominant components.'
+  - 'Suggestion: the x ticks could carry a thousands separator (''1,000'') to match
+    the lang.thousandsSep setting, which Highcharts applies only from five digits.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, matches #FAF8F1 - not pure white.
-      Chrome: Bold dark title "spectrum-basic · javascript · highcharts · anyplot.ai" centered at top; "Amplitude (dB)" rotated y title and "Frequency (Hz)" x title in soft dark ink; y ticks 0 to -75 in steps of 5, logarithmic x ticks 20/40/60/80/100/200/400/600/800/1k/2k/4k/6k/8k/10k/20k; subtle horizontal grid only. All readable.
-      Data: One Imprint green (#009E73) line with a pale green area fill down to -75 dB; jagged floor near -70 dB and five narrow peaks at 440 Hz (about -6 dB), 880 (-16), 1320 (-25), 1760 (-27), 2200 Hz (-35). The fundamental carries a green dot marker and a bold dark "Fundamental (440 Hz)" label to the right of its apex. No reference lines.
+      Chrome: Bold dark title 'AM Radio Station on 999 kHz · spectrum-basic · javascript · highcharts · anyplot.ai' centered at top; rotated y title 'Received power (dBm)' and x title 'Frequency (kHz)' in soft dark ink; y ticks −120 to −30 every 10 with true minus signs; x ticks 988 to 1012 every 4 kHz on a linear axis spanning 985-1013; subtle horizontal grid only. All readable.
+      Data: One Imprint green (#009E73) line with a pale green fill down to −120 dBm; jagged floor near −110 dBm, a triangular speech-sideband hump from about −70 dBm at the carrier falling to −100 dBm at 994.5 / 1003.5 kHz, and a narrow carrier spike to −35 dBm at 999 kHz with a green dot and a bold dark '999 kHz' label to its right. No reference lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, matches #1A1A17 - not pure black.
-      Chrome: Same title, axis titles and ticks in light ink, clearly readable; grid lines subtle light tone. No dark-on-dark text.
-      Data: Identical #009E73 line, marker and peak shapes as the light render, fill a dark-tinted green; "Fundamental (440 Hz)" label in light ink.
+      Chrome: Same title, axis titles and ticks in light ink, clearly readable; grid lines subtle. No dark-on-dark text.
+      Data: Identical #009E73 line, marker and shapes as the light render; fill a dark-tinted green; '999 kHz' label in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,65 +51,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (22/16/14/13 px), all text readable in both themes
+        comment: Explicit 22/16/14/14 px; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak label sits right of the apex in open space; no collisions
+        comment: '''999 kHz'' label sits right of the carrier apex in open space;
+          no collisions'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px line with 0.15 fill suits 300 bins; peak marker clear
+        comment: 1.5 px line with 0.15 fill suits 1,401 bins; peak marker clear with
+          page-colored ring
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series on neutral surface, strong contrast
+        comment: Single green series on neutral surfaces, strong contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas, balanced margins
+        comment: Canvas gate passed; drawing fills the canvas with balanced spacing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Frequency (Hz)'' and ''Amplitude (dB)'' with units'
+        comment: '''Frequency (kHz)'' and ''Received power (dBm)'' name quantity,
+          unit and dB reference'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 in both themes; #FAF8F1 / #1A1A17 surfaces'
+        comment: 'Imprint #009E73 in both themes; #FAF8F1 / #1A1A17 surfaces; chrome
+          theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: True minus glyph (U+2212) on y ticks and tooltip, tuned chart spacing
+          and tick length beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Vertical grid dropped, ticks every 4 kHz chosen for the band, y grid
+          only at 10 dB steps
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Fundamental annotation is what the Notes suggest; no further hierarchy
+        comment: Carrier annotation is what the Notes suggest; no further hierarchy
           chosen
     spec_compliance:
       score: 15
@@ -124,21 +132,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Log frequency axis, dB amplitude, units, dominant peak annotated
-          at its apex (C1-C5 met)
+        comment: Linear axis for a limited band, dBm reference, fill to plot bottom,
+          dominant peak labelled with its frequency (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every bin at its frequency/amplitude; axes fitted to data via computed
-          yMin/yMax
+        comment: Every bin at its frequency and power; axes fitted to data (985-1013
+          kHz, -120 to -30 dBm)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend N/A for a single series
+        comment: Descriptive prefix + mandated title; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -148,20 +156,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fundamental, four decaying harmonics, jagged noise floor
+        comment: Narrow carrier, mirrored speech sidebands as a broad hump, jagged
+          noise floor
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A4 440 Hz note spectrum, neutral audio context
+        comment: Invented AM broadcast station on 999 kHz, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: peaks at 440/880/1320/1760/2200 Hz on the axis, -5 to -33
-          dB over a -70 dB floor, 20 Hz-20 kHz; label frequency computed from data'
+        comment: 'Checked: carrier -35 dBm at 999 kHz, sidebands -70 to -100 dBm ending
+          at 994.5/1003.5 kHz (4.5 kHz, a 9 kHz channel), floor near -110 dBm, 0.02
+          kHz bins'
     code_quality:
       score: 10
       max: 10
@@ -171,8 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: constants, Data block, Plot; only a seeded generator
-          helper'
+        comment: 'Top to bottom: constants, Data block, Plot; only a seeded LCG and
+          a one-line minus helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,7 +208,7 @@ review:
         passed: true
         comment: Mount-node contract, animation off, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -206,26 +216,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Per-point marker/dataLabels override on the series data and area
-          threshold set to the axis floor; colorScheme pinned
+        comment: Per-point marker/dataLabels override inside the series data, area
+          threshold at the axis floor, colorScheme pinned
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Tooltip formatter giving the nearest bin as '999 kHz' / '−35.0 dBm'
+          in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:02:46Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T15:32:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - logarithmic-scale
+  - hover-tooltips
   patterns:
   - data-generation
-  - columns-constants
   dataprep: []
   styling:
   - alpha-blending
