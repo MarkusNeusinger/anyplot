@@ -2,11 +2,11 @@ library: plotly
 language: python
 specification_id: network-weighted
 created: '2026-01-08T15:58:57Z'
-updated: '2026-12-05T03:35:03Z'
+updated: '2026-12-26T00:19:57Z'
 generated_by: claude-sonnet
-workflow_run: 47473533941
+workflow_run: 51868516596
 issue: 3290
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/python/plotly/plot-dark.png
@@ -15,36 +15,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-w
 quality_score: 86
 review:
   strengths:
-  - Edge width (1.5-10.5 px) and opacity both rise with trade volume, so the USA-Canada/Mexico/China
-    corridor dominates and light links recede, in both themes
-  - Each node label takes the angular slot farthest from its edges, so no label is
-    crossed by an edge
-  - A minimum-gap relaxation after the spring layout keeps every node apart, so parallel
-    edges read individually
-  - Caption explains edge width with the data's real thin/thick values (35, 620) and
-    names node size as weighted degree
-  - 'Theme tokens threaded through title, labels, caption box and node outlines; identical
-    #009E73 data colours in both renders'
-  - Per-edge and per-node hover text with weights in the HTML output
+  - Edge width grows linearly with weekly flights, and the key's three sample lines
+    (4, 51, 98) are drawn with the same width formula and color as the edges
+  - Opaque nodes in Imprint positions 1-3 by island group, ringed in the page color,
+    sit cleanly on top of the edges, and no edge runs behind a node it does not join
+  - Label slots chosen by a cost over edges, nodes and other labels, so every airport
+    name stays clear in both themes
+  - Pairs are normalised and summed across rows, so each pair is one line as the spec
+    asks
+  - Pixel-anchored layout shapes build a compact two-row key below the network; theme
+    tokens flip all chrome correctly
+  - Edge hover works along the whole line through interpolated points, with themed
+    hoverlabels naming both airports and their flights
   weaknesses:
-  - 'Suggestion: nodes let the edges show through their discs (edge ends visible inside
-    USA and China); an opaque node fill would make the hubs read as solid end points.'
-  - 'Suggestion: two or three sample line widths in the caption, labeled with their
-    weights, would let the reader read edge values off the static PNG.'
-  - 'Suggestion: the thin Mexico-China edge runs under the edge of the USA disc; a
-    layout seed or spacing that routes it clear would remove the ambiguity about which
-    node it joins.'
+  - 'Suggestion: sample circles for two or three node sizes beside ''Node size: all
+    flights per week'' would let the reader read an airport''s total off the static
+    PNG.'
+  - 'Suggestion: the ''Cinder Point'' label sits within a few pixels of the Basalt
+    Quay-Ostra edge; a slot with more clearance would read calmer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: centred title 'network-weighted · python · plotly · anyplot.ai' in dark ink; 15 country labels in dark ink, each placed away from its edges; bottom-left caption box (elevated bg, INK_SOFT border) reading 'Edge width = Trade volume (billion USD) / thin: 35 · thick: 620 / Node size = weighted degree'. All readable.
-      Data: #009E73 nodes sized by weighted degree (USA and China largest) with grey outlines; 29 green edges 1.5-10.5 px with opacity rising with weight; USA-Canada, USA-Mexico, USA-China thickest. North American/Asian cluster left, UK and India in the middle, European cluster lower right.
+      Chrome: centred title 'network-weighted · python · plotly · anyplot.ai' in dark ink; 15 airport labels in dark ink beside their nodes, none crossed by an edge; a key box on the elevated surface below the network with 'Flights per week' in bold, three grey sample lines labelled 4, 51 and 98, group swatches Main Island / Coral Isles / Volcano Isles and 'Node size: all flights per week'. All readable.
+      Data: opaque nodes in group colors (#009E73 Main Island, #C475FD Coral Isles, #4467A3 Volcano Isles) with page-colored rings, sized by total flights (Port Halden largest); 26 grey edges whose width grows with flights; Port Halden-Kestrel Bay, Port Halden-Pearl Atoll and Port Halden-Cinder Point clearly heaviest. The network fills the plot area: Volcano Isles left, Coral Isles right, Main Island centre and bottom. No edge passes behind a foreign node.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, node labels and caption text in light ink; caption box dark elevated with light border. No dark-on-dark text.
-      Data: identical #009E73 nodes and edges and the same layout; low-alpha edges read darker on the dark surface but the thinnest (India-UK, Spain-Italy) remain visible.
+      Chrome: title, airport labels and key text in light ink; key box dark elevated with a light border; node rings in the page color. No dark-on-dark text.
+      Data: the same group colors as the light render, the same layout; edges in light grey, the thinnest (Tavish-Tarn Key) still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,75 +55,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, node labels and caption 10 px at scale 4; all text readable
-          in both themes
+        comment: 'Title 16 px, node labels and key text 10 px at scale 4; all text
+          dark on #FAF8F1 and light on #1A1A17, readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label collides with an edge, node or other label; each label takes
-          the slot farthest from its edges
+        comment: Every label takes the slot with the fewest edge, node and label hits;
+          Cinder Point and Pearl Atoll labels sit close to edges but stay clear; nodes
+          never touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Edges 1.5-10.5 px with an alpha ramp; thinnest (India-UK 35) still
-          visible in both themes; nodes 9-33 px with outline
+        comment: Edges 1.6-10 px base (about 6-40 px in the PNG); the thinnest (Tavish-Tarn
+          Key, 4) visible in both themes; opaque nodes 10-32 px with page-colored
+          outline; key glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, width is the encoding; no red-green signal
+        comment: Green, purple and blue groups are CVD-distinct; weight is carried
+          by width alone in neutral grey
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; network spans the plot area, caption bottom-left clear
-          of nodes; nothing cut off
+        comment: 3200x1800; the network fills the plot area edge to edge, the key
+          sits centered below it; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes hidden as a network requires; caption names the weight with
-          its unit (billion USD)
+        comment: No axes, as a network requires; the key names the weight with its
+          unit (Flights per week)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Nodes and edges #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
-          chrome flips correctly'
+        comment: 'Groups take Imprint positions 1-3 (#009E73, #C475FD, #4467A3) in
+          both renders; edges INK_MUTED; backgrounds #FAF8F1 / #1A1A17; chrome flips
+          correctly'
     design_excellence:
       score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'The style-guide baseline: brand hue, theme tokens, explicit sizes,
-          elevated caption box; nothing beyond it'
+        comment: A structured two-row key panel (bold weight title, sample lines,
+          group swatches, node-size note) on the elevated surface, and opaque nodes
+          ringed in the page color so edges end cleanly at them
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: 'Labels placed in the angular slot farthest from every edge at the
-          node, and a minimum-gap relaxation keeps nodes apart: placement decided
-          for this chart'
+        comment: Label slots chosen by a cost over edges, nodes and other labels;
+          a relaxation keeps every node clear of the edges it does not join; the layout
+          stretched to the plot area with padding for labels
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Edge opacity rises with width, so the USA-Canada/Mexico/China corridor
-          reads as the focal hub and light links recede
+        comment: Port Halden reads as the hub from the data alone; no hierarchy chosen
+          beyond the encodings the spec asks for
     spec_compliance:
       score: 15
       max: 15
@@ -140,23 +144,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: width grows with weight, spring layout without axes,
-          caption with thin/thick values, node size named as weighted degree, nodes
-          and labels on top of edges'
+        comment: C1 width linear in weight; C2 spring layout, no axes; C3 three sample
+          lines 4/51/98 at the edges' widths and color; C4 node size and group color
+          named in the key; C5 no edge behind a foreign node, nodes and labels on
+          top; pairs summed across rows
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Edge width linear in weight, node size linear in weighted degree;
-          positions from layout (layout-positioned type, relaxation exempt)
+        comment: Edge width and node size linear in the data; positions from the layout
+          (layout-positioned type, relaxation exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'network-weighted · python · plotly · anyplot.ai'; single series;
-          caption explains both encodings
+        comment: Title 'network-weighted · python · plotly · anyplot.ai'; the key
+          explains width, group color and node size in reader text
     data_quality:
       score: 15
       max: 15
@@ -166,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '15 nodes, 29 edges from 35 to 620: hubs, a European cluster, peripheral
-          single-link nodes, wide weight range'
+        comment: 15 nodes, 26 pairs from 4 to 98 with three clearly heavier, three
+          groups, intra- and inter-group links, peripheral light links
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible bilateral trade network in billion USD with real country
-          names, neutral
+        comment: Weekly flights between airports of an invented island state with
+          invented names, as the spec asks for invented weights
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitudes plausible (USA-Canada 620, USA-China 580); caption values
-          35 and 620 match data min/max; spec has no Check values
+        comment: 4-98 flights per week plausible for a small island network; key values
+          4, 51, 98 match data min, midpoint and max; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -191,13 +196,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Top-to-bottom script; closest_on_segment (geometry helper) and key_label
+          (one annotation dict) are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded default_rng(42) for the layout start
+        comment: default_rng(LAYOUT_SEED=7)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,7 +223,7 @@ review:
         max: 1
         passed: true
         comment: write_image plot-{THEME}.png 800x450 scale 4 plus write_html; current
-          Plotly 7 API
+          API
     library_mastery:
       score: 5
       max: 10
@@ -227,32 +233,33 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'go.Scatter line traces per edge and one markers+text trace with
-          per-point textposition: the standard plotly network pattern, nothing beyond
-          it'
+        comment: 'go.Scatter line trace per edge and one markers+text trace with per-point
+          textposition: the standard plotly network pattern'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Hover text written for the chart''s values: per-edge weight and
-          per-node weighted degree in the HTML'
+        comment: Pixel-anchored layout shapes (xsizemode/ysizemode pixel) for the
+          key, and edge hover along the whole line via interpolated points with themed
+          hoverlabels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-05T03:32:09Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-26T00:14:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
+  - custom-legend
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
+  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
-  - linewidth
+  - edge-highlighting
