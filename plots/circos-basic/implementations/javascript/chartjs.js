@@ -11,36 +11,36 @@ const SOURCE = "Chromosome";  // role: source
 const TARGET = "Linked chromosome";  // role: target
 const VALUE = "Supporting reads";  // role: value
 const SIZE = "Size (Mb)";  // role: segment_size
-const EXPRESSION = "Expression (log2FC)";  // role: track_data
+const DENSITY = "Gene density (genes per Mb)";  // role: track_data
 
 // Data: replace this block with your own records, one object per link. The
-// size and the expression of a segment repeat on each row of that source.
+// size and the gene density of a segment repeat on each row of that source.
 // Sizes are approximate human karyotype lengths for chr1-chr8; links are
 // undirected structural variants (supporting read count).
 const data = [
-  { [SOURCE]: "Chr1", [TARGET]: "Chr2", [VALUE]: 45, [SIZE]: 248, [EXPRESSION]: 1.8 },
-  { [SOURCE]: "Chr1", [TARGET]: "Chr3", [VALUE]: 12, [SIZE]: 248, [EXPRESSION]: 1.8 },
-  { [SOURCE]: "Chr1", [TARGET]: "Chr5", [VALUE]: 30, [SIZE]: 248, [EXPRESSION]: 1.8 },
-  { [SOURCE]: "Chr1", [TARGET]: "Chr7", [VALUE]: 8, [SIZE]: 248, [EXPRESSION]: 1.8 },
-  { [SOURCE]: "Chr2", [TARGET]: "Chr4", [VALUE]: 55, [SIZE]: 242, [EXPRESSION]: -1.4 },
-  { [SOURCE]: "Chr2", [TARGET]: "Chr6", [VALUE]: 22, [SIZE]: 242, [EXPRESSION]: -1.4 },
-  { [SOURCE]: "Chr3", [TARGET]: "Chr4", [VALUE]: 18, [SIZE]: 198, [EXPRESSION]: 0.6 },
-  { [SOURCE]: "Chr3", [TARGET]: "Chr6", [VALUE]: 40, [SIZE]: 198, [EXPRESSION]: 0.6 },
-  { [SOURCE]: "Chr3", [TARGET]: "Chr7", [VALUE]: 10, [SIZE]: 198, [EXPRESSION]: 0.6 },
-  { [SOURCE]: "Chr4", [TARGET]: "Chr5", [VALUE]: 25, [SIZE]: 190, [EXPRESSION]: -2.2 },
-  { [SOURCE]: "Chr4", [TARGET]: "Chr8", [VALUE]: 33, [SIZE]: 190, [EXPRESSION]: -2.2 },
-  { [SOURCE]: "Chr5", [TARGET]: "Chr6", [VALUE]: 15, [SIZE]: 181, [EXPRESSION]: 1.1 },
-  { [SOURCE]: "Chr5", [TARGET]: "Chr7", [VALUE]: 48, [SIZE]: 181, [EXPRESSION]: 1.1 },
-  { [SOURCE]: "Chr6", [TARGET]: "Chr8", [VALUE]: 20, [SIZE]: 170, [EXPRESSION]: -0.5 },
-  { [SOURCE]: "Chr7", [TARGET]: "Chr8", [VALUE]: 28, [SIZE]: 159, [EXPRESSION]: 2.4 },
-  { [SOURCE]: "Chr8", [TARGET]: "Chr2", [VALUE]: 14, [SIZE]: 145, [EXPRESSION]: -1.7 },
+  { [SOURCE]: "Chr1", [TARGET]: "Chr2", [VALUE]: 45, [SIZE]: 248, [DENSITY]: 8.3 },
+  { [SOURCE]: "Chr1", [TARGET]: "Chr3", [VALUE]: 12, [SIZE]: 248, [DENSITY]: 8.3 },
+  { [SOURCE]: "Chr1", [TARGET]: "Chr5", [VALUE]: 30, [SIZE]: 248, [DENSITY]: 8.3 },
+  { [SOURCE]: "Chr1", [TARGET]: "Chr7", [VALUE]: 8, [SIZE]: 248, [DENSITY]: 8.3 },
+  { [SOURCE]: "Chr2", [TARGET]: "Chr4", [VALUE]: 55, [SIZE]: 242, [DENSITY]: 5.4 },
+  { [SOURCE]: "Chr2", [TARGET]: "Chr6", [VALUE]: 22, [SIZE]: 242, [DENSITY]: 5.4 },
+  { [SOURCE]: "Chr3", [TARGET]: "Chr4", [VALUE]: 18, [SIZE]: 198, [DENSITY]: 5.4 },
+  { [SOURCE]: "Chr3", [TARGET]: "Chr6", [VALUE]: 40, [SIZE]: 198, [DENSITY]: 5.4 },
+  { [SOURCE]: "Chr3", [TARGET]: "Chr7", [VALUE]: 10, [SIZE]: 198, [DENSITY]: 5.4 },
+  { [SOURCE]: "Chr4", [TARGET]: "Chr5", [VALUE]: 25, [SIZE]: 190, [DENSITY]: 4.0 },
+  { [SOURCE]: "Chr4", [TARGET]: "Chr8", [VALUE]: 33, [SIZE]: 190, [DENSITY]: 4.0 },
+  { [SOURCE]: "Chr5", [TARGET]: "Chr6", [VALUE]: 15, [SIZE]: 181, [DENSITY]: 4.9 },
+  { [SOURCE]: "Chr5", [TARGET]: "Chr7", [VALUE]: 48, [SIZE]: 181, [DENSITY]: 4.9 },
+  { [SOURCE]: "Chr6", [TARGET]: "Chr8", [VALUE]: 20, [SIZE]: 170, [DENSITY]: 6.2 },
+  { [SOURCE]: "Chr7", [TARGET]: "Chr8", [VALUE]: 28, [SIZE]: 159, [DENSITY]: 5.8 },
+  { [SOURCE]: "Chr8", [TARGET]: "Chr2", [VALUE]: 14, [SIZE]: 145, [DENSITY]: 4.8 },
 ];
 
 // Plot: reads only data and the constants above
 // Segments in the order of their source rows, then any only ever a target.
 const chromNames = [...new Set([...data.map((d) => d[SOURCE]), ...data.map((d) => d[TARGET])])];
 const segmentSizes = chromNames.map((name) => data.find((d) => d[SOURCE] === name)?.[SIZE] ?? 0);
-const expression = chromNames.map((name) => data.find((d) => d[SOURCE] === name)?.[EXPRESSION] ?? 0);
+const density = chromNames.map((name) => data.find((d) => d[SOURCE] === name)?.[DENSITY] ?? 0);
 const links = data.map((d) => [chromNames.indexOf(d[SOURCE]), chromNames.indexOf(d[TARGET]), d[VALUE]]);
 
 const n = chromNames.length;
@@ -54,52 +54,72 @@ const nodeTotal = linkMatrix.map((row) => row.reduce((a, b) => a + b, 0));
 // Each chromosome keeps a distinct Imprint hue (brand green leads at slot 0).
 const segmentColors = chromNames.map((_, i) => t.palette[i % t.palette.length]);
 
-// --- Diverging colormap (imprint_div) for the expression track --------------
-const hexToRgb = (hex) => {
-  const h = hex.replace("#", "");
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-};
-const rgbToHex = ([r, g, b]) =>
-  `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
-const lerpRgb = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+// Bars grow from zero; a full bar is 10 genes per Mb, or the next whole number above the data.
+const fullBar = Math.max(10, Math.ceil(Math.max(...density)));
+const barColor = t.divMarks[Math.floor(t.divMarks.length / 2)][1]; // the neutral gray of the marks ramp
 
-// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB.
-const rampAt = (stops, v) => {
-  const x = Math.min(1, Math.max(0, v));
-  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
-  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
-  return rgbToHex(lerpRgb(hexToRgb(c0), hexToRgb(c1), (x - p0) / (p1 - p0)));
-};
-const maxAbsExpression = Math.max(...expression.map(Math.abs));
-const divergingColor = (value) => rampAt(t.divMarks, 0.5 + 0.5 * (value / maxAbsExpression)); // 0.5 = midpoint
-const trackColors = expression.map(divergingColor);
+const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+const captionLines = [
+  `Arc length: ${lowerFirst(SIZE)} · ribbon width: ${lowerFirst(VALUE)}`,
+  `Inner bars: gene density, full bar = ${fullBar} genes per Mb`,
+];
 
 const hexToRgba = (hex, alpha) => {
-  const [r, g, b] = hexToRgb(hex);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  const h = hex.replace("#", "");
+  return `rgba(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}, ${alpha})`;
 };
 
-// --- Structural-variant ribbon plugin ---------------------------------------
+// --- Circos plugin: names, density bars, ribbons, caption -------------------
 // Chart.js has no native circos/chord type, but its plugin API exposes the
-// live canvas plus the doughnut's computed arc geometry. Ribbons anchor to
-// the inner edge of the expression track (dataset 1) and bow through the
-// centre; ribbon end-width is proportional to link strength. Weak links get
-// an opacity/stroke floor so they stay legible under denser overlaps, and
-// links are layered strongest first. No external library, no community plugin: pure
-// Chart.js extensibility (same technique used for chord-basic's ribbons,
-// generalised here to a sparse link list plus a second concentric data
-// track).
-const linkValues = links.map(([, , value]) => value);
-const lowValueThreshold = Math.min(...linkValues) + (Math.max(...linkValues) - Math.min(...linkValues)) * 0.25;
-const circosRibbons = {
-  id: "circosRibbons",
+// live canvas plus the doughnut's computed arc geometry. Dataset 0 is the
+// segment ring and dataset 1 the pale band that carries the density bars;
+// ribbons anchor to the band's inner edge and bow through the centre, and
+// their end-width is proportional to the supporting reads on one global scale.
+// Each ribbon is kept as a Path2D so hovering it can name the link.
+let ribbonPaths = [];
+let hovered = null;
+
+const circosPlugin = {
+  id: "circosPlugin",
   afterDatasetsDraw(chart) {
     const segmentArcs = chart.getDatasetMeta(0).data;
     const trackArcs = chart.getDatasetMeta(1).data;
     if (!segmentArcs.length || !trackArcs.length) return;
 
-    const { x: cx, y: cy } = segmentArcs[0].getProps(["x", "y"], true);
-    const innerR = trackArcs[0].getProps(["innerRadius"], true).innerRadius;
+    const { x: cx, y: cy, outerRadius } = segmentArcs[0].getProps(["x", "y", "outerRadius"], true);
+    const { innerRadius: innerR, outerRadius: bandOuterR } = trackArcs[0].getProps(["innerRadius", "outerRadius"], true);
+    const ctx = chart.ctx;
+    const pointAt = (angle, r) => [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+    ctx.save();
+
+    // Chromosome names beside their arcs, level, never rotated.
+    ctx.font = "600 21px sans-serif";
+    ctx.fillStyle = t.ink;
+    let lowestName = cy + outerRadius;
+    segmentArcs.forEach((arc, i) => {
+      const { startAngle, endAngle } = arc.getProps(["startAngle", "endAngle"], true);
+      const mid = (startAngle + endAngle) / 2;
+      const [x, y] = pointAt(mid, outerRadius + 16);
+      const cos = Math.cos(mid);
+      const sin = Math.sin(mid);
+      ctx.textAlign = Math.abs(cos) < 0.3 ? "center" : cos > 0 ? "left" : "right";
+      ctx.textBaseline = sin > 0.5 ? "top" : sin < -0.5 ? "bottom" : "middle";
+      ctx.fillText(chromNames[i], x, y);
+      lowestName = Math.max(lowestName, y + (sin > 0.5 ? 24 : sin > -0.5 ? 12 : 0));
+    });
+
+    // Density bars in the pale band, growing from the band's inner edge.
+    const pad = 0.012;
+    ctx.fillStyle = barColor;
+    trackArcs.forEach((arc, i) => {
+      const { startAngle, endAngle } = arc.getProps(["startAngle", "endAngle"], true);
+      const top = innerR + (bandOuterR - innerR) * Math.min(1, density[i] / fullBar);
+      ctx.beginPath();
+      ctx.arc(cx, cy, top, startAngle + pad, endAngle - pad);
+      ctx.arc(cx, cy, innerR, endAngle - pad, startAngle + pad, true);
+      ctx.closePath();
+      ctx.fill();
+    });
 
     // One global scale for every slot: radians per supporting read, the largest
     // that still fits each segment's links inside its own arc (with a margin).
@@ -117,47 +137,51 @@ const circosRibbons = {
       });
     });
 
-    const pointAt = (angle, r) => [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+    // Strongest first, weakest last, all with the same opacity.
+    ribbonPaths = [...links]
+      .sort((a, b) => b[2] - a[2])
+      .map(([i, j, value]) => {
+        const [si0, si1] = slot[i][j];
+        const [sj0, sj1] = slot[j][i];
+        const [xi, yi] = pointAt(si0, innerR);
+        const [xj, yj] = pointAt(sj0, innerR);
 
-    const pairsByValue = [...links].sort((a, b) => b[2] - a[2]);
+        const path = new Path2D();
+        path.moveTo(xi, yi);
+        path.arc(cx, cy, innerR, si0, si1);    // ride segment i's inner edge
+        path.quadraticCurveTo(cx, cy, xj, yj); // bow through the centre to j
+        path.arc(cx, cy, innerR, sj0, sj1);    // ride segment j's inner edge
+        path.quadraticCurveTo(cx, cy, xi, yi); // bow back through the centre
+        path.closePath();
 
-    const ctx = chart.ctx;
-    ctx.save();
-    ctx.lineJoin = "round";
-
-    const drawRibbon = (i, j, { fillAlpha, strokeAlpha, lineWidth }) => {
-      const [si0, si1] = slot[i][j];
-      const [sj0, sj1] = slot[j][i];
-      const [xi, yi] = pointAt(si0, innerR);
-      const [xj, yj] = pointAt(sj0, innerR);
-
-      ctx.beginPath();
-      ctx.moveTo(xi, yi);
-      ctx.arc(cx, cy, innerR, si0, si1);    // ride segment i's inner edge
-      ctx.quadraticCurveTo(cx, cy, xj, yj); // bow through the centre to j
-      ctx.arc(cx, cy, innerR, sj0, sj1);    // ride segment j's inner edge
-      ctx.quadraticCurveTo(cx, cy, xi, yi); // bow back through the centre
-      ctx.closePath();
-
-      const dominant = Math.min(i, j);
-      ctx.fillStyle = hexToRgba(segmentColors[dominant], fillAlpha);
-      ctx.lineWidth = lineWidth;
-      ctx.strokeStyle = hexToRgba(segmentColors[dominant], strokeAlpha);
-      ctx.fill();
-      ctx.stroke();
-    };
-
-    // Strongest first, weakest last; each weak link gets an opacity/stroke
-    // floor so it does not disappear under denser overlaps.
-    for (const [i, j, value] of pairsByValue) {
-      const isFaint = value <= lowValueThreshold;
-      drawRibbon(i, j, {
-        fillAlpha: isFaint ? 0.65 : 0.5,
-        strokeAlpha: isFaint ? 0.95 : 0.85,
-        lineWidth: isFaint ? 2 : 1.5,
+        const color = segmentColors[Math.min(i, j)];
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 1.5;
+        ctx.fillStyle = hexToRgba(color, 0.55);
+        ctx.strokeStyle = hexToRgba(color, 0.9);
+        ctx.fill(path);
+        ctx.stroke(path);
+        return { path, text: `${chromNames[i]} – ${chromNames[j]}: ${value} ${lowerFirst(VALUE)}` };
       });
-    }
+
+    // Caption, with a clear gap below the lowest name.
+    ctx.fillStyle = t.inkSoft;
+    ctx.font = "19px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    captionLines.forEach((line, k) => ctx.fillText(line, cx, lowestName + 34 + k * 28));
     ctx.restore();
+  },
+  // Name the link under the pointer through the chart's own tooltip.
+  afterEvent(chart, args) {
+    const { event } = args;
+    if (args.replay || event.type !== "mousemove" || event.x == null) return;
+    const index = ribbonPaths.map((r) => chart.ctx.isPointInPath(r.path, event.x * (chart.currentDevicePixelRatio || 1), event.y * (chart.currentDevicePixelRatio || 1))).lastIndexOf(true);
+    hovered = index >= 0 ? ribbonPaths[index].text : null;
+    if (hovered) {
+      chart.tooltip.setActiveElements([{ datasetIndex: 0, index: 0 }], { x: event.x, y: event.y });
+      chart.update();
+    }
   },
 };
 
@@ -165,8 +189,8 @@ const circosRibbons = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart: two concentric doughnut rings (segments + expression track) ----
-// plus the structural-variant ribbon plugin bowing through the centre.
+// --- Chart: two concentric doughnut rings (segments + pale band for the bars)
+// plus the circos plugin above.
 new Chart(canvas, {
   type: "doughnut",
   data: {
@@ -176,17 +200,17 @@ new Chart(canvas, {
         label: SOURCE,
         data: segmentSizes,
         backgroundColor: segmentColors,
-        borderColor: t.pageBg,
-        borderWidth: 3,
+        borderWidth: 0,
+        spacing: 8,
         radius: "100%",
         cutout: "80%",
       },
       {
-        label: EXPRESSION,
+        label: DENSITY,
         data: segmentSizes,
-        backgroundColor: trackColors,
-        borderColor: t.pageBg,
-        borderWidth: 2,
+        backgroundColor: hexToRgba(t.ink, 0.1),
+        borderWidth: 0,
+        spacing: 8,
         radius: "78%",
         cutout: "64%",
       },
@@ -196,51 +220,28 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: 28 },
+    layout: { padding: { top: 30, bottom: 130, left: 80, right: 80 } },
     plugins: {
       title: {
         display: true,
         text: "circos-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22, weight: "600" },
-        padding: { top: 4, bottom: 18 },
+        padding: { top: 4, bottom: 48 },
       },
-      legend: {
-        position: "bottom",
-        labels: {
-          color: t.ink,
-          font: { size: 16 },
-          padding: 18,
-          boxWidth: 16,
-          boxHeight: 16,
-          // Chromosome entries plus a key for the diverging expression track.
-          generateLabels: (chart) => [
-            ...Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart),
-            ...[
-              [`${EXPRESSION} < 0`, t.divMarks[0][1]],
-              [`${EXPRESSION} > 0`, t.divMarks[t.divMarks.length - 1][1]],
-            ].map(([text, color]) => ({
-              text,
-              fillStyle: color,
-              strokeStyle: color,
-              fontColor: t.ink,
-              lineWidth: 0,
-              hidden: false,
-              datasetIndex: 1,
-            })),
-          ],
-        },
-        onClick: () => {},
-      },
+      legend: { display: false },
       tooltip: {
         callbacks: {
+          title: (items) => (hovered ? "" : items[0].label),
           label: (item) =>
-            item.datasetIndex === 0
-              ? `${item.label}: ${item.parsed} Mb`
-              : `${item.label} expression: ${expression[item.dataIndex].toFixed(1)} log2FC`,
+            hovered
+              ? hovered
+              : item.datasetIndex === 0
+                ? `${SIZE}: ${item.parsed}`
+                : `${DENSITY}: ${density[item.dataIndex].toFixed(1)}`,
         },
       },
     },
   },
-  plugins: [circosRibbons],
+  plugins: [circosPlugin],
 });
