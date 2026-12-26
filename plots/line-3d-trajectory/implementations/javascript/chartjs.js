@@ -390,7 +390,8 @@ const chart = new Chart(canvas, {
           font: { size: 18 },
           usePointStyle: true,
           padding: 24,
-          filter: (item, chartData) => !chartData.datasets[item.datasetIndex].isAxis,
+          // The path's colors are explained by the color bar; a legend sample would show one of them
+          filter: (item, chartData) => item.datasetIndex > 0 && !chartData.datasets[item.datasetIndex].isAxis,
         },
       },
       tooltip: {
