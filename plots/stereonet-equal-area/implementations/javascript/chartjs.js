@@ -1,7 +1,7 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -17,7 +17,7 @@ const GRID = t.grid;
 const DEG = Math.PI / 180;
 const NET_MARGIN = 0.84; // share of the half canvas that the primitive circle takes
 const DENSITY_LEVELS = [2, 4, 6, 8]; // Kamb contour levels, in standard deviations
-const GN = 64; // density-grid resolution
+const GN = 161; // density-grid resolution
 
 // Lower-hemisphere equal-area (Schmidt) projection of a line (trend, plunge)
 // onto the unit net; north is +y.
@@ -28,7 +28,7 @@ const project = (trendDeg, plungeDeg) => {
 };
 
 // Great circle of a plane (dip direction, dip) as projected points.
-const planeGreatCircle = (dipDirDeg, dipDeg, n = 180) => {
+const planeGreatCircle = (dipDirDeg, dipDeg, n = 360) => {
   const dd = dipDirDeg * DEG;
   const d = dipDeg * DEG;
   const sdir = (dipDirDeg - 90) * DEG; // strike direction
@@ -102,8 +102,8 @@ for (let dip = 10; dip <= 80; dip += 10) {
 for (let alpha = 10; alpha <= 170; alpha += 10) {
   const a = alpha * DEG;
   const pts = [];
-  for (let i = 0; i <= 180; i++) {
-    const b = (Math.PI * i) / 180;
+  for (let i = 0; i <= 360; i++) {
+    const b = (Math.PI * i) / 360;
     const east = Math.sin(a) * Math.cos(b);
     const north = Math.cos(a);
     const up = -Math.sin(a) * Math.sin(b);
@@ -124,22 +124,31 @@ const KAMB_A = 3 / (N + 3); // counting-circle area fraction (k = 3 sigma)
 const COS_RC = 1 - KAMB_A;
 const EXPECTED = N * KAMB_A;
 const SIGMA = Math.sqrt(N * KAMB_A * (1 - KAMB_A));
-const gridPos = Array.from({ length: GN }, (_, k) => -1 + (2 * k) / (GN - 1));
+const GRID_EXTENT = 1.08; // the grid reaches past the rim; the primitive clips it
+const gridPos = Array.from({ length: GN }, (_, k) => -GRID_EXTENT + (2 * GRID_EXTENT * k) / (GN - 1));
 const density = new Float64Array(GN * GN);
 for (let j = 0; j < GN; j++) {
   for (let i = 0; i < GN; i++) {
     const px = gridPos[i];
     const py = gridPos[j];
     const r = Math.hypot(px, py);
-    if (r > 1) {
-      density[j * GN + i] = NaN;
-      continue;
-    }
-    const zeta = 2 * Math.asin(Math.min(1, r / Math.SQRT2));
+    const zeta = 2 * Math.asin(Math.min(1, Math.min(r, 1) / Math.SQRT2)); // past the rim: the rim value
     const trend = Math.atan2(px, py);
     const node = [Math.sin(zeta) * Math.sin(trend), Math.sin(zeta) * Math.cos(trend), Math.cos(zeta)];
-    const count = poleVecs.filter((v) => node[0] * v[0] + node[1] * v[1] + node[2] * v[2] >= COS_RC).length;
+    const count = poleVecs.filter((v) => Math.abs(node[0] * v[0] + node[1] * v[1] + node[2] * v[2]) >= COS_RC).length; // axial data: a pole and its antipode count alike
     density[j * GN + i] = (count - EXPECTED) / SIGMA;
+  }
+}
+
+// The counts are whole numbers, so the grid is blurred a little to give smooth contours.
+for (let pass = 0; pass < 4; pass++) {
+  const prev = Float64Array.from(density);
+  for (let j = 1; j < GN - 1; j++) {
+    for (let i = 1; i < GN - 1; i++) {
+      let sum = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) sum += prev[(j + dj) * GN + i + di];
+      density[j * GN + i] = sum / 9;
+    }
   }
 }
 
@@ -162,6 +171,45 @@ const edgePoint = (level, edge, i, j, v) => {
   const f = (level - va) / (vb - va);
   return { x: xa + f * (xb - xa), y: ya + f * (yb - ya) };
 };
+// Chaikin corner cutting: rounds the stair steps of the counted density.
+const smooth = (line) => {
+  const out = [line[0]];
+  for (let k = 0; k < line.length - 1; k++) {
+    const [p, q] = [line[k], line[k + 1]];
+    out.push({ x: 0.75 * p.x + 0.25 * q.x, y: 0.75 * p.y + 0.25 * q.y }, { x: 0.25 * p.x + 0.75 * q.x, y: 0.25 * p.y + 0.75 * q.y });
+  }
+  out.push(line[line.length - 1]);
+  return out;
+};
+// Join segments that share an end point into continuous polylines.
+const chainSegments = (segs) => {
+  const key = (p) => `${Math.round(p.x * 1e7)},${Math.round(p.y * 1e7)}`;
+  const ends = new Map();
+  segs.forEach((s, k) => s.forEach((p) => ends.set(key(p), [...(ends.get(key(p)) ?? []), k])));
+  const used = new Set();
+  const lines = [];
+  const walk = (line, forward) => {
+    for (;;) {
+      const tip = forward ? line[line.length - 1] : line[0];
+      const next = (ends.get(key(tip)) ?? []).find((k) => !used.has(k));
+      if (next === undefined) return;
+      used.add(next);
+      const [a, b] = segs[next];
+      const far = key(a) === key(tip) ? b : a;
+      if (forward) line.push(far);
+      else line.unshift(far);
+    }
+  };
+  segs.forEach((s, k) => {
+    if (used.has(k)) return;
+    used.add(k);
+    const line = [s[0], s[1]];
+    walk(line, true);
+    walk(line, false);
+    lines.push(line);
+  });
+  return lines.filter((l) => l.length >= 12).map(smooth).map(smooth);
+};
 const contourSegments = (level) => {
   const segs = [];
   for (let j = 0; j < GN - 1; j++) {
@@ -177,18 +225,22 @@ const contourSegments = (level) => {
       (MS_EDGES[ci] || []).forEach(([e1, e2]) => segs.push([edgePoint(level, e1, i, j, v), edgePoint(level, e2, i, j, v)]));
     }
   }
-  return segs;
+  return chainSegments(segs);
 };
 
-const lineStyle = { showLine: true, pointRadius: 0, pointHitRadius: 0, tension: 0, fill: false };
+const CONTOUR_ALPHA = (idx) => 0.6 + idx * 0.1;
+const CONTOUR_WIDTH = (idx) => 2.5 + idx * 0.5;
+const lineStyle = { showLine: true, pointRadius: 0, pointHitRadius: 0, tension: 0, fill: false, borderCapStyle: "round", borderJoinStyle: "round" };
 const datasets = [
-  { ...lineStyle, label: "Equal-area net", data: polylines(netCurves), borderColor: GRID, borderWidth: 1 },
+  { ...lineStyle, label: "Equal-area net", data: polylines(netCurves), borderColor: hexA(INK, 0.1), borderWidth: 1, order: 5 },
   ...DENSITY_LEVELS.map((lv, idx) => ({
     ...lineStyle,
-    label: `Kamb density ${lv}σ`,
+    label: `Pole density ${lv}σ`,
     data: polylines(contourSegments(lv)),
-    borderColor: hexA(INK_SOFT, 0.28 + idx * 0.16),
-    borderWidth: 1 + idx * 0.25,
+    order: 3,
+    clipToNet: true,
+    borderColor: hexA(INK_SOFT, CONTOUR_ALPHA(idx)),
+    borderWidth: CONTOUR_WIDTH(idx),
   })),
   ...features.map((f) => ({
     ...lineStyle,
@@ -196,18 +248,22 @@ const datasets = [
     data: polylines(
       data.filter((d) => d[FEATURE] === f).map((d) => planeGreatCircle(d[DIP_DIRECTION], d[DIP])),
     ),
-    borderColor: hexA(colorOf(f), 0.22),
-    borderWidth: 1,
+    borderColor: hexA(colorOf(f), 0.9),
+    borderWidth: 2.5,
+    order: 2,
   })),
   ...features.map((f) => ({
     label: f,
     data: data
       .filter((d) => d[FEATURE] === f)
-      .map((d) => project(d[DIP_DIRECTION] + 180, 90 - d[DIP])), // pole to the plane
+      .map((d) => ({ ...project(d[DIP_DIRECTION] + 180, 90 - d[DIP]), strike: d[STRIKE], dip: d[DIP] })), // pole to the plane
     backgroundColor: colorOf(f),
     pointBorderColor: PAGE,
     borderWidth: 1.2,
     pointRadius: 5.5,
+    pointHoverRadius: 8,
+    order: 1,
+    isPole: true,
   })),
 ];
 
@@ -240,6 +296,20 @@ const netChrome = {
     ctx.fillStyle = ELEV;
     ctx.fill();
     ctx.restore();
+  },
+  beforeDatasetDraw(chart, args) {
+    if (!args.meta._dataset.clipToNet) return;
+    const { ctx, scales } = chart;
+    const cx = scales.x.getPixelForValue(0);
+    const cy = scales.y.getPixelForValue(0);
+    const R = scales.x.getPixelForValue(1) - cx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+    ctx.clip();
+  },
+  afterDatasetDraw(chart, args) {
+    if (args.meta._dataset.clipToNet) chart.ctx.restore();
   },
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
@@ -299,6 +369,7 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: 10 },
+    interaction: { mode: "nearest", intersect: true },
     scales: {
       x: { display: false, min: -1 / NET_MARGIN, max: 1 / NET_MARGIN },
       y: { display: false, min: -1 / NET_MARGIN, max: 1 / NET_MARGIN },
@@ -337,17 +408,33 @@ new Chart(canvas, {
               fontColor: INK,
             })),
             ...DENSITY_LEVELS.map((lv, idx) => ({
-              text: `Kamb ${lv}σ`,
+              text: idx === 0 ? `Pole density ${lv}σ` : `${lv}σ`,
               pointStyle: "line",
               fillStyle: "transparent",
-              strokeStyle: hexA(INK_SOFT, 0.28 + idx * 0.16),
-              lineWidth: 1 + idx * 0.25,
+              strokeStyle: hexA(INK_SOFT, CONTOUR_ALPHA(idx)),
+              lineWidth: CONTOUR_WIDTH(idx),
               fontColor: INK,
             })),
           ],
         },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        filter: (item) => item.dataset.isPole === true,
+        displayColors: false,
+        backgroundColor: ELEV,
+        titleColor: INK,
+        bodyColor: INK,
+        borderColor: INK_SOFT,
+        borderWidth: 1,
+        titleFont: { size: 16, weight: "600" },
+        callbacks: {
+          title: () => "",
+          label: (item) => {
+            const p = item.raw;
+            return `${item.dataset.label}, strike ${Math.round(p.strike) % 360}°, dip ${Math.round(p.dip)}°`;
+          },
+        },
+      },
     },
   },
   plugins: [squareArea, netChrome],

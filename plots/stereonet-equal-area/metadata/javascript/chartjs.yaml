@@ -2,61 +2,60 @@ library: chartjs
 language: javascript
 specification_id: stereonet-equal-area
 created: '2026-06-16T21:38:03Z'
-updated: '2026-12-15T12:35:49Z'
+updated: '2026-12-26T17:38:25Z'
 generated_by: claude-sonnet
-workflow_run: 49540258285
+workflow_run: 51982845483
 issue: 4576
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - 'Genuine lower-hemisphere Schmidt projection: poles at trend dip-direction+180
-    / plunge 90-dip sit opposite their dip direction (bedding 118/24 poles NW near
-    the center, joints 207/79 poles at the NNE rim, faults 43/58 poles SW mid-net),
-    and great circles bow toward their dip directions'
-  - 'Every data layer is a Chart.js scatter dataset: the equal-area net, four Kamb
-    density levels, per-feature great circles as NaN-separated polylines and the poles;
-    plugins only add the net card, primitive circle, perimeter ticks and N arrow'
-  - Kamb density (counting circle k = 3 sigma) contoured by marching squares closes
-    around all three clusters and stays inside the primitive
-  - The legend's generateLabels keys both the feature types (filled circles) and the
-    four Kamb levels (graded line samples)
+  - 'Genuine lower-hemisphere Schmidt projection: bedding (dip direction 118, dip
+    24) poles sit NW near the center, joint (207/79) poles at the NNE rim, fault (43/58)
+    poles SW mid-net, and every great circle runs strike to strike, bowed toward its
+    dip direction'
+  - 'Every data layer is a Chart.js scatter dataset: the equal-area net, four density
+    levels and the per-feature great circles as NaN-separated showLine polylines,
+    plus the poles; dataset order puts poles on top, contours under the great circles
+    and the net at the back'
+  - Axial Kamb counting (a pole and its antipode count alike) on a grid that reaches
+    past the rim, clipped to the primitive by per-dataset beforeDatasetDraw/afterDatasetDraw
+    hooks, gives contours that close around all three clusters and run unbroken to
+    the rim
+  - The legend's generateLabels keys the three feature types (filled circles) and
+    the four density levels (graded line samples), and the contour stroke weight and
+    opacity grow with the level
   - 'Imprint palette in canonical order with Bedding #009E73 first; data colors identical
     across themes, only chrome flips'
-  - 'Layering hierarchy: an elevated net card, faint great circles, graded contour
-    weights and outlined poles on top'
+  - Pole tooltips in the HTML view filtered to the pole datasets, reading e.g. 'Fault,
+    strike 307°, dip 60°'
   weaknesses:
-  - 'VQ-03 (dark): the Fault great circles (#4467A3 at alpha 0.22) almost vanish on
-    the #1A1A17 net card, and the Kamb 2σ legend line sample (INK_SOFT at alpha 0.28)
-    is barely visible in both renders → raise the great-circle alpha to about 0.35
-    (+0.13) and the lowest contour/legend alpha to about 0.4 (+0.12). Likely cause:
-    hexA(colorOf(f), 0.22) for the great-circle datasets and hexA(INK_SOFT, 0.28 +
-    idx * 0.16) for the contours.'
   - 'Suggestion: the squareArea plugin keeps the net round by writing private scale
     fields (_startPixel, _length); balancing layout.padding so the chart area is square
     would stay on the documented API.'
-  - 'Suggestion: a finer density grid (GN about 96) would smooth the stair-stepped
-    Kamb contour outlines.'
+  - 'Suggestion: at 2.5 px and alpha 0.9 the 48 great circles are the heaviest layer
+    and compete with the 2σ/4σ contours they cross; a slightly lighter stroke (about
+    2 px) would keep the contours the second layer after the poles.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page with a slightly lighter elevated card filling the round net.
-      Chrome: title "stereonet-equal-area · javascript · chartjs · anyplot.ai" in dark ink, gray subtitle, zero-padded azimuth labels every 30 degrees (030..330) with ticks every 10 degrees, black N arrow and N label at top, bottom legend Bedding / Joint set / Fault / Kamb 2σ / 4σ / 6σ / 8σ - all readable.
-      Data: green #009E73 Bedding poles clustered NW of center, lavender Joint set poles near the NNE rim, blue Fault poles SW mid-net; faint feature-colored great circles (green arcs along the SE rim, lavender near-straight WNW-ESE lines, faint blue arcs); gray Kamb contours of graded weight around each cluster; thin gray equal-area net behind the data.
+      Chrome: title "stereonet-equal-area · javascript · chartjs · anyplot.ai" in dark ink, gray subtitle, zero-padded azimuth labels every 30 degrees (030..330, plus 090/180/270) with ticks every 10 degrees (major every 30), black N arrow and N label at top, bottom legend Bedding / Joint set / Fault / Pole density 2σ / 4σ / 6σ / 8σ - all readable.
+      Data: green #009E73 Bedding poles clustered NW of center, lavender Joint set poles near the NNE rim, blue Fault poles SW mid-net, all outlined in the page color and on top; strong, smooth feature-colored great circles (green arcs hugging the SE rim, lavender near-straight WNW-ESE lines bowed SW, blue arcs bowed NE); smooth gray density contours of graded weight closing around each cluster, the joint contours running cleanly to the rim with their antipodal part at the SSW rim; thin light equal-area net behind everything.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page with a slightly lighter near-black net card.
       Chrome: title, subtitle, azimuth labels, N arrow and legend in light ink - all readable, no dark-on-dark text.
-      Data: pole and great-circle colors identical to the light render; contours and net in light gray; brand green clearly visible. The blue Fault great circles nearly vanish on the dark card; the Kamb 2σ legend sample is faint.
+      Data: pole and great-circle colors identical to the light render; contours and net flip to light gray; brand green clearly visible; the blue Fault great circles and the 2σ legend sample are clearly visible on the dark card.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,23 +63,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, perimeter labels 18px, subtitle 16px, legend 18px; readable
-          in both themes
+        comment: Title 22px, perimeter labels 18px bold, subtitle 16px, legend 18px;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Degree labels outside the primitive, legend below; crossing great
-          circles are permitted (C6)
+        comment: Azimuth labels outside the primitive, legend below; crossing great
+          circles are permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 48 poles at 5.5px with page-colored outline stand out, but the blue
-          Fault great circles nearly vanish on the dark card and the Kamb 2σ legend
-          sample is faint (defect line)
+        comment: 48 poles at 5.5px with page outline on top; great circles and the
+          2σ contour and legend sample clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -107,7 +105,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bedding #009E73 first, then the Imprint lavender and blue; backgrounds
+        comment: 'Bedding #009E73 first, then Imprint lavender and blue; backgrounds
           #FAF8F1/#1A1A17; data colors identical across themes'
     design_excellence:
       score: 12
@@ -118,22 +116,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Elevated net card behind the grid, major/minor perimeter tick hierarchy
-          with zero-padded azimuths, bold N arrow
+        comment: Elevated net card, major/minor perimeter tick hierarchy with zero-padded
+          azimuths, bold N arrow
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Contour stroke weight and opacity graded by level; great circles
-          recede behind the poles; page-colored pole outlines
+        comment: Contour stroke weight and opacity graded by level, contours clipped
+          to the primitive, round caps and joins, page-colored pole outlines
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Chosen hierarchy: outlined poles and darker inner contours as the
-          focal layer over faint great circles'
+        comment: 'Chosen layer order: outlined poles on top, darker inner contours
+          marking the peaks; the heavy great circles compete a little with the contours'
     spec_compliance:
       score: 15
       max: 15
@@ -149,23 +147,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Great circles, poles, Kamb contours, primitive, 10-degree ticks,
-          N arrow, feature colors + legend, subtle net: all Notes and C1-C5 present'
+        comment: 'Great circles, poles, density contours closing around the clusters
+          and kept inside the primitive, 10-degree ticks, N arrow, feature colors
+          + legend, subtle net: all Notes and C1-C5 present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Projection checked: bedding (dd 118/24) poles NW near center, joints
-          (207/79) near NNE rim, faults (43/58) SW mid-net; arcs bowed toward dip
-          directions'
+        comment: Projection checked against the cluster means; poles at trend dip-direction+180,
+          plunge 90-dip; arcs bowed toward dip directions; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct; legend keys the three feature types and the
-          four Kamb levels
+          four density levels
     data_quality:
       score: 15
       max: 15
@@ -199,9 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers (project, planeGreatCircle, edgePoint,
-          contourSegments) at the top level above first use; Chart.js plugin objects
-          are not scored
+        comment: Top to bottom; short top-level helpers above first use; Chart.js
+          plugin objects are not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,8 +216,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Projection, Kamb counting and marching squares written out where
-          Chart.js has no computation; no fake UI
+        comment: Projection, Kamb counting, marching squares and contour smoothing
+          written out where Chart.js has no computation (library prompt allows it);
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,7 +226,7 @@ review:
         passed: true
         comment: Mount-node contract, responsive, animation:false
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,37 +234,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Every data layer is a Chart.js scatter dataset (net, Kamb levels,
-          great circles via showLine + NaN gaps, poles); plugin hooks only for chrome;
-          generateLabels legend
+        comment: Every data layer is a Chart.js scatter dataset, layered with dataset
+          order; plugin hooks only for chrome and clipping; generateLabels legend
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: NaN-separated points so one line dataset draws many curves, and the
-          beforeDatasetsDraw/afterDatasetsDraw plugin lifecycle layering chrome under
-          and over the datasets
+        passed: true
+        comment: NaN-separated points so one dataset draws many curves, per-dataset
+          beforeDatasetDraw/afterDatasetDraw clipping, tooltip filter + label callbacks
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T12:32:38Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T17:34:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - polar-projection
   - layer-composition
-  - manual-ticks
+  - custom-legend
+  - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
-  - kde
-  - interpolation
+  - binning
   styling:
-  - alpha-blending
   - publication-ready
-  - grid-styling
