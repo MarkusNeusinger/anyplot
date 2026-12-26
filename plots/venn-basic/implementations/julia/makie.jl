@@ -93,6 +93,9 @@ ax = Axis(
     title           = "venn-basic · julia · makie · anyplot.ai",
     titlesize       = 22,
     titlecolor      = INK,
+    subtitle        = "Developers in a survey by the languages they use, $(total) altogether",
+    subtitlesize    = 16,
+    subtitlecolor   = INK_SOFT,
     backgroundcolor = PAGE_BG,
     aspect          = DataAspect(),
 )
