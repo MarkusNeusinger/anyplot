@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 forest-basic: Meta-Analysis Forest Plot
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-26
@@ -145,7 +145,7 @@ plot = (
         plot_title=element_text(size=12, ha="center", color=INK),
         axis_ticks_major_y=element_blank(),
         legend_position="none",
-        panel_border=element_rect(color=INK_SOFT, fill=None),
+        axis_line_x=element_line(color=INK_SOFT, size=0.6),
     )
 )
 
