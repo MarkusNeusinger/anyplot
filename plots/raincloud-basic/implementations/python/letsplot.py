@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 raincloud-basic: Basic Raincloud Plot
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: pending | Updated: 2026-12-26
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
