@@ -46,13 +46,15 @@ const data = (() => {
   const stack = [];
   for (const point of turningPoints) {
     stack.push(point);
-    while (stack.length >= 4) {
+    while (stack.length >= 3) {
       const k = stack.length;
       const innerRange = Math.abs(stack[k - 2] - stack[k - 3]);
       const outerRange = Math.abs(stack[k - 1] - stack[k - 2]);
       if (outerRange < innerRange) break;
-      cycles.push({ amplitude: innerRange / 2, mean: (stack[k - 3] + stack[k - 2]) / 2, weight: 1 });
-      stack.splice(k - 3, 2);
+      // A range that opens the history (it includes the first point) is a half-cycle.
+      const opensHistory = k === 3;
+      cycles.push({ amplitude: innerRange / 2, mean: (stack[k - 3] + stack[k - 2]) / 2, weight: opensHistory ? 0.5 : 1 });
+      stack.splice(k - 3, opensHistory ? 1 : 2);
     }
   }
   // Points left on the stack close as residual half-cycles.
@@ -106,13 +108,19 @@ const counted = data.filter((d) => d[COUNT] > 0);
 const peak = counted.find((d) => d[COUNT] === maxCount);
 const isPeak = (ctx) => counted[ctx.dataIndex] === peak;
 
-// Cell side in CSS pixels; a "rect" point is drawn sqrt(2) * radius wide.
+// A cell fills its bin up to a 2 px seam; the peak's 3 px outline is drawn
+// centered on the edge, so the peak's fill shrinks by the outline width and the
+// outline stays inside the bin on all four sides. A "rectRounded" point is
+// drawn 2 * (0.516 + 0.484 / sqrt(2)) * radius wide.
+const SEAM = 2;
+const ROUNDED_SIDE = 2 * (0.516 + 0.484 / Math.SQRT2);
+const PEAK_OUTLINE = 3;
 const cellRadius = (ctx) => {
   const { chartArea, scales } = ctx.chart;
   if (!chartArea) return 0;
   const w = chartArea.width / (scales.x.max - scales.x.min) * meanStep;
   const h = chartArea.height / (scales.y.max - scales.y.min) * ampStep;
-  return (Math.min(w, h) - 3) / Math.SQRT2;
+  return (Math.min(w, h) - SEAM - (isPeak(ctx) ? PEAK_OUTLINE : 0)) / ROUNDED_SIDE;
 };
 
 // Chart.js has no heatmap type: each counted bin is a square scatter point at
@@ -171,7 +179,7 @@ new Chart(canvas, {
         hoverRadius: cellRadius,
         backgroundColor: counted.map((d) => rampAt(t.seqFields, Math.log10(d[COUNT] + 1) / maxLog)),
         borderColor: (ctx) => (isPeak(ctx) ? t.ink : "transparent"),
-        borderWidth: (ctx) => (isPeak(ctx) ? 3 : 0),
+        borderWidth: (ctx) => (isPeak(ctx) ? PEAK_OUTLINE : 0),
       },
     ],
   },
@@ -204,7 +212,6 @@ new Chart(canvas, {
       },
       y: {
         type: "linear",
-        reverse: true,
         min: ampCenters[0] - ampStep / 2,
         max: ampCenters[ampCenters.length - 1] + ampStep / 2,
         afterBuildTicks: binTicks(ampCenters),
