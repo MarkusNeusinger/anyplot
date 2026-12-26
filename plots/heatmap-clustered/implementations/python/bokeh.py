@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-26
@@ -143,7 +143,7 @@ strip = ColumnDataSource(
 )
 
 # Layout on a 2400 × 2400 canvas: title band, column dendrogram band, then row dendrogram + heatmap
-TITLE_H, DENDRO, CB_W = 140, 340, 360
+TITLE_H, DENDRO, CB_W = 140, 440, 360
 HEAT_W, HEAT_H = 2400 - DENDRO - CB_W, 2400 - TITLE_H - DENDRO
 # The right border holds the row names; the left one stays closed so the trees touch the strip
 BORDER_LEFT, BORDER_RIGHT, BORDER_TOP, BORDER_BOTTOM = 0, 300, 10, 240
@@ -227,8 +227,8 @@ cb_fig = figure(
 cb_fig.text(
     x=[0.02],
     y=[1.0],
-    text=[textwrap.fill(SCORE, 14)],
-    text_font_size="28pt",
+    text=[textwrap.fill(SCORE, 11)],
+    text_font_size="34pt",
     text_color=INK,
     text_align="left",
     text_baseline="top",
@@ -243,7 +243,7 @@ color_bar = ColorBar(
     label_standoff=14,
     width=50,
     height=900,
-    location=(10, 420),
+    location=(10, 340),
     padding=0,
     bar_line_color=None,
     border_line_color=None,
@@ -303,15 +303,15 @@ legend = Legend(
     items=legend_items,
     title=KIND,
     location="center",
-    title_text_font_size="28pt",
+    title_text_font_size="34pt",
     title_text_color=INK,
-    label_text_font_size="28pt",
+    label_text_font_size="34pt",
     label_text_color=INK_SOFT,
-    glyph_height=36,
-    glyph_width=36,
+    glyph_height=40,
+    glyph_width=40,
     label_standoff=14,
-    spacing=8,
-    padding=14,
+    spacing=4,
+    padding=10,
     background_fill_color=PAGE_BG,
     border_line_color=None,
 )
