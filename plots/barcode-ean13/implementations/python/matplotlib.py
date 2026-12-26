@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 barcode-ean13: EAN-13 Barcode
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-26
@@ -19,6 +19,10 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# A scanner needs dark bars on a light ground, so the symbol sits on a light tile in both themes
+TILE_BG = "#FAF8F1"
+TILE_INK = "#1A1A17"
+TILE_INK_SOFT = "#4A4A44"
 
 # EAN-13 encoding tables
 L_CODES = {
@@ -91,8 +95,9 @@ barcode_pattern += "101"  # end guard
 guard_positions = set(range(3)) | set(range(45, 50)) | set(range(92, 95))
 
 # Layout (data units — 1 unit = 1 module width)
-quiet_zone = 9
-start_x = quiet_zone
+quiet_left = 11
+quiet_right = 11
+start_x = quiet_left
 start_y = 7.0
 bar_height = 14.0
 guard_height = 17.0
@@ -102,13 +107,19 @@ total_modules = len(barcode_pattern)  # 95
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
+# Light tile behind bars, digits and anatomy labels; its width holds both quiet zones
+tile_width = quiet_left + total_modules + quiet_right
+tile_bottom = 2.6
+tile_top = start_y + guard_height + 0.8
+ax.add_patch(patches.Rectangle((0, tile_bottom), tile_width, tile_top - tile_bottom, linewidth=0, facecolor=TILE_BG))
+
 # Draw barcode bars
 for i, bit in enumerate(barcode_pattern):
     if bit == "1":
         is_guard = i in guard_positions
         h = guard_height if is_guard else bar_height
         y0 = start_y if is_guard else start_y + (guard_height - bar_height)
-        ax.add_patch(patches.Rectangle((start_x + i, y0), 1, h, linewidth=0, edgecolor="none", facecolor=INK))
+        ax.add_patch(patches.Rectangle((start_x + i, y0), 1, h, linewidth=0, edgecolor="none", facecolor=TILE_INK))
 
 # Human-readable digits sit in the band between the digit-bar bottoms and the guard bottoms,
 # so the longer guards reach down between the digit groups
@@ -129,7 +140,7 @@ for dx, digit in digit_positions:
         va="top",
         fontfamily="monospace",
         fontweight="bold",
-        color=INK,
+        color=TILE_INK,
     )
 
 # Section labels — barcode anatomy guide below digit row
@@ -137,21 +148,20 @@ for dx, digit in digit_positions:
 # Manufacturer (4–8): left digits 4–7 at x=29.5..50.5, right digit 8 at x=62.5 → center=46.0
 # Product (9–12): right digits 9–12 at x=69.5..90.5 → center=80.0
 # Check (13): right digit 13 at x=97.5
-sections = [("Country (1–3)", 14.0), ("Manufacturer (4–8)", 46.0), ("Product (9–12)", 80.0), ("Check (13)", 97.5)]
-for label, cx in sections:
-    ax.text(cx, start_y - 0.8, label, fontsize=9, ha="center", va="top", color=INK_SOFT)
+sections = [("Country (1–3)", 5.0), ("Manufacturer (4–8)", 37.0), ("Product (9–12)", 71.0), ("Check (13)", 88.5)]
+for label, offset in sections:
+    ax.text(start_x + offset, start_y - 0.8, label, fontsize=9, ha="center", va="top", color=TILE_INK_SOFT)
 
 # Axis bounds and clean presentation
-x_max = start_x + total_modules + quiet_zone  # 9 + 95 + 9 = 113
-y_max = start_y + guard_height + 5.0
-ax.set_xlim(0, x_max)
-ax.set_ylim(3.5, y_max)
+y_max = start_y + guard_height + 6.0
+ax.set_xlim(-2, tile_width + 2)
+ax.set_ylim(tile_bottom - 1.0, y_max)
 ax.axis("off")
 
 # Title
 ax.text(
     start_x + total_modules / 2,
-    start_y + guard_height + 2.0,
+    start_y + guard_height + 3.4,
     "barcode-ean13 · python · matplotlib · anyplot.ai",
     fontsize=12,
     ha="center",
@@ -163,7 +173,7 @@ ax.text(
 # EAN-13 grouping format caption
 ax.text(
     start_x + total_modules / 2,
-    start_y + guard_height + 0.5,
+    start_y + guard_height + 1.4,
     ean_formatted,
     fontsize=9,
     ha="center",
