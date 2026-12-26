@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: scatter-map-geographic
 created: '2026-09-02T06:02:24Z'
-updated: '2026-12-26T02:45:42Z'
+updated: '2026-12-26T02:53:12Z'
 generated_by: claude-sonnet
-workflow_run: 51884996081
+workflow_run: 51886014329
 issue: 3617
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,52 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - 'Idiomatic d3 geo pipeline: d3.geoNaturalEarth1().fitSize([iw, ih], Sphere) driving
     d3.geoPath, d3.geoGraticule10 and a sphere outline, with points placed by projection([lon,
     lat]) at their exact coordinates'
-  - d3.geoArea used to wind every ring correctly, so all continents (incl. Greenland,
-    Britain, Japan, Indonesia, New Zealand) render as recognizable land in both themes
+  - d3.geoArea used to wind every ring correctly, so all continents render as recognizable
+    land in both themes
   - Depth mapped onto the theme's Imprint imprint_seq marks stops (t.seqMarks) for
     both the scale and the gradient, so the color bar matches the marks in each theme
   - Translucent, ink-outlined circles sized by a sqrt scale keep dense fault clusters
     readable while stacks read darker
   - d3.zoom with scale and translate extents lets the HTML explore clusters while
     title and legends stay fixed
+  - Per-zone maxDepth keeps transform faults and the ridge shallow and only subduction
+    zones deep, so the depth color reads as real seismology
+  - Color bar ticked at 0/200/400/600 km via a niced linear scale and size legend
+    at round magnitudes 4/6/8
   weaknesses:
-  - 'VQ-02 (both): the ''Magnitude'' legend title ends about 2 px from the 8.1 reference
-    circle, which rises into the title row → at least 8 px clear (about +6 px). Likely
-    cause: sizeLegend circles bottom-aligned at cy = 14 - r, so the largest circle
-    (r ≈ 17) reaches the title baseline at y = -10, with the first circle starting
-    at cx = r + 6 beside the title.'
-  - 'SC-03 (both): the depth color bar is labelled only at its raw extremes ''6''
-    and ''632'', and the size legend at ''4.1'', ''6.1'', ''8.1'' → round ticks across
-    the range (e.g. 0, 200, 400, 600 km; magnitude 4, 6, 8). Likely cause: labels
-    taken from depthExtent and from magSteps built from magExtent.'
-  - 'DQ-03 (both): depth is drawn independently of the fault zone, so California,
-    Anatolia and the Mid-Atlantic Ridge show navy (light) / pale-blue (dark) epicenters
-    at 300-600 km, where real earthquakes are shallow (< about 40 km) → a depth range
-    per zone (deep only at subduction zones such as Japan, Indonesia, Chile, Philippines).
-    Likely cause: [DEPTH]: 5 + rand() * rand() * 640 for every zone.'
   - 'Suggestion: more vertices on the coastline rings (Japan, Indonesia, New Zealand)
     would make the basemap read less coarse.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: semibold dark title 'Global Earthquake Epicenters · scatter-map-geographic · javascript · d3 · anyplot.ai' centered at top (~45% width); Natural Earth sphere outline in dark ink, subtle graticule, near-white low-poly continents (North America, Greenland, South America, Europe/Asia, Africa, Australia, Britain, Japan, Indonesia, New Zealand) with dark gray coastlines. Bottom-left: 'Depth (km)' gradient bar labelled 6 and 632, 'Magnitude' size legend with gray circles 4.1, 6.1, 8.1; the 'Magnitude' title nearly touches the largest circle. All text readable.
-      Data: ~86 translucent circles with thin ink outlines, colored green (#009E73, shallow) to navy (deep), sized by magnitude, clustered at the Aleutians, California, Chile, Mid-Atlantic, Anatolia, Himalaya, Japan, Philippines, Indonesia, New Zealand.
+      Chrome: semibold dark title 'Global Earthquake Epicenters · scatter-map-geographic · javascript · d3 · anyplot.ai' centered at top (about 45% of the width); Natural Earth sphere outline in dark ink, subtle graticule, near-white low-poly continents with dark gray coastlines. Bottom-left: 'Depth (km)' gradient bar ticked 0, 200, 400, 600; 'Magnitude' size legend with gray circles 4, 6, 8, its title clear above the largest circle. All text readable.
+      Data: about 86 translucent ink-outlined circles, green #009E73 (shallow) to navy (deep), sized by magnitude; shallow green clusters at California, Anatolia, Himalaya and the Mid-Atlantic Ridge, deeper blue/navy points mixed into Japan, Chile, the Philippines, Indonesia, New Zealand and the Aleutians.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and legend titles in light ink, values in light gray; sphere outline light, graticule subtle, continents in a slightly raised dark fill with light coastlines. No dark-on-dark text.
-      Data: same positions and sizes; the continuous depth ramp uses the dark marks stops (olive -> green -> pale blue), as a ramp should; the gradient bar matches. Points stand out against land and ocean.
+      Chrome: title and legend titles in light ink, tick values in light gray; light sphere outline, subtle graticule, continents in a slightly raised dark fill with light coastlines. No dark-on-dark text.
+      Data: same positions and sizes; the continuous depth ramp uses the dark marks stops (olive -> green -> pale blue), matching its gradient bar. Points stand out against land and ocean.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,16 +55,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set in px (title 17 px scaled to its length, legend
-          titles 16 px in ink, legend values 14 px in inkSoft); every text readable
-          in both themes
+        comment: All font sizes set in CSS px (title 17 px scaled to its length, legend
+          titles 16 px in ink, legend values 14 px in inkSoft), at the d3 references;
+          every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The 'Magnitude' legend title abuts the 8.1 reference circle, about
-          2 px apart (defect line)
+        comment: 'No text collides: the ''Magnitude'' title now sits about 10 px clear
+          of the 8 reference circle'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -88,7 +78,7 @@ review:
         max: 2
         passed: true
         comment: Green-to-navy (light) and olive-to-pale-blue (dark) ramps vary in
-          lightness; magnitude carried by size, no red-green signal
+          lightness; magnitude carried by size; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -101,7 +91,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No axes on a world map; legend titles carry units ('Depth (km)')
+        comment: N/A for axes on a world map; legend titles carry units ('Depth (km)')
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -118,10 +108,9 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: a clear type hierarchy (ink 16 px legend titles
-          over 14 px inkSoft values, semibold title) and a basemap restyled with an
-          ink sphere outline and elevatedBg land, but the low-poly coastlines stay
-          coarse'
+        comment: 'Above baseline: a type hierarchy of ink 16 px legend titles over
+          14 px inkSoft values and a semibold title, and a basemap styled as ink sphere
+          outline over elevatedBg land; the low-poly coastlines stay coarse'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -137,7 +126,7 @@ review:
         comment: Data displayed with the spec's two encodings; no hierarchy chosen
           beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,17 +140,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 basemap with recognizable continents in Natural Earth projection,
-          C2 points stand out, C3 color bar and size legend each naming its variable,
+        comment: 'C1 basemap in Natural Earth projection, C2 points stand out over
+          a quiet basemap, C3 color bar and size legend each naming its variable,
           C4 translucency with outlines, zoom/pan in the HTML: all present'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Points at their projected lon/lat with no displacement, but the color
-          bar is labelled only at its raw extremes 6 and 632 and the size legend at
-          4.1/6.1/8.1 (defect line)
+        comment: Points at their exact projected lon/lat with no displacement; color
+          bar ticks 0/200/400/600 km and size legend 4/6/8 are round readable values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,7 +158,7 @@ review:
         comment: Title 'Global Earthquake Epicenters · scatter-map-geographic · javascript
           · d3 · anyplot.ai' correct; both legends name their variable
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ten fault zones, 86 points, magnitudes 4.1-8.1 and depths 6-632 km
-          exercise both size and color channels plus dense and sparse areas
+        comment: Ten fault zones, 86 points, magnitudes about 4-8 and a wide depth
+          range exercise both size and color channels plus dense and sparse areas
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -188,12 +176,12 @@ review:
         comment: 'Earthquake epicenters along real fault zones: neutral, plausible'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Magnitudes 4-8.2 sensible; checked the depth formula: deep 300-600
-          km epicenters appear at California, Anatolia and the Mid-Atlantic Ridge,
-          where quakes are shallow (defect line)'
+        comment: 'Magnitudes 4-8.2 sensible; checked the depth formula: maxDepth per
+          zone keeps California, Anatolia and the Mid-Atlantic Ridge shallow (<= 33
+          km) and lets only subduction zones run deep'
     code_quality:
       score: 10
       max: 10
@@ -204,7 +192,7 @@ review:
         max: 3
         passed: true
         comment: Columns, Data, Plot, Legend, Title read top to bottom; short wound()
-          helper above its use
+          helper and the LCG above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,7 +211,7 @@ review:
         max: 2
         passed: true
         comment: Hand-entered coastline rings are the only basemap source available
-          (no imports allowed); no fake UI; d3.geoArea decides ring winding
+          offline; no fake UI; d3.geoArea decides ring winding
       - id: CQ-05
         name: Output & API
         score: 1
@@ -240,7 +228,7 @@ review:
         max: 5
         passed: true
         comment: 'Idiomatic d3: geoNaturalEarth1().fitSize on the Sphere, geoPath,
-          geoGraticule10, data joins via selection.join, scaleSqrt for area, scaleLinear
+          geoGraticule10, selection.join data joins, scaleSqrt for area, scaleLinear
           over the theme''s stops'
       - id: LM-02
         name: Distinctive Features
@@ -252,12 +240,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-26T02:40:59Z'
+  rendered_at: '2026-12-26T02:49:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-legend
+  - layer-composition
   - html-export
   patterns:
   - data-generation
@@ -266,3 +255,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome

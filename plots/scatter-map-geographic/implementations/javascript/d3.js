@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-map-geographic: Scatter Map with Geographic Points
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2026-12-26
+// Quality: 87/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: landscape
 
@@ -25,24 +25,25 @@ const rand = () => {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed / 4294967296;
 };
+// maxDepth: deepest plausible focus (km); deep only where a slab subducts
 const faultZones = [
-  { lon: 140, lat: 36, spread: 5, n: 11 }, // Japan Trench
-  { lon: 118, lat: -4, spread: 10, n: 12 }, // Indonesia
-  { lon: 122, lat: 13, spread: 7, n: 8 }, // Philippines
-  { lon: -71, lat: -28, spread: 7, n: 11 }, // Chile
-  { lon: -120, lat: 36, spread: 4, n: 8 }, // California
-  { lon: -155, lat: 58, spread: 11, n: 8 }, // Aleutians
-  { lon: 174, lat: -40, spread: 5, n: 6 }, // New Zealand
-  { lon: 85, lat: 29, spread: 7, n: 8 }, // Himalaya
-  { lon: 28, lat: 38, spread: 7, n: 6 }, // Anatolia
-  { lon: -30, lat: 0, spread: 12, n: 8 }, // Mid-Atlantic Ridge
+  { lon: 140, lat: 36, spread: 5, n: 11, maxDepth: 600 }, // Japan Trench
+  { lon: 118, lat: -4, spread: 10, n: 12, maxDepth: 600 }, // Indonesia
+  { lon: 122, lat: 13, spread: 7, n: 8, maxDepth: 500 }, // Philippines
+  { lon: -71, lat: -28, spread: 7, n: 11, maxDepth: 600 }, // Chile
+  { lon: -120, lat: 36, spread: 4, n: 8, maxDepth: 30 }, // California
+  { lon: -155, lat: 58, spread: 11, n: 8, maxDepth: 250 }, // Aleutians
+  { lon: 174, lat: -40, spread: 5, n: 6, maxDepth: 400 }, // New Zealand
+  { lon: 85, lat: 29, spread: 7, n: 8, maxDepth: 120 }, // Himalaya
+  { lon: 28, lat: 38, spread: 7, n: 6, maxDepth: 30 }, // Anatolia
+  { lon: -30, lat: 0, spread: 12, n: 8, maxDepth: 20 }, // Mid-Atlantic Ridge
 ];
 const data = faultZones.flatMap((z) =>
   Array.from({ length: z.n }, () => ({
     [LONGITUDE]: Math.max(-179, Math.min(179, z.lon + (rand() - 0.5) * z.spread * 2)),
     [LATITUDE]: Math.max(-80, Math.min(80, z.lat + (rand() - 0.5) * z.spread)),
     [MAGNITUDE]: 4.0 + rand() * 4.2,
-    [DEPTH]: 5 + rand() * rand() * 640,
+    [DEPTH]: 3 + rand() * rand() * z.maxDepth,
   }))
 );
 
@@ -159,14 +160,14 @@ mapLayer
   .attr("stroke-width", 1.5);
 
 // Scales: depth drives color on the Imprint marks ramp, magnitude drives area
-const depthExtent = d3.extent(data, (d) => d[DEPTH]);
+const depthExtent = d3.scaleLinear().domain(d3.extent(data, (d) => d[DEPTH])).nice().domain();
 const magExtent = d3.extent(data, (d) => d[MAGNITUDE]);
 const color = d3
   .scaleLinear()
   .domain(t.seqMarks.map(([p]) => depthExtent[0] + p * (depthExtent[1] - depthExtent[0])))
   .range(t.seqMarks.map(([, c]) => c))
   .clamp(true);
-const radius = d3.scaleSqrt().domain(magExtent).range([4, 17]);
+const radius = d3.scaleSqrt().domain(magExtent).range([4, 17]).clamp(true);
 
 // Points at their exact projected coordinates, translucent so stacks stay visible
 mapLayer
@@ -210,20 +211,23 @@ legend
   .attr("fill", "url(#depthGradient)")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 0.5);
-legend.append("text").attr("x", 0).attr("y", 34).attr("fill", t.inkSoft).style("font-size", "14px").text(`${Math.round(depthExtent[0])}`);
+const depthAxis = d3.scaleLinear().domain(depthExtent).range([0, 160]);
 legend
-  .append("text")
-  .attr("x", 160)
+  .selectAll("text.depth-tick")
+  .data(depthAxis.ticks(3))
+  .join("text")
+  .attr("class", "depth-tick")
+  .attr("x", (v) => depthAxis(v))
   .attr("y", 34)
-  .attr("text-anchor", "end")
+  .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text(`${Math.round(depthExtent[1])}`);
+  .text((v) => v);
 
 // Legend: magnitude (size)
 const sizeLegend = g.append("g").attr("transform", `translate(${legendX + 240},${legendY})`);
-sizeLegend.append("text").attr("x", 0).attr("y", -10).attr("fill", t.ink).style("font-size", "16px").text(MAGNITUDE);
-const magSteps = [magExtent[0], (magExtent[0] + magExtent[1]) / 2, magExtent[1]];
+sizeLegend.append("text").attr("x", 0).attr("y", -32).attr("fill", t.ink).style("font-size", "16px").text(MAGNITUDE);
+const magSteps = d3.range(Math.floor(magExtent[0] / 2) * 2, magExtent[1], 2);
 let cx = 0;
 magSteps.forEach((m) => {
   const r = radius(m);
@@ -244,7 +248,7 @@ magSteps.forEach((m) => {
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
-    .text(m.toFixed(1));
+    .text(m);
   cx += r + 14;
 });
 
