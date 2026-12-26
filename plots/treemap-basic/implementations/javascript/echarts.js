@@ -1,7 +1,7 @@
 // anyplot.ai
 // treemap-basic: Basic Treemap
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-26
+// Quality: pending | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 // Tile fills are identical in both themes, so text on them is picked per tile
