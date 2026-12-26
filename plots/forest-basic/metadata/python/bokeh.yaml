@@ -2,47 +2,43 @@ library: bokeh
 language: python
 specification_id: forest-basic
 created: '2025-12-27T19:21:59Z'
-updated: '2026-11-21T00:28:01Z'
+updated: '2026-12-26T12:14:29Z'
 generated_by: claude-sonnet
-workflow_run: 44842956676
+workflow_run: 51945079858
 issue: 2378
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Pooled estimate computed by inverse-variance weighting from the study intervals;
-    diamond tips land at -4.56 and -3.00 around -3.78
-  - Study names rendered as y-axis tick labels via a numeric ticker plus major_label_overrides,
-    with axis line and ticks removed so they read as row labels
-  - Theme tokens threaded through every chrome element; data colors identical in light
-    and dark
-  - HoverTool scoped to the marker renderer gives study, effect and weight in the
-    HTML view
-  - Vectorized CI segments and end caps from one ColumnDataSource, columns named by
-    constants
+  - Inverse-variance weights and the fixed-effect pooled estimate computed from the
+    study intervals; diamond tips land at 4.72 and 5.63 around 5.17
+  - Square side from the square root of the weight, so area follows weight exactly
+    (25.4 % vs 1.6 %) with the largest square kept inside its row
+  - Study names as y-axis tick labels via a numeric ticker and major_label_overrides,
+    axis line and ticks removed
+  - Theme tokens threaded through every chrome element, page color set on the HTML
+    body so it fills every edge; data colors identical in both themes
+  - One HoverTool over the study markers and the diamond's patches renderer, giving
+    name, minutes and interval in the HTML view
   weaknesses:
-  - 'SC-02 (both): marker area is not proportional to study weight (C4): the w=5 marker
-    has about 46 % of the w=15 marker''s area instead of 33 % → area proportional
-    to weight (drop the +10 px offset, about -10 px on every marker). Likely cause:
-    studies["size"] = 14 * np.sqrt(w / w.max()) * 2.2 + 10.'
-  - 'Suggestion: a slightly heavier weight on the ''Pooled estimate'' row label would
-    echo the diamond''s emphasis.'
+  - 'Suggestion: the spec allows printing each row''s effect and interval in figures;
+    a right-hand column would let the PNG carry the values the hover shows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: bold title 'forest-basic · python · bokeh · anyplot.ai' top left; 12 study names plus 'Pooled estimate' as dark row labels on the left; x-axis ticks -8..2 in soft ink and italic axis title 'Mean difference in blood pressure (mmHg)'; faint vertical grid; dashed null line at 0. All readable.
-      Data: #009E73 square markers sized by weight on green CI whiskers with end caps; purple #C475FD diamond with dark outline at about -3.8 in its own bottom row; Anderson 2023 crosses the null.
+      Background: warm off-white #FAF8F1 to every edge
+      Chrome: bold title 'Time Spent with an Audio Guide · forest-basic · python · bokeh · anyplot.ai' at the top, within the width; 11 study names plus 'Pooled estimate' as dark row labels; x ticks -2..14 in soft ink; italic axis title 'Mean difference in time spent (minutes, 95% CI)'; faint vertical grid; dashed null line at 0. All readable.
+      Data: #009E73 squares sized by weight (Dunmere 2022 largest on top, Quillmoor 2016 smallest) on green CI whiskers with end caps; purple #C475FD diamond with dark outline around 5.2 in its own bottom row; Ashgrove 2023 crosses the null.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title, row labels and axis title in light ink, ticks in soft light grey, dashed null line light grey; no dark-on-dark text.
-      Data: identical green markers/whiskers and purple diamond (outline flips to light ink).
+      Background: warm near-black #1A1A17 to every edge, no frame
+      Chrome: title, row labels and axis title in light ink, ticks soft light grey, dashed null line light grey; no dark-on-dark text.
+      Data: identical green squares and whiskers and purple diamond (outline flips to light ink).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50 pt, axis title 42 pt, ticks and row labels 34 pt; all readable
-          in both themes
+        comment: Title about 45 pt (scaled to its length), axis title 42 pt, ticks
+          and row labels 34 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,34 +64,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: CI lines 5 px with end caps, square markers 28-41 px, all clearly
-          visible for 12 studies
+        comment: CI lines 5 px with end caps; squares from about 20 px to 78 px, all
+          visible, the largest inside its row
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series plus purple diamond, high contrast on both surfaces
+        comment: One green series plus a purple diamond, high contrast on both surfaces,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, nothing cut off
+        comment: 3200x1800, the drawing fills the canvas with balanced margins; nothing
+          cut off; title within the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x-axis 'Mean difference in blood pressure (mmHg)' names measure and
-          unit
+        comment: x-axis 'Mean difference in time spent (minutes, 95% CI)' names measure,
+          unit and confidence level
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Studies in #009E73, diamond in Imprint position 2 #C475FD; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Studies #009E73, diamond Imprint position 2 #C475FD; backgrounds
+          #FAF8F1 / #1A1A17 to every edge; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -105,23 +103,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Clean style-guide baseline typography, nothing beyond it
+        comment: Style-guide baseline typography, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Y-axis line and ticks removed so study names read as row labels;
-          only a faint x grid
+        comment: Y-axis line and ticks removed so study names read as row labels,
+          only a faint x grid chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Pooled diamond set apart in a contrasting Imprint hue with an ink
-          outline as the focal row
+        comment: Rows ordered by weight with the heaviest study on top, so precision
+          reads top to bottom into the contrasting diamond
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,25 +130,25 @@ review:
         comment: Correct forest plot, basic variant, no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Diamond, null line, labels, ordering present; marker area not proportional
-          to weight (C4, defect line)
+        comment: Diamond at the bottom, dashed null line at 0 through all rows, named
+          rows, meaningful order, square area proportional to weight (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at effect sizes, whiskers at CI bounds, x range covers all
-          intervals and the null
+        comment: Markers at effects, whiskers at the CI bounds; x range covers all
+          intervals and the null; diamond tips at 4.7 and 5.6
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'forest-basic · python · bokeh · anyplot.ai'; single series
-          needs no legend (N/A)
+        comment: Title 'Time Spent with an Audio Guide · forest-basic · python · bokeh
+          · anyplot.ai'; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -160,22 +158,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Heterogeneous intervals, one study crossing null, varying weights,
-          pooled row
+        comment: Intervals from 1.8 to 7.2 min wide, weights from them, one study
+          crossing null, pooled row
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Blood-pressure RCT meta-analysis with plausible author-year names;
+        comment: Invented museum audio-guide studies with invented place-year names;
           neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Effects -6 to +0.3 mmHg plausible; pooled computed by inverse variance:
-          -3.78 [-4.56, -3.00], matches the diamond on the axis'
+        comment: Effects 1.4-10.4 min plausible; recomputed inverse-variance pooled
+          5.17 [4.72, 5.63] matches the diamond on the axis; weights 25.4 % to 1.6
+          %
     code_quality:
       score: 10
       max: 10
@@ -185,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script, Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,15 +202,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized segments on a ColumnDataSource; pooled estimate computed
+        comment: Vectorized segments on one ColumnDataSource; weights and pooled estimate
           in a few lines
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium; current
-          Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -222,17 +220,19 @@ review:
         max: 5
         passed: true
         comment: ColumnDataSource with column-name constants, vectorized segment/scatter
-          glyphs, numeric ticker with major_label_overrides for row labels
+          glyphs, patches with its own source, numeric ticker with major_label_overrides
+          for row labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: HoverTool scoped to the marker renderer, Span for the null line
+        passed: true
+        comment: One HoverTool over the scatter and the patches renderers with an
+          HTML template; Span for the null line
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T00:24:10Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-26T12:10:31Z'
 impl_tags:
   dependencies:
   - selenium
@@ -240,7 +240,7 @@ impl_tags:
   - hover-tooltips
   - html-export
   - manual-ticks
-  - patches
+  - layer-composition
   patterns:
   - columndatasource
   dataprep: []
