@@ -239,6 +239,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
   rendered_at: '2026-12-26T06:22:08Z'
   drawn_by_file: file
+  last_kept:
+    pr: 24251
+    code: regression
+    note: '#24251 was kept because the review found it worse than the live version
+      here: Month labels are no longer centered on their wedges: Jan sits a few degrees
+      left of the top and Jul leans about 10 degrees toward Jun, placed by the pie''s
+      outside-label layout (Jan and Jul month label. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

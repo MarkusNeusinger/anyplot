@@ -2,40 +2,47 @@ library: chartjs
 language: javascript
 specification_id: rose-basic
 created: '2026-07-25T10:46:01Z'
-updated: '2026-12-16T14:16:43Z'
+updated: '2026-12-26T06:29:23Z'
 generated_by: claude-sonnet
-workflow_run: 49816166439
+workflow_run: 51908634822
 issue: 1003
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Native Chart.js polarArea with scales.r.startAngle -22.5 and pointLabels.centerPointLabels,
-    so every wedge is centered on its compass bearing with N at the top
-  - 'Canonical Imprint palette starting at #009E73 with page-colored separators; identical
-    across themes, chrome threaded through theme tokens'
-  - Realistic, neutral wind-rose data summing to 100 %, radius on a zero-based scale
-    with % tick callback
-  - Short, linear configuration with named column constants
+  - Native Chart.js polarArea with scales.r.startAngle = -wedgeDeg/2 and pointLabels.centerPointLabels,
+    so all 16 equal wedges are centered on their bearings, clockwise from N at the
+    top, each labelled at its wedge
+  - Value-following color on the theme's imprint_seq marks stops (t.seqMarks), green
+    to dark purple on light and green to pale lavender on dark, reinforcing the SW
+    peak without needing a key
+  - Ring labels 50-250 sit on page-colored tick backdrops along the N/NNW seam, clear
+    of every wedge's outer edge; the zero label is suppressed and the radial max is
+    rounded up to the next ring from the data
+  - Subtitle names what the radius counts ('Flocks of migrating birds seen in autumn,
+    by flight direction') in a quieter inkSoft weight under the bold mandated title
+  - Zero-valued ENE keeps its label and an empty sector; 2 px page-colored separators
+    tell neighbouring wedges apart in both themes
+  - 'Themed tooltip with a callback (''SW: 236 flocks'') in the HTML view'
   weaknesses:
-  - 'Suggestion: a descriptive title prefix such as ''Wind Direction Frequency · ''
-    would name the measure behind the % ticks.'
+  - 'Suggestion: the ring step of 50 is a typed constant; deriving it from the data
+    range would keep the ring count sensible when the values are on another scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, #FAF8F1.
-      Chrome: Bold dark title 'rose-basic · javascript · chartjs · anyplot.ai'; dark compass labels N, NE, E, SE, S, SW, W, NW centered on their wedges with N at the top; gray % tick labels 10-25 % along the -22.5 deg radial; subtle circular gridlines and angle lines. All readable.
-      Data: 8 equal 45 deg wedges centered on their bearings, Imprint order starting with #009E73 (N), then purple NE, blue E, ochre SE, red S, cyan SW, plum W (24 %, dominant), olive NW; 2 px page-colored separators.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title 'rose-basic · javascript · chartjs · anyplot.ai', soft-ink subtitle 'Flocks of migrating birds seen in autumn, by flight direction'; 16 dark compass labels (N at top, clockwise NNE ... NNW) centered on their wedges; five faint circular gridlines with gray ring labels 50, 100, 150, 200, 250 on page-colored backdrops along the N/NNW seam; faint spokes. All readable.
+      Data: 16 equal 22.5 deg wedges from the center (no hole), radius by value on a zero-based scale; colors follow the value on the light imprint_seq marks ramp: small N/E-side wedges in brand green #009E73 shades, mid-size S and W in teal/petrol blue, SSW/WSW in navy, the dominant SW (236) in dark purple. ENE is an empty sector with its label kept. 2 px page-colored separators.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, #1A1A17.
-      Chrome: Title, compass labels and % ticks in light ink; gridlines subtle but visible; no dark-on-dark text.
-      Data: Wedge colors identical to the light render; separators switch to the dark page color.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, compass labels and ring labels in light ink; gridlines and spokes subtle but visible; no dark-on-dark text.
+      Data: same geometry; the continuous ramp uses the dark stops: green for small wedges, turquoise for S/W, light blue for SSW/WSW, pale lavender for SW, all clearly visible; separators in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -47,70 +54,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 px bold, compass labels 16 px, % ticks 14 px; all readable
-          in both themes
+        comment: Title 24 bold, subtitle 18, compass and ring labels 16 (CSS px at
+          2x); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels sit along the -22.5 deg axis clear
-          of the wedges
+        comment: Ring labels on page backdrops clear of wedges and compass labels;
+          no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 8 wedges clearly visible with 2 px page-colored separators
+        comment: All wedges visible in both themes; slivers near the center are permitted
+          by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues plus separators; position, not color, carries
-          the value
+        comment: Lightness ramp plus radius carries the value; separators split neighbours;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rose fills the square canvas, nothing clipped
+        comment: Rose fills the square canvas to the 250 ring, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Compass labels and % ticks name both channels
+        comment: Subtitle names the counted measure; ring labels in flocks, compass
+          labels name the categories
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order from #009E73 (N); #FAF8F1 / #1A1A17 backgrounds; colors
-          identical across themes'
+        comment: 'imprint_seq with the theme''s marks stops (t.seqMarks); #FAF8F1
+          / #1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: Title/subtitle hierarchy (bold ink vs inkSoft 18) and page-backdropped
+          ring labels beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Grid and separator rules met, nothing beyond
+        comment: Ring labels placed on the N/NNW seam where no wedge reaches, zero
+          label suppressed, ring step fitted to the data
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes (correct for
-          -basic)
+        comment: Data displayed with the spec-offered value ramp; no hierarchy chosen
+          beyond the Notes (correct for -basic)
     spec_compliance:
       score: 15
       max: 15
@@ -120,30 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Plain rose chart: one value per direction, no highlight, callout
-          or extra layer'
+        comment: Plain rose chart, single series, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal wedges filling the circle (C1), N at top with labels centered
-          on wedges (C2), radial gridlines with % labels (C3), one distinct color
-          per category with separators (C4), single series (C5)
+        comment: C1 equal wedges from a zero center; C2 clockwise from N centered
+          at top, labelled; C3 circular gridlines with ring labels and a subtitle
+          naming the count; C4 value ramp with separators; C5 single value per category;
+          zero sector keeps its label
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius proportional to value from zero; wedges centered on their
-          bearings via startAngle -22.5
+        comment: Radius proportional to value from zero; rings at readable steps of
+          50
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; single series needs no legend (N/A), wedges directly
-          labeled
+        comment: Title format exact; ramp needs no key per the Notes; wedges labelled
+          directly
     data_quality:
       score: 15
       max: 15
@@ -153,19 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 directions with a dominant W wedge and small SE wedge
+        comment: Clear SW peak, low NE side, an empty ENE sector, 16 directions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Coastal-station wind rose with prevailing westerlies; neutral
+        comment: Autumn bird migration at an invented lookout, predominantly south-west;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Frequencies sum to 100 % (checked: 8+11+9+6+15+19+24+8)'
+        comment: Flock counts 0-236 plausible for a season's count; checked the rendered
+          radii against the data (SW ~236 just under the 250 ring, S ~118 above 100)
     code_quality:
       score: 10
       max: 10
@@ -175,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: tokens, data, mount, chart'
+        comment: 'Linear: tokens, columns, data, mount, chart; rampAt is the library
+          prompt''s helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -187,21 +201,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart global from harness
+        comment: No imports; Chart global from the harness
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately short; nothing hand-rolled
+        comment: Growth from 83 to 131 lines is the ramp helper, subtitle and tooltip,
+          all with visible effect
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation:false, current v4 scales.r.startAngle'
+        comment: 'Mounts into #container, animation:false, current v4 options'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -209,23 +224,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Native polarArea with scales.r startAngle and pointLabels.centerPointLabels
-          to center wedges on their bearings, tick callback for % units
+        comment: Native polarArea; scales.r startAngle + pointLabels.centerPointLabels;
+          ticks stepSize/backdrop/callback; tooltip callbacks
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Chart.js radial-linear tick backdrops (showLabelBackdrop, z) and
+          centerPointLabels used to place ring labels on the seam
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T14:13:27Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T06:25:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  patterns:
-  - data-generation
-  dataprep: []
-  styling: []
+  - hover-tooltips
+  - html-export
+  patterns: []
+  dataprep:
+  - normalization
+  styling:
+  - custom-colormap
+  - edge-highlighting
+  - grid-styling
