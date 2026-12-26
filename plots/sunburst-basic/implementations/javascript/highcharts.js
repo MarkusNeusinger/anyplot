@@ -1,8 +1,7 @@
 // anyplot.ai
 // sunburst-basic: Basic Sunburst Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.1
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-07-26
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: square
 
