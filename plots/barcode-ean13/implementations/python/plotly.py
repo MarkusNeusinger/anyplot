@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 barcode-ean13: EAN-13 Barcode
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 78/100 | Updated: 2026-12-26
@@ -39,7 +39,7 @@ QUIET_RIGHT = 7  # minimum quiet zone on the right, in modules
 # Data: replace with your own 12 or 13 digit code (the check digit is added to a 12 digit code)
 EAN_CODE = "4006381333931"  # German product
 
-# Plot: encode the code into modules, then draw one rectangle per bar
+# Plot: encode the code into modules, then draw the bars as one bar trace
 code = EAN_CODE
 if len(code) == 12:
     weighted = sum(int(d) * (1 if i % 2 == 0 else 3) for i, d in enumerate(code))
@@ -67,6 +67,34 @@ total_width = quiet + len(pattern) * module + QUIET_RIGHT * module
 tile_pad = 14  # tile margin around the symbol's text, in plot units
 tile_bottom = -100
 
+# One bar per run of consecutive 1-modules; guards never touch digit bars
+runs = [[m[0] for m in run] for is_bar, run in groupby(enumerate(pattern), key=lambda m: m[1] == "1") if is_bar]
+bar_centre = [quiet + (r[0] + len(r) / 2) * module for r in runs]
+bar_width = [len(r) * module for r in runs]
+bar_base = [guard_bottom if r[0] in guards else bar_bottom for r in runs]
+bar_modules = [f"{len(r)} module{'s' if len(r) > 1 else ''}" for r in runs]
+
+# Human-readable digits: the first outside the left guard, six under each half
+digit_y = -48
+digit_width = 7 * module
+left_start = quiet + len(START_GUARD) * module
+right_start = quiet + (center_start + len(CENTER_GUARD)) * module
+first_x = quiet - 4 * module
+digit_xs = (
+    [first_x]
+    + [left_start + (i + 0.5) * digit_width for i in range(6)]
+    + [right_start + (i + 0.5) * digit_width for i in range(6)]
+)
+
+# Segment labels: country prefix, manufacturer, product, check digit
+segment_y = -80
+segments = [
+    ((digit_xs[0] + digit_xs[2]) / 2, "Country"),
+    (left_start + 4.0 * digit_width, "Manufacturer"),
+    (right_start + 2.5 * digit_width, "Product"),
+    (right_start + 5.5 * digit_width, "Check"),
+]
+
 fig = go.Figure()
 fig.add_shape(
     type="rect",
@@ -78,46 +106,37 @@ fig.add_shape(
     line={"width": 0},
     layer="below",
 )
-for is_bar, run in groupby(enumerate(pattern), key=lambda m: m[1] == "1"):
-    if is_bar:
-        # One rectangle per bar (a run of consecutive 1-modules); guards never touch digit bars
-        modules = [i for i, _ in run]
-        x0 = quiet + modules[0] * module
-        fig.add_shape(
-            type="rect",
-            x0=x0,
-            x1=x0 + len(modules) * module,
-            y0=guard_bottom if modules[0] in guards else bar_bottom,
-            y1=bar_top,
-            fillcolor=BAR,
-            line={"width": 0},
-        )
-
-# Human-readable digits: the first outside the left guard, six under each half
-digit_y = -48
-digit_font = {"size": 22, "family": "monospace", "color": BAR}
-digit_width = 7 * module
-left_start = quiet + len(START_GUARD) * module
-right_start = quiet + (center_start + len(CENTER_GUARD)) * module
-first_x = quiet - 4 * module
-digit_xs = (
-    [first_x]
-    + [left_start + (i + 0.5) * digit_width for i in range(6)]
-    + [right_start + (i + 0.5) * digit_width for i in range(6)]
+fig.add_trace(
+    go.Bar(
+        x=bar_centre,
+        y=[bar_top] * len(runs),
+        base=bar_base,
+        width=bar_width,
+        marker={"color": BAR, "line": {"width": 0}},
+        customdata=bar_modules,
+        hovertemplate="%{customdata}<extra></extra>",
+    )
 )
-for x, digit in zip(digit_xs, code, strict=True):
-    fig.add_annotation(x=x, y=digit_y, text=digit, showarrow=False, font=digit_font)
-
-# Segment labels: country prefix, manufacturer, product, check digit
-segment_y = -80
-segments = [
-    ((digit_xs[0] + digit_xs[2]) / 2, "Country"),
-    (left_start + 4.0 * digit_width, "Manufacturer"),
-    (right_start + 2.5 * digit_width, "Product"),
-    (right_start + 5.5 * digit_width, "Check"),
-]
-for x, label in segments:
-    fig.add_annotation(x=x, y=segment_y, text=label, showarrow=False, font={"size": 14, "color": BAR_SOFT})
+fig.add_trace(
+    go.Scatter(
+        x=digit_xs,
+        y=[digit_y] * len(digit_xs),
+        mode="text",
+        text=list(code),
+        textfont={"size": 22, "family": "monospace", "color": BAR},
+        hoverinfo="skip",
+    )
+)
+fig.add_trace(
+    go.Scatter(
+        x=[x for x, _ in segments],
+        y=[segment_y] * len(segments),
+        mode="text",
+        text=[label for _, label in segments],
+        textfont={"size": 14, "color": BAR_SOFT},
+        hoverinfo="skip",
+    )
+)
 
 # Style
 fig.update_layout(
@@ -135,6 +154,8 @@ fig.update_layout(
     margin={"l": 40, "r": 40, "t": 60, "b": 30},
     width=800,
     height=450,
+    showlegend=False,
+    bargap=0,
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
