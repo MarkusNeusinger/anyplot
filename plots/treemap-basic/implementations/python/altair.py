@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-basic: Basic Treemap
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-26
+Quality: 89/100 | Updated: 2026-12-26
 """
 
 import os
@@ -98,21 +98,21 @@ VALUE = "Market cap (billion USD)"  # role: value
 # Data: replace this block with your own table, for example df = pd.read_csv("holdings.csv")
 df = pd.DataFrame(
     [
-        ("Technology", "Apple", 2800),
-        ("Technology", "Microsoft", 2400),
-        ("Technology", "Google", 1800),
-        ("Technology", "NVIDIA", 1200),
-        ("Finance", "JPMorgan", 500),
-        ("Finance", "BofA", 300),
-        ("Finance", "Wells Fargo", 200),
-        ("Healthcare", "UnitedHealth", 450),
-        ("Healthcare", "J&J", 380),
-        ("Healthcare", "Pfizer", 250),
-        ("Energy", "Exxon", 420),
-        ("Energy", "Chevron", 300),
-        ("Consumer", "Amazon", 1500),
-        ("Consumer", "Walmart", 400),
-        ("Consumer", "Tesla", 600),
+        ("Technology", "Quantis", 2800),
+        ("Technology", "Veltrix", 2400),
+        ("Technology", "Orbilon", 1800),
+        ("Technology", "Zentro", 1200),
+        ("Finance", "Harbor Trust", 500),
+        ("Finance", "Meridian", 300),
+        ("Finance", "Alder Bank", 200),
+        ("Healthcare", "Carewell", 450),
+        ("Healthcare", "Medivance", 380),
+        ("Healthcare", "Pharmora", 250),
+        ("Energy", "Solvane", 420),
+        ("Energy", "Terragas", 300),
+        ("Consumer", "Brightway", 1500),
+        ("Consumer", "ValueHaven", 400),
+        ("Consumer", "Voltride", 600),
     ],
     columns=[CATEGORY, SUBCATEGORY, VALUE],
 )
