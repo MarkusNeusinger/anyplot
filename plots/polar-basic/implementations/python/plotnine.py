@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -22,7 +22,6 @@ from plotnine import (  # noqa: E402
     element_rect,
     element_text,
     geom_path,
-    geom_point,
     geom_segment,
     geom_text,
     ggplot,
@@ -42,89 +41,90 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 
 # Constants
-HOURS_PER_DAY = 24  # one full turn of the circle is one day
-LABEL_STEP_HOURS = 3  # an angular label and a spoke every three hours
+LABEL_STEP_DEG = 30  # an angular label and a spoke every 30 degrees
+RING_STEP_DB = 10  # one ring every 10 dB
 
 # Columns: set these to your table's column names
-THETA = "Time of day (degrees)"  # role: theta
-RADIUS = "Activity level (index)"  # role: radius
+THETA = "Angle (degrees)"  # role: theta
+RADIUS = "Sensitivity (dB)"  # role: radius
 
 # Helper columns the plot code derives from df
 X, Y, LABEL, GROUP = "x", "y", "label", "group"
 X0, Y0, X1, Y1 = "x0", "y0", "x1", "y1"
 
-# Data: replace this block with your own table, for example df = pd.read_csv("activity.csv")
-np.random.seed(42)
-hours = np.arange(24)
-daily_cycle = 55 + 35 * np.sin((hours - 9) * 2 * np.pi / 24)
-df = pd.DataFrame({THETA: hours * 15.0, RADIUS: np.clip(daily_cycle + np.random.uniform(-8, 8, 24), 5, 100)})
+# Data: replace this block with your own table, for example df = pd.read_csv("pattern.csv")
+# Invented home recording microphone: 72 readings every 5 degrees, front (0 dB) at 0 degrees,
+# about -6 dB at the sides and about -25 dB at the back
+angle_deg = np.arange(0, 360, 5)
+rear_share = (1 - np.cos(np.radians(angle_deg))) / 2  # 0 at the front, 1 at the back
+df = pd.DataFrame({THETA: angle_deg.astype(float), RADIUS: -25 * rear_share**2})
 
 # Plot: reads only df and the constants above
-# Angle runs clockwise from the top (the convention for time-of-day data).
+# Angle runs clockwise from the top (the front of the microphone points up).
+# The center of the plot is the decibel floor, so a radius in the drawing is dB minus the floor.
+floor_db = math.floor(df[RADIUS].min() / RING_STEP_DB) * RING_STEP_DB
+top_db = math.ceil(df[RADIUS].max() / RING_STEP_DB) * RING_STEP_DB
+ring_db = np.arange(floor_db + RING_STEP_DB, top_db + 1, RING_STEP_DB)
+outer = top_db - floor_db
+
 theta_rad = np.radians(df[THETA].to_numpy())
-points = pd.DataFrame({X: df[RADIUS] * np.sin(theta_rad), Y: df[RADIUS] * np.cos(theta_rad)})
+radius = df[RADIUS] - floor_db
+points = pd.DataFrame({X: radius * np.sin(theta_rad), Y: radius * np.cos(theta_rad)})
 points_closed = pd.concat([points, points.iloc[[0]]], ignore_index=True)
 
-# Radial scale sized to the data range (+15% headroom) so the shape fills the circle
-grid_max = math.ceil(df[RADIUS].max() * 1.15 / 10) * 10
-grid_radii = [grid_max / 4, grid_max / 2, 3 * grid_max / 4, grid_max]
-spoke_radius = grid_max * 1.05
-hour_label_radius = grid_max * 1.22
-axis_limit = grid_max * 1.32
+spoke_radius = outer * 1.05
+angle_label_radius = outer * 1.13
+axis_limit = outer * 1.22
 
 # Circular gridlines
-ring_angles = np.linspace(0, 2 * math.pi, 101)
+ring_angles = np.linspace(0, 2 * math.pi, 181)
 grid_df = pd.DataFrame(
-    [{X: radius * math.cos(a), Y: radius * math.sin(a), GROUP: radius} for radius in grid_radii for a in ring_angles]
+    [
+        {X: (db - floor_db) * math.cos(a), Y: (db - floor_db) * math.sin(a), GROUP: db}
+        for db in ring_db
+        for a in ring_angles
+    ]
 )
 
-# Radial spokes and hour labels at regular intervals
-spoke_hours = np.arange(0, HOURS_PER_DAY, LABEL_STEP_HOURS)
-spoke_rad = np.radians(spoke_hours * 360 / HOURS_PER_DAY)
+# Radial spokes and angle labels at regular intervals
+spoke_deg = np.arange(0, 360, LABEL_STEP_DEG)
+spoke_rad = np.radians(spoke_deg)
 spoke_df = pd.DataFrame({X0: 0.0, Y0: 0.0, X1: spoke_radius * np.sin(spoke_rad), Y1: spoke_radius * np.cos(spoke_rad)})
 label_df = pd.DataFrame(
     {
-        LABEL: [f"{h:02d}:00" for h in spoke_hours],
-        X: hour_label_radius * np.sin(spoke_rad),
-        Y: hour_label_radius * np.cos(spoke_rad),
+        LABEL: [f"{d}\u00b0" for d in spoke_deg],
+        X: angle_label_radius * np.sin(spoke_rad),
+        Y: angle_label_radius * np.cos(spoke_rad),
     }
 )
 
-# Radius value labels and the radial axis title sit between the first two spokes,
-# clockwise from the top, where the data stays well inside the rings
-radius_label_angle = math.radians(360 / HOURS_PER_DAY * LABEL_STEP_HOURS * 4.5)
+# Ring numbers sit just outside their ring, midway between two spokes (165 degrees),
+# where the line stays far inside the rings
+ring_label_angle = math.radians(180 - LABEL_STEP_DEG / 2)
+ring_gap = outer * 0.045
 radius_label_df = pd.DataFrame(
     {
-        LABEL: [str(int(r)) for r in grid_radii],
-        X: [r * math.sin(radius_label_angle) + 3 for r in grid_radii],
-        Y: [r * math.cos(radius_label_angle) for r in grid_radii],
-    }
-)
-axis_title_df = pd.DataFrame(
-    {
-        LABEL: [RADIUS],
-        X: [(grid_max + 14) * math.sin(radius_label_angle) + 3],
-        Y: [(grid_max + 14) * math.cos(radius_label_angle)],
+        LABEL: [f"\u2212{abs(int(db))}" if db < 0 else str(int(db)) for db in ring_db],
+        X: [(db - floor_db + ring_gap) * math.sin(ring_label_angle) for db in ring_db],
+        Y: [(db - floor_db + ring_gap) * math.cos(ring_label_angle) for db in ring_db],
     }
 )
 
 # plotnine has no coord_polar (unlike ggplot2), so the circle is built from Cartesian geoms
 plot = (
     ggplot()
-    + geom_path(aes(x=X, y=Y, group=GROUP), data=grid_df, color=INK_SOFT, size=0.4, alpha=0.4, linetype="dashed")
+    + geom_path(aes(x=X, y=Y, group=GROUP), data=grid_df, color=INK_SOFT, size=0.4, alpha=0.4)
     + geom_segment(aes(x=X0, y=Y0, xend=X1, yend=Y1), data=spoke_df, color=INK_SOFT, size=0.4, alpha=0.4)
-    + geom_path(aes(x=X, y=Y), data=points_closed, color=BRAND, size=1.5, alpha=0.9)
-    + geom_point(aes(x=X, y=Y), data=points, color=PAGE_BG, fill=BRAND, size=4, stroke=1.5)
+    + geom_path(aes(x=X, y=Y), data=points_closed, color=BRAND, size=1.5, lineend="round", linejoin="round")
     + geom_text(aes(x=X, y=Y, label=LABEL), data=label_df, size=9, color=INK_SOFT)
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=radius_label_df, size=8, color=INK_MUTED, ha="left")
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=axis_title_df, size=8, color=INK_MUTED, ha="left", fontweight="bold")
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=radius_label_df, size=8, color=INK_MUTED)
     + coord_fixed(ratio=1)
     + scale_x_continuous(limits=(-axis_limit, axis_limit))
     + scale_y_continuous(limits=(-axis_limit, axis_limit))
-    + labs(title="Hourly Activity Levels · polar-basic · python · plotnine · anyplot.ai")
+    + labs(title="Microphone Sensitivity (dB) · polar-basic · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(6, 6),
-        plot_title=element_text(size=12, ha="center", color=INK),
+        plot_title=element_text(size=11, ha="center", color=INK),
         axis_title=element_blank(),
         axis_text=element_blank(),
         axis_ticks=element_blank(),
