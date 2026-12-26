@@ -2,49 +2,56 @@ library: seaborn
 language: python
 specification_id: circos-basic
 created: '2025-12-31T11:07:32Z'
-updated: '2026-11-21T20:19:13Z'
+updated: '2026-12-26T03:49:31Z'
 generated_by: claude-sonnet
-workflow_run: 44945038293
+workflow_run: 51891964584
 issue: 3005
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 79
 review:
   strengths:
-  - Ribbon ends are slotted contiguously inside each segment with width = value /
-    total_flow x span, so every ribbon is proportional to its movers value and anchored
-    on both cities
-  - All eight Imprint positions in canonical order, one per city, used consistently
-    for the ring, the rent track and the origin-colored ribbons; identical across
-    both themes
-  - Ribbons built as native matplotlib Path CURVE3 patches with alpha 0.45, so crossing
-    flows stay distinguishable on both backgrounds
-  - Theme tokens threaded through sns.set_theme rc, suptitle, labels and legend; both
-    renders fully legible
-  - Exact 2400x2400 canvas via figsize=(6,6), dpi=400 and subplots_adjust instead
-    of bbox_inches='tight'
+  - Arc length follows each wetland's total ringed-plus-found birds and ribbon ends
+    are slotted side by side with width = value / total_flow x span, so every ribbon
+    is as wide at its target as at its source on one scale for the whole plot and
+    the ribbon ends fill the arcs exactly
+  - All 16 pairs drawn in both directions as 32 separate ribbons, colored by the wetland
+    of ringing at alpha 0.5 with a thin page-colored edge that keeps neighbouring
+    ribbons apart at their ends and crossings in both themes
+  - Inner species track grows from the ring's inner edge over a faint full-span band,
+    and the caption gives its scale (full bar = 200), so bar heights read as values;
+    a site without a count keeps an empty band
+  - Segment names stand level beside their arcs, aligned left, right or centered by
+    side, never rotated or upside down, all clear of the ring, the title and the canvas
+    edge
+  - 'All eight Imprint positions in canonical order, Reedmere first in #009E73, identical
+    across both themes; theme tokens threaded through sns.set_theme rc, title, names
+    and captions'
+  - Flat Imports -> Data -> Plot -> Save structure with no helper functions; the plot
+    block reads only df and the column constants, deterministic data
   weaknesses:
-  - 'CQ-01 (code): two helper functions polar() (lines 140–143) and ring_sector()
-    (lines 146–151) wrap a few numpy expressions → inline the radius*cos/sin points
-    and the annular-sector fill at the call sites. Likely cause: geometry factored
-    into functions instead of the flat Imports → Data → Plot → Save structure.'
-  - 'Suggestion: print the dearest rent (Munich, 21.5 EUR/m2) in the legend caption
-    so the track''s bar heights have a value reference.'
+  - 'LM-01 (code): the file draws every data mark itself — ribbons as matplotlib PathPatch
+    (lines 108–120) and the ring and track sectors with ax.fill (lines 122–143); seaborn
+    only sets the theme (sns.set_theme) → seaborn has no circular, chord or ribbon
+    call that takes this data, so the route stays with the file. Likely cause: no
+    circos geometry in seaborn.'
+  - 'Suggestion: the faint full-span track band could carry a hairline at its outer
+    edge so the 200 reference reads at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: bold dark title 'circos-basic · python · seaborn · anyplot.ai' on top; eight bold dark city labels (Berlin, Hamburg, Munich, Cologne, Frankfurt, Stuttgart, Leipzig, Dresden) rotated along the radius and flipped upright on the left half; framed legend at the bottom with three neutral gray swatches explaining the outer ring, the rent track and the ribbons. All text readable.
-      Data: outer ring of eight colored arcs with gaps (Berlin #009E73 first, then #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD, #954477, #99B314); an inner track with a faint full-span base band and a bar per city whose height follows median rent (Munich tallest, Leipzig/Dresden shortest); 24 translucent ribbons colored by origin, slotted contiguously at both ends, crossing the interior.
+      Background: warm off-white #FAF8F1 across the 2400x2400 square canvas.
+      Chrome: bold dark title 'circos-basic · python · seaborn · anyplot.ai' at the top; eight bold dark wetland names (Reedmere, Saltholm, Heron Fen, Alder Carr, Stillwater, Marl Pools, Tern Flats, Kestrel) set level beside their arcs; two soft-ink caption lines at the bottom ('Ribbon width: ringed birds found again in a year, in the color of the wetland of ringing' and 'Inner bars: bird species counted at the wetland, full bar = 200'). All text readable.
+      Data: outer ring of eight colored arcs separated by gaps, Reedmere #009E73 first, then #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD, #954477, #99B314; an inner track of faint gray full-span bands with a colored bar per wetland (Saltholm and Stillwater tallest, Alder Carr and Kestrel shortest); 32 translucent ribbons colored by the ringing wetland, slotted side by side on both ends with thin page-colored separators, crossing the interior.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, city labels and legend text in light ink; legend on the elevated dark surface with a light outline. No dark-on-dark text.
-      Data: ring, track and ribbon colors identical to the light render; ribbons read darker against the page but every crossing ribbon stays distinguishable; brand green clearly visible.
+      Chrome: title and wetland names in light ink, captions in soft light ink; no dark-on-dark text.
+      Data: ring, track bar and ribbon colors identical to the light render; track bands a slightly lighter dark gray; ribbons read darker on the page at alpha 0.5 but every ribbon and crossing stays followable; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,50 +63,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 13 pt, city labels 10 pt bold, legend 8 pt, all explicitly
-          set; dark ink on #FAF8F1 and light ink on #1A1A17 read cleanly in both renders'
+        comment: Title 13 pt, names 10 pt bold, captions 8 pt, all explicitly set;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Radially rotated city labels clear of each other, the ring and the
-          title; legend sits clear below the circle
+        comment: Level names clear of the ring, of each other and of the title; captions
+          clear below the circle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring, rent track and ribbons all clearly visible in both themes;
-          neutral legend swatches visible on both legend backgrounds
+        comment: Ring, track bars and 32 ribbons visible in both themes; page-colored
+          ribbon edges separate neighbours
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Eight distinct Imprint hues, each segment also named by its label,
-          so color is never the sole signal
+        comment: Eight Imprint hues and every segment also named, color never the
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; circle centered with balanced margins, title
-          ~72 % of width (expected for the mandated title)
+        comment: 2400x2400 square, circle centered at two thirds of the width, balanced
+          margins, title ~72 % of width (expected)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; legend captions name each layer with its unit (EUR per m2,
-          movers)
+        comment: No axes; captions name ribbon width and track quantity with their
+          meaning
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'All eight Imprint positions in canonical order, Berlin first in
-          #009E73; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Imprint in canonical order, first segment #009E73; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -116,9 +123,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Faint full-span base band behind every rent bar gives each bar a
-          visible 100 % reference; ribbon ends tile each segment contiguously without
-          overlapping at the anchors
+        comment: Faint full-span band behind every track bar gives each bar a visible
+          100 % reference
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,24 +148,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 gaps + labels, C2 proportional anchored ribbons, C3 one color
-          per city, C4 one rent track inside the ring explained by the legend, C5
-          no extra layers: all met'
+        comment: 'C1 gaps + level names + arcs filled by ribbon ends, C2 both directions
+          as separate ribbons with caption, C3 one color per segment, ribbons by source,
+          C4 track with quantity and scale (full bar = 200), C5 no extra layers: all
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ribbon end width = value / total_flow x span, and spans follow total
-          flow, so every ribbon width is proportional to its movers value at both
-          ends
+        comment: 'Ribbon end width = value / total_flow x span with spans proportional
+          to total flow: equal at both ends on one scale; bars grow from zero'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'circos-basic · python · seaborn · anyplot.ai' correct; legend
-          entries are reader text
+        comment: Title correct; captions in place of a legend are reader text explaining
+          width, color and track
     data_quality:
       score: 15
       max: 15
@@ -169,32 +175,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal segment lengths, ribbon widths 8–42, rent bars from 9.0 to
-          21.5 EUR/m2 show every aspect of the type
+        comment: Unequal segment lengths, ribbon widths 8-58, two-way flows, track
+          values 74-188 show every aspect
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Migration between eight real German cities with plausible rents;
-          neutral
+        comment: Bird-ringing recoveries between eight invented wetlands with species
+          counts; plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Movers in thousands per year (8–42) and rents 9–21.5 EUR/m2 are plausible
-          magnitudes; no Check values in the spec
+        comment: 8-58 recovered birds per year per pair and 74-188 species per wetland
+          are plausible; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Two helper functions polar() and ring_sector() (defect line)
+        passed: true
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,55 +212,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (mpatches, plt, np, pd, sns, Path)
+        comment: All imports used (plt, np, pd, sns, to_rgba, PathPatch, Path)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Geometry is appropriate for a hand-built circos; ribbons use matplotlib
-          Path CURVE3 instead of hand-written Bezier sums
+        comment: Geometry appropriate for a hand-built circos; ribbons use Path CURVE3
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
-          API
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: sns.set_theme with rc theme tokens; drawing is necessarily matplotlib
-          patches — default
+        comment: The file draws the data (matplotlib PathPatch and ax.fill); seaborn
+          only sets the theme (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing seaborn-specific beyond the mandated theme call
+        comment: The file draws the data; no seaborn feature draws a mark
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-21T20:15:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-26T03:45:49Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - patches
-  - bezier-curves
-  - layer-composition
+  - annotations
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
-  - normalization
   styling:
   - alpha-blending
   - minimal-chrome
