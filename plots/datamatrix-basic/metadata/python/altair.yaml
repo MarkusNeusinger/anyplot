@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: datamatrix-basic
 created: '2026-01-16T06:51:29Z'
-updated: '2026-11-26T02:51:23Z'
+updated: '2026-12-26T14:05:41Z'
 generated_by: claude-sonnet
-workflow_run: 45744468367
+workflow_run: 51957734446
 issue: 3811
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/altair/plot-dark.png
@@ -15,31 +15,39 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatri
 quality_score: 84
 review:
   strengths:
-  - Finder, clock and quiet zone are built with numpy slicing (grid[:, 0], grid[-1,
-    :], np.pad) and land on the correct edges of the ISO/IEC 16022 layout
-  - Ordinal band scales with paddingInner=0 and paddingOuter=0 make the modules touch
-    with no seams, so the symbol reads as a clean grid
-  - The side padding is widened by the title band height so the white symbol tile
-    stays square inside the 2400x2400 canvas
-  - The data modules are seeded deterministically from the content bytes, so a different
-    CONTENT gives a different, reproducible pattern
+  - 'The 14×14 data region is the real ECC 200 encoding of SERIAL:12345678: sampling
+    the PNG and reading it back with the standard placement gives the 11 data codewords
+    plus pad 129 and the 12 Reed-Solomon codewords 163 99 251 195 132 161 75 123 219
+    88 189 17, all 12 syndromes zero, so a reader returns the content'
+  - 'Finder, clock and quiet zone built with numpy slicing and np.pad land on the
+    correct ISO/IEC 16022 edges: solid left column and bottom row meeting at the lower
+    left, alternating top and right edges with the upper right corner white'
+  - Ordinal band scales with paddingInner=0 and paddingOuter=0 under mark_rect make
+    the modules a regular grid of equal squares
+  - The side padding is widened by the title band so the white symbol tile stays square
+    inside the 2400×2400 canvas, and the tile is white in both themes as the spec
+    permits
+  - Codeword encoding, GF(256) Reed-Solomon and the diagonal utah placement are computed
+    from CONTENT, so a different serial that fits 12 codewords gives its own valid
+    symbol; no Data Matrix encoder is installed, so the hand computation is the only
+    route
   weaknesses:
-  - 'Suggestion: encode CONTENT with an available encoder (pylibdmtx or treepoem,
-    as the Notes recommend) so the data region is a scannable ECC 200 symbol rather
-    than seeded bits'
-  - 'Suggestion: an Altair tooltip naming each module''s row and column would add
-    value in the HTML view without changing the PNG'
+  - 'Suggestion: render the modules with crisp edges (for example a rect stroke in
+    the module color) to remove the 1 px grey (48) anti-aliasing seams where neighbouring
+    black modules meet'
+  - 'Suggestion: an Altair tooltip naming each module''s row, column and codeword
+    would add value in the HTML view without changing the PNG'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page with a pure white tile holding the symbol and its quiet zone, correct.
-      Chrome: bold dark title 'datamatrix-basic · python · altair · anyplot.ai' (about 56% of the width) and a muted subtitle 'Content: SERIAL:12345678 · 16×16 ECC 200 · 1-module quiet zone'. All text readable.
-      Data: 16x16 black-on-white modules. Solid finder on the left column and bottom row meeting at the lower left. Clock alternates along the top (black at left) and right edge (white at top, black at the lower right). Noise-like data region. One-module white quiet zone on all sides. No axes, grid or legend.
+      Background: warm off-white #FAF8F1 page around a pure white square tile that holds the symbol and its quiet zone, as the spec permits.
+      Chrome: bold dark title 'datamatrix-basic · python · altair · anyplot.ai' centred at about 56% of the width, muted grey subtitle 'Content: SERIAL:12345678 · 16×16 ECC 200 · 1-module quiet zone'. All text readable, nothing touches the tile.
+      Data: 16×16 black-on-white square modules on a regular grid. Solid finder on the left column and the bottom row meeting at the lower left; clock alternates along the top (black at the left) and down the right edge (white at the upper right, black at the lower right). The data region looks like noise and decodes to SERIAL:12345678 (row 2 reads 1010110011001111). One-module white quiet zone on every side. No axes, ticks, grid or legend; 1 px faint grey seams at joins of black modules.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; the same white tile behind the symbol, which the spec permits.
-      Chrome: title in light ink #F0EFE8 and subtitle in #B8B7B0, both clearly readable. No dark-on-dark text.
-      Data: module pattern identical to the light render, still black on white.
+      Background: warm near-black #1A1A17 page around the same white tile behind the symbol, which the spec permits.
+      Chrome: title in light ink #F0EFE8 and subtitle in #B8B7B0, both clearly readable; no dark-on-dark text.
+      Data: module pattern identical to the light render, black on white; decodes to the same content.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,13 +66,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text touches the symbol; title block sits above the white tile
+        comment: No text touches the symbol; the title block sits above the white
+          tile
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large black modules with sharp edges, maximum contrast
+        comment: Large black modules with maximum contrast on white
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -76,22 +85,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 in both themes; the white tile fills the canvas below the
-          title, square
+        comment: 2400×2400 in both themes; the square white tile fills the canvas
+          below the title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Mandated title plus a subtitle naming content, size and quiet zone;
-          no axes needed
+          no axes needed (N/A)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Page #FAF8F1 / #1A1A17, theme-correct chrome; black-on-white modules
-          are what the spec mandates'
+        comment: 'Page #FAF8F1 / #1A1A17 with theme-correct chrome; black-on-white
+          modules are what the spec mandates'
     design_excellence:
       score: 9
       max: 20
@@ -100,21 +109,21 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: compact title/subtitle hierarchy, nothing
+        passed: true
+        comment: 'Style-guide baseline: compact title and subtitle hierarchy, nothing
           beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Side padding widened by the title band so the symbol tile stays exactly
-          square, and zero band padding removes sub-pixel seams between modules
+          square, and zero band padding keeps the modules flush
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Displays the symbol; no hierarchy chosen beyond the spec
     spec_compliance:
       score: 15
@@ -125,22 +134,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single Data Matrix symbol, no additions
+        comment: Single plain Data Matrix symbol, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 finder solid on left and bottom meeting in the lower left; C2
-          clock alternates along top and right in step with the grid; C3 square uniform
-          modules; C4 one-module white quiet zone; C5 single plain symbol
+        comment: C1 finder solid left and bottom meeting at the lower left; C2 clock
+          in step with the grid, upper right white; C3 square uniform modules and
+          the real encoding (decoded from the PNG to SERIAL:12345678); C4 one-module
+          quiet zone; C5 single plain symbol
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Row 0 at the top on an ordinal y scale, so the bottom row (finder)
-          renders at the bottom
+        comment: Row 0 at the top on an ordinal y scale, so the bottom-row finder
+          renders at the bottom; every module at its grid position
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All structural regions shown: finder, clock, data region, quiet
-          zone'
+        comment: All structural regions shown, and the data region is the real ECC
+          200 encoding of the content
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -169,8 +179,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 15 characters in ASCII mode give 7 + 4 = 11 data codewords,
-          within the 12 of a 16x16 ECC 200 symbol, so 16x16 is the right size'
+        comment: 'Checked from the PNG: codewords 84 70 83 74 66 77 59 142 164 186
+          208 129 + RS 163 99 251 195 132 161 75 123 219 88 189 17, all 12 syndromes
+          zero, row 2 = 1010110011001111; 11 data codewords fit the 12 of a 16×16
+          symbol'
     code_quality:
       score: 10
       max: 10
@@ -180,13 +192,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script; only the short put() helper above its first use; encoding
+          loops at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: default_rng seeded from the content bytes, deterministic
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -198,8 +211,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised grid with numpy slicing, np.pad and np.indices; no hand-rolled
-          loops
+        comment: No Data Matrix encoder is installed (qrcode covers QR only), so the
+          ASCII encoding, Reed-Solomon and placement written out are the necessary
+          computation
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,7 +229,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: mark_rect on ordinal band scales with paddingInner/paddingOuter 0,
           AutoSizeParams fit with asymmetric padding to keep the view square, alt.Title
           subtitle
@@ -223,12 +237,12 @@ review:
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-e1c896f739.lib-7008ecd1e0
-  rendered_at: '2026-11-26T02:47:37Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-26T14:01:27Z'
 impl_tags:
   dependencies: []
   techniques: []
