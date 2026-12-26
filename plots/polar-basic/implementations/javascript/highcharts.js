@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-basic: Basic Polar Chart
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-26
+// Quality: 87/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
@@ -163,8 +163,8 @@ Highcharts.chart("container", {
         symbol: "circle",
         radius: 5,
         fillColor: t.palette[0],
-        lineColor: t.pageBg,
-        lineWidth: 1.5,
+        lineColor: t.palette[0],
+        lineWidth: 0,
         states: { hover: { enabled: true, radius: 6 } },
       },
       data: vertices,
