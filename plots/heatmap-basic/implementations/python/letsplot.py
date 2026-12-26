@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-basic: Basic Heatmap
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-27
@@ -106,11 +106,11 @@ plot = (
         width=0.92,
         height=0.92,
         tooltips=layer_tooltips()
-        .line(f"@{{{ZONE}}} | @{{{MONTH}}}")
+        .title(f"@{{{ZONE}}}, @{{{MONTH}}}")
         .line(f"Energy: @{{{KWH}}} kWh")
         .line("Median: " + str(median_val) + " kWh"),
     )
-    + geom_text(aes(label=KWH, color="label_color"), size=3.5, fontface="bold")
+    + geom_text(aes(label=KWH, color="label_color"), size=5, fontface="bold")
     + scale_color_identity()
     + scale_fill_gradientn(
         colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)],
@@ -128,9 +128,10 @@ plot = (
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_title=element_text(size=12, face="bold", color=INK),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        axis_tooltip=element_blank(),
         panel_grid=element_blank(),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         plot_margin=[40, 20, 20, 20],
     )
     + ggsize(600, 600)
