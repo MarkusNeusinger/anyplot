@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -141,22 +141,13 @@ for cat, (bx, by, bw, bh) in zip(categories, blocks, strict=False):
         )
 leaves = pd.DataFrame(leaves)
 
-hover = HoverTool(
-    tooltips=[
-        (CATEGORY, f"@{{{CATEGORY}}}"),
-        (SUBCATEGORY, f"@{{{SUBCATEGORY}}}"),
-        (VALUE, f"@{{{VALUE}}}{{0,0}}"),
-        ("Share of total", "@share%"),
-    ]
-)
-
 p = figure(
     width=3200,
     height=1800,
     title="treemap-basic · python · bokeh · anyplot.ai",
     x_range=(0, 100),
     y_range=(0, 100),
-    tools=[hover],
+    tools=[],
     toolbar_location=None,
     min_border_top=150,
     min_border_left=50,
@@ -172,8 +163,9 @@ p.xgrid.visible = False
 p.ygrid.visible = False
 
 # One rect glyph per category: its fill carries the category color and its legend entry
+tiles = []
 for i, cat in enumerate(categories):
-    p.rect(
+    tile = p.rect(
         x="x",
         y="y",
         width="w",
@@ -185,6 +177,20 @@ for i, cat in enumerate(categories):
         hover_line_color=INK,
         legend_label=cat,
     )
+    tiles.append(tile)
+
+# Only the tile glyphs answer the hover; the block-outline rect has no tooltip columns
+p.add_tools(
+    HoverTool(
+        renderers=tiles,
+        tooltips=[
+            (CATEGORY, f"@{{{CATEGORY}}}"),
+            (SUBCATEGORY, f"@{{{SUBCATEGORY}}}"),
+            (VALUE, f"@{{{VALUE}}}{{0,0}}"),
+            ("Share of total", "@share%"),
+        ],
+    )
+)
 
 # A heavier page-colored gap around each category block marks the hierarchy boundary
 p.rect(
