@@ -2,47 +2,51 @@ library: seaborn
 language: python
 specification_id: heatmap-basic
 created: '2025-12-23T00:46:00Z'
-updated: '2026-11-27T17:27:05Z'
+updated: '2026-12-26T12:43:38Z'
 generated_by: claude-sonnet
-workflow_run: 46041014628
+workflow_run: 51948691205
 issue: 691
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - Plain sns.heatmap value grid with page-colored separators, tiling every cell cleanly
-    in both themes
-  - imprint_div fields ramp with the theme's page midpoint, centered on the score
-    midpoint 50 with a fixed 0-100 domain and a labeled, tick-readable colorbar
-  - In-cell numbers switch between the two ink tokens by cell luminance, so the 5
-    in the deep-red cell stays legible on the light page and every number reads on
-    the dark page
+  - Single-polarity 0-100 score colored with the imprint_seq fields ramp of each theme
+    (pale mint to dark violet on light, dark olive to pale blue on dark) on a fixed
+    0-100 domain, so a higher score simply has a stronger color in both renders
+  - Labeled colorbar 'Performance score' with readable 0/25/50/75/100 ticks and its
+    outline removed
+  - In-cell numbers take whichever of the two ink tokens contrasts more with their
+    cell, so every number reads on mint, green, blue and violet cells in light and
+    on olive, green and pale-blue cells in dark
+  - Plain sns.heatmap value grid with thin page-colored separators tiling all 84 cells,
+    tick marks removed, no excluded layers
   - Rows ordered by mean level so the high Finance row leads and the low Support/Marketing
-    rows close the grid; months kept in calendar order
+    rows close the grid; months in calendar order
   - Tidy long table pivoted with pivot_table and column constants, so the axis and
     colorbar titles come from the data
   weaknesses:
-  - 'Suggestion: seaborn''s own annot already switches text color by cell luminance;
-    passing the ink tokens there is not possible, so keep the loop but compute the
-    luminance with seaborn.utils.relative_luminance instead of the hand-written coefficients.'
+  - 'CQ-04 (code): lines 97-99 write out the WCAG relative-luminance formula in a
+    hand-made lum() helper, which seaborn.utils.relative_luminance computes → call
+    sns.utils.relative_luminance(imprint_seq(...)) and drop the helper. Likely cause:
+    hand-rolled lum() above the ink loop.'
   - 'Suggestion: the IMPRINT_PALETTE constant is never used in this heatmap and could
     be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across the whole square 2400x2400 canvas.
-      Chrome: Title 'heatmap-basic · python · seaborn · anyplot.ai' centered at the top in dark ink; y-axis title 'Department' and x-axis title 'Month' in dark ink; department tick labels (Finance, Sales, Engineering, Operations, HR, Support, Marketing) and month ticks Jan-Dec in INK_SOFT; colorbar on the right with ticks 0/25/50/75/100 and the label 'Performance score'. All readable, nothing clipped.
-      Data: 7x12 grid of cells colored by the imprint_div fields ramp (matte red #AE3030 -> page -> blue #4467A3), separated by thin page-colored lines. Finance row is solid blue, Sales blue in H1 and pale red late in the year, Engineering turns deep blue in Aug and Nov, Operations has deep-red cells at Mar (5) and Aug (10), Support and Marketing lean red. Each cell carries its rounded value in dark ink; the deep-red 5 switches to light ink. Not a categorical plot, so no #009E73 series applies.
+      Background: Warm off-white #FAF8F1 across the square 2400x2400 canvas.
+      Chrome: Title 'heatmap-basic · python · seaborn · anyplot.ai' centered at the top in dark ink; axis titles 'Department' and 'Month' in dark ink; department ticks (Finance, Sales, Engineering, Operations, HR, Support, Marketing) and months Jan-Dec in INK_SOFT; colorbar on the right with ticks 0/25/50/75/100 and the label 'Performance score'. All readable, nothing clipped.
+      Data: 7x12 grid colored by the imprint_seq fields ramp (pale mint #66E2B2 at 0 -> brand green #009E73 -> deep blue #024582 -> dark violet #351E45 at 100), thin page-colored separators. Finance row is deep blue/violet, Sales blue in H1 and green late, Engineering peaks violet in Aug and Nov, Operations has pale-mint cells at Mar (5) and Aug (10). Numbers on dark cells are light ink, on mint and green cells dark ink. Not a categorical plot, so no #009E73 first series applies.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title, axis titles and colorbar label in light ink; tick labels in light INK_SOFT; no dark-on-dark text anywhere.
-      Data: Same grid and values; the ramp takes the dark page as its midpoint, so values near 50 recede into the page and the red and blue poles stand out. Cell separators are page-colored. All cell numbers render in light ink and read clearly on dark, red and blue cells. Colorbar shows the dark-midpoint ramp.
+      Chrome: Title, axis titles and colorbar label in light ink; ticks in light INK_SOFT; no dark-on-dark text.
+      Data: Same grid and values on the dark fields stops (dark olive #404C02 at 0 -> brand green -> pale blue #CDD9FF at 100): low cells recede, high Finance/Engineering cells glow pale blue. Numbers are dark ink on green and pale-blue cells and light ink on the olive and dark-green cells (5, 10, 11, 12, 16, 27, 28...). Separators page-colored; colorbar shows the dark ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,14 +59,14 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 12, axis titles 10, ticks 9, cells
-          9, colorbar ticks 8); every text readable in both themes; cell numbers switch
-          ink with cell darkness
+          9, colorbar ticks 8); every text readable in both themes; cell numbers take
+          the higher-contrast ink
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: cell numbers sit centered, colorbar ticks well spaced'
+        comment: No collisions; cell numbers centered, colorbar ticks well spaced
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -75,7 +79,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe; numbers carry the value as well
+        comment: Sequential mint-green-blue-violet ramp changes in lightness and hue,
+          CVD-safe; numbers carry the value too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -95,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields stops (#AE3030 / page / #4467A3) with the theme''s
-          page midpoint; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq fields stops of each theme on single-polarity scores;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -105,13 +110,13 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: page-colored cell separators, tick marks removed
           (length=0), colorbar outline removed and colorbar shrunk/padded beside the
           grid'
@@ -137,9 +142,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diverging cmap centered on the score's midpoint 50, in-cell numbers
+        comment: Sequential cmap for a 0-up score per the Notes (C2), in-cell numbers
           with ink switching (C3), labeled colorbar (C2), page-colored separators
-          (C1), rows ordered by mean (C5), value grid only (C6)
+          (C1), rows by mean (C5), value grid only (C6)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,7 +167,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows high blocks (Finance), a half-year surge (Sales), a ramp (Engineering),
+        comment: Shows a high block (Finance), a half-year surge (Sales), a ramp (Engineering),
           dips and outliers (5, 10, 11)
       - id: DQ-02
         name: Realistic Context
@@ -179,7 +184,7 @@ review:
         comment: Scores on a 0-100 scale, clipped to 5-95; no Check values in the
           spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -187,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> tokens -> data -> plot -> save, no functions
+        comment: Linear imports -> tokens -> data -> plot -> save; one short lum()
+          helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,28 +208,28 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; no fake UI
+        passed: false
+        comment: lum() at lines 97-99 writes out relative luminance that seaborn.utils.relative_luminance
+          computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches='tight'; current
-          seaborn 0.13 API
+        comment: Saves plot-{THEME}.png at dpi=400; current seaborn 0.13 API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Tidy df pivoted with pivot_table into sns.heatmap with center=, vmin/vmax,
-          annot/fmt, cbar_kws; colorbar reached through ax.collections[0].colorbar
+        passed: false
+        comment: 'Tidy df pivoted with pivot_table into sns.heatmap with vmin/vmax,
+          annot/fmt, cbar_kws: the standard heatmap API, nothing beyond it'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -232,18 +238,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-27T17:23:32Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-26T12:39:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-colormap
   patterns:
   - data-generation
-  - long-to-wide
+  - matrix-construction
   - explicit-figure
   dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
+  - publication-ready
