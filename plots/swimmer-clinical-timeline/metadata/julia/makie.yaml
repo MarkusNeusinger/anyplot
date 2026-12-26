@@ -2,48 +2,44 @@ library: makie
 language: julia
 specification_id: swimmer-clinical-timeline
 created: '2026-06-08T06:19:41Z'
-updated: '2026-12-08T21:36:54Z'
+updated: '2026-12-26T01:18:46Z'
 generated_by: claude-sonnet
-workflow_run: 48165023170
+workflow_run: 51874852557
 issue: 4670
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Semantic event colors on Imprint positions 3–5 plus the amber anchor, each with
-    its own shape (triangle, star, down-triangle, cross)
-  - Ink-colored marker strokes keep event markers separate from both bar fills in
-    both themes
-  - Mixed PolyElement/MarkerElement Makie legend that keys arms, all events and the
-    ongoing arrow
-  - Ongoing patients drawn with the current arrows2d! API in their arm color
-  - Data built as a long DataFrame keyed by role constants, so the plot reads only
-    df
+  - Page-colored 2.5 px outlines keep every event mark legible on all three bar fills
+    in both themes
+  - Ordered age bands colored in three even steps of the imprint_seq marks ramp with
+    the theme's own stops, so the dark render keeps all steps distinct
+  - Multi-group Makie Legend with titled 'Age group' and 'Event' blocks keys every
+    color, event symbol and the ongoing arrowhead
+  - Labeled ticks every 5 days let each event day be read off the axis
+  - Long DataFrame keyed by role constants; bars drawn in one poly! call and events
+    in one scatter! per type
   weaknesses:
-  - 'SC-03 (both): the time axis carries only three labelled ticks (0, 20, 40 weeks)
-    over a 0–52 week range, so an event time can be read off only to about ±10 weeks
-    → ticks every 4 or 8 weeks (e.g. xticks = 0:8:56). Likely cause: Axis without
-    xticks, Makie''s default tick finder.'
   - 'Suggestion: draw the bars with barplot!(ax, 1:n, durations; direction = :x, color
-    = ...) instead of one poly! per patient.'
-  - 'Suggestion: color the ''Ongoing at cutoff'' legend glyph like an arrow with a
-    short shaft so it reads as the bar-end arrows.'
+    = ...) instead of a vector of Rect2f in poly!.'
+  - 'Suggestion: the square for ''Ventilation end'' reads slightly smaller than the
+    other marks; a size matched to the hexagon would even out the row.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title 'swimmer-clinical-timeline · julia · makie · anyplot.ai' in dark ink, x-axis 'Time on Study (weeks)' with ticks 0/20/40, patient IDs PT-0xx on the y axis, legend 'Treatment & Events' on an elevated panel at the right; all readable
-      Data: 25 horizontal bars sorted longest at top; Arm A in #009E73, Arm B in #C475FD (translucent with same-hue stroke); blue up-triangles, ochre stars, red down-triangles, amber crosses with a dark ink stroke; arm-colored arrows on 9 ongoing patients; dashed muted Wk 24 line with label
+      Background: warm off-white #FAF8F1, legend on the elevated #FFFDF6 panel
+      Chrome: title 'Severe Pneumonia · swimmer-clinical-timeline · julia · makie · anyplot.ai' in dark ink (~60% of the width), x title 'Time in hospital (days)' with ticks 0-50 every 5, patient IDs PT-xx on y in soft ink, x-only subtle grid, top/right spines removed; all readable
+      Data: 24 horizontal bars sorted longest on top (PT-17, 47 days) to shortest (PT-21, 4 days); age bands 18-49 brand green #009E73, 50-69 deep blue, 70+ dark violet (imprint_seq marks ramp); amber diamonds (ventilation start), lavender squares (ventilation end), cyan hexagons (transfer to ward), lime stars (discharge), red crosses (death), black arrowheads at the end of the 8 ongoing bars, every mark outlined in the page color
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title, axis title, ticks, legend text and Wk 24 label in light ink; no dark-on-dark text
-      Data: same categorical colors as light; markers now carry a light ink stroke and stand out clearly on the green and lavender bars
+      Background: warm near-black #1A1A17, legend on #242420
+      Chrome: title, x title, ticks, patient IDs and legend text in light ink; no dark-on-dark text
+      Data: event colors identical to light; age-band bars take the dark stops of the marks ramp (olive, green-teal, pale blue), mark outlines now near-black and clear on every fill; ongoing arrowheads in light ink
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,50 +51,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All sizes set: title 20, axis title 14, ticks 12, legend 11/12,
-          Wk 24 label 12; readable in both themes'
+        comment: All sizes set (title 28, axis title 21, ticks 18, legend 16.5/18
+          at 1.5x the library baseline); readable in both themes, title about 60%
+          of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; near-coincident markers (PT-007, PT-014) are
-          permitted by C6
+        comment: No text collisions; event marks are at least 2 days apart and every
+          one is recognizable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Event markers at 14–16 px with an ink stroke stand off both bar fills
-          in both themes; legend glyphs carry the same stroke; ongoing arrows have
-          a solid shaft and head
+        comment: Marks at 18-26 px with a 2.5 px page-colored outline stand off every
+          bar fill in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Every event type has its own shape as well as its own color
+        comment: Every event type has its own shape; the three age steps read as three
+          colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Axis fills the canvas; legend beside the axis, balanced margins
+        comment: Axis fills about three quarters of the width, legend centered beside
+          it, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time on Study (weeks) with units; patient IDs self-explanatory
+        comment: '''Time in hospital (days)'' names measure and unit; patient IDs
+          on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B #C475FD; events on Imprint 3–5 and the amber
-          anchor; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
+        comment: 'Ordered age bands in three even steps of the imprint_seq marks ramp
+          with the theme''s stops; events on Imprint 2, 5, 6, 8 and the amber anchor;
+          #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -106,26 +106,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: semantic event colors (responses blue/ochre, progression
-          on the red anchor, adverse events on amber) and translucent bars with a
-          same-hue stroke'
+        comment: 'Beyond baseline: page-colored outlines cut every mark out of its
+          bar in both themes, a shape vocabulary chosen per event (diamond, square,
+          hexagon, star, cross, arrowhead)'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: x-only grid chosen for a horizontal timeline, legend
-          grouped arms → events → ongoing on an elevated panel, arrows matched to
-          their arm color'
+        comment: 'Beyond baseline: x-only grid at the 5-day ticks for a horizontal
+          timeline, legend split into titled ''Age group'' and ''Event'' blocks on
+          an elevated panel, vertically centered'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: 'Chosen focal reference: the Wk 24 landmark line shows who stayed
-          on study past the assessment; sorting plus arm color shows the Arm A advantage'
+        comment: Data displayed as the Notes ask; no hierarchy chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,21 +138,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 met: sorted bars, distinct event markers, ongoing
-          arrows with a legend entry, arm colors, patient IDs, time axis'
+        comment: 'All Notes and C1-C5 met: sorted bars longest on top, distinct marker
+          per event type, arrowhead on the 8 ongoing stays keyed in the legend, bars
+          colored by group, patient IDs on y, x title with unit'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bars from 0 to duration, markers at event times, axis fitted; but
-          only ticks at 0/20/40 weeks (defect line)
+        passed: true
+        comment: Bars from 0 to duration, marks at their event days, labeled ticks
+          every 5 days on a 0-50 axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; legend keys arms, every event and the ongoing arrow
+        comment: Title 'Severe Pneumonia · swimmer-clinical-timeline · julia · makie
+          · anyplot.ai'; legend keys every color, event and the ongoing mark in reader
+          text
     data_quality:
       score: 15
       max: 15
@@ -163,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two arms, all four event types, ongoing and completed patients, patients
-          without events
+        comment: Three groups, five event kinds plus ongoing, completed and ongoing
+          stays, bars of very different length
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Phase II anti-PD-1 + chemo vs chemo trial, neutral clinical context
+        comment: Invented severe-pneumonia inpatient cohort, neutral clinical context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: CR only for durations > 22 wk, PD at most 0.97
-          × duration and never for ongoing patients; durations 4–52 wk plausible;
-          no spec check values'
+        comment: 'Checked in data and render: stays 4-47 days, ventilation starts
+          day 1-4 and ends before ward transfer, discharge 11 / death 5 / ongoing
+          8, marks two days or more apart; no spec check values'
     code_quality:
       score: 10
       max: 10
@@ -188,31 +190,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one one-line helper group_color above its first use
+        comment: Imports -> Data -> Plot -> Save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42)
+        comment: Deterministic literal table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, DataFrames, Random all used
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; one poly! call for all bars, one scatter!
+          per event type
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png; arrows2d! is the current Makie 0.24 API
+        comment: Saves plot-$(THEME).png with current Makie 0.24 API
     library_mastery:
       score: 5
       max: 10
@@ -222,28 +225,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct Makie use, but bars are poly!(Rect2f) per patient in a loop
+        comment: Correct Makie use with Axis attributes and cgrad; bars as poly!(Rect2f[])
           rather than barplot!(...; direction = :x)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Mixed PolyElement/MarkerElement Legend built from explicit elements
-          and colsize!(Relative) layout control
+        comment: Multi-group Legend built from nested PolyElement/MarkerElement lists
+          with group titles and groupgap, colsize!(Relative) layout control
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:33:38Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-26T01:14:01Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - custom-legend
-  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
