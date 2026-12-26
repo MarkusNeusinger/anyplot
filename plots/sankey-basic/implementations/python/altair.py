@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-25
@@ -95,7 +95,7 @@ for name in sources + targets:
     )
 nodes_df = pd.DataFrame(nodes_data)
 
-# Smoothstep S-curve polygon for each flow band
+# Smoothstep S-curve between a top and a bottom edge for each flow band
 x_start, x_end = node_width, layout_w - node_width
 
 # Links leave and enter each bar in the top-to-bottom order of the bars at their other end, so none cross
@@ -120,28 +120,33 @@ for _, row in df.iterrows():
     tgt_h = val / target_totals[tgt] * positions[tgt]["height"]
     s_top, t_top = src_tops[(src, tgt)], tgt_tops[(src, tgt)]
 
-    ts = [i / (curve_points - 1) for i in range(curve_points)]
-    top = [(x_start + t * (x_end - x_start), s_top + t * t * (3 - 2 * t) * (t_top - s_top)) for t in ts]
-    bottom = [
-        (x_start + t * (x_end - x_start), s_top + src_h + t * t * (3 - 2 * t) * (t_top + tgt_h - s_top - src_h))
-        for t in reversed(ts)
-    ]
-    for order, (x, y) in enumerate(top + bottom):
+    for i in range(curve_points):
+        t = i / (curve_points - 1)
+        ease = t * t * (3 - 2 * t)
         band_rows.append(
-            {"flow_id": f"{src}-{tgt}", SOURCE: src, TARGET: tgt, VALUE: val, "x": x, "y": y, "order": order}
+            {
+                "flow_id": f"{src}-{tgt}",
+                SOURCE: src,
+                TARGET: tgt,
+                VALUE: val,
+                "x": x_start + t * (x_end - x_start),
+                "y": s_top + ease * (t_top - s_top),
+                "y2": s_top + src_h + ease * (t_top + tgt_h - s_top - src_h),
+            }
         )
 flows_df = pd.DataFrame(band_rows)
 
 x_scale = alt.Scale(domain=[-label_pad, layout_w + label_pad])
 y_scale = alt.Scale(domain=[0, layout_h])
 
-# Flow polygons colored by source, labelled directly on the nodes instead of by a legend
+# Flow bands (areas, so a hover anywhere inside one opens its tooltip) colored by source, labelled directly on the nodes instead of by a legend
 links_chart = (
     alt.Chart(flows_df)
-    .mark_line(filled=True, opacity=0.55, strokeWidth=0)
+    .mark_area(opacity=0.55)
     .encode(
         x=alt.X("x", type="quantitative", scale=x_scale, axis=None),
         y=alt.Y("y", type="quantitative", scale=y_scale, axis=None),
+        y2="y2:Q",
         color=alt.Color(
             SOURCE.translate(ESCAPE),
             type="nominal",
@@ -156,7 +161,6 @@ links_chart = (
             alt.Tooltip(TARGET.translate(ESCAPE), type="nominal", title=TARGET),
             alt.Tooltip(VALUE.translate(ESCAPE), type="quantitative", title=VALUE),
         ],
-        order="order:Q",
     )
 )
 
