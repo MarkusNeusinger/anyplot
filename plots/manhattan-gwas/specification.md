@@ -18,16 +18,16 @@ A Manhattan plot visualizes genome-wide association study (GWAS) results by disp
 - `p_value` (float) - P-value from association test (will be -log10 transformed)
 - `snp_id` (string, optional) - SNP identifier for labeling significant hits
 - Size: 100,000 - 1,000,000+ variants typical for GWAS
-- Example: Simulated GWAS data with random p-values and some significant peaks
+- Example: Simulated GWAS data on chromosomes of their real relative lengths: background p-values uniform between 0 and 1, and a few associated loci, each a lead variant with neighbors close to it whose significance falls off with distance
 
 ## Notes
 
-- X-axis should show cumulative genomic position with chromosome labels centered below their region
+- X-axis should show cumulative genomic position with chromosome labels centered below their region; a hover text, if there is one, gives the chromosome and the position within it, not the cumulative one
 - Use alternating colors (e.g., blue/gray) for adjacent chromosomes for visual distinction
 - Include horizontal dashed line at -log10(5×10⁻⁸) ≈ 7.3 for genome-wide significance threshold
 - Optionally include suggestive threshold line at -log10(1×10⁻⁵) = 5
 - Consider point size reduction for dense datasets to prevent overplotting
-- Significant SNPs above threshold may be labeled or highlighted with different color
+- Significant SNPs above threshold may be labeled or highlighted with different color; in simulated data a label gives the place, such as "chr6: 32.1 Mb", because an invented rs number usually belongs to a real variant elsewhere
 
 ## What a good version looks like
 
@@ -35,5 +35,5 @@ A Manhattan plot visualizes genome-wide association study (GWAS) results by disp
 - A good version shows: each chromosome's label centered below its own region of the x axis, as the Notes ask.
 - A good version shows: adjacent chromosomes in alternating colors, as the Notes ask, so chromosome boundaries read without separators, with both colors visible in both themes.
 - A good version shows: a dashed horizontal line at the genome-wide significance threshold, as the Notes ask, running across all chromosomes, and the suggestive threshold line the Notes allow, if drawn, below it and distinguishable from it.
-- A good version shows: the significant variants standing out above the band of unassociated ones; the reduced point size the Notes suggest for dense data, if used, keeps that band from clotting, and the labels or highlight color the Notes allow for significant variants, if used, sit at the peaks they mark.
+- A good version shows: the significant variants standing out above the band of unassociated ones, in simulated data as narrow columns that rise out of that band; the reduced point size the Notes suggest keeps the band from clotting, and labels or a highlight color, if used, sit at the peaks they mark.
 - Expected, not a defect: heavy overplotting in the band of non-significant variants along the bottom, columns of stacked points at associated loci, chromosomes of unequal width, and most chromosomes without any variant above the threshold.

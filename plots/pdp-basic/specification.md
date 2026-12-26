@@ -21,14 +21,14 @@ A partial dependence plot (PDP) showing the marginal effect of one feature on th
 ## Notes
 
 - The y-axis represents partial dependence (average prediction), not probability
-- Draw a confidence band for the uncertainty where the Data's bounds are given; individual conditional expectation (ICE) curves belong to ice-basic
+- Draw a band where the Data's bounds are given, ideally named by what it covers: the spread of the individual predictions or a confidence interval of their average, never a prediction interval; individual conditional expectation (ICE) curves belong to ice-basic
 - Consider centering the partial dependence at zero for easier interpretation of relative effects
 - For categorical features, use a bar or step plot instead of a continuous line
 
 ## What a good version looks like
 
 - A good version shows: the partial dependence as one prominent line through the average prediction at every grid value across the feature's range, not smoothed beyond the grid; a categorical feature gets bars or steps instead, as the Notes ask.
-- A good version shows: the confidence band, where the Data's bounds are given, as the Notes ask, lighter than the partial dependence line and behind it, so the average stays the strongest mark in both themes.
+- A good version shows: the band, where the Data's bounds are given, as the Notes ask, running from the lower to the upper bound at every grid value, fainter than the partial dependence line and behind it, so the average stays the strongest mark in both themes; a name printed for the band says what its bounds cover.
 - A good version shows: a y axis that reads as partial dependence, the average prediction, and not as a probability, as the Notes ask, and that says so when the curve is centered at zero as the Notes allow.
 - A good version shows: the basic variant's one feature and one model: besides the band the Notes ask for and the zero-centering they allow, no ICE lines, rug or second feature, no reference or mean lines other than a zero line on a centered plot, no highlighted regions or points, no callouts and no second panel.
 - Expected, not a defect: flat stretches, steps and kinks from a tree-based model, a curve that rises and falls, and a band that changes width along the range.
