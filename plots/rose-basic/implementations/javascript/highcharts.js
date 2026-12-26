@@ -1,42 +1,46 @@
 // anyplot.ai
 // rose-basic: Basic Rose Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
-// native polar chart type isn't available. Each compass wedge is drawn with
+// native polar chart type isn't available. Each month wedge is drawn with
 // the SVG renderer's own `arc()` primitive (the same primitive Highcharts
 // pie slices use internally), with radius scaled linearly to value so
-// segment length — not area — encodes the data, per the spec. A real
-// invisible-marker scatter point sits at each wedge tip so hover still
-// produces a genuine Highcharts tooltip instead of a static image.
+// segment length — not area — encodes the data, per the spec. Hovering a
+// wedge hands a real Highcharts point to the library's own tooltip.
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const DIRECTION = "Direction"; // role: category
-const HOURS = "Hours per year"; // role: value
-const UNIT = "hrs/yr";
+const MONTH = "Month"; // role: category
+const YIELD = "Solar yield (kWh)"; // role: value
+const UNIT = "kWh";
+const RING_STEP = 100; // distance between the faint value rings
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [DIRECTION]: "N", [HOURS]: 620 },
-  { [DIRECTION]: "NE", [HOURS]: 410 },
-  { [DIRECTION]: "E", [HOURS]: 380 },
-  { [DIRECTION]: "SE", [HOURS]: 290 },
-  { [DIRECTION]: "S", [HOURS]: 340 },
-  { [DIRECTION]: "SW", [HOURS]: 580 },
-  { [DIRECTION]: "W", [HOURS]: 710 },
-  { [DIRECTION]: "NW", [HOURS]: 520 },
+  { [MONTH]: "Jan", [YIELD]: 62 },
+  { [MONTH]: "Feb", [YIELD]: 118 },
+  { [MONTH]: "Mar", [YIELD]: 290 },
+  { [MONTH]: "Apr", [YIELD]: 440 },
+  { [MONTH]: "May", [YIELD]: 570 },
+  { [MONTH]: "Jun", [YIELD]: 640 },
+  { [MONTH]: "Jul", [YIELD]: 625 },
+  { [MONTH]: "Aug", [YIELD]: 520 },
+  { [MONTH]: "Sep", [YIELD]: 355 },
+  { [MONTH]: "Oct", [YIELD]: 190 },
+  { [MONTH]: "Nov", [YIELD]: 80 },
+  { [MONTH]: "Dec", [YIELD]: 45 },
 ];
 
 // Plot: reads only data and the constants above
-const DIRECTIONS = data.map((d) => d[DIRECTION]);
-const FREQUENCY_HOURS = data.map((d) => d[HOURS]);
-const MAX_VALUE = Math.ceil(Math.max(...FREQUENCY_HOURS.filter((v) => v != null)) / 200) * 200;
-const RING_LEVELS = [1, 2, 3, 4].map((k) => (MAX_VALUE * k) / 4);
-const SLICE_ANGLE = (2 * Math.PI) / DIRECTIONS.length;
-const WEDGE_GAP = 0.025; // radians of empty space on each side of a wedge
+const MONTHS = data.map((d) => d[MONTH]);
+const VALUES = data.map((d) => d[YIELD]);
+const MAX_VALUE = Math.ceil(Math.max(...VALUES.filter((v) => v != null)) / RING_STEP) * RING_STEP;
+const RING_LEVELS = Array.from({ length: MAX_VALUE / RING_STEP }, (_, k) => (k + 1) * RING_STEP);
+const SLICE_ANGLE = (2 * Math.PI) / MONTHS.length;
+const WEDGE_GAP = 0.012; // radians of empty space on each side of a wedge
 
 const TITLE = "rose-basic · javascript · highcharts · anyplot.ai";
 const titleFs = Math.round(22 * Math.min(1, 67 / TITLE.length)) + "px";
@@ -48,7 +52,7 @@ const chart = Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [130, 90, 70, 90],
+    margin: [120, 40, 50, 40],
   },
   credits: { enabled: false },
   title: {
@@ -56,8 +60,8 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: titleFs, fontWeight: "600" },
   },
   subtitle: {
-    text: `${HOURS} by ${DIRECTION.toLowerCase()}`,
-    style: { color: t.inkSoft, fontSize: "14px" },
+    text: `${YIELD.split(" (")[0]} of one roof by ${MONTH.toLowerCase()} (${UNIT})`,
+    style: { color: t.inkSoft, fontSize: "16px" },
   },
   xAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
   yAxis: { visible: false, gridLineWidth: 0, lineWidth: 0, tickLength: 0 },
@@ -66,28 +70,27 @@ const chart = Highcharts.chart("container", {
     enabled: true,
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
-    style: { color: t.ink },
+    style: { color: t.ink, fontSize: "16px" },
     formatter() {
-      return `<b>${this.point.name}</b><br/>${this.point.custom.hours} ${UNIT}`;
+      return `<b>${this.point.name}: ${this.point.custom.value} ${UNIT}</b>`;
     },
   },
-  plotOptions: { series: { animation: false } },
+  plotOptions: { series: { animation: false, states: { inactive: { opacity: 1 } } } },
   series: [],
 });
 
 // Fix the (visible: false) axes to a known pixel-space extent so the tooltip
-// marker series below can be data-bound at the same projected coordinates
-// the renderer overlay uses — keeps the PNG stable while giving the
-// interactive HTML a genuine Highcharts series/tooltip.
+// series below can be data-bound at the same projected coordinates the
+// renderer overlay uses.
 chart.xAxis[0].setExtremes(0, chart.plotWidth, false);
 chart.yAxis[0].setExtremes(0, chart.plotHeight, false);
 
 // --- Geometry ----------------------------------------------------------------
 const cx = chart.plotLeft + chart.plotWidth / 2;
 const cy = chart.plotTop + chart.plotHeight / 2;
-const outerR = Math.min(chart.plotWidth, chart.plotHeight) / 2 - 60;
+const outerR = 0.4 * chart.chartWidth; // the last ring spans 80% of the canvas width
 
-// index 0 (N) points straight up; direction proceeds clockwise like a compass
+// index 0 (January) is centered at the top; months proceed clockwise
 const centerAngleOf = (i) => -Math.PI / 2 + i * SLICE_ANGLE;
 const pointAt = (angle, radiusFrac) => [cx + outerR * radiusFrac * Math.cos(angle), cy + outerR * radiusFrac * Math.sin(angle)];
 const toAxisXY = ([sx, sy]) => [sx - chart.plotLeft, chart.plotTop + chart.plotHeight - sy];
@@ -100,66 +103,51 @@ RING_LEVELS.forEach((level) => {
     .add();
 });
 
-// --- Angular spokes (one per compass direction) ------------------------------
-DIRECTIONS.forEach((_, i) => {
-  const [ox, oy] = pointAt(centerAngleOf(i), 1);
-  chart.renderer
-    .path(["M", cx, cy, "L", ox, oy])
-    .attr({ stroke: t.grid, "stroke-width": 1, zIndex: 1 })
-    .add();
+// --- Tooltip anchors: one invisible real point per month, mid-wedge ----------
+const anchorData = MONTHS.map((month, i) => {
+  const [ax, ay] = toAxisXY(pointAt(centerAngleOf(i), VALUES[i] / MAX_VALUE / 2));
+  return { x: ax, y: ay, name: month, custom: { value: VALUES[i] } };
 });
-
-// --- Wedges (radius proportional to value, not area) -------------------------
-DIRECTIONS.forEach((direction, i) => {
-  const center = centerAngleOf(i);
-  const radius = outerR * (FREQUENCY_HOURS[i] / MAX_VALUE);
-  chart.renderer
-    .arc(cx, cy, radius, 0, center - SLICE_ANGLE / 2 + WEDGE_GAP, center + SLICE_ANGLE / 2 - WEDGE_GAP)
-    .attr({ fill: t.palette[i % t.palette.length], stroke: t.pageBg, "stroke-width": 2, zIndex: 2 })
-    .add();
-});
-
-// --- Real Highcharts series ---------------------------------------------------
-// 1) Wedge-tip markers: real data points bound at each wedge's outer radius,
-//    giving a genuine hover tooltip (category + value) over the static shape.
-const wedgeData = DIRECTIONS.map((direction, i) => {
-  const angle = centerAngleOf(i);
-  const [ax, ay] = toAxisXY(pointAt(angle, FREQUENCY_HOURS[i] / MAX_VALUE));
-  return { x: ax, y: ay, name: direction, custom: { hours: FREQUENCY_HOURS[i] } };
-});
-
 chart.addSeries(
   {
     type: "scatter",
-    name: "Wind frequency",
-    zIndex: 3,
-    enableMouseTracking: true,
-    stickyTracking: false,
+    name: YIELD,
+    enableMouseTracking: false,
     animation: false,
-    marker: {
-      enabled: true,
-      radius: 5,
-      lineWidth: 1.5,
-      lineColor: t.pageBg,
-    },
-    colors: t.palette,
-    colorByPoint: true,
-    dataLabels: { enabled: false },
-    data: wedgeData,
+    marker: { enabled: false },
+    data: anchorData,
   },
   false
 );
+chart.redraw();
+const anchors = chart.series[0].points;
 
-// 2) Compass labels: the 8 direction letters just outside the outermost ring.
-const directionLabelData = DIRECTIONS.map((direction, i) => {
-  const [ax, ay] = toAxisXY(pointAt(centerAngleOf(i), 1 + 34 / outerR));
-  return { x: ax, y: ay, dataLabels: { format: direction, align: "center", verticalAlign: "middle" } };
+// --- Wedges (radius proportional to value, not area) -------------------------
+// A zero value draws no wedge, which leaves its sector empty.
+MONTHS.forEach((_, i) => {
+  if (!(VALUES[i] > 0)) return;
+  const center = centerAngleOf(i);
+  const radius = outerR * (VALUES[i] / MAX_VALUE);
+  chart.renderer
+    .arc(cx, cy, radius, 0, center - SLICE_ANGLE / 2 + WEDGE_GAP, center + SLICE_ANGLE / 2 - WEDGE_GAP)
+    .attr({ fill: t.palette[0], stroke: t.pageBg, "stroke-width": 2, zIndex: 2 })
+    .on("mouseover", () => chart.tooltip.refresh(anchors[i]))
+    .on("mouseout", () => chart.tooltip.hide(0))
+    .add();
 });
 
+// --- Labels: month names outside the outer ring, plain ring numbers ----------
+// The ring numbers sit on the boundary between December and January, where the
+// wedges are shortest, so every number stands beside the wedges on open page.
+const scaleAngle = centerAngleOf(0) - SLICE_ANGLE / 2;
+const monthLabelData = MONTHS.map((month, i) => {
+  const [ax, ay] = toAxisXY(pointAt(centerAngleOf(i), 1 + 34 / outerR));
+  return { x: ax, y: ay, dataLabels: { format: month, align: "center", verticalAlign: "middle" } };
+});
 chart.addSeries(
   {
     type: "scatter",
-    name: "Compass direction",
+    name: MONTH,
     zIndex: 4,
     enableMouseTracking: false,
     animation: false,
@@ -168,42 +156,22 @@ chart.addSeries(
       enabled: true,
       crop: false,
       overflow: "allow",
-      style: { color: t.ink, fontSize: "15px", fontWeight: "600", textOutline: "none" },
+      style: { color: t.ink, fontSize: "18px", fontWeight: "600", textOutline: "none" },
     },
-    data: directionLabelData,
+    data: monthLabelData,
   },
   false
 );
 
-// 3) Radial scale: the ring numbers plus one explicit unit label (VQ-06),
-//    placed along a spoke-free bearing so they don't collide with a letter.
-//    The bearing is the wedge boundary whose two neighbours are shortest, so
-//    the labels clear the wedge fills as far out as possible.
-const boundaryReach = FREQUENCY_HOURS.map((v, i) => Math.max(v, FREQUENCY_HOURS[(i + 1) % FREQUENCY_HOURS.length]));
-const scaleAngle = centerAngleOf(boundaryReach.indexOf(Math.min(...boundaryReach))) + SLICE_ANGLE / 2;
 const ringLabelData = RING_LEVELS.map((level) => {
   const [ax, ay] = toAxisXY(pointAt(scaleAngle, level / MAX_VALUE));
-  return { x: ax, y: ay, dataLabels: { format: String(level), align: "left", verticalAlign: "middle", x: 6, y: -4 } };
+  return { x: ax, y: ay, dataLabels: { format: String(level), align: "center", verticalAlign: "middle" } };
 });
-const [unitAx, unitAy] = toAxisXY(pointAt(scaleAngle, RING_LEVELS[RING_LEVELS.length - 1] / MAX_VALUE));
-ringLabelData.push({
-  x: unitAx,
-  y: unitAy,
-  dataLabels: {
-    format: UNIT,
-    align: "left",
-    verticalAlign: "middle",
-    x: 52,
-    y: -4,
-    style: { color: t.inkSoft, fontSize: "13px", fontStyle: "italic", fontWeight: "400", textOutline: `3px ${t.pageBg}` },
-  },
-});
-
 chart.addSeries(
   {
     type: "scatter",
     name: "Radial scale",
-    zIndex: 2,
+    zIndex: 3,
     enableMouseTracking: false,
     animation: false,
     marker: { enabled: false },
@@ -211,7 +179,7 @@ chart.addSeries(
       enabled: true,
       crop: false,
       overflow: "allow",
-      style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: `3px ${t.pageBg}` },
+      style: { color: t.inkSoft, fontSize: "15px", fontWeight: "400", textOutline: `4px ${t.pageBg}` },
     },
     data: ringLabelData,
   },

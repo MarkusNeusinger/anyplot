@@ -2,60 +2,55 @@ library: seaborn
 language: python
 specification_id: rose-basic
 created: '2025-12-23T19:43:56Z'
-updated: '2026-12-05T21:44:24Z'
-generated_by: claude-opus-5-5
-adopted_from: a31fece791703c202d488fc3be1170becb073a8c (a31fece791703c202d488fc3be1170becb073a8c)
-workflow_run: 47571911683
+updated: '2026-12-26T06:27:37Z'
+generated_by: claude-sonnet
+workflow_run: 51908303236
 issue: 1003
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 81
 review:
   strengths:
-  - Full-width equal-angle wedges fill the circle with radius proportional to rainfall
-    on a zero-based radial scale; months run clockwise from Jan at 12 o'clock
-  - 'Theme-correct chrome in both renders: warm #FAF8F1 / #1A1A17 backgrounds, INK
-    month labels and INK_SOFT ring and value labels all readable'
-  - Imprint sequential marks ramp with each theme's own stops maps rainfall to color
-    depth, so the June peak reads as the darkest (light) / palest (dark) wedge
-  - Radial ring labels carry units (50/100/150 mm), sit at the Jan/Feb boundary, and
-    get a page-colored halo so the inner label stays legible on the wedge fill
-  - Thin INK_SOFT edge strokes separate neighboring wedges in both themes; 12 per-wedge
-    value labels sit just outside each wedge without crowding
-  - Data block uses MONTH/RAINFALL column constants and a tidy df; code reads top
-    to bottom and is deterministic
+  - Equal-angle wedges from the center with radius proportional to visits on a zero-based
+    scale; Mon centered at 12 o'clock and running clockwise, the closed Monday keeping
+    its label and an empty sector
+  - Ring numbers placed in the empty Monday sector on faint solid rings behind the
+    wedges, so no ring label touches a wedge, with a page-colored halo
+  - imprint_seq marks ramp with each theme's own stops follows the value; value labels
+    switch to dark or light ink by contrast with their wedge, readable on every fill
+    in both themes
+  - Title in the mandated format with a subtitle that names what is counted; square
+    canvas well filled
+  - Column constants and a tidy df make the data block easy to replace; deterministic
   weaknesses:
-  - 'LM-01 (code): seaborn draws none of the data — sns.set_theme() is the only seaborn
-    call and the wedges come from matplotlib''s ax.bar (lines 80–81); the route reads
-    as the file drawing the data → seaborn has no polar/rose plotting function, so
-    it cannot take the data itself; LM-01 and LM-02 score 0 on this route. Likely
-    cause: seaborn has no polar bar API.'
-  - 'VQ-05 (both): the bold 11 pt title spans about 93 % of the canvas width (x ≈
-    63–1866 of 1932 displayed px), past the ~90 % limit and much wider than the polar
-    plot below it → under 85 % (about −1 pt, fontsize=10). Likely cause: ax.set_title
-    fontsize=11 with fontweight=''bold'' on the long descriptive prefix.'
-  - 'Suggestion: the month labels sit at the 1.15× ylim edge, leaving a wide empty
-    band between the short winter wedges and their labels; a slightly smaller headroom
-    (e.g. 1.08×) would pull the labels closer to the data.'
+  - 'CQ-01 (code): line 126 `def label_color` defines `def luminance` inside itself,
+    a function inside a function outside the Data block → move `luminance` to the
+    top level above `label_color` (or inline it). Likely cause: a nested helper.'
+  - 'LM-01 (code): seaborn draws none of the data — `sns.set_theme()` is its only
+    call and the wedges are matplotlib''s `ax.bar` (lines 93–102) → seaborn has no
+    polar or rose plotting call that would take the data, so LM-01 and LM-02 stay
+    0 on this route. Likely cause: seaborn has no polar bar API.'
+  - 'Suggestion: the gap between the rose''s outer ring and the day labels (tick pad
+    14) could shrink a little to bring the day names closer to their wedges.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "Monthly Rainfall (mm) · rose-basic · python · seaborn · anyplot.ai" spanning ~93% of the width; bold dark month labels Jan (top) clockwise to Dec; dashed subtle spokes and rings with INK_SOFT ring labels 50 mm / 100 mm / 150 mm (50 mm haloed over the Feb wedge); bold INK_SOFT value labels just outside each wedge. All readable.
-      Data: 12 equal-angle wedges filling the circle, radius = rainfall, colored by the light Imprint sequential marks ramp (#009E73 green for the lowest, Feb 72, through blue to #351E45 deep purple for June 168), separated by thin gray edges.
+      Chrome: bold dark title "rose-basic · python · seaborn · anyplot.ai" (~69 % width), soft-gray subtitle "Museum visits per weekday in one week, closed on Mondays"; bold dark day labels Mon (top) clockwise to Sun; faint solid gray rings at 400/800/1,200/1,600 with haloed ring numbers stacked in the empty Monday sector; no spokes. All readable.
+      Data: six equal-angle wedges (Mon 0 leaves an empty sector) with radius = visits, colored by the light imprint_seq marks ramp from teal (Tue 620) through deep blue (Fri 1,010) to dark violet (Sat 1,490), separated by page-colored gaps; light value labels inside each wedge end.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and month labels in light ink, ring and value labels in light gray INK_SOFT, 50 mm ring label with dark halo; no dark-on-dark text. Grid subtle but visible.
-      Data: same geometry; the continuous ramp correctly switches to the dark stops (olive #6F7E20 for low months, #009E73 mid, pale #CDD9FF for June 168); light gray wedge separators.
+      Chrome: title and day labels in light ink, subtitle and ring numbers in light gray; rings faint but visible; no dark-on-dark text.
+      Data: same geometry; the ramp takes the dark marks stops (green-teal for Tue through pale blue #CDD9FF for Sat); value labels switch to dark ink on the pale wedges and stay readable; dark separators.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,69 +58,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; ring labels
-          haloed
+        comment: All sizes set explicitly (title 13, subtitle 10.5, day labels 12
+          bold, value labels 10 bold, ring labels 9), all at or above their references;
+          value labels switch between dark and light ink by WCAG contrast with their
+          wedge, so every label reads on its fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 50 mm ring label carried by a halo over the Feb
-          wedge
+        comment: 'No collisions: ring numbers sit in the empty Monday sector with
+          a page-colored halo, value labels sit inside the wedge ends, day labels
+          clear of the rose'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wedges, separators and 12 value labels clearly visible in both themes
+        comment: Six wedges and their separators clearly visible in both themes; the
+          zero Monday sector is empty as the spec asks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp is lightness-monotone, CVD-safe, value also encoded
-          by radius
+        comment: Lightness-monotone marks ramp plus radius encode the value; neighbours
+          separated by page-colored gaps
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Title spans ~93% of canvas width (defect line)
+        comment: Square canvas for a round chart; rose, day labels and title fill
+          it with balanced margins; title about 69 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Units in title and ring labels (mm); month labels are reader text
+        comment: Subtitle names what the value counts (museum visits per weekday);
+          ring labels with thousands separators; a count needs no unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq marks ramp with per-theme stops; correct backgrounds
+        comment: 'imprint_seq with the marks stops of each theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Haloed ring labels and bold month/value hierarchy beyond baseline
+        passed: false
+        comment: 'Beyond baseline: a typographic hierarchy of bold title, soft subtitle,
+          bold day names and contrast-switched bold value labels; halo on ring numbers'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Ring labels deliberately placed on the Jan/Feb boundary clear of
-          value labels; polar spine removed
+        passed: false
+        comment: 'Beyond baseline: ring numbers placed in the empty Monday sector
+          so they never touch a wedge, rings solid and faint behind the wedges, spokes
+          and polar spine removed, page-colored separators'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Value ramp makes the June/July wet-season peak the focal point
+        passed: false
+        comment: The chosen week (closed Monday, weekend peak) gives a clear high,
+          a clear low and an empty sector; subtitle tells the reader the closure;
+          no hierarchy beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -135,27 +141,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rose chart, no variant additions
+        comment: Correct rose chart, single value per category, no variant additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Radius proportional, start at top, radial gridlines with labels,
-          separators, consistent color scheme
+        comment: Equal-angle wedges from the center, radius proportional, zero-based
+          scale; Mon centered at the top, clockwise; zero category keeps label and
+          empty sector; faint rings with value labels beside the wedges; subtitle
+          names the measure; one ramp following the value; separators
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radial scale starts at zero; all wedges at their values
+        comment: Radius = visits on a 0-based radial scale, rings at round 400 steps
+          through the data range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; legend N/A, month labels
-          direct
+        comment: Title 'rose-basic · python · seaborn · anyplot.ai' correct; the ramp
+          repeats the radius and the value labels, so no key is needed (spec); legend
+          N/A
     data_quality:
       score: 15
       max: 15
@@ -165,29 +175,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 months with a clear seasonal cycle, dominant and small wedges
+        comment: Clear high (Sat 1,490), clear low (Tue 620) and a zero category with
+          an empty sector
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly rainfall in mm, neutral and plausible
+        comment: 'Weekly visits to an invented museum, closed on Mondays: neutral,
+          concrete and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 72-168 mm per month is plausible; no Check values in the spec
+        comment: 'Checked: 620–1,490 visits per day, about 6,000 a week, weekend peak;
+          values in the code equal the render labels; no Check values in the spec'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Flat top-to-bottom script
+        passed: false
+        comment: A short helper with a nested def (line 126 label_color holds luminance)
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,13 +219,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; the WCAG luminance pick has no available
+          call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches; current API
     library_mastery:
       score: 0
       max: 10
@@ -221,27 +236,31 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data: matplotlib ax.bar; seaborn only sets the
-          theme (defect line)'
+        comment: 'The file draws the data: matplotlib ax.bar (lines 93–102); seaborn
+          only sets the theme (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
         max: 5
         passed: false
-        comment: The file draws the data; no seaborn feature used
+        comment: The file draws the data; no seaborn feature shows the data
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-05T21:41:23Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-26T06:23:17Z'
   drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
   - annotations
+  - manual-ticks
   patterns:
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
+  - custom-colormap
+  - edge-highlighting
+  - grid-styling
   - publication-ready
