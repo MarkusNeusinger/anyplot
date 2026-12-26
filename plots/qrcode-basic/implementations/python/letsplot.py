@@ -1,7 +1,7 @@
 """ anyplot.ai
 qrcode-basic: Basic QR Code Generator
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-09
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import os
@@ -14,7 +14,7 @@ from lets_plot import (
     coord_fixed,
     element_rect,
     element_text,
-    geom_raster,
+    geom_tile,
     gggrid,
     ggplot,
     ggsave,
@@ -57,19 +57,9 @@ EC_BLOCKS = {
     "Q": [1, 1, 2, 2, 4, 4, 6, 6, 8, 8],
     "H": [1, 1, 2, 4, 4, 4, 5, 6, 8, 8],
 }
-MASKS = [
-    lambda r, c: (r + c) % 2 == 0,
-    lambda r, c: r % 2 == 0,
-    lambda r, c: c % 3 == 0,
-    lambda r, c: (r + c) % 3 == 0,
-    lambda r, c: (r // 2 + c // 3) % 2 == 0,
-    lambda r, c: (r * c) % 2 + (r * c) % 3 == 0,
-    lambda r, c: ((r * c) % 2 + (r * c) % 3) % 2 == 0,
-    lambda r, c: ((r + c) % 2 + (r * c) % 3) % 2 == 0,
-]
 
 # Data: replace these parameters with your own content and error correction level
-content = "https://pyplots.ai"
+content = "https://anyplot.ai"
 error_correction = "M"
 
 # Plot: encode the content as a byte-mode QR symbol, then draw one raster cell per module
@@ -183,12 +173,22 @@ for (row, col), bit in zip(positions, stream + [0] * (len(positions) - len(strea
 
 # Mask selection: apply each of the eight masks with its format bits, keep the lowest-penalty symbol
 rr, cc = np.mgrid[0:side, 0:side]
+masks = [
+    (rr + cc) % 2 == 0,
+    rr % 2 == 0,
+    cc % 3 == 0,
+    (rr + cc) % 3 == 0,
+    (rr // 2 + cc // 3) % 2 == 0,
+    (rr * cc) % 2 + (rr * cc) % 3 == 0,
+    ((rr * cc) % 2 + (rr * cc) % 3) % 2 == 0,
+    ((rr + cc) % 2 + (rr * cc) % 3) % 2 == 0,
+]
 first = [(i, 8) for i in range(6)] + [(7, 8), (8, 8), (8, 7)] + [(8, 14 - i) for i in range(9, 15)]
 second = [(8, side - 1 - i) for i in range(8)] + [(side - 15 + i, 8) for i in range(8, 15)]
 finder_like = [np.array([1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0]), np.array([0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1])]
 best_symbol, best_score = None, None
-for mask_id, mask in enumerate(MASKS):
-    candidate = grid ^ (mask(rr, cc) & ~reserved)
+for mask_id, mask in enumerate(masks):
+    candidate = grid ^ (mask & ~reserved)
     fmt = ECC_FORMAT_BITS[error_correction] << 3 | mask_id
     rem = fmt
     for _ in range(10):
@@ -234,7 +234,7 @@ title = "qrcode-basic · python · letsplot · anyplot.ai"
 
 plot = (
     ggplot(modules, aes(x="x", y="y", fill="fill"))
-    + geom_raster()
+    + geom_tile(width=1, height=1)
     + scale_fill_identity()
     + coord_fixed()
     + labs(
