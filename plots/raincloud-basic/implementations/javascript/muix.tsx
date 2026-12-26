@@ -14,12 +14,12 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const PAD_SHARE = 0.06; // x padding around the observed range, share of the span
 const KDE_POINTS = 160; // evaluation points of each density curve
-const CLOUD_CUTOFF = 0.01; // the cloud ends where its density falls below this share of its peak
 const WHISKER_IQR = 1.5; // Tukey whiskers reach the furthest value within 1.5 IQR of the box
 const GOLDEN = 0.6180339887; // low-discrepancy step for the rain's vertical spread
 const CLOUD_SHARE = 0.84; // cloud peak height as a share of the half band above the baseline
-const RAIN_NEAR = 0.22; // rain band, as shares of the half band below the baseline
-const RAIN_FAR = 0.9;
+const RAIN_FAR = 0.9; // the rain ends at this share of the half band below the baseline
+const RAIN_GAP_PX = 12; // clear space between the box edge and the nearest raindrop edge
+const DROP_R = 4;
 const BOX_HALF_PX = 11;
 const TITLE_H = 56;
 
@@ -52,12 +52,17 @@ const data = (() => {
 // Plot: reads only data and the constants above
 const rows = data.filter((d) => Number.isFinite(d[REACTION_TIME]));
 const arms = [...new Set(rows.map((d) => d[ARM]))];
-// The arms are ordered dose levels, so their colour runs along the sequential ramp in order of
-// first appearance instead of taking unrelated palette hues
-const seqRgb = t.seq.map((hex) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255));
+// The arms are ordered dose levels, so their colour runs along the sequential Imprint ramp for marks
+// (this theme's own stops) in even steps, in order of first appearance
+const rampAt = (stops, v) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgb(${[0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * ((v - p0) / (p1 - p0)))).join(", ")})`;
+};
 // Per arm: linear-interpolated quartiles, Tukey whiskers, and a Gaussian KDE with Silverman's
-// bandwidth over the values widened by three bandwidths, scaled to its own peak so each cloud
-// shows shape rather than group size
+// bandwidth, evaluated from the lowest to the highest value so the cloud ends upright exactly where
+// its rain does, and scaled to its own peak so each cloud shows shape rather than group size
 const groups = arms.map((arm, i) => {
   const values = rows.filter((d) => d[ARM] === arm).map((d) => d[REACTION_TIME]);
   const sorted = [...values].sort((a, b) => a - b);
@@ -72,23 +77,19 @@ const groups = arms.map((arm, i) => {
   const mean = values.reduce((s, v) => s + v, 0) / values.length;
   const sd = Math.sqrt(values.reduce((s, v) => s + (v - mean) ** 2, 0) / Math.max(values.length - 1, 1));
   const bandwidth = 0.9 * Math.min(sd, iqr / 1.34 || sd) * Math.pow(values.length, -0.2);
-  const lo = sorted[0] - 3 * bandwidth;
-  const hi = sorted[sorted.length - 1] + 3 * bandwidth;
+  const lo = sorted[0];
+  const hi = sorted[sorted.length - 1];
   const grid = Array.from({ length: KDE_POINTS }, (_, k) => lo + (k * (hi - lo)) / (KDE_POINTS - 1));
   const raw = grid.map((g) => values.reduce((s, v) => s + Math.exp(-0.5 * ((g - v) / bandwidth) ** 2), 0));
   const peak = Math.max(...raw);
   const density = raw.map((v) => v / peak);
-  // The cloud spans the grid points where the density is still visible, so its tails end on the baseline
-  const first = density.findIndex((v) => v >= CLOUD_CUTOFF);
-  const last = density.length - 1 - [...density].reverse().findIndex((v) => v >= CLOUD_CUTOFF);
-  const cloud = grid.slice(first, last + 1).map((x, k) => [x, density[first + k]]);
+  const cloud = grid.map((x, k) => [x, density[k]]);
   const share = arms.length > 1 ? i / (arms.length - 1) : 0;
-  const rgb = seqRgb[0].map((c, k) => Math.round(c + (seqRgb[1][k] - c) * share));
-  return { arm, values, q1, median, q3, whiskerLow, whiskerHigh, cloud, color: `rgb(${rgb.join(", ")})` };
+  return { arm, values, q1, median, q3, whiskerLow, whiskerHigh, cloud, color: rampAt(t.seqMarks, share) };
 });
 
 // The value axis covers every cloud and every raindrop
-const extent = groups.flatMap((g) => [g.cloud[0][0], g.cloud[g.cloud.length - 1][0], ...g.values]);
+const extent = groups.flatMap((g) => g.values);
 const span = Math.max(...extent) - Math.min(...extent);
 const xMin = Math.min(...extent) - span * PAD_SHARE;
 const xMax = Math.max(...extent) + span * PAD_SHARE;
@@ -99,6 +100,8 @@ function RaincloudLayer() {
   const xScale = useXScale();
   const yScale = useYScale();
   const halfBand = yScale.bandwidth() / 2;
+  const rainTop = BOX_HALF_PX + RAIN_GAP_PX + DROP_R;
+  const rainSpan = Math.max(halfBand * RAIN_FAR - rainTop, 0);
 
   return (
     <g>
@@ -119,10 +122,10 @@ function RaincloudLayer() {
               <circle
                 key={j}
                 cx={xScale(v)}
-                cy={base + halfBand * (RAIN_NEAR + ((j * GOLDEN) % 1) * (RAIN_FAR - RAIN_NEAR))}
-                r={4}
+                cy={base + rainTop + ((j * GOLDEN) % 1) * rainSpan}
+                r={DROP_R}
                 fill={color}
-                fillOpacity={0.6}
+                fillOpacity={0.75}
               />
             ))}
             <line x1={xScale(g.whiskerLow)} x2={xScale(g.whiskerHigh)} y1={base} y2={base} stroke={t.ink} strokeWidth={1.5} />
