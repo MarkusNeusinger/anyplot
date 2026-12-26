@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 90/100 | Updated: 2026-12-04
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
@@ -12,17 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import (
-    BasicTicker,
-    ColorBar,
-    ColumnDataSource,
-    FixedTicker,
-    LinearAxis,
-    LinearColorMapper,
-    Range1d,
-    Span,
-    Title,
-)
+from bokeh.models import ColorBar, ColumnDataSource, FixedTicker, HoverTool, LinearColorMapper, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -44,26 +34,28 @@ SEQ_FIELDS = (
 
 # Constants
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-WEEK = "Week"  # derived column: week index from the first day of the data
-WEEKDAY = "Weekday"  # derived column: weekday label
+YEAR = "Year"  # derived column: calendar year
+WEEK = "Week"  # derived column: week column within its year, each week from Monday to Sunday
+WEEKDAY = "Weekday"  # derived column: weekday number, Monday = 0
+ROW = "Row"  # derived column: vertical position of the tile, the year's block included
+TIP_DATE = "TipDate"  # derived column: hover line with the date
+TIP_VALUE = "TipValue"  # derived column: hover line with the value
+TILE = 0.9  # tile edge in grid units
+BLOCK_PITCH = 11.0  # vertical grid units from one year's calendar to the next
+TICK_STEP = 20  # color bar label step
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
-VALUE = "Contributions (count)"  # role: value
+VALUE = "Emergency visits per day"  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("activity.csv", parse_dates=["Date"])
-np.random.seed(42)
-dates = pd.date_range(start="2024-01-01", end="2024-12-31", freq="D")
-values = []
-for date in dates:
-    base = 2 if date.weekday() >= 5 else 5
-    val = np.random.poisson(base)
-    if np.random.random() < 0.05:
-        val += np.random.randint(5, 15)
-    if np.random.random() < 0.15:
-        val = 0
-    values.append(val)
-df = pd.DataFrame({DATE: dates, VALUE: values})
+# Data: replace this block with your own table, for example df = pd.read_csv("visits.csv", parse_dates=["Date"])
+rng = np.random.default_rng(42)
+dates = pd.date_range(start="2023-01-01", end="2024-12-31", freq="D")
+season = 32 * np.cos(2 * np.pi * (dates.dayofyear - 20) / 365.25)  # a wave each winter
+august = -16 * np.exp(-0.5 * ((dates.dayofyear - 225) / 14) ** 2)  # a quieter August
+weekday_effect = np.array([28, 8, 0, 0, 3, -8, -7])[dates.day_of_week]  # Mondays busiest
+visits = 118 + season + august + weekday_effect + rng.normal(0, 9, len(dates))
+df = pd.DataFrame({DATE: dates, VALUE: np.clip(np.round(visits), 60, 190).astype(int)})
 
 
 # Plot
@@ -77,81 +69,103 @@ def ramp_color(stops, t):
     )
 
 
-first_day = df[DATE].min()
-df[WEEK] = ((df[DATE] - first_day).dt.days + first_day.weekday()) // 7
-df[WEEKDAY] = [WEEKDAYS[d] for d in df[DATE].dt.day_of_week]
+# One calendar per year: a column is one week from Monday to Sunday, also when the year starts mid-week
+df[YEAR] = df[DATE].dt.year
+year_start = pd.to_datetime(df[YEAR].astype(str) + "-01-01")
+df[WEEKDAY] = df[DATE].dt.day_of_week
+df[WEEK] = ((df[DATE] - year_start).dt.days + year_start.dt.day_of_week) // 7
+years = sorted(df[YEAR].unique())
+df[ROW] = -df[WEEKDAY] - df[YEAR].map({y: i * BLOCK_PITCH for i, y in enumerate(years)})
+df[TIP_DATE] = df[DATE].dt.strftime("%a, %b %-d, %Y")
+df[TIP_VALUE] = df[VALUE].astype(str) + " visits"
 
 seq256 = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 mapper = LinearColorMapper(palette=seq256, low=df[VALUE].min(), high=df[VALUE].max())
 
-# Month positions for the top axis and the separator lines
-month_starts = df.groupby(df[DATE].dt.to_period("M"))[WEEK].min()
-month_ticks = month_starts.tolist()
-month_labels = {week: period.strftime("%b") for period, week in month_starts.items()}
+# Month names centered over their days, and the year above each calendar
+months = (
+    df.assign(Month=df[DATE].dt.month, Name=df[DATE].dt.strftime("%b"))
+    .groupby([YEAR, "Month"])
+    .agg(first=(WEEK, "min"), last=(WEEK, "max"), name=("Name", "first"))
+    .reset_index()
+)
+months["x"] = (months["first"] + months["last"]) / 2
+months["y"] = months[YEAR].map({y: 1.3 - i * BLOCK_PITCH for i, y in enumerate(years)})
+year_labels = pd.DataFrame({"x": -0.5, "y": [2.5 - i * BLOCK_PITCH for i in range(len(years))], "name": years})
+year_labels["name"] = year_labels["name"].astype(str)
 
-# Peak day and longest run of active days, for the data-driven subtitle
-peak_row = df.loc[df[VALUE].idxmax()]
-streak = longest_streak = 0
-for v in df[VALUE]:
-    streak = streak + 1 if v > 0 else 0
-    longest_streak = max(longest_streak, streak)
+# Weekday names beside each calendar
+weekday_ticks = {-d - i * BLOCK_PITCH: WEEKDAYS[d] for i in range(len(years)) for d in range(7)}
 
 title = "heatmap-calendar · python · bokeh · anyplot.ai"
-subtitle = (
-    f"Peak day: {peak_row[DATE].strftime('%b %-d')} ({int(peak_row[VALUE])} contributions) "
-    f"· Longest streak: {longest_streak} days"
-)
 
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_range=Range1d(df[WEEK].min() - 0.7, df[WEEK].max() + 0.7),
-    y_range=list(reversed(WEEKDAYS)),
-    y_axis_label="Day of Week",
-    tools="hover",
-    tooltips=[(DATE, f"@{{{DATE}}}{{%F}}"), (VALUE, f"@{{{VALUE}}}")],
+    x_range=Range1d(-0.6, df[WEEK].max() + 0.6),
+    y_range=Range1d(-(len(years) - 1) * BLOCK_PITCH - 6.6, 3.6),
+    match_aspect=True,
+    tools="",
     toolbar_location=None,
-    min_border_bottom=50,
-    min_border_left=200,
-    min_border_top=250,
-    min_border_right=260,
+    min_border_bottom=90,
+    min_border_left=190,
+    min_border_top=40,
+    min_border_right=40,
 )
-p.hover.formatters = {f"@{{{DATE}}}": "datetime"}
 
-p.rect(
+tiles = p.rect(
     x=WEEK,
-    y=WEEKDAY,
-    width=0.9,
-    height=0.9,
+    y=ROW,
+    width=TILE,
+    height=TILE,
     source=ColumnDataSource(df),
     fill_color={"field": VALUE, "transform": mapper},
-    line_color=PAGE_BG,
-    line_width=2,
-    # Inspection glyph (bokeh-specific): cells pop under the HoverTool cursor
+    line_color=None,
+    # Inspection glyph (bokeh-specific): tiles dim under the HoverTool cursor
     hover_fill_alpha=0.75,
-    hover_line_color=INK,
-    hover_line_width=3,
 )
 
-# Peak day focal point: outline only, no fill change
-p.rect(x=[peak_row[WEEK]], y=[peak_row[WEEKDAY]], width=0.9, height=0.9, fill_color=None, line_color=INK, line_width=5)
+# One hover box per tile: the date, then the value, at the size of the weekday names
+p.add_tools(
+    HoverTool(
+        renderers=[tiles], tooltips=f"<div style='font-size:34pt; line-height:1.3'>@{TIP_DATE}<br>@{TIP_VALUE}</div>"
+    )
+)
 
-# Month divider lines: structural guide
-for week in month_ticks[1:]:
-    p.add_layout(Span(location=week - 0.5, dimension="height", line_color=INK_SOFT, line_alpha=0.25, line_width=1))
+# Month names over their days and the year above each calendar
+p.text(
+    x="x",
+    y="y",
+    text="name",
+    source=ColumnDataSource(months),
+    text_align="center",
+    text_baseline="middle",
+    text_font_size="34pt",
+    text_color=INK_SOFT,
+)
+p.text(
+    x="x",
+    y="y",
+    text="name",
+    source=ColumnDataSource(year_labels),
+    text_align="left",
+    text_baseline="middle",
+    text_font_size="42pt",
+    text_font_style="bold",
+    text_color=INK,
+)
 
-# Month labels along the top
 p.xaxis.visible = False
-month_axis = LinearAxis(ticker=FixedTicker(ticks=month_ticks), major_label_overrides=month_labels, axis_label="Month")
-p.add_layout(month_axis, "above")
-
-# Subtitle added after the month axis, so bokeh stacks it above the axis
-p.add_layout(Title(text=subtitle, text_font_size="26pt", text_color=INK_SOFT, text_font_style="italic"), "above")
+p.yaxis.ticker = FixedTicker(ticks=list(weekday_ticks))
+p.yaxis.major_label_overrides = weekday_ticks
 
 color_bar = ColorBar(
     color_mapper=mapper,
-    ticker=BasicTicker(desired_num_ticks=6),
+    ticker=FixedTicker(
+        ticks=list(range(-(-int(df[VALUE].min()) // TICK_STEP) * TICK_STEP, int(df[VALUE].max()) + 1, TICK_STEP))
+    ),
+    orientation="horizontal",
     label_standoff=12,
     major_label_text_font_size="34pt",
     major_label_text_color=INK_SOFT,
@@ -159,35 +173,27 @@ color_bar = ColorBar(
     title_text_font_size="34pt",
     title_text_color=INK,
     background_fill_color=ELEVATED_BG,
-    width=60,
-    location=(0, 0),
+    width=1400,
+    height=60,
+    padding=20,
 )
-p.add_layout(color_bar, "right")
+p.add_layout(color_bar, "below")
 
 # Style
 p.title.text_font_size = "50pt"
 p.title.text_color = INK
 
-p.yaxis.axis_label_text_font_size = "42pt"
-p.yaxis.axis_label_text_color = INK
 p.yaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_color = INK_SOFT
-p.yaxis.axis_line_color = INK_SOFT
-p.yaxis.major_tick_line_color = INK_SOFT
-
-month_axis.axis_label_text_font_size = "42pt"
-month_axis.axis_label_text_color = INK
-month_axis.major_label_text_font_size = "34pt"
-month_axis.major_label_text_color = INK_SOFT
-month_axis.axis_line_color = INK_SOFT
-month_axis.major_tick_line_color = INK_SOFT
+p.yaxis.axis_line_color = None
+p.yaxis.major_tick_line_color = None
 
 p.xgrid.grid_line_color = None
 p.ygrid.grid_line_color = None
 
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = INK_SOFT
+p.outline_line_color = None
 
 # Save: HTML, then a Selenium screenshot of it
 output_file(f"plot-{THEME}.html")
