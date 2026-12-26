@@ -60,6 +60,22 @@ const percentByMode = modes.map((mode) =>
   })
 );
 
+// Label ink for a fill: dark or light page tone, whichever has the higher WCAG contrast
+const DARK_INK = "#1A1A17";
+const LIGHT_INK = "#FAF8F1";
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((k) => {
+    const c = parseInt(hex.slice(k, k + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const contrastInk = (fill) =>
+  contrast(luminance(fill), luminance(DARK_INK)) >= contrast(luminance(fill), luminance(LIGHT_INK))
+    ? DARK_INK
+    : LIGHT_INK;
+
 const chart = echarts.init(document.getElementById("container"));
 
 const title = "Urban Commute Mode Share · bar-stacked-percent · javascript · echarts · anyplot.ai";
@@ -122,10 +138,11 @@ chart.setOption({
       position: "inside",
       formatter: (params) =>
         params.value >= LABEL_MIN_SHARE ? `${Math.round(params.value)}%` : "",
-      color: t.ink,
-      textBorderColor: t.pageBg,
-      textBorderWidth: 3,
-      fontSize: 13,
+      // Imprint fills are identical in both themes, so the label ink is too:
+      // whichever of the two page tones stands out more from the segment fill
+      color: contrastInk(t.palette[i]),
+      fontWeight: "bold",
+      fontSize: 18,
     },
   })),
 });
