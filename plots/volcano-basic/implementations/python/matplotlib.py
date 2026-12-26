@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-21
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
