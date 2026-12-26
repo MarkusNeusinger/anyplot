@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-basic: Basic Polar Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-16
+// Quality: pending | Updated: 2026-12-16
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
