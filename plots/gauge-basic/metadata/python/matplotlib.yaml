@@ -2,40 +2,43 @@ library: matplotlib
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:03:17Z'
-updated: '2026-12-04T00:26:26Z'
+updated: '2026-12-26T09:43:24Z'
 generated_by: claude-sonnet
-workflow_run: 47235524531
+workflow_run: 51929017177
 issue: 857
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Zone label inks chosen per arc (light on red and green, dark on amber) keep all
-    three labels readable in both themes
-  - Value readout colored by the zone it falls in ties the number to the dial
-  - Annular zones drawn with mpatches.Wedge(width=), separated by page-colored edges,
-    with tangentially rotated labels
-  - End labels 0 and 100 anchored beside their ticks and the value block placed clear
-    of the center cap
+  - 'Zone colors follow meaning in any table: the zone holding the recommended value
+    is green, the farthest red, amber between, with a neutral gray track when there
+    are no limits'
+  - Fill-aware zone-name ink (light on red, dark on amber and green) keeps all five
+    tangential names readable in both themes
+  - Tapered Polygon needle with a page-colored edge ends below the zone names and
+    stops at the scale ends for out-of-range values
+  - 'Landscape canvas fits the semicircle: the dial, limit numbers, 48 pt value and
+    ''Tire Pressure (bar)'' fill the height without empty bands'
+  - Annular zones drawn with mpatches.Wedge(width=), separated by page-colored edges
   weaknesses:
-  - 'Suggestion: a slightly heavier zone label weight or size would balance the 8
-    pt Poor/Fair/Good labels against the 16 pt scale numbers.'
+  - 'Suggestion: tick marks at the round half-bar values between the limits would
+    let a reader place other readings on the dial.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 square.
-      Chrome: title 'gauge-basic · python · matplotlib · anyplot.ai' in dark ink near the top; bold dark-gray scale numbers 0/25/50/75/100 outside the arc, 0 and 100 beside their ticks; 'Current Sales' in muted gray under the value. All readable.
-      Data: semicircular dial spanning about 85 % of the width: matte red #AE3030 0-30 'Poor' (light label), amber #DDCC77 30-70 'Fair' (dark label), brand green #009E73 70-100 'Good' (light label), page-colored gaps between zones; minor ticks every 5, major every 25; near-black needle with two-tone cap pointing just past 70 at 72; large bold green '72' centered below the cap.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title 'gauge-basic · python · matplotlib · anyplot.ai' in dark ink at the top; bold dark-gray numbers 1.5, 2.0, 2.3, 2.7, 3.0, 3.5 outside the arc beside short ink ticks; 'Tire Pressure (bar)' in muted gray under the value. All readable.
+      Data: semicircular dial with five wedges separated by page-colored gaps: red #AE3030 'Too low' 1.5-2.0 (light name), amber #DDCC77 'Low' 2.0-2.3, green #009E73 'Good' 2.3-2.7, amber 'High' 2.7-3.0 (dark names), red 'Too high' 3.0-3.5 (light name); near-black tapered needle with a page-colored edge points into the 'Too low' zone at 1.8, tip below the name; two-tone cap; large bold near-black '1.8' centered below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title near-white, scale numbers light gray, 'Current Sales' light muted gray; no dark-on-dark text.
-      Data: zone colors identical to the light render with the same per-zone label inks; needle, cap and major ticks flip to near-white; '72' in #009E73.
+      Chrome: title near-white, limit numbers light gray, ticks near-white, 'Tire Pressure (bar)' light muted gray; no dark-on-dark text.
+      Data: zone colors identical to the light render with the same per-zone name inks; needle and cap flip to near-white with a dark edge; '1.8' in near-white.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -47,50 +50,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All text has explicit sizes and reads in both themes: 16 pt bold
-          scale numbers, 56 pt bold value, 18 pt context label, 12 pt title; zone
-          labels in per-arc ink (light on red and green, dark on amber)'
+        comment: All sizes explicit (12 pt title, 14 pt bold limit numbers, 11 pt
+          bold zone names, 48 pt value, 16 pt measure name); zone names inked by fill
+          (light on red, dark on amber and green) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: 0 and 100 anchored beside their ticks, value block
-          clear below the center cap, zone labels inside their arcs'
+        comment: 'No collisions: the needle tip ends at r=0.80, below the ''Too low''
+          name; limit numbers clear of their ticks; value block clear of the cap'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Needle, two-tone cap, major and minor ticks and all three zones clearly
-          visible in both themes
+        comment: Tapered needle with a page-colored edge, two-tone cap and five zone
+          wedges clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and green zones are separated by amber and carry Poor/Fair/Good
-          text, so color is not the only signal
+        comment: Red zones are separated from green by amber, and every zone carries
+          a name plus limit numbers, so hue is not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Square canvas: the dial spans about 85 % of the width, which the
-          end labels limit; value block below; nothing cut off'
+        comment: 'Landscape canvas suits the 2:1 semicircle: title near the top, the
+          dial-plus-value stack fills the height, side margins hold the end numbers'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; 'Current Sales' context label is reader text
+        comment: 'Measure named with its unit: ''Tire Pressure (bar)'' under the value;
+          mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Semantic traffic-light exception: #AE3030 bad, amber anchor #DDCC77
-          warning, #009E73 good; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          caution, #009E73 good; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
           in both renders'
     design_excellence:
       score: 12
@@ -101,24 +105,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: deliberate typographic hierarchy (56 pt bold value,
-          18 pt muted context, 16 pt bold scale, 8 pt tangential zone labels) and
-          contrast-aware per-zone label inks'
+        comment: 'Beyond baseline: a decided typographic hierarchy (48 pt bold value
+          in ink, 16 pt muted measure name, 14 pt bold limit numbers, 11 pt bold tangential
+          zone names) with fill-aware name ink'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: page-colored gaps between zone wedges, tangentially
-          rotated zone labels, end labels anchored beside their ticks, two-tone center
-          cap'
+        comment: 'Beyond baseline: page-colored gaps between wedges, tangentially
+          rotated names via rotation_mode=''anchor'', numbers only at ends and limits
+          with outward ticks, tapered needle ending below the names, two-tone cap'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The value number takes the color of the zone it falls in, tying the
-          readout to the dial as focal point
+        comment: The data choice (1.8 bar inside the red 'Too low' zone of a symmetric
+          five-zone scale) makes the warning the immediate insight
     spec_compliance:
       score: 15
       max: 15
@@ -128,29 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular gauge with needle; no unasked layers (no target, reference
-          or highlight)
+        comment: Semi-circular gauge with one needle; the recommended value only drives
+          zone coloring and is not drawn; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: semicircle with labeled
-          ends and even scale, needle at the value, red/amber/green zones changing
-          at 30 and 70, prominent value centered below'
+        comment: 'Checked every Notes and C1-C5 bullet: clockwise min-left/max-right,
+          needle at the value, zones change at 2.0/2.3/2.7/3.0 with names and numbers,
+          value prominent below and not crossed, measure and unit named'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Checked: needle at 72 sits just past the 70 boundary short of the
-          75 tick; zones change exactly at 30 and 70; scale evenly spread 0-100'
+        comment: Needle at 1.8 points at 153 deg, 60 % of the way from 1.5 to 2.0;
+          zone boundaries exactly at the limits; scale linear
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the format; no legend needed, zones labeled directly
+        comment: Title matches the format; zones are labeled directly, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -160,22 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dial, scale with major and minor ticks, three threshold zones, needle
-          and value readout
+        comment: Dial, five threshold zones, limit and end numbers, needle and value
+          readout all exhibited
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Current sales KPI against thresholds: neutral business scenario
-          from the spec example'
+        comment: 'Car tire pressure against TPMS-style limits: real, neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: value 72, range 0-100, thresholds 30/70 as in the spec
-          example, reproduced on the dial and in the label'
+        comment: 'Checked: recommended 2.5 bar typical for passenger cars, warning
+          limit 2.0 = 20 % below as the comment says; 1.8 lies clearly inside 1.5-2.0,
+          not at a boundary'
     code_quality:
       score: 10
       max: 10
@@ -185,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: head, constants, columns, data, plot, save; no functions
-          or classes'
+        comment: Linear top to bottom; one two-line helper angle_of above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Zone loop and tick positions derived from the data; np.searchsorted
-          picks the value's zone; appropriate complexity
+        comment: Appropriate complexity; fallback for missing scale ends and searchsorted
+          for the good zone are data-driven, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,27 +217,27 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png with the current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'Annular sectors via mpatches.Wedge(width=), ax.add_patch, plt.Circle
-          and equal aspect: idiomatic matplotlib primitives for a gauge'
+        comment: Correct matplotlib primitives (Wedge, Polygon, Circle, add_patch,
+          equal aspect); nothing beyond the expected route for a gauge
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Wedge width for donut sectors and solid_capstyle='round' needle are
-          matplotlib-specific touches; nothing more distinctive
+        comment: Wedge(width=) annular sectors and a Polygon needle with joinstyle
+          and rotation_mode='anchor' text are matplotlib-specific touches
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-04T00:23:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T09:39:11Z'
 impl_tags:
   dependencies: []
   techniques:

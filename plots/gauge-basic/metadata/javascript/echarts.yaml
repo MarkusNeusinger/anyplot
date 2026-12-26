@@ -2,42 +2,44 @@ library: echarts
 language: javascript
 specification_id: gauge-basic
 created: '2026-06-30T21:47:44Z'
-updated: '2026-12-13T18:29:42Z'
+updated: '2026-12-26T09:41:36Z'
 generated_by: claude-sonnet
-workflow_run: 49146485354
+workflow_run: 51928685818
 issue: 857
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - Native ECharts gauge with axisLine colour stops computed from the threshold columns,
-    so zones change exactly at 30 and 70
+  - Native ECharts gauge with axisLine color stops computed from the limit columns,
+    so the zones change exactly at 5,500 and 6,500 rpm
   - color:'auto' tints ticks and split lines per zone, an ECharts-specific idiom
-  - Rich-text detail formatter sets a 60 px bold value over a zone-coloured status
-    line
-  - Scale labels only at the range ends and thresholds keep the dial uncluttered and
-    clear of the ticks
-  - Theme tokens thread through needle, anchor, labels and title; readable in both
-    themes
+  - Rich-text detail sets a 64 px bold '2,400' beside a soft-ink 'rpm' over the measure
+    name 'Engine speed'
+  - End and limit numbers sit just outside the ring and the key gives each zone's
+    range, so zones read without color
+  - Theme tokens thread through needle, anchor, labels, key and title; readable in
+    both themes
+  - 'Per-zone hover text (''High: 5,500 to 6,500 rpm'') in the HTML, and a legend
+    whose click changes nothing'
   weaknesses:
-  - 'Suggestion: a descriptive title prefix (e.g. ''Net Promoter Score · '') would
-    help the chart stand alone.'
+  - 'Suggestion: a descriptive title prefix such as ''Engine Speed · '' would help
+    the chart stand alone.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'gauge-basic · javascript · echarts · anyplot.ai' in dark ink at the top; scale labels 0, 30, 70, 100 in soft ink, clear of the ticks; gauge name 'Net Promoter Score' in soft ink below the pivot; all readable.
-      Data: 240-degree dial, 30 px arc in matte red #AE3030 (0-30), amber #DDCC77 (30-70), brand green #009E73 (70-100), with ticks tinted per zone; near-black needle at 72 with a page-coloured ringed anchor; large bold '72' and green bold '✓ Promoter Zone' centred below.
+      Chrome: title 'gauge-basic · javascript · echarts · anyplot.ai' in dark ink at the top; scale numbers 0, 5,500, 6,500, 8,000 in soft ink just outside the ring; measure name 'Engine speed' in soft ink below the pivot; key along the bottom 'Normal: 0 to 5,500 rpm', 'High: 5,500 to 6,500 rpm', 'Red range: 6,500 to 8,000 rpm' in dark ink; all readable.
+      Data: 240-degree dial with a 30 px ring in brand green #009E73 (0-5,500), Imprint amber (5,500-6,500) and matte red #AE3030 (6,500-8,000), ticks tinted per zone; near-black needle with a thin page-colored edge reaching the ring at 2,400 (upper left); page-colored ringed anchor; large bold '2,400' with a soft 'rpm' centred below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, scale labels and gauge name in light soft ink; no dark-on-dark text.
-      Data: zone colours identical to the light render; needle and anchor ring flip to light ink and stand out; '72' in light ink, zone label in brand green.
+      Chrome: title, key text in light ink, scale numbers, measure name and 'rpm' in light soft ink; no dark-on-dark text.
+      Data: zone colors identical to the light render; needle and anchor ring flip to light ink with a dark edge and stand out; '2,400' in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,53 +51,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22, boundary labels 16, gauge name
-          18, value 60 bold, zone label 18); every text readable in both themes
+        comment: All sizes set explicitly (title 22, limit and end numbers 22, measure
+          name 22, key 22, value 64 bold with 30 px unit), all at or above the ECharts
+          references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Boundary labels 0/30/70/100 sit clear of the tick marks (distance
-          44); gauge name, value and zone label well separated
+        comment: End and limit numbers sit outside the ring, clear of the arc; measure
+          name, value and key well separated; needle crosses no text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 px zone arc, 8 px needle and ringed anchor clearly visible on
-          both surfaces
+        comment: 30 px zone ring, 10 px needle with a page-colored edge reaching the
+          ring, ringed anchor; key swatches match the zone colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/amber/green zones with the zone named in text, so colour is not
-          the sole signal
+        comment: Zones are told apart by the limit numbers and the key's ranges as
+          well as color, so red/green is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas suits the 240-degree dial; the dial fills the width
-          with balanced margins, nothing cut off
+        comment: Square canvas; the 240-degree dial fills the width, key along the
+          bottom, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Gauge name 'Net Promoter Score' labels the value; the scale ends
-          are labeled
+        comment: Measure 'Engine speed' names the value and 'rpm' stands beside it;
+          key ranges carry the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic anchors #AE3030 / amber #DDCC77 / #009E73 for bad / fair
-          / good; chrome from t.ink / t.inkSoft / t.pageBg; backgrounds correct in
-          both themes'
+        comment: 'Green #009E73 for the good zone, Imprint amber for caution, #AE3030
+          for the red range; chrome from t.ink/t.inkSoft/t.pageBg; both backgrounds
+          correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -103,21 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate weight hierarchy: 60 px bold value over a bold zone-coloured
-          status line and a soft-ink gauge name; ring anchor in page colour'
+        comment: 'Rich-text value: 64 px bold number with a smaller soft-ink unit
+          over a soft-ink measure name, a deliberate weight hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Scale labels only at the range ends and thresholds, ticks and split
-          lines tinted per zone via color:'auto'
+        comment: Numbers only at the scale ends and the limits, set outside the ring
+          with angle-aware alignment; ticks tinted per zone
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: The zone-coloured status line under the value makes the reading immediate
+        comment: 'Default: the reading is displayed without a further chosen focal
+          point'
     spec_compliance:
       score: 15
       max: 15
@@ -127,28 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular (240-degree) gauge with a needle; no extra layers
+        comment: Semi-circular (240-degree) gauge with one needle; the zone key is
+          one of the spec's options; no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Zones change at 30 and 70, red bad and green good; value prominent
-          below the centre; needle points at the value; both ends labeled
+        comment: Clockwise min-left to max-right; zones change at 5,500 and 6,500;
+          value centered below; measure and unit named; zones told apart by numbers
+          and key; needle hides no text
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Needle at 72 on a 0-100 scale (about 37 degrees, as 210 - 0.72*240
-          gives); zone stops computed from the thresholds
+        comment: Needle at 2,400 on 0-8,000 (210 - 0.3*240 = 138 degrees, matches
+          the render); color stops computed from the limits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed for a single value
-          (N/A)
+        comment: 'Title in the mandated format; key entries ''Normal: 0 to 5,500 rpm''
+          etc. are reader text'
     data_quality:
       score: 15
       max: 15
@@ -158,21 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows the whole gauge: dial, zones, needle, value, scale ends'
+        comment: 'Shows the whole gauge: dial, three zones, needle, value, ends and
+          limits labeled'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Net Promoter Score from a quarterly customer survey, neutral business
-          context
+        comment: Petrol-car engine speed with a usual red range, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 72 on 0-100 with thresholds 30/70, as in the spec example; no Check
-          values in the Notes
+        comment: 2,400 rpm on 0-8,000 rpm with limits at 5,500 and 6,500 rpm is a
+          realistic tachometer; reading clearly inside the green zone; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -182,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants -> Data block -> Plot, top to bottom; no functions holding
-          the plot
+        comment: Constants -> Data -> Plot top to bottom; only short helpers (fmt,
+          angleOf, rampAt) above use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,13 +202,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the echarts global and tokens
+        comment: No imports; echarts global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Zone colours, labels and band stops derived concisely from the thresholds
+        comment: Growth to 199 lines serves the adaptable zones, the off-tick limit
+          labels (which axisLabel cannot place at 5,500) and the requested hover;
+          nothing named to remove
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,28 +227,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Native gauge series with axisLine colour stops, pointer, anchor,
-          detail sub-options
+        comment: Native gauge series with axisLine color stops, pointer, anchor, title
+          and detail sub-options
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: color:'auto' ticks/split lines inherit zone colours; rich-text detail
-          formatter
+        passed: true
+        comment: color:'auto' ticks inherit the zone colors and a rich-text detail
+          formatter; legend with selectedMode:false and a per-zone tooltip
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:26:21Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T09:37:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - custom-legend
+  - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
-  dataprep:
-  - normalization
+  patterns: []
+  dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
