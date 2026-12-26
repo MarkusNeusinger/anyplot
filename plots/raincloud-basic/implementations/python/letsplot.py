@@ -1,7 +1,7 @@
 """ anyplot.ai
 raincloud-basic: Basic Raincloud Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
@@ -62,14 +62,14 @@ df = pd.DataFrame(
 
 # Plot: first category at the top of the y axis
 cat_order = list(df[CONDITION].unique())[::-1]
-pad = 0.25 * (df[REACTION_TIME].max() - df[REACTION_TIME].min())  # room for the untrimmed KDE tails
-x_low = np.floor((df[REACTION_TIME].min() - pad) / 50) * 50
-x_high = np.ceil((df[REACTION_TIME].max() + pad) / 50) * 50
+pad = 0.04 * (df[REACTION_TIME].max() - df[REACTION_TIME].min())  # a little air around the data
+x_low = np.floor((df[REACTION_TIME].min() - pad) / 25) * 25
+x_high = np.ceil((df[REACTION_TIME].max() + pad) / 25) * 25
 
 plot = (
     ggplot(df, aes(x=REACTION_TIME, y=CONDITION, fill=CONDITION, color=CONDITION))
     # Half-violin (cloud) nudged above the category baseline
-    + geom_violin(trim=False, show_half=1, size=0.8, alpha=0.7, position=position_nudge(y=0.12))
+    + geom_violin(trim=True, show_half=1, size=0.8, alpha=0.7, position=position_nudge(x=0.13))
     # Boxplot on the baseline
     + geom_boxplot(
         width=0.18,
@@ -84,13 +84,13 @@ plot = (
     # Rain: jittered points below the baseline
     + geom_jitter(
         width=0,
-        height=0.05,
-        size=4.0,
+        height=0.04,
+        size=2.5,
         alpha=0.5,
         shape=21,
         stroke=0.3,
         show_legend=False,
-        position=position_nudge(y=-0.16),
+        position=position_nudge(y=-0.22),
     )
     + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_color_manual(values=IMPRINT_PALETTE)

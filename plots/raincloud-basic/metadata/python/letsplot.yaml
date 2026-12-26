@@ -2,62 +2,49 @@ library: letsplot
 language: python
 specification_id: raincloud-basic
 created: '2025-12-25T08:23:48Z'
-updated: '2026-11-26T15:23:06Z'
+updated: '2026-12-26T04:34:11Z'
 generated_by: claude-sonnet
-workflow_run: 45847338899
+workflow_run: 51896534801
 issue: 1876
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - geom_violin(show_half=1) draws lets-plot's native half violin
+  - geom_violin(show_half=1, trim=True) draws lets-plot's native half violin, ending
+    each cloud at its outermost points
+  - 'Cloud, box and rain are cleanly stacked per category: the cloud''s flat edge
+    sits just above the box, so Treatment B''s dip shows in full, and the rain falls
+    a clear gap below'
   - 'Treatment B''s bimodal data shows the raincloud''s point: the wide box hides
-    two clusters that the rain reveals'
+    two clusters that the cloud and rain reveal'
   - Theme tokens threaded through every chrome element; both renders fully legible
     with identical Imprint data colors
   weaknesses:
-  - 'SC-02 (both): the untrimmed clouds trail far past the outermost points as flat
-    colored strips (Treatment B''s cloud runs 150-750 ms for points of about 255-620
-    ms; Control 235-620 for 292-562) → end each cloud at or near its outermost points.
-    Likely cause: geom_violin(trim=False).'
-  - 'SC-02 (both): Treatment B''s box (300-523 ms) covers the dip between its two
-    bumps around 400-470 ms, so the cloud''s dip is hidden behind the box → keep the
-    dip above the box. Likely cause: the cloud''s nudge of 0.12 with the box width
-    0.18.'
-  - 'SC-02 (both): Treatment B''s rain touches the bottom edge of its box instead
-    of falling below it → a clear gap below the box. Likely cause: position_nudge(y=-0.16)
-    with jitter height 0.05.'
-  - 'SC-03 (both): the x axis runs 150-750 ms for data of about 255-620 ms, padded
-    25 % each side for the KDE tails → limits a little outside the data. Likely cause:
-    pad = 0.25 * range.'
-  - 'VQ-03 (both): the rain points at size 4 with alpha 0.5 merge into a near-solid
-    band in Treatment A''s dense center (about 330-420 ms), against the Notes'' small
-    points that read as single points → about size 2.5 (-1.5). Likely cause: geom_jitter(size=4.0).'
   - 'DQ-02 (both): the groups are labelled Control, Treatment A and Treatment B, which
-    read as generic → named conditions a reader recognizes. Likely cause: the label
-    list.'
+    read as generic → named conditions a reader recognizes (for example a congruent,
+    incongruent and dual-task condition). Likely cause: the label list in the DataFrame.'
   - 'Suggestion: a tooltip spec on the rain layer would make individual reaction times
     readable in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title about 58 % of the width; axis titles 'Reaction Time (ms)' and 'Experimental Condition' in dark ink; x ticks 150-750 in soft ink; bold category labels Control, Treatment A, Treatment B; subtle vertical gridlines only.
-      Data: Control (#009E73), Treatment A (#C475FD), Treatment B (#4467A3); untrimmed half-violin clouds rising from each baseline and trailing far past the points as thin flat strips (Treatment B from 150 to 750 for points of about 255-620); off-white boxes with dark outline; translucent rain below. Treatment B's box covers the dip between its two bumps, and its rain touches the box bottom.
+      Chrome: bold dark title about 58 % of the width; axis titles 'Reaction Time (ms)' and 'Experimental Condition' in dark ink; x ticks 250-650 in soft ink; bold category labels Control, Treatment A, Treatment B; subtle vertical gridlines only.
+      Data: Control #009E73, Treatment A #C475FD, Treatment B #4467A3; trimmed half-violin clouds whose flat edge sits just above each box and which end at the outermost points (Treatment B 255-621 ms, with both bumps and the dip around 430 ms fully visible); off-white boxes with dark outline, median line and whiskers ending at observations; small translucent rain in a narrow band a clear gap below each box.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and category labels in light ink, soft grey ticks, faint gridlines; no dark-on-dark text.
-      Data: the same three Imprint colors as the light render; boxes with the dark elevated fill and light outlines; clouds and rain visible.
+      Data: the same three Imprint colors as the light render; boxes with the dark elevated fill and light outlines; clouds and rain clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -72,14 +59,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; rain clear of boxes and of the next category's
+          cloud
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Clouds and boxes clear, but the size-4 rain merges into a near-solid
-          band in Treatment A's dense center (defect line)
+        passed: true
+        comment: Size-2.5 rain at alpha 0.5 reads as single points even in Treatment
+          A's dense center; clouds and boxes clear in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -105,7 +93,7 @@ review:
         max: 2
         passed: true
         comment: 'Unordered conditions in Imprint canonical order #009E73, #C475FD,
-          #4467A3; backgrounds #FAF8F1 / #1A1A17'
+          #4467A3; backgrounds #FAF8F1 / #1A1A17; data colors identical in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -115,15 +103,17 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bold INK category labels against INK_SOFT ticks; boxes filled with
-          the elevated surface
+        comment: Bold INK category labels against INK_SOFT ticks set a clear type
+          hierarchy; boxes filled with the elevated surface so they read as a separate
+          layer
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Value-axis gridlines only; categorical grid and ticks removed so
-          the whisker line acts as the baseline
+        comment: 'Three layers given deliberate, even spacing: cloud lifted just above
+          the box, rain a clear gap below, each row clear of its neighbor; value-axis
+          grid only'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,7 +122,7 @@ review:
         comment: Data displayed; the bimodal group is what the spec's Data asks for,
           no hierarchy chosen beyond it
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,23 +130,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct raincloud: half violin, box and rain only'
+        comment: 'Correct raincloud: half violin, box and rain only, horizontal'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Untrimmed clouds trail far past the points as flat strips; Treatment
-          B's box hides the dip between its bumps; Treatment B's rain touches the
-          box (defect lines)
+        passed: true
+        comment: Horizontal; clouds trimmed to the outermost points, flat edge a little
+          above the box so Treatment B's dip shows in full; box with median, quartiles
+          and whiskers ending at observations; rain below the box in a narrow translucent
+          band (C1-C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Marks at their values, but the x axis is padded 25 % each side for
-          the KDE tails, so it runs 150-750 ms for data of about 255-620 ms (defect
-          line)
+        passed: true
+        comment: Marks at their values (jitter only vertical); x axis 225-650 fits
+          data of about 255-621 ms
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,7 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unimodal, skewed and bimodal groups
+        comment: Unimodal, skewed and bimodal groups; the bimodal box hides two clusters
+          the cloud and rain reveal
       - id: DQ-02
         name: Realistic Context
         score: 4
@@ -185,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: About 255-620 ms is realistic for choice reaction times; no Check
-          values in the spec
+        comment: About 255-621 ms is realistic for choice reaction times, all positive;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -214,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Concise; no fake UI
+        comment: Concise; no hand-rolled statistics, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,25 +221,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic grammar layering with per-layer position_nudge, scale_y_discrete(limits=...)
-          for order
+        comment: Idiomatic grammar layering with per-layer position_nudge (x-nudge
+          for the sideways violin) and scale_y_discrete(limits=...) for order
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: geom_violin(show_half=1) native half violin; HTML export with default
-          tooltips only
+        comment: geom_violin(show_half=1, trim=True) is lets-plot's native half violin;
+          HTML export with default tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
-  rendered_at: '2026-11-26T15:19:58Z'
-  last_kept:
-    pr: 24174
-    code: regression
-    note: '#24174 was kept because the review found it worse than the live version
-      here: data scenario replaced on a -basic spec (data and labels of both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-26T04:30:37Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,4 +244,3 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - minimal-chrome
