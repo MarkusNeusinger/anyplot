@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-30
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2026-12-26
 """
 
 import os
@@ -9,7 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap, LogNorm
+from matplotlib.colors import LinearSegmentedColormap, LogNorm, to_rgb, to_rgba
 from matplotlib.ticker import LogFormatterSciNotation
 
 
@@ -20,6 +20,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+LABEL_DARK, LABEL_LIGHT = "#1A1A17", "#F0EFE8"  # contour numbers take whichever contrasts with the cells beneath
 
 # Imprint sequential colormap (fields stops) for continuous cycle-count data
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -75,14 +76,12 @@ mean_step = np.diff(mean_centers).mean()
 amp_edges = np.append(amp_centers - amp_step / 2, amp_centers[-1] + amp_step / 2)
 mean_edges = np.append(mean_centers - mean_step / 2, mean_centers[-1] + mean_step / 2)
 
-# Gaussian-smoothed counts for contour overlay
-k = np.arange(-3, 4)
-kernel_1d = np.exp(-0.5 * (k / 1.2) ** 2)
-kernel_1d /= kernel_1d.sum()
-smooth_counts = np.apply_along_axis(
-    lambda r: np.convolve(np.pad(r, 3), kernel_1d, mode="valid"), 0, cycle_counts.astype(float)
-)
-smooth_counts = np.apply_along_axis(lambda r: np.convolve(np.pad(r, 3), kernel_1d, mode="valid"), 1, smooth_counts)
+# Contour overlay on the counts as drawn: each cell is repeated so a line runs along cell edges,
+# and a cell holds at least LEVEL cycles exactly when it lies inside the line of that level
+UPSAMPLE = 12
+fine_counts = np.kron(cycle_counts, np.ones((UPSAMPLE, UPSAMPLE)))
+fine_mean = np.linspace(mean_edges[0], mean_edges[-1], len(mean_centers) * UPSAMPLE + 1)[:-1] + mean_step / UPSAMPLE / 2
+fine_amp = np.linspace(amp_edges[0], amp_edges[-1], len(amp_centers) * UPSAMPLE + 1)[:-1] + amp_step / UPSAMPLE / 2
 
 # Annotation targets: the overall peak, and the strongest bin in the upper amplitude range
 peak_amp, peak_mean = np.unravel_index(cycle_counts.argmax(), cycle_counts.shape)
@@ -104,16 +103,57 @@ im = ax.pcolormesh(
 )
 
 # Contour threshold overlay — quantitative reference lines
-cs = ax.contour(
-    mean_centers,
-    amp_centers,
-    smooth_counts,
-    levels=CONTOUR_LEVELS,
-    colors=INK_SOFT,
-    linewidths=[0.5, 0.6, 0.8, 1.0],
-    alpha=0.7,
-)
-ax.clabel(cs, inline=True, fontsize=8, fmt="%d", colors=INK_SOFT)
+
+
+def luminance(color):
+    rgb = np.array(to_rgb(color))
+    rgb = np.where(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+
+
+def contrast(color_a, color_b):
+    hi, lo = sorted((luminance(color_a), luminance(color_b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+# Each number sits where the cells beneath it allow the strongest contrast with dark or light ink,
+# and its line takes the same color
+label_half_w, label_half_h = 0.045 * mean_span, 0.04 * amp_span
+keep_clear = [
+    (mean_edges[0] + 0.12 * mean_span, amp_edges[0] + 0.8 * amp_span),
+    (mean_edges[0] + 0.9 * mean_span, amp_edges[0] + 0.7 * amp_span),
+]
+cell_colors = np.where(cycle_counts[..., None] > 0, imprint_seq(im.norm(np.maximum(cycle_counts, 1))), to_rgba(PAGE_BG))
+for level, line_width in zip(CONTOUR_LEVELS, [0.8, 0.9, 1.0, 1.2], strict=True):
+    best = (0.0, None, LABEL_DARK)
+    inside = cycle_counts >= level
+    step_right = np.argwhere(inside[:, :-1] != inside[:, 1:])  # line runs vertically between two columns
+    step_up = np.argwhere(inside[:-1] != inside[1:])  # line runs horizontally between two rows
+    line_points = [(mean_edges[c + 1], amp_centers[r]) for r, c in step_right]
+    line_points += [(mean_centers[c], amp_edges[r + 1]) for r, c in step_up]
+    for x, y in line_points:
+        inside_axes = (
+            mean_edges[0] + label_half_w < x < mean_edges[-1] - label_half_w
+            and amp_edges[0] + label_half_h < y < amp_edges[-1] - label_half_h
+        )
+        if not inside_axes or any(
+            abs(x - cx) < 3 * label_half_w and abs(y - cy) < 3.5 * label_half_h for cx, cy in keep_clear
+        ):
+            continue
+        cols = (mean_edges[1:] > x - label_half_w) & (mean_edges[:-1] < x + label_half_w)
+        rows = (amp_edges[1:] > y - label_half_h) & (amp_edges[:-1] < y + label_half_h)
+        beneath = cell_colors[np.ix_(rows, cols)].reshape(-1, 4)
+        for ink in (LABEL_DARK, LABEL_LIGHT):
+            score = min(contrast(ink, c) for c in beneath)
+            if score > best[0]:
+                best = (score, (x, y), ink)
+    _, position, ink = best
+    cs = ax.contour(fine_mean, fine_amp, fine_counts, levels=[level - 0.5], colors=ink, linewidths=line_width)
+    if position is not None:
+        for number in ax.clabel(
+            cs, inline=True, fontsize=9, fmt={level - 0.5: str(level)}, colors=ink, manual=[position]
+        ):
+            number.set_rotation(0)
 
 # Colorbar
 cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03, aspect=30)
@@ -126,7 +166,7 @@ cbar.outline.set_visible(False)
 ax.annotate(
     "Dominant\ncycle zone",
     xy=(mean_centers[peak_mean], amp_centers[peak_amp]),
-    xytext=(mean_edges[0] + 0.17 * mean_span, amp_edges[0] + 0.4 * amp_span),
+    xytext=(mean_edges[0] + 0.12 * mean_span, amp_edges[0] + 0.8 * amp_span),
     fontsize=10,
     fontweight="bold",
     color=INK,
