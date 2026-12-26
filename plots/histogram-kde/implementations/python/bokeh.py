@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -69,7 +69,6 @@ density_top = max(float(hist.max()), float(y_kde.max()))
 mean_return = float(np.mean(values))
 
 # Create figure — toolbar_location=None prevents extra height above the canvas
-hist_hover = HoverTool(tooltips=[("Range", "@left{0.00} - @right{0.00}"), ("Density", "@top{0.00}")])
 p = figure(
     width=3200,
     height=1800,
@@ -77,7 +76,7 @@ p = figure(
     x_axis_label=RETURN,
     y_axis_label="Density",
     toolbar_location=None,
-    tools=[hist_hover],
+    tools=[],
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
@@ -89,7 +88,7 @@ hist_source = ColumnDataSource(
     data={"left": bin_edges[:-1], "right": bin_edges[1:], "top": hist, "bottom": [0] * len(hist)}
 )
 
-p.quad(
+hist_glyph = p.quad(
     left="left",
     right="right",
     top="top",
@@ -106,7 +105,7 @@ p.quad(
 # KDE curve — subtle area fill beneath the line adds depth without hiding the histogram
 kde_source = ColumnDataSource(data={"x": x_kde, "y": y_kde})
 p.varea(x="x", y1=0, y2="y", source=kde_source, fill_color=KDE_COLOR, fill_alpha=0.12)
-p.line(x="x", y="y", source=kde_source, line_color=KDE_COLOR, line_width=4, legend_label="KDE")
+kde_line = p.line(x="x", y="y", source=kde_source, line_color=KDE_COLOR, line_width=4, legend_label="KDE")
 
 # Mean marker — dashed reference line gives the reader an immediate focal point
 mean_span = Span(location=mean_return, dimension="height", line_color=INK_SOFT, line_dash="dashed", line_width=2)
@@ -139,9 +138,18 @@ if len(tail_idx) > 2 and 0 < np.argmax(y_kde[tail_idx]) < len(tail_idx) - 1:
     )
     p.add_layout(tail_label)
 
-# Add hover tool for KDE curve
-kde_hover = HoverTool(tooltips=[(RETURN, "@x{0.00}"), ("Density", "@y{0.0000}")])
-p.add_tools(kde_hover)
+# One hover tool per data glyph, each bound to its own renderer so a box only shows columns
+# its glyph has; the pale area under the curve carries none. Boxes sit on opposite sides of the
+# pointer so neither hides the other where the curve crosses a bar.
+hist_hover = HoverTool(
+    renderers=[hist_glyph],
+    tooltips=[("Range", "@left{0.00} - @right{0.00}"), ("Density", "@top{0.00}")],
+    attachment="right",
+)
+kde_hover = HoverTool(
+    renderers=[kde_line], tooltips=[(RETURN, "@x{0.00}"), ("Density", "@y{0.0000}")], attachment="left"
+)
+p.add_tools(hist_hover, kde_hover)
 
 # Headroom so the mean label sits in free space above the tallest bar
 p.y_range.start = 0
