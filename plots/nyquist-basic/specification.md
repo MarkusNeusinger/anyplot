@@ -23,6 +23,7 @@ A Nyquist plot maps a system's open-loop frequency response onto the complex pla
 - Mark the critical point (-1, 0) with a distinct marker (e.g., red "x" or filled circle)
 - Draw a unit circle centered at the origin for reference
 - Annotate selected frequency values along the curve at key points (e.g., gain crossover, phase crossover), optionally with the phase margin and gain margin read there
+- Printed crossover frequencies and margins are right to their last digit: they belong to the crossing itself, not to the sample nearest to it
 - Include arrows on the curve showing the direction of increasing frequency
 - Use a 1:1 aspect ratio so the unit circle appears circular
 - Label axes as "Real" and "Imaginary"

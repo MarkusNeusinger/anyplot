@@ -23,6 +23,7 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 - Root is positioned at the center; leaves are placed at equal angular spacing around the circumference
 - Branch length (radial distance) should be proportional to merge distance/dissimilarity
 - Color branches by cluster assignment using a categorical colormap
+- A known group such as a species or family colors the branches only where the measurements separate the groups, as they do in invented data; otherwise the branches carry the clusters cut from the tree, named Cluster 1, Cluster 2 and so on, and the outer ring can show the known group
 - Optional: add a color-coded ring around the outer edge to encode additional metadata (e.g., species family, department)
 - Consider adding interactive tooltips for leaf labels when the number of leaves exceeds readable text size
 - Compute the hierarchical-clustering linkage (merged pair, merge distance, cluster size per step) from the feature columns; the data holds the measurements, never a finished linkage
