@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: heatmap-clustered
 created: '2026-09-05T03:22:48Z'
-updated: '2026-12-19T06:54:14Z'
+updated: '2026-12-26T06:16:03Z'
 generated_by: claude-sonnet
-workflow_run: 50456018903
+workflow_run: 51905759684
 issue: 2021
 language_version: 22.24.0
 library_version: 13.1.1
@@ -15,35 +15,36 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 quality_score: 89
 review:
   strengths:
-  - Ward's-method clustering (Euclidean) on both axes recovers the condition and module
-    blocks from scrambled input; merge heights drawn as Ward distances so merges inside
-    each cluster can be told apart
+  - Ward's-method clustering (Euclidean) on both axes recovers the Suburb, Industrial,
+    Center and Inner ring blocks from scrambled input, with merge heights as Ward
+    distances
   - 'Every visible element is a core Highcharts series in one coordinate system: cells
     as a scatter series with per-point color, dendrograms as null-separated line series,
-    strip as per-group scatter series feeding the native legend'
+    strip as per-kind scatter series feeding the native legend'
   - Exact rectangular cells via custom marker symbols registered on SVGRenderer.prototype.symbols,
     sized from the cell geometry
-  - Diverging ramp from t.divFields (page color at zero in each theme) with a colorbar
-    labelled at round values
-  - Strip hues chosen clear of the heatmap's red/blue, with in-segment labels whose
-    ink follows the swatch luminance
-  - Native per-cell tooltip (sample, condition, gene, z) in the HTML output
+  - Each indicator standardized over all districts and the color bar titled 'Level
+    (z-score per indicator)' with integer ticks -3..3 on a t.divFields ramp
+  - Strip touches the row tree and the matrix, names sit right of the matrix, so tree,
+    strip and cells read as one block
+  - Native per-cell tooltip (district, kind, indicator, value with the color bar's
+    title) in the HTML output
   weaknesses:
-  - 'Suggestion: a few more colorbar ticks (every 1 z) would make intermediate cell
-    values easier to read off.'
-  - 'Suggestion: move the Condition legend up beside the strip end of the colorbar
-    column so the right margin reads as one block.'
+  - 'Suggestion: move the Kind legend up under the color bar so the right margin reads
+    as one block instead of leaving the legend alone in the bottom corner.'
+  - 'Suggestion: a missing-value entry in the legend would make the grey missing fill
+    self-explaining on data that has gaps.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Gene Expression Clustering · heatmap-clustered · javascript · highcharts · anyplot.ai' and subtitle in dark ink; 16 row labels (Oxid-1..5, Ctrl-1..6, Heat-1..5) left of the matrix, 12 gene labels rotated -35° clear below it; colorbar 'Expression (z)' with ticks 2, 0, -2; 'Condition' legend bottom right — all readable.
-      Data: 16x12 matrix in a red-to-blue diverging ramp (near-white at zero) with 1 px gutters; column dendrogram on top and row dendrogram on the left in inkSoft, leaves aligned with their columns/rows, merges spread over the band; row strip green #009E73 (Oxidative Stress), purple (Control), ochre (Heat Shock) with in-segment labels. Three blocks emerge: Oxid high on IL6/TNF/SOD1/NFKB1, Heat high on the HSP genes, Ctrl mildly low.
+      Chrome: title 'City Districts · heatmap-clustered · javascript · highcharts · anyplot.ai' and subtitle in dark ink; 20 district names right of the matrix, 12 indicator names rotated -35° clear below it; color bar 'Level (z-score per indicator)' with ticks 3..-3; 'Kind' legend bottom right — all readable.
+      Data: 20x12 matrix in a blue (high) to red (low) diverging ramp, near-white at zero, with 1 px gutters; column dendrogram on top and row dendrogram on the left in inkSoft, leaves aligned with columns/rows, low merges crowded near the leaves; strip touching tree and matrix: #009E73 Suburb, purple Industrial, ochre Center, cyan Inner ring. Blocks: Suburbs high on median age/green space/income/schools/air quality, Industrial high on industrial land and low elsewhere, Center high on rent/transit/shops/density, Inner ring mild.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, row/column labels, colorbar ticks and legend in light ink; dendrogram strokes light grey; no dark-on-dark text.
-      Data: strip and legend colors identical to the light render; the diverging ramp uses the dark field stops (near-black at zero, blue and red poles), as expected for fields.
+      Chrome: title, subtitle, district/indicator names, color bar ticks and title, legend in light ink; dendrogram strokes light grey; no dark-on-dark text.
+      Data: strip and legend colors identical to the light render; the ramp uses the dark field stops (near-black at zero, blue and red poles), as expected for fields.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,22 +56,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, 14 px row/column labels, colorbar ticks and title,
-          legend all readable in both themes; strip labels pick dark or light ink
-          per swatch
+        comment: Title scaled to its length, 14 px row names, column names, color
+          bar ticks/title and legend; readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated column labels sit clear below the matrix; no text collisions
+        comment: Row names right of the matrix, rotated column names clear below it,
+          color bar and legend in the right margin; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells with 1 px gutters, inkSoft dendrogram strokes and strip swatches
-          clearly visible in both themes; legend swatches match the strip
+        comment: Cells with 1 px page-colored gutters, inkSoft dendrogram strokes
+          and the touching strip are clear in both themes; legend swatches match the
+          strip
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,22 +84,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Matrix dominates the 3200x1800 canvas; dendrograms, strip, colorbar
-          and legend fit; nothing cut off
+        comment: Matrix dominates the 3200x1800 canvas; dendrograms, strip, names,
+          color bar and legend fit, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar titled 'Expression (z)'; legend titled 'Condition'; row/column
-          roles named in the subtitle
+        comment: Color bar titled 'Level (z-score per indicator)', legend titled 'Kind',
+          subtitle names districts x indicators
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Cells from t.divFields with the theme''s stops (page color at zero);
-          strip starts with #009E73; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Cells from t.divFields with each theme''s field stops; strip starts
+          with #009E73; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -107,22 +109,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title size scaled to its length, strip labels set inside each segment
-          with luminance-picked ink, coherent dendrogram/strip/matrix/colorbar composition
+        comment: Title size computed from its length; one shared unit system puts
+          tree, strip, matrix and names in a deliberate left-to-right reading order
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 1 px page-colored cell gutters, axes and grid removed, dendrogram
-          leaves butted against strip and matrix in one shared unit system
+        comment: 1 px page-colored cell gutters, strip butted between tree and matrix
+          with no gap, all chrome axes and grid removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Subtitle frames the clustering as recovering structure from scrambled
-          input, which the three condition-by-module blocks then confirm
+          input, which the four kind blocks in the strip then confirm
     spec_compliance:
       score: 15
       max: 15
@@ -132,29 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Clustermap: heatmap with dendrograms on rows and columns'
+        comment: 'Clustermap: heatmap with dendrograms on both rows and columns'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: both dendrograms aligned to cells, reordering,
-          diverging ramp + colorbar, merge heights as Ward distances spread over the
-          band, row-group strip with legend'
+        comment: Both dendrograms aligned to cells (C1), rows/columns reordered (C2),
+          diverging ramp centered on zero with titled color bar naming z-score per
+          indicator (C3), Ward to scale (C4), Kind strip with legend (C5); missing
+          cells drawn grey in code
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their reordered positions; colorbar symmetric around zero
-          with round ticks -2, 0, 2
+        comment: Cells at their reordered positions; symmetric color bar -3..3 with
+          integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; 'Condition' legend
-          with full names; colorbar titled
+        comment: '''City Districts · heatmap-clustered · javascript · highcharts ·
+          anyplot.ai''; legend ''Kind'' with full names'
     data_quality:
       score: 15
       max: 15
@@ -164,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full matrix, both dendrograms, strip, colorbar; three clear blocks
-          plus noise; missing-cell handling in code
+        comment: Full matrix, both trees, strip, color bar; four blocks plus districts
+          with profiles of their own
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: qPCR z-scores of real stress-response genes under control/heat/oxidative
-          conditions; neutral
+        comment: Invented city districts with real urban indicators; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: z-scores within about ±3; no Check values in the spec
+        comment: 'Checked in code: each indicator standardized over all 20 districts
+          (lines 87-95), so z-scores fall within about ±3; no Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -188,14 +192,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; buildDendrogram is computation, labelSeries/defineRect
-          are short helpers; the chart is one top-level options object
+        comment: Top to bottom; buildDendrogram is a pure clustering helper, valueFill/defineRect/labelSeries
+          are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Fixed-seed LCG with Math.imul
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Ward clustering and ramp interpolation written out are fine: no
-          linkage call or colorAxis in the core bundle'
+        comment: 'Hand-written Ward and ramp interpolation are allowed: no linkage
+          call or colorAxis in the core bundle'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,32 +230,33 @@ review:
         max: 5
         passed: true
         comment: Cells as a core scatter series with per-point color, dendrograms
-          as null-separated line series, category xAxis for column labels, native
+          as null-separated line series with cropThreshold, category xAxis, native
           legend from the strip series
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom marker symbols registered on SVGRenderer.prototype.symbols
-          for exact rectangular cells; native per-cell tooltip formatter in the HTML
+        comment: Custom marker symbols on SVGRenderer.prototype.symbols for exact
+          rectangles; tooltip formatter and legendItemClick event in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
-  rendered_at: '2026-12-19T06:50:13Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T06:11:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-legend
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
-  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
+  - matrix-construction
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
-  - publication-ready
+  - custom-colormap
+  - minimal-chrome

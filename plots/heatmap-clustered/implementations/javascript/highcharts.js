@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 89/100 | Updated: 2026-12-19
+// Quality: 89/100 | Updated: 2026-12-26
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -10,55 +10,95 @@ const t = window.ANYPLOT_TOKENS;
 // Palette positions for the row-group strip: green first, then hues clear of
 // the diverging heatmap's red/blue so the strip is never read as data.
 const GROUP_PALETTE_ORDER = [0, 1, 3, 5, 6, 7, 2, 4];
+// A joint is never drawn lower than this share of the tree's height.
+const MIN_JOINT_HEIGHT = 0.1;
+// Missing cells are drawn in this neutral grey, never in a ramp color.
+const MISSING_FILL = '#8A897F';
 
 // Columns: set these to your data's column names
-const Y = 'Sample'; // role: y
-const X = 'Gene'; // role: x
-const VALUE = 'Expression (z)'; // role: value
-const ROW_GROUP = 'Condition'; // role: row_group
+const Y = 'District'; // role: y
+const X = 'Indicator'; // role: x
+const VALUE = 'Level (z-score per indicator)'; // role: value
+const ROW_GROUP = 'Kind'; // role: row_group
 
 // Data: replace this block with your own long table, one object per cell
-// Simulated qPCR expression (z-score): 16 samples under 3 conditions x 12
-// genes from 3 functional modules, rows and columns in scrambled order on
-// purpose so the clustering below recovers the hidden structure.
-let seed = 42;
+// Invented city districts: 20 districts of 4 kinds x 12 indicators. Each
+// indicator is standardized over all districts (mean 0, standard deviation 1).
+// Rows and columns are in scrambled order on purpose so the clustering below
+// recovers the structure; three districts have a profile of their own.
+let seed = 7;
 function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
 }
 function randNormal(mean, sd) {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
   return mean + sd * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-const conditionNames = ['Control', 'Heat Shock', 'Oxidative Stress'];
-const conditionAbbr = ['Ctrl', 'Heat', 'Oxid'];
-const sampleCondition = [2, 0, 1, 0, 2, 1, 0, 1, 2, 0, 2, 1, 0, 1, 2, 0];
-const genes = ['IL6', 'HSP90AA1', 'FOS', 'NFKB1', 'DNAJB1', 'ATF3', 'TNF', 'HSPB1', 'EGR1', 'SOD1', 'HSPA1A', 'JUN'];
-const geneModule = [2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1];
-// Typical z-scored response per (condition, module) pair.
-const moduleEffect = [
-  [-1.0, -0.5, -0.3],
-  [2.2, 0.8, -0.4],
-  [0.6, -0.2, 2.0],
+const kindNames = ['Center', 'Suburb', 'Industrial', 'Inner ring'];
+const indicators = [
+  'Rent',
+  'Median age',
+  'Green space',
+  'Traffic noise',
+  'Job density',
+  'Transit access',
+  'Industrial land',
+  'Population density',
+  'Income',
+  'School places',
+  'Shops',
+  'Air quality',
 ];
-const replicateCount = [0, 0, 0];
-const sampleNames = sampleCondition.map((cond) => {
-  replicateCount[cond] += 1;
-  return `${conditionAbbr[cond]}-${replicateCount[cond]}`;
-});
-const data = sampleCondition.flatMap((cond, s) =>
-  genes.map((gene, g) => ({
-    [Y]: sampleNames[s],
-    [X]: gene,
-    [VALUE]: moduleEffect[cond][geneModule[g]] + randNormal(0, 0.45),
-    [ROW_GROUP]: conditionNames[cond],
+// Typical level of each indicator per kind, in units of its spread.
+const kindEffect = [
+  [1.4, -0.3, -1.0, 1.2, 1.6, 1.5, -0.8, 1.3, 0.6, 0.0, 1.6, -0.8],
+  [0.3, 0.8, 1.2, -1.1, -1.0, -0.9, -0.7, -1.0, 0.9, 1.0, -0.5, 1.0],
+  [-1.2, 0.2, -0.7, 0.7, 0.5, -0.2, 2.0, -0.6, -1.0, -1.1, -0.9, -1.4],
+  [0.2, -1.0, -0.2, 0.6, 0.2, 0.9, 0.1, 1.0, -0.4, -0.2, 0.6, -0.3],
+];
+// [name, kind, fits no cluster]
+const districts = [
+  ['Willow Glen', 1, false],
+  ['Slagworks', 2, false],
+  ['Crown Square', 0, false],
+  ['Tannery Row', 3, false],
+  ['Larkfield', 1, false],
+  ['Canal Bend', 3, true],
+  ['Dockside', 2, false],
+  ['Old Market', 0, false],
+  ['Birchmere', 1, false],
+  ['Elm Junction', 3, false],
+  ['Foxhollow', 1, true],
+  ['Kiln Yard', 2, false],
+  ['Guild Row', 0, false],
+  ['Bridgeport', 3, false],
+  ['Oak Terrace', 1, false],
+  ['Mint Court', 0, true],
+  ['Rail Depot', 2, false],
+  ['Cathedral Hill', 0, false],
+  ['Meadowvale', 1, false],
+  ['Brewers Gate', 3, false],
+];
+const rawLevels = districts.map(([, kind, odd]) =>
+  indicators.map((_, c) => randNormal(kindEffect[kind][c], odd ? 1.0 : 0.45))
+);
+const levelMean = indicators.map((_, c) => rawLevels.reduce((s, row) => s + row[c], 0) / rawLevels.length);
+const levelSd = indicators.map((_, c) =>
+  Math.sqrt(rawLevels.reduce((s, row) => s + (row[c] - levelMean[c]) ** 2, 0) / rawLevels.length)
+);
+const data = districts.flatMap(([name, kind], r) =>
+  indicators.map((indicator, c) => ({
+    [Y]: name,
+    [X]: indicator,
+    [VALUE]: (rawLevels[r][c] - levelMean[c]) / levelSd[c],
+    [ROW_GROUP]: kindNames[kind],
   }))
 );
 
 // Plot: everything below is derived from data and the constants above
 const hasGroup = data.some((d) => d[ROW_GROUP] != null);
-const present = data.filter((d) => d[VALUE] != null);
 const rowNames = [...new Set(data.map((d) => d[Y]))];
 const colNames = [...new Set(data.map((d) => d[X]))];
 const nRows = rowNames.length;
@@ -75,7 +115,8 @@ data.forEach((d) => {
 const groupNames = [...new Set(rowGroupOf.filter((g) => g != null))];
 const groupColor = (g) => t.palette[GROUP_PALETTE_ORDER[groupNames.indexOf(g) % GROUP_PALETTE_ORDER.length]];
 
-const domain = Math.max(...present.map((d) => Math.abs(d[VALUE])), 1e-9);
+// Symmetric color range of +-3 standard deviations: the color bar reads -3 to 3.
+const domain = 3;
 
 // Clustering distances use the present values only: a missing cell is imputed
 // with its column mean for the ordering, never drawn as a value.
@@ -87,7 +128,7 @@ const filled = matrix.map((row) => row.map((v, c) => (v == null ? colMean[c] : v
 
 // Ward's method (centroid form), Euclidean distance. Returns the leaf order
 // plus the dendrogram links; merge heights are Ward distances (as scipy
-// reports them), normalised to [0, 1].
+// reports them), normalised to [0, 1] and never below MIN_JOINT_HEIGHT.
 function buildDendrogram(vectors) {
   let clusters = vectors.map((v, i) => ({ members: [i], minMember: i, size: 1, centroid: v.slice(), height: 0, left: null, right: null }));
   while (clusters.length > 1) {
@@ -127,7 +168,7 @@ function buildDendrogram(vectors) {
     if (!node.left) return { pos: posOf.get(node.members[0]), h: 0 };
     const l = walk(node.left);
     const r = walk(node.right);
-    const hMerge = node.height / maxHeight;
+    const hMerge = Math.max(node.height / maxHeight, MIN_JOINT_HEIGHT, l.h, r.h);
     links.push({ pos1: l.pos, h1: l.h, pos2: r.pos, h2: r.h, hMerge });
     return { pos: (l.pos + r.pos) / 2, h: hMerge };
   }
@@ -142,14 +183,6 @@ const rowLabels = rowDendro.order.map((r) => rowNames[r]);
 const colLabels = colDendro.order.map((c) => colNames[c]);
 const rowGroups = rowDendro.order.map((r) => rowGroupOf[r]);
 
-// Consecutive rows of the same group form one strip segment.
-const rowRuns = [];
-rowGroups.forEach((g, i) => {
-  const last = rowRuns[rowRuns.length - 1];
-  if (last && last.group === g) last.end = i;
-  else rowRuns.push({ group: g, start: i, end: i });
-});
-
 // Diverging ramp from the theme's field stops (page color at zero).
 const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const divStops = t.divFields.map(([pos, hex]) => [pos, hexToRgb(hex)]);
@@ -162,12 +195,8 @@ function valueFill(v) {
   const u = (f - p0) / (p1 - p0);
   return `rgb(${c0.map((c, i) => Math.round(c + (c1[i] - c) * u)).join(',')})`;
 }
-function textColorFor(color) {
-  const [r, g, b] = color.startsWith('#') ? hexToRgb(color) : [0, 0, 0];
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1A1A17' : '#F0EFE8';
-}
 
-const TITLE_TEXT = 'Gene Expression Clustering · heatmap-clustered · javascript · highcharts · anyplot.ai';
+const TITLE_TEXT = 'City Districts · heatmap-clustered · javascript · highcharts · anyplot.ai';
 const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
 
 // Geometry. One coordinate system holds everything: a cell is one unit wide
@@ -175,15 +204,15 @@ const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 
 // the row labels and the colorbar sit beside the cells in the same units.
 // Pixel sizes (CSS px of the 1600x900 mount) are converted to units below.
 const MARGIN = { top: 80, right: 10, bottom: 95, left: 10 };
-const LABEL_W = 62; // row labels, left of the cells
-const STRIP_W = 22;
+const LABEL_W = 118; // row names, right of the cells
+const STRIP_W = hasGroup ? 22 : 0; // touches the row tree and the cells
 const GAP = 6;
 const ROW_DENDRO_W = 90;
 const COL_DENDRO_H = 90;
-const RIGHT_W = 235; // colorbar, its labels and the legend
+const RIGHT_W = 380; // row names, colorbar, its labels and the legend
 const plotW = window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right;
 const plotH = window.ANYPLOT_SIZE.height - MARGIN.top - MARGIN.bottom;
-const leftPx = LABEL_W + GAP + (hasGroup ? STRIP_W + GAP : 0) + ROW_DENDRO_W;
+const leftPx = STRIP_W + ROW_DENDRO_W;
 const cellW = (plotW - leftPx - RIGHT_W) / nCols;
 const cellH = (plotH - COL_DENDRO_H - GAP) / nRows;
 // A pixel distance left of the cells / above the cells / right of the cells, in units.
@@ -191,8 +220,8 @@ const xLeft = (px) => -0.5 - px / cellW;
 const xRight = (px) => nCols - 0.5 + px / cellW;
 const yUp = (px) => -0.5 - px / cellH;
 
-const xStripCenter = xLeft(LABEL_W + GAP + STRIP_W / 2);
-const xRowLeaf = xLeft(LABEL_W + GAP + (hasGroup ? STRIP_W + GAP : 0));
+const xStripCenter = xLeft(STRIP_W / 2);
+const xRowLeaf = xLeft(STRIP_W);
 const xRowRoot = xLeft(leftPx);
 const yColLeaf = yUp(GAP);
 const yColRoot = yUp(GAP + COL_DENDRO_H);
@@ -215,19 +244,19 @@ const colPath = colDendro.links.flatMap((l) => [
   null,
 ]);
 
-// Cells; a missing value stays an uncolored cell (no point).
+// Cells; a missing value is still drawn, in the neutral grey.
 const cellPoints = [];
 M.forEach((row, i) =>
   row.forEach((v, j) => {
-    if (v != null) cellPoints.push({ x: j, y: i, color: valueFill(v), value: v, sample: rowLabels[i], group: rowGroups[i], gene: colLabels[j] });
+    cellPoints.push({ x: j, y: i, color: v == null ? MISSING_FILL : valueFill(v), value: v, sample: rowLabels[i], group: rowGroups[i], gene: colLabels[j] });
   })
 );
 
-// Diverging colorbar right of the cells: stacked squares plus round ticks.
+// Diverging colorbar right of the row names: stacked squares plus round ticks.
 const BAR_STEPS = 60;
 const barTop = 0;
 const barRows = nRows * 0.55;
-const barX = xRight(48);
+const barX = xRight(LABEL_W + 36);
 const barY = (v) => barTop + ((domain - v) / (2 * domain)) * barRows;
 const barCells = Array.from({ length: BAR_STEPS }, (_, k) => {
   const v = domain - ((2 * domain) / (BAR_STEPS - 1)) * k;
@@ -252,7 +281,7 @@ const defineRect = (name, w, h) => {
   return name;
 };
 const CELL_SYMBOL = defineRect('anyplotCell', cellW - 1, cellH - 1);
-const STRIP_SYMBOL = defineRect('anyplotStrip', STRIP_W, cellH - 2);
+const STRIP_SYMBOL = defineRect('anyplotStrip', STRIP_W, cellH - 1);
 const BAR_SYMBOL = defineRect('anyplotBar', 26, (barRows * cellH) / BAR_STEPS + 1);
 
 const labelStyle = { color: t.inkSoft, fontSize: '14px', fontWeight: '400', textOutline: 'none' };
@@ -275,16 +304,6 @@ const stripSeries = groupNames.map((g) => ({
   marker: { symbol: STRIP_SYMBOL, radius: 4, lineWidth: 0, states: { hover: { enabled: false } } },
   data: rowGroups.map((rg, i) => (rg === g ? { x: xStripCenter, y: i } : null)).filter((p) => p != null),
 }));
-
-// In-segment labels on the strip, one per run that is tall enough.
-const stripLabelPoints = rowRuns
-  .filter((run) => run.group != null && (run.end - run.start + 1) * cellH - 2 > run.group.length * 6.5)
-  .map((run) => ({
-    x: xStripCenter,
-    y: (run.start + run.end) / 2,
-    name: run.group,
-    dataLabels: { style: { ...labelStyle, color: textColorFor(groupColor(run.group)), fontSize: '11px', fontWeight: '600' } },
-  }));
 
 Highcharts.chart('container', {
   palette: { colorScheme: t.theme },
@@ -345,11 +364,13 @@ Highcharts.chart('container', {
     formatter: function () {
       const p = this.point;
       const grp = p.group != null ? ` (${p.group})` : '';
-      return `<b>${p.sample}</b>${grp}<br/><b>${p.gene}</b><br/>z = ${p.value.toFixed(2)}`;
+      const shown = p.value == null ? 'missing' : p.value.toFixed(2);
+      return `<b>${p.sample}</b>${grp}<br/><b>${p.gene}</b><br/>${VALUE}: ${shown}`;
     },
   },
   plotOptions: {
-    series: { animation: false, cropThreshold: Infinity },
+    // A legend click changes nothing: the strip stays whole.
+    series: { animation: false, cropThreshold: Infinity, events: { legendItemClick: () => false } },
     scatter: { stickyTracking: false },
     line: { ...noInteraction, lineWidth: 1.4, color: t.inkSoft },
   },
@@ -364,11 +385,7 @@ Highcharts.chart('container', {
     { type: 'line', name: 'Row dendrogram', data: rowPath },
     { type: 'line', name: 'Column dendrogram', data: colPath },
     ...stripSeries,
-    labelSeries('Row labels', rowLabels.map((name, i) => ({ x: -0.5, y: i, name })), 'right', -6),
-    {
-      ...labelSeries('Strip labels', stripLabelPoints, 'center', 0),
-      dataLabels: { enabled: true, format: '{point.name}', rotation: -90, align: 'center', verticalAlign: 'middle', allowOverlap: true, crop: false, overflow: 'allow', style: labelStyle },
-    },
+    labelSeries('Row labels', rowLabels.map((name, i) => ({ x: nCols - 0.5, y: i, name })), 'left', 8),
     {
       ...noInteraction,
       type: 'scatter',
