@@ -2,46 +2,41 @@ library: pygal
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:07:29Z'
-updated: '2026-12-04T06:33:20Z'
+updated: '2026-12-26T09:41:33Z'
 generated_by: claude-sonnet
-workflow_run: 47281560700
+workflow_run: 51928795356
 issue: 857
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - pygal.Gauge draws the needle from chart.add('Sales', value) on its own polar scale,
-    so the needle sits exactly at 72
-  - Zone band changes exactly at 30 and 70 with semantic red/amber/green and thin
-    page-colored seams between zones
-  - Threshold and end values (0, 30, 70, 100) labeled directly on the dial
-  - Bold '72%' readout in the zone's green with 'Good' and 'of annual target' below
-    the pivot gives a clear focal point and states the unit
-  - value_formatter gives '72 of 100' tooltips in the interactive HTML
-  - 'Theme tokens threaded through Style: needle and text flip with the theme, readable
-    in both renders'
+  - pygal.SolidGauge with half_pie draws the value arc from chart.add, clockwise from
+    0% at the left end to 100% at the right
+  - Per-value dict with max_value and a formatter gives the native tooltip the true
+    value (64%) in the HTML
+  - 'Bold 64% with ''Donation goal reached'' beneath it inside the ring: prominent,
+    readable in both themes, never crossed'
+  - Neutral track tone flips per theme while the green arc stays identical; theme
+    tokens threaded through Style
   weaknesses:
-  - 'Suggestion: pygal''s Gauge runs counterclockwise from the lower right, so the
-    scale reads right-to-left with red on the right; a clockwise left-to-right scale
-    would match the usual speedometer reading.'
-  - 'Suggestion: the thin major-guide strokes floating outside the tick labels look
-    detached from the dial; hiding them or tying them to the band would tidy the rim.'
+  - 'Suggestion: the 0% and 100% end labels could sit just below the band ends rather
+    than on the arc and track'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title 'Quarterly Sales Performance · gauge-basic · python · pygal · anyplot.ai' in dark ink at the top (~77% of width); tick labels 0, 30, 70, 100 in dark ink around the dial with thin muted hairline strokes outside them. All readable.
-      Data: 300-degree dial from 0 (lower right) counterclockwise to 100 (lower left); zone band red #AE3030 (0–30), amber #DDCC77 (30–70), green #009E73 (70–100) with page-colored seams; near-black tapered needle pivots at the centre and points just past the 70 boundary into the green; bold '72%' in green, 'Good' and 'of annual target' in soft ink below.
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: monospace title 'Donation Goal · gauge-basic · python · pygal · anyplot.ai' in dark ink at the top (~77% of width); end labels '0%' and '100%' in dark ink inside the band ends; all readable.
+      Data: semi-circular half ring filling the canvas; green #009E73 value arc from the left end clockwise to 64% on a neutral #DAD7CC track; bold '64%' in dark ink and 'Donation goal reached' in soft ink centered inside the ring.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and tick labels in light ink (#F0EFE8), 'Good' and 'of annual target' in light soft grey; no dark-on-dark text.
-      Data: zone colors identical to the light render, seams flip to the dark page color; needle flips to light ink and stays clearly visible; '72%' in the same green.
+      Chrome: title, end labels and measure name in light ink; '0%' on the green arc in light ink reads easily; no dark-on-dark text.
+      Data: value arc the same #009E73 as the light render; track flips to #3A3935; '64%' in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,50 +48,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 36+ px, tick labels 56 px, bold readout; all text readable
-          in both themes
+        comment: Title, 80 px end labels, bold value and measure name all sized explicitly
+          and readable in both themes; the end labels follow their fill (dark ink
+          on the light track, light ink on the green arc in dark)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the needle crosses only the green band
+        comment: No text collisions; value and measure name sit clear inside the ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Needle, zone band and end/threshold ticks clearly visible in both
-          themes
+        comment: Green value arc and neutral track clearly distinct in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green zones are backed by the threshold tick labels and the value
-          readout, not color alone
+        comment: Arc vs track is a lightness contrast backed by the 64% label; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dial fills the square 2400x2400 canvas; nothing clipped
+        comment: Half ring fills the 3200x1800 landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title; readout '72%' with 'of annual target' states the
-          unit
+        comment: Measure 'Donation goal reached' named, unit % beside value and on
+          end labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic red #AE3030 / amber #DDCC77 / green #009E73 for bad/warn/good;
-          #FAF8F1 and #1A1A17 backgrounds; theme-correct chrome'
+        comment: 'Value arc #009E73, neutral track (#DAD7CC / #3A3935), no thresholds
+          so no zone colors; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -104,21 +99,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Large bold readout in its zone''s color over soft-ink secondary
-          lines: a typographic hierarchy beyond the baseline'
+        comment: Bold oversized 64% over the soft-ink measure name gives a clear typographic
+          hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Zone band separated by page-colored seams that flip with the theme
+        comment: Track tone tuned per theme so the unfilled part recedes; end labels
+          tucked into the band ends, no stray guides
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Readout colored by the zone the value falls in, with the zone verdict
-          word, makes the verdict the focal point
+        passed: false
+        comment: Value displayed as the spec asks; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -128,29 +124,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Circular (300-degree) gauge with needle, zones and value label; no
-          unasked layers
+        comment: Semi-circular value-arc gauge, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 ends labeled 0/100, C2 needle at 72, C3 zones change at 30/70
-          red→amber→green, C4 prominent value below the pivot, C5 single value
+        comment: C1 clockwise 0% left to 100% right, ends labeled; C2 arc ends at
+          64; C3 n/a (no thresholds, neutral track); C4 prominent value with measure
+          and unit; C5 single value
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Needle rests just past the 70 boundary at 72 on pygal's own scale;
-          zones span exactly 0–30–70–100
+        comment: Arc boundary measured at ~115 deg of 180 = 64%; clamping for out-of-range
+          values in code
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; zones keyed directly
-          by threshold ticks; no legend needed (N/A)
+        comment: Title 'Donation Goal · gauge-basic · python · pygal · anyplot.ai';
+          legend N/A
     data_quality:
       score: 15
       max: 15
@@ -160,21 +156,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three zones, needle, labeled ends and thresholds, readout
+        comment: Arc, scale ends, value label, measure; thresholds are optional
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales performance against an annual target, neutral and
-          plausible
+        comment: Fundraising campaign progress, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: value 72, range 0–100, thresholds 30/70 as in the spec
-          example, needle and readout agree; no Check values in the Notes'
+        comment: 'Checked: 64 on 0-100%, arc end and label agree; no Check values
+          in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -184,8 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one column constant per spec role; only short fmt
-          and dial_point helpers
+        comment: Top to bottom; short fmt, ring_point and blend helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,14 +197,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Dial geometry read from pygal's own SVG rather than recomputed; no
-          dead code
+        comment: Ring geometry read from pygal's SVG; threshold path required by the
+          adaptable contract
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png at 3200x1800 and plot-{THEME}.html
     library_mastery:
       score: 5
       max: 10
@@ -220,31 +214,27 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Value goes in through pygal.Gauge chart.add and pygal draws the needle
-          on its polar scale; the zone band and readout are SVG injected beside it,
-          so nothing beyond the default
+        comment: Value goes in through SolidGauge chart.add with half_pie; labels,
+          crop and value text are rewritten in the SVG, so nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: value_formatter gives '72 of 100' tooltips in the interactive HTML;
-          native Gauge needle
+        comment: Per-value dict with max_value and formatter drives pygal's native
+          JS tooltip showing the true value
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T06:30:25Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T09:37:51Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
   - annotations
-  - manual-ticks
-  - patches
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
-  styling:
-  - publication-ready
+  styling: []
