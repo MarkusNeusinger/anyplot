@@ -2,260 +2,259 @@ library: chartjs
 language: javascript
 specification_id: scatter-3d
 created: '2026-09-10T00:12:52Z'
-updated: '2026-12-15T11:14:22Z'
+updated: '2026-12-26T11:07:14Z'
 generated_by: claude-sonnet
-workflow_run: 49526003035
+workflow_run: 51937892577
 issue: 1945
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Isometric 3D projection on Chart.js's own linear scales, with mixed line datasets
-    for spines and floor grid and a bubble dataset for the data, painter-sorted back
-    to front
-  - PM2.5 on imprint_seq with the theme's marks stops via the prompt's rampAt helper,
-    so the ramp runs light->dark on the light page and dark->bright on the dark page,
-    with a matching labelled colorbar
-  - Two-tier axis labels (bold name over a soft-ink range) and overshooting spines
-    keep the 3D frame readable
-  - Tooltip filter and callbacks give the four raw values per point in the HTML view;
-    deterministic seeded data, animation off
+  - Oblique view from above on one shared horizontal scale, with the height's 3x stretch
+    stated in the axis title ('Altitude (m), stretched 3×'), so the plume keeps its
+    true footprint and the stretch is not hidden
+  - 'Depth reads in the still view: a faint grid on the floor and two far walls, a
+    translucent floor shadow under every sample, and a back-to-front sort so near
+    points sit on top'
+  - Round ticks with tick marks on all three axes (0–800, 0–600, 0–120) and on the
+    color bar, which also prints both end values (5 and 60)
+  - PM2.5 drawn opaque on imprint_seq with the theme's marks stops (t.seqMarks), matching
+    the color bar in both themes; the gradient shows the smoke thinning as it drifts
+    north-east and rises
+  - 'The data stays in Chart.js datasets: projected scatter datasets for samples and
+    shadows, line datasets for grid and axis edges, layered with the dataset `order`
+    option'
+  - The tooltip filter and multi-line label callbacks restore all four raw values
+    per sample in the HTML view; seeded data, animation off
   weaknesses:
-  - 'VQ-01 (both): the axis range sub-labels (''5–34'', ''44–95'', ''17–1995'') and
-    the colorbar end values (''4'', ''58'') are drawn at 12px, below the library prompt''s
-    14px tick size, and read small beside the 15px axis names → 14px (+2px). Likely
-    cause: ctx.font = "12px sans-serif" in axisLabelPlugin and colorbarPlugin.'
-  - 'SC-03 (both): each axis shows only its min–max range and the colorbar only its
-    two end values, so a reader cannot read any value off an axis → 3-5 labelled ticks
-    along each spine and on the colorbar. Likely cause: the plugins draw a range string
-    at the spine tip instead of ticks along it.'
-  - 'Suggestion: a short note or size key would tell the reader that bubble size repeats
-    the PM2.5 color encoding.'
+  - 'Suggestion: the North ''0'' tick and the East ''800'' tick sit close together
+    at the shared front-right corner; a little more offset would make it clearer which
+    axis each belongs to.'
+  - 'Suggestion: the upper-left part of the far wall stays empty because the plume
+    starts low; a slightly lower elevation angle could give the cloud more of the
+    canvas.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'scatter-3d · javascript · chartjs · anyplot.ai' centered top in dark ink; three isometric spines in soft ink with bold labels 'Altitude (m)' (17–1995, top), 'Humidity (%)' (44–95, left), 'Temperature (°C)' (5–34, right); subtle floor grid; vertical colorbar on the right labelled 'PM2.5 (µg/m³)' with end values 4 and 58. All text readable; range sub-labels and colorbar values small.
-      Data: ~160 translucent bubbles with a page-colored outline, sized and colored by PM2.5 on the light marks stops of imprint_seq (brand green at low values to deep blue/indigo at high); small green bubbles float at high altitude, large dark ones cluster at low altitude.
+      Chrome: title 'Smoke Plume · scatter-3d · javascript · chartjs · anyplot.ai' centered at the top in dark ink. An oblique box seen from above the south-west: a faint grey grid on the floor and on the west and north walls, and soft-ink axis lines on the three near edges. Tick marks and labels: East 0–800 (step 200) along the front edge, North 0–600 (step 200) up the right edge, Altitude 0–120 (step 40) on the vertical front-left edge. Bold axis titles 'East (m)', 'North (m)' and 'Altitude (m), stretched 3×' (rotated). A vertical color bar on the right with ticks 5, 10–50, 60 and the rotated title 'PM2.5 (µg/m³)'. All text is readable.
+      Data: 160 opaque markers of one size with a page-colored outline, on the light marks stops of imprint_seq: dark indigo/blue (high PM2.5) at the low south-west start through teal to brand green (low PM2.5) high in the north-east. The plume rises and widens. Each sample has a translucent grey floor shadow. Near points are drawn over far ones.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout with light ink title and labels, light spines, subtle dark-grey floor grid; no dark-on-dark text.
-      Data: same bubbles, now on the dark marks stops of imprint_seq (olive/lime at low values through green to pale blue/lavender at high), as the continuous ramp should flip per theme; outlines in the dark page color.
+      Chrome: the same layout with light ink title, axis titles and tick labels, light axis lines, and a dim grey wall and floor grid. No dark-on-dark text.
+      Data: the same markers and positions on the dark marks stops of imprint_seq: pale lavender/light blue (high) through teal to green and olive (low). The continuous ramp flips per theme as intended, and the color bar matches. Shadows are mid-grey and stay visible. Outlines are in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
       max: 30
+      score: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22px, axis names 15px bold, theme-correct in both renders;
-          the axis range sub-labels and colorbar end values at 12px read small beside
-          the 15px axis names (defect line)
+        passed: true
+        comment: Title 22px, axis titles 17px bold, ticks and color bar values 14px
+          (the library prompt's tick size), theme tokens in both renders
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks; bubble overlap in the dense
-          low-altitude cluster is handled by 0.8 alpha and a page-colored outline
-          and is permitted by the spec
+        comment: No text collides with text or marks; tick labels sit clear of the
+          box and the plume
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 160 bubbles at 4-14px radius with alpha 0.8 and outline; spines and
-          floor grid visible in both themes
+        comment: 160 points at 7px radius with page outline, opaque as the ramp requires;
+          shadows faint but visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in hue and lightness; no red-green signal
+        comment: Sequential ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Isometric cube, labels and colorbar use the 3200x1800 canvas well;
-          nothing cut off
+        comment: Box, labels and color bar fill the 3200x1800 canvas; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All three axes and the colorbar carry descriptive names with units
+        comment: East (m), North (m), Altitude (m) with the stretch noted, PM2.5 (µg/m³)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'PM2.5 on imprint_seq with the theme''s marks stops (t.seqMarks via
-          rampAt): light->dark on the light page, dark->bright on the dark page; chrome
-          theme-correct'
+        comment: imprint_seq with the theme's marks stops (t.seqMarks); backgrounds
+          and chrome theme-correct
     design_excellence:
-      score: 11
       max: 20
+      score: 11
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Two-tier axis labels (bold ink name over a soft-ink range line) give
-          a typographic hierarchy beyond the baseline
+        passed: false
+        comment: 'Typographic hierarchy beyond baseline: bold ink axis titles over
+          soft-ink tick labels, tick marks on the projected axes, color bar matched
+          to the box height'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Spines overshoot the data cube to leave clean room for the labels;
-          colorbar aligned to the chart area
+        passed: false
+        comment: Grid density tied to the round ticks on floor and both far walls;
+          axis lines only on the three near edges
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Bubble size reinforces the PM2.5 color so the large, polluted low-altitude
-          readings form the visual focus
+        passed: false
+        comment: The ramp turns the drift into a readable dilution story from the
+          dark, dense source to the thin green tail
     spec_compliance:
-      score: 14
       max: 15
+      score: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
         passed: true
-        comment: 3D scatter via isometric projection with a visible 3D frame (three
-          spines + floor grid)
+        comment: 3D scatter by oblique projection inside a box
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Axis labels with units, translucent markers, color as fourth dimension
-          with a colorbar; rotation is not supported by Chart.js (spec's 'where library
-          supports it'); C1-C4 met
+        comment: 'C1-C4 met: ticked named axes with units, oblique view from above
+          with altitude upward, box with walls and floor plus floor shadows and near-on-top
+          order, color bar with name, unit and both ends; one shared scale with the
+          stretch stated; right-handed axes'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Marks at their projected values, but the three axes show only a min-max
-          range and the colorbar only its two end values, so no value can be read
-          off (defect line)
+        passed: true
+        comment: Marks at their projected values; round ticks on all axes and the
+          color bar
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; single dataset, colorbar labelled with
-          the color variable
+        comment: Title in the mandated format with a descriptive prefix; color bar
+          keys the only varying encoding
     data_quality:
-      score: 15
       max: 15
+      score: 15
       items:
       - id: DQ-01
         name: Feature Coverage
         score: 6
         max: 6
         passed: true
-        comment: Correlated cloud with altitude and temperature driving PM2.5 shows
-          clusters, spread and the fourth dimension
+        comment: A rising, widening band that uses all three dimensions, with a fourth
+          quantity on color
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, specific air-quality sensor scenario
+        comment: Neutral, specific drone sampling of a smoke plume
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Temperature 5-35 °C, humidity 44-95 %, altitude 0-2000 m, PM2.5
-          4-58 µg/m³: plausible; no Check values in the spec'
+        comment: East 0-800 m, North 0-600 m, altitude 0-120 m, PM2.5 5-60 µg/m³ read
+          off the axes; plausible; no Check values in the spec
     code_quality:
-      score: 10
       max: 10
+      score: 10
       items:
       - id: CQ-01
         name: KISS Structure
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; Chart.js plugins and the seeded LCG are allowed, helpers
-          are short
+        comment: Top to bottom; short helpers (niceAxis, project, rampAt, gridLine)
+          and Chart.js plugins, which CQ-01 allows
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, deterministic
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; nothing unused
+        comment: No imports; nothing unused
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: rampAt is the library prompt's helper; projection math is minimal
+        comment: Projection and tick math are needed because Chart.js has no 3D scale;
+          growth shows as ticks, walls and shadows
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation: false, no canvas sizing'
+        comment: 'Mounts into #container, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 6
       max: 10
+      score: 6
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Mixed line+bubble datasets in one scatter chart and the plugin hooks
-          (afterDatasetsDraw/afterDraw) are idiomatic Chart.js
+        passed: false
+        comment: Mixed scatter and line datasets in one chart, layered with the dataset
+          `order` option; per-point backgroundColor arrays; plugin hooks for the chrome
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltip filter and multi-line label callbacks restore all four raw
-          values in the HTML; little beyond that
+        comment: Tooltip filter plus multi-line label callbacks restore the four raw
+          values in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T11:11:01Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T11:03:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
+  - custom-legend
   - hover-tooltips
-  - html-export
   - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
-  - minimal-chrome
+  - alpha-blending
+  - grid-styling
