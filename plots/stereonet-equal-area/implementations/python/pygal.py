@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -28,7 +28,6 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions, one per feature type in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-DENSITY = "#AE3030"  # matte red - pole-concentration "hotspot" emphasis
 
 # Constants
 SIGMA = 0.12  # Gaussian kernel width of the pole-density estimate (net radius = 1)
@@ -99,21 +98,22 @@ for name in types:
     pole_trend = np.radians((sub[DIP_DIRECTION].to_numpy() + 180) % 360)
     pole_r = np.sqrt(2) * np.sin(np.radians(sub[DIP].to_numpy() / 2))
     pole_series[name] = [
-        (round(float(a), 4), round(float(b), 4))
-        for a, b in zip(pole_r * np.sin(pole_trend), pole_r * np.cos(pole_trend), strict=True)
+        {"value": (round(float(a), 4), round(float(b), 4)), "label": f"{name}, strike {s:.0f}°, dip {d:.0f}°"}
+        for a, b, s, d in zip(
+            pole_r * np.sin(pole_trend), pole_r * np.cos(pole_trend), sub[STRIKE], sub[DIP], strict=True
+        )
     ]
 
 # Pole-density estimate + contour extraction
 # Gaussian density on the projected poles. pygal has no contour primitive, so a
 # small marching-squares pass emits the iso-level crossing segments directly -
 # pygal's allow_interruptions then strings the disconnected segments together.
-all_poles = np.array([p for name in types for p in pole_series[name]])
-gx = gy = np.linspace(-1, 1, 110)
+all_poles = np.array([p["value"] for name in types for p in pole_series[name]])
+gx = gy = np.linspace(-1.1, 1.1, 120)  # grid reaches past the rim so contours end there
 gxx, gyy = np.meshgrid(gx, gy)
 density = np.zeros_like(gxx)
 for px, py in all_poles:
     density += np.exp(-((gxx - px) ** 2 + (gyy - py) ** 2) / (2 * SIGMA**2))
-density[gxx**2 + gyy**2 > 1.0] = 0.0  # mask outside the primitive circle
 
 
 def contour_segments(d, level):
@@ -144,11 +144,13 @@ def contour_segments(d, level):
 
 contour_data = []
 for share in LEVEL_SHARES:
-    for p0, p1 in contour_segments(density, share * density.max()):
+    for p0, p1 in contour_segments(density, share * density[gxx**2 + gyy**2 <= 1.0].max()):
+        if np.hypot(*p0) > 1.0 or np.hypot(*p1) > 1.0:
+            continue  # contours stop at the rim
         if contour_data:
             contour_data.append(None)
-        x0, y0 = clip_to_circle(*p0)
-        x1, y1 = clip_to_circle(*p1)
+        x0, y0 = p0
+        x1, y1 = p1
         contour_data.append((round(x0, 4), round(y0, 4)))
         contour_data.append((round(x1, 4), round(y1, 4)))
 
@@ -190,6 +192,9 @@ for letter, (cx, cy) in {"N": (0, 1.16), "E": (1.16, 0), "S": (0, -1.16), "W": (
         for lx, ly in stroke:
             boundary_data.append((round(cx + lx * 0.055, 4), round(cy + ly * 0.055, 4)))
 
+# Drawn line widths in px of the 2400 px picture
+GC_WIDTH, CONTOUR_WIDTH, FRAME_WIDTH = 3, 4, 6
+
 # Style - colors follow the series add-order (poles reuse their feature color)
 series_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(types)) for _ in range(2)]
 custom_style = Style(
@@ -198,12 +203,13 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_SOFT,
-    colors=(*series_colors, DENSITY, INK_MUTED, INK),
+    colors=(*series_colors, INK_SOFT, INK_MUTED, INK),
     title_font_size=66,
     label_font_size=56,
     major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=44,
     opacity=0.78,
     opacity_hover=0.95,
 )
@@ -228,22 +234,39 @@ chart = pygal.XY(
     margin_bottom=30,
     margin_left=120,
     margin_right=120,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # pygal's .reactive rule gives every path 1 px; these rules set the drawn widths:
+        # great circles 3 px, then the last three series: contours 4 px, grid 1 px, frame 6 px
+        "inline:.series path.line { stroke-width: 3px !important; }",
+        "inline:.series:nth-last-child(3) path.line { stroke-width: 4px !important; }",
+        "inline:.series:nth-last-child(2) path.line { stroke-width: 1px !important; }",
+        "inline:.series:last-child path.line { stroke-width: 6px !important; }",
+    ],
 )
 
 # Great circles (planes) - legend entry per feature type; line weight = hierarchy.
 # Poles reuse the feature color and carry title=None so the legend stays to one key per type.
 for i, name in enumerate(types):
-    chart.add(name, gc_series[name], stroke=True, show_dots=False, stroke_style={"width": max(1.6, 3.0 - 0.7 * i)})
-    chart.add(None, pole_series[name], stroke=False, show_dots=True, dots_size=max(9, 16 - 3.5 * i))
+    chart.add(name, gc_series[name], stroke=True, show_dots=False, stroke_style={"width": GC_WIDTH})
+    chart.add(
+        None,
+        pole_series[name],
+        stroke=False,
+        show_dots=True,
+        dots_size=max(9, 16 - 3.5 * i),
+        formatter=lambda _: "",  # the tooltip shows the point's label alone
+    )
 
-# Pole density contours - solid red, distinct from the dotted muted grid
-chart.add("Pole density", contour_data, stroke=True, show_dots=False, stroke_style={"width": 2.2})
+# Kernel-density contours - solid neutral ink, distinct from the dotted grid and the feature colors
+chart.add("Kernel density", contour_data, stroke=True, show_dots=False, stroke_style={"width": CONTOUR_WIDTH})
 
 # Equal-area net grid (hidden from legend) - light, dotted, recedes
 chart.add(None, grid_data, stroke=True, show_dots=False, stroke_style={"width": 1.0, "dasharray": "1,6"})
 
 # Primitive circle + ticks + cardinal letters (hidden from legend)
-chart.add(None, boundary_data, stroke=True, show_dots=False, stroke_style={"width": 3.2})
+chart.add(None, boundary_data, stroke=True, show_dots=False, stroke_style={"width": FRAME_WIDTH})
 
 # Save (theme-suffixed PNG + interactive HTML)
 chart.render_to_png(f"plot-{THEME}.png")
