@@ -1,7 +1,7 @@
 // anyplot.ai
 // parliament-basic: Parliament Seat Chart
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -48,7 +48,8 @@ const rawCounts = radii.map((r) => (r / d3.sum(radii)) * totalSeats);
 const rowCounts = rawCounts.map(Math.floor);
 const remainderOrder = d3.range(numRows)
   .sort((a, b) => (rawCounts[b] - rowCounts[b]) - (rawCounts[a] - rowCounts[a]));
-for (let k = 0; k < totalSeats - d3.sum(rowCounts); k++) rowCounts[remainderOrder[k]] += 1;
+const deficit = totalSeats - d3.sum(rowCounts);
+for (let k = 0; k < deficit; k++) rowCounts[remainderOrder[k]] += 1;
 
 // One seat radius for every seat, bounded by the tightest row so no dots touch.
 const anglePad = 0.05 * Math.PI;
@@ -58,9 +59,9 @@ const seatRadius = d3.min(radii, (r, k) => (r * (Math.PI - 2 * anglePad)) / rowC
 const slots = radii.flatMap((r, k) =>
   d3.range(rowCounts[k]).map((j) => ({
     radius: r,
-    angle: Math.PI - anglePad - (j * (Math.PI - 2 * anglePad)) / (rowCounts[k] - 1),
+    angle: Math.PI - anglePad - (j * (Math.PI - 2 * anglePad)) / Math.max(1, rowCounts[k] - 1),
   }))
-).sort((a, b) => b.angle - a.angle);
+).sort((a, b) => b.angle - a.angle || a.radius - b.radius);
 
 // Each party takes the next block of slots, so it forms one contiguous wedge
 const seatParty = rows.flatMap((d) => d3.range(d[SEATS]).map(() => d[PARTY]));
@@ -72,7 +73,11 @@ const seatData = slots.map((slot, i) => ({ ...slot, party: seatParty[i] }));
 const gapPoints = radii.map((r) => {
   const before = seatData.filter((s, i) => s.radius === r && i < majority - 1);
   const after = seatData.filter((s, i) => s.radius === r && i >= majority - 1);
-  return { radius: r, angle: (d3.min(before, (s) => s.angle) + d3.max(after, (s) => s.angle)) / 2 };
+  const step = (Math.PI - 2 * anglePad) / Math.max(1, rowCounts[radii.indexOf(r)] - 1);
+  // A row with every seat on one side of the threshold puts the line half a step beyond its end
+  const lastBefore = before.length ? d3.min(before, (s) => s.angle) : Math.PI - anglePad + step;
+  const firstAfter = after.length ? d3.max(after, (s) => s.angle) : anglePad - step;
+  return { radius: r, angle: (lastBefore + firstAfter) / 2 };
 });
 const thetaOuter = gapPoints[gapPoints.length - 1].angle;
 
