@@ -58,19 +58,32 @@ const colDegrees = topCombos.map(([key]) => key.split("").filter((c) => c === "1
 const maxDegree = Math.max(...colDegrees);
 const minDegree = Math.min(...colDegrees);
 
-function lerpColor(hexA, hexB, frac) {
-  const a = [1, 3, 5].map((p) => parseInt(hexA.slice(p, p + 2), 16));
-  const b = [1, 3, 5].map((p) => parseInt(hexB.slice(p, p + 2), 16));
-  const c = a.map((v, i) => Math.round(v + (b[i] - v) * frac));
-  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-}
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
-// Bar color per intersection encodes degree (sets involved) along the Imprint
-// sequential ramp — a continuous, ordinal signal, not a categorical one.
-const colColors = colDegrees.map((d) => {
-  const frac = maxDegree === minDegree ? 0 : (d - minDegree) / (maxDegree - minDegree);
-  return lerpColor(t.seq[0], t.seq[1], frac);
-});
+// Bar color per intersection encodes degree (sets involved): one step of the
+// Imprint sequential marks ramp per degree.
+const degreeShare = (d) => (maxDegree === minDegree ? 0 : (d - minDegree) / (maxDegree - minDegree));
+const colColors = colDegrees.map((d) => rampAt(t.seqMarks, degreeShare(d)));
+
+// Hover text: the sets of an intersection joined by " & " and its element count.
+// The internal column keys (c0, c1, ...) only place the dots and never show.
+const colSetNames = topCombos.map(([key]) => orderedSetNames.filter((_, ri) => key[ri] === "1").join(" & "));
+const countText = (ci) => `${colCounts[ci]} ${ELEMENT.toLowerCase()}s`;
+const columnTooltip = {
+  filter: (item, idx) => idx === 0,
+  callbacks: {
+    title: (items) => colSetNames[items[0].parsed.x ?? items[0].dataIndex],
+    label: (item) => countText(item.parsed.x ?? item.dataIndex),
+  },
+};
 
 // Matrix dot data: member dots (dark), non-member dots (faint), and one
 // connector segment per multi-set intersection spanning its member rows.
@@ -184,7 +197,7 @@ const gradientSwatch = document.createElement("div");
 gradientSwatch.style.flex = "1";
 gradientSwatch.style.height = "10px";
 gradientSwatch.style.borderRadius = "5px";
-gradientSwatch.style.background = `linear-gradient(to right, ${t.seq[0]}, ${t.seq[1]})`;
+gradientSwatch.style.background = `linear-gradient(to right, ${t.seqMarks.map(([p, c]) => `${c} ${p * 100}%`).join(", ")})`;
 
 const maxDegreeLabel = document.createElement("span");
 maxDegreeLabel.style.color = t.inkSoft;
@@ -230,7 +243,9 @@ new Chart(makeCanvas(topCell), {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    plugins: { legend: { display: false } },
+    layout: { autoPadding: false },
+    interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false }, tooltip: { ...columnTooltip, filter: () => true } },
     scales: {
       x: {
         type: "category",
@@ -277,6 +292,7 @@ new Chart(makeCanvas(leftCell), {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    layout: { autoPadding: false },
     plugins: { legend: { display: false } },
     scales: {
       x: {
@@ -356,7 +372,9 @@ new Chart(makeCanvas(matrixCell), {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    plugins: { legend: { display: false } },
+    layout: { autoPadding: false },
+    interaction: { mode: "x", intersect: false },
+    plugins: { legend: { display: false }, tooltip: columnTooltip },
     scales: {
       x: {
         type: "category",
