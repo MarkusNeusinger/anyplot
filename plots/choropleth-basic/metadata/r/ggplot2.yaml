@@ -242,6 +242,14 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
   rendered_at: '2026-12-26T02:47:50Z'
+  last_kept:
+    pr: 24161
+    code: regression
+    note: '#24161 was kept because the review found it worse than the live version
+      here: Country codes no longer all sit inside their country: the Peru-Brazil
+      border runs through PE, the Chile-Argentina border cuts through CL (half in
+      Argentina), SR spills over the Guyana-Suriname border. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
