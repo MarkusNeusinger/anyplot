@@ -1,11 +1,12 @@
 """ anyplot.ai
 venn-basic: Venn Diagram
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import math
 import os
+from itertools import combinations
 
 import altair as alt
 import numpy as np
@@ -23,31 +24,43 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SET_A = "Machine Learning"  # role: set_a
-SET_B = "Statistics"  # role: set_b
-SET_C = "Data Engineering"  # role: set_c
-COUNT = "Elements"  # role: size
+SET_A = "Reed Lake"  # role: set_a
+SET_B = "Mill Lake"  # role: set_b
+SET_C = "Upper Lake"  # role: set_c
+COUNT = "Bird species"  # role: size
 SET_COLUMNS = [SET_A, SET_B, SET_C]
 
+# Constants
+SET_NOUN = "lakes"  # what the sets are, for the subtitle
+NUMBER_WORDS = {1: "one", 2: "two", 3: "three"}
+CANVAS_W = 600  # chart width in px; the circles span 90 % of it
+VIEW_W, VIEW_H = 580, 544  # drawable area left by padding, title and subtitle, one pixel per data unit
+
 # Data: replace this block with your own table, for example df = pd.read_csv("regions.csv")
-# One row per region, one True/False column per set, and the exclusive element count of the region.
-# The example follows set sizes 100, 80, 60 with overlaps AB=30, AC=20, BC=25 and ABC=10 (all inclusive).
+# One row per set, per pair and for all three; True/False columns flag the sets, the count is inclusive
+# (the Reed-and-Mill row also holds the birds seen at all three lakes).
 df = pd.DataFrame(
     {
         SET_A: [True, False, False, True, True, False, True],
         SET_B: [False, True, False, True, False, True, True],
         SET_C: [False, False, True, False, True, True, True],
-        COUNT: [60, 35, 25, 20, 10, 15, 10],
+        COUNT: [56, 44, 34, 24, 17, 16, 11],
     }
 )
 
 # Plot: reads only df and the constants above
-VIEW_W, VIEW_H = 580, 545
+n_sets = len(SET_COLUMNS)
 membership = df[SET_COLUMNS].fillna(False).to_numpy(dtype=bool)
-counts = df[COUNT].to_numpy(dtype=float)
+inclusive = {frozenset(np.flatnonzero(row)): float(c) for row, c in zip(membership, df[COUNT].fillna(0), strict=True)}
 
-# Inclusive set sizes and pairwise overlaps, summed from the exclusive region counts
-sizes = np.array([counts[membership[:, i]].sum() for i in range(len(SET_COLUMNS))])
+# Exclusive count of each combination of sets, by inclusion-exclusion over the inclusive counts
+regions_all = [frozenset(c) for k in range(1, n_sets + 1) for c in combinations(range(n_sets), k)]
+exclusive = {
+    r: sum((-1) ** (len(t) - len(r)) * inclusive.get(t, 0.0) for t in regions_all if r <= t) for r in regions_all
+}
+total = sum(max(v, 0.0) for v in exclusive.values())
+
+sizes = np.array([inclusive.get(frozenset([i]), 0.0) for i in range(n_sets)])
 radii_unit = np.sqrt(sizes / sizes.max())
 
 
@@ -73,21 +86,24 @@ def center_distance(r1, r2, overlap_share):
     return (lo + hi) / 2
 
 
-def pair_overlap(i, j):
-    return counts[membership[:, i] & membership[:, j]].sum() / sizes.max()
+def distance(i, j):
+    """Center distance for which the whole overlap of sets i and j, the middle included, has its count's share."""
+    return center_distance(radii_unit[i], radii_unit[j], inclusive.get(frozenset([i, j]), 0.0) / sizes.max())
 
 
 # Place the circles: first at the origin, second to its right, third from the triangle of distances
-d01 = center_distance(radii_unit[0], radii_unit[1], pair_overlap(0, 1))
-d02 = center_distance(radii_unit[0], radii_unit[2], pair_overlap(0, 2))
-d12 = center_distance(radii_unit[1], radii_unit[2], pair_overlap(1, 2))
-x2 = (d01**2 + d02**2 - d12**2) / (2 * d01)
-centers = np.array([[0.0, 0.0], [d01, 0.0], [x2, math.sqrt(max(d02**2 - x2**2, 0.0))]])
+centers = np.zeros((n_sets, 2))
+if n_sets > 1:
+    centers[1, 0] = distance(0, 1)
+if n_sets > 2:
+    d01, d02, d12 = distance(0, 1), distance(0, 2), distance(1, 2)
+    x2 = (d01**2 + d02**2 - d12**2) / (2 * d01)
+    centers[2] = [x2, math.sqrt(max(d02**2 - x2**2, 0.0))]
 
-# Scale the layout to the view and center its bounding box on the origin
+# One scale for x and y: the circles span 90 % of the chart width and stay inside the view's height
 lo_xy = (centers - radii_unit[:, None]).min(axis=0)
 hi_xy = (centers + radii_unit[:, None]).max(axis=0)
-scale = min(0.92 * VIEW_W / (hi_xy[0] - lo_xy[0]), 0.80 * VIEW_H / (hi_xy[1] - lo_xy[1]))
+scale = min(0.9 * CANVAS_W / (hi_xy[0] - lo_xy[0]), 0.96 * VIEW_H / (hi_xy[1] - lo_xy[1]))
 centers = (centers - (lo_xy + hi_xy) / 2) * scale
 radii = radii_unit * scale
 
@@ -96,46 +112,85 @@ gx, gy = np.meshgrid(np.arange(-VIEW_W / 2, VIEW_W / 2, 1.0), np.arange(-VIEW_H 
 dist = np.stack([np.hypot(gx - cx, gy - cy) for cx, cy in centers])
 inside = dist < radii[:, None, None]
 depth = np.abs(dist - radii[:, None, None]).min(axis=0)
+
+
+def region_name(region):
+    names = [SET_COLUMNS[i] for i in sorted(region)]
+    if len(names) == 1:
+        return f"{names[0]} only"
+    if len(names) == n_sets:
+        return f"All {NUMBER_WORDS.get(n_sets, n_sets)} {SET_NOUN}"
+    return " and ".join(names) + " only"
+
+
 region_rows = []
-for row, count in zip(membership, counts, strict=True):
-    mask = (inside == row[:, None, None]).all(axis=0)
-    if mask.any():
+for region in regions_all:
+    count = exclusive[region]
+    flags = np.array([i in region for i in range(n_sets)])
+    mask = (inside == flags[:, None, None]).all(axis=0)
+    if count > 0 and mask.any():
         k = np.argmax(np.where(mask, depth, -1.0))
-        region_rows.append({"x": gx.ravel()[k], "y": gy.ravel()[k], "text": f"{count:g}"})
+        region_rows.append(
+            {
+                "x": gx.ravel()[k],
+                "y": gy.ravel()[k],
+                "text": f"{count:g}",
+                "tip": f"{region_name(region)}: {count:g} {COUNT.lower()}",
+            }
+        )
 regions = pd.DataFrame(region_rows)
 
-# Set names sit just above or below their circle, on the side facing away from the middle of the layout
+# Name and total of each set stand in the free canvas corner on the side facing away from the layout's middle
 LABEL_SIZE = 14
+LINE_GAP = LABEL_SIZE + 5
 outward = centers - centers.mean(axis=0)
-outward /= np.linalg.norm(outward, axis=1, keepdims=True)
-half_w = 0.3 * LABEL_SIZE * np.array([len(name) for name in SET_COLUMNS])
-label_xy = centers + np.column_stack([np.zeros(len(centers)), np.sign(outward[:, 1]) * (radii + 8 + LABEL_SIZE * 0.6)])
-label_xy[:, 0] = np.clip(label_xy[:, 0], -VIEW_W / 2 + half_w + 4, VIEW_W / 2 - half_w - 4)
+side_x = np.where(outward[:, 0] < 0, -1.0, 1.0)
+side_y = np.where(outward[:, 1] < -1e-9, -1.0, 1.0)
+label_rows = []
+for i, name in enumerate(SET_COLUMNS):
+    total_line = f"{sizes[i]:g} {COUNT.lower()}"
+    half_w = 0.3 * LABEL_SIZE * max(len(name), len(total_line))
+    x = side_x[i] * (VIEW_W / 2 - half_w - 6)
+    y_name = VIEW_H / 2 - 12 if side_y[i] > 0 else LINE_GAP - VIEW_H / 2 + 12  # name above its total
+    y_total = y_name - LINE_GAP
+    label_rows += [{"x": x, "y": y_name, "text": name}, {"x": x, "y": y_total, "text": total_line}]
+set_labels = pd.DataFrame(label_rows)
 
 sets = pd.DataFrame(
     {
         "x": centers[:, 0],
         "y": centers[:, 1],
         "set": SET_COLUMNS,
-        "area": math.pi * radii**2,
-        "label_x": label_xy[:, 0],
-        "label_y": label_xy[:, 1],
+        "size_px": (2 * radii) ** 2,  # a Vega circle symbol's size is its squared diameter
+        "tip": [f"{name}: {s:g} {COUNT.lower()}" for name, s in zip(SET_COLUMNS, sizes, strict=True)],
     }
 )
 
 x_scale = alt.Scale(domain=[-VIEW_W / 2, VIEW_W / 2])
 y_scale = alt.Scale(domain=[-VIEW_H / 2, VIEW_H / 2])
 set_colors = alt.Scale(domain=SET_COLUMNS, range=IMPRINT_PALETTE)
+x_enc = alt.X("x:Q", scale=x_scale, axis=None)
+y_enc = alt.Y("y:Q", scale=y_scale, axis=None)
 
-# One translucent filled circle per set with a solid outline; area follows the set size
-circles = (
+# Translucent fills first, then every outline in front of all fills; the size follows the set size
+fills = (
     alt.Chart(sets)
-    .mark_circle(fillOpacity=0.3, strokeOpacity=1, strokeWidth=2.5)
+    .mark_circle(fillOpacity=0.3, strokeWidth=0)
     .encode(
-        x=alt.X("x:Q", scale=x_scale, axis=None),
-        y=alt.Y("y:Q", scale=y_scale, axis=None),
-        size=alt.Size("area:Q", scale=None, legend=None),
+        x=x_enc,
+        y=y_enc,
+        size=alt.Size("size_px:Q", scale=None, legend=None),
         fill=alt.Fill("set:N", scale=set_colors, legend=None),
+        tooltip=alt.Tooltip("tip:N", title=""),
+    )
+)
+outlines = (
+    alt.Chart(sets)
+    .mark_circle(fillOpacity=0, strokeOpacity=1, strokeWidth=2.5)
+    .encode(
+        x=x_enc,
+        y=y_enc,
+        size=alt.Size("size_px:Q", scale=None, legend=None),
         stroke=alt.Stroke("set:N", scale=set_colors, legend=None),
     )
 )
@@ -143,27 +198,33 @@ circles = (
 region_counts = (
     alt.Chart(regions)
     .mark_text(fontSize=15, fontWeight="bold", color=INK)
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
+    .encode(x=x_enc, y=y_enc, text="text:N", tooltip=alt.Tooltip("tip:N", title=""))
 )
 
 set_names = (
-    alt.Chart(sets)
+    alt.Chart(set_labels)
     .mark_text(fontSize=LABEL_SIZE, fontWeight="bold", color=INK_SOFT)
-    .encode(
-        x=alt.X("label_x:Q", scale=x_scale, axis=None), y=alt.Y("label_y:Q", scale=y_scale, axis=None), text="set:N"
-    )
+    .encode(x=x_enc, y=y_enc, text="text:N")
 )
 
 # Style
 chart = (
-    alt.layer(circles, region_counts, set_names)
+    alt.layer(fills, outlines, region_counts, set_names)
     .properties(
         width=600,
         height=600,
         background=PAGE_BG,
         padding=10,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
-        title=alt.Title("venn-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
+        title=alt.Title(
+            "venn-basic · python · altair · anyplot.ai",
+            subtitle=f"{COUNT} seen at {NUMBER_WORDS.get(n_sets, n_sets)} {SET_NOUN}, {total:g} altogether",
+            fontSize=16,
+            subtitleFontSize=13,
+            anchor="middle",
+            color=INK,
+            subtitleColor=INK_SOFT,
+        ),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
 )
