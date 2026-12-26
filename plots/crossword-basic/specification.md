@@ -17,6 +17,7 @@ A crossword puzzle grid visualization with white entry cells for letters, black 
 - `numbers` (dict) - Mapping of cell positions to clue numbers for word starts
 - Size: 10x10 to 15x15 cells typical for standard crosswords
 - Example: 15x15 grid with symmetric black cell pattern and numbered word positions
+- In an invented pattern, across and down words ideally have three cells or more, as newspaper puzzles ask, and no entry cell is cut off from the others by black cells or the edge of the grid
 
 ## Notes
 

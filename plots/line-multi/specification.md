@@ -21,7 +21,7 @@ A multi-line plot displays multiple data series on the same axes for direct comp
 ## Notes
 
 - Use distinct colors for each line to ensure clear differentiation
-- Include a legend that clearly identifies each series
+- Identify each series clearly with a legend or with a label at the end of its line
 - Consider varying line styles (solid, dashed, dotted) for additional distinction
 - Optional markers at data points can improve readability for sparse data
 - Keep the number of series manageable (2-6) to avoid visual clutter
@@ -30,7 +30,7 @@ A multi-line plot displays multiple data series on the same axes for direct comp
 
 - A good version shows: every series as its own line on one shared pair of axes, each joining its values in x order, so levels, trends and divergences compare directly.
 - A good version shows: a distinct color per line, as the Notes ask, the same along the whole line and distinguishable from every other line in both themes.
-- A good version shows: a legend that names every series, as the Notes ask, with swatches that match each line's color and, where used, its line style and marker.
-- A good version shows: varied line styles and markers at the data points, if used, as an addition to color: each series keeps one style throughout, and markers stay small enough that the lines still read as lines.
+- A good version shows: a legend or labels at the line ends that name every series, as the Notes ask, matching each line's color and, in a legend, its line style and marker where used.
+- A good version shows: varied line styles and markers at the data points, if used, as an addition to color: each series keeps one style throughout, a dashed or dotted line can still be followed from end to end in both themes, and markers stay small enough that the lines still read as lines.
 - A good version shows: a manageable handful of series, as the Notes ask, so that each line can be followed from end to end.
 - Expected, not a defect: lines that cross, run close together or coincide at some points, and series with very different levels or volatility; those are the comparison the chart exists to show.
