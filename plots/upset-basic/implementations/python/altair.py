@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-05
@@ -146,10 +146,11 @@ x_col = alt.X(f"{INTERSECTION}:O", axis=None, scale=alt.Scale(paddingInner=0.3, 
 row_scale = alt.Scale(domain=[-0.5, n_sets - 0.5], reverse=True, nice=False)
 degrees = sorted(combo_counts[DEGREE].unique().tolist())
 degree_colors = [imprint_seq((d - degrees[0]) / max(degrees[-1] - degrees[0], 1)) for d in degrees]
+degree_scale = alt.Scale(domain=degrees, range=degree_colors)
 degree_color = alt.Color(
     f"{DEGREE}:O",
     title=DEGREE,
-    scale=alt.Scale(domain=degrees, range=degree_colors),
+    scale=degree_scale,
     legend=alt.Legend(orient="right", symbolSize=140, labelFontSize=11, titleFontSize=12, offset=4),
 )
 axis_style = {
@@ -163,20 +164,20 @@ axis_style = {
     "titleFontSize": 12,
 }
 
-bars = (
-    alt.Chart(combo_counts)
-    .mark_bar(color=BRAND)
-    .encode(
-        x=x_col,
-        y=alt.Y(
-            f"{SIZE.translate(ESCAPE)}:Q",
-            title=SIZE,
-            axis=alt.Axis(minExtent=COUNT_EXTENT, maxExtent=COUNT_EXTENT, tickCount=5, **axis_style),
-        ),
-        tooltip=[alt.Tooltip("Label:N", title="Intersection"), alt.Tooltip(f"{SIZE.translate(ESCAPE)}:Q", title=SIZE)],
-    )
+bar_base = alt.Chart(combo_counts).encode(
+    x=x_col,
+    y=alt.Y(
+        f"{SIZE.translate(ESCAPE)}:Q",
+        title=SIZE,
+        axis=alt.Axis(minExtent=COUNT_EXTENT, maxExtent=COUNT_EXTENT, tickCount=5, **axis_style),
+    ),
 )
-bar_labels = bars.mark_text(dy=-6, fontSize=10, fontWeight="bold", color=INK_SOFT).encode(
+# Bars take the Degree color of the filled dots in their column; the legend stays with the matrix
+bars = bar_base.mark_bar().encode(
+    color=alt.Color(f"{DEGREE}:O", scale=degree_scale),
+    tooltip=[alt.Tooltip("Label:N", title="Intersection"), alt.Tooltip(f"{SIZE.translate(ESCAPE)}:Q", title=SIZE)],
+)
+bar_labels = bar_base.mark_text(dy=-6, fontSize=10, fontWeight="bold", color=INK_SOFT).encode(
     text=alt.Text(f"{SIZE.translate(ESCAPE)}:Q", format="d")
 )
 top_panel = alt.layer(bars, bar_labels).properties(width=MAIN_W, height=BAR_H)
