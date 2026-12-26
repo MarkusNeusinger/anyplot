@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-22
@@ -21,58 +21,56 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-HOURS_PER_DAY = 24  # the cycle the angle wraps around
-LABEL_STEP = 3  # hours between angular labels
+ANGLE_STEP = 2  # degrees between readings
+LABEL_STEP = 30  # degrees between angular labels
+FLOOR_DB = -40  # center of the chart
+RING_STEP_DB = 10  # spacing of the rings, the outermost one is 0 dB
 
 # Columns: set these to your table's column names
-HOUR = "Hour of day"  # role: theta
-VISITORS = "Visitors per hour"  # role: radius
+ANGLE = "Angle (degrees)"  # role: theta
+GAIN = "Relative gain (dB)"  # role: radius
 
-# Data: replace this block with your own table, for example df = pd.read_csv("footfall.csv")
-rng = np.random.default_rng(42)
-hours = np.arange(HOURS_PER_DAY)
-morning_rush = 62 * np.exp(-((hours - 8) ** 2) / (2 * 1.3**2))
-lunch_rush = 85 * np.exp(-((hours - 13) ** 2) / (2 * 1.6**2))
-baseline = 6 + 10 * np.exp(-((hours - 17) ** 2) / (2 * 3.0**2))
-visitors = np.clip(baseline + morning_rush + lunch_rush + rng.normal(0, 3, HOURS_PER_DAY), 0, None).round()
-df = pd.DataFrame({HOUR: hours, VISITORS: visitors})
+# Data: replace this block with your own table, for example df = pd.read_csv("antenna_pattern.csv")
+# Invented directional array: six elements, a cardioid element pattern and a small noise floor
+angles = np.arange(0, 360, ANGLE_STEP)
+phase = 2 * np.pi * 0.6 * np.sin(np.deg2rad(angles))
+half = np.sin(phase / 2)
+array_factor = np.where(np.abs(half) < 1e-9, 1.0, np.sin(3 * phase) / np.where(np.abs(half) < 1e-9, 1.0, 6 * half))
+element = (0.5 + 0.5 * np.cos(np.deg2rad(angles))) ** 3
+gain = 20 * np.log10(np.abs(array_factor) * element + 0.015)
+df = pd.DataFrame({ANGLE: angles, GAIN: gain})
 
 # Plot: reads only df and the constants above
-theta = df[HOUR].to_numpy() * (2 * np.pi / HOURS_PER_DAY)
-radius = df[VISITORS].to_numpy()
+theta = np.deg2rad(df[ANGLE].to_numpy())
+radius = df[GAIN].to_numpy()
 theta_closed = np.append(theta, theta[0])
 radius_closed = np.append(radius, radius[0])
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, subplot_kw={"projection": "polar"}, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Filled area from the center to the data gives the cycle its weight
-ax.fill_between(theta_closed, 0, radius_closed, color=IMPRINT_PALETTE[0], alpha=0.18)
+# One plain closed line over the full turn
+ax.plot(theta_closed, radius_closed, color=IMPRINT_PALETTE[0], linewidth=2.5, zorder=3)
 
-# Connecting line shows the cyclical pattern
-ax.plot(theta_closed, radius_closed, color=IMPRINT_PALETTE[0], linewidth=2.5, alpha=0.9, zorder=2)
-
-# One marker per hourly reading
-ax.scatter(theta, radius, s=70, color=IMPRINT_PALETTE[0], zorder=3, edgecolors=PAGE_BG, linewidth=0.8)
-
-# Angular axis: midnight at the top, clockwise, a label every three hours
+# Angular axis: 0 degrees at the top, clockwise, a label every 30 degrees
 ax.set_theta_zero_location("N")
 ax.set_theta_direction(-1)
-label_hours = np.arange(0, HOURS_PER_DAY, LABEL_STEP)
-ax.set_xticks(label_hours * (2 * np.pi / HOURS_PER_DAY))
-ax.set_xticklabels([f"{h % 12 or 12} {'AM' if h < 12 else 'PM'}" for h in label_hours], fontsize=10)
+ax.set_xticks(np.deg2rad(np.arange(0, 360, LABEL_STEP)))
+ax.set_xticklabels([f"{a}°" for a in range(0, 360, LABEL_STEP)], fontsize=10)
 
-# Radial axis: starts at zero and spreads the data over the radius
-ax.set_ylim(0, np.nanmax(radius) * 1.1)
-ax.set_rlabel_position(67.5)
-ax.tick_params(axis="y", labelsize=8)
-ax.set_ylabel(VISITORS, fontsize=10, color=INK, labelpad=30)
+# Radial axis: the center is the floor, the outermost ring is 0 dB
+top = 0
+ax.set_ylim(FLOOR_DB, top)
+rings = np.arange(FLOOR_DB + RING_STEP_DB, top + 1, RING_STEP_DB)
+ax.set_yticks(rings)
+ax.set_yticklabels([f"{r:d}".replace("-", "−") for r in rings], fontsize=9)
+ax.set_rlabel_position(180)
 
 # Theme-adaptive styling
 ax.set_title(
-    "Café Footfall · polar-basic · python · matplotlib · anyplot.ai",
+    "Relative Antenna Gain (dB) · polar-basic · python · matplotlib · anyplot.ai",
     fontsize=11,
-    pad=20,
+    pad=24,
     fontweight="medium",
     color=INK,
 )
@@ -80,5 +78,5 @@ ax.grid(True, alpha=0.2, linewidth=0.8, color=INK)
 ax.spines["polar"].set_color(INK_SOFT)
 ax.tick_params(colors=INK_SOFT, labelcolor=INK_SOFT)
 
-fig.subplots_adjust(left=0.08, right=0.92, top=0.88, bottom=0.08)
+fig.subplots_adjust(left=0.07, right=0.93, top=0.86, bottom=0.06)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
