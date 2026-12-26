@@ -21,17 +21,17 @@ A contour plot displays isolines (level curves) of a 2D scalar field, connecting
 
 ## Notes
 
-- Use a sequential colormap, or a diverging one where the field has a meaningful midpoint, in the direction the field expects: warm in red and cold in blue for temperatures
+- Use a sequential colormap, or a diverging one where the field has a meaningful midpoint; a diverging colormap for temperatures runs from blue for cold to red for warm
 - Include a colorbar to show the value scale
 - Consider using both contour lines and filled regions for clarity
 - Label key contour levels when practical
 - Ensure sufficient grid resolution for smooth contours
-- Where `x` and `y` are lengths in the same unit, such as kilometers on a terrain map, draw both axes at the same scale, give or take a few percent, so that round hills stay round and line spacing shows the slope in every direction
+- On a map whose `x` and `y` are ground distances in the same unit, such as kilometers, draw both axes at about the same scale, within a tenth, so that round hills stay round and equal line spacing means equal slope in every direction
 
 ## What a good version looks like
 
 - A good version shows: isolines that each follow one constant value of the field through the grid, at levels evenly stepped, ideally at round values, unless the field's range calls for another spacing, so tightly packed lines read as steep change and widely spaced lines as flat ground.
-- A good version shows: smooth curves, as the Notes ask, never angular or stair-stepped from a coarse grid, that never cross each other and either close on themselves or run to the edge of the plot, on axes of the same scale where both are lengths in one unit.
+- A good version shows: smooth curves, as the Notes ask, never angular or stair-stepped from a coarse grid, that never cross each other and either close on themselves or run to the edge of the plot; on a map in ground distances, both axes have about the same scale.
 - A good version shows: a sequential colormap for a single-signed field or a diverging one centered on its meaningful midpoint, coloring the lines or the fills by level, with the color bar the Notes ask for naming the quantity.
 - A good version shows: labels on key levels, when drawn as the Notes suggest, sitting on their own line with the value readable in both themes and spread along the lines rather than bunched in one spot.
 - Expected, not a defect: closed rings around peaks and basins, lines that crowd on steep slopes and thin out on flat ground, an hourglass pattern at a saddle, lines cut off at the plot edge, and levels left unlabeled where there is no room.

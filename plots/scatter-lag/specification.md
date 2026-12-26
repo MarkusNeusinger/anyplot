@@ -21,9 +21,9 @@ A lag plot is a scatter plot of a time series against a lagged version of itself
 ## Notes
 
 - Default lag = 1, but the implementation should support configurable lag values (e.g., 1, 7, 12)
-- Include a diagonal reference line (y = x): points that hug it show strong positive autocorrelation, while the cloud of an uncorrelated series does not follow it; a label for the line, if used, names it y = x, never "no autocorrelation"
+- Include a diagonal reference line (y = x): points that hug it show strong positive autocorrelation, while the cloud of an uncorrelated series does not follow it; a label for the line, if used, names it as y = x or the identity line, never as "no autocorrelation"
 - Optionally color points by their time index to reveal temporal structure within the scatter
-- Strong linear pattern along the diagonal indicates high positive autocorrelation at the given lag; perpendicular spread indicates negative autocorrelation
+- A band of points that falls from upper left to lower right, across the diagonal, indicates negative autocorrelation at the given lag
 - Consider adding a correlation coefficient annotation (r value) to quantify the visual pattern
 
 ## What a good version looks like
