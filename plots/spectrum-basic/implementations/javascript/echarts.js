@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrum-basic: Frequency Spectrum Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
