@@ -2,11 +2,11 @@ library: bokeh
 language: python
 specification_id: ternary-basic
 created: 2025-12-17 11:55:23+00:00
-updated: '2026-12-02T22:40:03Z'
+updated: '2026-12-26T17:22:46Z'
 generated_by: claude-sonnet
-workflow_run: 46985968673
+workflow_run: 51981124053
 issue: 1001
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/bokeh/plot-dark.png
@@ -23,26 +23,24 @@ review:
     in the same steps, each edge counting from 100 at its own vertex
   - Uniform brand-green markers (size 22, alpha 0.9, page-colored outline) are prominent
     and distinct for 50 samples in both themes
-  - HoverTool tooltips read the df's Sand/Silt/Clay columns by name with a 0.0% formatter
-    for the HTML artifact
+  - HoverTool scoped with renderers= to the scatter, so only the 50 samples answer
+    the mouse in the HTML, reading Sand/Silt/Clay by column name with a 0.0% formatter
   - Theme tokens threaded through all chrome, and the page painted in the theme color
     so the dark render has no light edge line
-  - Vertex labels carry the percent unit ('Sand (%)'), aligned outward so they stay
-    clear of the corner ticks
   weaknesses:
   - 'Suggestion: short tick marks on the edges, angled along the grid direction, would
     make it clearer which grid set each edge''s numbers belong to.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white edge.
-      Chrome: title 'Soil Composition · ternary-basic · python · bokeh · anyplot.ai' bold dark ink at ~80% width, fully visible; triangle outline in soft dark grey, 20% grid lines faint but visible inside the triangle; bold dark vertex labels 'Clay (%)' (top, centered), 'Sand (%)' (bottom-left, left-aligned), 'Silt (%)' (bottom-right, right-aligned); soft-grey edge tick labels 0-100 on all three edges, no collisions. All readable.
-      Data: 50 uniform #009E73 circles (size 22, alpha 0.9, page-colored outline) spread across the triangle; no callouts or extra channels.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no white edge.
+      Chrome: bold dark title 'Soil Composition · ternary-basic · python · bokeh · anyplot.ai' at ~80% width, fully visible; triangle outline in soft dark grey; 20% grid lines for all three components faint but visible inside the triangle; bold dark vertex labels 'Clay (%)' (top), 'Sand (%)' (bottom-left), 'Silt (%)' (bottom-right); soft-grey edge tick labels 0-100 on all three edges, paired labels at each vertex clear of each other. All text readable.
+      Data: 50 uniform #009E73 circles (size 22, fill alpha 0.9, page-colored outline) spread across the triangle; no extra channel or layer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; page painted in the theme color, no light edge line.
-      Chrome: title and vertex labels in light ink, ticks and triangle outline in light soft grey, grid faint; no dark-on-dark text anywhere.
-      Data: the same #009E73 markers at the same positions as in the light render; only chrome flipped.
+      Background: warm near-black #1A1A17, page painted in the theme color, no light edge line.
+      Chrome: title and vertex labels in light ink, tick labels and outline in light soft grey, grid faint but visible; no dark-on-dark text anywhere.
+      Data: the same #009E73 markers at the same positions as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,15 +60,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels sit clear of the triangle edges and
-          the vertex labels, including the paired labels at each vertex
+        comment: No text collisions; edge tick labels sit clear of the edges, the
+          vertex labels and each other, including the paired labels at each vertex
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: '50 sparse points at size 22, fill_alpha 0.9, page-colored outline:
-          prominent and distinct in both themes'
+          prominent and distinct in both themes; grid lighter than the points'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -98,7 +96,7 @@ review:
         max: 2
         passed: true
         comment: 'Single series in #009E73, identical across themes; backgrounds #FAF8F1/#1A1A17;
-          page painted in the theme color; chrome theme-correct'
+          chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -147,8 +145,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Correct ternary-to-Cartesian transform; points at their true positions
-          (C2); equal x/y spans keep the triangle equilateral
+        comment: Correct ternary-to-Cartesian transform; points at their true positions,
+          none displaced (C2); equal x/y spans keep the triangle equilateral
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points spread across the composition space, from near-pure Sand and
-          Silt samples to balanced ones
+        comment: Points spread across the composition space, from Sand- and Silt-rich
+          samples near the base vertices to balanced and clay-rich ones
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Dirichlet rows scaled by 100 sum to 100; edge-tick formulas
-          read each component correctly (bottom edge 100 at the Sand vertex, left
-          edge 100 at Clay, right edge 100 at Silt)'
+        comment: 'Checked: Dirichlet rows scaled by 100 sum to 100; edge tick formulas
+          read each component correctly (bottom edge 100 at the Sand vertex, right
+          edge 100 at Silt, left edge 100 at Clay); no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -228,8 +226,9 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'figure, ColumnDataSource built from the tidy df, scatter and Label
-          annotations: correct usage, the default'
+        comment: 'figure, ColumnDataSource built from the tidy df, scatter, Label
+          annotations and a HoverTool scoped with renderers= to the scatter as the
+          library prompt asks: correct usage, the default'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -239,8 +238,8 @@ review:
           with a 0.0% formatter, written for the values the chart shows
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T22:36:52Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-26T17:19:18Z'
 impl_tags:
   dependencies:
   - selenium
@@ -250,9 +249,10 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - columndatasource
   dataprep:
-  - coordinate-transform
+  - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting

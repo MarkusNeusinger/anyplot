@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-basic: Basic Ternary Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Created: 2026-12-02
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Created: 2026-12-26
 """
 
 import os
@@ -52,16 +52,13 @@ x_data, y_data = ternary_to_cartesian(df[SAND].to_numpy(), df[SILT].to_numpy(), 
 source = ColumnDataSource(df.assign(tern_x=x_data, tern_y=y_data))
 
 # Square canvas with equal x and y spans keeps the triangle equilateral.
-hover = HoverTool(
-    tooltips=[(SAND, f"@{{{SAND}}}{{0.0}}%"), (SILT, f"@{{{SILT}}}{{0.0}}%"), (CLAY, f"@{{{CLAY}}}{{0.0}}%")]
-)
 p = figure(
     width=2400,
     height=2400,
     title="Soil Composition · ternary-basic · python · bokeh · anyplot.ai",
     x_range=(-0.12, 1.12),
     y_range=(-0.15, 1.09),
-    tools=[hover],
+    tools=[],
     toolbar_location=None,  # the default toolbar would shrink the saved PNG
     min_border_left=60,
     min_border_right=60,
@@ -138,8 +135,16 @@ for name, lx, ly, baseline, align in vertex_labels:
     )
 
 # Samples
-p.scatter(
+points = p.scatter(
     x="tern_x", y="tern_y", source=source, size=22, color=BRAND, fill_alpha=0.9, line_color=PAGE_BG, line_width=1.5
+)
+
+# Tooltips only on the sample points, not on the outline and grid lines
+p.add_tools(
+    HoverTool(
+        renderers=[points],
+        tooltips=[(SAND, f"@{{{SAND}}}{{0.0}}%"), (SILT, f"@{{{SILT}}}{{0.0}}%"), (CLAY, f"@{{{CLAY}}}{{0.0}}%")],
+    )
 )
 
 # Style
