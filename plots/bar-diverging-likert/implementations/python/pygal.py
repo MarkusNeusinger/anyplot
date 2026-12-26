@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-diverging-likert: Likert Scale Diverging Bar Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-26
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import importlib.util
@@ -45,10 +45,10 @@ def lerp_hex(c0, c1, t):
     return "#" + "".join(f"{round(a + (b - a) * t):02X}" for a, b in ((r0, r1), (g0, g1), (b0, b1)))
 
 
-# Theme-invariant neutral so the intermediate blends are identical in both themes
-NEUTRAL_GREY = "#6B6A63"
+# Five even steps of the imprint_div marks ramp (positions 0, 0.25, 0.5, 0.75, 1) with the theme's midpoint
+NEUTRAL_GREY = "#6B6A63" if THEME == "light" else "#686762"
 SD_COLOR = IMPRINT_PALETTE[4]
-D_COLOR = lerp_hex(SD_COLOR, NEUTRAL_GREY, 0.35)
+D_COLOR = lerp_hex(SD_COLOR, NEUTRAL_GREY, 0.5)
 N_COLOR = NEUTRAL_GREY
 A_COLOR = lerp_hex(NEUTRAL_GREY, IMPRINT_PALETTE[2], 0.5)
 SA_COLOR = IMPRINT_PALETTE[2]
