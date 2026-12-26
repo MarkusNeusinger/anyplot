@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: scatter-3d
 created: '2025-12-26T10:30:41Z'
-updated: '2026-12-26T11:03:01Z'
+updated: '2026-12-26T11:11:34Z'
 generated_by: claude-sonnet
-workflow_run: 51937259473
+workflow_run: 51938585733
 issue: 1945
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - Hand-projected oblique box on one shared mm scale with right-handed axes, z upward,
@@ -20,23 +20,19 @@ review:
   - Faint grid only on the floor and two far walls, a grey floor shadow under every
     stone and depth-sorted drawing through the order channel make the depth read in
     the still view
-  - Every axis carries round tick values beside its own edge and a titled unit, all
-    clear of lines and points
+  - Every axis carries round tick values beside its own edge and a titled unit; each
+    run of tick values reads as one sequence along its edge
   - autosize fit fills the 2400x2400 square canvas exactly, with the legend tucked
     in the empty top-left corner
   - Tooltips with all three sides and rock type plus pan/zoom in the HTML output
   weaknesses:
-  - 'SC-02 (both): the Long side tick ''20'' at the left floor corner sits about 65
-    px below the Short side ''0'', in the same column as the vertical axis'' ticks,
-    so it is unclear which axis it belongs to (C1) → move it clearly along the near
-    floor edge toward the Long side labels (about 30 px further). Likely cause: slide[X]
-    = -12 px is too small at the corner where the x and z edges meet.'
-  - 'Suggestion: a slightly larger gap between the Long side ''100'' and the Middle
-    side ''20'' at the front corner would separate the two axes'' end values further.'
+  - 'Suggestion: at the front floor corner the Long side ''100'' and the Middle side
+    ''20'' now sit about 75 px apart; a little more space there would separate the
+    two axes'' end values further.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400.
-      Chrome: bold title 'Beach Pebbles · scatter-3d · python · altair · anyplot.ai' centered at top; projected box with floor and two far walls carrying a faint grid, frame lines in soft ink; ticks 0-80 on the left vertical edge (Short side (mm), rotated title), 20-100 along the near floor edge (Long side (mm)), 20-80 along the right floor edge (Middle side (mm)); framed legend 'Rock type' top left. All text readable and clear of lines.
+      Chrome: bold title 'Beach Pebbles · scatter-3d · python · altair · anyplot.ai' centered at top (~70% width); projected box with floor and two far walls carrying a faint grid, frame lines in soft ink; ticks 0-80 on the left vertical edge (Short side (mm), rotated title), 20-100 along the near floor edge (Long side (mm)) starting clearly right of the vertical column, 20-80 along the right floor edge (Middle side (mm)); framed legend 'Rock type' top left. All text readable and clear of lines and points.
       Data: 120 opaque circles with page-colored outlines: Slate #009E73 as a flat sheet low in the box, Quartzite #4467A3 as a mid layer, Granite #C475FD rising to the top right; faint grey shadows on the floor below every stone.
       Legibility verdict: PASS
 
@@ -55,22 +51,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 13 bold, ticks 11, legend 12/13, all readable
-          in both themes
+        comment: Title 16, axis titles 13 bold, ticks 11, legend 12/13 (x4 scale);
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with lines or points; tick labels and titles sit
-          outside the box along edge normals
+        comment: No text collides with lines, points or other text; tick labels and
+          titles sit outside the box along edge normals
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 points at size 190 with page-colored outlines, opaque; shadows
-          faint; legend glyphs match in both themes
+        comment: 120 opaque points at size 190 with page-colored outlines; floor shadows
+          faint; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,7 +86,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Long side (mm), Middle side (mm), Short side (mm) with units
+        comment: 'Long side (mm), Middle side (mm), Short side (mm): quantities with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -106,7 +103,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: Descriptive title prefix and a clear three-level type hierarchy (bold
           title, bold ink axis titles, soft-ink ticks) with the legend on an elevated
           panel
@@ -114,7 +111,7 @@ review:
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Grid only on the floor and the two far walls, frame lines stronger
           than the grid, ticks pushed outward along each edge normal and the vertical
           axis title rotated to its edge
@@ -122,11 +119,11 @@ review:
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Viewpoint chosen so the flat slate sheet, the quartzite mid-layer
           and the rising granite band read as three stacked layers
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,19 +134,19 @@ review:
         comment: 3D scatter in an oblique projected box
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2, C3 (floor shadow), C4 met; C1 partly: the x tick 20 at the left
-          floor corner sits just below the z 0 and reads as part of the vertical column
-          (defect line)'
+        passed: true
+        comment: 'C1-C4 met: every axis has several ticks beside its own edge, oblique
+          view with z up, box with faint far-wall grid and floor shadows, depth-sorted
+          points, one color per group with legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each marker projected from its own x, y, z on one shared scale; z
-          up, right-handed axes; no displacement
+        comment: Each marker projected from its own x, y, z on one shared mm scale;
+          z up, right-handed axes; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Long 33-89, middle 22-80, short 8-70 mm as requested; no Check values
-          in the Notes
+        comment: 'Long 33-89, middle 22-80, short 8-70 mm read off the axes: sensible
+          pebble sizes; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -217,43 +214,42 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Layered composition with shared scales, mark_rule with x2/y2 for
           edges, autosize fit sized per the library prompt
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Order channel used as a painter's sort by depth; tooltips with all
           three sides and pan/zoom in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-26T10:58:54Z'
+  rendered_at: '2026-12-26T11:08:02Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - 3d-projection
   - layer-composition
+  - manual-ticks
   - annotations
   - hover-tooltips
-  - manual-ticks
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - grid-styling
-  - edge-highlighting
   - alpha-blending
+  - edge-highlighting
+  - grid-styling

@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-3d: 3D Scatter Plot
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 88/100 | Updated: 2026-12-26
+Quality: 89/100 | Updated: 2026-12-26
 """
 
 import os
@@ -136,11 +136,12 @@ x_edge_y, y_edge_x = fy, fx
 tick_labels = []
 for g, value in zip(tx, ticks[0], strict=True):
     (px, py), *_ = screen([[g, x_edge_y, 0]])
-    tick_labels.append(((px, py - 0.07), f"{value:.{decimals[0]}f}"))
+    # at the shared front corner the x label leans right, along its own edge
+    tick_labels.append(((px + (0.05 if g == fx else 0.0), py - 0.07), f"{value:.{decimals[0]}f}"))
 for g, value in zip(ty, ticks[1], strict=True):
-    if g != fy:  # the front corner already carries the x axis tick
-        (px, py), *_ = screen([[y_edge_x, g, 0]])
-        tick_labels.append(((px, py - 0.07), f"{value:.{decimals[1]}f}"))
+    (px, py), *_ = screen([[y_edge_x, g, 0]])
+    # and the acidity label leans left, so both axes keep a value at their front end
+    tick_labels.append(((px - (0.05 if g == fy else 0.0), py - 0.07), f"{value:.{decimals[1]}f}"))
 for g, value in zip(tz, ticks[2], strict=True):
     (px, py), *_ = screen([[1 - bx, by, g]])
     tick_labels.append(((px - 0.06, py), f"{value:.{decimals[2]}f}"))

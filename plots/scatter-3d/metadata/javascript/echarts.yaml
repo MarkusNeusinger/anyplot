@@ -2,47 +2,46 @@ library: echarts
 language: javascript
 specification_id: scatter-3d
 created: '2026-09-10T00:22:33Z'
-updated: '2026-12-14T17:12:48Z'
+updated: '2026-12-26T11:09:45Z'
 generated_by: claude-sonnet
-workflow_run: 49343518281
+workflow_run: 51938105741
 issue: 1945
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Real oblique 3D frame: floor outline, back-wall edges and pane grid lines at
-    the tick values give clear depth cues in both renders'
-  - Markers drawn far-to-near (sorted by depth) at 15 px, 0.8 opacity with a page-colored
-    outline, so overlapping samples stay distinguishable
+    the tick values, plus a faint floor shadow per marker that tells height from distance'
+  - Markers drawn far-to-near (sorted by depth), opaque as gradient-colored points
+    must be, with a page-colored outline so overlapping samples stay distinguishable
   - Continuous density uses imprint_seq with the theme's marks stops (t.seqMarks through
-    rampAt into visualMap), so dark gets its own ramp
-  - Color bar carries the variable name with units as its title and numeric end values
-    (2.64 / 3.08 g/cm³)
+    rampAt) for both markers and color bar
+  - Color bar labelled at every round 0.1 step from 2.4 to 3.0 with its variable name
+    and unit centered right above it
   - Tidy rounded tick values on all three axes (niceDomain) with unit-bearing axis
     titles along the front box edges
   - Axis text placed as data-coordinate label items of a scatter series, so it stays
     locked to the projection; tooltip reports all four variables in the HTML view
   weaknesses:
-  - 'Suggestion: center the color-bar title over the bar; it sits about 60 px right
-    of the bar and its end labels.'
-  - 'Suggestion: drawing the three front vertical edges of the box faintly would close
-    the cube and strengthen the depth reading.'
+  - 'Suggestion: the projection lays the trend along the screen''s vertical diagonal,
+    so its bend in SiO₂–K₂O reads mainly from the floor shadows; a slightly rotated
+    view (unequal x/z screen weights) would open it up.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title "Rock Sample Composition · scatter-3d · javascript · echarts · anyplot.ai" in dark ink; oblique 3D box (floor outline and two back walls in ink-soft gray, pane grid lines in subtle grid gray). Fe₂O₃ (wt%) vertical axis 0–16 on the left edge, SiO₂ (wt%) 40–80 along the front-left floor edge, MgO (wt%) 0–20 along the front-right floor edge. Vertical color bar at right titled "Density (g/cm³)" with numeric end labels 3.08 (top) and 2.64 (bottom). All text readable.
-      Data: 120 circular markers (15 px, 0.8 opacity, page-colored outline) in three clusters, colored by density on the light imprint_seq marks ramp: low-density cluster in #009E73 green at lower right, high-density clusters in deep blue to purple-black.
+      Chrome: centered title "Lava of One Volcano · scatter-3d · javascript · echarts · anyplot.ai" in dark ink, the largest text; oblique 3D box with floor outline and two back walls in ink-soft gray, pane grid lines in subtle grid gray. MgO (wt%) vertical axis 0–12 at the left edge, SiO₂ (wt%) 45–75 along the front-left floor edge, K₂O (wt%) 0–5 along the front-right floor edge. Vertical color bar at right titled "Density (g/cm³)" centered above it, labelled 2.4 to 3.0 every 0.1. All text readable and clear of points and lines.
+      Data: 180 opaque 9 px circles with page-colored outline forming one bent band from high MgO at the back top down to high SiO₂/K₂O at the front floor corner, colored by density on the light imprint_seq marks ramp (deep purple-blue at 3.0, #009E73 green at 2.4); a faint gray shadow of every sample on the floor traces the band's curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and tick labels in light ink / ink-soft, clearly readable; box edges light gray, pane grid subtle. No dark-on-dark text.
-      Data: same positions; the continuous density ramp uses the dark marks stops (olive → #009E73 → pale periwinkle), as a continuous ramp should; the low end still reads green.
+      Chrome: title, axis titles, tick and color-bar labels in light ink / ink-soft, clearly readable; box edges light gray, pane grid subtle. No dark-on-dark text.
+      Data: same positions; the continuous density ramp uses the dark marks stops (olive at 2.4 → #009E73 → pale periwinkle at 3.0), as a continuous ramp should; floor shadows render as faint light-gray dots and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,22 +53,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20 px medium, axis titles 18 px, ticks 15 px, color-bar text
-          15 px; all readable in both themes
+        comment: Title 21 px medium, axis titles 18 px, ticks and color-bar labels
+          15 px (page renders at 2x); all readable in both themes, title the largest
+          text
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; corner ticks (0/40, 80/20) sit apart; cluster
-          overlap handled by outline and 0.8 alpha
+        comment: No text collisions; corner ticks (0/45, 75/5) sit apart; shadows
+          and markers overlap only as an expected depth cue
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 px markers at 0.8 opacity suit 120 points; frame and pane grid
-          visible in both themes
+        comment: 9 px opaque markers with page-colored outline suit 180 points; floor
+          shadows faint but visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,46 +81,46 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; box fills the canvas with balanced margins, nothing
-          clipped
+        comment: Canvas gate passed; box fills the canvas with color bar at right,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: SiO₂/Fe₂O₃/MgO (wt%) and Density (g/cm³) with units
+        comment: SiO₂ / MgO / K₂O (wt%) and Density (g/cm³) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops per theme via t.seqMarks; #FAF8F1 / #1A1A17
-          backgrounds'
+        comment: 'imprint_seq marks stops per theme via t.seqMarks for markers and
+          color bar; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Depth-sorted marks with page-colored outlines; medium-weight ink
-          title and axis-title tier over ink-soft ticks
+        passed: false
+        comment: Three-tier type hierarchy (medium ink title and axis titles over
+          ink-soft ticks); page-colored marker outlines
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Pane grid density matched to each axis's own tick step; box edges
-          weighted heavier than the grid
+        passed: false
+        comment: Pane grid density tied to each axis's own tick step, box edges heavier
+          than grid, color-bar title centered right above the bar
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; clusters separate by position and color, no focal
-          hierarchy chosen beyond that
+        comment: The trend is displayed; no hierarchy or focal point chosen beyond
+          it
     spec_compliance:
       score: 15
       max: 15
@@ -130,23 +130,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 3D scatter in an oblique box (echarts-gl unavailable); color is the
-          spec's optional fourth variable; no unasked layers
+        comment: 3D scatter in an oblique projected box (echarts-gl unavailable);
+          color is the spec's optional fourth quantity
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 frame and labeled axes with units, C2 oblique view, C3 pane grids/box
-          edges and translucency, C4 continuous colormap with labeled color bar; rotation
-          N/A without echarts-gl
+        comment: C1 labeled axes with units, C2 oblique view from above with MgO up,
+          C3 box with back walls plus a floor shadow per marker, C4 color bar with
+          name, unit and values; gradient markers opaque per Notes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their projected values; tidy rounded ticks on all three
-          axes; color bar ends read 2.64 and 3.08
+        comment: Marks at their projected values; round ticks on all axes; color bar
+          labelled every 0.1 from 2.4 to 3.0
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,21 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three clusters at different depths plus a fourth variable in color
+        comment: One bent band through all three dimensions (MgO falls, K₂O rises
+          with SiO₂) plus density in color
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Igneous rock geochemistry, neutral
+        comment: Lava geochemistry of one volcano, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: SiO₂ 42-78 wt%, Fe₂O₃ 2-16 wt%, MgO 0.5-16 wt%, density 2.64-3.08
-          g/cm³ read off the axes and color bar; geologically sensible; the spec has
-          no Check values
+        comment: 'Read off: SiO₂ 45–75 wt%, MgO 11 to near 0 wt%, K₂O 0–5 wt%, density
+          3.0–2.4 g/cm³; geologically plausible; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +188,7 @@ review:
         max: 3
         passed: true
         comment: Top-down; short math/layout helpers (rampAt, niceDomain, project,
-          segment, label builders) and a seeded IIFE in the Data block
+          segment, label builders) and a seeded generator in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,7 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The projection is needed without echarts-gl; no fake UI
+        comment: Projection needed without echarts-gl; custom color bar needed for
+          a label every 0.1, which visualMap cannot draw; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,32 +222,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Axis text as label items of a data-coordinate scatter series instead
-          of pixel-converted graphic overlays; z-ordered series
+        passed: false
+        comment: Axis text as label items of a data-coordinate scatter series; z-ordered
+          series; visualMap bound to the sample series by seriesId
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: visualMap mapping a data dimension (density) to color, plus a dimension-aware
-          tooltip formatter
+        comment: visualMap mapping a data dimension to color, a custom-series renderItem
+          for the color bar on a second grid
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:09:43Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T11:05:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - 3d-projection
   - colorbar
-  - hover-tooltips
-  - manual-ticks
+  - custom-projection
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-config
   dataprep:
   - normalization
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
