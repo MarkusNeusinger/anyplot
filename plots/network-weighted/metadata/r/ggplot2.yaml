@@ -12,24 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-w
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 75
 review:
   strengths:
-  - 'Spring layout (Fruchterman-Reingold, edge attraction scaled by weight) places
-    strongly trading partners close together: the USA/China/India/Japan/Germany core
-    sits in a tight cluster while Brazil-Canada-Mexico trail off on light links'
+  - 'Spring layout (Fruchterman-Reingold, attraction scaled by weight) places strong
+    partners close together: the USA/China/India/Japan/Germany core sits in a tight
+    cluster while Brazil-Canada-Mexico trail off on light links'
   - Weight mapped natively through scale_linewidth_continuous with readable breaks
-    (100/300/600) and a guide_legend override.aes that keeps the legend samples in
-    the same green and alpha as the edges
-  - 'Theme tokens threaded through every chrome element: title, legend title and legend
-    text flip correctly between #FAF8F1 and #1A1A17, node labels use PAGE_BG for contrast
-    inside the #009E73 nodes'
-  - Nodes and labels drawn on top of the round-capped edges, so every node stays readable
-    where heavy edges converge
-  - 'Adaptable layout: column constants, one Data block and plot code reading only
-    through .data[[...]]'
+    (100/300/600) and guide_legend(override.aes) keeping the samples in the edges'
+    green and alpha
+  - 'Theme tokens threaded through every chrome element; node labels use PAGE_BG for
+    contrast inside the #009E73 nodes'
+  - Nodes and labels drawn on top of round-capped edges
   weaknesses:
-  - 'VQ-03 (both): the India–China edge (380 bn) is almost entirely hidden because
+  - 'VQ-03 (both): the India-China edge (380 bn) is almost entirely hidden because
     the layout places the Ind and Chi nodes nearly touching, so its thickness cannot
     be read along its length → keep connected nodes at least one node diameter apart.
     Likely cause: the repulsion constant (8 * k^2 / dist) is too weak against the
@@ -40,25 +36,28 @@ review:
     on an elongated layout plus the weak repulsion that compacts the core.'
   - 'VQ-06 (both): node labels are the first three letters of the country name, so
     ''Sou'' (South Korea) and ''Net'' (Netherlands) do not tell a reader which country
-    they are → readable codes such as ISO ''KOR'', ''NLD'' or full names. Likely cause:
-    substr(node, 1, 3).'
+    they are → full names. Likely cause: substr(node, 1, 3).'
+  - 'DQ-02 (both): real countries (USA, China, Germany, ...) carry invented trade
+    volumes, which read as facts about them; the spec asks for invented names where
+    the weights are invented → invented entities, e.g. departments or fictional regions.
+    Likely cause: the countries vector in the Data block.'
   - 'Suggestion: sizing nodes by weighted degree, which the Notes allow, would let
-    the trade hubs stand out at a glance.'
+    the hubs stand out at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no grid, no axes.
-      Chrome: bold title "network-weighted · r · ggplot2 · anyplot.ai" top-left in near-black, ~53 % of width; legend at right titled "Trade volume (bn USD)" with three green line samples labelled 100 / 300 / 600 in soft ink. All readable.
-      Data: 14 #009E73 nodes with bold off-white three-letter labels (Ind, USA, Chi, Ger, Jap, UK, Sou, Net, Fra, Ita, Spa, Bra, Can, Mex); semi-transparent green edges from thin (USA–Net) to thick (USA–China, Germany–UK). Dense core at the top, Brazil–Canada–Mexico chain trailing to the lower left, Italy–Spain to the right. Ind and Chi almost touch, hiding their connecting edge.
+      Background: warm off-white #FAF8F1, no axes, no grid.
+      Chrome: bold title "network-weighted · r · ggplot2 · anyplot.ai" in near-black, about 50 % of the width; legend "Trade volume (bn USD)" with green line samples 100 / 300 / 600 in soft ink. All readable.
+      Data: 14 large #009E73 nodes with bold off-white three-letter labels (Ind, USA, Chi, Ger, Jap, UK, Sou, Net, Fra, Ita, Spa, Bra, Can, Mex); semi-transparent green edges from thin to thick. Dense core in the upper centre, Brazil-Canada-Mexico chain to the lower left, Italy-Spain to the right; Ind and Chi nearly touch and hide their edge; the lower right of the panel is empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend title in light ink, legend labels in soft light grey; no dark-on-dark text.
-      Data: same #009E73 nodes and identical layout; node labels flip to near-black (PAGE_BG) and read well on the green; edges at alpha 0.55 appear as a darker green, thinnest edge still visible.
+      Chrome: title and legend title in light ink, legend entries in soft light gray; no dark-on-dark text.
+      Data: same #009E73 nodes and layout; node labels flip to near-black and read well on the green; edges appear darker green, thinnest still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -66,8 +65,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend 9-10 pt, node labels 3.2 mm bold; all readable
-          in both themes
+        comment: Title 12 pt, legend 9-10 pt, node labels 3.2 mm bold inside the nodes;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,7 +78,7 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: India–China edge hidden under the nearly touching nodes (defect line)
+        comment: India-China edge hidden under the nearly touching nodes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,18 +87,18 @@ review:
         comment: Single hue, thickness carries the weight; good contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: 3200x1800; network crowded in the left-centre with a large empty
-          lower right (defect line)
+        comment: Network crowded in the left-centre with a large empty lower right
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 1
         max: 2
         passed: false
-        comment: Three-letter truncations 'Sou'/'Net' are not readable country names
-          (defect line)
+        comment: Three-letter truncations 'Sou'/'Net' are not readable names (defect
+          line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -114,19 +113,19 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Axes and grid removed as the spec asks; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -143,14 +142,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 thickness grows with weight; C2 spring layout with weight-scaled
-          attraction; C3 legend with labelled line widths; C5 nodes drawn over edges
+        comment: C1 thickness grows with weight; C2 weighted spring layout puts heavy
+          partners close; C3 legend with labelled widths; nodes over edges
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Weight → linewidth; layout-positioned type
+        comment: Weight -> linewidth; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,7 +157,7 @@ review:
         passed: true
         comment: Correct title format; legend titled from the weight column
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
@@ -166,20 +165,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, bridges, peripheral single-link nodes, 65–640 bn weight range
+        comment: Hubs, bridges, peripheral single-link nodes, 65-640 range
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: Neutral trade-flow scenario with real countries
+        passed: false
+        comment: Real countries carry invented trade volumes (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Bilateral trade volumes in plausible bn USD magnitudes; no Check
-          values in the spec
+        comment: Bilateral trade in bn USD in plausible magnitudes; no Check values
     code_quality:
       score: 10
       max: 10
@@ -195,47 +193,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) for the layout jitter
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (mutate), ragg all used
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written Fruchterman-Reingold is justified: no layout package
-          (igraph/ggraph) is available in CI'
+        comment: 'Hand-written Fruchterman-Reingold is needed: no layout package in
+          the R setup'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg, 8x4.5 in at 400 dpi
+        comment: plot-{THEME}.png via ragg
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: scale_linewidth_continuous with explicit breaks and guide_legend(override.aes)
-          for the legend samples, .data[[...]] mapping
+        passed: true
+        comment: The library draws the data with geom_segment/geom_point; scale_linewidth_continuous
+          with guide_legend(override.aes)
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
   rendered_at: '2026-11-22T06:36:25Z'
+  last_kept:
+    pr: 24108
+    code: regression
+    note: '#24108 was kept because the review found it worse than the live version
+      here: Heavy pairs no longer tend to sit close: Marketing-Sales (590) and Manufacturing-Logistics
+      (520) are among the longest edges, where the predecessor''s spring layout kept
+      its heaviest pairs adjacent (C2. Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
