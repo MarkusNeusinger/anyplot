@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-01
@@ -8,14 +8,14 @@ import os
 
 import numpy as np
 import pandas as pd
+from contourpy import contour_generator
 from plotnine import (
     aes,
-    after_stat,
     coord_fixed,
     element_blank,
     element_rect,
     element_text,
-    geom_density_2d,
+    geom_label,
     geom_path,
     geom_point,
     geom_segment,
@@ -29,6 +29,7 @@ from plotnine import (
     scale_y_continuous,
     theme,
 )
+from scipy.stats import gaussian_kde
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -44,8 +45,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 SHAPES = ["o", "D", "s", "^", "v", "P", "X", "*"]
 
 # Constants
-R_PRIM = np.sqrt(2)  # primitive circle radius of the Schmidt equal-area net
-VIEW_LIMIT = R_PRIM * 1.31  # half-width of the panel, leaves room for the perimeter labels
+R_PRIM = 1.0  # radius R of the primitive circle; a line of plunge p lies at R * sqrt(2) * sin((90 deg - p) / 2)
+VIEW_LIMIT = R_PRIM * 1.13  # half-width of the panel, leaves room for the perimeter labels
 GC_STEP = 10  # every 10th measurement of a feature type gets its great circle
 
 # Columns: set these to your table's column names
@@ -59,6 +60,8 @@ X_END = "x_end"  # role: extra
 Y_END = "y_end"  # role: extra
 LABEL = "label"  # role: extra
 PATH_ID = "path_id"  # role: extra
+DENSITY = "density"  # role: extra
+HALIGN = "halign"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("field_measurements.csv")
 # Geological field measurements: strike/dip for bedding, faults and joints
@@ -83,12 +86,12 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-types = df[FEATURE_TYPE].unique().tolist()
+types = df[FEATURE_TYPE].dropna().unique().tolist()
 
 
 def project(trend, plunge):
     """Schmidt equal-area projection of a lower-hemisphere line (angles in radians)."""
-    r = R_PRIM * np.sin((np.pi / 2 - plunge) / 2)
+    r = R_PRIM * np.sqrt(2) * np.sin((np.pi / 2 - plunge) / 2)
     return r * np.sin(trend), r * np.cos(trend)
 
 
@@ -113,10 +116,23 @@ for ftype in types:
                 pt = -pt
             plunge = np.arctan2(-pt[2], np.hypot(pt[0], pt[1]))
             x, y = project(np.arctan2(pt[0], pt[1]), plunge)
-            if x**2 + y**2 <= R_PRIM**2 * 1.01:
+            if x**2 + y**2 <= R_PRIM**2 * 1.0001:
                 gc_rows.append({X: x, Y: y, FEATURE_TYPE: ftype, PATH_ID: f"{ftype}_{gc_id}"})
         gc_id += 1
 gc_df = pd.DataFrame(gc_rows)
+
+# Kernel density of all poles together on a grid; zero outside the primitive so the contours end at the rim
+grid_axis = np.linspace(-R_PRIM, R_PRIM, 220)
+grid_x, grid_y = np.meshgrid(grid_axis, grid_axis)
+kde = gaussian_kde(poles_df[[X, Y]].dropna().to_numpy().T, bw_method=0.22)
+grid_z = kde(np.vstack([grid_x.ravel(), grid_y.ravel()])).reshape(grid_x.shape)
+grid_z[grid_x**2 + grid_y**2 > R_PRIM**2] = 0.0
+density_rows = []
+for level_no, level_frac in enumerate([0.12, 0.3, 0.5, 0.7]):
+    for line_no, line in enumerate(contour_generator(grid_x, grid_y, grid_z).lines(grid_z.max() * level_frac)):
+        for px, py in line:
+            density_rows.append({X: px, Y: py, DENSITY: level_frac, PATH_ID: f"kde_{level_no}_{line_no}"})
+density_df = pd.DataFrame(density_rows)
 
 # Primitive circle
 circle_angles = np.linspace(0, 2 * np.pi, 361)
@@ -125,7 +141,7 @@ prim_df = pd.DataFrame({X: R_PRIM * np.cos(circle_angles), Y: R_PRIM * np.sin(ci
 # Equal-area net grid: small circles every 30 deg of dip, radial lines every 30 deg of azimuth
 grid_rows = []
 for dip_interval in range(30, 90, 30):
-    r_circle = R_PRIM * np.sin(np.radians(dip_interval) / 2)
+    r_circle = R_PRIM * np.sqrt(2) * np.sin(np.radians(dip_interval) / 2)
     for angle in np.linspace(0, 2 * np.pi, 181):
         grid_rows.append({X: r_circle * np.cos(angle), Y: r_circle * np.sin(angle), PATH_ID: f"dip_{dip_interval}"})
 for az in range(0, 360, 30):
@@ -149,29 +165,34 @@ tick_df = pd.DataFrame(
 card_deg = np.array([0, 90, 180, 270])
 card_df = pd.DataFrame(
     {
-        X: R_PRIM * 1.13 * np.sin(np.radians(card_deg)),
-        Y: R_PRIM * 1.13 * np.cos(np.radians(card_deg)),
+        X: R_PRIM * 1.09 * np.sin(np.radians(card_deg)),
+        Y: R_PRIM * 1.09 * np.cos(np.radians(card_deg)),
         LABEL: ["N", "E", "S", "W"],
     }
 )
 deg_values = np.array([d for d in range(0, 360, 30) if d not in card_deg])
 deg_label_df = pd.DataFrame(
     {
-        X: R_PRIM * 1.1 * np.sin(np.radians(deg_values)),
-        Y: R_PRIM * 1.1 * np.cos(np.radians(deg_values)),
+        X: R_PRIM * 1.065 * np.sin(np.radians(deg_values)),
+        Y: R_PRIM * 1.065 * np.cos(np.radians(deg_values)),
         LABEL: [f"{d}°" for d in deg_values],
     }
 )
 
-# Mean strike/dip per cluster, placed just below the cluster's points
+# Mean strike/dip per cluster, placed to the left of the cluster's points;
+# the cluster nearest the rim has no room there, so its label sits above it
+mean_radius = np.hypot(poles_df[X], poles_df[Y]).groupby(poles_df[FEATURE_TYPE]).mean()
+rim_type = mean_radius.idxmax()
 annot_rows = []
 for ftype in types:
     sub = poles_df[poles_df[FEATURE_TYPE] == ftype]
     meas = df[df[FEATURE_TYPE] == ftype]
+    at_rim = ftype == rim_type
     annot_rows.append(
         {
-            X: sub[X].mean(),
-            Y: sub[Y].min() - 0.12,
+            X: sub[X].mean() if at_rim else sub[X].min() - 0.03,
+            Y: sub[Y].max() + 0.07 if at_rim else sub[Y].mean(),
+            HALIGN: "center" if at_rim else "right",
             FEATURE_TYPE: ftype,
             LABEL: f"{meas[STRIKE].mean():.0f}°/{meas[DIP].mean():.0f}°",
         }
@@ -187,9 +208,9 @@ plot = (
     # Perimeter degree ticks
     + geom_segment(aes(x=X, y=Y, xend=X_END, yend=Y_END), data=tick_df, color=INK_SOFT, size=0.6)
     # Pole concentration density contours
-    + geom_density_2d(
-        aes(x=X, y=Y, alpha=after_stat("level")),
-        data=poles_df,
+    + geom_path(
+        aes(x=X, y=Y, group=PATH_ID, alpha=DENSITY),
+        data=density_df,
         color=INK_MUTED,
         size=0.6,
         linetype="dashed",
@@ -205,10 +226,12 @@ plot = (
     # Perimeter degree labels
     + geom_text(aes(x=X, y=Y, label=LABEL), data=deg_label_df, size=5, color=INK_SOFT)
     # Mean strike/dip per cluster
-    + geom_text(
-        aes(x=X, y=Y, label=LABEL, color=FEATURE_TYPE),
+    + geom_label(
+        aes(x=X, y=Y, label=LABEL, color=FEATURE_TYPE, ha=HALIGN),
         data=annot_df,
-        size=4.5,
+        size=8,
+        fill=PAGE_BG,
+        label_size=0,
         fontstyle="italic",
         fontweight="bold",
         show_legend=False,
@@ -220,7 +243,10 @@ plot = (
     + coord_fixed(ratio=1)
     + scale_x_continuous(limits=(-VIEW_LIMIT, VIEW_LIMIT))
     + scale_y_continuous(limits=(-VIEW_LIMIT, VIEW_LIMIT))
-    + labs(title="stereonet-equal-area · python · plotnine · anyplot.ai")
+    + labs(
+        title="stereonet-equal-area · python · plotnine · anyplot.ai",
+        subtitle="Great circles: every 10th plane · dashed: kernel density of all poles",
+    )
     + theme(
         figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -228,6 +254,7 @@ plot = (
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         plot_title=element_text(size=13, ha="center", color=INK),
+        plot_subtitle=element_text(size=10, ha="center", color=INK_SOFT),
         legend_title=element_text(size=11, weight="bold", color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_position="bottom",
