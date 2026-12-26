@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -6,13 +6,13 @@ Quality: 85/100 | Updated: 2026-12-04
 
 import os
 import time
-from itertools import combinations
+from itertools import combinations, permutations
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Label
+from bokeh.models import ColumnDataSource, HoverTool, Label, Title
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -28,20 +28,23 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names (each set column's name is that set's label)
-SET_A = "Basic"  # role: set_a
-SET_B = "Plus"  # role: set_b
-SET_C = "Pro"  # role: set_c
-SIZE = "size"  # role: size
+SET_A = "Pottery"  # role: set_a
+SET_B = "Choir"  # role: set_b
+SET_C = "Photography"  # role: set_c
+SIZE = "People"  # role: size
+
+# What the numbers count, for the line under the title: "<SIZE> in <n> <GROUPS>, <total> altogether"
+GROUPS = "evening courses"
 
 # Data: replace this block with your own table, for example df = pd.read_csv("sets.csv")
 # One row per set and per overlap; the set columns flag which sets a row covers. Sizes are inclusive
-# (the Basic + Plus row counts the Basic + Plus + Pro elements too).
+# (the Pottery + Choir row counts the Pottery + Choir + Photography people too).
 df = pd.DataFrame(
     {
         SET_A: [True, False, False, True, True, False, True],
         SET_B: [False, True, False, True, False, True, True],
         SET_C: [False, False, True, False, True, True, True],
-        SIZE: [100, 80, 60, 30, 20, 25, 10],
+        SIZE: [79, 111, 97, 36, 25, 27, 14],
     }
 )
 
@@ -55,6 +58,8 @@ inclusive = {frozenset(np.flatnonzero(f).tolist()): v for f, v in zip(flags, siz
 
 # Exclusive size of every region: inclusion-exclusion over the supersets of its member sets
 exclusive = {s: sum((-1) ** (len(t) - len(s)) * inclusive.get(t, 0) for t in regions if s <= t) for s in regions}
+total = sum(exclusive.values())
+unit = SIZE.lower()
 
 # Circle areas follow the set sizes; the distance of each pair follows its overlap area
 radii = [np.sqrt(inclusive.get(frozenset([i]), 1.0) / np.pi) for i in range(k)]
@@ -88,14 +93,20 @@ if k > 2:
     cy = np.sqrt(max(d02**2 - cx**2, 0.0))
     centers.append(np.array([cx, cy]))
 centers = np.array(centers)
-centers -= centers.mean(axis=0)
 radii = np.array(radii)
 
-# Region label anchors: the point of each region farthest from any circle outline
-pad = 0.3 * radii.max()
-x_lo, x_hi = (centers[:, 0] - radii).min() - pad, (centers[:, 0] + radii).max() + pad
-y_lo, y_hi = (centers[:, 1] - radii).min() - 0.3 * pad, (centers[:, 1] + radii).max() + 1.6 * pad
-gx, gy = np.meshgrid(np.linspace(x_lo, x_hi, 900), np.linspace(y_lo, y_hi, 900))
+# Canvas: the circles span 85 % of the canvas along their longer side, one data scale on both axes
+CANVAS = 2400
+BORDER_TOP, BORDER_SIDE, BORDER_BOTTOM = 200, 60, 60
+INNER_W, INNER_H = CANVAS - 2 * BORDER_SIDE, CANVAS - BORDER_TOP - BORDER_BOTTOM
+box_lo, box_hi = (centers - radii[:, None]).min(axis=0), (centers + radii[:, None]).max(axis=0)
+px = 0.85 * CANVAS / (box_hi - box_lo).max()  # pixels per data unit
+mid = (box_lo + box_hi) / 2
+x_lo, x_hi = mid[0] - INNER_W / 2 / px, mid[0] + INNER_W / 2 / px
+y_lo, y_hi = mid[1] - INNER_H / 2 / px, mid[1] + INNER_H / 2 / px
+
+# Region label anchors and hover cells: a grid over the plot area, each cell tagged with its region
+gx, gy = np.meshgrid(np.linspace(x_lo, x_hi, 1000), np.linspace(y_lo, y_hi, 1000 * INNER_H // INNER_W))
 dist = np.stack([np.hypot(gx - c[0], gy - c[1]) for c in centers])
 inside = dist < radii[:, None, None]
 edge_gap = np.abs(dist - radii[:, None, None]).min(axis=0)
@@ -107,71 +118,86 @@ for s in regions:
         idx = np.argmax(np.where(mask, edge_gap, -1.0))
         anchors[s] = (gx.flat[idx], gy.flat[idx])
 
-# Equal data scale on both axes: widen the shorter span to the aspect of the inner plot area
-INNER_W, INNER_H = 2400 - 120, 2400 - 170
-x_mid, y_mid = (x_lo + x_hi) / 2, (y_lo + y_hi) / 2
-scale = max((x_hi - x_lo) / INNER_W, (y_hi - y_lo) / INNER_H)
-x_lo, x_hi = x_mid - scale * INNER_W / 2, x_mid + scale * INNER_W / 2
-y_lo, y_hi = y_mid - scale * INNER_H / 2, y_mid + scale * INNER_H / 2
+# Hover cells: a coarse grid of the covered area, with the region's words and count for the tooltip
+CELL = 12  # pixels
+hx, hy = np.meshgrid(np.arange(x_lo + CELL / 2 / px, x_hi, CELL / px), np.arange(y_lo + CELL / 2 / px, y_hi, CELL / px))
+hdist = np.stack([np.hypot(hx - c[0], hy - c[1]) for c in centers])
+hin = hdist < radii[:, None, None]
+cells = {"x": [], "y": [], "region": [], "people": []}
+for s in regions:
+    member = np.array([i in s for i in range(k)])
+    mask = (hin == member[:, None, None]).all(axis=0)
+    members = [names[i] for i in sorted(s)]
+    words = f"{members[0]} only" if len(s) == 1 else f"{' and '.join(members)} only" if len(s) < k else "All three"
+    cells["x"] += hx[mask].tolist()
+    cells["y"] += hy[mask].tolist()
+    cells["region"] += [words] * int(mask.sum())
+    cells["people"] += [f"{exclusive[s]:g} {unit}"] * int(mask.sum())
+
+# Set names stand in the free corners of the plot area, each in the corner closest to its own circle
+PAD = 40  # pixels from the frame
+corners = [(x_lo, y_hi), (x_hi, y_hi), (x_lo, y_lo), (x_hi, y_lo)]  # top left, top right, bottom left, bottom right
+LABEL_W, LABEL_H = 340, 110  # pixels, the name with its total below
+
+
+def corner_cost(i, corner):
+    cx_, cy_ = corner
+    left, right = (
+        (cx_ - PAD / px, cx_ - PAD / px - LABEL_W / px)
+        if cx_ > mid[0]
+        else (cx_ + PAD / px, cx_ + PAD / px + LABEL_W / px)
+    )
+    top, bottom = (
+        (cy_ - PAD / px, cy_ - PAD / px - LABEL_H / px)
+        if cy_ > mid[1]
+        else (cy_ + PAD / px, cy_ + PAD / px + LABEL_H / px)
+    )
+    nearest = np.array(
+        [
+            np.clip(centers[:, 0], min(left, right), max(left, right)),
+            np.clip(centers[:, 1], min(top, bottom), max(top, bottom)),
+        ]
+    ).T
+    clearance = np.hypot(*(nearest - centers).T) - radii  # negative: the label block touches that circle
+    penalty = 1e3 * max(0.0, -clearance.min() + 0.2)
+    return penalty + np.hypot(cx_ - centers[i, 0], cy_ - centers[i, 1]) - radii[i]
+
+
+best = min(permutations(range(len(corners)), k), key=lambda a: sum(corner_cost(i, corners[c]) for i, c in enumerate(a)))
 
 # Figure
-circles = ColumnDataSource(
-    {"x": centers[:, 0], "y": centers[:, 1], "r": radii, "color": [IMPRINT_PALETTE[i] for i in range(k)]}
-)
 p = figure(
-    width=2400,
-    height=2400,
+    width=CANVAS,
+    height=CANVAS,
     title="venn-basic · python · bokeh · anyplot.ai",
     x_range=(x_lo, x_hi),
     y_range=(y_lo, y_hi),
     toolbar_location=None,
-    min_border_top=110,
-    min_border_bottom=60,
-    min_border_left=60,
-    min_border_right=60,
+    min_border_top=BORDER_TOP,
+    min_border_bottom=BORDER_BOTTOM,
+    min_border_left=BORDER_SIDE,
+    min_border_right=BORDER_SIDE,
 )
-p.circle(
-    x="x",
-    y="y",
-    radius="r",
-    source=circles,
-    fill_color="color",
-    fill_alpha=0.35,
-    line_color="color",
-    line_alpha=1.0,
-    line_width=5,
+p.title.text_font_size = "50pt"
+p.title.align = "center"
+p.title.text_color = INK
+p.add_layout(
+    Title(
+        text=f"{SIZE} in {['', 'one', 'two', 'three'][k]} {GROUPS}, {total:g} altogether",
+        align="center",
+        text_font_size="32pt",
+        text_font_style="normal",
+        text_color=INK_SOFT,
+    ),
+    "above",
 )
 
-# Set labels sit outside their circle, pushed away from the middle of the diagram
-for i, name in enumerate(names):
-    away = centers[i] - centers.mean(axis=0)
-    away = away / np.linalg.norm(away) if np.linalg.norm(away) > 1e-9 else np.array([0.0, 1.0])
-    gap = 0.07 * radii.max()
-    ax, ay = centers[i] + away * (radii[i] + gap)
-    align = "right" if away[0] < -0.35 else "left" if away[0] > 0.35 else "center"
-    p.add_layout(
-        Label(
-            x=ax,
-            y=ay + (0.28 if away[1] > 0 else 0.1) * radii.max(),
-            text=name,
-            text_font_size="36pt",
-            text_font_style="bold",
-            text_align=align,
-            text_baseline="middle",
-            text_color=INK,
-        )
-    )
-    p.add_layout(
-        Label(
-            x=ax,
-            y=ay + (0.1 if away[1] > 0 else -0.1) * radii.max(),
-            text=f"n = {inclusive.get(frozenset([i]), 1.0):g}",
-            text_font_size="28pt",
-            text_align=align,
-            text_baseline="middle",
-            text_color=INK_SOFT,
-        )
-    )
+circles = ColumnDataSource(
+    {"x": centers[:, 0], "y": centers[:, 1], "r": radii, "color": [IMPRINT_PALETTE[i] for i in range(k)]}
+)
+# Fills first, then every outline on top of all fills
+p.circle(x="x", y="y", radius="r", source=circles, fill_color="color", fill_alpha=0.35, line_color=None)
+p.circle(x="x", y="y", radius="r", source=circles, fill_alpha=0, line_color="color", line_alpha=1.0, line_width=9)
 
 # Exclusive counts inside their regions
 for s, (rx, ry) in anchors.items():
@@ -188,10 +214,37 @@ for s, (rx, ry) in anchors.items():
         )
     )
 
+# Set names with their totals, in the free corners
+for i, c in enumerate(best):
+    cx_, cy_ = corners[c]
+    on_right, on_top = cx_ > mid[0], cy_ > mid[1]
+    ax = cx_ - PAD / px if on_right else cx_ + PAD / px
+    ay = cy_ - PAD / px if on_top else cy_ + PAD / px
+    name_y, total_y = (ay - 28 / px, ay - 88 / px) if on_top else (ay + 82 / px, ay + 24 / px)
+    for text, y, size, style, color in (
+        (names[i], name_y, "36pt", "bold", INK),
+        (f"{inclusive.get(frozenset([i]), 0):g} {unit}", total_y, "28pt", "normal", INK_SOFT),
+    ):
+        p.add_layout(
+            Label(
+                x=ax,
+                y=y,
+                text=text,
+                text_font_size=size,
+                text_font_style=style,
+                text_align="right" if on_right else "left",
+                text_baseline="middle",
+                text_color=color,
+            )
+        )
+
+# Hover: an invisible grid of cells over the circles; the tooltip names the region and its count
+hover_cells = p.rect(
+    x="x", y="y", width=CELL / px, height=CELL / px, source=ColumnDataSource(cells), fill_alpha=0, line_alpha=0
+)
+p.add_tools(HoverTool(renderers=[hover_cells], tooltips="<div style='font-size: 28pt'><b>@region</b><br>@people</div>"))
+
 # Style
-p.title.text_font_size = "50pt"
-p.title.align = "center"
-p.title.text_color = INK
 p.xaxis.visible = False
 p.yaxis.visible = False
 p.xgrid.visible = False
@@ -205,7 +258,7 @@ output_file(f"plot-{THEME}.html")
 save(p)
 
 # Screenshot with headless Chrome
-W, H = 2400, 2400
+W, H = CANVAS, CANVAS
 opts = Options()
 for arg in (
     "--headless=new",
