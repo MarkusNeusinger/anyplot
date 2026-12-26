@@ -2,43 +2,44 @@ library: pygal
 language: python
 specification_id: dumbbell-basic
 created: '2025-12-23T13:02:31Z'
-updated: '2026-12-02T10:46:18Z'
+updated: '2026-12-26T09:15:33Z'
 generated_by: claude-sonnet
-workflow_run: 46862669511
+workflow_run: 51925993061
 issue: 945
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Idiomatic pygal.XY dumbbell: connectors as stroke-only series under dot-only
-    series, categorical y axis via dict y_labels'
-  - Rows sorted by improvement with the difference written into each category label,
-    so the change reads at a glance
-  - 'Theme tokens threaded through Style: chrome flips cleanly between #FAF8F1 and
-    #1A1A17 while dot colors stay identical'
-  - Per-point labels drive pygal's native tooltips in the interactive HTML output
-  - Column-name constants and a pandas DataFrame make the data block easy to swap
-    for a real table
+  - 'Idiomatic pygal.XY dumbbell: all connectors as one interrupted stroke-only series
+    (allow_interruptions + None) under two dot-only series, categorical y axis via
+    dict y_labels'
+  - Months keep calendar order and each label carries the signed depth-minus-surface
+    difference with a true minus sign, so summer stratification and winter inversion
+    read at a glance
+  - 'Theme tokens threaded through Style, including a guide color mixed from page
+    and ink: chrome flips cleanly while dot colors stay identical'
+  - pygal's css option gives round legend keys that match the dots and a legend that
+    ignores clicks
+  - Per-point labels drive native SVG tooltips at 56 px in the interactive HTML
   weaknesses:
-  - 'Suggestion: subtle x guides at the 10-point ticks (guide_stroke_color from INK_MUTED)
-    would make reading exact scores off the axis easier.'
-  - 'Suggestion: a small gap between each legend swatch and its text would read cleaner.'
+  - 'Suggestion: a small gap between each round legend key and its text (''●Surface'')
+    would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Employee Satisfaction · dumbbell-basic · python · pygal · anyplot.ai' in dark ink at ~83 % width; nine category labels with deltas ('Customer Support (+24)' ... 'Legal (-3)') at one size; x ticks 40-90; x title 'Satisfaction Score (out of 100)'; rotated y title 'Department'; legend at the bottom with green and lavender swatches. The plot area runs down to just above the x title; no empty band. All readable.
-      Data: start dots #009E73, end dots #C475FD, thin neutral gray connectors in every row including Legal. Sorted by improvement, Legal's reversal at the bottom.
+      Chrome: title 'Lake Temperature by Month · dumbbell-basic · python · pygal · anyplot.ai' in dark ink at ~83 % width; legend above the first row with round green 'Surface' and lavender '20 m depth' keys; twelve month labels January (top) to December with signed differences ('July (−13.6)'); x ticks 0–20 every 2; faint dotted vertical guides; x title 'Mean water temperature (°C)'; rotated y title 'Month (depth minus surface, °C)'. All readable, nothing clipped.
+      Data: surface dots #009E73, 20 m dots #C475FD, thin gray connectors; summer rows long with the surface warmer, December–March reversed, November's dots nearly coincide with a green crescent still visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, category labels, ticks, axis titles and legend text in light ink; no dark-on-dark text. Connectors light gray and visible.
-      Data: dot colors identical to the light render (#009E73 / #C475FD); brand green clearly visible.
+      Chrome: title, legend text, month labels, ticks and axis titles in light ink; guides faint dark gray but visible; no dark-on-dark text.
+      Data: dot colors identical to the light render (#009E73 / #C475FD); connectors light gray and visible; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,75 +51,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title ~66 px scaled to the long title, tick, category and legend
-          labels 44 px, axis titles larger; all readable in both themes.
+        comment: Title scaled for its length, tick/category/legend labels 44 px, axis
+          titles larger; all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; Legal's close dots stay distinct.
+        comment: No text collisions; the legend sits above the first row clear of
+          the data; November's near-coincident dots are permitted and the green crescent
+          stays visible.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dots at dots_size=24 prominent for 9 rows; connectors thin but visible
-          in both themes; legend swatches match the dot fills.
+        comment: dots_size=24 prominent for 12 rows; connectors thin but visible in
+          both themes; round legend keys match the dots.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: 'Green #009E73 vs lavender #C475FD are CVD-distinguishable; position
-          also separates start from end.'
+          separates them too.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot area now reaches to just above the axis title and legend;
-          no empty band, nothing clipped, title and labels well within the canvas.
+        comment: Drawing fills the canvas from legend to x title; nothing clipped
+          or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Satisfaction Score (out of 100)'' with its unit; ''Department''
-          on the category axis.'
+        comment: '''Mean water temperature (°C)'' and ''Month (depth minus surface,
+          °C)'' are descriptive with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Start dots #009E73 (Imprint 1), end dots #C475FD (Imprint 2), identical
-          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly.'
+        comment: 'Surface #009E73 (Imprint 1), 20 m depth #C475FD (Imprint 2), identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome flips.'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit font sizes, Imprint
-          palette; nothing typographic beyond it.'
+        passed: true
+        comment: 'Typographic care beyond the baseline: true minus signs in the signed
+          differences, one decimal throughout, tick labels nudged off the axis.'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: 'No grid, single left axis line: the spine and grid rules met, nothing
-          beyond.'
+        passed: true
+        comment: Guide color mixed from page and ink so the dotted x guides stay faint
+          in both themes; legend placed compactly above the first row instead of a
+          bottom band.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: The difference written into each category label ('Customer Support
-          (+24)') is a reading aid the implementation chose on top of the required
-          sort, so the order reads at a glance.
+        passed: true
+        comment: Signed depth-minus-surface difference written into every month label
+          lets the seasonal stratification (negative summer, positive winter) read
+          at a glance.
     spec_compliance:
       score: 15
       max: 15
@@ -128,30 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct horizontal dumbbell: two dots and one neutral connector
-          per row, no highlight, reference line or callout.'
+        comment: 'Horizontal dumbbell: two dots and one neutral connector per row,
+          no highlight, reference line or callout.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Horizontal layout, distinct start/end colors named in a legend,
-          sorted by difference, thin subtle connectors: every Notes and A-good-version
-          bullet met.'
+        comment: 'Horizontal, two named colors in a legend, months in calendar order,
+          thin subtle connector, November''s overlap shows both dots plus a difference
+          label: every Notes and good-version bullet met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Departments on y, scores on x; every dot at its value; x range 35-95
-          covers 45-85 with readable 10-point ticks.
+        comment: Months on y, temperature on x; every dot at its value; x range −0.4
+          to 21.9 covers 0.6–20.9 with 2 °C ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Employee Satisfaction · dumbbell-basic · python · pygal ·
-          anyplot.ai' in the mandated format; legend names Before/After policy change.
+        comment: '''Lake Temperature by Month · dumbbell-basic · python · pygal ·
+          anyplot.ai''; legend ''Surface'' / ''20 m depth''.'
     data_quality:
       score: 15
       max: 15
@@ -161,22 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Gaps of different length, a near-coincident pair and one reversed
-          row (Legal): all aspects of a dumbbell.'
+        comment: Gaps from 0.1 to 13.6 °C, a near-coincident row (November) and rows
+          running the other way (December–March).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Employee satisfaction before/after a policy change across named
-          departments: neutral and plausible.'
+        comment: 'Invented lake''s surface vs 20 m temperature over a year: neutral,
+          physically plausible stratification and autumn overturn.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Scores 45-85 of 100, changes -3 to +24: realistic survey magnitudes;
-          the Notes carry no Check values.'
+        comment: Surface 0.6–20.9 °C, depth 2.8–8.3 °C; checked label differences
+          against the data (Jan +1.5, Jul −13.6, Aug −13.4, Nov +0.1). No Check values
+          in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -186,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script Imports -> Data -> Plot -> Save, no functions or classes.
+        comment: Flat script Imports → Data → Plot → Save, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact; pandas assign/sort for the delta, one loop for both dot
-          series.
+        comment: One interrupted connector series (allow_interruptions + None) instead
+          of a series per row; one loop for both dot series.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,29 +226,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'pygal.XY with dict y_labels for a categorical axis and per-series
-          stroke/show_dots/stroke_style overrides: the idiomatic pygal way to build
-          a dumbbell from its own series.'
+        passed: true
+        comment: pygal.XY with dict y_labels for a categorical axis, per-series stroke/show_dots/stroke_style
+          overrides, allow_interruptions with None gaps to draw all connectors as
+          one series.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-point 'label' values feed pygal's native SVG tooltips in the
-          HTML output; nothing else pygal-specific.
+        passed: true
+        comment: pygal's css option with inline rules (round legend keys, non-clickable
+          legend), per-point labels feeding native SVG tooltips with tooltip_font_size.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T10:43:28Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T09:11:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - manual-ticks
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
+  - grid-styling
