@@ -2,7 +2,7 @@
 
 ## Description
 
-A donut chart (ring chart) showing proportions of categorical data as segments of a ring, with a hollow center. Similar to pie charts but the empty center can display summary statistics or additional information. The ring format can be easier to read when comparing segment sizes.
+A donut chart (ring chart) showing proportions of categorical data as segments of a ring, with a hollow center. Similar to pie charts but the empty center can display summary statistics or additional information. A ring is read about as accurately as a pie; the printed percentages carry the exact comparison.
 
 ## Applications
 
