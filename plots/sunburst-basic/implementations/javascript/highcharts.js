@@ -1,114 +1,134 @@
 // anyplot.ai
 // sunburst-basic: Basic Sunburst Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 75/100 | Created: 2026-07-26
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: square
 
-// Only the core Highcharts bundle is loaded (no `sunburst`/`treemap` module),
-// so the rings are drawn natively with `chart.renderer.arc()` — the same
-// public SVGRenderer method the core pie series itself draws slices with.
-// Angles are accumulated per branch, then per leaf within each branch, so
-// inner segments always encompass the angular span of their children. The
-// Compute branch carries an optional 3rd (environment) level to demonstrate
-// the plot type's multi-level depth — a sunburst need not go equally deep on
-// every path, so the other 3 branches simply terminate at ring 2.
-
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: cloud infrastructure spend by category and service --------------
-// (USD thousands / year). 4 root categories, 14 leaves; Compute's 4 leaves
-// further split by environment for a 3rd-ring example.
-const DATA = [
-  {
-    level1: "Compute",
-    level2: "Web Servers",
-    value: 420,
-    level3: [
-      { name: "Prod", value: 300 },
-      { name: "Staging", value: 120 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "Batch Jobs",
-    value: 260,
-    level3: [
-      { name: "Scheduled", value: 180 },
-      { name: "Ad-hoc", value: 80 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "ML Training",
-    value: 180,
-    level3: [
-      { name: "Training", value: 130 },
-      { name: "Inference", value: 50 },
-    ],
-  },
-  {
-    level1: "Compute",
-    level2: "CI/CD Runners",
-    value: 90,
-    level3: [
-      { name: "Linux", value: 60 },
-      { name: "Windows", value: 30 },
-    ],
-  },
-  { level1: "Storage", level2: "Object Storage", value: 310 },
-  { level1: "Storage", level2: "Block Volumes", value: 150 },
-  { level1: "Storage", level2: "Backups", value: 95 },
-  { level1: "Networking", level2: "Load Balancers", value: 140 },
-  { level1: "Networking", level2: "CDN", value: 120 },
-  { level1: "Networking", level2: "VPN Gateways", value: 55 },
-  { level1: "Databases", level2: "Relational", value: 260 },
-  { level1: "Databases", level2: "Analytics Warehouse", value: 175 },
-  { level1: "Databases", level2: "Cache", value: 70 },
-  { level1: "Databases", level2: "Search Index", value: 60 },
+// Columns: set these to your data's column names
+const CATEGORY = "Category"; // role: level_1
+const SERVICE = "Service"; // role: level_2
+const ENVIRONMENT = "Environment"; // role: level_3
+const SPEND = "Spend (USD thousands/year)"; // role: value
+
+// Data: one row per deepest segment; only Compute goes a level deeper
+const data = [
+  { [CATEGORY]: "Compute", [SERVICE]: "Web Servers", [ENVIRONMENT]: "Prod", [SPEND]: 300 },
+  { [CATEGORY]: "Compute", [SERVICE]: "Web Servers", [ENVIRONMENT]: "Staging", [SPEND]: 120 },
+  { [CATEGORY]: "Compute", [SERVICE]: "Batch Jobs", [ENVIRONMENT]: "Scheduled", [SPEND]: 180 },
+  { [CATEGORY]: "Compute", [SERVICE]: "Batch Jobs", [ENVIRONMENT]: "Ad-hoc", [SPEND]: 80 },
+  { [CATEGORY]: "Compute", [SERVICE]: "ML Training", [ENVIRONMENT]: "Training", [SPEND]: 130 },
+  { [CATEGORY]: "Compute", [SERVICE]: "ML Training", [ENVIRONMENT]: "Inference", [SPEND]: 50 },
+  { [CATEGORY]: "Compute", [SERVICE]: "CI/CD Runners", [ENVIRONMENT]: "Linux", [SPEND]: 60 },
+  { [CATEGORY]: "Compute", [SERVICE]: "CI/CD Runners", [ENVIRONMENT]: "Windows", [SPEND]: 30 },
+  { [CATEGORY]: "Storage", [SERVICE]: "Object Storage", [ENVIRONMENT]: null, [SPEND]: 310 },
+  { [CATEGORY]: "Storage", [SERVICE]: "Block Volumes", [ENVIRONMENT]: null, [SPEND]: 150 },
+  { [CATEGORY]: "Storage", [SERVICE]: "Backups", [ENVIRONMENT]: null, [SPEND]: 95 },
+  { [CATEGORY]: "Networking", [SERVICE]: "Load Balancers", [ENVIRONMENT]: null, [SPEND]: 140 },
+  { [CATEGORY]: "Networking", [SERVICE]: "CDN", [ENVIRONMENT]: null, [SPEND]: 120 },
+  { [CATEGORY]: "Networking", [SERVICE]: "VPN Gateways", [ENVIRONMENT]: null, [SPEND]: 55 },
+  { [CATEGORY]: "Databases", [SERVICE]: "Relational", [ENVIRONMENT]: null, [SPEND]: 260 },
+  { [CATEGORY]: "Databases", [SERVICE]: "Analytics Warehouse", [ENVIRONMENT]: null, [SPEND]: 175 },
+  { [CATEGORY]: "Databases", [SERVICE]: "Cache", [ENVIRONMENT]: null, [SPEND]: 70 },
+  { [CATEGORY]: "Databases", [SERVICE]: "Search Index", [ENVIRONMENT]: null, [SPEND]: 60 },
 ];
 
-// First categorical series is always the brand green (Imprint position 1);
-// the remaining root categories follow the canonical order. Every leaf keeps
-// its parent's hue (lightened) so the branch stays identifiable ring-to-ring.
-const CATEGORIES = ["Compute", "Storage", "Networking", "Databases"];
-const branches = CATEGORIES.map((name, i) => {
-  const leaves = DATA.filter((d) => d.level1 === name);
-  return { name, color: t.palette[i], leaves, total: leaves.reduce((s, d) => s + d.value, 0) };
-});
-const grandTotal = branches.reduce((s, b) => s + b.total, 0);
+// Plot: group the rows into the three ring levels, in order of appearance
+const sum = (rows) => rows.reduce((s, d) => s + d[SPEND], 0);
+const unique = (values) => [...new Set(values)];
+const money = (v) => `$${v.toLocaleString("en-US")}K`;
+const grandTotal = sum(data);
 
-// --- Color + label helpers ---------------------------------------------------
+// Imprint order for the root categories; each branch's lighter tints follow its hue
 const mix = (hex, target, amount) => {
   const a = parseInt(hex.slice(1), 16);
   const b = parseInt(target.slice(1), 16);
-  const chan = (shift) => {
-    const c1 = (a >> shift) & 255;
-    const c2 = (b >> shift) & 255;
-    return Math.round(c1 + (c2 - c1) * amount);
-  };
+  const chan = (shift) => Math.round(((a >> shift) & 255) + (((b >> shift) & 255) - ((a >> shift) & 255)) * amount);
   return `#${[16, 8, 0].map((s) => chan(s).toString(16).padStart(2, "0")).join("")}`;
 };
-const luma = (hex) => {
+const labelInk = (hex) => {
   const c = parseInt(hex.slice(1), 16);
-  const r = (c >> 16) & 255;
-  const g = (c >> 8) & 255;
-  const b = c & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return (0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255)) / 255 > 0.55 ? "#1A1A17" : "#FFFDF6";
 };
-const labelColorFor = (bgHex) => (luma(bgHex) > 0.55 ? "#1A1A17" : "#FFFDF6");
-const money = (v) => `$${v.toLocaleString("en-US")}K`;
 
-// --- Chart shell (no series/axes — both rings are drawn by hand) -----------
+const categories = unique(data.map((d) => d[CATEGORY]));
+const services = unique(data.map((d) => `${d[CATEGORY]}|${d[SERVICE]}`)).map((key) => {
+  const [category, service] = key.split("|");
+  return { category, service, rows: data.filter((d) => d[CATEGORY] === category && d[SERVICE] === service) };
+});
+const hue = (category) => t.palette[categories.indexOf(category) % t.palette.length];
+
+// A point's centre angle (clockwise from 12 o'clock), cumulated over a list of values
+const withAngles = (items, valueOf) => {
+  let cursor = 0;
+  return items.map((item) => {
+    const span = (valueOf(item) / grandTotal) * 360;
+    const mid = cursor + span / 2;
+    cursor += span;
+    return { item, mid };
+  });
+};
+// Radial labels read outward on the right half and inward on the left, never upside down
+const radialRotation = (mid) => (mid <= 180 ? mid - 90 : mid + 90);
+
+const ring1 = withAngles(categories, (c) => sum(data.filter((d) => d[CATEGORY] === c))).map(({ item, mid }) => {
+  const value = sum(data.filter((d) => d[CATEGORY] === item));
+  return { name: item, y: value, color: hue(item), custom: { text: item, path: item, mid, ink: labelInk(hue(item)) } };
+});
+const ring2 = withAngles(services, (s) => sum(s.rows)).map(({ item, mid }) => {
+  const fill = mix(hue(item.category), "#FFFFFF", 0.32);
+  return {
+    name: item.service,
+    y: sum(item.rows),
+    color: fill,
+    custom: { text: item.service, path: `${item.category} → ${item.service}`, mid, ink: labelInk(fill) },
+  };
+});
+// Ring 3 covers Compute's environments only; the rest of the circle stays an invisible gap
+const ring3 = services
+  .flatMap((s) => (s.rows[0][ENVIRONMENT] == null ? [] : s.rows.map((d) => ({ s, d }))))
+  .concat([{ s: null, d: null }]);
+let ring3Cursor = 0;
+const ring3Points = ring3.map(({ s, d }) => {
+  if (!d) {
+    const rest = grandTotal - ring3Cursor;
+    return { name: "", y: rest, color: "transparent", borderWidth: 0, enableMouseTracking: false, dataLabels: { enabled: false } };
+  }
+  const span = d[SPEND];
+  const mid = ((ring3Cursor + span / 2) / grandTotal) * 360;
+  ring3Cursor += span;
+  const fill = mix(hue(d[CATEGORY]), "#FFFFFF", 0.55);
+  return {
+    name: d[ENVIRONMENT],
+    y: d[SPEND],
+    color: fill,
+    custom: { text: d[ENVIRONMENT], path: `${d[CATEGORY]} → ${d[SERVICE]} → ${d[ENVIRONMENT]}`, mid, ink: labelInk(fill) },
+  };
+});
+
+// Ring geometry as shares of the outer radius; the outer ring spans 90% of the canvas width
+const CANVAS = 1200;
+const OUTER_D = 0.9 * CANVAS;
+const R = OUTER_D / 2;
+const rings = [
+  { inner: 0.17, outer: 0.37, points: ring1, font: 17, weight: "700", radial: false },
+  { inner: 0.375, outer: 0.7, points: ring2, font: 14, weight: "600", radial: true },
+  { inner: 0.705, outer: 1, points: ring3Points, font: 14, weight: "600", radial: true },
+];
+
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginTop: 130,
-    marginBottom: 70,
-    marginLeft: 140,
-    marginRight: 140,
+    spacing: [18, 0, 0, 0],
+    marginTop: CANVAS - OUTER_D - 20,
+    marginBottom: 20,
+    marginLeft: (CANVAS - OUTER_D) / 2,
+    marginRight: (CANVAS - OUTER_D) / 2,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -117,174 +137,55 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Cloud infrastructure spend by category (inner ring), service (middle ring), and Compute's environment split (outer ring) — USD thousands/year, arc angle ∝ spend",
+    text: "Cloud infrastructure spend by category (inner ring), service (middle ring), and the split of each Compute service (outer ring) — USD thousands/year, arc angle ∝ spend",
     style: { color: t.inkSoft, fontSize: "14px" },
+    widthAdjust: -120,
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
+  tooltip: {
+    useHTML: false,
+    pointFormatter() {
+      return `${this.custom.path}: <b>${money(this.y)}</b> (${((this.y / grandTotal) * 100).toFixed(1)}%)`;
+    },
+    headerFormat: "",
+  },
+  plotOptions: {
+    series: { animation: false },
+    pie: {
+      startAngle: 0,
+      borderWidth: 2,
+      borderColor: t.pageBg,
+      center: ["50%", "50%"],
+      states: { inactive: { opacity: 0.35 }, hover: { halo: null, brightness: 0 } },
+    },
+  },
+  series: rings.map((ring, i) => ({
+    type: "pie",
+    name: [CATEGORY, SERVICE, ENVIRONMENT][i],
+    size: `${ring.outer * 100}%`,
+    innerSize: `${(ring.inner / ring.outer) * 100}%`,
+    data: ring.points,
+    dataLabels: { enabled: false },
+  })),
 });
 
-// --- Layout: concentric rings sized from the plot's own pixel space --------
-const cx = chart.plotLeft + chart.plotWidth / 2;
-const cy = chart.plotTop + chart.plotHeight / 2;
-const maxR = Math.min(chart.plotWidth, chart.plotHeight) / 2;
-
-// Ring 1 (short branch names) stays thin, ring 2 (longest labels, e.g.
-// "Analytics Warehouse") keeps most of the original 2-ring radius so its
-// labels still have enough arc length to fit, and ring 3 (short env names)
-// takes the remainder.
-const holeR = maxR * 0.16;
-const innerR1 = holeR;
-const outerR1 = innerR1 + maxR * 0.2;
-const innerR2 = outerR1 + maxR * 0.01;
-const outerR2 = innerR2 + maxR * 0.3;
-const innerR3 = outerR2 + maxR * 0.01;
-const outerR3 = innerR3 + maxR * 0.14;
-
-const TAU = Math.PI * 2;
-const TOP = -Math.PI / 2; // renderer.arc: 0 = 3 o'clock, -PI/2 = 12 o'clock, clockwise
-
-const g = chart.renderer.g("sunburst").add();
-const arcs = []; // { el, branchIndex } — driving the hover-highlight below
-
-// Draws one ring wedge, an optional centered label, and a native hover
-// tooltip (<title>) — the same hand-drawn-tooltip technique used for the
-// sankey diagram, since no series/tooltip module is loaded either.
-//
-// Labels shrink-to-fit: rather than an all-or-nothing check at the nominal
-// fontSize (which let a bigger segment with a long name lose its label to a
-// smaller segment with a short one), we step the size down to minFontSize
-// and take the largest size that actually fits the wedge's arc length. A
-// value-ranked segment therefore keeps a (possibly smaller) label instead of
-// being dropped outright.
-function drawWedge(innerR, outerR, start, end, fill, branchIndex, tooltipText, labelText, fontSize, minFontSize, fontWeight) {
-  const el = chart.renderer
-    .arc(cx, cy, outerR, innerR, start, end)
-    .attr({ fill, stroke: t.pageBg, "stroke-width": 2 })
-    .css({ cursor: "pointer" })
-    .add(g);
-  const titleEl = document.createElementNS("http://www.w3.org/2000/svg", "title");
-  titleEl.textContent = tooltipText;
-  el.element.appendChild(titleEl);
-  arcs.push({ el, branchIndex, baseFill: fill });
-
-  const span = end - start;
-  const midR = (innerR + outerR) / 2;
-  const arcLen = midR * span;
-  let size = fontSize;
-  while (size >= minFontSize) {
-    const estWidth = labelText.length * size * 0.58 + 8;
-    if (arcLen >= estWidth && outerR - innerR >= size * 1.6) break;
-    size -= 1;
-  }
-  if (labelText && size >= minFontSize) {
-    const mid = (start + end) / 2;
-    const lx = cx + midR * Math.cos(mid);
-    const ly = cy + midR * Math.sin(mid);
+// Segment names sit at the middle of each ring, upright for ring 1 and radial for rings 2 and 3
+chart.series.forEach((series, i) => {
+  const [cx, cy, size, inner] = series.center;
+  const midR = (size / 2 + inner / 2) / 2;
+  series.points.forEach((point) => {
+    if (!point.custom) return;
+    const rad = (point.custom.mid * Math.PI) / 180;
+    const x = cx + chart.plotLeft + midR * Math.sin(rad);
+    const y = cy + chart.plotTop - midR * Math.cos(rad);
+    const rotation = rings[i].radial ? radialRotation(point.custom.mid) : 0;
     chart.renderer
-      .text(labelText, lx, ly + size * 0.35)
-      .attr({ align: "center", zIndex: 5 })
-      .css({ color: labelColorFor(fill), fontSize: `${size}px`, fontWeight, pointerEvents: "none" })
-      .add(g);
-  }
-  return el;
-}
-
-// --- Ring 1: root categories -------------------------------------------------
-let cursor = TOP;
-branches.forEach((branch, i) => {
-  const start = cursor;
-  const end = start + (branch.total / grandTotal) * TAU;
-  cursor = end;
-  const pct = ((branch.total / grandTotal) * 100).toFixed(1);
-  drawWedge(innerR1, outerR1, start, end, branch.color, i, `${branch.name}: ${money(branch.total)} (${pct}%)`, branch.name, 17, 14, "600");
-});
-
-// --- Ring 2: services, angularly nested under their parent category --------
-cursor = TOP;
-branches.forEach((branch, i) => {
-  const leafColor = mix(branch.color, "#FFFFFF", 0.32);
-  branch.leaves.forEach((leaf) => {
-    const start = cursor;
-    const end = start + (leaf.value / grandTotal) * TAU;
-    cursor = end;
-    const pct = ((leaf.value / grandTotal) * 100).toFixed(1);
-    drawWedge(
-      innerR2,
-      outerR2,
-      start,
-      end,
-      leafColor,
-      i,
-      `${branch.name} → ${leaf.level2}: ${money(leaf.value)} (${pct}%)`,
-      leaf.level2,
-      12,
-      9,
-      "500",
-    );
+      .text(point.custom.text, x, y + rings[i].font * 0.35)
+      .attr({ align: "center", rotation, rotationOriginX: x, rotationOriginY: y, zIndex: 5 })
+      .css({ color: point.custom.ink, fontSize: `${rings[i].font}px`, fontWeight: rings[i].weight, pointerEvents: "none" })
+      .add();
   });
 });
-
-// --- Ring 3: environment split for Compute's services only -----------------
-// Only branches whose leaves carry a `level3` array go a level deeper; the
-// other branches simply have no arcs drawn in this radial band, which is a
-// valid (and common) uneven-depth sunburst shape.
-cursor = TOP;
-branches.forEach((branch, i) => {
-  const childColor = mix(branch.color, "#FFFFFF", 0.55);
-  branch.leaves.forEach((leaf) => {
-    const leafStart = cursor;
-    const leafEnd = leafStart + (leaf.value / grandTotal) * TAU;
-    cursor = leafEnd;
-    if (!leaf.level3) return;
-    let childCursor = leafStart;
-    leaf.level3.forEach((child) => {
-      const start = childCursor;
-      const end = start + (child.value / leaf.value) * (leafEnd - leafStart);
-      childCursor = end;
-      const pct = ((child.value / grandTotal) * 100).toFixed(1);
-      drawWedge(
-        innerR3,
-        outerR3,
-        start,
-        end,
-        childColor,
-        i,
-        `${branch.name} → ${leaf.level2} → ${child.name}: ${money(child.value)} (${pct}%)`,
-        child.name,
-        10,
-        8,
-        "500",
-      );
-    });
-  });
-});
-
-// Genuine hover-highlight for the HTML view: dim every wedge outside the
-// hovered branch (root + its own services), no series/tooltip module needed.
-arcs.forEach((arc) => {
-  arc.el.on("mouseover", () => {
-    arcs.forEach((other) => other.el.attr({ "fill-opacity": other.branchIndex === arc.branchIndex ? 1 : 0.25 }));
-  });
-  arc.el.on("mouseout", () => {
-    arcs.forEach((other) => other.el.attr({ "fill-opacity": 1 }));
-  });
-});
-
-// --- Center label: grand total ----------------------------------------------
-chart.renderer
-  .text(money(grandTotal), cx, cy - 4)
-  .attr({ align: "center" })
-  .css({ color: t.ink, fontSize: "24px", fontWeight: "700" })
-  .add(g);
-chart.renderer
-  .text("total spend / year", cx, cy + 20)
-  .attr({ align: "center" })
-  .css({ color: t.inkSoft, fontSize: "13px" })
-  .add(g);
 
 // Static-frame timing signal for the harness.
 window.__anyplotReady = true;
