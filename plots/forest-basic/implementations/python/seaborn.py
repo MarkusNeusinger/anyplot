@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 forest-basic: Meta-Analysis Forest Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-21
+Quality: 79/100 | Updated: 2026-12-26
 """
 
 import os
@@ -43,47 +43,49 @@ sns.set_theme(
 NULL_EFFECT = 0  # a mean difference of zero means no effect
 Z_95 = 1.96  # two-sided 95 % interval
 POOLED_LABEL = "Pooled Estimate"
+OUTCOME = "Mean difference in indoor temperature (°C, 95% CI)"
 
 # Columns: set these to your table's column names
 STUDY = "Study"  # role: study
-EFFECT = "Mean Difference (Treatment - Control)"  # role: effect_size
+EFFECT = "Mean difference (°C)"  # role: effect_size
 CI_LOWER = "CI lower"  # role: ci_lower
 CI_UPPER = "CI upper"  # role: ci_upper
 WEIGHT = "Weight (%)"  # role: weight
 
 # Data: replace this block with your own table, for example df = pd.read_csv("studies.csv")
-# Meta-analysis of treatment effect (mean difference) from 10 randomized trials
-_effects = [-0.45, 0.12, -0.28, -0.52, 0.05, -0.38, -0.15, -0.42, -0.22, -0.35]
-_half_widths = [0.35, 0.28, 0.42, 0.25, 0.55, 0.32, 0.38, 0.30, 0.45, 0.28]
+# Nine invented trials of home insulation; the weights follow from the interval widths
+_effects = [0.95, 1.10, 0.72, 1.24, 0.61, 1.46, 0.86, 1.32, 0.48]
+_widths = [0.6, 0.8, 1.0, 1.8, 1.4, 2.2, 1.6, 2.0, 1.2]
 df = pd.DataFrame(
     {
         STUDY: [
-            "Smith et al. 2018",
-            "Johnson et al. 2019",
-            "Williams et al. 2019",
-            "Brown et al. 2020",
-            "Davis et al. 2020",
-            "Miller et al. 2021",
-            "Wilson et al. 2021",
-            "Moore et al. 2022",
-            "Taylor et al. 2022",
-            "Anderson et al. 2023",
+            "Holmsund 2019",
+            "Norrby 2018",
+            "Sundsvall 2020",
+            "Östersund 2021",
+            "Luleå 2017",
+            "Falun 2022",
+            "Gävle 2018",
+            "Umeå 2023",
+            "Kalix 2019",
         ],
         EFFECT: _effects,
-        CI_LOWER: [e - w for e, w in zip(_effects, _half_widths, strict=True)],
-        CI_UPPER: [e + w for e, w in zip(_effects, _half_widths, strict=True)],
-        WEIGHT: [12.5, 8.2, 6.8, 14.1, 5.5, 10.3, 7.9, 11.8, 6.2, 9.7],
+        CI_LOWER: [e - w / 2 for e, w in zip(_effects, _widths, strict=True)],
+        CI_UPPER: [e + w / 2 for e, w in zip(_effects, _widths, strict=True)],
     }
 )
+_inverse_variance = (Z_95 * 2 / (df[CI_UPPER] - df[CI_LOWER])) ** 2
+df[WEIGHT] = 100 * _inverse_variance / _inverse_variance.sum()
 
 # Plot: reads only df and the constants above
 df = df.sort_values(EFFECT, ascending=True).reset_index(drop=True)
 n_studies = len(df)
 
-# Pooled estimate: weighted mean with a standard error from the interval half-widths
-half_widths = (df[CI_UPPER] - df[CI_LOWER]) / 2
-pooled = np.average(df[EFFECT], weights=df[WEIGHT])
-pooled_se = np.sqrt(1 / np.sum(df[WEIGHT] / half_widths**2))
+# Pooled estimate: inverse-variance weights from the drawn intervals
+standard_errors = (df[CI_UPPER] - df[CI_LOWER]) / (2 * Z_95)
+inverse_variance = 1 / standard_errors**2
+pooled = np.average(df[EFFECT], weights=inverse_variance)
+pooled_se = np.sqrt(1 / inverse_variance.sum())
 pooled_lo, pooled_hi = pooled - Z_95 * pooled_se, pooled + Z_95 * pooled_se
 
 # Rows: pooled diamond at y=0, studies above it
@@ -95,14 +97,15 @@ ax.set_facecolor(PAGE_BG)
 
 ax.hlines(df["row"], df[CI_LOWER], df[CI_UPPER], color=BRAND, linewidth=1.4, zorder=1)
 
-# Marker area proportional to study weight
-area_per_weight = 16
+# Marker area proportional to study weight, the largest well inside its row
+max_marker_area = 170
+area_per_weight = max_marker_area / df[WEIGHT].max()
 sns.scatterplot(
     data=df,
     x=EFFECT,
     y="row",
     size=WEIGHT,
-    sizes=(df[WEIGHT].min() * area_per_weight, df[WEIGHT].max() * area_per_weight),
+    sizes=(df[WEIGHT].min() * area_per_weight, max_marker_area),
     color=BRAND,
     edgecolor=PAGE_BG,
     linewidth=0.8,
@@ -136,18 +139,18 @@ ax.set_yticks([*df["row"], diamond_y + diamond_h / 2], [*df[STUDY], POOLED_LABEL
 ax.get_yticklabels()[-1].set_fontweight("bold")
 ax.tick_params(axis="y", length=0, pad=6)
 
-# Effect and interval values right of the data, x in axes fraction
+# Effect and interval values right of the axis, x in axes fraction
 rows_text = [
     (r, e, lo, hi, False) for r, e, lo, hi in zip(df["row"], df[EFFECT], df[CI_LOWER], df[CI_UPPER], strict=True)
 ]
 rows_text.append((diamond_y + diamond_h / 2, pooled, pooled_lo, pooled_hi, True))
 for y, e, lo, hi, bold in rows_text:
     ax.text(
-        0.80,
+        1.02,
         y,
         f"{e:.2f} [{lo:.2f}, {hi:.2f}]",
         transform=ax.get_yaxis_transform(),
-        fontsize=7,
+        fontsize=8,
         va="center",
         ha="left",
         family="monospace",
@@ -155,19 +158,25 @@ for y, e, lo, hi, bold in rows_text:
         color=INK_SOFT,
     )
 
-# Limits: room on the left of the data for nothing, on the right for the value column
+# Limits: the axis ends just past the farthest interval
 x_lo, x_hi = df[CI_LOWER].min(), df[CI_UPPER].max()
 span = x_hi - x_lo
-ax.set_xlim(x_lo - 0.15 * span, x_hi + 0.90 * span)
+ax.set_xlim(x_lo - 0.08 * span, x_hi + 0.03 * span)
 ax.set_ylim(-0.1, n_studies + 1.1)
 
-ax.set_xlabel(EFFECT, fontsize=10)
+ax.set_xlabel(OUTCOME, fontsize=10)
 ax.set_ylabel("")
-ax.set_title("forest-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=10, color=INK)
+ax.set_title(
+    "Home Insulation and Indoor Warmth · forest-basic · python · seaborn · anyplot.ai",
+    fontsize=12,
+    fontweight="medium",
+    pad=10,
+    color=INK,
+)
 ax.tick_params(axis="x", labelsize=8)
 ax.grid(axis="x", alpha=0.1, linestyle="--", color=INK, linewidth=0.6)
 ax.grid(axis="y", visible=False)
 sns.despine(left=True)
 
-plt.subplots_adjust(left=0.17, right=0.97, top=0.91, bottom=0.12)
+plt.subplots_adjust(left=0.16, right=0.83, top=0.91, bottom=0.12)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
