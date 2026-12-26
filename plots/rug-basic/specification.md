@@ -2,7 +2,7 @@
 
 ## Description
 
-A rug plot displays individual data points as small tick marks along an axis, typically at the bottom or side of another plot. Unlike histograms or density plots that bin data, rug plots show the exact location of every observation. They reveal clustering patterns, gaps in data, and the precise distribution of values with minimal visual footprint.
+A rug plot displays individual data points as small tick marks along an axis, typically at the bottom or side of another plot. Unlike histograms, which bin the data, or density plots, which smooth it, rug plots show the exact location of every observation. They reveal clustering patterns, gaps in data, and the precise distribution of values with minimal visual footprint.
 
 ## Applications
 
@@ -23,6 +23,7 @@ A rug plot displays individual data points as small tick marks along an axis, ty
 - Tick height should be consistent and small relative to the plot
 - Position along x-axis by default, but can be placed on y-axis
 - Works best as a complement to histograms, density plots, or scatter plots
+- A complement agrees with the ticks: a histogram counts every observation, and a density curve dips over a wide bare gap and runs out toward zero at both ends, or stops at a limit the values cannot pass, such as zero for a duration
 
 ## What a good version looks like
 

@@ -25,13 +25,14 @@ A heatmap wrapped around a circle where the angular axis represents a cyclic var
 - Radial axis extends outward from center; innermost ring is the first radial category
 - Use a sequential colormap for single-sign data or a diverging colormap when data has a meaningful midpoint
 - Label angular positions at readable intervals (e.g., 12am, 6am, 12pm, 6pm for hourly data)
+- Label the rings, every one or, when there are many, at a regular interval, each label halfway between the inner and outer edge of its own ring and ideally where it leaves the cell colors readable
 - Include a colorbar legend for value interpretation
 - Consider adding thin gridlines or borders between cells for readability
 - Outer rings have larger area than inner rings; interpret color (not area) as the encoded channel
 
 ## What a good version looks like
 
-- A good version shows: each cell as a ring segment at its angular and radial category, the rings concentric with the first radial category innermost, as the Notes ask, and each ring identifiable by a label.
+- A good version shows: each cell as a ring segment at its angular and radial category, the rings concentric with the first radial category innermost, as the Notes ask, and the rings identifiable by labels, each on the ring it names or, outside the circle, level with that ring where it crosses the top spoke.
 - A good version shows: the angular axis closing on itself, the last angular bin directly next to the first with no gap or seam between them, as the Notes ask, and angular labels at readable intervals in cyclic order.
 - A good version shows: a sequential colormap for single-sign data, or a diverging one centered on the midpoint when the data has a meaningful midpoint, as the Notes ask, with the color bar the Notes ask for.
 - A good version shows: the segments of each ring in equal angular widths, tiling the ring; thin gridlines or borders between cells, if drawn, stay subordinate to the cell colors.
