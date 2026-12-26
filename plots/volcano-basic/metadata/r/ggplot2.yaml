@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: volcano-basic
 created: '2026-09-09T21:56:12Z'
-updated: '2026-12-06T23:55:07Z'
+updated: '2026-12-26T19:49:15Z'
 generated_by: claude-sonnet
-workflow_run: 47718396711
+workflow_run: 51998651564
 issue: 2924
 language_version: 4.6.1
 library_version: 4.0.3
@@ -15,42 +15,42 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - 'Two-tier marker hierarchy: small gray points (size 1.0, alpha 0.22) let the ~2,100-feature
-    base mass read as density, while larger alpha-0.8 red/blue points make both significant
-    arms stand out (C3, C4)'
-  - All three threshold lines at their exact values (-log10(0.05) = 1.30 computed,
-    ±1), dashed in INK_SOFT, visible through the points in both themes and directly
-    labelled 'p = 0.05', '2-fold down', '2-fold up' at the panel edges, clear of the
-    data (C2, SC-04)
-  - Realistic HGNC-style gene symbols (IFIT22, FGF20, GATA21, RHO9, CCL38, SMAD4)
-    on the top three hits per direction, italic and in their status color
-  - 'Theme tokens threaded through every element: no dark-on-dark or light-on-light
-    text, identical semantic red/blue in both renders'
-  - plotmath expression(-Log[10]) typesets the y-axis title with a real subscript;
-    per-layer data subsets in geom_point and a named scale_color_manual keep the grammar
-    idiomatic
-  - 'Adaptable layout: column-name constants with .data[[...]] and a tibble built
-    with !!COL := in a replaceable Data block'
+  - 'Two-tier marker hierarchy: 9,000 small gray points at alpha 0.22 read as a V-shaped
+    density cloud while larger alpha-0.8 red/blue points make each colored hit stronger
+    than a gray one in both themes (C3, C4)'
+  - Threshold lines at their exact values (-log10(0.05)=1.30 computed, ±1), dashed
+    in INK_SOFT and drawn over the points, with short edge labels 'p = 0.05', '2-fold
+    down', '2-fold up' clear of the data (C2)
+  - Six gene names right beside their own points, up names right and down names left,
+    with an inner-side flip for close pairs, in the text color and clear of each other
+  - Raw p-values computed from a z statistic with pnorm(log.p = TRUE), so tiny p-values
+    stay finite and the arms rise loosely with fold change
+  - 'Axis titles say what is drawn: the comparison (foragers vs. nurses) on x, raw
+    p-values with a plotmath subscript on y'
+  - Theme tokens threaded through every element; identical red/blue in both renders,
+    no dark-on-dark text
   weaknesses:
-  - 'Suggestion: the gene names sit up to about 2 units above and 0.35 units beside
-    their points with no leader line (IFIT22 floats in empty space above the left
-    arm); a thin geom_segment from each label to its point would make the pairing
-    unambiguous.'
+  - 'VQ-03 (both): the ''Not significant'' legend glyph is drawn at the gray marks''
+    size 1.0 and alpha 0.22, a faint dot that barely reads beside the red and blue
+    keys → an opaque, larger key glyph. Likely cause: no guide_legend(override.aes
+    = list(size = 2.5, alpha = 1)).'
+  - 'Suggestion: a short count per status in the legend labels (the spec allows it)
+    would quantify the up/down split.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title 'volcano-basic · r · ggplot2 · anyplot.ai' top left; 'Status' legend centered under it (Not significant / Up-regulated / Down-regulated); x 'Log2 Fold Change' (-5.0 to 5.0), y '-Log10 (p-value)' with plotmath subscript (0 to 7.5, data to ~8.6); dark ink text, subtle grid, left/bottom axis lines. Threshold labels 'p = 0.05' (right end of the dashed y = 1.3 line), '2-fold down' and '2-fold up' (at the bottom beside the dashed x = ±1 lines) in INK_SOFT, all clear of data.
-      Data: ~2,100 small translucent gray points forming the base mass around x = 0; blue #4467A3 down-regulated arm left of x = -1, red #AE3030 up-regulated arm right of x = 1, all above y = 1.3; six italic gene names in status color (IFIT22, FGF20, GATA21 / RHO9, CCL38, SMAD4) above their top hits. Spec-mandated gray/red/blue semantics, so first-series green does not apply.
+      Chrome: title 'Genes in the Honeybee Brain · volcano-basic · r · ggplot2 · anyplot.ai' top left; 'Status' legend centered under it (Not significant / Up-regulated / Down-regulated); x 'Log2 Fold Change (foragers vs. nurses)' (-5.0 to 2.5+), y '-Log10 (p-value)' with plotmath subscript (0 to ~13); dark text, subtle grid, left/bottom axis lines. Threshold labels 'p = 0.05', '2-fold down', '2-fold up' at the panel edges in INK_SOFT. All text readable.
+      Data: 9,000 genes; small translucent gray points form a V-shaped cloud densest at the base around zero, rising into two arms with few gray points high between them; blue #4467A3 down-regulated hits left of x = -1 and red #AE3030 up-regulated hits right of x = 1, above y = 1.3, continuing the arms; highest point ~12.9 (HB_6143, down). Six names HB_6143, HB_1800, HB_5133 / HB_5176, HB_3968, HB_6243 in ink color right beside their points. Dashed threshold lines drawn over the points. Semantic gray/red/blue mandated by the spec, so first-series green does not apply. The 'Not significant' legend glyph is a faint dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same title, legend, axis titles, ticks and threshold labels in light ink; grid faint but visible; no dark-on-dark text.
-      Data: red and blue identical to the light render; the gray anchor flips to the lighter muted tone, so the base mass reads as light-gray density; gene labels readable in red/blue on the dark page.
+      Chrome: same title, legend, axis titles, ticks and threshold labels in light ink; grid faint but visible; threshold lines light dashed; no dark-on-dark text.
+      Data: red and blue identical to the light render; the gray flips to the lighter muted tone so the base reads as light-gray density; gene names in light ink readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -58,53 +58,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 12, axis titles 10, ticks/legend
-          8 pt, gene and threshold labels 2.6 mm); everything readable in both themes
+        comment: Sizes set explicitly (title 12, axis titles 10, ticks/legend 8 pt,
+          gene names 2.8 mm, threshold labels 2.6 mm); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or points; threshold labels sit at the
-          panel edges clear of the data
+        comment: No text collides with text or points; gene names sit beside their
+          points, HB_5176 flipped to the inner side clear of HB_3968
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: '2,400 points: gray mass small (1.0) at alpha 0.22, significant arms
-          larger (2.2) at alpha 0.8; legend glyphs visible in both themes'
+        passed: false
+        comment: 9,000 gray points at size 1.0 / alpha 0.22 read as density, colored
+          points 2.2 / alpha 0.8 stand out; but the 'Not significant' legend glyph
+          is a faint tiny dot (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue/gray also separated by position (left/right/center); good
-          luminance contrast
+        comment: Red/blue/gray also separated by position (left arm, right arm, center);
+          good luminance contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; legend directly under the title;
-          balanced margins, nothing cut off
+        comment: Panel fills the 3200x1800 canvas; legend under the title; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Log2 Fold Change and -Log10 (p-value), unitless quantities labelled
-          descriptively
+        comment: x 'Log2 Fold Change (foragers vs. nurses)' names the comparison;
+          y '-Log10 (p-value)' with plotmath subscript names raw p-values
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Spec-mandated semantic colors: Imprint red #AE3030 up, Imprint blue
-          #4467A3 down, theme-adaptive muted gray for not significant; backgrounds
-          #FAF8F1 / #1A1A17'
+          #4467A3 down, theme-adaptive muted gray; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -112,23 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: italic gene names set in their status color; two-tier
-          size/alpha separates the gray mass from the colored arms'
+        comment: 'Beyond baseline: two-tier size/alpha hierarchy separating the gray
+          mass from the colored hits; descriptive title prefix'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: threshold labels tucked into the panel edges (p
-          = 0.05 at the right end, fold labels at the foot of each line) in INK_SOFT,
-          out of the data''s way'
+        comment: 'Beyond baseline: threshold labels tucked at the panel edges; gene
+          names set beside their points with a side flip for crowded pairs; threshold
+          lines drawn over the points'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The size/alpha hierarchy makes the colored arms the focal point over
-          the gray mass
+        comment: The named extremes at the top of each arm draw the eye to the strongest
+          hits; size/alpha hierarchy makes the arms the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -138,29 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct volcano plot; only the threshold lines, status colors and
-          a few top-gene names the Notes allow (C5)
+        comment: Correct volcano plot; only threshold lines, short threshold labels,
+          status colors and six names (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Threshold lines at 1.3 and ±1, gray/red/blue status colors, alpha,
-          top-feature labels all present (C1-C5)
+        comment: Threshold lines at 1.30 and ±1 visible over the points, gray/red/blue
+          status, alpha, a few names right beside their points, y title names raw
+          p-values, x title names the comparison (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = log2FC, y = -log10 p; axes cover all points; every point at its
-          values (only the labels are offset)
+        comment: x = log2FC, y = -log10 p; axes cover all points; only labels are
+          offset, never points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend matches status; threshold lines directly
-          labelled
+        comment: Title 'Genes in the Honeybee Brain · volcano-basic · r · ggplot2
+          · anyplot.ai'; legend matches status colors
     data_quality:
       score: 15
       max: 15
@@ -170,21 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both arms, gray base mass, thresholds and named top hits shown
+        comment: One V-shaped cloud densest at the base around zero, rising into two
+          arms, few points high between them, most points gray, colored hits continuing
+          the arms (C4)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible RNA-seq differential expression with HGNC-style gene symbols
+        comment: 'Invented honeybee forager-vs-nurse brain experiment with locus-tag-style
+          codes HB_xxxx: plausible, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: hline at -log10(0.05)=1.30 computed from P_CUTOFF (line
-          62), vlines at ±FC_CUTOFF=1; p-values to ~1e-8.6 and FC within ±5 plausible
-          for omics'
+        comment: 'Checked: hline at -log10(0.05)=1.30 computed from P_CUTOFF, vlines
+          at ±FC_CUTOFF=1; p-values from a z statistic up to ~1e-12.9, fold changes
+          within about ±4.3; plausible for omics'
     code_quality:
       score: 10
       max: 10
@@ -206,19 +210,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg, scales all used
+        comment: ggplot2, dplyr, ragg, scales (alpha) all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; p-values via pnorm(log.p=TRUE) stay finite
+          for tiny values; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png via ragg::agg_png
+        comment: ggsave plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
       score: 6
       max: 10
@@ -228,19 +233,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: dplyr chain with case_when/slice_max, .data[[...]] pronoun, per-layer
-          data subsets, named scale_color_manual values
+        comment: Per-layer data subsets, dplyr case_when/slice_max/lead, .data[[...]]
+          pronoun, named scale_color_manual
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: plotmath expression(-Log[10]) gives a true subscript on the y-axis
-          title, an R-native typesetting feature
+        comment: plotmath expression(-Log[10]) for a real subscript on the y title,
+          an R-native feature
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T23:52:05Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T19:45:19Z'
 impl_tags:
   dependencies: []
   techniques:
