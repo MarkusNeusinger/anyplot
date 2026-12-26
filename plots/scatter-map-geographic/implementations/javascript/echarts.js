@@ -68,9 +68,11 @@ const data = [
 // an extra library. Equirectangular is an accepted world-map tradeoff. -----
 const NORTH_AMERICA = [
   [-168, 66], [-155, 71], [-140, 70], [-125, 55], [-124, 46], [-120, 34],
-  [-110, 23], [-105, 20], [-97, 16], [-88, 14], [-83, 9], [-79, 8],
-  [-81, 25], [-76, 35], [-70, 41], [-66, 44], [-60, 47], [-55, 51],
-  [-65, 60], [-80, 63], [-100, 70], [-120, 72], [-140, 70], [-155, 71], [-168, 66],
+  [-110, 23], [-105, 20], [-97, 16], [-92, 14.5], [-88, 13], [-86, 11], [-83, 8.5],
+  [-79, 8], [-83, 10], [-88, 16], [-87, 21], [-91, 19], [-97, 22], [-97, 27],
+  [-90, 29], [-84, 30], [-82, 27], [-80, 25], [-76, 35], [-70, 41], [-66, 44],
+  [-60, 47], [-55, 51], [-65, 60], [-80, 63], [-100, 70], [-120, 72], [-140, 70],
+  [-155, 71], [-168, 66],
 ];
 const SOUTH_AMERICA = [
   [-79, 9], [-77, 1], [-80, -4], [-81, -14], [-75, -19], [-70, -30],
@@ -103,7 +105,12 @@ const NEW_GUINEA = [[131, -1], [138, -2], [145, -5], [150, -10], [143, -9], [138
 const NEW_ZEALAND = [[172, -34], [178, -38], [175, -41], [172, -41], [174, -36], [172, -34]];
 const NEW_ZEALAND_S = [[172, -41], [174, -42], [171, -45], [167, -46], [168, -44], [172, -41]];
 const MADAGASCAR = [[44, -25], [47, -25], [50, -15], [49, -12], [44, -17], [44, -25]];
-const CONTINENTS = [NORTH_AMERICA, SOUTH_AMERICA, AFRICA, EURASIA, AUSTRALIA, GREENLAND, BRITAIN, JAPAN, SUMATRA, BORNEO, NEW_GUINEA, NEW_ZEALAND, NEW_ZEALAND_S, MADAGASCAR];
+const ICELAND = [[-24, 65.5], [-22, 66.4], [-16, 66.5], [-13.5, 65], [-18, 63.4], [-22.5, 63.8], [-24, 65.5]];
+const LUZON = [[120, 18], [122, 18.5], [122, 14], [124, 13], [121, 13.5], [120, 16], [120, 18]];
+const VISAYAS = [[122, 11], [125, 12.5], [125.5, 10], [123, 9.5], [122, 11]];
+const MINDANAO = [[122, 7.5], [125, 9.5], [126.6, 8.5], [126.8, 6], [125.5, 5.8], [124, 6.8], [122, 7.5]];
+const TAIWAN = [[120.2, 23], [121, 25.2], [122, 24.5], [120.9, 22], [120.2, 23]];
+const CONTINENTS = [NORTH_AMERICA, SOUTH_AMERICA, AFRICA, EURASIA, AUSTRALIA, GREENLAND, BRITAIN, JAPAN, SUMATRA, BORNEO, NEW_GUINEA, NEW_ZEALAND, NEW_ZEALAND_S, MADAGASCAR, ICELAND, LUZON, VISAYAS, MINDANAO, TAIWAN];
 
 // Fills+outlines one continent polygon; coordinates are projected through the
 // chart's own lon/lat value axes via api.coord (cartesian2d custom series --
@@ -121,6 +128,17 @@ function makeLandRenderer(coords) {
   };
 }
 
+// Imprint marks ramp: [position, hex] stops sampled at 256 even steps
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const even = (stops) => Array.from({ length: 256 }, (_, k) => rampAt(stops, k / 255));
+
 const MAGS = data.map((d) => d[MAGNITUDE]);
 const DEPTHS = data.map((d) => d[DEPTH]);
 const MAG_MIN = Math.min(...MAGS);
@@ -137,7 +155,7 @@ function magSize(mag) {
   return SIZE_MIN + ratio * (SIZE_MAX - SIZE_MIN);
 }
 
-const GRID = { left: 90, top: 140, width: 1300, height: 580 };
+const GRID = { left: 90, top: 140, width: 1300, height: 700 };
 const LON_RANGE = [-180, 180];
 const LAT_RANGE = [-60, 80];
 
@@ -203,7 +221,7 @@ chart.setOption({
     calculable: false,
     text: [`Deep (${DEPTH_MAX} km)`, `Shallow (${DEPTH_MIN} km)`],
     textStyle: { color: t.inkSoft, fontSize: 13 },
-    inRange: { color: t.seq },
+    inRange: { color: even(t.seqMarks) },
   },
   grid: GRID,
   dataZoom: [
@@ -264,7 +282,7 @@ chart.setOption({
         value: [d[LONGITUDE], d[LATITUDE], d[DEPTH], d[MAGNITUDE]],
       })),
       symbolSize: (val) => magSize(val[3]),
-      itemStyle: { opacity: 0.6, borderColor: t.pageBg, borderWidth: 1 },
+      itemStyle: { opacity: 1, borderColor: t.pageBg, borderWidth: 1 },
       emphasis: { itemStyle: { opacity: 1 } },
       z: 2,
     },
