@@ -42,15 +42,14 @@ const data = (() => {
   const add = (fold, negLogP) =>
     rows.push({ [COMPOUND]: compoundCode(), [LOG2_FOLD_CHANGE]: fold, [NEG_LOG10_P]: negLogP });
   // Unchanged compounds: raw p-values spread evenly from 0 to 1
-  for (let i = 0; i < 1052; i++) add(randNormal() * 0.4, -Math.log10(0.01 + 0.98 * rand()));
+  for (let i = 0; i < 1052; i++) add(randNormal() * 0.55, -Math.log10(0.01 + 0.98 * rand()));
   // A few strongly significant compounds with only a small change
   for (let i = 0; i < 8; i++) add(randNormal() * 0.3, 2.5 + rand() * 3);
   // Two loose arms: compounds that change a lot also tend to be more significant
   for (const [count, sign] of [[80, 1], [60, -1]]) {
     for (let i = 0; i < count; i++) {
-      const size = Math.abs(randNormal()) * 0.8;
-      const fold = 1.05 + size;
-      add(sign * fold, 1.5 + size * 3.5 * (0.5 + rand()) + rand() * 1.5);
+      const fold = Math.abs(randNormal()) * 1.1 + 0.3;
+      add(sign * fold, 0.6 + fold * 3.2 * (0.5 + rand()) + rand() * 1.5);
     }
   }
   return rows;
