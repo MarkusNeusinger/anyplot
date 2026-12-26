@@ -1,13 +1,15 @@
 """ anyplot.ai
 heatmap-basic: Basic Heatmap
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-27
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
 
 import numpy as np
 import pandas as pd
+from mizani.bounds import rescale_mid
+from mizani.palettes import gradient_n_pal
 from plotnine import (
     aes,
     element_blank,
@@ -34,10 +36,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint diverging colormap (fields): matte-red -> page color at the midpoint -> blue
+CMAP_LOW, CMAP_HIGH = "#AE3030", "#4467A3"
 CMAP_MID = "#FAF8F1" if THEME == "light" else "#1A1A17"
 
 # Constants
-DARK_SHARE = 0.6  # a cell beyond this share of the colorbar end gets white text on the light theme
+TEXT_DARK = "#1A1A17"  # ink on pale cells
+TEXT_LIGHT = "#F0EFE8"  # ink on strongly colored cells
 BREAK_STEP = 15  # colorbar tick spacing
 
 # Columns: set these to your table's column names
@@ -72,10 +76,28 @@ low = np.floor(df[GROWTH].min() / 5) * 5
 high = np.ceil(df[GROWTH].max() / 5) * 5
 breaks = np.arange(np.ceil(low / BREAK_STEP) * BREAK_STEP, high + 1, BREAK_STEP)
 
-# Cell text: white on the strongly colored cells of the light theme, INK everywhere else
-share = np.where(df[GROWTH] > 0, df[GROWTH] / high, df[GROWTH] / low)
-df["label"] = [f"{v:+.1f}" for v in df[GROWTH]]
-df["text_color"] = np.where((share > DARK_SHARE) & (THEME == "light"), "white", INK)
+# Cell text: whichever of the two inks contrasts more with the cell's own fill color
+cell_colors = gradient_n_pal([CMAP_LOW, CMAP_MID, CMAP_HIGH])(
+    rescale_mid(df[GROWTH].to_numpy(), _from=(low, high), mid=0)
+)
+
+
+def luminance(hex_color):
+    channels = np.array([int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+    linear = np.where(channels <= 0.04045, channels / 12.92, ((channels + 0.055) / 1.055) ** 2.4)
+    return linear @ [0.2126, 0.7152, 0.0722]
+
+
+def contrast(a, b):
+    la, lb = sorted([luminance(a), luminance(b)])
+    return (lb + 0.05) / (la + 0.05)
+
+
+df["label"] = ["" if pd.isna(v) else f"{v:+.1f}" for v in df[GROWTH]]
+df["text_color"] = [
+    INK if c is None else TEXT_DARK if contrast(c, TEXT_DARK) >= contrast(c, TEXT_LIGHT) else TEXT_LIGHT
+    for c in cell_colors
+]
 
 title = "heatmap-basic · python · plotnine · anyplot.ai"
 title_fs = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
@@ -83,8 +105,8 @@ title_fs = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 plot = (
     ggplot(df, aes(x=QUARTER, y=DEPARTMENT))
     + geom_tile(aes(fill=GROWTH), color=PAGE_BG, size=0.6)
-    + geom_text(aes(label="label", color="text_color"), size=5, fontweight="bold", show_legend=False)
-    + scale_fill_gradient2(low="#AE3030", mid=CMAP_MID, high="#4467A3", midpoint=0, limits=(low, high), breaks=breaks)
+    + geom_text(aes(label="label", color="text_color"), size=8, fontweight="bold", show_legend=False)
+    + scale_fill_gradient2(low=CMAP_LOW, mid=CMAP_MID, high=CMAP_HIGH, midpoint=0, limits=(low, high), breaks=breaks)
     + scale_color_identity()
     + scale_x_discrete(limits=df[QUARTER].unique().tolist(), expand=(0, 0))
     + scale_y_discrete(limits=df[DEPARTMENT].unique().tolist()[::-1], expand=(0, 0))
