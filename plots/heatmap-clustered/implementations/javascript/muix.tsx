@@ -1,11 +1,12 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 81/100 | Updated: 2026-12-19
+// Quality: 81/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { useState } from "react";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -19,6 +20,7 @@ const COL_DENDRO_H = 92;
 const ROW_DENDRO_LEFT = 22;
 const ROW_DENDRO_W = 112;
 const ROW_ANNOT_W = 16;
+const TIP_FONT = 14; // hover text matches the gene and sample names
 const Y_AXIS_WIDTH = 92;
 const X_AXIS_HEIGHT = 96;
 
@@ -26,17 +28,18 @@ const MARGIN = {
   top: HEADER_H + COL_DENDRO_H + 16,
   right: 176,
   bottom: 24,
-  left: ROW_DENDRO_LEFT + ROW_DENDRO_W + 8 + ROW_ANNOT_W + 8,
+  left: ROW_DENDRO_LEFT + ROW_DENDRO_W + ROW_ANNOT_W,
 };
 
 // Columns: set these to your data's column names
 const GENE = "Gene"; // role: y
 const SAMPLE = "Sample"; // role: x
-const LOG2_FC = "Log2 fold change"; // role: value
+const EXPR = "Expression (z-score per gene)"; // role: value
 const PATHWAY = "Pathway"; // role: row_group
 
 // Data: replace this block with your own records, one row per gene × sample cell
 const data = (() => {
+// Invented expression, standardised per gene over all samples below
 // gene|pathway|control base|treated base — each pathway holds two sub-modules
 const GENE_SPECS = [
   "IL6|Inflammatory|-0.6|2.8",
@@ -86,16 +89,28 @@ const sampleBatches = SAMPLE_SPECS.map(() => {
 const rows: Record<string, string | number | null>[] = [];
 for (let i = 0; i < GENE_SPECS.length; i++) {
   const [gene, pathway, ctrlStr, trtStr] = GENE_SPECS[i].split("|");
+  const raw: number[] = [];
   const ctrlBase = Number(ctrlStr);
   const trtBase = Number(trtStr);
   for (let j = 0; j < SAMPLE_SPECS.length; j++) {
     const [sample, condition, scaleStr] = SAMPLE_SPECS[j].split("|");
     lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
-    const cellNoise = ((lcgState / 4294967296) * 2 - 1) * 0.2;
-    const base = (condition === "Control" ? ctrlBase : trtBase) * Number(scaleStr);
-    const val = Number((base + geneOffsets[i] + sampleBatches[j] + cellNoise).toFixed(4));
-    rows.push({ [GENE]: gene, [SAMPLE]: sample, [LOG2_FC]: val, [PATHWAY]: pathway });
+    const cellNoise = ((lcgState / 4294967296) * 2 - 1) * 1.5;
+    const scale = Number(scaleStr);
+    // Proliferation follows the replicate sub-group, not the condition
+    const base =
+      pathway === "Proliferation"
+        ? scale >= 1.2 ? ctrlBase * 1.5 : -ctrlBase * 0.5
+        : (condition === "Control" ? ctrlBase : trtBase) * scale;
+    raw.push(base + geneOffsets[i] + sampleBatches[j] + cellNoise);
+    rows.push({ [GENE]: gene, [SAMPLE]: sample, [EXPR]: null, [PATHWAY]: pathway });
   }
+  // z-score per gene: mean 0, standard deviation 1 over its samples
+  const mean = raw.reduce((a, b) => a + b, 0) / raw.length;
+  const sd = Math.sqrt(raw.reduce((a, b) => a + (b - mean) ** 2, 0) / raw.length);
+  raw.forEach((v, j) => {
+    rows[i * SAMPLE_SPECS.length + j][EXPR] = Number(((v - mean) / sd).toFixed(4));
+  });
 }
 return rows;
 })();
@@ -120,7 +135,7 @@ for (const r of data) {
   const g = String(r[GENE]);
   const s = String(r[SAMPLE]);
   if (r[PATHWAY] != null) geneToPathway.set(g, String(r[PATHWAY]));
-  if (r[LOG2_FC] != null && Number.isFinite(Number(r[LOG2_FC]))) valLookup.set(`${g}|${s}`, Number(r[LOG2_FC]));
+  if (r[EXPR] != null && Number.isFinite(Number(r[EXPR]))) valLookup.set(`${g}|${s}`, Number(r[EXPR]));
 }
 
 // Clustering distances use the values present; a missing cell takes its row's mean for the ordering only
@@ -132,8 +147,8 @@ const filled = (gi: number, s: string) => valLookup.get(`${genes[gi]}|${s}`) ?? 
 const rowVectors = genes.map((_, gi) => samples.map((s) => filled(gi, s)));
 const colVectors = samples.map((s) => genes.map((_, gi) => filled(gi, s)));
 
-const allAbsVals = Array.from(valLookup.values()).map(Math.abs);
-const colorDomain = Math.ceil(Math.max(...allAbsVals) * 10) / 10;
+// z-scores of 12 samples stay within about ±3.3, so the scale runs symmetric over ±3
+const colorDomain = 3;
 
 type ClusterNode = {
   id: number;
@@ -269,19 +284,20 @@ const rampAt = (stops: [number, string][], v: number) => {
   return "#" + [0, 1, 2].map((n) => Math.round(ch(c0, n) + (ch(c1, n) - ch(c0, n)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-const cells: { id: string; x: string; y: string; fill: string }[] = [];
+const cells: { id: string; x: string; y: string; fill: string; value: number | undefined }[] = [];
 for (let pr = 0; pr < orderedGeneLabels.length; pr++) {
   for (let pc = 0; pc < orderedSampleLabels.length; pc++) {
     const gLabel = orderedGeneLabels[pr];
     const sLabel = orderedSampleLabels[pc];
     const value = valLookup.get(`${gLabel}|${sLabel}`);
-    if (value === undefined) continue;
-    const fill = rampAt(t.divFields, (value + colorDomain) / (2 * colorDomain));
+    // a missing value still draws, in the faint grid tone
+    const fill = value === undefined ? t.grid : rampAt(t.divFields, 1 - (value + colorDomain) / (2 * colorDomain));
     cells.push({
       id: `${gLabel}-${sLabel}`,
       x: sLabel,
       y: gLabel,
       fill,
+      value,
     });
   }
 }
@@ -305,22 +321,34 @@ function ClusteredOverlay() {
   const colDendroYBottom = drawingArea.top - 10;
   const colDendroYTop = HEADER_H + 8;
 
-  const rowDendroXLeft = ROW_DENDRO_LEFT;
-  const rowDendroXRight = ROW_DENDRO_LEFT + ROW_DENDRO_W;
-  const rowStripLeft = rowDendroXRight + 8;
+  // tree, strip and matrix touch: the strip ends at the matrix, the tree at the strip
+  const rowStripLeft = drawingArea.left - ROW_ANNOT_W;
+  const rowDendroXRight = rowStripLeft;
+  const rowDendroXLeft = rowDendroXRight - ROW_DENDRO_W;
 
-  const cbX = drawingArea.left + drawingArea.width + 28;
+  const labelsW = Y_AXIS_WIDTH; // gene names sit right of the matrix
+  const cbX = drawingArea.left + drawingArea.width + labelsW + 28;
   const cbW = 18;
   const cbTop = drawingArea.top + drawingArea.height * 0.25;
   const cbH = drawingArea.height * 0.52;
 
-  const legX = drawingArea.left + drawingArea.width + 18;
+  const legX = drawingArea.left + drawingArea.width + labelsW + 18;
   const legY = HEADER_H + 6;
+
+  const [tip, setTip] = useState<{ gene: string; sample: string; value: number | undefined } | null>(null);
+  const tipLines = tip
+    ? [`${GENE}: ${tip.gene}`, `${SAMPLE}: ${tip.sample}`, `${EXPR}: ${tip.value === undefined ? "no value" : tip.value.toFixed(2)}`]
+    : [];
+  const tipW = Math.max(0, ...tipLines.map((l) => l.length)) * TIP_FONT * 0.58 + 20;
+  const tipCx = tip ? (xScale(tip.sample) ?? 0) + bw / 2 : 0;
+  const tipCy = tip ? (yScale(tip.gene) ?? 0) + bh / 2 : 0;
+  const tipX = Math.min(Math.max(tipCx - tipW / 2, 4), SIZE.width - tipW - 4);
+  const tipY = tipCy + bh / 2 + 6 + 4 * (TIP_FONT + 6) > SIZE.height ? tipCy - bh / 2 - 6 - tipLines.length * (TIP_FONT + 6) - 12 : tipCy + bh / 2 + 6;
 
   return (
     <g>
       <defs>
-        <linearGradient id="clusteredHeatmapDivGrad" x1="0" y1="1" x2="0" y2="0">
+        <linearGradient id="clusteredHeatmapDivGrad" x1="0" y1="0" x2="0" y2="1">
           {t.divFields.map(([pos, hex]) => (
             <stop key={pos} offset={`${pos * 100}%`} stopColor={hex} />
           ))}
@@ -336,6 +364,8 @@ function ClusteredOverlay() {
           width={bw}
           height={bh}
           fill={cell.fill}
+          onMouseEnter={() => setTip({ gene: cell.y, sample: cell.x, value: cell.value })}
+          onMouseLeave={() => setTip(null)}
         />
       ))}
 
@@ -441,14 +471,24 @@ function ClusteredOverlay() {
         textAnchor="middle"
         transform={`rotate(-90, ${cbX + cbW + 64}, ${cbTop + cbH / 2})`}
       >
-        {LOG2_FC}
+        {EXPR}
       </text>
+      {tip && (
+        <g pointerEvents="none">
+          <rect x={tipX} y={tipY} width={tipW} height={tipLines.length * (TIP_FONT + 6) + 12} rx={4} fill={t.elevatedBg} stroke={t.inkSoft} strokeWidth={1} />
+          {tipLines.map((line, k) => (
+            <text key={k} x={tipX + 10} y={tipY + 12 + (k + 0.5) * (TIP_FONT + 6)} fontSize={TIP_FONT} fill={t.ink} dominantBaseline="central">
+              {line}
+            </text>
+          ))}
+        </g>
+      )}
     </g>
   );
 }
 
 export default function Chart() {
-  const subtitle = `Ward hierarchical clustering of ${LOG2_FC} (${orderedGeneLabels.length} ${GENE}s × ${orderedSampleLabels.length} ${SAMPLE}s)`;
+  const subtitle = `Ward hierarchical clustering of ${orderedGeneLabels.length} genes × ${orderedSampleLabels.length} samples; 0 is a gene's mean over all samples`;
 
   return (
     <ChartsContainer
@@ -471,6 +511,7 @@ export default function Chart() {
       yAxis={[
         {
           scaleType: "band",
+          position: "right",
           data: orderedGeneLabels,
           width: Y_AXIS_WIDTH,
           categoryGapRatio: 0.1,
