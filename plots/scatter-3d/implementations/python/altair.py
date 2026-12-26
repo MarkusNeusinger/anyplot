@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-3d: 3D Scatter Plot
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-26
+Quality: 89/100 | Updated: 2026-12-26
 """
 
 import os
@@ -123,7 +123,7 @@ edges = {
     Z: lambda t: (0, 0, t),  # up the left vertical edge
 }
 reach = {X: 58, Y: 58, Z: 60}  # distance of each title from its edge, in px
-slide = {X: -12, Y: 12, Z: 0}  # shift of the end values along their edge, in px
+slide = {X: 18, Y: 12, Z: 0}  # shift of the end values along their edge, in px
 angle = {X: 0, Y: 0, Z: 270}  # the vertical axis title reads upward
 tick_frames, title_frames = [], []
 for col in axes_cols:
