@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-26
@@ -67,11 +67,12 @@ null_fc = rng.normal(0, 0.55, n_null)
 null_y = -np.log10(rng.uniform(1e-4, 1, n_null))
 weak = rng.random(n_null) < 0.12
 null_y = np.where(weak, null_y + rng.gamma(1.5, 0.6, n_null) * (0.3 + np.abs(null_fc)), null_y)
-# Responding transcripts: a fold change beyond the cutoff, significance only loosely tied to its size
-up_fc = FC_THRESHOLD + 0.05 + rng.gamma(1.5, 0.5, n_up)
-down_fc = -(FC_THRESHOLD + 0.05 + rng.gamma(1.5, 0.5, n_down))
+# Responding transcripts: fold changes that start inside the cutoff and run beyond it, significance only
+# loosely tied to size, so the arms grow out of the gray cloud and some responders stay gray
+up_fc = FC_THRESHOLD - 0.4 + rng.gamma(1.6, 0.55, n_up)
+down_fc = -(FC_THRESHOLD - 0.4 + rng.gamma(1.6, 0.55, n_down))
 effect_fc = np.concatenate([up_fc, down_fc])
-effect_y = PVAL_THRESHOLD + 0.1 + rng.gamma(1.2, 1.0, effect_fc.size) * (0.4 + 1.3 * (np.abs(effect_fc) - FC_THRESHOLD))
+effect_y = rng.gamma(1.2, 1.0, effect_fc.size) * (0.5 + 1.4 * np.abs(effect_fc)) + rng.uniform(0, 0.8, effect_fc.size)
 effect_y = np.where(effect_y > 11, 11 + rng.uniform(0, 1.0, effect_fc.size), effect_y)
 df = pd.DataFrame({LOG2FC: np.concatenate([null_fc, effect_fc]), NEGLOG10P: np.concatenate([null_y, effect_y])})
 
