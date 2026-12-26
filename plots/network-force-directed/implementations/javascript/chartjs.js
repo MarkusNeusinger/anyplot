@@ -1,13 +1,13 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const HUB_COUNT = 3; // the most-connected modules get a name tag
+const LABEL_FONT = "600 15px sans-serif"; // every module carries its name
 
 // Columns: set these to your edge list's column names
 const SOURCE = "Dependent module"; // role: source
@@ -66,11 +66,12 @@ const data = [
 }));
 
 // Plot: reads only data and the constants above
-// Nodes are the distinct endpoints, grouped by layer in order of appearance
+// Nodes are the distinct modules named in either column, grouped by layer in
+// order of appearance; a row whose other end is empty is a node without links.
 const groupOf = new Map();
 data.forEach((d) => {
-  if (!groupOf.has(d[SOURCE])) groupOf.set(d[SOURCE], d[SOURCE_GROUP]);
-  if (!groupOf.has(d[TARGET])) groupOf.set(d[TARGET], d[TARGET_GROUP]);
+  if (d[SOURCE] != null && !groupOf.has(d[SOURCE])) groupOf.set(d[SOURCE], d[SOURCE_GROUP]);
+  if (d[TARGET] != null && !groupOf.has(d[TARGET])) groupOf.set(d[TARGET], d[TARGET_GROUP]);
 });
 const LAYER_NAMES = [...new Set(groupOf.values())];
 const nodes = [...groupOf.keys()]
@@ -78,8 +79,10 @@ const nodes = [...groupOf.keys()]
   .sort((a, b) => a.layer - b.layer)
   .map((node, id) => ({ ...node, id }));
 const idOf = new Map(nodes.map((node) => [node.name, node.id]));
-const edges = data.map((d) => [idOf.get(d[SOURCE]), idOf.get(d[TARGET]), d[WEIGHT] ?? 1]);
-const maxWeight = Math.max(...edges.map((e) => e[2]));
+const edges = data
+  .filter((d) => d[SOURCE] != null && d[TARGET] != null && d[SOURCE] !== d[TARGET])
+  .map((d) => [idOf.get(d[SOURCE]), idOf.get(d[TARGET]), d[WEIGHT] ?? 1]);
+const maxWeight = Math.max(1, ...edges.map((e) => e[2]));
 
 // Degree (in + out) per node — drives marker size and hub-label selection
 const degree = new Array(nodes.length).fill(0);
@@ -88,10 +91,6 @@ edges.forEach(([a, b]) => {
   degree[b] += 1;
 });
 const nodeRadius = (id) => 9 + degree[id] * 1.9;
-
-// The most-connected modules are labeled directly; naming all of them
-// would clutter the canvas.
-const hubs = [...nodes].sort((a, b) => degree[b.id] - degree[a.id]).slice(0, HUB_COUNT);
 
 // --- Force-directed layout (Fruchterman-Reingold), deterministic via a
 // fixed-seed LCG. Edge weight scales the attractive force so tightly-coupled
@@ -157,13 +156,43 @@ for (let iter = 0; iter < iterations; iter++) {
     disp[i].y -= pos[i].y * 0.02;
   }
 
+  // Clearance: a node that lies near an edge it does not join is pushed off
+  // that edge (and the edge's ends are pulled the other way), so no arrow runs
+  // behind a module it does not connect.
+  const clearance = 0.18;
+  edges.forEach(([a, b]) => {
+    const ex = pos[b].x - pos[a].x;
+    const ey = pos[b].y - pos[a].y;
+    const len2 = Math.max(ex * ex + ey * ey, 1e-6);
+    for (let c = 0; c < nodeCount; c++) {
+      if (c === a || c === b) continue;
+      const tt = ((pos[c].x - pos[a].x) * ex + (pos[c].y - pos[a].y) * ey) / len2;
+      if (tt < -0.05 || tt > 1.05) continue;
+      const px = pos[a].x + tt * ex;
+      const py = pos[a].y + tt * ey;
+      let ox = pos[c].x - px;
+      let oy = pos[c].y - py;
+      const od = Math.max(Math.sqrt(ox * ox + oy * oy), 1e-4);
+      if (od >= clearance) continue;
+      const push = (clearance - od) * (6 + 60 * (iter / iterations) ** 2);
+      ox /= od;
+      oy /= od;
+      disp[c].x += ox * push;
+      disp[c].y += oy * push;
+      disp[a].x -= ox * push * 0.5;
+      disp[a].y -= oy * push * 0.5;
+      disp[b].x -= ox * push * 0.5;
+      disp[b].y -= oy * push * 0.5;
+    }
+  });
+
   // Apply displacement, capped by the cooling temperature
   for (let i = 0; i < nodeCount; i++) {
     const d = Math.max(Math.sqrt(disp[i].x ** 2 + disp[i].y ** 2), 0.0001);
     pos[i].x += (disp[i].x / d) * Math.min(d, temperature);
     pos[i].y += (disp[i].y / d) * Math.min(d, temperature);
   }
-  temperature *= 0.99;
+  temperature = Math.max(temperature * 0.99, 0.004);
 }
 
 // Fit each axis to its own extent (rather than a shared symmetric bound) so
@@ -174,8 +203,8 @@ const minX = Math.min(...pos.map((p) => p.x));
 const maxX = Math.max(...pos.map((p) => p.x));
 const minY = Math.min(...pos.map((p) => p.y));
 const maxY = Math.max(...pos.map((p) => p.y));
-const padX = (maxX - minX) * 0.08;
-const padY = (maxY - minY) * 0.08;
+const padX = (maxX - minX) * 0.08 || 1;
+const padY = (maxY - minY) * 0.08 || 1;
 const xRange = { min: minX - padX, max: maxX + padX };
 const yRange = { min: minY - padY, max: maxY + padY };
 nodes.forEach((node, i) => {
@@ -186,6 +215,28 @@ nodes.forEach((node, i) => {
 // --- Mount ---
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
+
+// An edge is drawn only while both of its layers are shown, so a legend click
+// hides a layer's nodes, names and arrows together.
+const edgeShown = (chart, [a, b]) =>
+  chart.isDatasetVisible(nodes[a].layer) && chart.isDatasetVisible(nodes[b].layer);
+
+// Pixel geometry of one edge: line start, arrow tip and arrowhead length.
+function edgeGeometry(scales, [a, b, weight]) {
+  const x1 = scales.x.getPixelForValue(nodes[a].x);
+  const y1 = scales.y.getPixelForValue(nodes[a].y);
+  const x2 = scales.x.getPixelForValue(nodes[b].x);
+  const y2 = scales.y.getPixelForValue(nodes[b].y);
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const rTarget = nodeRadius(b) + 2;
+  const w = (weight / maxWeight) * 5;
+  return {
+    x1, y1, angle, w,
+    tipX: x2 - Math.cos(angle) * rTarget,
+    tipY: y2 - Math.sin(angle) * rTarget,
+    arrowLen: 7 + w * 0.6,
+  };
+}
 
 // --- Edges: drawn under the node markers via a lightweight inline plugin.
 // Each edge carries a small arrowhead at the dependency (target) end so the
@@ -198,20 +249,10 @@ const edgePlugin = {
     ctx.save();
     ctx.strokeStyle = t.inkSoft;
     ctx.fillStyle = t.inkSoft;
-    edges.forEach(([a, b, weight]) => {
-      const x1 = scales.x.getPixelForValue(nodes[a].x);
-      const y1 = scales.y.getPixelForValue(nodes[a].y);
-      const x2 = scales.x.getPixelForValue(nodes[b].x);
-      const y2 = scales.y.getPixelForValue(nodes[b].y);
-      const angle = Math.atan2(y2 - y1, x2 - x1);
-      const rTarget = nodeRadius(b) + 2;
-      const tipX = x2 - Math.cos(angle) * rTarget;
-      const tipY = y2 - Math.sin(angle) * rTarget;
-
-      const w = (weight / maxWeight) * 5;
+    edges.filter((e) => edgeShown(chart, e)).forEach((e) => {
+      const { x1, y1, angle, w, tipX, tipY, arrowLen } = edgeGeometry(scales, e);
       ctx.globalAlpha = 0.2 + w * 0.11;
       ctx.lineWidth = 1 + w * 0.45;
-      const arrowLen = 7 + w * 0.6;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(tipX, tipY);
@@ -228,28 +269,76 @@ const edgePlugin = {
   },
 };
 
-// --- Hub labels: name tags for the three highest-degree modules, drawn on
-// top of everything so the static PNG identifies the central dependencies ---
-const hubLabelPlugin = {
-  id: "networkHubLabels",
+// --- Name labels: every shown module carries its name right beside its node.
+// Candidate spots around each node are scored against nodes, arrowheads, the
+// labels already placed and the edges passing through; the clearest wins. A
+// page-colored edge around the letters keeps them readable where an arrow
+// passes. ---
+const overlap = (r, s) =>
+  Math.max(0, Math.min(r.x1, s.x1) - Math.max(r.x0, s.x0)) * Math.max(0, Math.min(r.y1, s.y1) - Math.max(r.y0, s.y0));
+
+const nameLabelPlugin = {
+  id: "networkNameLabels",
   afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
+    const { ctx, scales, chartArea } = chart;
+    const shown = nodes.filter((node) => chart.isDatasetVisible(node.layer));
+    const shownEdges = edges.filter((e) => edgeShown(chart, e)).map((e) => edgeGeometry(scales, e));
+    const px = (node) => [scales.x.getPixelForValue(node.x), scales.y.getPixelForValue(node.y)];
+
+    // Obstacles: node discs and arrowheads, as boxes
+    const solids = shown.map((node) => {
+      const [x, y] = px(node);
+      const r = nodeRadius(node.id) + 3;
+      return { x0: x - r, y0: y - r, x1: x + r, y1: y + r };
+    });
+    shownEdges.forEach((g) => {
+      const r = g.arrowLen + 2;
+      solids.push({ x0: g.tipX - r, y0: g.tipY - r, x1: g.tipX + r, y1: g.tipY + r });
+    });
+
     ctx.save();
-    ctx.font = "600 15px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
-    hubs.forEach((node) => {
-      const x = scales.x.getPixelForValue(node.x);
-      const y = scales.y.getPixelForValue(node.y) - nodeRadius(node.id) - 6;
-      const text = node.name;
-      const padX = 5;
-      const { width } = ctx.measureText(text);
-      ctx.fillStyle = t.pageBg;
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(x - width / 2 - padX, y - 15, width + padX * 2, 18);
-      ctx.globalAlpha = 1;
+    ctx.font = LABEL_FONT;
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    const placed = [];
+    [...shown].sort((a, b) => degree[b.id] - degree[a.id]).forEach((node) => {
+      const [x, y] = px(node);
+      const r = nodeRadius(node.id);
+      const w = ctx.measureText(node.name).width + 4;
+      const h = 20;
+      const gap = 5;
+      let best = null;
+      [0, 8, 16].forEach((extra) => {
+        [
+          [1, 0], [-1, 0], [0, -1], [0, 1],
+          [0.75, -0.75], [-0.75, -0.75], [0.75, 0.75], [-0.75, 0.75],
+        ].forEach(([ux, uy]) => {
+          const cx = x + ux * (r + gap + extra + (w / 2) * Math.abs(ux));
+          const cy = y + uy * (r + gap + extra + (h / 2) * Math.abs(uy));
+          const box = { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
+          let cost = extra * 12;
+          solids.forEach((s) => { cost += overlap(box, s) * 4; });
+          placed.forEach((s) => { cost += overlap(box, s) * 6; });
+          shownEdges.forEach((g) => {
+            const len = Math.hypot(g.tipX - g.x1, g.tipY - g.y1);
+            for (let s = 0; s <= len; s += 6) {
+              const sx = g.x1 + Math.cos(g.angle) * s;
+              const sy = g.y1 + Math.sin(g.angle) * s;
+              if (sx > box.x0 && sx < box.x1 && sy > box.y0 && sy < box.y1) cost += 1.5;
+            }
+          });
+          const out = box.x0 < chartArea.left - 20 || box.x1 > chartArea.right + 20 || box.y0 < chartArea.top - 10 || box.y1 > chartArea.bottom + 10;
+          if (out) cost += 4000;
+          if (!best || cost < best.cost) best = { cost, cx, cy, box };
+        });
+      });
+      placed.push(best.box);
+      ctx.textAlign = "center";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = t.pageBg;
+      ctx.strokeText(node.name, best.cx, best.cy);
       ctx.fillStyle = t.ink;
-      ctx.fillText(text, x, y);
+      ctx.fillText(node.name, best.cx, best.cy);
     });
     ctx.restore();
   },
@@ -273,7 +362,7 @@ const datasets = layerNodes.map((layer, l) => ({
 new Chart(canvas, {
   type: "scatter",
   data: { datasets },
-  plugins: [edgePlugin, hubLabelPlugin],
+  plugins: [edgePlugin, nameLabelPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -291,7 +380,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Node size = degree (connections) · edge width = coupling strength · color = layer",
+        text: "Arrow = depends on · arrow width = coupling strength · node size = number of links · color = layer",
         color: t.inkSoft,
         font: { size: 16, weight: "normal" },
         padding: { bottom: 8 },
@@ -303,10 +392,11 @@ new Chart(canvas, {
       },
       tooltip: {
         callbacks: {
-          title: (items) => (items.length ? LAYER_NAMES[items[0].datasetIndex] : ""),
+          title: () => "",
           label: (item) => {
             const node = layerNodes[item.datasetIndex][item.dataIndex];
-            return `${node.name} — ${degree[node.id]} dependencies`;
+            const links = degree[node.id];
+            return `${node.name} · ${LAYER_NAMES[node.layer]} · ${links} ${links === 1 ? "link" : "links"}`;
           },
         },
       },

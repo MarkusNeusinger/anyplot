@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 82/100 | Updated: 2026-12-26
+// Quality: 84/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -258,30 +258,27 @@ const hitsBox = (b, a, c) => {
   return false;
 };
 const boxesMeet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-const side = new Array(names.length).fill(spots[0]);
 const taken = [];
+// Cost of putting node i's name at spot sd: lines, nodes, other names and the frame edge in the way
+const labelCost = (i, sd) => {
+  const b = labelBox(i, sd);
+  let c = spots.indexOf(sd) * 0.3;
+  pairs.forEach(([p, q]) => { if (hitsBox(b, pos[index.get(p)], pos[index.get(q)])) c += 4; });
+  names.forEach((n, j) => {
+    const r = radius(n);
+    if (j !== i && boxesMeet(b, [pos[j][0] - r, pos[j][1] - r, pos[j][0] + r, pos[j][1] + r])) c += 6;
+  });
+  taken.forEach((o) => { if (boxesMeet(b, o)) c += 6; });
+  if (b[0] < 0 || b[2] > width || b[3] > height - frame.bottom + 10) c += 6;
+  return c;
+};
+const side = new Array(names.length).fill(spots[0]);
 [...names.keys()]
   .sort((a, b) => degree(names[b]) - degree(names[a]))
   .forEach((i) => {
-    const cost = (sd) => {
-      const b = labelBox(i, sd);
-      let c = spots.indexOf(sd) * 0.3;
-      pairs.forEach(([p, q]) => { if (hitsBox(b, pos[index.get(p)], pos[index.get(q)])) c += 4; });
-      names.forEach((n, j) => {
-        const r = radius(n);
-        if (j !== i && boxesMeet(b, [pos[j][0] - r, pos[j][1] - r, pos[j][0] + r, pos[j][1] + r])) c += 6;
-      });
-      taken.forEach((o) => { if (boxesMeet(b, o)) c += 6; });
-      if (b[0] < 0 || b[2] > width || b[3] > height - frame.bottom + 10) c += 6;
-      return c;
-    };
-    side[i] = spots.reduce((best, sd) => (cost(sd) < cost(best) ? sd : best), spots[0]);
+    side[i] = spots.reduce((best, sd) => (labelCost(i, sd) < labelCost(i, best) ? sd : best), spots[0]);
     taken.push(labelBox(i, side[i]));
   });
-let crossings = 0;
-pairs.forEach(([p, q]) => names.forEach((n, j) => {
-  if (n !== p && n !== q && segDist(pos[j], pos[index.get(p)], pos[index.get(q)]) < radius(n) + 5) crossings += 1;
-}));
 
 chart.setOption({
   series: [
