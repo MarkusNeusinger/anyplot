@@ -20,7 +20,7 @@ A tree-structured diagram for sequential decision analysis, displaying decision 
 - `probability` (float, 0-1) - probability assigned to chance branches (null for decision branches)
 - `payoff` (float) - monetary or utility value at terminal nodes
 - `emv` (float) - expected monetary value calculated via rollback at decision and chance nodes
-- `pruned` (boolean) - whether this branch is a rejected option or lies behind one
+- `pruned` (boolean) - whether this branch, or an option before it, is rejected in the optimal solution
 - Size: 10-30 nodes typical for a readable decision tree
 - Example: a two-stage investment decision — first choose to invest or not, then face uncertain outcomes (high/low demand) with associated probabilities and payoffs
 
