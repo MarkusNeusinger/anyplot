@@ -24,7 +24,7 @@ A hexagonal binning plot that visualizes the density of 2D point data by aggrega
 - Use a sequential colormap, so that sparse and dense hexagons are clearly told apart
 - Gridsize parameter controls bin resolution (higher = smaller hexagons, more detail)
 - The hexagons look regular on screen, neither flattened nor stretched: a hexagon with a point at the top is about 0.87 times as wide as it is high
-- Each point counts for the hexagon whose center is nearest, which is the one it lies in
+- Each point counts for the hexagon it lies in; rounding it to a row first and then to a column counts offset rectangles instead and puts about one point in twelve into a neighboring hexagon. A library's own hexbin function is fine
 - Consider log scale for color mapping when density varies widely
 
 ## What a good version looks like
