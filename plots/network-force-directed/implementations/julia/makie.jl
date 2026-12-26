@@ -115,8 +115,8 @@ function fr_layout(edges, n_nodes, seed, lo, hi)
             end
         end
     end
-    spread(v) = maximum(v) > minimum(v) ? (v .- minimum(v)) ./ (maximum(v) - minimum(v)) : fill(0.5, length(v))
-    return lo .+ (hi - lo) .* spread(pos_x), lo .+ (hi - lo) .* spread(pos_y)
+    return lo .+ (hi - lo) .* (pos_x .- minimum(pos_x)) ./ max(maximum(pos_x) - minimum(pos_x), 1e-9),
+           lo .+ (hi - lo) .* (pos_y .- minimum(pos_y)) ./ max(maximum(pos_y) - minimum(pos_y), 1e-9)
 end
 
 # Distance from point (px, py) to the segment (ax, ay)-(bx, by)
