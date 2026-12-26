@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-weighted: Weighted Network Graph with Edge Thickness
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-26
+// Quality: 87/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 // Only the core Highcharts bundle is loaded (no `networkgraph` module), so
@@ -389,7 +389,7 @@ Highcharts.chart(
       style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
     },
     subtitle: {
-      text: `Line thickness and darkness = ${WEIGHT.toLowerCase()} (both ways together); node size = sum of commuters on a village's links`,
+      text: `Line thickness and opacity = ${WEIGHT.toLowerCase()} (both ways together); node size = sum of commuters on a village's links`,
       style: { color: t.inkSoft, fontSize: "14px" },
     },
     xAxis: { visible: false, min: 0, max: PW, startOnTick: false, endOnTick: false },
