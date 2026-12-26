@@ -1,13 +1,13 @@
 // anyplot.ai
 // raincloud-basic: Basic Raincloud Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const GROUP = "Dose group"; // role: category
-const REACTION = "Reaction Time (ms)"; // role: value
+const GROUP = "Age class"; // role: category
+const JUMP = "Long jump distance (m)"; // role: value
 
 // Seeded generator so the sample is identical on every render
 function makeLcg(seed) {
@@ -26,22 +26,27 @@ function randomNormal(mean, std) {
   return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
 }
 
-// Data: replace this block with your own records, one object per row
+// Data: best jump of each athlete at a youth meeting (invented), one object per athlete
 const data = [
-  // Placebo carries a few attention-lapse (slow) and anticipatory (fast) trials
-  { name: "Placebo", mean: 430, std: 50, n: 136, extra: [138, 148, 612, 628] },
-  { name: "Low Dose", mean: 400, std: 50, n: 140, extra: [] },
-  { name: "Medium Dose", mean: 360, std: 48, n: 140, extra: [] },
-  // High Dose: ~18% non-responders stay near the placebo level (bimodal)
-  { name: "High Dose", mean: 305, std: 40, n: 140, extra: [], mixture: { weight: 0.18, mean: 415, std: 35 } },
+  { name: "Under 12", n: 120, modes: [{ share: 1, mean: 3.4, std: 0.35 }] },
+  { name: "Under 14", n: 90, modes: [{ share: 1, mean: 4.0, std: 0.4 }] },
+  { name: "Under 16", n: 70, modes: [{ share: 1, mean: 4.9, std: 0.45 }] },
+  // Under 18: two humps, a broad group near 5.0 m and a stronger one near 6.3 m
+  {
+    name: "Under 18",
+    n: 60,
+    modes: [
+      { share: 0.55, mean: 5.0, std: 0.4 },
+      { share: 0.45, mean: 6.3, std: 0.4 },
+    ],
+  },
 ].flatMap((g) =>
   Array.from({ length: g.n }, () => {
-    const useMix = g.mixture && random() < g.mixture.weight;
-    const raw = useMix ? randomNormal(g.mixture.mean, g.mixture.std) : randomNormal(g.mean, g.std);
-    return Math.max(120, raw);
-  })
-    .concat(g.extra)
-    .map((v) => ({ [GROUP]: g.name, [REACTION]: v })),
+    const pick = random();
+    let acc = 0;
+    const mode = g.modes.find((m) => pick < (acc += m.share)) ?? g.modes[g.modes.length - 1];
+    return { [GROUP]: g.name, [JUMP]: Math.round(randomNormal(mode.mean, mode.std) * 100) / 100 };
+  }),
 );
 
 // Plot: reads only data and the constants above
@@ -54,20 +59,38 @@ function quantile(sortedValues, q) {
     : sortedValues[base];
 }
 
+// Color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("")
+  );
+};
+
 const CLOUD_HEIGHT = 0.32;
 const RAIN_CENTER = 0.2;
 const RAIN_JITTER = 0.08;
 const BOX_HALF_HEIGHT = 0.08;
 const CAP_HALF_HEIGHT = BOX_HALF_HEIGHT * 0.5;
 
+const allValues = data.map((d) => d[JUMP]).filter((v) => v != null);
+const AXIS_STEP = 0.5;
+const axisMin = Math.floor(Math.min(...allValues) / AXIS_STEP) * AXIS_STEP;
+const axisMax = Math.ceil(Math.max(...allValues) / AXIS_STEP) * AXIS_STEP;
+
 const groups = [...new Set(data.map((d) => d[GROUP]))];
 
 const series = groups.flatMap((name, row) => {
   const values = data
-    .filter((d) => d[GROUP] === name && d[REACTION] != null)
-    .map((d) => d[REACTION])
+    .filter((d) => d[GROUP] === name && d[JUMP] != null)
+    .map((d) => d[JUMP])
     .sort((a, b) => a - b);
-  const color = t.palette[row % t.palette.length];
+  const color = rampAt(t.seqMarks, row / Math.max(1, groups.length - 1));
 
   // Box statistics
   const q1 = quantile(values, 0.25);
@@ -83,8 +106,8 @@ const series = groups.flatMap((name, row) => {
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
   const std = Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length);
   const bandwidth = 0.9 * Math.min(std, (q3 - q1) / 1.34) * values.length ** -0.2;
-  const lo = values[0] - 2 * bandwidth;
-  const hi = values[values.length - 1] + 2 * bandwidth;
+  const lo = values[0];
+  const hi = values[values.length - 1];
   const steps = 60;
   const grid = Array.from({ length: steps + 1 }, (_, i) => lo + ((hi - lo) * i) / steps);
   const density = grid.map(
@@ -111,7 +134,7 @@ const series = groups.flatMap((name, row) => {
       name: `${name} observations`,
       data: values.map((v) => [v, row - RAIN_CENTER + (random() - 0.5) * 2 * RAIN_JITTER]),
       color,
-      opacity: 0.5,
+      opacity: 0.7,
       marker: { radius: 3.5, symbol: "circle", lineWidth: 0 },
       enableMouseTracking: false,
       showInLegend: false,
@@ -176,11 +199,17 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: REACTION, style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: JUMP, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: axisMin,
+    max: axisMax,
+    tickInterval: AXIS_STEP,
+    startOnTick: false,
+    endOnTick: false,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
+    gridLineWidth: 1,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    labels: { format: "{value:.1f}", style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
     title: { text: null },
