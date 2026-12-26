@@ -2,133 +2,131 @@ library: makie
 language: julia
 specification_id: scatter-map-geographic
 created: '2026-09-02T06:00:57Z'
-updated: '2026-09-02T06:22:23Z'
+updated: '2026-12-26T03:00:09Z'
 generated_by: claude-sonnet
-workflow_run: 33596067572
+workflow_run: 51885766602
 issue: 3617
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.5
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'All three Attempt-1 weaknesses were addressed: dark-theme land-fill contrast
-    fixed, legend panel contrast/border fixed, and the equirectangular-projection
-    simplification is now explicitly documented in a code comment.'
-  - 'Continuous depth encoding correctly uses the Imprint imprint_seq gradient (#009E73
-    -> #4467A3) for single-polarity data, identical between themes.'
-  - Earthquake locations loosely follow real seismic belts (Ring of Fire, Mediterranean-Anatolian
-    belt, Himalayan front, Mid-Atlantic Ridge) - an immediately recognizable, realistic
-    spatial pattern.
-  - Clean dual encoding (size = magnitude, color = depth) with a separate neutral-colored
-    size legend that avoids confusing the two channels.
-  - Theme-adaptive chrome is correctly threaded through every non-data element.
-  - 'Idiomatic Makie usage: single Figure/Axis GridLayout combining poly!, scatter!,
-    Colorbar, and Legend; deterministic Random.seed!(42); no fake interactivity.'
+  - A Robinson projection (the published 5-degree table, interpolated) is applied
+    alike to the coastlines, the graticule and the points, so every epicenter sits
+    at its projected position.
+  - Coastlines are subdivided before projecting so they bend with the projection,
+    and the curved graticule replaces the rectangular grid; lon/lat ticks sit where
+    meridians and parallels meet the frame.
+  - Depth uses the Imprint sequential marks ramp with the theme's own stops, drawn
+    opaque with a thin page-colored edge, so the points show the color bar's colors
+    and stacked points stay separable.
+  - 'The dark land fill #242420 stays close to the page, so the olive low end of the
+    dark ramp stands out from the basemap.'
+  - Colorbar is built from the scatter plot object and a MarkerElement size legend
+    names Magnitude; both keys name their variables.
+  - Epicenters follow the real seismic belts (Ring of Fire, Alpide belt, Mid-Atlantic
+    Ridge), with column constants and a DataFrame Data block a user can replace.
   weaknesses:
-  - Spec explicitly asks for an appropriate map projection (e.g., Natural Earth, Robinson);
-    the implementation still plots raw longitude/latitude with DataAspect() (plate-carree/equirectangular),
-    not a true projection. Now honestly documented in a code comment, but the underlying
-    feature gap remains.
-  - Continent outlines remain very abstracted (Eurasia is a single blob missing the
-    Indian, Arabian, and Scandinavian peninsulas) - a few more hand-digitized vertices
-    would make the basemap read more convincingly as real geography.
-  - Minor overplotting persists in the densest Indonesia/Philippines cluster; a touch
-    more transparency or jitter there would help at that specific hotspot.
+  - 'Suggestion: the size-legend box overhangs the bottom spine at the lower left;
+    placing it fully inside the empty South Pacific would keep the frame line clean.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Bold dark-ink title "scatter-map-geographic · julia · makie · anyplot.ai" centered at top; dark-ink axis labels "Longitude (°)" / "Latitude (°)"; softer-gray tick labels; subtle light-gray gridlines. Colorbar "Depth (km)" on the right. "Magnitude" size legend bottom-left now in a distinctly tan/beige panel (#F2ECDD) with a visible ink-toned border - fixed from Attempt 1's near-invisible panel. All readable.
-      Data: Simplified beige continent silhouettes (#EFEADA) with dark strokes; earthquake points along real seismic belts, colored on the green-to-blue imprint_seq depth scale, sized by magnitude, alpha 0.75. First-series/low-depth color confirmed as brand green #009E73.
+      Background: warm off-white #FAF8F1 page; land in a pale warm beige with thin dark-grey coastlines; Black and Caspian Seas cut out in page color.
+      Chrome: bold dark title "scatter-map-geographic · julia · makie · anyplot.ai" centered above a Robinson-projected world (lat -60 to 80) with a curved light-grey graticule; dark axis titles "Longitude (°)" / "Latitude (°)"; grey tick labels where meridians meet the bottom frame (-180 ... 180) and parallels meet the left frame (-60 ... 80); horizontal color bar "Depth (km)" (100-500) below the map; "Magnitude" size legend (M 4.5 / 6.0 / 7.5 grey circles) in a tan panel at the lower left. All readable.
+      Data: ~161 opaque epicenters along the Ring of Fire, Alpide belt and Mid-Atlantic Ridge, colored brand green #009E73 (shallow) -> deep blue -> dark violet (deep), sized by magnitude, with thin page-colored edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, axis labels, and tick labels render in light/off-white ink, fully legible, no dark-on-dark failures. "Magnitude" legend panel now uses a visibly lighter charcoal fill (#2F2F29) with a soft border, clearly separated from the page background (confirmed via crop, replacing Attempt 1's blending panel).
-      Data: Continent fill raised to warm dark brown (#332C1F) - confirmed via close crop to read unambiguously as land against the near-black ocean, fixing Attempt 1's near-invisible #242017 fill. Data point colors confirmed identical to the light render (same imprint_seq scale) - only chrome flipped.
+      Background: warm near-black #1A1A17 page; land in a dark #242420 fill close to the page, with light-grey coastlines.
+      Chrome: title, axis titles, tick labels, color bar labels and legend text all in light ink, fully legible; graticule subtle grey; legend panel a lighter charcoal. No dark-on-dark text.
+      Data: same points, sizes and positions; the continuous depth ramp uses the dark marks stops (olive -> brand green -> pale blue), as it should; the opaque olive low-end points read clearly against the dark land.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit and readable in both themes; title occupies only
-          ~30% of plot width due to the wide lon/lat aspect ratio - not clipped, just
-          narrower than the usual guideline.
+        comment: Explicit sizes (title 20, labels 14, ticks 12, colorbar 13/11); all
+          text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; legend sits in an empty ocean region.
+        comment: No text collides with text or data; the size legend sits over empty
+          ocean.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: ~161 points, alpha=0.75, magnitude-scaled markers read well; minor
-          overplotting in the densest Indonesia cluster.
+        comment: 'Magnitude-scaled opaque markers with thin page-colored edges suit
+          ~161 points; the olive low end reads clearly on the #242420 dark land.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue scale is CVD-safe.
+        comment: Green-blue-violet / olive-green-pale-blue ramps are CVD-safe; no
+          red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map, colorbar, and legend fill the canvas with balanced margins;
-          legend panel now clearly separated in both themes.
+        comment: Map fills the width with a horizontal color bar below; nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units.
+        comment: 'Longitude (°), Latitude (°), Depth (km), Magnitude: descriptive
+          with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_seq for single-polarity depth data; exact theme backgrounds;
-          theme-correct chrome in both renders.
+        comment: imprint_seq marks ramp with the theme's stops, opaque points, correct
+          page backgrounds in both renders.
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Theme-adaptive palette, hand-built basemap, and now a properly-contrasted
-          legend panel push this above 'well-configured default'.
+        passed: false
+        comment: 'Above baseline: a Robinson frame with ticks placed where the graticule
+          meets the frame, an elevated legend panel and a quiet warm land fill that
+          keeps the points in front.'
       - id: DE-02
         name: Visual Refinement
-        score: 6
-        max: 6
-        passed: true
-        comment: 'Dark-mode land-fill contrast fixed (#332C1F vs #1A1A17); legend
-          panel now has a visible border in both themes.'
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Size+color dual encoding and realistic seismic clustering create
-          hierarchy; unchanged from Attempt 1, no explicit annotation.
+        passed: false
+        comment: Curved graticule replaces the rectangular grid and bends with the
+          projection; coastline strokes kept thin; inland seas cut out of the land.
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; the seismic-belt pattern comes from the data, no
+          hierarchy chosen beyond that.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,49 +137,51 @@ review:
         comment: Correct geographic scatter map.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Color legend, size legend, alpha, basemap all present; equirectangular
-          simplification now explicitly documented in a comment, but a true Natural-Earth/Robinson
-          projection is still not implemented.
+        comment: 'Robinson projection, coastline basemap, color bar and size legend
+          each naming its variable: all Notes and C1-C3 present; C4 applies only if
+          transparency is used.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned to longitude/latitude.
+        comment: Points projected with the same transform as the basemap; lon/lat
+          ticks sit where meridians and parallels meet the frame; no displacement.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match data.
+        comment: Mandated title format; color bar and size legend titled Depth (km)
+          / Magnitude.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: lat/lon, color-by-value, size-by-value all covered; optional label
-          field intentionally omitted.
+        comment: Position, color by depth, size by magnitude, dense belts and empty
+          ocean all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible earthquake-epicenter scenario following real seismic
-          belts.
+        comment: 'Global earthquake epicenters along the real seismic belts: plausible
+          and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitude (4.0-8.3) and depth (5-700km) ranges match real-world earthquake
-          data.
+        comment: 'Magnitudes 4.0-8.3, depths about 30-515 km: realistic for earthquakes.
+          The spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -191,62 +191,71 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions/classes.
+        comment: Imports -> theme -> projection helpers -> basemap data -> Data ->
+          Plot -> Save; robinson/project_ring are short math helpers above their first
+          use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set.
+        comment: Random.seed!(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports.
+        comment: CairoMakie, Colors, DataFrames, Random all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality.
+        comment: No Makie projection package is installed, so the Robinson table and
+          hand-digitized coastlines are needed data, not an algorithm a call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-THEME.png with px_per_unit=2, current API.
+        comment: 'Saves plot-$(THEME).png with Figure(size=...) and px_per_unit=2:
+          current API.'
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Figure/Axis GridLayout combining poly!, scatter!, Colorbar, and Legend
-          is expert-level idiomatic Makie.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: GridLayout-integrated Colorbar/Legend alongside a hand-built poly!
-          basemap is fairly distinctive, though not unreplicable elsewhere.
+        passed: false
+        comment: 'Default: poly!, scatter!, Colorbar from the scatter plot object,
+          Legend with MarkerElement in the GridLayout; nothing beyond the prompt''s
+          patterns.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: no distinctive Makie feature beyond the mandated ones.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-26T02:56:24Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - colorbar
   - custom-legend
   - manual-ticks
+  - map-projection
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  - columnar-data
+  dataprep:
+  - coordinate-projection
   styling:
   - publication-ready
-  - alpha-blending
-  - custom-colormap
   - edge-highlighting

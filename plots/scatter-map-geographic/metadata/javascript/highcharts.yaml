@@ -2,64 +2,51 @@ library: highcharts
 language: javascript
 specification_id: scatter-map-geographic
 created: '2026-09-02T06:06:04Z'
-updated: '2026-09-02T06:29:26Z'
+updated: '2026-12-26T02:54:14Z'
 generated_by: claude-sonnet
-workflow_run: 33596757842
+workflow_run: 51885634712
 issue: 3617
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'Directly resolved the attempt-1 gap: a lightweight coastline/landmass silhouette
-    is now drawn via SVGRenderer + chart.events.render + xAxis/yAxis.toPixels() re-projection,
-    giving genuine geographic orientation without the forbidden highmaps module.'
-  - Depth-legend swatches were pushed to the extremes of each bin (10 km / 145 km
-    / 295 km instead of bin midpoints), so the three depth categories are now visually
-    distinct along the imprint_seq gradient instead of blurring together.
-  - The translucent seismic-belt corridor ribbon plus the 'Java–Banda cluster' callout
-    give the plot a clear focal point and orientation aid that attempt 1 lacked, without
-    resorting to fake interactivity.
-  - The dense Java–Banda sub-cluster now gets shrunk + lightened markers (DENSE_ZONE
-    logic), keeping individual epicenters distinguishable where attempt 1 blurred
-    into a blob.
-  - Dual size/color encoding (Gutenberg-Richter-skewed magnitude → size, depth → imprint_seq
-    color), seeded LCG data generation, and theme-adaptive chrome all continue to
-    work correctly in both renders.
-  - 'Data colors (green→blue depth ramp, brand-green magnitude swatches) are pixel-identical
-    between light and dark renders; only chrome flips, confirmed at (10,10) = #FAF8F1
-    light / #1A1A17 dark.'
+  - Points are a real Highcharts scatter series with per-point marker radius and fill
+    and custom latitude/magnitude/depth fields feeding a pointFormatter tooltip in
+    the HTML view
+  - The y axis carries Web Mercator values with tick labels converted back to degrees,
+    a projection suited to the regional extent
+  - The coastline basemap is re-projected through chart.events.render and axis.toPixels
+    and clipped to the plot area, so it stays registered with the points under xy
+    zoom, and its even-odd fill turns the Black and Caspian Seas into holes
+  - Depth is colored along t.seqMarks with the theme's own stops, and the magnitude
+    legend circles use the exact radii of sizeForMagnitude
+  - The basemap stays quiet beneath page-outlined, 0.75-alpha points in both themes
   weaknesses:
-  - In the Zagros/Hindu Kush/Himalaya stretch (roughly 45–75°E), several mid-size
-    circles still overlap tightly enough to partially fuse into a blob — the DENSE_ZONE
-    treatment only covers the Java–Banda box; consider widening the density-aware
-    shrink/lighten logic to any locally dense sub-region, not just one hardcoded box.
-  - The hand-drawn landmass polygons are deliberately coarse (explicitly noted in
-    the code comments) — they read as generic gray blobs rather than recognizable
-    coastlines/country shapes at a glance; a slightly higher-fidelity simplified outline
-    would strengthen the geographic storytelling further.
-  - Only one annotation callout is used; a second small label near another notable
-    anchor (e.g. Himalaya or Anatolia) would reinforce the geographic narrative the
-    belt-corridor ribbon is already hinting at.
+  - 'Suggestion: the ''Java–Banda cluster'' callout sits at 108°E 7°N, north-west
+    of the 120°E −6°N cluster it names; placing it nearer the Banda arc would point
+    at the right points.'
+  - 'Suggestion: a continuous depth color bar would show the whole ramp the points
+    use instead of three sampled swatches.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, sampled pixel (10,10) = RGB(250,248,241) = #FAF8F1 exactly. Matches spec.
-      Chrome: Bold dark title "scatter-map-geographic · javascript · highcharts · anyplot.ai" and gray subtitle "Alpide seismic belt · synthetic epicenters, magnitude ≥ 4.0" both fully visible, not clipped. X-axis "Longitude (°E)" / Y-axis "Latitude (°N)" with degree-formatted tick labels, subtle gridlines on both axes. New in this attempt: pale gray simplified landmass silhouettes (S. Europe/N. Africa, Middle East, India, mainland SE Asia, Sumatra, Java) drawn with SVGRenderer, clipped to the plot area and re-projected from lon/lat via toPixels(). A soft translucent green ribbon traces the seismic-belt corridor, and an italic "Java–Banda cluster" callout labels the densest sub-cluster in open space (no overlap with markers or other text). Bottom legend (single row) shows three depth-color swatches (green → teal → indigo, now visually distinct — previously too close in hue) and three magnitude-size swatches (all brand green, sizes scaling correctly). All text is clearly readable against the light background.
-      Data: ~170 circular epicenters trace the Alpide belt from Iberia to the Banda arc. Marker radius scales with magnitude (Gutenberg-Richter skew: many small, few large). Marker fill color is an imprint_seq (#009E73 → #4467A3) gradient by depth. First/primary series correctly renders in brand green #009E73 at shallow depth. The previously blob-like Java–Banda dense sub-cluster now shows individually distinguishable, smaller/lighter markers.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'scatter-map-geographic · javascript · highcharts · anyplot.ai', gray subtitle 'Alpide seismic belt · synthetic epicenters, magnitude ≥ 4.0 · Mercator projection'; axis titles Longitude (°E) / Latitude (°N), degree ticks 0°–140° and -10°–40° with Mercator-widening latitude spacing, subtle grid. Pale gray land with faint strokes: Europe, Africa, the Mediterranean as open water, Black and Caspian Seas as holes, Arabia, India, SE Asia, Sumatra, Java, Borneo, Sulawesi, New Guinea, Japan; a faint green ribbon along the belt; italic 'Java–Banda cluster' label near 108°E 7°N. Legend row: Depth 10/131/252 km swatches and Magnitude 4.3/5.0/5.8 gray circles of growing size. All text readable.
+      Data: ~170 page-outlined, 0.75-alpha circles from Iberia to the Banda arc, sized by magnitude, colored by depth on the imprint_seq marks stops (green #009E73 shallow → navy → plum deep).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 (sampled and confirmed via pixel value RGB(26,26,23)).
-      Chrome: Title, subtitle, axis titles/ticks, and legend all flip to light ink tones and remain fully readable; landmass silhouettes flip to dark gray fills with light-gray strokes, still visible against the near-black background; the belt-corridor ribbon is present but much fainter here (expected — translucent green over near-black reads as a subtle glow rather than a pastel band, consistent with the same underlying stroke-opacity value, not a bug). "Java–Banda cluster" callout remains clearly legible in light italic text.
-      Data: Marker positions, sizes, and colors are pixel-identical to the light render — confirmed the green→blue depth gradient and magnitude sizing hold constant across themes; no dark-on-dark or light-on-light failures anywhere.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks, legend and callout in light ink, all readable; land dark gray with faint light strokes, quieter than the points. No dark-on-dark text.
+      Data: same positions and sizes; the continuous depth ramp uses the dark marks stops (olive shallow → teal → pale lavender deep) as the style guide prescribes; magnitude legend circles light gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,74 +54,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, all readable in both themes, title
-          ~58 chars fits comfortably without overflow
+        comment: Explicit sizes (22 px title, 14 px subtitle, 16 px axis titles, 14
+          px ticks/legend at the 2x harness scale); every text element readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/label overlap; callout text placed in open space clear of
-          markers and other text
+        comment: No text collides with text or markers; marker overlap in the dense
+          clusters is handled with 0.75 alpha and page-colored outlines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Java-Banda dense zone now handled well (shrink+lighten), but the
-          Zagros/Himalaya stretch still has some tightly overlapping circles
+        comment: About 170 markers sized 4-20 px by magnitude with outlines; the magnitude
+          legend circles are drawn at the radii the points use and the depth swatches
+          match the point fills, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: White/page-bg marker edges give separation; imprint_seq ramp is CVD-safe;
-          no red-green-only signal
+        comment: Sequential imprint ramp with page outlines; no red-green signal;
+          neighbouring depth swatches read as distinct colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large majority of the canvas, legend sits directly below
-          the plot, no cut-off content
+        comment: Map fills the landscape canvas with the single-row legend beneath;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°E) / Latitude (°N) — descriptive with units
+        comment: Longitude (°E) / Latitude (°N) with degree ticks; the latitude ticks
+          are converted back from the Mercator axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq for depth (#009E73→#4467A3), brand green #009E73 for
-          magnitude-only swatches, both backgrounds pixel-exact to spec'
+        comment: 'Depth on t.seqMarks with the theme''s marks stops (green→navy→plum
+          light, olive→teal→pale dark); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom cartographic overlay, belt-corridor shading, and widened legend
-          contrast lift this clearly above a configured default
+        passed: false
+        comment: A quiet cartographic basemap with even-odd holes for the Black and
+          Caspian Seas and a subtitle tier naming the scenario and the projection,
+          above the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle landmass fill/stroke opacity, generous whitespace, clean single-row
-          legend
+        passed: false
+        comment: Basemap fill and stroke held at 0.4 opacity and clipped exactly to
+          the plot area so the points always lead
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Belt-corridor ribbon + explicit 'Java–Banda cluster' callout give
-          a clear focal point and reading path through the data
+        passed: false
+        comment: The depth ramp shows the belt deepening from shallow Mediterranean
+          quakes to deep Banda-arc quakes; the ribbon and callout are unrequested
+          layers and earn nothing
     spec_compliance:
       score: 15
       max: 15
@@ -144,51 +136,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct geographic scatter map
+        comment: Geographic scatter of epicenters by lon/lat with size and color encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Geographic context (landmass silhouettes) now present, resolving
-          attempt 1's rejection reason, alongside size+color legends, zoom/pan, and
-          alpha for density
+        comment: Coastline basemap (Afro-Eurasia, Mediterranean, Arabia, India, SE
+          Asia, Indonesia), Mercator for a regional extent, color legend naming Depth,
+          size legend naming Magnitude, transparency, xy zoom
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude/latitude correctly mapped to X/Y, full data range shown
+        comment: Points at their projected lon/lat; radius from magnitude alone; generation
+          jitter is part of the data, not displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match depth/magnitude bins
+        comment: Title format exact; legend entries name their variable and value
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows spatial clustering, magnitude skew, and depth variation; all
-          optional spec fields (size, value/color, label via tooltip) are used
+        comment: Spatial clustering along the belt, Gutenberg-Richter magnitude skew
+          via size and the depth trend via color
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Geologically grounded Alpide seismic belt, neutral scientific topic
+        comment: Alpide seismic belt earthquakes, a neutral and geologically plausible
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitude 4.0-7.8 and depth 5-300 km are realistic real-world earthquake
-          ranges
+        comment: Magnitudes 4.0 to about 6.2 and depths 5 to 300 km deepening toward
+          the Banda arc are realistic; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -198,63 +192,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/chart flow; helper functions are justified by
-          the data-gen and geo-overlay complexity
+        comment: Constants → data → encodings → coastlines → chart; short helpers
+          above first use; the render event holds the renderer drawing as the library
+          asks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed=42)
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports/dependencies beyond the Highcharts global
+        comment: No imports beyond the Highcharts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for working around the highmaps restriction;
-          no fake UI or simulated interactivity
+        comment: Hand-rolled ramp interpolation is fine because colorAxis is not in
+          the core bundle; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled on chart and series
+        comment: 'Renders into #container, animation disabled on chart and series'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: chart.events.render, SVGRenderer, dummy-series legend, and pointFormatter
-          are all idiomatic Highcharts patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Axis-synced SVGRenderer overlay (toPixels re-projection on every
-          render/zoom event) is a genuinely Highcharts-native technique, directly
-          answering attempt 1's feedback
+        passed: false
+        comment: Scatter series with per-point marker objects and custom fields, pointFormatter
+          tooltip, chart.events.render with axis.toPixels and a clipRect
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: The basemap is re-projected through the axes on every render so it
+          stays registered under xy zoom; useHTML legend labelFormatter draws the
+          size key
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T02:49:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - manual-ticks
+  - annotations
   - patches
+  - hover-tooltips
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
+  - normalization
   - interpolation
   styling:
   - custom-colormap
