@@ -2,56 +2,51 @@ library: letsplot
 language: python
 specification_id: scatter-3d
 created: '2025-12-26T10:30:50Z'
-updated: '2026-11-09T14:59:13Z'
-generated_by: claude-opus
-workflow_run: 42637221883
+updated: '2026-12-26T11:13:17Z'
+generated_by: claude-sonnet
+workflow_run: 51938351421
 issue: 1945
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Builds a real 3D frame in a library without a 3D coordinate system: each axis
-    is scaled into a unit cube, rotated to an oblique view (elevation 22°, azimuth
-    −55°) and projected, so all three axes have visible extent and the three clusters
-    read clearly at different depths'
-  - 'Depth cues on several levels: grid lines only on the three back panes, solid
-    front box edges, painter''s order (far points drawn first), marker size growing
-    toward the viewer, alpha 0.8 with page-colored outlines so overlapping roost points
-    stay separable'
-  - All three axes are labeled with units (Easting, Northing, Altitude in m) with
-    tick labels placed just outside the front edges; the altitude color bar is labeled
-    and uses the imprint_seq green-to-blue gradient
-  - 'Theme tokens are threaded through every element: grid in INK at low alpha, edges
-    and ticks in INK_SOFT, outlines in PAGE_BG; both renders are fully readable and
-    the data colors are identical'
-  - layer_tooltips shows the original Easting/Northing/Altitude values (formatted
-    to 2 decimals) on hover in the HTML output instead of the projected screen coordinates
-  - 'Specific, plausible scenario: GPS fixes of tagged starlings at a reed-bed roost
-    (a swirling flock, a high commuting line along a hedgerow, a group foraging just
-    above the meadow)'
+  - 'Builds a true equal-scale 3D frame in a 2D-only library: all three position axes
+    share one scale (8 m, 8 m, 14 m spans), so the tree keeps its real shape, and
+    the projection keeps the right-handed East→North→up order'
+  - 'Depth reads in the still view through several cues: grid only on the three back
+    panes, stronger front box edges, painter''s order (far first) and markers that
+    grow toward the viewer, with a subtitle saying so'
+  - Height takes the imprint_seq marks ramp with each theme's own stops, points stay
+    opaque to match the color bar, and the bar is titled like the axis with round
+    ticks from 0 to 14
+  - 'The data has real 3D structure: a thin trunk under a hollow ellipsoidal crown
+    whose near and far sides separate by size'
+  - Square canvas suits the tall box, which fills the height of the canvas; every
+    element is threaded through theme tokens and reads in both renders
+  - layer_tooltips shows the original East/North/Height values rounded to 0.1 m in
+    the HTML, and axis_tooltip is blanked so no projected coordinate pops up
   weaknesses:
-  - 'Suggestion: the data already has three behavioral groups (roost swirl, hedgerow
-    line, meadow group); coloring by group with a legend would carry a true fourth
-    variable instead of repeating altitude, which the z-axis already shows.'
-  - 'Suggestion: the cube sits left of center with a wide empty band before the color
-    bar; shifting the x window so the gap between cube and legend matches the left
-    margin would balance the composition.'
+  - 'Suggestion: nice_ticks (lines 60-65) repeats what matplotlib.ticker.MaxNLocator(nbins=...).tick_values(low,
+    high) computes, a non-plotting utility that is installed.'
+  - 'Suggestion: at the bottom corner the East label 4 and the North label -4 sit
+    close together; a little more tick padding there would make it clearer which axis
+    each number belongs to.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas (theme_void, no panel border).
-      Chrome: bold title "scatter-3d · python · letsplot · anyplot.ai" top-left in near-black (~47 % of the width); an oblique 3D box with solid grey front edges and faint grey grid lines on the floor and the two back walls; tick labels in dark grey (Easting −30/0/30 along the front-left floor edge, Northing −50/−25/0/25 along the front-right floor edge, Altitude 15/30/45 on the left vertical edge); axis titles "Easting (m)", "Northing (m)", "Altitude (m)" in near-black; color bar "Altitude (m)" on the right with ticks 10–50. All text readable, no overlap, nothing clipped.
-      Data: ~150 circles with thin page-colored outlines at alpha 0.8, filled on a green #009E73 (low) → blue #4467A3 (high) gradient by altitude; three clusters: a high elongated cloud upper-left (hedgerow line), a dense mid-height cluster right (roost swirl), a flat green layer on the floor (meadow). Near markers are larger than far ones.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: bold near-black title "Laser Scan of a Tree · scatter-3d · python · letsplot · anyplot.ai" top-left (~72 % of the width), grey subtitle "Nearer points are drawn larger" below; a tall oblique 3D box with grey front edges and faint grey grid on the floor and two back walls; tick labels in dark grey: East -4…4 on the front-left floor edge, North -4…4 on the front-right floor edge, Height 0…14 in steps of 2 on the left vertical edge; axis titles "East (m)", "North (m)", "Height (m)" in near-black; color bar "Height (m)" on the right with ticks 0–14. All text readable, no overlap, nothing clipped.
+      Data: 400 opaque circles with thin page-colored outlines: a thin vertical trunk from 0 to 6 m and a hollow ellipsoidal crown from 4 to 14 m; fill runs #009E73 green at the base through navy to dark plum at the top; near points larger than far ones, far side of the shell visible through the hollow interior.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light off-white, tick labels in light grey, box edges light grey, back-pane grid subtle but visible; color bar title and labels light. No dark-on-dark text anywhere.
-      Data: identical positions, sizes and green→blue fills as the light render; only the marker outlines switch to the dark page color.
+      Chrome: title and axis titles in light off-white, subtitle and tick labels in light grey, box edges light grey, back-pane grid subtle but visible; color bar title and labels light. No dark-on-dark text anywhere.
+      Data: identical positions and sizes; the continuous ramp takes the dark stops (olive #6F7E20 at the base through #009E73 to pale blue #CDD9FF at the top), as a continuous ramp should; outlines switch to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,50 +58,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, ticks and color bar text explicitly sized and
-          readable in both themes
+        comment: All sizes set explicitly (title 12, subtitle 11, axis titles ~12
+          px, ticks ~11 px, legend 12/10); readable in both themes; the long prefixed
+          title fills about 72 % of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; marker overlap in the roost cluster is permitted
-          by the spec and handled with alpha and outlines
+        comment: No text collides with text or points; overlapping near and far points
+          are separated by page-colored outlines and painter's order, which the spec
+          permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~150 markers at prominent size with alpha 0.8 and page-colored outlines;
-          color bar visible in both themes
+        comment: 400 opaque ramp-colored markers from small (far) to medium (near)
+          with a thin page-colored edge; the hollow shell and the far side stay readable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential gradient, no red-green signal
+        comment: Single sequential ramp with a strong lightness run in both themes;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; equal page units for the cube, nothing overflows
-          or clips
+        comment: Square canvas suits the tall equal-scale box, which runs almost from
+          the subtitle to the bottom edge; color bar sits beside it; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All three axes labeled with units (m)
+        comment: 'East (m), North (m), Height (m): positions with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous altitude on imprint_seq (#009E73 to #4467A3); backgrounds
-          #FAF8F1 / #1A1A17; theme-correct chrome'
+        comment: 'Continuous height on the imprint_seq marks ramp with each theme''s
+          stops (light #009E73→#024582→#351E45, dark #6F7E20→#009E73→#CDD9FF); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,22 +113,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: two-level ink hierarchy (INK titles, INK_SOFT ticks and
-          edges), page-colored marker outlines that separate overlapping points'
+        comment: 'Raised: a two-level ink hierarchy (INK axis titles, INK_SOFT ticks
+          and box edges) and a quiet subtitle line explaining the size cue, set apart
+          from the bold title'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Raised: grid only on the back panes with tick labels placed outside
-          the front edges, x window centred on the extent so margins balance'
+        comment: 'Raised: grid only on the three back panes at the round tick values,
+          box edges a step stronger, tick labels set just outside the front edges
+          with the height labels pushed clear of their corner, window fitted to the
+          panel aspect'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: size-by-nearness and painter''s order make the depth ordering
-          of the three clusters readable at a glance'
+        comment: 'Raised by one: the scan of a thin trunk under a hollow crown makes
+          the shell and the empty interior the focal structure, readable through the
+          size-by-nearness cue'
     spec_compliance:
       score: 15
       max: 15
@@ -139,26 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 3D scatter in a visible 3D frame
+        comment: 3D scatter in a projected box
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Frame with labeled axes and units, oblique view, pane grids/box edges/translucency
-          as depth cues, labeled color bar; rotation N/A (lets-plot has no 3D coordinates)
+        comment: One scale for the three position axes (8 m, 8 m, 14 m spans keep
+          the true shape); counter-clockwise East→North from above; height gradient
+          keyed with the axis name; size means nearness only, said under the title;
+          ramp points opaque; oblique view from above; depth cues (box, back walls,
+          faint grid, painter's order, smaller far points); hover in the HTML
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every marker at its projected x/y/z value; no displacement
+        comment: Every point projected at its x, y, z; axes fitted to round ticks
+          just outside the data; color bar ticks every 2 m from 0 to 14
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; color bar titled 'Altitude (m)'
+        comment: Descriptive prefix + mandated title; color bar titled Height (m)
+          with values at both ends
     data_quality:
       score: 15
       max: 15
@@ -168,22 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three clusters at clearly different positions and depths show the
-          spatial-cluster use of a 3D scatter
+        comment: A thin vertical trunk and an ellipsoidal shell use all three dimensions;
+          near and far sides of the shell show the depth cues
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Starling GPS fixes around a reed-bed roost: specific, neutral and
-          plausible'
+        comment: 'Terrestrial laser scan of a single tree: specific, neutral and real'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Altitudes 0.5-58 m and horizontal offsets of tens of metres fit a
-          roost flock; no Check values in the spec
+        comment: 'Checked: crown 4 to 14 m (9 ± 5, line 96) and radius 3.9 m, trunk
+          radius about 0.15 m up to 6 m (lines 88-90), read off the render as 0-14
+          m and ±4 m; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -193,13 +201,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Top to bottom; two short top-level helpers (ramp_color from the library
+          prompt, a five-line nice_ticks), no main or class
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,14 +220,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Projection code is the minimum needed for 3D in a 2D-only library;
-          vectorised matrix projection
+        comment: Vectorised projection; the written-out projection is what a 2D-only
+          library needs; nice_ticks is a handful of lines (suggestion only)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale 4 (2400x2400) and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -228,35 +237,35 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised: per-layer data frames for grid/edges/points/text, scale_size_identity
-          for precomputed depth sizes, coord_cartesian window, theme_void'
+        comment: 'Raised: per-layer data frames for grid, edges, points and text;
+          scale_size_identity for precomputed depth sizes; guides(guide_colorbar(...))
+          sizing the bar; coord_cartesian window on theme_void'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: 'Raised: layer_tooltips with .line/.format surfaces the original
-          coordinates rather than projected ones'
+        passed: true
+        comment: 'Raised by one: layer_tooltips with named lines shows the original
+          East/North/Height instead of the projected coordinates, with axis_tooltip
+          blanked so no projected number pops up'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-c82e6bcb31
-  rendered_at: '2026-11-09T14:56:15Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T11:08:26Z'
 impl_tags:
-  dependencies:
-  - matplotlib
+  dependencies: []
   techniques:
   - 3d-projection
   - colorbar
+  - layer-composition
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - normalization
   styling:
-  - alpha-blending
-  - edge-highlighting
-  - custom-colormap
   - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
+  - grid-styling

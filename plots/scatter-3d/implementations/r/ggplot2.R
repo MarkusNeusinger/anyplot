@@ -1,21 +1,19 @@
 #' anyplot.ai
 #' scatter-3d: 3D Scatter Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(dplyr)
 library(tibble)
-library(scales)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens ------------------------------------------------------------
 THEME            <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG          <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK              <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT         <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID             <- alpha(INK, 0.13)
 # Imprint sequential ramp for marks (colored points on the page), stops per theme
 SEQ_MARKS <- if (THEME == "light") {
   list(colours = c("#009E73", "#024582", "#351E45"), values = c(0, 0.687, 1))
@@ -24,225 +22,193 @@ SEQ_MARKS <- if (THEME == "light") {
 }
 
 # Columns: set these to your table's column names
-X_MM        <- "X (mm)"         # role: x
-Y_MM        <- "Y (mm)"         # role: y
-Z_MM        <- "Z (mm)"         # role: z
-DEFECT_SIZE <- "Defect size (µm)" # role: color
-ZONE        <- "Zone"           # role: extra
+X_MM      <- "X (mm)"        # role: x
+Y_MM      <- "Y (mm)"        # role: y
+Z_MM      <- "Height (mm)"   # role: z
+PORE_SIZE <- "Pore size (µm)" # role: color
+LAYER     <- "Layer"         # role: extra
 
-# Data: replace this block with your own table, for example df <- read.csv("defects.csv", check.names = FALSE)
-# CT-scanned porosity defects inside a 3D-printed titanium bracket: three weak
-# layer-adhesion zones plus scattered background porosity, in build-plate
-# coordinates (mm). Defect size (micrometers) is the 4th variable.
+# Data: replace this block with your own table, for example df <- read.csv("pores.csv", check.names = FALSE)
+# CT-scanned pores inside a printed metal part, in build coordinates (mm):
+# two thin weak layers (72 larger pores each, at 9 and 21 mm) plus 41 small
+# pores scattered anywhere. Pore size (micrometers) is the 4th variable.
 set.seed(42)
-n_zone      <- 55
-zone_x      <- c(-9, 7, 1)
-zone_y      <- c(6, -7, 9)
-zone_z      <- c(5, 7, -6)
-zone_spread <- c(2.6, 3.1, 2.3)
+n_layer  <- 72
+n_small  <- 41
+layer_z  <- c(9, 21)
+layer_nm <- c("Weak layer A", "Weak layer B")
 
-x <- c(
-  rnorm(n_zone, zone_x[1], zone_spread[1]),
-  rnorm(n_zone, zone_x[2], zone_spread[2]),
-  rnorm(n_zone, zone_x[3], zone_spread[3]),
-  runif(20, -15, 15)
+x_all <- runif(2 * n_layer + n_small, -14.5, 14.5)
+y_all <- runif(2 * n_layer + n_small, -14.5, 14.5)
+z_all <- c(
+  rnorm(n_layer, layer_z[1], 0.25),
+  rnorm(n_layer, layer_z[2], 0.25),
+  runif(n_small, 0.8, 29.2)
 )
-y <- c(
-  rnorm(n_zone, zone_y[1], zone_spread[1]),
-  rnorm(n_zone, zone_y[2], zone_spread[2]),
-  rnorm(n_zone, zone_y[3], zone_spread[3]),
-  runif(20, -15, 15)
-)
-z <- c(
-  rnorm(n_zone, zone_z[1], zone_spread[1]),
-  rnorm(n_zone, zone_z[2], zone_spread[2]),
-  rnorm(n_zone, zone_z[3], zone_spread[3]),
-  runif(20, -15, 15)
-)
-defect_size_um <- c(
-  rgamma(n_zone, shape = 6, scale = 8) + 15,
-  rgamma(n_zone, shape = 5, scale = 7) + 15,
-  rgamma(n_zone, shape = 7, scale = 6) + 15,
-  rgamma(20, shape = 2, scale = 6) + 10
-)
+size_all <- c(runif(2 * n_layer, 55, 125), runif(n_small, 15, 45))
+size_all[c(1, 2 * n_layer + 1)] <- c(125, 15)
+
 df <- tibble::tibble(
-  !!X_MM        := x,
-  !!Y_MM        := y,
-  !!Z_MM        := z,
-  !!DEFECT_SIZE := defect_size_um,
-  !!ZONE        := c(rep(c("Zone A", "Zone B", "Zone C"), each = n_zone), rep(NA_character_, 20))
+  !!X_MM      := round(x_all, 2),
+  !!Y_MM      := round(y_all, 2),
+  !!Z_MM      := round(z_all, 2),
+  !!PORE_SIZE := round(size_all, 1),
+  !!LAYER     := c(rep(layer_nm, each = n_layer), rep(NA_character_, n_small))
 )
 
 # Plot: reads only df and the constants above
-# --- Orthographic projection (azimuth 35°, elevation 20°) --------------------
-# ggplot2 has no native 3D geom, so the third axis is folded into 2D screen
-# space via a standard rotate-then-project transform (the same math a 3D
-# chart library applies internally), rendered with geom_point/geom_segment.
+# --- Orthographic projection: azimuth 35 deg, elevation 14 deg, z up ----------
+# ggplot2 has no native 3D geom, so the three axes are folded into 2D screen
+# space by a rotate-then-project transform and drawn with geoms.
 az <- 35 * pi / 180
-el <- 20 * pi / 180
+el <- 14 * pi / 180
 
 project <- function(px, py, pz) {
-  x_rot <- px * cos(az) + py * sin(az)
-  y_rot <- -px * sin(az) + py * cos(az)
-  list(proj_x = x_rot, proj_y = y_rot * cos(el) - pz * sin(el))
+  d <- -px * sin(az) + py * cos(az) # larger = farther from the viewer
+  list(sx = px * cos(az) + py * sin(az), sy = d * sin(el) + pz * cos(el))
 }
 
-proj  <- project(df[[X_MM]], df[[Y_MM]], df[[Z_MM]])
-depth <- (-df[[X_MM]] * sin(az) + df[[Y_MM]] * cos(az)) * sin(el) + df[[Z_MM]] * cos(el) # larger = closer
+seg3 <- function(x1, y1, z1, x2, y2, z2) {
+  a <- project(x1, y1, z1)
+  b <- project(x2, y2, z2)
+  tibble(x = a$sx, y = a$sy, xend = b$sx, yend = b$sy)
+}
 
+# Box limits on a 5 mm grid, one scale for all three axes
+lo <- function(v) 5 * floor(min(v, na.rm = TRUE) / 5)
+hi <- function(v) max(5 * ceiling(max(v, na.rm = TRUE) / 5), lo(v) + 5)
+xlo <- lo(df[[X_MM]]); xhi <- hi(df[[X_MM]])
+ylo <- lo(df[[Y_MM]]); yhi <- hi(df[[Y_MM]])
+zlo <- lo(df[[Z_MM]]); zhi <- hi(df[[Z_MM]])
+xt <- seq(xlo, xhi, by = 5)
+yt <- seq(ylo, yhi, by = 5)
+zt <- seq(zlo, zhi, by = 5)
+x_far <- if (sin(az) > 0) xlo else xhi # the two walls behind the data
+y_far <- if (cos(az) > 0) yhi else ylo
+
+# Faint grid on floor and the two far walls, stronger frame edges on top
+grid_df <- bind_rows(
+  seg3(xt, ylo, zlo, xt, yhi, zlo), seg3(xlo, yt, zlo, xhi, yt, zlo),
+  seg3(x_far, yt, zlo, x_far, yt, zhi), seg3(x_far, ylo, zt, x_far, yhi, zt),
+  seg3(xt, y_far, zlo, xt, y_far, zhi), seg3(xlo, y_far, zt, xhi, y_far, zt)
+)
+frame_df <- bind_rows(
+  seg3(xlo, ylo, zlo, xhi, ylo, zlo), seg3(xhi, ylo, zlo, xhi, yhi, zlo),
+  seg3(xlo, yhi, zlo, xhi, yhi, zlo), seg3(xlo, ylo, zlo, xlo, yhi, zlo),
+  seg3(x_far, ylo, zlo, x_far, ylo, zhi), seg3(x_far, yhi, zlo, x_far, yhi, zhi),
+  seg3(xlo, y_far, zhi, xhi, y_far, zhi), seg3(x_far, ylo, zhi, x_far, yhi, zhi),
+  seg3(xhi, y_far, zlo, xhi, y_far, zhi)
+)
+
+# --- Pores: opaque, one size, nearer ones drawn last; faint shadow on the floor
+shown <- project(df[[X_MM]], df[[Y_MM]], df[[Z_MM]])
+shade <- project(df[[X_MM]], df[[Y_MM]], rep(zlo, nrow(df)))
+closeness <- (df[[X_MM]] * sin(az) - df[[Y_MM]] * cos(az)) * cos(el) + df[[Z_MM]] * sin(el)
 points_df <- tibble(
-  proj_x = proj$proj_x,
-  proj_y = proj$proj_y,
-  depth  = depth,
-  size_value = df[[DEFECT_SIZE]]
+  sx = shown$sx, sy = shown$sy, shx = shade$sx, shy = shade$sy,
+  size_value = df[[PORE_SIZE]]
+)[order(closeness), ]
+
+# --- Rulers: ticks every 5 mm on one visible edge per axis ---------------------
+# Directions on screen: X along the front-left floor edge, Y along the front-right
+# floor edge, height up the left corner; labels sit outside, away from the box.
+edge_dir <- function(a, b) {
+  v <- c(b$sx - a$sx, b$sy - a$sy)
+  v / sqrt(sum(v^2))
+}
+ux <- edge_dir(project(xlo, ylo, zlo), project(xhi, ylo, zlo))
+uy <- edge_dir(project(xhi, ylo, zlo), project(xhi, yhi, zlo))
+out_x <- c(ux[2], -ux[1])  # points down and left of the X edge
+out_y <- c(uy[2], -uy[1])  # points down and right of the Y edge
+out_z <- c(-1, 0)          # points left of the height edge
+
+tick_x <- project(xt, rep(ylo, length(xt)), rep(zlo, length(xt)))
+tick_y <- project(rep(xhi, length(yt)), yt, rep(zlo, length(yt)))
+tick_z <- project(rep(xlo, length(zt)), rep(ylo, length(zt)), zt)
+tick_len <- 0.8
+ticks_df <- bind_rows(
+  tibble(x = tick_x$sx, y = tick_x$sy, label = xt, ox = out_x[1], oy = out_x[2], axis = "x"),
+  tibble(x = tick_y$sx, y = tick_y$sy, label = yt, ox = out_y[1], oy = out_y[2], axis = "y"),
+  tibble(x = tick_z$sx, y = tick_z$sy, label = zt, ox = out_z[1], oy = out_z[2], axis = "z")
 ) %>%
   mutate(
-    depth_norm  = rescale(depth, to = c(0, 1)),
-    # Power curve (not linear) spreads size/alpha further apart across depth,
-    # so overlapping points in the densest cluster cores separate more clearly.
-    point_size  = 1.8 + depth_norm^1.3 * 3.0,
-    point_alpha = 0.32 + depth_norm^1.3 * 0.55
-  ) %>%
-  arrange(depth)
+    xend = x + ox * tick_len, yend = y + oy * tick_len,
+    lx = x + ox * (tick_len + 1.0), ly = y + oy * (tick_len + 1.0),
+    hj = c(x = 1, y = 0, z = 1)[axis], vj = c(x = 1, y = 1, z = 0.5)[axis]
+  )
 
-# --- Bounding-box wireframe (static 3D reference frame) ----------------------
-pad <- 1.15
-xr  <- range(df[[X_MM]], na.rm = TRUE) * pad
-yr  <- range(df[[Y_MM]], na.rm = TRUE) * pad
-zr  <- range(df[[Z_MM]], na.rm = TRUE) * pad
-
-corners       <- expand.grid(cx = xr, cy = yr, cz = zr)
-corner_proj   <- project(corners$cx, corners$cy, corners$cz)
-corners$proj_x <- corner_proj$proj_x
-corners$proj_y <- corner_proj$proj_y
-
-edge_from <- c(1, 3, 5, 7, 1, 2, 5, 6, 1, 2, 3, 4)
-edge_to   <- c(2, 4, 6, 8, 3, 4, 7, 8, 5, 6, 7, 8)
-edges_df <- tibble(
-  x    = corners$proj_x[edge_from],
-  y    = corners$proj_y[edge_from],
-  xend = corners$proj_x[edge_to],
-  yend = corners$proj_y[edge_to]
-)
-
-# --- Axis labels, extended past the box tips along their own direction -------
-tip_idx  <- c(2, 3, 5) # X, Y, Z edges all start at corner 1
-dir_x    <- corners$proj_x[tip_idx] - corners$proj_x[1]
-dir_y    <- corners$proj_y[tip_idx] - corners$proj_y[1]
-dir_len  <- sqrt(dir_x^2 + dir_y^2)
-unit_x   <- dir_x / dir_len
-unit_y   <- dir_y / dir_len
-label_gap <- 8.2 # generous clearance so axis titles clear nearby data points
-
-axis_labels <- tibble(
+mid_x <- project((xlo + xhi) / 2, ylo, zlo)
+mid_y <- project(xhi, (ylo + yhi) / 2, zlo)
+mid_z <- project(xlo, ylo, (zlo + zhi) / 2)
+titles_df <- tibble(
   label = c(X_MM, Y_MM, Z_MM),
-  x     = corners$proj_x[tip_idx] + unit_x * label_gap,
-  y     = corners$proj_y[tip_idx] + unit_y * label_gap
+  x = c(mid_x$sx + out_x[1] * 6.3, mid_y$sx + out_y[1] * 6.3, mid_z$sx - 6.4),
+  y = c(mid_x$sy + out_x[2] * 6.3, mid_y$sy + out_y[2] * 6.3, mid_z$sy),
+  angle = c(0, 0, 90)
 )
 
-# --- Numeric tick references along each axis edge (mid/high mm values) -------
-# Reviewers noted the box had no coordinate scale; nudge each tick label
-# perpendicular to its edge so it reads as a ruler mark, not edge clutter.
-# The low end (-15) sits at the shared tri-axis corner for all three axes, so
-# it is skipped here — labeling it three times over would just overlap.
-tick_hi     <- 5 * floor(min(abs(c(xr, yr, zr))) / 5)
-tick_vals   <- c(0, tick_hi)
-tick_nudge  <- c(-2.6, 1.4, 1.4) # X edge runs through Zone B, so its ruler marks sit on the far side
-tick_x_proj <- project(tick_vals, rep(yr[1], 2), rep(zr[1], 2))
-tick_y_proj <- project(rep(xr[1], 2), tick_vals, rep(zr[1], 2))
-tick_z_proj <- project(rep(xr[1], 2), rep(yr[1], 2), tick_vals)
+# --- Layer names to the right of the box, at each layer's own height -----------
+layer_df <- df %>%
+  filter(!is.na(.data[[LAYER]])) %>%
+  group_by(name = .data[[LAYER]]) %>%
+  summarise(z = median(.data[[Z_MM]], na.rm = TRUE), .groups = "drop") %>%
+  mutate(
+    edge_x = project(xhi, y_far, z)$sx, edge_y = project(xhi, y_far, z)$sy,
+    xend = edge_x + 2.2
+  )
 
-tick_labels <- tibble(
-  label = as.character(rep(tick_vals, 3)),
-  x = c(tick_x_proj$proj_x, tick_y_proj$proj_x, tick_z_proj$proj_x) -
-    rep(unit_y * tick_nudge, each = 2),
-  y = c(tick_x_proj$proj_y, tick_y_proj$proj_y, tick_z_proj$proj_y) +
-    rep(unit_x * tick_nudge, each = 2)
-)
+# --- Colour scale limits and ends of the key -------------------------------------
+lim <- range(df[[PORE_SIZE]], na.rm = TRUE)
+if (diff(lim) == 0) lim <- lim + c(-1, 1)
+key_breaks <- seq(lim[1], lim[2], length.out = 3)
 
-# --- Zone callouts, linking the projected scatter back to the CT-scan narrative
-# Each callout sits well outside its dense point cluster, with a thin leader
-# segment back to the cluster centroid, so the label never lands on top of
-# 55+ overlapping alpha-blended points. Offsets are hand-tuned per zone (not
-# a single radial push-out) because Zone B's cluster sits almost exactly
-# along the same sightline as the X-axis tip/title, so pushing it further
-# out along that line would just collide with "X (mm)" instead.
-zone_centers <- df %>%
-  filter(!is.na(.data[[ZONE]])) %>%
-  group_by(zone = .data[[ZONE]]) %>%
-  summarise(cx = mean(.data[[X_MM]], na.rm = TRUE), cy = mean(.data[[Y_MM]], na.rm = TRUE),
-            cz = mean(.data[[Z_MM]], na.rm = TRUE), .groups = "drop")
-zone_proj    <- project(zone_centers$cx, zone_centers$cy, zone_centers$cz)
-zone_off_x   <- rep_len(c(-6.5, -8.5, 6.5), nrow(zone_centers)) # in zone order A, B, C
-zone_off_y   <- rep_len(c(7.5, -6.5, 7.5), nrow(zone_centers))
-
-zone_labels <- tibble(
-  label = zone_centers$zone,
-  x     = zone_proj$proj_x + zone_off_x,
-  y     = zone_proj$proj_y + zone_off_y
-)
-
-zone_leaders <- tibble(
-  x    = zone_proj$proj_x,
-  y    = zone_proj$proj_y,
-  xend = zone_proj$proj_x + zone_off_x * 0.82,
-  yend = zone_proj$proj_y + zone_off_y * 0.82
-)
+# Drawing area from the geometry, so the picture fills the canvas
+all_x <- c(frame_df$x, frame_df$xend, titles_df$x, layer_df$xend)
+all_y <- c(frame_df$y, frame_df$yend, titles_df$y)
+x_range <- c(min(all_x) - 1.5, max(all_x) + 11)
+y_range <- c(min(all_y) - 2.5, max(all_y) + 1.5)
 
 # --- Plot ---------------------------------------------------------------------
 p <- ggplot() +
-  geom_segment(
-    data = edges_df,
-    aes(x = x, y = y, xend = xend, yend = yend),
-    color = INK_SOFT, linewidth = 0.35, alpha = 0.5
-  ) +
-  geom_point(
-    data = points_df,
-    aes(x = proj_x, y = proj_y, color = size_value,
-        size = point_size, alpha = point_alpha)
-  ) +
-  geom_text(
-    data = tick_labels,
-    aes(x = x, y = y, label = label),
-    color = INK_SOFT, size = 2.6, alpha = 0.9
-  ) +
-  geom_text(
-    data = axis_labels,
-    aes(x = x, y = y, label = label),
-    color = INK_SOFT, size = 3.2, fontface = "bold"
-  ) +
-  geom_segment(
-    data = zone_leaders,
-    aes(x = x, y = y, xend = xend, yend = yend),
-    color = INK_SOFT, linewidth = 0.3, alpha = 0.7
-  ) +
-  geom_text(
-    data = zone_labels,
-    aes(x = x, y = y, label = label),
-    color = INK, size = 3.1, fontface = "italic"
-  ) +
-  scale_color_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values,
-                        name = DEFECT_SIZE) +
-  scale_size_identity() +
-  scale_alpha_identity() +
-  coord_fixed(ratio = 1, clip = "off") +
-  labs(
-    title   = "scatter-3d · r · ggplot2 · anyplot.ai",
-    caption = sprintf("CT porosity defects in a 3D-printed titanium bracket · build-plate coords, ±%g mm", tick_hi)
-  ) +
+  geom_segment(data = grid_df, aes(x = x, y = y, xend = xend, yend = yend),
+               color = GRID, linewidth = 0.25) +
+  geom_segment(data = frame_df, aes(x = x, y = y, xend = xend, yend = yend),
+               color = INK_SOFT, linewidth = 0.4, alpha = 0.7) +
+  geom_point(data = points_df, aes(x = shx, y = shy),
+             color = INK, alpha = 0.08, size = 3.4, shape = 16) +
+  geom_point(data = points_df, aes(x = sx, y = sy, fill = size_value),
+             color = PAGE_BG, size = 3.4, stroke = 0.25, shape = 21) +
+  geom_segment(data = ticks_df, aes(x = x, y = y, xend = xend, yend = yend),
+               color = INK_SOFT, linewidth = 0.3) +
+  geom_text(data = ticks_df, aes(x = lx, y = ly, label = label, hjust = hj, vjust = vj),
+            color = INK_SOFT, size = 3.1) +
+  geom_text(data = titles_df, aes(x = x, y = y, label = label, angle = angle),
+            color = INK, size = 4.0, fontface = "bold") +
+  geom_segment(data = layer_df, aes(x = edge_x + 0.5, y = edge_y, xend = xend, yend = edge_y),
+               color = INK_SOFT, linewidth = 0.3) +
+  geom_text(data = layer_df, aes(x = xend + 0.6, y = edge_y, label = name),
+            color = INK, size = 3.8, hjust = 0, fontface = "italic") +
+  scale_fill_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values,
+                       limits = lim, breaks = key_breaks,
+                       labels = function(b) format(round(b), trim = TRUE),
+                       name = PORE_SIZE,
+                       guide = guide_colourbar(title.position = "top", title.hjust = 0.5,
+                                              theme = theme(legend.key.width = unit(3.4, "in"),
+                                                            legend.key.height = unit(0.16, "in")))) +
+  coord_fixed(ratio = 1, xlim = x_range, ylim = y_range, expand = FALSE, clip = "off") +
+  labs(title = "Pores in a Printed Metal Part · scatter-3d · r · ggplot2 · anyplot.ai") +
   theme_void(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
-    plot.title        = element_text(color = INK, size = 12, hjust = 0.5,
-                                      margin = margin(b = 10)),
-    plot.caption      = element_text(color = INK_SOFT, size = 8, hjust = 0.5,
-                                      margin = margin(t = 10)),
+    plot.title        = element_text(color = INK, size = 10.5, hjust = 0.5,
+                                      margin = margin(b = 8)),
     legend.title      = element_text(color = INK, size = 10),
-    legend.text       = element_text(color = INK_SOFT, size = 8),
+    legend.text       = element_text(color = INK_SOFT, size = 8.5),
     legend.position   = "bottom",
-    legend.key.width  = unit(0.9, "in"),
-    plot.margin       = margin(15, 25, 15, 15)
+    legend.key.width  = unit(3.4, "in"),
+    legend.key.height = unit(0.16, "in"),
+    plot.margin       = margin(14, 14, 14, 14)
   )
 
 # --- Save (PNG, both themes) ---------------------------------------------------
