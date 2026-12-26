@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 88/100 | Updated: 2026-12-26
@@ -237,12 +237,16 @@ for hub in hubs:
                 for p_lo, p_hi in placed
             )
             outside = lo[0] < limits[0] or lo[1] < limits[1] or hi[0] > limits[2] or hi[1] > limits[3]
-            cost = 1000 * (on_node + on_name + outside) + 40 * ring + 2 * abs(np.sin(angle))
+            # a name that sits as close to another node as to its own would not clearly belong to one
+            gap_to_box = np.linalg.norm(nearest - pixels, axis=1) - node_radius
+            rivals = np.delete(gap_to_box, hub)
+            ambiguous = (rivals < gap_to_box[hub] + 28).sum() + (rivals < 22).sum()
+            cost = 1000 * (on_node + on_name + outside) + 40 * ring + 2 * abs(np.sin(angle)) + 35 * ambiguous
             if best_cost is None or cost < best_cost:
                 best_cost, best_centre, best_ring = cost, centre, ring
     placed.append((best_centre - np.array([width, height]) / 2, best_centre + np.array([width, height]) / 2))
-    if best_ring >= 2:  # a name that sits away from its node is joined to it by a short line
-        corner = np.clip(pixels[hub], placed[-1][0], placed[-1][1])
+    corner = np.clip(pixels[hub], placed[-1][0], placed[-1][1])
+    if np.linalg.norm(corner - pixels[hub]) - node_radius[hub] > 12:  # a name away from its node gets a short line
         reach = pixels[hub] + (corner - pixels[hub]) / np.linalg.norm(corner - pixels[hub]) * node_radius[hub]
         ax.add_line(
             Line2D(*zip(reach, corner, strict=True), transform=IdentityTransform(), color=INK, linewidth=0.8, zorder=3)
