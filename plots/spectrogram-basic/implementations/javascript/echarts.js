@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrogram-basic: Spectrogram Time-Frequency Heatmap
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -16,16 +16,47 @@ function nextNoise() {
 const TIME = "Time (s)"; // role: sample_rate
 const AMPLITUDE = "Amplitude"; // role: signal
 
-// Data: a linear chirp 200 Hz -> 3000 Hz in broadband noise, one row per sample
-const sampleRate = 8000; // Hz
-const duration = 3.0; // seconds
-const startFreq = 200; // Hz
-const endFreq = 3000; // Hz
-const chirpRate = (endFreq - startFreq) / duration;
+// Data: an invented 20 s boat engine recording at 2,048 samples a second:
+// faint noise falling with frequency, a short crank at 2 s, idling at 25 Hz with
+// many harmonics, then a smooth rise from 9 s to a steady 80 Hz at 15 s
+const sampleRate = 2048; // Hz
+const duration = 20; // seconds
+const crankStart = 2.0; // s
+const crankEnd = 2.6; // s
+const idleFreq = 25; // Hz
+const fullFreq = 80; // Hz
+const riseStart = 9; // s
+const riseEnd = 15; // s
+const maxHarmonic = 40;
+let enginePhase = 0;
+let crankPhase = 0;
+let rumble = 0;
 const data = Array.from({ length: Math.round(sampleRate * duration) }, (_, n) => {
   const time = n / sampleRate;
-  const phase = 2 * Math.PI * (startFreq * time + (chirpRate * time * time) / 2);
-  return { [TIME]: time, [AMPLITUDE]: Math.sin(phase) + 0.05 * nextNoise() };
+  // Noise: a one-pole low-pass of white noise, so its power falls with frequency
+  rumble = 0.96 * rumble + nextNoise();
+  let value = 0.006 * rumble;
+  // Crank: a rough 12 Hz starter pulse train fading out
+  if (time >= crankStart && time < crankEnd) {
+    const x = (time - crankStart) / (crankEnd - crankStart);
+    crankPhase += (2 * Math.PI * 12) / sampleRate;
+    let burst = 0;
+    for (let k = 1; k <= 6; k++) burst += Math.sin(k * crankPhase) / k;
+    value += 0.35 * Math.sin(Math.PI * x) * burst;
+  }
+  // Engine: starts after the crank, idles, then rises smoothly to full speed
+  if (time >= crankEnd) {
+    const r = Math.min(1, Math.max(0, (time - riseStart) / (riseEnd - riseStart)));
+    const freq = idleFreq + (fullFreq - idleFreq) * r * r * (3 - 2 * r);
+    enginePhase += (2 * Math.PI * freq) / sampleRate;
+    const fadeIn = Math.min(1, (time - crankEnd) / 0.4);
+    let engine = 0;
+    for (let k = 1; k <= maxHarmonic && k * freq < sampleRate / 2; k++) {
+      engine += Math.sin(k * enginePhase + k * k * 0.3) / k ** 1.3;
+    }
+    value += 0.3 * fadeIn * engine;
+  }
+  return { [TIME]: time, [AMPLITUDE]: value };
 });
 
 // Plot: reads only data and the constants above
@@ -39,15 +70,26 @@ const rampAt = (stops, v) => {
 };
 const rampColors = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
 
+// Round tick values from 0 up to a limit, about ten of them unless the step is given
+const niceStep = (span) => {
+  const raw = span / 10;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].find((m) => m * mag >= raw) * mag;
+};
+
 const signal = Float64Array.from(data, (d) => d[AMPLITUDE] ?? 0);
 const numSamples = signal.length;
 const sampleRateHz = Math.round(1 / (data[1][TIME] - data[0][TIME]));
+const totalSeconds = numSamples / sampleRateHz;
 
 // --- Short-time Fourier transform --------------------------------------------
-const windowSize = Math.min(256, 2 ** Math.floor(Math.log2(numSamples))); // power of two for the FFT below
-const hopSize = Math.max(1, Math.round(windowSize * 0.78));
-const numFreqBins = windowSize / 2 + 1;
+const windowSize = Math.min(512, 2 ** Math.floor(Math.log2(numSamples))); // power of two for the FFT below
+const hopSize = Math.max(1, windowSize / 4);
+const maxFreq = Math.min(500, sampleRateHz / 2); // Hz shown on the frequency axis
+const binWidth = sampleRateHz / windowSize; // Hz
+const numFreqBins = Math.floor(maxFreq / binWidth) + 1;
 const numFrames = Math.floor((numSamples - windowSize) / hopSize) + 1;
+const hopSeconds = hopSize / sampleRateHz;
 
 const hannWindow = new Float64Array(windowSize);
 for (let i = 0; i < windowSize; i++) {
@@ -91,21 +133,19 @@ function fft(real, imag) {
   }
 }
 
-const timeLabels = [];
-const freqLabels = [];
-for (let f = 0; f < numFreqBins; f++) {
-  freqLabels.push(Math.round((f * sampleRateHz) / windowSize));
-}
-
-// Label every 500 Hz: the bin spacing is sampleRate / windowSize.
-const freqTickStep = Math.max(1, Math.round(500 / (sampleRateHz / windowSize)));
+// Each column stands at the center time of its window; empty columns pad both ends
+// so the time axis runs from 0 s to the end of the recording.
+const firstCenter = windowSize / 2 / sampleRateHz;
+const padBefore = Math.round(firstCenter / hopSeconds);
+const lastCenter = firstCenter + (numFrames - 1) * hopSeconds;
+const padAfter = Math.round((totalSeconds - lastCenter) / hopSeconds);
+const columnTimes = Array.from({ length: padBefore + numFrames + padAfter }, (_, c) => firstCenter + (c - padBefore) * hopSeconds);
+const binFreqs = Array.from({ length: numFreqBins }, (_, f) => f * binWidth);
 
 let peakDb = -Infinity;
 const powerDb = [];
 for (let frame = 0; frame < numFrames; frame++) {
   const start = frame * hopSize;
-  timeLabels.push((start / sampleRateHz).toFixed(2));
-
   const real = new Float64Array(windowSize);
   const imag = new Float64Array(windowSize);
   for (let i = 0; i < windowSize; i++) {
@@ -117,12 +157,43 @@ for (let frame = 0; frame < numFrames; frame++) {
     const magnitude = Math.sqrt(real[f] * real[f] + imag[f] * imag[f]) / windowSize;
     const db = 20 * Math.log10(magnitude + 1e-8);
     if (db > peakDb) peakDb = db;
-    powerDb.push([frame, f, db]);
+    powerDb.push([frame + padBefore, f, db]);
   }
 }
 
-// Normalize to dB relative to the signal's peak, floored at -80 dB.
-const heatmapData = powerDb.map(([frame, f, db]) => [frame, f, Math.round(Math.max(db - peakDb, -80) * 10) / 10]);
+// Normalize to dB relative to the signal's peak, floored at the bottom of the color bar.
+const dbFloor = -60;
+const heatmapData = powerDb.map(([col, f, db]) => [col, f, Math.round(Math.max(db - peakDb, dbFloor) * 10) / 10]);
+
+// Axis ticks on round values: the label sits on the category nearest to the value.
+const tickLabels = (positions, step, halfWidth) => {
+  const labels = new Map();
+  for (let v = 0; v <= positions[positions.length - 1] + halfWidth; v += step) {
+    const nearest = positions.reduce((best, p, i) => (Math.abs(p - v) < Math.abs(positions[best] - v) ? i : best), 0);
+    if (Math.abs(positions[nearest] - v) <= halfWidth) labels.set(nearest, String(Math.round(v * 1000) / 1000));
+  }
+  return labels;
+};
+const timeTicks = tickLabels(columnTimes, niceStep(totalSeconds), hopSeconds / 2);
+const freqTicks = tickLabels(binFreqs, 100, binWidth / 2);
+
+// Color bar: a column of levels from the floor up to 0 dB, ticks every 10 dB
+const barStep = 0.5;
+const barLevels = Array.from({ length: Math.round(-dbFloor / barStep) + 1 }, (_, i) => dbFloor + i * barStep);
+const barTicks = new Map(barLevels.flatMap((v, i) => (Math.abs(v / 10 - Math.round(v / 10)) < 1e-9 ? [[i, String(Math.round(v))]] : [])));
+const barData = barLevels.map((v, i) => [0, i, v]);
+
+const axisStyle = (name, gap) => ({
+  name,
+  nameLocation: "middle",
+  nameGap: gap,
+  nameTextStyle: { color: t.ink, fontSize: 16 },
+  axisLabel: { color: t.inkSoft, fontSize: 13 },
+  axisLine: { lineStyle: { color: t.inkSoft } },
+  axisTick: { show: false },
+  splitLine: { show: false },
+});
+const gridBox = { top: 110, bottom: 90 };
 
 // --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -133,58 +204,75 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: "spectrogram-basic · javascript · echarts · anyplot.ai",
-    subtext: "Frequency content rising through a broadband noise floor",
+    subtext: "Invented recording of a boat engine that starts, idles and speeds up",
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
     subtextStyle: { color: t.inkSoft, fontSize: 14 },
   },
   tooltip: {
-    formatter: (params) => `${params.value[2]} dB`,
-  },
-  grid: { left: 100, right: 170, top: 110, bottom: 90 },
-  xAxis: {
-    type: "category",
-    data: timeLabels,
-    name: TIME,
-    nameLocation: "middle",
-    nameGap: 45,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, interval: Math.round(numFrames / 8) },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitLine: { show: false },
-  },
-  yAxis: {
-    type: "category",
-    data: freqLabels,
-    name: "Frequency (Hz)",
-    nameLocation: "middle",
-    nameGap: 65,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, interval: (i) => i % freqTickStep === 0 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitLine: { show: false },
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (p) =>
+      p.seriesIndex === 0
+        ? `Time: ${columnTimes[p.value[0]].toFixed(2)} s<br/>Frequency: ${Math.round(binFreqs[p.value[1]])} Hz<br/>Level: ${p.value[2]} dB`
+        : `Level: ${p.value[2]} dB`,
   },
   visualMap: {
-    min: -80,
+    show: false,
+    min: dbFloor,
     max: 0,
-    calculable: false,
-    orient: "vertical",
-    itemWidth: 16,
-    itemHeight: 220,
-    right: 30,
-    top: "middle",
-    text: ["Power (dB re peak)\n0 dB", "-80 dB"],
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    seriesIndex: [0, 1],
     inRange: { color: rampColors },
   },
+  grid: [
+    { left: 100, right: 190, ...gridBox },
+    { right: 110, width: 24, ...gridBox },
+  ],
+  xAxis: [
+    {
+      gridIndex: 0,
+      type: "category",
+      data: columnTimes,
+      ...axisStyle(TIME, 45),
+      axisLabel: { color: t.inkSoft, fontSize: 13, interval: (i) => timeTicks.has(i), formatter: (_, i) => timeTicks.get(i) ?? "" },
+    },
+    { gridIndex: 1, type: "category", data: [0], show: false },
+  ],
+  yAxis: [
+    {
+      gridIndex: 0,
+      type: "category",
+      data: binFreqs,
+      ...axisStyle("Frequency (Hz)", 65),
+      axisLabel: { color: t.inkSoft, fontSize: 13, interval: (i) => freqTicks.has(i), formatter: (_, i) => freqTicks.get(i) ?? "" },
+    },
+    {
+      gridIndex: 1,
+      type: "category",
+      position: "right",
+      data: barLevels,
+      ...axisStyle("Power (dB re peak)", 62),
+      axisLabel: { color: t.inkSoft, fontSize: 13, interval: (i) => barTicks.has(i), formatter: (_, i) => barTicks.get(i) ?? "" },
+      axisTick: { show: true, alignWithLabel: true, interval: (i) => barTicks.has(i), length: 6, lineStyle: { color: t.inkSoft } },
+    },
+  ],
   series: [
     {
       type: "heatmap",
+      xAxisIndex: 0,
+      yAxisIndex: 0,
       data: heatmapData,
       itemStyle: { borderWidth: 0 },
       progressive: 4000,
+    },
+    {
+      type: "heatmap",
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      data: barData,
+      itemStyle: { borderWidth: 0 },
+      tooltip: { show: false },
     },
   ],
 });
