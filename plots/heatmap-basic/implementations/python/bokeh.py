@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-basic: Basic Heatmap
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-27
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import math
@@ -30,8 +30,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions, one per group in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint diverging ramp for fields (colored cells that fill the plot): red -> page color -> blue
-DIV_FIELDS = [(0.0, "#AE3030"), (0.5, PAGE_BG), (1.0, "#4467A3")]
+# Imprint diverging ramp for fields (colored cells that fill the plot), temperature sense: blue (colder) -> page color -> red (warmer)
+DIV_FIELDS = [(0.0, "#4467A3"), (0.5, PAGE_BG), (1.0, "#AE3030")]
 
 
 def ramp_color(stops, t):
@@ -49,7 +49,7 @@ def ramp_color(stops, t):
 IMPRINT_DIV256 = [ramp_color(DIV_FIELDS, k / 255) for k in range(256)]
 
 # Columns: set these to your table's column names
-MONTH = "Month (2024)"  # role: x
+MONTH = "Month"  # role: x
 CITY = "City"  # role: y
 ANOMALY = "Anomaly (°C)"  # role: value
 
@@ -137,11 +137,12 @@ color_bar = r.construct_color_bar(
 )
 p.add_layout(color_bar, "right")
 
-p.add_tools(
-    HoverTool(
-        tooltips=[(CITY, f"@{{{CITY}}}"), (MONTH, f"@{{{MONTH}}}"), (ANOMALY, f"@{{{ANOMALY}}}{{+0.0}}")], renderers=[r]
-    )
+# Hover text as large as the tick labels; the box renders the rows, it never shows markup
+hover_text = (
+    f'<div style="font-size: 34pt"><div>{CITY}: @{{{CITY}}}</div><div>{MONTH}: @{{{MONTH}}}</div>'
+    f"<div>{ANOMALY}: @{{{ANOMALY}}}{{+0.0}}</div></div>"
 )
+p.add_tools(HoverTool(tooltips=hover_text, renderers=[r]))
 
 # Style
 p.background_fill_color = PAGE_BG
