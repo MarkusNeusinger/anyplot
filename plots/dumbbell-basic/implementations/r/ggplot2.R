@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' dumbbell-basic: Basic Dumbbell Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(ragg)
@@ -22,52 +22,82 @@ IMPRINT_PALETTE <- c(
 )
 
 # Columns: set these to your table's column names
-CATEGORY    <- "Department"      # role: category
-START_VALUE <- "Before"          # role: start_value
-END_VALUE   <- "After"           # role: end_value
+FIELD   <- "Field"                # role: category
+WITHOUT <- "Without irrigation"   # role: start_value
+WITH    <- "With irrigation"      # role: end_value
 
-# Data: department wellness scores before and after a workplace initiative
+# Data: grain yield (t/ha) of ten test fields in a dry summer, without and with irrigation
 set.seed(42)
 df <- tibble::tibble(
-  !!CATEGORY    := c("Engineering", "Marketing", "Finance", "Operations",
-                     "Research", "Sales", "HR", "Product", "Design", "Support"),
-  !!START_VALUE := c(62, 71, 58, 74, 68, 79, 65, 72, 67, 75),
-  !!END_VALUE   := c(78, 83, 71, 81, 84, 88, 76, 85, 79, 82)
+  !!FIELD   := c("Sandy Ridge", "Stony Hill", "Dry Terrace", "Lower Plain", "Hawthorn Flat",
+                 "Mill Field", "Birch Slope", "Clay Bottom", "Wet Meadow North", "Wet Meadow South"),
+  !!WITHOUT := c(3.6, 4.7, 5.6, 6.3, 7.0, 7.7, 8.4, 8.9, 9.4, 9.6),
+  !!WITH    := c(8.5, 8.9, 9.2, 9.3, 9.4, 9.5, 9.6, 9.6, 9.7, 9.7)
 )
 
 # Plot: reads only df and the constants above
-# Sort by improvement so largest gains appear at the top
-df <- df[order(df[[END_VALUE]] - df[[START_VALUE]]), ]
-df[[CATEGORY]] <- factor(df[[CATEGORY]], levels = df[[CATEGORY]])
+# Largest gain on top: the factor's first level sits at the bottom of the y axis
+change <- round(df[[WITH]] - df[[WITHOUT]], 1)
+df <- df[order(change), ]
+change <- change[order(change)]
+df[[FIELD]] <- factor(df[[FIELD]], levels = df[[FIELD]])
+
+# Gain label beside the irrigated dot: right of it for a gain, left of it for a loss
+falls <- !is.na(change) & change < 0
+labels_df <- data.frame(
+  field = df[[FIELD]],
+  x     = df[[WITH]],
+  text  = paste0(ifelse(falls, "\u2212", "+"), sprintf("%.1f", abs(change)), " t/ha"),
+  hjust = ifelse(falls, 1, 0)
+)
+
+# Round ticks from below the lowest dot to above the highest dot
+rng  <- range(df[[WITHOUT]], df[[WITH]], na.rm = TRUE)
+span <- max(diff(rng), 1)
+step <- diff(pretty(mean(rng) + c(-1, 1) * span / 2, n = 7))[1]
+lo   <- (ceiling(rng[1] / step) - 1) * step
+hi   <- (floor(rng[2] / step) + 1) * step
+gap  <- 0.02 * (hi - lo)
+labels_df$x <- labels_df$x + ifelse(falls, -gap, gap)
+room_left  <- if (any(falls, na.rm = TRUE)) 0.14 * (hi - lo) else 0
+room_right <- 0.14 * (hi - lo)
 
 p <- ggplot(df) +
   geom_segment(
-    aes(x = .data[[START_VALUE]], xend = .data[[END_VALUE]],
-        y = .data[[CATEGORY]], yend = .data[[CATEGORY]]),
+    aes(x = .data[[WITHOUT]], xend = .data[[WITH]],
+        y = .data[[FIELD]], yend = .data[[FIELD]]),
     color     = INK_SOFT,
     linewidth = 0.7,
     alpha     = 0.5
   ) +
   geom_point(
-    aes(x = .data[[START_VALUE]], y = .data[[CATEGORY]], color = START_VALUE),
+    aes(x = .data[[WITHOUT]], y = .data[[FIELD]], color = WITHOUT),
     size = 3.5
   ) +
   geom_point(
-    aes(x = .data[[END_VALUE]], y = .data[[CATEGORY]], color = END_VALUE),
+    aes(x = .data[[WITH]], y = .data[[FIELD]], color = WITH),
     size = 3.5
+  ) +
+  geom_label(
+    data = labels_df,
+    aes(x = x, y = field, label = text, hjust = hjust),
+    fill = PAGE_BG, color = INK, size = 3.2,
+    border.colour = NA, label.padding = unit(0.15, "lines")
   ) +
   scale_color_manual(
     values = IMPRINT_PALETTE,
-    limits = c(START_VALUE, END_VALUE),
+    limits = c(WITHOUT, WITH),
     name   = NULL
   ) +
   scale_x_continuous(
-    expand = expansion(mult = 0.05)
+    limits = c(lo - room_left, hi + room_right),
+    breaks = seq(lo, hi, by = step),
+    expand = expansion(mult = 0)
   ) +
   labs(
-    x     = "Wellness Score",
+    x     = "Grain yield (t/ha)",
     y     = NULL,
-    title = "dumbbell-basic · r · ggplot2 · anyplot.ai"
+    title = "Grain Yield on Ten Test Fields · dumbbell-basic · r · ggplot2 · anyplot.ai"
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -78,7 +108,8 @@ p <- ggplot(df) +
     panel.grid.minor   = element_blank(),
     panel.border       = element_blank(),
     axis.line.x        = element_line(color = INK_SOFT,   linewidth = 0.5),
-    axis.ticks         = element_blank(),
+    axis.ticks.x       = element_line(color = INK_SOFT,   linewidth = 0.5),
+    axis.ticks.y       = element_blank(),
     axis.title         = element_text(color = INK,        size = 10),
     axis.text          = element_text(color = INK_SOFT,   size = 8),
     plot.title         = element_text(color = INK,        size = 12,
@@ -86,7 +117,8 @@ p <- ggplot(df) +
     plot.margin        = margin(t = 20, r = 24, b = 16, l = 16),
     legend.position    = "top",
     legend.justification = "left",
-    legend.background  = element_rect(fill = ELEVATED_BG, color = NA),
+    legend.background  = element_blank(),
+    legend.box.background = element_blank(),
     legend.text        = element_text(color = INK_SOFT,   size = 8),
     legend.key         = element_rect(fill = NA,           color = NA),
     legend.margin      = margin(b = 4)

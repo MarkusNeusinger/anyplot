@@ -12,40 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - 'Dumbbells drawn the seaborn way: two sns.scatterplot calls on a tidy table (data=,
-    x=, y=, label=) give the start and end dots and the legend, with an ax.plot segment
-    under each pair spanning exactly the gap'
-  - 'Connecting lines at one constant thin width (1.2, alpha 0.45) for every row:
-    subtle beside the s=210 dots and still visible on both pages'
-  - Rows sorted by reduction with the largest improvement at the top, in the horizontal
-    layout the Notes prefer
-  - Plain difference labels (-4.5s ... -1.8s) in muted ink at a fixed offset right
-    of each Before dot, clear of every dot, with x headroom derived from the data
-    to hold them
-  - 'Theme threaded through sns.set_theme rc (page, ink, grid, legend surface): every
-    text readable in both renders, Imprint green #009E73 / lavender #C475FD identical
-    across themes'
-  - 'Adaptable top-to-bottom structure: column-role constants above a Data block that
-    a CSV can replace, axis limits derived from the data'
+  - 'Dumbbells drawn the seaborn way: two sns.scatterplot calls on a tidy table give
+    the start and end dots and the legend, with one ax.plot segment under each pair
+    spanning exactly the gap'
+  - 'Thin constant-width connectors (1.2, alpha 0.45): subtle beside the dots and
+    visible on both pages'
+  - Rows sorted by reduction with the largest improvement at the top, horizontal as
+    the Notes prefer
+  - Plain difference labels computed from the data, clear of every dot
+  - 'Theme threaded through sns.set_theme rc: every text readable in both renders,
+    Imprint colors identical across themes'
   weaknesses:
+  - 'DQ-01 (both): every page improves by 1.8–4.5 s, so no row hardly differs or runs
+    the other way, which the spec''s Data example asks for where the subject allows
+    it → let one or two pages change by a few tenths of a second and one load slower
+    after the change. Likely cause: the AFTER value list.'
   - 'Suggestion: the connector loop can collapse into one `ax.hlines(table["y"], table[AFTER],
     table[BEFORE], color=INK_SOFT, alpha=0.45, linewidth=1.2, zorder=1)` call.'
   - 'Suggestion: the legend could sit above the plot area (ncol=2) so it no longer
     shares the lower-right corner with the About Us row.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on figure and axes, not pure white.
-      Chrome: title "dumbbell-basic · python · seaborn · anyplot.ai" in dark ink at 12 pt, fully inside the canvas (~48% of the width). Twelve page names on the y axis and x ticks 0-8 in INK_SOFT at 8 pt, x-axis title "Page load time (seconds)" at 10 pt. Left and bottom spines only, faint vertical grid, no y grid. Framed legend lower right on the elevated surface ("Before optimisation", "After optimisation") with dark text.
-      Data: 12 horizontal dumbbells sorted by reduction (Product Listing -4.5s at top, About Us -1.8s at bottom). Before dots #009E73 (2.5-6.8 s), After dots #C475FD (0.7-2.3 s), s=210 with a page-colored rim; grey connectors of one constant thin width at alpha 0.45; muted difference labels right of each Before dot. No overlap, nothing touches the canvas edge.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "dumbbell-basic · python · seaborn · anyplot.ai" in dark ink at 12 pt (~48% of the width); twelve page names and x ticks 0–8 in INK_SOFT at 8 pt; x-axis title "Page load time (seconds)" at 10 pt; left and bottom spines, faint vertical grid; framed legend lower right on the elevated surface.
+      Data: 12 horizontal dumbbells sorted by reduction (Product Listing −4.5s top, About Us −1.8s bottom); Before #009E73, After #C475FD, s=210 with a page rim; thin grey connectors at alpha 0.45; muted difference labels right of each Before dot. No overlap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and x-axis title in light ink #F0EFE8, tick labels in the light INK_SOFT, faint but visible grid, legend on #242420 with light text and a light frame. No dark-on-dark text.
-      Data: Before #009E73 and After #C475FD identical to the light render; connectors in the lighter grey, still visible; difference labels in light muted ink, readable.
+      Chrome: title, axis title and legend text in light ink, ticks in light INK_SOFT, faint visible grid, legend on #242420. No dark-on-dark text.
+      Data: Before #009E73 and After #C475FD identical to light; connectors lighter grey, visible; labels readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,51 +56,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 12, axis title 10, ticks and legend 8, difference
-          labels 8.5); every text readable in both themes; title about 60% of the
-          width
+        comment: All sizes set (title 12, axis title 10, ticks and legend 8, labels
+          8.5); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Difference labels sit clear of the dots; the legend in the lower
-          right stays clear of the About Us row
+        comment: Difference labels clear of the dots; the legend in the lower right
+          stays clear of the About Us row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=210 with a page-colored rim suits 24 sparse dots; legend glyphs
-          match the dots in both themes; connectors visible in both themes
+        comment: s=210 dots with a page-colored rim suit 24 sparse points; legend
+          glyphs match; connectors visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 against lavender #C475FD differs strongly in luminance,
-          and position separates start and end as well'
+        comment: 'Green #009E73 vs lavender #C475FD differ strongly in luminance;
+          position separates start and end too'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the drawing uses the canvas with
-          balanced margins; nothing cut off
+        comment: 3200x1800 canvas; drawing fills it with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Page load time (seconds)'' with its unit; page names are self-explanatory
-          on the category axis'
+        comment: '''Page load time (seconds)'' with its unit; page names are reader
+          text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint #009E73 first, #C475FD second; backgrounds #FAF8F1 / #1A1A17;
-          theme-correct chrome in both renders'
+          theme-correct chrome in both'
     design_excellence:
       score: 10
       max: 20
@@ -118,9 +116,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the baseline: grid kept to the value axis for a row chart,
-          difference labels at a fixed offset right of each Before dot, x headroom
-          derived from the data to hold them, y padding tuned to the rows'
+        comment: 'Beyond the baseline: grid kept to the value axis, labels at a fixed
+          offset right of each Before dot with x headroom derived from the data'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -137,22 +134,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dumbbell with two dots and one constant-width connector per
-          row, nothing the -basic variant excludes
+        comment: Correct dumbbell, two dots and one line per row, plain difference
+          labels only
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal layout, categories on y, distinct start/end colors named
-          in a legend, sorted by difference, thin subtle connectors (C1-C5 met)
+        comment: Horizontal, categories on y, two named colors in a legend, sorted
+          by difference, thin subtle connectors (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Dots at their values, connectors span exactly the gap; zero-based
-          value axis is permitted (C6)
+          axis is fine
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,16 +157,17 @@ review:
         passed: true
         comment: Exact mandated title; legend names both ends in reader text
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 12 categories, gaps from 1.8 to 4.5 s, varied start values; the dumbbell
-          form is fully shown
+        comment: 'Every row improves by 1.8–4.5 s: no row that hardly differs or runs
+          the other way, which the spec''s Data example asks for where the subject
+          allows it (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: labels are computed from the data (6.8-2.3=4.5, 2.5-0.7=1.8)
-          and match the render; 0.7-6.8 s plausible; the spec has no Check values'
+        comment: 'Checked: labels computed from the data (6.8−2.3=4.5, 2.5−0.7=1.8)
+          and match the render; 0.7–6.8 s plausible; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> theme -> column constants -> Data -> Plot -> Save, no
-          functions or classes
+        comment: Imports → theme → column constants → Data → Plot → Save, no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,7 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; the two-line connector loop is a suggestion
+          at most
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,8 +229,7 @@ review:
         max: 5
         passed: true
         comment: 'Axes-level seaborn: two sns.scatterplot calls on a tidy table with
-          label=, sns.set_theme rc for the theme, sns.despine; connectors through
-          matplotlib ax.plot'
+          label=, sns.set_theme rc, sns.despine'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,8 +238,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-12-02T10:26:43Z'
+  last_kept:
+    pr: 24329
+    code: no_defect_improvement
+    note: '#24329 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
