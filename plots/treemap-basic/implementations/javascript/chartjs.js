@@ -166,6 +166,15 @@ const tileLabels = {
   },
 };
 
+// Hover anywhere inside a rectangle (not only at its corner points) picks exactly that tile
+Chart.Interaction.modes.insideTile = (chart, e) => {
+  const x = chart.scales.x.getValueForPixel(e.x);
+  const y = chart.scales.y.getValueForPixel(e.y);
+  const i = chart.data.datasets.findIndex((ds) => ds.tile && x >= ds.tile.x0 && x <= ds.tile.x1 && y >= ds.tile.y0 && y <= ds.tile.y1);
+  return i < 0 ? [] : [{ element: chart.getDatasetMeta(i).data[0], datasetIndex: i, index: 0 }];
+};
+Chart.Tooltip.positioners.cursor = (items, pos) => pos;
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -178,6 +187,7 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: { left: 20, right: 20, bottom: 16 } },
+    interaction: { mode: "insideTile", intersect: false },
     elements: { line: { tension: 0 } },
     plugins: {
       title: {
@@ -202,6 +212,7 @@ new Chart(canvas, {
         },
       },
       tooltip: {
+        position: "cursor",
         filter: (item) => Boolean(item.dataset.tile),
         callbacks: { title: () => "", label: (item) => item.dataset.label },
       },
