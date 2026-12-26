@@ -1,7 +1,7 @@
 // anyplot.ai
 // dumbbell-basic: Basic Dumbbell Chart
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -11,28 +11,24 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 // Columns: set these to your data's column names
-const DEPT = "Department";  // role: category
-const BEFORE = "Before Policy";  // role: start_value
-const AFTER = "After Policy";  // role: end_value
+const BAND = "Age band";  // role: category
+const WORKDAYS = "Workdays";  // role: start_value
+const FREE = "Free days";  // role: end_value
 
-// Data: employee satisfaction scores (0–100) before and after a flexible work policy
+// Data: invented sleep survey, hours of sleep per night by age band (table order)
 const data = [
-  { [DEPT]: "Research", [BEFORE]: 57, [AFTER]: 79 },
-  { [DEPT]: "Engineering", [BEFORE]: 72, [AFTER]: 91 },
-  { [DEPT]: "Product", [BEFORE]: 63, [AFTER]: 81 },
-  { [DEPT]: "IT Support", [BEFORE]: 65, [AFTER]: 82 },
-  { [DEPT]: "Design", [BEFORE]: 68, [AFTER]: 84 },
-  { [DEPT]: "Operations", [BEFORE]: 71, [AFTER]: 83 },
-  { [DEPT]: "Marketing", [BEFORE]: 60, [AFTER]: 71 },
-  { [DEPT]: "Customer Success", [BEFORE]: 66, [AFTER]: 76 },
-  { [DEPT]: "HR", [BEFORE]: 75, [AFTER]: 83 },
-  { [DEPT]: "Finance", [BEFORE]: 62, [AFTER]: 69 },
+  { [BAND]: "14 to 17 years", [WORKDAYS]: 7.3, [FREE]: 9.2 },
+  { [BAND]: "18 to 24 years", [WORKDAYS]: 7.0, [FREE]: 9.3 },
+  { [BAND]: "25 to 34 years", [WORKDAYS]: 6.6, [FREE]: 8.5 },
+  { [BAND]: "35 to 44 years", [WORKDAYS]: 6.5, [FREE]: 7.9 },
+  { [BAND]: "45 to 54 years", [WORKDAYS]: 6.3, [FREE]: 7.4 },
+  { [BAND]: "55 to 64 years", [WORKDAYS]: 6.5, [FREE]: 7.3 },
+  { [BAND]: "65 to 74 years", [WORKDAYS]: 7.1, [FREE]: 7.5 },
+  { [BAND]: "75 years and over", [WORKDAYS]: 7.0, [FREE]: 6.9 },
 ];
 
 // Plot: reads only data and the constants above
-const rows = data
-  .filter((d) => d[BEFORE] != null && d[AFTER] != null)
-  .sort((a, b) => (b[AFTER] - b[BEFORE]) - (a[AFTER] - a[BEFORE]));
+const rows = data.filter((d) => d[WORKDAYS] != null && d[FREE] != null);
 
 const svg = d3.select("#container").append("svg")
   .attr("width", width)
@@ -42,26 +38,13 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 
 // Scales
 const x = d3.scaleLinear()
-  .domain(d3.extent(rows.flatMap((d) => [d[BEFORE], d[AFTER]])))
-  .nice()
+  .domain(d3.extent(rows.flatMap((d) => [d[WORKDAYS], d[FREE]])))
+  .nice(6)
   .range([0, iw]);
 const y = d3.scaleBand()
-  .domain(rows.map((d) => d[DEPT]))
+  .domain(rows.map((d) => d[BAND]))
   .range([0, ih])
   .padding(0.4);
-
-// Gradient for the connecting lines (start colour → end colour), in user space so it tracks the value axis
-const grad = svg.append("defs").append("linearGradient")
-  .attr("id", "line-grad")
-  .attr("gradientUnits", "userSpaceOnUse")
-  .attr("x1", margin.left)
-  .attr("x2", margin.left + iw)
-  .attr("y1", 0)
-  .attr("y2", 0);
-grad.append("stop").attr("offset", "0%")
-  .attr("stop-color", t.palette[0]).attr("stop-opacity", 0.8);
-grad.append("stop").attr("offset", "100%")
-  .attr("stop-color", t.palette[1]).attr("stop-opacity", 0.8);
 
 // Vertical gridlines
 g.selectAll(".vgrid")
@@ -77,7 +60,7 @@ g.selectAll(".vgrid")
 // X-axis
 const xAxisG = g.append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(6).tickSize(0).tickFormat(d3.format("d")));
+  .call(d3.axisBottom(x).ticks(6).tickSize(0).tickFormat(d3.format(".1f")));
 xAxisG.select(".domain").attr("stroke", t.inkSoft);
 xAxisG.selectAll(".tick text")
   .attr("fill", t.inkSoft)
@@ -96,37 +79,40 @@ yAxisG.selectAll(".tick text")
 g.selectAll(".dumbbell-line")
   .data(rows)
   .join("line")
-  .attr("x1", (d) => x(d[BEFORE]))
-  .attr("x2", (d) => x(d[AFTER]))
-  .attr("y1", (d) => y(d[DEPT]) + y.bandwidth() / 2)
-  .attr("y2", (d) => y(d[DEPT]) + y.bandwidth() / 2)
-  .attr("stroke", "url(#line-grad)")
-  .attr("stroke-width", 3);
+  .attr("x1", (d) => x(d[WORKDAYS]))
+  .attr("x2", (d) => x(d[FREE]))
+  .attr("y1", (d) => y(d[BAND]) + y.bandwidth() / 2)
+  .attr("y2", (d) => y(d[BAND]) + y.bandwidth() / 2)
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-opacity", 0.6)
+  .attr("stroke-width", 2.5);
 
 // Start and end dots
-const dotSeries = [{ key: BEFORE, color: t.palette[0] }, { key: AFTER, color: t.palette[1] }];
+const dotSeries = [{ key: WORKDAYS, color: t.palette[0] }, { key: FREE, color: t.palette[1] }];
 for (const s of dotSeries) {
   g.selectAll(null)
     .data(rows)
     .join("circle")
     .attr("cx", (d) => x(d[s.key]))
-    .attr("cy", (d) => y(d[DEPT]) + y.bandwidth() / 2)
+    .attr("cy", (d) => y(d[BAND]) + y.bandwidth() / 2)
     .attr("r", 10)
     .attr("fill", s.color)
     .attr("stroke", t.pageBg)
-    .attr("stroke-width", 2);
+    .attr("stroke-width", 2)
+    .append("title")
+    .text((d) => `${d[BAND]}\n${s.key}: ${d[s.key].toFixed(1)} h`);
 }
 
 // Difference labels
-const deltaFmt = d3.format("+d");
+const deltaFmt = d3.format("+.1f");
 g.selectAll(".delta-label")
   .data(rows)
   .join("text")
   .attr("x", iw + 14)
-  .attr("y", (d) => y(d[DEPT]) + y.bandwidth() / 2 + 5)
+  .attr("y", (d) => y(d[BAND]) + y.bandwidth() / 2 + 5)
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text((d) => deltaFmt(d[AFTER] - d[BEFORE]) + " pts");
+  .text((d) => deltaFmt(d[FREE] - d[WORKDAYS]) + " h");
 
 // X-axis label
 g.append("text")
@@ -135,7 +121,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Satisfaction Score (0–100)");
+  .text("Sleep per night (hours)");
 
 // Legend (horizontal, centered below the title)
 const legendSpacing = 170;
@@ -157,7 +143,7 @@ dotSeries.forEach((s, i) => {
 });
 
 // Title, font-size scaled for the long descriptive title
-const title = "Employee Satisfaction · dumbbell-basic · javascript · d3 · anyplot.ai";
+const title = "Sleep on Workdays and Free Days · dumbbell-basic · javascript · d3 · anyplot.ai";
 const titleFontSize = title.length > 67 ? Math.round(22 * 67 / title.length) : 22;
 svg.append("text")
   .attr("x", width / 2)
