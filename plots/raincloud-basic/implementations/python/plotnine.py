@@ -1,7 +1,7 @@
 """ anyplot.ai
 raincloud-basic: Basic Raincloud Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-26
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import os
@@ -38,51 +38,72 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — first series ALWAYS #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Columns: set these to your table's column names
-CONDITION = "Experimental Condition"  # role: category
-REACTION_TIME = "Reaction Time (ms)"  # role: value
-
-# Data: replace this block with your own table, for example df = pd.read_csv("reaction_times.csv")
-np.random.seed(42)
-control = np.random.normal(450, 60, 80)
-treatment_a = np.random.normal(380, 50, 80)
-treatment_b = np.concatenate([np.random.normal(350, 40, 50), np.random.normal(500, 45, 30)])
-
-df = pd.DataFrame(
-    {
-        CONDITION: ["Control"] * len(control) + ["Treatment A"] * len(treatment_a) + ["Treatment B"] * len(treatment_b),
-        REACTION_TIME: np.concatenate([control, treatment_a, treatment_b]),
-    }
+# Imprint sequential ramp for marks (position, hex), per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 )
 
+# Columns: set these to your table's column names
+AGE_CLASS = "Age class"  # role: category
+FINISH_TIME = "Finish time (minutes)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("finish_times.csv")
+# Invented finish times of a ten-kilometer run: right-skewed, older classes slower and more spread
+rng = np.random.default_rng(876)
+classes = [
+    ("Under 30", 90, 47, 0.45),
+    ("30 to 44", 180, 51, 0.5),
+    ("45 to 59", 125, 55, 0.52),
+    ("60 and over", 45, 65, 0.45),
+]
+labels, times = [], []
+for name, runners, median, spread in classes:
+    drawn = []
+    while len(drawn) < runners:
+        minutes = 33 + np.exp(np.log(median - 33) + spread * rng.standard_normal())
+        if 34 <= minutes <= 99:
+            drawn.append(round(minutes, 1))
+    labels += [name] * runners
+    times += drawn
+
+df = pd.DataFrame({AGE_CLASS: labels, FINISH_TIME: times})
+
 # Plot — horizontal raincloud via coord_flip
-# Pre-flip: x=condition (categorical), y=value. After flip: categories on y, values on x.
-groups = df[CONDITION].unique().tolist()
+# Pre-flip: x=class (categorical), y=value. After flip: classes on y, values on x.
+groups = df[AGE_CLASS].unique().tolist()
+
+# One color per class: even steps along the marks ramp, interpolated channel by channel
+ramp_pos = [p for p, _ in SEQ_MARKS]
+ramp_rgb = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for _, c in SEQ_MARKS])
+steps = np.linspace(0, 1, len(groups))
+class_colors = ["#" + "".join(f"{round(np.interp(t, ramp_pos, ramp_rgb[:, k])):02X}" for k in range(3)) for t in steps]
+
 plot = (
-    ggplot(df, aes(x=CONDITION, y=REACTION_TIME, fill=CONDITION, color=CONDITION))
-    # Cloud (half-violin) — style="right" extends positive x = upward after flip
+    ggplot(df, aes(x=AGE_CLASS, y=FINISH_TIME, fill=AGE_CLASS, color=AGE_CLASS))
+    # Cloud (half-violin) — style="right" extends positive x = upward after flip; about half a row tall
     + geom_violin(
-        aes(x=stage(CONDITION, after_scale="x+0.15")),
+        aes(x=stage(AGE_CLASS, after_scale="x+0.07")),
         style="right",
         trim=True,
         scale="width",
+        width=1.0,
         size=0.3,
         alpha=0.78,
         show_legend=False,
     )
     # Boxplot — centered on category baseline, theme-adaptive fill/edge
-    + geom_boxplot(width=0.06, outlier_shape="", fill=ELEVATED_BG, color=INK, size=0.5, alpha=0.95, show_legend=False)
-    # Rain (jittered points) — nudged negative x = downward after flip
+    + geom_boxplot(width=0.07, outlier_shape="", fill=ELEVATED_BG, color=INK, size=0.5, alpha=0.95, show_legend=False)
+    # Rain (jittered points) — nudged negative x = downward after flip, clear gap below the box
     + geom_jitter(
-        aes(x=stage(CONDITION, after_scale="x-0.18")), width=0.06, height=0, size=3.0, alpha=0.6, show_legend=False
+        aes(x=stage(AGE_CLASS, after_scale="x-0.17")), width=0.05, height=0, size=1.1, alpha=0.6, show_legend=False
     )
-    + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups)
-    + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
-    # First group on top after coord_flip; room above the top cloud
-    + scale_x_discrete(limits=groups[::-1], expand=(0, 0.6, 0, 0.75))
+    + scale_fill_manual(values=class_colors, limits=groups)
+    + scale_color_manual(values=class_colors, limits=groups)
+    # First class on top after coord_flip; padding just fits the top cloud and the bottom rain
+    + scale_x_discrete(limits=groups[::-1], expand=(0, -0.15, 0, 0.16))
     + scale_y_continuous(expand=(0.03, 0, 0.03, 0))
     + coord_flip()
     + labs(title="raincloud-basic · python · plotnine · anyplot.ai")
