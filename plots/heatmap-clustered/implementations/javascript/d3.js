@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-clustered: Clustered Heatmap
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-19
+// Quality: 84/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
