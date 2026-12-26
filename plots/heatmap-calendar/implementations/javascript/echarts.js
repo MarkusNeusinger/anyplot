@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-calendar: Basic Calendar Heatmap
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
