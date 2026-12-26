@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-26
 """
 
 import os
@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.legend_handler import HandlerLine2D
 from matplotlib.lines import Line2D
 
 
@@ -51,42 +52,60 @@ sns.set_theme(
 )
 
 # Constants
+POSITIVE, NEGATIVE, DRUG_CHANGE, RELAPSE = "Last positive culture", "First negative culture", "Drug change", "Relapse"
 EVENT_STYLES = {
-    "Partial Response": {"marker": "^", "color": IMPRINT_PALETTE[3], "size": 90},
-    "Complete Response": {"marker": "*", "color": IMPRINT_PALETTE[2], "size": 150},
-    "Progression": {"marker": "D", "color": IMPRINT_PALETTE[4], "size": 75},
-    "Adverse Event": {"marker": "X", "color": ANYPLOT_AMBER, "size": 75},
+    POSITIVE: {"marker": "D", "color": IMPRINT_PALETTE[4], "size": 42},
+    NEGATIVE: {"marker": "*", "color": IMPRINT_PALETTE[2], "size": 85},
+    DRUG_CHANGE: {"marker": "^", "color": IMPRINT_PALETTE[3], "size": 55},
+    RELAPSE: {"marker": "X", "color": IMPRINT_PALETTE[6], "size": 60},
 }
 
 # Columns: set these to your table's column names
 PATIENT = "Patient"  # role: patient_id
-DURATION = "Time on Study (months)"  # role: duration
+DURATION = "Time on antibiotics (days from the first dose)"  # role: duration
 ARM = "Treatment arm"  # role: group
 ONGOING = "Still on treatment"  # role: extra
 EVENT = "Event"  # role: event_type
-EVENT_TIME = "Event time (months)"  # role: event_time
+EVENT_TIME = "Event time (days)"  # role: event_time
 
-# Data: Phase II oncology trial, 25 patients across two treatment arms.
-# One row per patient event; a patient without events keeps one row with empty event columns.
-np.random.seed(42)
-n_patients = 25
-arms = ["Arm A (Standard)"] * 13 + ["Arm B (Experimental)"] * 12
-durations = np.concatenate([np.random.uniform(4, 22, 13), np.random.uniform(3, 18, 12)])
-ongoing_mask = np.random.random(n_patients) < 0.28
-event_probs = {"Partial Response": 0.50, "Complete Response": 0.30, "Progression": 0.35, "Adverse Event": 0.25}
+# Data: invented bloodstream infection study, 24 patients in two arms of 12.
+# One row per patient event, in clinical order: last positive culture, first negative culture (2 or 3 days later),
+# a drug change at least 2 days from both cultures (11 patients), a relapse 14 to 21 days after the bar end (3 patients).
+rng = np.random.default_rng(7)
+arm_names = ["One antibiotic", "Two antibiotics"]
+n_total = 24
+durations = rng.integers(5, 45, size=n_total)
+durations[[3, 17]] = [5, 44]
+ongoing = np.zeros(n_total, dtype=bool)
+ongoing[rng.choice(n_total, 6, replace=False)] = True
+
+pos_day = np.array([rng.integers(1, min(9, d - 3) + 1) for d in durations])
+neg_day = pos_day + rng.choice([2, 3], size=n_total)
+change_days = {
+    i: [d for d in range(1, durations[i]) if abs(d - pos_day[i]) >= 2 and abs(d - neg_day[i]) >= 2]
+    for i in range(n_total)
+}
+change_ids = rng.choice([i for i, days in change_days.items() if days], 11, replace=False)
+relapse_ids = rng.choice([i for i in range(n_total) if not ongoing[i] and durations[i] >= 20], 3, replace=False)
 
 records = []
-for i in np.argsort(durations)[::-1]:
-    patient = {PATIENT: f"PT-{i + 1:03d}", DURATION: durations[i], ARM: arms[i], ONGOING: bool(ongoing_mask[i])}
-    rows = []
-    for etype, prob in event_probs.items():
-        if np.random.random() < prob:
-            rows.append({**patient, EVENT: etype, EVENT_TIME: np.random.uniform(1.0, durations[i] * 0.85)})
-    records.extend(rows or [{**patient, EVENT: np.nan, EVENT_TIME: np.nan}])
-df = pd.DataFrame(records).sort_values(PATIENT, kind="stable", ignore_index=True)
+for i in range(n_total):
+    patient = {
+        PATIENT: f"PT-{i + 1:03d}",
+        DURATION: int(durations[i]),
+        ARM: arm_names[i * len(arm_names) // n_total],
+        ONGOING: bool(ongoing[i]),
+    }
+    events = [(POSITIVE, pos_day[i]), (NEGATIVE, neg_day[i])]
+    if i in change_ids:
+        events.append((DRUG_CHANGE, rng.choice(change_days[i])))
+    if i in relapse_ids:
+        events.append((RELAPSE, durations[i] + rng.integers(14, 22)))
+    records.extend({**patient, EVENT: name, EVENT_TIME: int(day)} for name, day in events)
+df = pd.DataFrame(records)
 
 # Plot: reads only df and the constants above
-patients = df.drop_duplicates(PATIENT).sort_values(DURATION, ascending=False, ignore_index=True)
+patients = df.drop_duplicates(PATIENT).sort_values(DURATION, ascending=False, kind="stable", ignore_index=True)
 n_patients = len(patients)
 row_of = {pid: row for row, pid in enumerate(patients[PATIENT])}
 # Longest bar at the top: the highest row index
@@ -97,17 +116,26 @@ arm_colors = dict(zip(arms, IMPRINT_PALETTE, strict=False))
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Horizontal bars, one per patient, coloured by treatment arm
+# Horizontal bars, one per patient, coloured by treatment arm; ongoing bars end in an arrow with a visible shaft
 bar_height = 0.55
-for y, dur, arm, ongoing in zip(y_rows, patients[DURATION], patients[ARM], patients[ONGOING], strict=True):
+arrow_start = 0.5
+arrow_end = 0.07 * patients[DURATION].max() + arrow_start
+for y, dur, arm, still_on in zip(y_rows, patients[DURATION], patients[ARM], patients[ONGOING], strict=True):
     color = arm_colors[arm]
     ax.barh(y, dur, height=bar_height, color=color, alpha=0.82, left=0, edgecolor="none", zorder=2)
-    if pd.notna(ongoing) and ongoing:
+    if pd.notna(still_on) and still_on:
         ax.annotate(
             "",
-            xy=(dur + 0.95, y),
-            xytext=(dur + 0.08, y),
-            arrowprops={"arrowstyle": "-|>", "color": color, "lw": 1.6, "mutation_scale": 11},
+            xy=(dur + arrow_end, y),
+            xytext=(dur + arrow_start, y),
+            arrowprops={
+                "arrowstyle": "-|>",
+                "color": color,
+                "lw": 1.8,
+                "mutation_scale": 11,
+                "shrinkA": 0,
+                "shrinkB": 0,
+            },
             zorder=3,
         )
 
@@ -130,7 +158,7 @@ sns.scatterplot(
     ax=ax,
     zorder=5,
     edgecolor=PAGE_BG,
-    linewidth=0.5,
+    linewidth=0.8,
     legend=False,
 )
 
@@ -139,7 +167,8 @@ ax.set_yticks(y_rows)
 ax.set_yticklabels(patients[PATIENT])
 ax.set_xlabel(DURATION, fontsize=10, color=INK)
 ax.set_ylabel("")
-ax.set_xlim(0, patients[DURATION].max() + 2.8)
+x_max = max(events[EVENT_TIME].max(), (patients[DURATION] + arrow_end).max())
+ax.set_xlim(0, x_max * 1.04)
 ax.set_ylim(-0.65, n_patients - 0.35)
 
 ax.tick_params(axis="x", which="both", length=0, labelsize=8, colors=INK_SOFT)
@@ -158,21 +187,6 @@ ax.spines["bottom"].set_color(INK_SOFT)
 # Vertical grid only (x-axis), behind bars
 ax.xaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK, zorder=0)
 ax.set_axisbelow(True)
-
-# Storytelling annotation — median duration comparison between arms
-medians = patients.groupby(ARM, sort=False)[DURATION].median()
-median_text = "  |  ".join(f"{arm.split(' (')[0]}: {med:.1f} mo" for arm, med in medians.items())
-ax.text(
-    0.98,
-    0.60,
-    f"Median duration — {median_text}",
-    transform=ax.transAxes,
-    fontsize=8,
-    color=INK_MUTED,
-    ha="right",
-    va="top",
-    style="italic",
-)
 
 # Legend — treatment arms + event types + ongoing indicator
 arm_handles = [mpatches.Patch(color=arm_colors[arm], alpha=0.82, label=arm) for arm in arms]
@@ -196,9 +210,10 @@ ongoing_handle = Line2D(
     color=INK_SOFT,
     marker=">",
     markerfacecolor=INK_SOFT,
-    markersize=5,
-    linewidth=1.3,
-    label="Still on Treatment",
+    markersize=6,
+    linewidth=1.8,
+    markevery=[1],
+    label=ONGOING,
 )
 
 legend = ax.legend(
@@ -206,6 +221,7 @@ legend = ax.legend(
     fontsize=8,
     loc="lower right",
     ncol=2,
+    handler_map={ongoing_handle: HandlerLine2D(numpoints=2)},
     framealpha=0.92,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
