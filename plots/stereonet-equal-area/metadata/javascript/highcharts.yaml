@@ -2,11 +2,11 @@ library: highcharts
 language: javascript
 specification_id: stereonet-equal-area
 created: '2026-06-16T21:26:52Z'
-updated: '2026-12-15T03:28:09Z'
+updated: '2026-12-26T17:38:39Z'
 generated_by: claude-sonnet
-workflow_run: 49454321210
+workflow_run: 51982979398
 issue: 4576
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/highcharts/plot-dark.png
@@ -28,23 +28,28 @@ review:
     palette.colorScheme.'
   - Imprint palette with redundant marker shapes for CVD safety; both themes correct
     with identical data colors.
+  - 'HTML hover: per-point custom labels and a tooltip formatter show feature type,
+    strike and dip in whole degrees for each pole.'
+  - The subtitle states that all 97 poles but only 26 great circles are drawn, as
+    the Notes ask when only a selection gets a circle.
   weaknesses:
-  - 'Suggestion: smooth the counting grid or drop tiny closed isolines so the Kamb
-    contours lose their stair steps and the stray fragments near the fault and joint-set
-    clusters.'
-  - 'Suggestion: grade the Kamb contours by level (thicker or darker lines at higher
-    sigma) so the nested isolines read as a density ramp.'
+  - 'Suggestion: name the counting method beside the levels in the contour legend
+    entry (for example "Kamb density, 2σ-8σ").'
+  - 'Suggestion: derive the 97 / 26 counts in the subtitle from the data instead of
+    typing them, so the subtitle stays true with other measurements.'
+  - 'Suggestion: smooth the counting grid or drop tiny closed isolines so the contours
+    lose their stair steps and the stray fragments near the fault and joint-set clusters.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: dark-ink title 'stereonet-equal-area · javascript · highcharts · anyplot.ai', gray subtitle naming the projection, bold N/E/S/W cardinals just outside a dark primitive circle with ticks every 10 degrees (longer at the cardinals), full light-gray equal-area graticule, bottom legend Bedding / Joint set / Fault / Kamb density. All text readable.
-      Data: #009E73 bedding pole circles clustered NW of center with ~8 bedding arcs near the ESE rim; #C475FD joint-set triangles near the NE rim with ~9 steep arcs running NW-SE through the net; #4467A3 fault diamonds in the SW with ~9 arcs bowed NE; gray stair-stepped Kamb contours closing around each cluster, inside the primitive. The net spans about 76% of the width. First series is #009E73.
+      Chrome: dark-ink title 'stereonet-equal-area · javascript · highcharts · anyplot.ai', gray subtitle 'Lower-hemisphere Schmidt net — poles of all 97 planes, great circles of 26 of them & pole density contours', bold N right above its tick and E/S/W just outside a dark primitive with ticks every 10 degrees (longer at the cardinals), full light-gray equal-area graticule, bottom legend Bedding / Joint set / Fault / Pole density 2σ, 4σ, 6σ, 8σ. All text readable; N sits clear of the subtitle.
+      Data: #009E73 bedding pole circles clustered WNW of center with 8 bedding arcs near the ESE-S rim; #C475FD joint-set triangles near the NE rim with 9 steep arcs running NW-SE; #4467A3 fault diamonds in the SW with 9 arcs bowed NE; gray stair-stepped contours (four nested around bedding) closing around each cluster, inside the primitive. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, cardinals, ticks, primitive and legend in light ink; graticule in a subtle dark gray. No dark-on-dark text.
-      Data: pole and great-circle colors identical to the light render (only chrome flipped); contours in light gray; the 0.7-opacity fault and bedding arcs are dimmer on the dark surface but clearly visible.
+      Data: pole and great-circle colors identical to the light render (only chrome flipped); contours in light gray; the 0.7-opacity arcs are dimmer on the dark surface but clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,8 +76,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Pole markers radius 5 with page-colored outlines; great circles 1.9px
-          at 0.7 opacity, contours 1.3px, all visible in both themes; legend glyphs
+        comment: Pole markers radius 5 with page-colored outlines, great circles 1.9px
+          at 0.7 opacity, contours 1.3px; all visible in both themes, legend glyphs
           match the marks.
       - id: VQ-04
         name: Color Accessibility
@@ -86,22 +91,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, round net spanning about 76% of the width; tight margins
-          (56/84/70) leave only a modest band above the legend; nothing clipped.
+        comment: Square 2400x2400 canvas, round net spanning about three quarters
+          of the width; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a stereonet has no Cartesian axes; N/E/S/W labels and the descriptive
-          subtitle orient the reader.'
+        comment: 'N/A: a stereonet has no Cartesian axes; cardinal labels and the
+          descriptive subtitle orient the reader.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First series #009E73, then Imprint order #C475FD, #4467A3; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical in both renders.'
+          #FAF8F1 / #1A1A17; data colors identical in both renders; contours in neutral
+          ink.'
     design_excellence:
       score: 11
       max: 20
@@ -127,7 +133,7 @@ review:
         max: 6
         passed: true
         comment: Great circles thinned to an evenly spaced subset per type so the
-          three pole clusters and their Kamb contours carry the read.
+          three pole clusters and their density contours carry the read.
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +144,29 @@ review:
         max: 5
         passed: true
         comment: Lower-hemisphere Schmidt equal-area net with great circles, poles
-          and Kamb contours.
+          and density contours.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets met: equal-area projection, great circles and
-          poles, primitive with N at top, ticks every 10 degrees, N/E/S/W labels,
-          color-coded legend, Kamb contours, subtle net grid (C1-C5 shown).'
+        comment: All Notes bullets met, including the subtitle naming the selection
+          (great circles of 26 of the 97 planes); C1-C5 shown.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: 'Poles and arcs at their true projected positions; every coded great
-          circle (8 bedding, 9 joint set, 9 fault) renders thanks to cropThreshold:
-          Infinity on the line series.'
+          circle renders thanks to cropThreshold: Infinity on the line series.'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; legend Bedding / Joint set / Fault
-          / Kamb density matches the marks, great circles linked to their pole entries.
+          / Pole density 2σ, 4σ, 6σ, 8σ matches the marks, great circles linked to
+          their pole entries.
     data_quality:
       score: 15
       max: 15
@@ -171,25 +176,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three populations (gentle bedding, steep joint set, moderate faults)
-          show gentle-plane poles near the center, steep-plane poles near the rim,
-          arcs and density contours.
+        comment: Gentle bedding, steep joint set and moderate faults show gentle-plane
+          poles near the center, steep-plane poles near the rim, arcs and density
+          contours.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: 'Plausible field campaign: bedding, a joint set and faults with realistic
-          dip/dip-direction spreads; neutral.'
+          dip and dip-direction spreads; neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Dips 2-88, dip directions 0-360, 97 measurements (within 30-200);
-          checked bedding 118/24 -> pole near center toward WNW, joint set 212/74
-          -> pole near NNE rim, fault 47/60 -> pole SW at mid radius. No Check values
-          in the spec.
+        comment: 97 measurements (within 30-200), dips 2-88; checked bedding 118/24
+          -> pole WNW near the center, joint set 212/74 -> pole near the NNE rim,
+          fault 47/60 -> pole SW at mid radius. No Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -199,9 +203,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: constants, projection helpers, column constants,
-          a marked Data block, then the plot; the helpers (projection, Kamb counting)
-          are pure math.'
+        comment: 'Reads top to bottom: constants, pure projection helpers, column
+          constants, a marked Data block, then the plot; the Kamb counting helper
+          is pure math.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,8 +224,8 @@ review:
         max: 2
         passed: true
         comment: Projection and Kamb counting/marching squares written out, which
-          the library prompt permits (core bundle has no density helpers); no dead
-          code.
+          the library prompt permits (the core bundle has no density helpers); no
+          dead code.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -247,23 +251,26 @@ review:
         max: 5
         passed: false
         comment: linkedTo folds each great-circle series into its pole legend entry;
-          per-point dataLabels.format places the cardinal letters.
+          per-point custom options feed a tooltip formatter (feature type, strike,
+          dip); per-point dataLabels.format places the cardinals.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:24:34Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T17:34:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
+  - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   - matrix-construction
   dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting
