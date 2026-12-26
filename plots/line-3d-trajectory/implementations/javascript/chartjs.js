@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 89/100 | Updated: 2026-12-26
+// Quality: 90/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -390,7 +390,8 @@ const chart = new Chart(canvas, {
           font: { size: 18 },
           usePointStyle: true,
           padding: 24,
-          filter: (item, chartData) => !chartData.datasets[item.datasetIndex].isAxis,
+          // The path's colors are explained by the color bar; a legend sample would show one of them
+          filter: (item, chartData) => item.datasetIndex > 0 && !chartData.datasets[item.datasetIndex].isAxis,
         },
       },
       tooltip: {
