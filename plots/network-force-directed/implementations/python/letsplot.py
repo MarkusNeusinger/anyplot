@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-06
@@ -11,11 +11,10 @@ import pandas as pd
 from lets_plot import (
     LetsPlot,
     aes,
-    coord_fixed,
     element_blank,
     element_rect,
     element_text,
-    geom_label_repel,
+    geom_label,
     geom_point,
     geom_segment,
     gggrid,
@@ -24,7 +23,7 @@ from lets_plot import (
     labs,
     layer_tooltips,
     scale_alpha_identity,
-    scale_color_manual,
+    scale_fill_manual,
     scale_size_identity,
     scale_x_continuous,
     scale_y_continuous,
@@ -48,6 +47,9 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 LAYOUT_SEED = 186  # the layout's own seed, so any table gets the same layout on every run
+PANEL_W, PANEL_H = 2300, 2060  # the plotting panel in final pixels; the layout is built in these units
+MARGIN = 90  # keeps every disc inside the panel
+HUBS_PER_TEAM = 3
 
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
@@ -94,12 +96,26 @@ df = pd.DataFrame(
 ids = pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel())
 n = len(ids)
 index = {node: i for i, node in enumerate(ids)}
-src = df[SOURCE].map(index).to_numpy()
-tgt = df[TARGET].map(index).to_numpy()
+# One line per linked pair: repeated rows of the same pair (either direction) count once, with the largest weight
+pairs = pd.DataFrame(
+    {
+        "a": np.minimum(df[SOURCE].map(index), df[TARGET].map(index)),
+        "b": np.maximum(df[SOURCE].map(index), df[TARGET].map(index)),
+        WEIGHT: df[WEIGHT],
+    }
+)
+pairs = pairs.groupby(["a", "b"], sort=False, as_index=False)[WEIGHT].max()
+src = pairs["a"].to_numpy()
+tgt = pairs["b"].to_numpy()
 team_by_node = {
     **dict(zip(df[SOURCE], df[SOURCE_TEAM], strict=True)),
     **dict(zip(df[TARGET], df[TARGET_TEAM], strict=True)),
 }
+degrees = np.bincount(np.concatenate([src, tgt]), minlength=n)
+
+# Disc size in lets-plot units; the rendered diameter is about 19 + 8.7 * size final pixels
+sizes = 3.5 + 7.0 * degrees / max(1, degrees.max())
+radius = (19 + 8.7 * sizes) / 2
 
 # Force-directed layout (Fruchterman-Reingold), vectorised over node pairs and edges; the start positions come
 # from a local generator, not from the global one that only the sample's Data block seeds
@@ -124,18 +140,56 @@ for iteration in range(iterations):
     disp_norm = np.maximum(np.linalg.norm(displacement, axis=1), 1e-12)
     positions += displacement / disp_norm[:, None] * np.minimum(disp_norm, 0.15 * temperature)[:, None]
 
-# Normalize positions to [0.05, 0.95]
+# Stretch the layout over the panel, in pixels
+low, high = np.array([MARGIN, MARGIN]), np.array([PANEL_W - MARGIN, PANEL_H - MARGIN])
 pos_min = positions.min(axis=0)
 pos_max = positions.max(axis=0)
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.9 + 0.05
+positions = low + (positions - pos_min) / (pos_max - pos_min + 1e-6) * (high - low)
+
+# Clearance pass on the layout: no two discs touch and no line runs behind a disc it does not join.
+# Only nodes move, along the layout's own freedom; each line still joins its two nodes
+GAP = 10
+others = (np.arange(n)[None, :] != src[:, None]) & (np.arange(n)[None, :] != tgt[:, None])
+# (the work per pass grows with lines x nodes, so a very large table gets fewer passes)
+for _ in range(int(min(400, 4e6 // max(1, len(src) * n)))):
+    moved = 0
+    delta = positions[:, None, :] - positions[None, :, :]
+    gap_dist = np.maximum(np.linalg.norm(delta, axis=2), 1e-6)
+    need = radius[:, None] + radius[None, :] + GAP
+    close = (gap_dist < need) & ~np.eye(n, dtype=bool)
+    push = np.where(close, (need - gap_dist) / gap_dist / 2, 0)[:, :, None] * delta
+    positions += push.sum(axis=1)
+    moved += close.sum() // 2
+    # Distance from every disc centre to every line
+    a_pt, b_pt = positions[src], positions[tgt]
+    ab = b_pt - a_pt
+    t = np.clip(
+        ((positions[None] - a_pt[:, None]) * ab[:, None]).sum(axis=2) / np.maximum((ab**2).sum(axis=1), 1e-9)[:, None],
+        0,
+        1,
+    )
+    foot = a_pt[:, None] + t[:, :, None] * ab[:, None]
+    off = positions[None] - foot
+    off_dist = np.maximum(np.linalg.norm(off, axis=2), 1e-6)
+    hit = (off_dist < radius[None, :] + GAP) & others
+    shift = np.where(hit, (radius[None, :] + GAP - off_dist) / off_dist, 0)[:, :, None] * off
+    positions += 0.6 * shift.sum(axis=0)
+    # the two ends of a crossed line move the other way, so a line sweeps off the disc
+    ends = -0.2 * shift.sum(axis=1)
+    np.add.at(positions, src, ends)
+    np.add.at(positions, tgt, ends)
+    moved += hit.sum()
+    positions = np.clip(positions, low, high)
+    if moved == 0:
+        break
 
 # Plot frames: derived columns are named once here
 X, Y, X_END, Y_END = "x", "y", "x_end", "y_end"
 EDGE_SIZE, EDGE_ALPHA, NODE_SIZE, CONNECTIONS = "edge_size", "edge_alpha", "node_size", "Connections"
-TEAM, NAME = "Team", "Name"
+TEAM, NAME, LABEL, LABEL_X, LABEL_Y = "Team", "Name", "label", "label_x", "label_y"
 
 # Edge width and opacity follow weights on a 0 to 1 scale; weights on a larger scale are divided by the largest
-weight = df[WEIGHT].to_numpy() / max(1.0, df[WEIGHT].max())
+weight = pairs[WEIGHT].to_numpy() / max(1.0, pairs[WEIGHT].max())
 edges = pd.DataFrame(
     {
         X: positions[src, 0],
@@ -146,7 +200,6 @@ edges = pd.DataFrame(
         EDGE_ALPHA: 0.15 + weight * 0.35,
     }
 )
-degrees = np.bincount(np.concatenate([src, tgt]), minlength=n)
 nodes = pd.DataFrame(
     {
         X: positions[:, 0],
@@ -154,24 +207,66 @@ nodes = pd.DataFrame(
         NAME: [str(node) for node in ids],
         TEAM: [team_by_node[node] for node in ids],
         CONNECTIONS: degrees,
-        NODE_SIZE: 4 + degrees * 0.9,
+        NODE_SIZE: sizes,
     }
 )
-# Hubs: the two best-connected people of each team carry a name label; every other node gets an empty label,
-# so the repel layer keeps the hub labels clear of all discs, not only of the hubs
-LABEL = "label"
-hubs = nodes.sort_values(CONNECTIONS, ascending=False, kind="stable").groupby(TEAM, sort=False).head(2)
-nodes[LABEL] = nodes[NAME].where(nodes.index.isin(hubs.index), "")
-pad = 0.05
-x_limits = (nodes[X].min() - pad, nodes[X].max() + pad)
-y_limits = (nodes[Y].min() - pad, nodes[Y].max() + pad)
-CAPTION = (
-    "Node size: number of connections · Edge width and opacity: friendship strength · Labels: top two hubs per team"
-)
+
+# Names of the best-connected people of each team, each placed right beside its own disc: the first of
+# the candidate spots around the disc that is clear of every disc, every placed name and the panel edge
+# and crosses the fewest lines
+LABEL_FONT = 5.5  # geom_label size; draws about 8 final pixels per unit
+text_h = 8 * LABEL_FONT + 26
+hub_rows = nodes.sort_values(CONNECTIONS, ascending=False, kind="stable").groupby(TEAM, sort=False).head(HUBS_PER_TEAM)
+hub_ids = hub_rows.sort_values(CONNECTIONS, ascending=False, kind="stable").index
+# sample points along the lines, to count what a name box would cover
+frac = np.linspace(0, 1, 60)[None, :, None]
+line_pts = (positions[src][:, None] * (1 - frac) + positions[tgt][:, None] * frac).reshape(-1, 2)
+placed = []
+label_xy = {}
+for i in hub_ids:
+    text_w = 0.6 * 8 * LABEL_FONT * len(nodes.at[i, NAME]) + 26
+    best = None
+    for ring, extra in enumerate((10, 24, 44)):
+        for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)):
+            # centre of the box, `extra` pixels past the disc in direction (sx, sy)
+            reach = radius[i] + extra
+            cx = positions[i, 0] + sx * (reach * (0.75 if sy else 1) + text_w / 2)
+            cy = positions[i, 1] + sy * (reach * (0.75 if sx else 1) + text_h / 2)
+            box = (cx - text_w / 2, cx + text_w / 2, cy - text_h / 2, cy + text_h / 2)
+            nearest = np.stack(
+                [np.clip(positions[:, 0], box[0], box[1]), np.clip(positions[:, 1], box[2], box[3])], axis=1
+            )
+            # the box keeps clear of every other disc by a margin, so the name reads as its own node's
+            margin = np.where(np.arange(n) == i, 4, 22)
+            disc_hits = (np.linalg.norm(nearest - positions, axis=1) < radius + margin).sum()
+            label_hits = sum(
+                abs(cx - px) < (text_w + pw) / 2 + 4 and abs(cy - py) < (text_h + ph) / 2 + 4
+                for px, py, pw, ph in placed
+            )
+            outside = box[0] < 10 or box[1] > PANEL_W - 10 or box[2] < 10 or box[3] > PANEL_H - 10
+            line_hits = (
+                (line_pts[:, 0] > box[0])
+                & (line_pts[:, 0] < box[1])
+                & (line_pts[:, 1] > box[2])
+                & (line_pts[:, 1] < box[3])
+            ).sum()
+            score = 1000 * (disc_hits + label_hits + outside) + 0.3 * line_hits + 40 * ring + 90 * (sx != 0 and sy != 0)
+            if best is None or score < best[0]:
+                best = (score, cx, cy)
+    placed.append((best[1], best[2], text_w, text_h))
+    label_xy[i] = (best[1], best[2])
+nodes[LABEL] = ""
+nodes[LABEL_X], nodes[LABEL_Y] = nodes[X], nodes[Y]
+for i, (lx, ly) in label_xy.items():
+    nodes.loc[i, [LABEL, LABEL_X, LABEL_Y]] = [nodes.at[i, NAME], lx, ly]
+labels = nodes[nodes[LABEL] != ""]
+
+CAPTION = "Line = friendship · line width and opacity = its strength · node size = number of connections"
 
 # Title: len("network-force-directed · python · letsplot · anyplot.ai") = 55 < 67, no scaling
 TITLE = "network-force-directed · python · letsplot · anyplot.ai"
 title_size = 16
+team_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(nodes[TEAM].nunique())]
 
 plot = (
     ggplot()
@@ -182,55 +277,56 @@ plot = (
         tooltips="none",
     )
     + geom_point(
-        aes(x=X, y=Y, color=TEAM, size=NODE_SIZE),
+        aes(x=X, y=Y, fill=TEAM, size=NODE_SIZE),
         data=nodes,
+        shape=21,
+        color=PAGE_BG,
         stroke=1.0,
-        alpha=0.92,
         tooltips=layer_tooltips().title(f"@{NAME}").line(f"{TEAM}: @{TEAM}").line(f"{CONNECTIONS}: @{CONNECTIONS}"),
     )
-    + geom_label_repel(
-        aes(x=X, y=Y, label=LABEL, point_size=NODE_SIZE),
-        data=nodes,
-        size=4.2,
+    + geom_label(
+        aes(x=LABEL_X, y=LABEL_Y, label=LABEL),
+        data=labels,
+        size=LABEL_FONT,
         fontface="bold",
         color=INK,
         fill=ELEVATED_BG,
         alpha=0.9,
         label_size=0,
-        label_padding=0.2,
-        box_padding=0.4,
-        point_padding=0.3,
-        seed=LAYOUT_SEED,
+        label_padding=0.3,
         tooltips="none",
     )
-    + scale_color_manual(values=IMPRINT_PALETTE, name=TEAM)
+    + scale_fill_manual(values=team_colors, name=TEAM)
     + scale_size_identity(guide="none")
     + scale_alpha_identity(guide="none")
-    + coord_fixed(ratio=1)
-    + scale_x_continuous(limits=x_limits)
-    + scale_y_continuous(limits=y_limits)
+    + scale_x_continuous(limits=[0, PANEL_W], expand=[0, 0])
+    + scale_y_continuous(limits=[0, PANEL_H], expand=[0, 0])
     + labs(title=TITLE, caption=CAPTION)
     + ggsize(600, 600)
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         plot_title=element_text(size=title_size, face="bold", color=INK),
-        plot_caption=element_text(size=10, color=INK_SOFT),
+        plot_caption=element_text(size=11, color=INK_SOFT),
         axis_title=element_blank(),
         axis_text=element_blank(),
         axis_ticks=element_blank(),
         axis_line=element_blank(),
+        axis_tooltip=element_blank(),
         panel_grid=element_blank(),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
-        legend_text=element_text(size=10, color=INK_SOFT),
+        tooltip=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        tooltip_text=element_text(color=INK),
+        tooltip_title_text=element_text(color=INK),
+        legend_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        legend_text=element_text(size=12, color=INK_SOFT),
         legend_title=element_text(size=12, color=INK),
-        legend_position=(0.02, 0.78),
-        legend_justification=(0, 1),
+        legend_position="bottom",
+        legend_direction="horizontal",
     )
 )
 
-# The fixed aspect leaves canvas strips transparent: a one-panel grid paints the whole page
+# A one-panel grid paints the whole page in the page color
 plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save: ggsize(600, 600) x scale=4 -> 2400 x 2400 px
