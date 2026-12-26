@@ -23,6 +23,8 @@ A stock price chart with flag-style markers annotating significant events such a
 - `event_label` (string) - Short description displayed on the flag
 - Size: 60-250 trading days with 3-15 events
 - Example: Daily stock prices for a technology company over one year with quarterly earnings, dividends, and major product announcements marked
+- In synthetic data, prices and flags fall on Monday to Friday, and the results of a quarter come after that quarter has ended, usually three to six weeks later, so they lie about three months apart
+- A split marked over split-adjusted prices, the usual form of stock charts, causes no jump; with unadjusted prices, the price changes by the split ratio on the marked day or the next trading day (a 2-for-1 split halves it, a reverse split raises it), and later dividends per share change with it
 
 ## Notes
 
@@ -30,7 +32,8 @@ A stock price chart with flag-style markers annotating significant events such a
 - Use distinct icons or colors for different event types (e.g., dollar sign for dividends, chart icon for earnings)
 - Include vertical dashed lines from flags to the price level for precise date alignment
 - Hover or click interactions should reveal full event details where supported
-- Consider using highlighted background regions for extended events (e.g., earnings blackout periods)
+- Consider using highlighted background regions for extended events, for example the days around each set of results; a region named as an earnings blackout period usually begins about two weeks before the quarter ends and lasts until a day or two after the results
+- If a split is marked and it is known whether the prices are split-adjusted, a label or an axis title can say so
 - Price can be displayed as a line chart or candlesticks depending on the library's capabilities
 
 ## What a good version looks like
@@ -40,4 +43,4 @@ A stock price chart with flag-style markers annotating significant events such a
 - A good version shows: a vertical dashed line from each flag to the price level at its date, as the Notes ask, so the day an event belongs to can be read exactly.
 - A good version shows: event types told apart by distinct icons or colors, as the Notes ask, and each flag carrying its short label, legible in both themes.
 - A good version shows: highlighted background regions for extended events, if drawn as the Notes allow, spanning the dates of the event and staying behind the price and the flags.
-- Expected, not a defect: flags unevenly spaced along the time axis and bunched where events fall close together, connector lines of different lengths, room above or below the price that only flags occupy, and price jumps at event dates.
+- Expected, not a defect: flags unevenly spaced along the time axis and bunched where events fall close together, connector lines of different lengths, room above or below the price that only flags occupy, price jumps at event dates, and no jump at a split where the prices are split-adjusted.

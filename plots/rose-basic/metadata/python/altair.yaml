@@ -2,44 +2,41 @@ library: altair
 language: python
 specification_id: rose-basic
 created: '2025-12-23T19:45:47Z'
-updated: '2026-12-04T19:13:57Z'
+updated: '2026-12-26T06:40:40Z'
 generated_by: claude-sonnet
-workflow_run: 47404143678
+workflow_run: 51909483231
 issue: 1003
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Correct rose construction: 12 equal-angle wedges, radius linear from zero, Jan
-    at 12 o''clock running clockwise'
-  - imprint_seq marks ramp with per-theme stops via a piecewise alt.Scale with interpolate='rgb'
-  - One shared RADIUS and identity THETA scale keeps every layer aligned; ring values
-    and the outer ring follow the data
-  - Page-colored halos keep ring and value labels legible over the dashed rings
-  - Ring labels placed at the shortest wedge's boundary, clear of all wedges
-  - Tooltips with readable titles in the HTML output
-  weaknesses:
-  - 'Suggestion: the near-full unfilled ring arcs draw a short dashed radial edge
-    at 12 o''clock between the 100 mm ring and the Dec/Jan tips; a small gap at another
-    angle, or hiding it under the shortest wedge, would remove the stray spoke.'
-  - 'Suggestion: the Nov month label and its 92 value label sit close together; a
-    little more radial room would read cleaner.'
+  - 'Correct rose construction: 24 equal-angle wedges, radius linear from zero without
+    a hole, midnight at 12 o''clock running clockwise'
+  - imprint_seq marks ramp with per-theme stops via a piecewise alt.Scale with interpolate='rgb';
+    the peak stands out in both themes
+  - One shared RADIUS and identity THETA scale keeps wedges, rings and labels aligned;
+    ring values and the top ring follow the data
+  - Solid faint closed rings with ring numbers on a page halo in the quietest sector,
+    clear of every wedge
+  - Subtitle names what the value counts, as the spec asks
+  - Tooltips naming hour and births in the HTML output
+  weaknesses: []
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (sampled 250,248,241).
-      Chrome: bold dark title near the top; bold dark month labels Jan-Dec from 12 o'clock clockwise around the rose; dashed soft-grey rings labelled 25/50/75/100 mm below center at the Jul boundary; bold dark value labels just outside each tip with page-colored halos. All readable.
-      Data: 12 equal-angle wedges, radius proportional to rainfall (22-92 mm), colored by value along the light imprint_seq marks ramp: #009E73 green (Jul, low) through teal and #024582 navy to #351E45 plum (Nov, high); page-colored separators.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title "rose-basic · python · altair · anyplot.ai" with soft-grey subtitle "Births per hour of the day at one hospital in a year"; bold dark hour labels "0–1" to "23–24" outside the outer ring, midnight at the top, clockwise; solid faint grey rings at 100/200/300 with soft bold numbers on page halos between the 3–4 and 4–5 wedges. All readable.
+      Data: 24 equal-angle wedges from the center, radius linear in births (64–290), colored along the light imprint_seq marks ramp from #009E73 (night lows) through teal and #024582 navy to #351E45 plum (8–9 peak); hairline page-colored separators.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 (sampled 26,26,23).
-      Chrome: title, month and value labels near-white, ring labels light grey, rings subtle grey dashes; no dark-on-dark text.
-      Data: same geometry; the continuous ramp takes the dark stops: olive #6F7E20 (Jul) through #009E73 green and teal to pale lavender #CDD9FF (Nov). Separators in the dark page color.
+      Background: warm near-black #1A1A17.
+      Chrome: title and hour labels near-white, subtitle and ring numbers light grey, rings subtle grey; no dark-on-dark text.
+      Data: same geometry; the continuous ramp takes the dark marks stops: olive #6F7E20 at night through #009E73 to pale #CDD9FF at the 8–9 peak; dark separators. No wedge fades into the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,53 +48,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, months 14 bold, values 11 bold, ring labels
-          10); all text readable in both themes at full size
+        comment: Explicit sizes (title 16, subtitle 13, ring labels 12 bold, hour
+          labels 11 bold); all text readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: ring and value labels sit above the wedges with a
-          page-colored halo, the 25 mm label is clear of the Aug wedge tip and the
-          22 label'
+        comment: 'No collisions: ring labels sit on their rings with a page-colored
+          halo between the 3–4 and 4–5 wedges, hour labels clear outside the 300 ring'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 opaque wedges, smallest (Jul 22 mm) clearly visible; 2 px page-colored
-          separators
+        comment: 24 opaque wedges with hairline page-colored separators; the smallest
+          night wedges (64–72) clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color is redundant with radius and value labels; never the sole signal;
-          strong luminance spread in both themes
+        comment: Color repeats the radius, never the sole signal; strong lightness
+          spread in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for a round drawing; the rose and its month labels
-          reach close to the sides, title near the top; nothing cut off
+        comment: Square canvas for a round drawing; the rose with its hour labels
+          fills the canvas under the title and subtitle; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Ring labels carry the unit (mm); month labels self-descriptive
+        comment: Subtitle 'Births per hour of the day at one hospital in a year' names
+          what the value counts; hour labels self-descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'imprint_seq marks ramp with the theme''s stops (light #009E73→#024582→#351E45,
-          dark #6F7E20→#009E73→#CDD9FF), interpolate=''rgb''; backgrounds #FAF8F1/#1A1A17
-          and chrome theme-correct'
+          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -105,22 +101,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy decided for this chart: bold months as the
-          outer frame, bold values at the tips, soft 10 pt ring labels'
+        comment: 'A typographic hierarchy decided for this chart: bold ink title,
+          soft subtitle, soft bold ring numbers, bold ink hour frame'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Page-colored text halos over the rings; ring labels placed at the
-          boundary of the shortest wedge where no wedge reaches; no axis chrome
+        comment: Ring numbers break their solid faint rings via a page halo at the
+          quietest night sector, hairline wedge gaps, no axis chrome
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: The ramp doubles the radius so wet winter versus dry summer reads
-          at a glance
+        comment: Data displayed with the ramp the Notes offer; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,29 +126,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct rose chart: equal-angle wedges, radius linear in value from
-          zero; no unasked layers'
+        comment: 'Correct rose: 24 equal-angle wedges, radius linear from zero, no
+          hole; no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jan at 12 o'clock clockwise in month order, labelled radial gridlines
-          lighter than the wedges, one consistent color scheme, thin separators
+        comment: Midnight at the top, clockwise hour order, each wedge labelled; labelled
+          radial gridlines fainter than the wedges; one value ramp; separators; subtitle
+          names the measure
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radial scale 0→100 mm from the center, top ring computed from the
-          data max; tips read correctly against the 25/50/75/100 mm rings
+        comment: Radial scale 0→300 from the center, top ring computed from the max
+          (290); wedge tips read correctly against 100/200/300
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; single series, color repeats the radius,
-          no legend needed (N/A)
+        comment: Mandated title; single series whose ramp repeats the radius, no key
+          needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,20 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sliver (22) to dominant wedges (92), clear seasonal cycle
+        comment: Clear low (~64–72 at night), clear high (290 at 8–9) and a second
+          rise (210 at 14–15); the cycle closes at midnight
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral monthly rainfall scenario
+        comment: Neutral, plausible births-per-hour scenario at an invented hospital
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22–92 mm monthly totals realistic for a wet-winter climate; no Check
-          values in the Notes
+        comment: 'Checked: values sum to 3,003 per year, night ~70, peak 290 at 8–9
+          matches the scheduled-delivery morning peak; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -185,8 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short text_layer helper above its first use, used
-          three times
+        comment: Top to bottom; one short text_layer helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,8 +201,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One shared RADIUS and THETA scale, grid values and top computed from
-          the data; no duplicated logic
+        comment: Shared RADIUS/THETA scales, grid values and top computed from the
+          data; no written-out algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,30 +218,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered mark_arc with theta/theta2/radius encodings sharing one radius
-          scale and an identity theta scale; escaped field names with typed encodings
+        comment: Layered mark_arc with theta/theta2/radius/radius2 encodings sharing
+          one radius scale and an identity theta scale; typed, escaped field names
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Vega-Lite polar theta/radius encoding composed with alt.layer, tooltips
-          in the HTML output
+        comment: Vega-Lite polar encoding composed with alt.layer, piecewise color
+          scale with interpolate='rgb', tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T19:10:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-26T06:37:03Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - polar-projection
-  - annotations
-  - hover-tooltips
+  - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
-  - data-generation
+  - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
+  - custom-colormap
+  - edge-highlighting
