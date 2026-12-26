@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -61,6 +61,7 @@ custom_style = Style(
     major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=44,
     opacity=0.75,
     opacity_hover=1.0,
     stroke_width=2.5,
@@ -87,7 +88,10 @@ chart = pygal.XY(
 chart.config.css = [
     "file://style.css",
     "file://graph.css",
-    f"inline:.serie-{len(groups)} .dot {{ fill: none !important; stroke: {INK}; stroke-width: 6; opacity: 1 }}",
+    f"inline:.serie-{len(groups)} .dot {{ fill: none !important; stroke: {INK} !important; stroke-width: 6px !important; opacity: 1 }}",
+    # Tooltip: department and score at legend size; series title and x label hidden
+    "inline:.tooltip .value { font-size: 1em !important }",
+    "inline:.tooltip .legend, .tooltip .x_label { display: none }",
 ]
 
 # Beeswarm algorithm - spreads points horizontally to avoid overlap.
@@ -136,12 +140,22 @@ for cat_idx, category in enumerate(groups):
 
         placed.append((x, y))
 
-    chart.add(str(category), placed)
+    # Tooltip shows the department and the score only, never the sideways position
+    chart.add(
+        str(category), [{"value": p, "label": str(category), "formatter": lambda pt: f"{pt[1]:.1f}"} for p in placed]
+    )
 
 # Group mean markers - subtle reference points per category (neutral anchor color)
 means_by_group = df.groupby(DEPARTMENT, sort=False)[SCORE].mean()
 # Hollow rings (CSS below) leave the points beneath each mean readable
-chart.add("Group Mean", [(i + 1, float(m)) for i, m in enumerate(means_by_group)], dots_size=22)
+chart.add(
+    "Group Mean (ring)",
+    [
+        {"value": (i + 1, float(m)), "label": str(g), "formatter": lambda pt: f"{pt[1]:.1f}"}
+        for i, (g, m) in enumerate(means_by_group.items())
+    ],
+    dots_size=22,
+)
 
 # x-axis category labels
 chart.x_labels = [{"value": i + 1, "label": str(g)} for i, g in enumerate(groups)]
