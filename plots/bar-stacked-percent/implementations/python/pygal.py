@@ -1,10 +1,11 @@
 """ anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-26
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
+from itertools import pairwise
 
 import pandas as pd
 import pygal
@@ -20,22 +21,31 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Imprint diverging marks ramp for ordered categories: brand green (agree) -> grey midpoint -> matte red (disagree)
+DIV_MARKS = [(0.0, "#009E73"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#AE3030")]
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+def luminance(color):
+    """Relative luminance of a hex color."""
+    lin = [(int(color[i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
 # Constants
-# Sentiment semantic exception (Imprint palette + anchors): a Likert response is a
-# diverging polarity, so it runs green (positive) -> lime -> muted (neutral) ->
-# amber (warning) -> red (negative); other component names fall back to the palette.
-SEMANTIC = {
-    "Strongly Agree": "#009E73",
-    "Agree": "#99B314",
-    "Neutral": INK_MUTED,
-    "Disagree": "#DDCC77",
-    "Strongly Disagree": "#AE3030",
-}
 LIKERT_ORDER = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
 MIN_LABEL_SHARE = 7  # segments thinner than this (in %) are too short to hold a printed value
-LIGHT_DIGITS = "#FAF8F1"  # printed percentages on red and, in the light theme, on the dark grey
-DARK_DIGITS = "#1A1A17"  # printed percentages on every other fill
-LIGHT_DIGIT_FILLS = {"#AE3030"} | ({INK_MUTED} if THEME == "light" else set())
+LIGHT_DIGITS = "#FAF8F1"  # printed percentages on dark fills
+DARK_DIGITS = "#1A1A17"  # printed percentages on mid-tone and light fills
 
 # Columns: set these to your table's column names
 TOPIC = "Survey Topic"  # role: category
@@ -76,9 +86,9 @@ levels = [level for level in LIKERT_ORDER if level in table.columns] + [
     level for level in table.columns if level not in LIKERT_ORDER
 ]
 share = table[levels].div(table[levels].sum(axis=1), axis=0).mul(100).round(1)
-colors = [SEMANTIC.get(level, IMPRINT_PALETTE[i]) for i, level in enumerate(levels)]
+colors = [ramp_color(DIV_MARKS, i / max(len(levels) - 1, 1)) for i in range(len(levels))]
 
-value_colors = [LIGHT_DIGITS if color in LIGHT_DIGIT_FILLS else DARK_DIGITS for color in colors]
+value_colors = [LIGHT_DIGITS if luminance(color) < 0.2 else DARK_DIGITS for color in colors]
 # Thin segments keep their hover tooltip but print no digits: hide the printed text of
 # bar j of series i (pygal emits one text per bar, in table order).
 hide_thin_values = " ".join(

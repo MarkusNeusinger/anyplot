@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: bar-stacked-percent
 created: '2025-12-25T22:48:48Z'
-updated: '2026-12-26T15:54:20Z'
+updated: '2026-12-26T16:01:56Z'
 generated_by: claude-sonnet
-workflow_run: 51970458248
+workflow_run: 51971431829
 issue: 2008
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,47 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stack
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Correct 100% stacked mechanics: counts pivoted with pandas and normalized per
-    topic, chart.range=(0, 100) and a labelled 0%-100% axis so every bar runs the
-    full scale'
-  - Opaque fills (Style opacity='1') show every Likert level at its exact hex in both
-    themes
-  - Per-series value_colors pick light or dark digits by fill, so every printed percentage
-    clears 4.5:1 contrast in both themes
-  - Thin segments keep their share in pygal's native hover tooltip (e.g. 2.5%) while
-    inline css hides their printed digits, so no label spills out of a sliver
+  - Likert levels colored as five ordered steps of the imprint_div marks ramp, sampled
+    with the library prompt's ramp_color helper, with semantic green on agree, red
+    on disagree and the theme's grey midpoint
+  - 'Correct 100% stacked mechanics: counts pivoted and normalized per topic, chart.range=(0,
+    100) and a labelled 0%-100% axis so every bar runs the full scale'
+  - Per-series Style value_colors choose light or dark digits from each fill's luminance,
+    so every printed share reads in both themes
+  - Inline css targeting pygal's text-overlay classes hides sliver digits while the
+    native hover tooltip keeps their share
   - Topics ranked by favorable share, giving a clear strongest-to-weakest reading
     order
-  - Column-role constants and a single Data block make the script easy to point at
-    a user's own table
   weaknesses:
-  - 'VQ-07 (both): the five Likert levels are drawn as green #009E73, categorical
-    lime #99B314, INK_MUTED (#6B6A63 light / #A8A79F dark), amber anchor #DDCC77 and
-    red #AE3030, a mix of palette members and anchors rather than ordered steps of
-    one Imprint ramp → five steps of the imprint_div marks ramp with #009E73 and #AE3030
-    poles and the grey midpoint (#6B6A63 light / #686762 dark). Likely cause: the
-    SEMANTIC dict.'
+  - 'Suggestion: the ramp now colors every component as an ordered level; keeping
+    the categorical IMPRINT_PALETTE (currently unused) as the fallback for components
+    outside LIKERT_ORDER would color unordered data such as market shares correctly.'
   - 'Suggestion: the five legend entries spread over three wide columns leave the
-    lower right of the canvas empty; a single row or tighter legend columns would
-    balance the bottom.'
+    lower right of the canvas empty; a single row would balance the bottom.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'bar-stacked-percent · python · pygal · anyplot.ai' centered at the top (~50% of width); y-axis title 'Respondents (%)' with ticks 0%-100% every 10%; x-axis title 'Survey Topic' with eight topic labels rotated 25 degrees; legend of five Likert levels in two rows at the bottom with swatches as tall as the text. All dark ink, readable, nothing clipped; dashed muted grid visible but quiet.
-      Data: eight full-height 100% stacked bars, opaque; bottom to top Strongly Agree (#009E73), Agree (lime #99B314), Neutral (grey #6B6A63), Disagree (amber #DDCC77), Strongly Disagree (red #AE3030). Percentages centered in every segment of 7% and more: light digits on red and grey, dark digits on green, lime and amber; slivers below 7% unlabeled. Topics run from Team Collaboration (81% favorable) to Compensation (37%).
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-stacked-percent · python · pygal · anyplot.ai' centered (~50% of width); y-axis 'Respondents (%)' with 0%-100% ticks every 10%; x-axis 'Survey Topic' with eight topics rotated 25 degrees; five-entry legend in two rows at the bottom left. All dark ink, readable, nothing clipped; dashed muted grid visible but quiet.
+      Data: eight opaque full-height bars; bottom to top Strongly Agree #009E73, Agree green-grey (~#36846B), Neutral grey #6B6A63, Disagree red-grey (~#8C4D4A), Strongly Disagree red #AE3030 — five ordered steps of the imprint_div marks ramp. First series is #009E73. Shares printed in segments of 7% and more (dark digits on green, light digits on the four darker steps); slivers unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, topic labels and legend in light ink #F0EFE8, all readable; grid muted and visible; no dark-on-dark chrome.
-      Data: green, lime, amber and red identical to the light render; the Neutral level switches to the lighter INK_MUTED grey #A8A79F with dark digits. Light digits on red, dark digits on every other fill, all with strong contrast.
+      Chrome: title, axis titles, ticks, topic labels and legend in light ink #F0EFE8, all readable; grid muted and visible; no dark-on-dark.
+      Data: poles #009E73 and #AE3030 identical to light; the midpoint takes the dark stop #686762, so Agree/Neutral/Disagree shift imperceptibly, as the ordered-category rule asks. All printed shares readable on their fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,37 +54,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Chrome at the library reference sizes (66/44/36) and readable in
-          both themes; printed percentages pass 4.5:1 on every fill (light digits
-          on #AE3030 and on the light theme''s #6B6A63, dark digits elsewhere)'
+        comment: Explicit sizes (title 66, labels 44, values 36); all chrome readable
+          in both themes; printed shares pick light or dark ink by fill luminance
+          and read on every fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; every printed value sits inside
-          its segment
+        comment: No collisions; rotated topic labels clear each other; sliver digits
+          hidden
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Eight wide opaque bars; legend swatches about as tall as the 44 px
-          legend text and matching the fills in both themes
+        comment: Opaque full-width bars; legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring Likert levels differ in hue and lightness in both themes;
-          printed percentages and fixed order back up color
+        comment: Neighbouring ramp steps read as two colors in both themes; fixed
+          order and printed shares back up color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas well used; mandated title ~50% of width; nothing overflows
-          or clips
+        comment: Plot fills the canvas; title ~50% of width; nothing overflows or
+          clips
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,12 +92,12 @@ review:
         comment: '''Survey Topic'' and ''Respondents (%)'' descriptive, with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds and chrome theme-correct and fills opaque at their hexes;
-          the Likert levels are a mix of categorical lime, amber anchor and INK_MUTED
-          instead of ordered steps of the imprint_div marks ramp (defect line)
+        passed: true
+        comment: 'Likert levels are five ordered steps of the imprint_div marks ramp,
+          green #009E73 on agree and red #AE3030 on disagree (semantic exception),
+          theme midpoint #6B6A63 / #686762; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -114,22 +107,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: tokens, reference sizes, consistent sans-serif;
-          nothing decided beyond it'
+        comment: 'Style-guide baseline: tokens, reference sizes, one sans-serif; nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Printed values suppressed below 7% so no digit spills out of a sliver,
-          and digit ink chosen per fill for contrast; refinement beyond the baseline
+        comment: Printed digits suppressed below 7% so none spills out of a sliver,
+          and digit ink chosen per fill by luminance
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Topics ranked by favorable share (Agree + Strongly Agree), a strongest-to-weakest
-          reading order the Notes do not prescribe
+        comment: Topics ranked from highest to lowest favorable share, a reading order
+          the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -146,20 +139,21 @@ review:
         max: 4
         passed: true
         comment: Distinct colors, clear legend, percentage labels where space permits,
-          consistent order; C1-C5 all met
+          consistent order; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shares computed from counts and normalized per topic; axis 0%-100%
-          with chart.range and a labelled 0% tick; segments at their values
+        comment: Shares normalized per topic; chart.range (0, 100) with 0%-100% ticks
+          every 10%; segments at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries are the five Likert levels
+        comment: Mandated title; legend entries are the five Likert levels in natural
+          order
     data_quality:
       score: 15
       max: 15
@@ -169,23 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 topics x 5 levels with shares from 2.5% to 45%, slivers and large
-          segments
+        comment: 8 topics x 5 levels, shares from 2.5% slivers to 45%
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee engagement survey across eight HR topics, neutral and plausible
+        comment: Employee engagement survey across eight HR topics; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 400 respondents per topic; checked 145/400 = 36% (Team Collaboration,
-          Strongly Agree), 60/400 = 15% (Compensation, Strongly Disagree), 40/400
-          = 10% (Team Collaboration, Neutral) against the render; no Check values
-          in the Notes
+          Strongly Agree), 60/400 = 15% (Compensation, Strongly Disagree), 100/400
+          = 25% (Compensation, Neutral) in the render; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -195,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; only a formatter lambda passed to the
-          API
+        comment: Flat script; ramp_color (library-prompt helper) and a short luminance
+          helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,17 +206,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the inline CSS that hides thin-segment digits
-          is the shortest way to keep their tooltip share
+        comment: Appropriate complexity; inline css hiding sliver digits is the shortest
+          way to keep their tooltip
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via render_to_png and plot-{THEME}.html via render();
-          current API
+        comment: plot-{THEME}.png via render_to_png and plot-{THEME}.html via render()
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -232,20 +223,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.StackedBar with one add() per component, a full Style object
-          including per-series value_colors, chart.range pinning the scale
+        comment: pygal.StackedBar with one add() per component, full Style object,
+          chart.range pinning the scale, dict y_labels for percent ticks
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Per-series value_colors for contrast-aware printed values and inline
-          css targeting pygal's text-overlay classes to hide digits while keeping
-          native tooltips
+        comment: Per-series Style value_colors and inline css targeting pygal's text-overlay
+          classes to hide digits while keeping native tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-12-26T15:50:18Z'
+  rendered_at: '2026-12-26T15:58:04Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,4 +247,5 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - normalization
-  styling: []
+  styling:
+  - grid-styling
