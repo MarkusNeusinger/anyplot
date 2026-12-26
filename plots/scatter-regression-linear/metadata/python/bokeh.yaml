@@ -2,98 +2,110 @@ library: bokeh
 language: python
 specification_id: scatter-regression-linear
 created: '2025-12-24T21:29:46Z'
-updated: '2026-12-03T00:56:08Z'
+updated: '2026-12-26T18:11:26Z'
 generated_by: claude-sonnet
-workflow_run: 47006287610
+workflow_run: 51986845881
 issue: 1821
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Complete spec coverage: scatter, solid lavender fit line, t-based 95% confidence
-    band that widens toward both ends, equation and R² on an elevated card in open
-    space'
-  - Residual outliers carry size and a heavy ink outline besides the matte red, so
-    the distinction survives without red/green discrimination
-  - 'Idiomatic bokeh: ColumnDataSource built from the tidy df with column-name constants,
+  - 'Complete regression display: translucent points, a solid lavender fit line drawn
+    over them, a t-based 95% band that narrows mid-range and widens at both ends,
+    and equation plus R² on an elevated card in open space'
+  - Residual outliers carry a larger size and a heavy ink outline besides the matte
+    red, so the distinction survives without red/green discrimination
+  - 'Idiomatic bokeh: ColumnDataSource from the tidy df with column-name constants,
     Band model, Title layout for the subtitle'
   - HoverTool exposes the computed Predicted and Residual columns with format specs,
     and legend click_policy='hide' toggles layers in the HTML view
   - Theme tokens reach every chrome element; both renders pass the legibility check
     with identical data colors
   weaknesses:
-  - 'Suggestion: a ''Predicted'' line in the legend could name the band (e.g. ''95%
-    CI'') directly instead of relying on the subtitle'
+  - 'SC-02 (both): the legend lists Data Points, Outlier and Linear Regression but
+    has no entry for the green confidence band, which only the subtitle names (spec
+    C4) → a legend entry such as ''95% confidence interval'' for the band. Likely
+    cause: the band is a Band annotation, which takes no legend item; a p.varea(...,
+    legend_label=...) glyph would carry one.'
+  - 'VQ-01 (both): the subtitle at 24 pt, below the 34 pt tick-label reference, reads
+    small beside the 50 pt title although it carries the only explanation of the band
+    → about 30-34 pt (+6 to +10 pt). Likely cause: Title(text_font_size=''24pt'').'
+  - 'Suggestion: scipy.stats.linregress would return slope, intercept and r in one
+    call in place of np.polyfit plus the hand-written R² lines.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no frame around the plot area.
-      Chrome: bold dark title 'scatter-regression-linear · python · bokeh · anyplot.ai' top-left with a gray subtitle 'n = 80 study sessions · linear fit with 95% confidence band'; italic axis titles 'Study hours' and 'Exam score (%)' in dark ink; gray tick labels; faint grid; legend card bottom-right (Linear Regression, Data Points, Outlier (|residual| > 2σ)); equation card 'y = 5.28x + 43.34 / R² = 0.836' upper-left in open space with padding.
-      Data: 76 #009E73 points at alpha 0.7, a solid lavender regression line, a pale-green semi-transparent band narrowest mid-range and widening at both ends, four larger matte-red outliers with dark outlines.
+      Chrome: bold dark title 'scatter-regression-linear · python · bokeh · anyplot.ai' top-left with a small gray subtitle 'n = 80 study sessions · linear fit with 95% confidence band'; italic dark axis titles 'Study hours' and 'Exam score (%)'; gray tick labels; faint grid; legend card bottom-right (Data Points, Outlier (|residual| > 2σ), Linear Regression); equation card 'y = 5.28x + 43.34 / R² = 0.836' upper-left in open space.
+      Data: 75 #009E73 points at about 24 px, alpha 0.7; five larger matte-red outliers with dark outlines; a thick solid lavender regression line drawn over the points; a pale-green semi-transparent band, narrowest mid-range and widening at both ends, points inside it visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink; subtitle, ticks and legend text in light gray; dark elevated legend and equation cards with light text; grid faint but visible. No dark-on-dark text.
-      Data: same green points, lavender line, matte-red outliers (now with light outline) and green band (reads as a dark-green ribbon) as the light render; categorical colors identical.
+      Chrome: title and axis titles in light ink; subtitle, ticks and legend text in light gray; dark elevated legend and equation cards with light text; faint visible grid. No dark-on-dark text.
+      Data: same green points, lavender line, matte-red outliers (light outline) and green band (dark-green ribbon) as the light render; categorical colors identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Title 50pt, axis labels 42pt, ticks/legend 34pt, annotation 30pt,
-          subtitle 24pt; all readable in both themes
+        comment: Title 50pt, axis titles 42pt, ticks and legend 34pt, equation 30pt,
+          all explicitly set and readable in both themes; the 24pt subtitle that alone
+          explains the band reads small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Equation card upper-left and legend lower-right sit in open space;
-          no text collides with data or other text
+        comment: Equation card upper-left and legend lower-right sit in empty space;
+          no text touches data or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 80 points at size 11, alpha 0.7 with a page-colored outline; legend
-          keys enlarged to 40 px and visible in both themes
+        comment: 80 points at about 24 px with alpha 0.7 and a page-colored edge suit
+          the medium density; the 10 px fit line stands out over them; legend glyphs
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Outliers carry size and a heavy ink outline in addition to red, so
-          the red/green pair is not the sole signal
+        comment: Outliers carry a larger size and a heavy ink outline besides red,
+          so red against green is not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; nothing clipped; balanced axis labels;
+        comment: Plot fills the 3200x1800 canvas, balanced margins, nothing clipped;
           canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Study hours'' and ''Exam score (%)'' are descriptive with a unit'
+        comment: '''Study hours'' and ''Exam score (%)'' are descriptive, with a unit
+          where one applies'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Points #009E73, line lavender #C475FD, semantic matte red for outliers;
-          #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
+        comment: 'Points #009E73, fit line lavender #C475FD, matte red Imprint position
+          for outliers; #FAF8F1 / #1A1A17 backgrounds; data colors identical across
+          themes'
     design_excellence:
       score: 11
       max: 20
@@ -102,25 +114,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Elevated, rounded equation card with padding and a muted subtitle
-          give a clear type hierarchy beyond the baseline
+        passed: true
+        comment: Elevated rounded equation card and a muted subtitle under the title
+          give a type hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Generous padding inside the annotation card and legend, legend key
-          sizing tuned, frame-free plot area
+        passed: true
+        comment: Frame-free plot area, padded equation card and legend, line weight
+          chosen to dominate the points
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Residual outliers singled out by size and ink outline give the eye
-          a second focal level after the fit
+        passed: true
+        comment: Residual outliers singled out by size and ink outline add a second
+          focal level after the fit
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,25 +143,26 @@ review:
         comment: Scatter with fitted linear regression line and confidence band
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'R², equation, 95% CI band (t-based), alpha 0.7 points, contrasting
-          solid line, axis labels: all present (C1-C4 met)'
+        comment: 'C1-C3 met (translucent points, solid contrasting line drawn over
+          them, band widening at both ends, R² and equation in open space); C4 missed:
+          the legend has no entry naming the band (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = study hours, y = exam score; automatic ranges show all data;
-          marks at their values
+        comment: x = study hours, y = exam score; axes fitted to the data; marks at
+          their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title follows 'scatter-regression-linear · python · bokeh · anyplot.ai';
-          legend entries match the layers; the subtitle names the 95% band
+          legend entries match their layers; the subtitle names the band
     data_quality:
       score: 15
       max: 15
@@ -159,21 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows scatter, fit, band widening toward the ends, R², equation and
-          residual outliers
+        comment: Shows the scatter, the fit, a band that widens toward both ends,
+          R², the equation and a few outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Study hours vs exam score, plausible and neutral
+        comment: Study hours against exam score, one of the spec's own applications;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1-10 hours, scores clipped to 0-100; slope +5.28 agrees with the
-          rising line; R² 0.836 plausible for the noise level
+        comment: 'Checked: 1-10 hours, scores clipped to 0-100 (line 49); slope +5.28
+          agrees with the rising line; intercept 43.34 matches the line near 49 at
+          x=1; band uses the t quantile (line 64)'
     code_quality:
       score: 10
       max: 10
@@ -195,21 +210,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (pandas for the df, scipy for the t quantile)
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact; t critical value from stats.t.ppf instead of a hand-typed
-          constant
+        comment: np.polyfit for the fit and stats.t.ppf for the quantile; the R² and
+          standard-error lines are a handful of closed-form lines
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the documented Selenium
-          pattern
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with the documented
+          Selenium pattern
     library_mastery:
       score: 7
       max: 10
@@ -218,20 +233,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: ColumnDataSource(df) with column-name strings, Band model for the
-          CI, Title layout for the subtitle
+        passed: true
+        comment: ColumnDataSource built from the tidy df with column-name constants,
+          Band model for the CI, Title layout for the subtitle
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: HoverTool exposing computed Predicted/Residual columns with format
-          specs; legend click_policy='hide'
+        passed: true
+        comment: HoverTool showing computed Predicted and Residual columns with format
+          specs; legend click_policy='hide' toggles layers in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T00:52:41Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-26T18:06:57Z'
 impl_tags:
   dependencies:
   - scipy
@@ -239,8 +254,8 @@ impl_tags:
   techniques:
   - annotations
   - hover-tooltips
-  - html-export
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   - columndatasource

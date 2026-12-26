@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
@@ -115,13 +115,11 @@ p.add_layout(
     )
 )
 
-p.line("x", "y", source=line_source, line_color=IMPRINT_PALETTE[1], line_width=4, legend_label="Linear Regression")
-
 normal_scatter = p.scatter(
     HOURS,
     SCORE,
     source=normal_source,
-    size=11,
+    size=24,
     color=IMPRINT_PALETTE[0],
     alpha=0.7,
     line_color=PAGE_BG,
@@ -132,13 +130,16 @@ outlier_scatter = p.scatter(
     HOURS,
     SCORE,
     source=outlier_source,
-    size=17,
+    size=30,
     color=OUTLIER_COLOR,
     alpha=0.85,
     line_color=INK,
     line_width=2.5,
     legend_label=f"Outlier (|residual| > {OUTLIER_SIGMA}σ)",
 )
+
+# The fit is drawn last so it runs over the points
+p.line("x", "y", source=line_source, line_color=IMPRINT_PALETTE[1], line_width=10, legend_label="Linear Regression")
 
 p.add_tools(
     HoverTool(
