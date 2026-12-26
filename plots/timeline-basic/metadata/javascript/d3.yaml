@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: timeline-basic
 created: '2026-09-09T20:02:32Z'
-updated: '2026-12-25T23:54:01Z'
+updated: '2026-12-26T00:02:54Z'
 generated_by: claude-sonnet
-workflow_run: 51866335377
+workflow_run: 51867263273
 issue: 2443
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,36 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Markers sit at their true UTC dates on d3.scaleUtc, so the Feb, early-Jun and
-    late-Oct/early-Nov clusters and the Mar-Apr and Jul gaps read as real elapsed
+    late-Oct/early-Nov clusters and the Mar-May and Jul gaps read as real elapsed
     time
-  - Every event carries a day-precise date ('Feb 3, 2025'), so neighboring same-month
-    events such as Design System v1 and Mobile App v1.0 are told apart at a glance
-  - Month ticks on the spine (longer than a marker is tall) with month names nested
-    between them under the line, slid sideways so none touches a lower connector
+  - Every event carries a day-precise date ('Feb 3, 2025'), so same-month neighbors
+    such as Design System v1 and Mobile App v1.0 are told apart at a glance
+  - Month ticks on the spine with month names nested between them under the line,
+    slid sideways so none touches a lower connector
   - Three fixed stem tiers per side alternate labels above and below the spine with
     no collisions among 14 events; category-colored stems tie each label to its marker
   - Two-level label typography (600-weight ink event name over a smaller inkSoft date)
     and page-colored marker rings
   - 'Basic variant respected: markers, connectors and labels only, four categories
-    keyed in a centered legend in canonical Imprint order'
+    keyed in a centred legend in Imprint order'
   - 'Idiomatic d3: selection.join data binding, d3.extent domain, scaleOrdinal over
-    t.palette, d3.utcFormat, d3-time intervals (utcMonth.every, interval.offset) and
-    d3.symbol markers'
+    t.palette, d3.utcFormat, d3-time intervals and d3.symbol markers'
   weaknesses:
-  - 'VQ-01 (both): the per-event dates are set at 13 px, below the library prompt''s
-    14 px floor for reading text at 3200 px wide, and read small under the 16 px event
-    names → 14 px (+1 px). Likely cause: .style("font-size", "13px") on the date text.'
   - 'Suggestion: the Jun 1 and Nov 1 month ticks sit right against the Webhook Support
     and Platform GA Release markers; drawing the ticks a little shorter than the marker
     ring or in t.grid would let the markers read more cleanly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'Product Roadmap · timeline-basic · javascript · d3 · anyplot.ai' centred at the top (~44% of the width); a dark-grey horizontal spine across the middle with clearly visible month ticks (longer than a marker is tall) at the first of each month, and soft-ink month names Jan–Dec just under the line between the ticks; bold dark event names with smaller soft-ink day-precise dates ('Jan 15, 2025'); a four-entry category legend centred at the bottom. All text readable.
+      Chrome: bold dark title 'Product Roadmap · timeline-basic · javascript · d3 · anyplot.ai' centred at the top (~44% of the width); a dark-grey horizontal spine across the middle with month ticks at the first of each month and soft-ink month names Jan-Dec just under the line between the ticks; bold dark event names with smaller soft-ink day-precise dates ('Jan 15, 2025') at 14px; a four-entry category legend centred at the bottom. All text readable.
       Data: 14 circle markers with page-colored rings on the spine, each with a category-colored stem; labels alternate above/below on three stem tiers per side, no collisions. Platform #009E73 (first), Mobile #C475FD, Analytics #4467A3, Security #BD8233.
       Legibility verdict: PASS
 
@@ -52,31 +48,31 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly (title 24px, names 16px, month names 14px, legend
-          15px) and all readable in both themes; per-event dates at 13px read small
-          (defect line)
+        passed: true
+        comment: All sizes set explicitly (title 24px, event names 16px 600-weight,
+          per-event dates 14px, month names 14px, legend 15px), inside the library
+          prompt's 14-22 px range; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Three-tier stems keep all 14 name/date pairs clear; month names slide
-          clear of lower connectors
+        comment: Three stem tiers per side keep all 14 name/date pairs clear of each
+          other; month names slide clear of the lower connectors
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 14 ringed circle markers read clearly on the spine; month ticks visible;
-          legend swatches match the markers
+          legend swatches match the marker colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -103,8 +99,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Platform #009E73 first, then canonical Imprint order, identical
-          across themes; #FAF8F1 / #1A1A17 backgrounds with theme-correct chrome'
+        comment: 'Platform #009E73 first, then Imprint order (Mobile, Analytics, Security),
+          identical across themes; #FAF8F1 / #1A1A17 backgrounds with theme-correct
+          chrome'
     design_excellence:
       score: 11
       max: 20
@@ -115,7 +112,7 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: two-level label typography (600-weight ink name
-          over smaller inkSoft date), page-colored marker rings, category-colored
+          over a smaller inkSoft date), page-colored marker rings, category-colored
           stems'
       - id: DE-02
         name: Visual Refinement
@@ -124,7 +121,7 @@ review:
         passed: false
         comment: 'Beyond baseline: three fixed stem tiers per side give a calm rhythm;
           month names nested between ticks and slid clear of connectors; legend items
-          spaced by their text and centred'
+          spaced by their measured text and centred'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -148,16 +145,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Horizontal, alternating labels, staggered tiers, day-precise dates
-          printed with each event (no neighbors share one), date ticks on the time
-          line, category colors with legend
+        comment: Horizontal, labels alternate above/below, staggered tiers where events
+          crowd, day-precise date printed with each event (no neighbors share one),
+          date ticks on the time line, category colors with legend (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their UTC dates on d3.scaleUtc (Feb 3 sits just right
-          of the Feb 1 tick); only labels are offset
+        comment: Markers at their UTC dates on d3.scaleUtc (Feb 3 just right of the
+          Feb 1 tick, Jun 2 just right of Jun 1); only labels are offset
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,8 +171,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 14 events over a year with clusters (Feb, early Jun, late Oct/Nov)
-          and gaps (Mar-Apr, Jul), four categories
+        comment: 14 events over a year with clusters (Feb, early Jun, late Oct/early
+          Nov, Aug) and gaps (Mar-May, Jul), four categories
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -188,7 +185,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: printed dates match the ISO dates in the data block; marker
-          positions match the month ticks; no Check values in the spec'
+          positions fall between the matching month ticks; no Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -217,8 +215,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 224 lines; the tick-step and month-label placement code serves the
-          requested long-span and clear-of-connector behavior; no dead code
+        comment: 224 lines; tick-step and month-label placement code serves the long-span
+          and clear-of-connector behavior; no available call replaces it; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,30 +234,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: selection.join data binding, d3.scaleUtc + d3.extent, scaleOrdinal
-          over t.palette, d3.utcFormat, categories from a Set of the records
+        comment: selection.join data binding, d3.scaleUtc with d3.extent, scaleOrdinal
+          over t.palette, d3.utcFormat
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: d3-time interval API (utcMonth.every / utcYear.every, interval.offset)
-          drives the ticks; d3.symbol generates the markers; getComputedTextLength
-          measures labels
+          drives the ticks; d3.symbol generates the markers
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-25T23:50:06Z'
+  rendered_at: '2026-12-25T23:58:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   - custom-legend
+  - manual-ticks
   - html-export
-  patterns: []
+  patterns:
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
   - minimal-chrome
-  - edge-highlighting

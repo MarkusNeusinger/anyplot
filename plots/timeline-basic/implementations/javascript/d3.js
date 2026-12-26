@@ -1,7 +1,7 @@
 // anyplot.ai
 // timeline-basic: Event Timeline
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-25
+// Quality: 87/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -147,7 +147,7 @@ eventGroups.each(function (d) {
     .attr("y", dateY)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
+    .style("font-size", "14px")
     .text(formatDate(d.date));
 });
 
