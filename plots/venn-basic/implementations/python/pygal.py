@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-26
@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from scipy.optimize import brentq
 
 
 # Theme tokens
@@ -86,15 +87,8 @@ def lens_area(d, r1, r2):
 
 
 def center_distance(r1, r2, overlap):
-    """Distance at which two circles overlap by the given area (bisection)."""
-    lo, hi = abs(r1 - r2), r1 + r2
-    for _ in range(80):
-        mid = (lo + hi) / 2
-        if lens_area(mid, r1, r2) > overlap:
-            lo = mid
-        else:
-            hi = mid
-    return (lo + hi) / 2
+    """Distance at which two circles overlap by the given area."""
+    return brentq(lambda d: lens_area(d, r1, r2) - overlap, abs(r1 - r2), r1 + r2)
 
 
 # Circle centers: first two on a horizontal line, third found from its two distances
