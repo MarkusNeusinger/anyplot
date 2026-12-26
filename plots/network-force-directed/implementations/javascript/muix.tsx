@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 import * as React from "react";
@@ -31,6 +31,8 @@ const PAD_Y_PX = 56;
 const MIN_NODE_R = 7;
 const MAX_NODE_R_SPAN = 16;
 const HUB_HALO_OFFSET = 7;
+const LABEL_ANGLES = 24;
+const LABEL_GAP = 3;
 
 // Columns: set these to your data's column names
 const SOURCE = "Source researcher"; // role: source
@@ -188,19 +190,12 @@ for (const edge of edges) {
   edge.wRatio = (edge.weight - minW) / wSpan;
 }
 
-// Identify the primary hub in each group by highest degree
-for (let g = 0; g < groups.length; g += 1) {
-  let bestIdx = -1;
-  let bestDeg = -1;
-  for (let i = 0; i < layoutNodes.length; i += 1) {
-    if (layoutNodes[i].groupIndex === g && layoutNodes[i].degree > bestDeg) {
-      bestDeg = layoutNodes[i].degree;
-      bestIdx = i;
-    }
-  }
-  if (bestIdx >= 0) {
-    layoutNodes[bestIdx].isHub = true;
-  }
+// Every researcher whose link count equals the highest in their field is a hub (ties included)
+const groupMaxDegree = groups.map((_, g) =>
+  Math.max(...layoutNodes.filter((n) => n.groupIndex === g).map((n) => n.degree)),
+);
+for (const node of layoutNodes) {
+  node.isHub = node.degree === groupMaxDegree[node.groupIndex];
 }
 
 const maxDegree = Math.max(...layoutNodes.map((n) => n.degree));
@@ -347,40 +342,119 @@ function ForceEdgesOverlay() {
 function HubLabelsOverlay() {
   const xScale = useXScale();
   const yScale = useYScale();
+  const [hovered, setHovered] = React.useState<number | null>(null);
+
+  const px = layoutNodes.map((n) => ({ x: Number(xScale(n.x)), y: Number(yScale(n.y)) }));
+  const [xLo, xHi] = (xScale.range() as number[]).slice().sort((p, q) => p - q);
+  const [yLo, yHi] = (yScale.range() as number[]).slice().sort((p, q) => p - q);
+
+  // Place each hub name right beside its node at the angle where it touches the fewest edges, nodes and names
+  const placed: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+  const labels = layoutNodes
+    .map((node, i) => ({ node, i }))
+    .filter(({ node }) => node.isHub)
+    .map(({ node, i }) => {
+      const w = node.id.length * 8.6 + 6;
+      const h = 20;
+      let best = { cost: Infinity, x0: 0, y0: 0 };
+      for (let k = 0; k < LABEL_ANGLES; k += 1) {
+        const theta = (k / LABEL_ANGLES) * Math.PI * 2;
+        for (const gap of [LABEL_GAP, LABEL_GAP + 10, LABEL_GAP + 22]) {
+          const dist = node.radius + HUB_HALO_OFFSET + gap;
+          const ax = px[i].x + Math.cos(theta) * dist;
+          const ay = px[i].y + Math.sin(theta) * dist;
+          const cx = ax + Math.cos(theta) * (w / 2);
+          const cy = ay + Math.sin(theta) * (h / 2);
+          const r = { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
+          let cost = gap;
+          if (r.x0 < xLo || r.x1 > xHi || r.y0 < yLo || r.y1 > yHi) cost += 1000;
+          layoutNodes.forEach((other, j) => {
+            const nx = Math.max(r.x0, Math.min(px[j].x, r.x1));
+            const ny = Math.max(r.y0, Math.min(px[j].y, r.y1));
+            const pad = other.radius + (other.isHub ? HUB_HALO_OFFSET : 0) + 2;
+            if (j !== i && Math.hypot(nx - px[j].x, ny - px[j].y) < pad) cost += 500;
+          });
+          for (const edge of edges) {
+            const p = px[edge.sourceIdx];
+            const q = px[edge.targetIdx];
+            const steps = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 3);
+            for (let s = 0; s <= steps; s += 1) {
+              const ex = p.x + ((q.x - p.x) * s) / steps;
+              const ey = p.y + ((q.y - p.y) * s) / steps;
+              if (ex > r.x0 - 3 && ex < r.x1 + 3 && ey > r.y0 - 3 && ey < r.y1 + 3) cost += 20;
+            }
+          }
+          for (const o of placed) {
+            if (r.x0 < o.x1 + 4 && r.x1 > o.x0 - 4 && r.y0 < o.y1 + 4 && r.y1 > o.y0 - 4) cost += 800;
+          }
+          if (cost < best.cost) best = { cost, x0: r.x0, y0: r.y0 };
+        }
+      }
+      placed.push({ x0: best.x0, y0: best.y0, x1: best.x0 + w, y1: best.y0 + h });
+      return { node, i, x: best.x0 + w / 2, y: best.y0 + h / 2 };
+    });
+
+  const tip = hovered === null ? null : layoutNodes[hovered];
+  const tipLines = tip ? [tip.id, `${tip.groupName} · ${tip.degree} links`] : [];
+  const tipW = tip ? Math.max(...tipLines.map((l) => l.length)) * 8.4 + 24 : 0;
+  const tipH = 52;
+  const tipX = tip ? Math.max(xLo, Math.min(px[hovered!].x + tip.radius + 10, xHi - tipW)) : 0;
+  const tipY = tip ? Math.max(yLo, Math.min(px[hovered!].y - tipH / 2, yHi - tipH)) : 0;
+
   return (
     <g data-drawing-container>
-      {layoutNodes
-        .filter((node) => node.isHub)
-        .map((node) => (
-          <g key={node.id}>
-            <circle
-              cx={xScale(node.x)}
-              cy={yScale(node.y)}
-              r={node.radius + HUB_HALO_OFFSET}
-              fill={t.palette[node.groupIndex]}
-              opacity={0.2}
-            />
-            <rect
-              x={Number(xScale(node.x)) - (node.id.length * 4.4 + 8)}
-              y={Number(yScale(node.y)) - node.radius - HUB_HALO_OFFSET - 22}
-              width={node.id.length * 8.8 + 16}
-              height={20}
-              rx={4}
-              fill={t.pageBg}
-              fillOpacity={0.88}
-            />
-            <text
-              x={xScale(node.x)}
-              y={Number(yScale(node.y)) - node.radius - HUB_HALO_OFFSET - 8}
-              textAnchor="middle"
-              fontSize={15}
-              fontWeight={500}
-              fill={t.ink}
-            >
-              {node.id}
-            </text>
-          </g>
-        ))}
+      {layoutNodes.map((node, i) =>
+        node.isHub ? (
+          <circle
+            key={`halo-${node.id}`}
+            cx={px[i].x}
+            cy={px[i].y}
+            r={node.radius + HUB_HALO_OFFSET}
+            fill={t.palette[node.groupIndex]}
+            opacity={0.2}
+          />
+        ) : null,
+      )}
+      {labels.map(({ node, x, y }) => (
+        <text
+          key={`label-${node.id}`}
+          x={x}
+          y={y}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={15}
+          fontWeight={600}
+          fill={t.ink}
+          stroke={t.pageBg}
+          strokeWidth={3}
+          paintOrder="stroke"
+        >
+          {node.id}
+        </text>
+      ))}
+      {layoutNodes.map((node, i) => (
+        <circle
+          key={`hit-${node.id}`}
+          cx={px[i].x}
+          cy={px[i].y}
+          r={node.radius + 2}
+          fill="transparent"
+          style={{ pointerEvents: "all", cursor: "pointer" }}
+          onPointerEnter={() => setHovered(i)}
+          onPointerLeave={() => setHovered(null)}
+        />
+      ))}
+      {tip && (
+        <g style={{ pointerEvents: "none" }}>
+          <rect x={tipX} y={tipY} width={tipW} height={tipH} rx={6} fill={t.elevatedBg} stroke={t.inkSoft} strokeOpacity={0.5} />
+          <text x={tipX + 12} y={tipY + 20} fontSize={15} fontWeight={600} fill={t.ink}>
+            {tipLines[0]}
+          </text>
+          <text x={tipX + 12} y={tipY + 40} fontSize={14} fill={t.inkSoft}>
+            {tipLines[1]}
+          </text>
+        </g>
+      )}
     </g>
   );
 }
@@ -467,7 +541,7 @@ export default function Chart() {
           color: t.inkSoft,
         }}
       >
-        {`Node size = degree · Halo & name = top hub per research field · Edge width = ${WEIGHT} · Dashed = cross-field link`}
+        {`Node size = number of links · Halo & name = most links in a research field · Edge width = ${WEIGHT} · Dashed = cross-field link`}
       </div>
     </div>
   );

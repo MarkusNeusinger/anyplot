@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: network-force-directed
 created: '2026-08-24T14:53:27Z'
-updated: '2026-12-06T22:02:23Z'
+updated: '2026-12-26T07:30:24Z'
 generated_by: claude-sonnet
-workflow_run: 47706878764
+workflow_run: 51913402835
 issue: 990
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,47 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - Fruchterman-Reingold layout with 400 cooling iterations and set.seed(42); ggplot2
-    draws it as geom_segment edges and geom_point nodes, and the layers stay where
-    the simulation put them, so gateway sits in the middle between Frontend, Backend
-    and Infra
-  - Three legends cover the three encodings (Layer color, degree size, call-weight
-    line width), ordered with guide_legend(order = ...) and given visible glyphs with
-    override.aes in both themes
-  - Imprint positions 1-4 in canonical order for the four layers, identical across
-    themes, with theme-correct chrome in both renders
-  - Edges in muted ink at alpha 0.35, thinner and lighter than the nodes, so the structure
-    shows without a hairball
-  - Realistic, neutral microservice dependency graph with intra-layer rings, chords
-    and plausible cross-layer calls; hub labels on the five highest-degree nodes only
+  - 'Fruchterman-Reingold layout over several seeded starts, kept where it settles:
+    Frontend and Infra stand apart, Backend and Data gather on the right, gateway
+    bridges in the middle; ggplot2 draws it as geom_segment edges and geom_point nodes'
+  - Three names per layer sit right beside their nodes, clear of every node and name,
+    with lines faded out behind the letters
+  - Three legends cover color (Layer), size (Connections) and line width (Call weight),
+    ordered with guide_legend(order) and visible glyphs via override.aes in both themes;
+    the caption names what a line stands for
+  - Imprint positions 1-4 in canonical order, identical across themes, with theme-correct
+    chrome in both renders
+  - Edges in muted ink at alpha 0.35, thinner and quieter than the nodes, and no line
+    runs behind a node it does not join
   weaknesses:
-  - 'VQ-02 (both): hub labels touch their neighbours: ''web'' starts on the right
-    rim of the mobile node, ''mobile'' sits a few pixels into its own node''s top,
-    and ''auth'' is drawn over the orders-auth and gateway-auth edges → keep every
-    label clear of other nodes (about +4 px of clearance). Likely cause: a fixed nudge_y
-    = 0.1 for every hub label regardless of the size of the node under it.'
-  - 'Suggestion: a light page-colored halo behind the hub labels would lift them off
-    the edges they cross.'
+  - 'SC-02 (both): the ''mobile'' name sits about 60 px down and right of the mobile
+    node, stacked directly above the ''gateway'' name, so the two read as one two-line
+    label of the gateway node (C4: a name clearly belongs to one node) → put it right
+    beside its own node, clear of the gateway label. Likely cause: place_labels()
+    penalises left-hand sides (d[1] <= 0) and picks the far gap multipliers gm = 2/3.2
+    without a cost for sitting next to another hub''s name.'
+  - 'Suggestion: the halo of 24 page-colored text copies leaves letter-shaped notches
+    in the lines behind ''gateway'' and ''orders''; a geom_label() with a page-colored
+    fill and no border would give a clean knockout.'
   - 'Suggestion: the degree size legend could show its circles in a node color rather
     than gray to tie it to the marks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'network-force-directed · r · ggplot2 · anyplot.ai' in dark ink; three legends on the right: 'Layer' (Frontend, Backend, Data, Infra dots), 'Connections (degree)' (gray circles 2/4/6/8) and 'Call weight' (line samples 1-5); bold dark hub labels mobile, web, gateway, orders, auth. All readable.
-      Data: 36 nodes; Frontend #009E73 top right, Infra #BD8233 bottom right, Backend #C475FD and Data #4467A3 intermixed on the left, gateway the largest node in the center bridging them; node size by degree, gray translucent edges with width by weight, thinner and lighter than the nodes. 'web' touches the mobile node's rim and 'auth' sits over two edges.
+      Chrome: centered title 'network-force-directed · r · ggplot2 · anyplot.ai' in dark ink; caption 'Line = calls between two services' below the network; three legends on the right: 'Layer' (Frontend, Backend, Data, Infra), 'Connections (degree)' (gray circles 2/4/6/8) and 'Call weight' (line samples 1-5); twelve bold hub names (portal, mobile, web, gateway, cdn, secrets, payments, orders, auth, index, db-primary, warehouse). All readable.
+      Data: 36 nodes; Frontend #009E73 top left, Infra #BD8233 below it, gateway the largest node bridging to Backend #C475FD and Data #4467A3 on the right; node size by degree; translucent gray edges with width by weight, thinner than the nodes. 'mobile' sits stacked above 'gateway' and reads as part of it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend titles, entries and hub labels in light ink; size-legend circles light gray; no dark-on-dark text.
-      Data: node colors identical to the light render; edges a lighter warm gray at the same alpha, still subordinate to the nodes.
+      Chrome: title, caption, legend titles and entries, and hub names in light ink; size-legend circles light gray; no dark-on-dark text.
+      Data: node colors identical to the light render; edges a lighter warm gray, still subordinate to the nodes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,21 +61,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend 10/8 pt, hub labels 3.4 mm bold; all readable
-          in both themes
+        comment: Title 12 pt, legend 10/8 pt, caption 9 pt, bold hub names 3.4 mm;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''web'' touches the mobile node, ''mobile'' nicks its node, ''auth''
-          lies over two edges (defect line)'
+        passed: true
+        comment: No name touches a node or another name; lines fade out behind the
+          names
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Degree-scaled nodes 4-9, translucent edges; all legend glyphs visible
+        comment: 36 nodes at 3.2-7.2 size, translucent edges; all legend glyphs visible
           in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -87,13 +88,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Network fills the plot area left of the legends; nothing cut off
+        comment: Wide layout box fills the panel left of the legends; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes on a force layout; legend titles descriptive'
+        comment: 'N/A: no axes on a force layout; legend titles and caption descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -102,32 +104,32 @@ review:
         comment: 'Imprint positions 1-4 in canonical order, first #009E73, identical
           in both themes, correct backgrounds'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: 'Legend hierarchy set deliberately: three ordered guides with override.aes
-          glyphs sized to read, bold hub labels against regular legend text'
+        comment: 'Style-guide baseline: bold names against regular legend text, quiet
+          caption; the halo leaves notches in the lines'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Hub labels drawn without boxes so no box hides a node; legend glyphs
-          tuned per guide
+        comment: Label sides chosen per hub to clear nodes and cross the fewest lines,
+          and the layout pushes nodes off lines they do not join
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Hub labels and degree size are what the Notes suggest; no hierarchy
+        comment: Hub names and degree size are what the Notes suggest; no hierarchy
           chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,23 +140,23 @@ review:
         comment: Force-directed node-link graph
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 met (simulation positions kept, connected layers adjacent, fixed
-          seed), C3, C4, C5, C6 met
+        passed: false
+        comment: 'C1, C2, C3, C5 met; C4 partly missed: ''mobile'' reads as part of
+          the ''gateway'' label (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; all nodes and edges shown
+        comment: Layout-positioned type; every node and edge drawn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; color, size and linewidth each have a titled legend
+        comment: Title exact; color, size and line width each have a titled legend
     data_quality:
       score: 15
       max: 15
@@ -164,19 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs, bridge edges and weight variation all visible
+        comment: Four layers, gateway as clear hub, bridge edges, weight variation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible microservice dependency graph
+        comment: Neutral, plausible microservice dependency graph with invented services
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 36 nodes, 4 layers, weights 1-5; no Check values in the spec
+        comment: 36 nodes, about two edges per node, weights 1-5; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,14 +189,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, constants, Data block, layout, plot, save top to bottom;
-          only lambdas passed to lapply/sapply
+        comment: Top to bottom; place_labels is a layout helper, other functions are
+          lambdas passed to lapply/sapply
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42)
+        comment: set.seed(42), deterministic best-of-starts pick
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written Fruchterman-Reingold is needed: no graph-layout package
-          is available to R implementations'
+        comment: 'Hand-written Fruchterman-Reingold and label placement are needed:
+          no graph-layout or repel package for R here; growth has visible effect'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,8 +225,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: geom_segment/geom_point layering with .data[[]] pronouns, guide_legend(order,
-          override.aes) per scale, coord_equal
+        comment: .data[[]] pronouns, guide_legend(order, override.aes) per scale,
+          geom_blank to reserve label room, coord_equal
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -232,19 +235,18 @@ review:
         comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T21:59:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T07:25:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - force-directed-layout
-  - custom-legend
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - network-layout
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
