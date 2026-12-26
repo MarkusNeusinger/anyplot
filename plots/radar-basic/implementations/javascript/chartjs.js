@@ -1,30 +1,32 @@
 // anyplot.ai
 // radar-basic: Basic Radar Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const ATTRIBUTE = "Attribute"; // role: category
-const PLAYERS = ["Kova (Forward)", "Renn (Forward)"]; // role: value
+const ROASTS = ["Filter roast", "Espresso roast"]; // role: value
 
-// Data: sports player statistics, two forwards compared across six attributes
+// Data: one invented coffee in two roasts, mean tasting-panel intensity (0 none to 10 very strong)
 const data = [
-  { [ATTRIBUTE]: "Speed", "Kova (Forward)": 88, "Renn (Forward)": 65 },
-  { [ATTRIBUTE]: "Strength", "Kova (Forward)": 62, "Renn (Forward)": 84 },
-  { [ATTRIBUTE]: "Accuracy", "Kova (Forward)": 79, "Renn (Forward)": 88 },
-  { [ATTRIBUTE]: "Stamina", "Kova (Forward)": 70, "Renn (Forward)": 75 },
-  { [ATTRIBUTE]: "Agility", "Kova (Forward)": 91, "Renn (Forward)": 60 },
-  { [ATTRIBUTE]: "Vision", "Kova (Forward)": 68, "Renn (Forward)": 82 },
+  { [ATTRIBUTE]: "Acidity", "Filter roast": 7.4, "Espresso roast": 3.1 },
+  { [ATTRIBUTE]: "Fruity", "Filter roast": 6.2, "Espresso roast": 2.3 },
+  { [ATTRIBUTE]: "Floral", "Filter roast": 4.1, "Espresso roast": 0.8 },
+  { [ATTRIBUTE]: "Sweet", "Filter roast": 5.0, "Espresso roast": 4.2 },
+  { [ATTRIBUTE]: "Nutty", "Filter roast": 2.2, "Espresso roast": 5.8 },
+  { [ATTRIBUTE]: "Roasted", "Filter roast": 1.9, "Espresso roast": 7.6 },
+  { [ATTRIBUTE]: "Bitter", "Filter roast": 2.4, "Espresso roast": 6.5 },
+  { [ATTRIBUTE]: "Body", "Filter roast": 3.0, "Espresso roast": 7.2 },
 ];
 
 // Plot: reads only data and the constants above
 const pointStyles = ["circle", "triangle", "rect", "rectRot"];
-const datasets = PLAYERS.map((player, i) => ({
-  label: player,
-  data: data.map((d) => d[player] ?? null),
+const datasets = ROASTS.map((roast, i) => ({
+  label: roast,
+  data: data.map((d) => d[roast] ?? null),
   borderColor: t.palette[i],
   backgroundColor: `${t.palette[i]}40`,
   borderWidth: 3,
@@ -51,7 +53,14 @@ new Chart(canvas, {
         text: "radar-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22 },
-        padding: { bottom: 20 },
+        padding: { top: 24, bottom: 6 },
+      },
+      subtitle: {
+        display: true,
+        text: "One coffee in two roasts: mean panel intensity, 0 (none) to 10 (very strong)",
+        color: t.inkSoft,
+        font: { size: 17 },
+        padding: { bottom: 16 },
       },
       legend: {
         position: "bottom",
@@ -66,9 +75,9 @@ new Chart(canvas, {
     scales: {
       r: {
         min: 0,
-        max: 100,
+        max: 10,
         ticks: {
-          stepSize: 20,
+          stepSize: 2,
           color: t.inkSoft,
           font: { size: 14 },
           backdropColor: "transparent",
