@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -33,6 +33,9 @@ SEMANTIC = {
 }
 LIKERT_ORDER = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
 MIN_LABEL_SHARE = 7  # segments thinner than this (in %) are too short to hold a printed value
+LIGHT_DIGITS = "#FAF8F1"  # printed percentages on red and, in the light theme, on the dark grey
+DARK_DIGITS = "#1A1A17"  # printed percentages on every other fill
+LIGHT_DIGIT_FILLS = {"#AE3030"} | ({INK_MUTED} if THEME == "light" else set())
 
 # Columns: set these to your table's column names
 TOPIC = "Survey Topic"  # role: category
@@ -75,6 +78,16 @@ levels = [level for level in LIKERT_ORDER if level in table.columns] + [
 share = table[levels].div(table[levels].sum(axis=1), axis=0).mul(100).round(1)
 colors = [SEMANTIC.get(level, IMPRINT_PALETTE[i]) for i, level in enumerate(levels)]
 
+value_colors = [LIGHT_DIGITS if color in LIGHT_DIGIT_FILLS else DARK_DIGITS for color in colors]
+# Thin segments keep their hover tooltip but print no digits: hide the printed text of
+# bar j of series i (pygal emits one text per bar, in table order).
+hide_thin_values = " ".join(
+    f".text-overlay .color-{i} text:nth-of-type({j + 1}) {{ display: none; }}"
+    for i, level in enumerate(levels)
+    for j, value in enumerate(share[level])
+    if value < MIN_LABEL_SHARE
+)
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -82,6 +95,9 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=colors,
+    value_colors=value_colors,
+    opacity="1",
+    opacity_hover="1",
     font_family="'Helvetica Neue', Helvetica, Arial, sans-serif",
     title_font_size=66,
     guide_stroke_color=INK_MUTED,
@@ -90,6 +106,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=44,
     stroke_width=2.5,
 )
 
@@ -105,9 +122,13 @@ chart = pygal.StackedBar(
     legend_at_bottom=True,
     print_values=True,
     print_values_position="center",
-    # Segments below MIN_LABEL_SHARE are shorter than value_font_size can render
-    # without spilling outside their own band, so those labels are suppressed.
-    value_formatter=lambda x: f"{x:.0f}%" if x >= MIN_LABEL_SHARE else "",
+    # The formatter feeds both the printed digits and the hover tooltip, so every
+    # segment gets its share; the css below hides the digits of segments too thin
+    # to hold them.
+    value_formatter=lambda x: f"{x:.0f}%" if x >= MIN_LABEL_SHARE else f"{x:.1f}%",
+    legend_box_size=44,
+    y_labels=[{"value": v, "label": f"{v}%"} for v in range(0, 101, 10)],
+    css=["file://style.css", "file://graph.css", f"inline:{hide_thin_values}"],
     x_label_rotation=25,
     truncate_label=-1,
     margin=60,
