@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-26
@@ -28,8 +28,6 @@ from lets_plot import (
     layer_tooltips,
     scale_color_manual,
     scale_fill_manual,
-    scale_x_continuous,
-    scale_y_continuous,
     theme,
 )
 
@@ -157,11 +155,8 @@ plot = (
     + scale_color_manual(values=IMPRINT_PALETTE)
     # Equal axes keep the rings true circles
     + coord_fixed(xlim=(-1.32 * ring_max, 1.32 * ring_max), ylim=(-1.32 * ring_max, 1.32 * ring_max))
-    # Axis limits for square plot
-    + scale_x_continuous(limits=(-1.32 * ring_max, 1.32 * ring_max))
-    + scale_y_continuous(limits=(-1.32 * ring_max, 1.32 * ring_max))
     # Title and legend
-    + labs(title=title, subtitle=subtitle, fill=SERIES, color=SERIES)
+    + labs(title=title, subtitle=subtitle, fill=SERIES + "\u2003", color=SERIES + "\u2003")
     # Square format for symmetric radar chart
     + ggsize(600, 600)
     + theme(
