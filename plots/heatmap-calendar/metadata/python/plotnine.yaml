@@ -2,58 +2,57 @@ library: plotnine
 language: python
 specification_id: heatmap-calendar
 created: '2025-12-23T15:14:14Z'
-updated: '2026-12-02T11:26:59Z'
+updated: '2026-12-26T10:28:16Z'
 generated_by: claude-sonnet
-workflow_run: 46870406906
+workflow_run: 51933933358
 issue: 1010
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - Zero-activity days stay on the ramp's low end (pale mint on light, dark olive
-    on dark) and the color bar runs 0-15, so every cell's color reads back as a value;
-    na_value=PAGE_BG is reserved for dates absent from the data
-  - 'Continuous scale uses the imprint_seq fields stops of each theme through scale_fill_gradientn(values=...):
-    pale mint to dark violet on the light page, dark olive to pale blue on the dark
-    page'
-  - Theme tokens drive every chrome element; both renders pass the legibility check
-  - 'Idiomatic grammar layering: geom_tile for the days and a second geom_text layer
-    with its own month table and inherit_aes=False, Monday on top through an ordered
-    categorical'
-  - Week columns from a Monday-aligned grid start, so every day sits at its weekday
-    and week and the month headers line up with each month's first week
+  - Square day tiles in one Monday-to-Sunday column per week, with one facet_wrap
+    grid per year, so 2025 starts on a Wednesday under empty Mon/Tue cells and every
+    tile sits at its date
+  - Year named in bold above each grid as a left-aligned facet strip, with month names
+    on one line above the Mon row where each month's days begin
+  - imprint_seq field stops per theme through scale_fill_gradientn(values=...), with
+    a sqrt transform starting at zero and breaks at 50/100/200/500/900 that spread
+    the many ordinary days apart while the December peak stays darkest (light) / palest
+    (dark)
+  - 'Visible pattern over the year: Sunday/Monday rows higher, sale weeks in April,
+    June and September as single dark columns, the November-December rise peaking
+    on Monday 1 December 2025, and the Christmas-to-January drop'
+  - Theme tokens drive every chrome element and the legend sits on the elevated surface
+    with no frame; both renders pass the legibility check
+  - 'Grammar layering: geom_tile for the days, a separate geom_text layer with its
+    own month table and inherit_aes=False, an ordered categorical for the weekday
+    axis, and na_value reserved for absent dates'
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 160 px (about 9 % of the 1800 px height)
-    sits between the title and the month headers, plus about 150 px empty below the
-    Sun row, while the tiles are stretched to tall rectangles → shrink the band to
-    about the header height (about −100 px) so the grid uses the height. Likely cause:
-    the space plotnine leaves between plot_title and the panel plus scale_y_discrete(expand=(0,
-    0.6, 0, 0.9)); set a smaller plot_title bottom margin and bottom expansion.'
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 37) is defined and never used, a dead constant
-    with no effect on either render → delete it. Likely cause: the categorical palette
-    copied in alongside the sequential ramp.'
-  - 'Suggestion: a slightly shorter grid height (or a wider aspect) would bring the
-    tiles closer to the square cells readers know from contribution graphs.'
+  - 'Suggestion: the month names are placed with va="bottom", so names without descenders
+    (Jan, Feb, Mar, Oct, Nov, Dec) sit about 3 px lower than May, Jun, Jul, Aug and
+    Sep; va="baseline" would put them on one line.'
+  - 'Suggestion: recent plotnine releases name the scale argument transform= rather
+    than trans=; switching to it keeps the file in step with the current API.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on page, panel and tile gutters; legend box on the slightly lighter elevated shade.
-      Chrome: bold dark title 'heatmap-calendar · python · plotnine · anyplot.ai' centered on top; month headers Jan-Dec in soft ink above the Mon row at each month's first week; weekday labels Mon-Sun on the left; 'Contributions' color bar at the right with ticks 0/5/10/15. All text dark on light and readable. An empty band of about 9 % of the height separates the title from the month headers.
-      Data: 53 week columns x 7 weekday rows of tall tiles, every day filled from the imprint_seq light fields ramp (pale mint #66E2B2 for 0 through green #009E73 and deep blue to dark violet #351E45 for the 15 maximum on a March Friday). Weekends pale, Mar/Apr and Sep/Oct darker, Jul/Aug paler; ragged partial first and last weeks.
+      Background: warm off-white #FAF8F1 on the page, panels and tile gutters; the color bar sits on the slightly lighter elevated shade with no frame.
+      Chrome: bold dark title 'heatmap-calendar · python · plotnine · anyplot.ai' centered at the top, about 58 % of the width; bold '2024' and '2025' strip headers left-aligned above each grid; month names Jan-Dec in soft ink on one line above the Mon row, each at its month's first week; weekday labels Mon-Sun on the left of each grid; 'Orders per day' color bar centered below, labeled 50/100/200/500/900. All text is dark on light and readable.
+      Data: two stacked grids of 53-54 week columns x 7 weekday rows with nearly square tiles and page-colored gutters. 2025 starts in a Wednesday cell under empty Mon/Tue cells, and the last columns of each year are ragged. Ramp: imprint_seq light field stops (mint #66E2B2 through green #009E73 and blue #024582 to violet #351E45) on a sqrt scale. Mint January after the holiday drop; dark single columns for the April, June and September sale weeks; Sunday and Monday rows a bit darker; the November-December rise to near-violet with the darkest tiles on December Mondays in 2025, then a mint last week.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend box on the elevated #242420 shade.
-      Chrome: same title, month headers, weekday labels and color bar in light ink; no dark-on-dark text.
-      Data: same tile layout on the imprint_seq dark fields ramp (dark olive #404C02 for 0 through green to pale blue #CDD9FF for 15); the continuous ramp flips by design, and the olive zero cells stay distinct from the page.
+      Background: warm near-black #1A1A17; color bar on the elevated #242420 shade.
+      Chrome: same title, year headers, month names, weekday labels and color bar in light ink; no dark-on-dark text.
+      Data: same layout on the imprint_seq dark field stops (dark olive #404C02 through green to pale blue #CDD9FF). The continuous ramp flips by design: olive January, teal sale columns, pale-blue December peak. Tiles stay distinct from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,72 +60,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold, weekday labels 9 pt, month headers and legend 8-9
-          pt; readable in both themes
+        comment: Title 12 pt bold, year strips 11 pt bold, months and weekdays 9 pt,
+          legend 8-9 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or tiles; month headers clear of the Mon
-          row
+        comment: Month names clear of the Mon row and the year strips; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 366 equal tiles with page-colored gutters, every cell visible in
+        comment: 731 equal tiles with page-colored gutters, every tile visible in
           both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness as well as hue; no red-green signal
+        comment: Ramp changes lightness as well as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Empty band of about 10 % of the height between the title and the
-          month headers, plus about 95 px empty below Sun; tiles stretched tall (defect
-          line)
+        passed: true
+        comment: Two year grids fill the width and height close under the title; color
+          bar centered below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Weekday and month labels are self-describing; legend titled Contributions
+        comment: Weekday, month and year labels are self-describing; legend titled
+          'Orders per day'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops per theme via scale_fill_gradientn(values=...);
+        comment: 'imprint_seq field stops per theme via scale_fill_gradientn(values=...);
           #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it
+        passed: true
+        comment: 'Three-level type hierarchy: bold title, bold left-aligned year headers,
+          soft-ink month and weekday labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: x axis dropped entirely so the month headers act as the axis; tile
-          gutters in the page color separate the days
+        comment: Tight panel spacing, the year strip used as the grid header, and
+          a wide color bar centered under the grids
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Data displayed, no focal hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Calendar heatmap: weekday rows, week columns'
+        comment: 'Calendar heatmap: weekday rows, Monday-to-Sunday week columns, one
+          grid per year'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Weekday labels Mon-Sun on the y axis, month headers above the first
-          week, sequential light-to-dark ramp, color bar 0-15, zeros on the ramp and
-          na_value reserved for absent dates
+        comment: C1 square tiles in Monday-start weeks; C2 month names where months
+          begin and each year named at its grid; C3 sequential ramp with a readable
+          color bar; C4 no missing days, na_value reserved; C5 seasons, sales and
+          weekday rhythm
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each day at its weekday and Monday-aligned week; color bar readable
-          ticks
+        comment: Each day at its weekday and week; color bar ticks readable on the
+          sqrt scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar titled Contributions
+        comment: Mandated title; color bar titled 'Orders per day'
     data_quality:
       score: 15
       max: 15
@@ -167,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full year, seasonal peaks and dips, weekend stripes, ragged partial
-          weeks
+        comment: Two full years, ragged partial weeks, weekday rhythm, sale runs,
+          a seasonal rise and a holiday drop
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily code contributions, a neutral GitHub-style scenario
+        comment: Orders of an invented online shop, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-15 contributions per day, plausible; no Check values in the spec
+        comment: 40-900 orders per day, plausible; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,49 +206,48 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: IMPRINT_PALETTE defined and never used (defect line)
+        passed: true
+        comment: Vectorized data; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png, current API
+        comment: ggsave to plot-{THEME}.png
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Grammar layering: geom_tile plus a geom_text layer with its own
-          month table and inherit_aes=False, ordered categorical for the weekday axis,
-          na_value on the fill scale'
+        passed: true
+        comment: facet_wrap('year') for one grid per year, a geom_text layer with
+          its own table and inherit_aes=False, an ordered categorical weekday axis
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: A sqrt transform on scale_fill_gradientn with explicit breaks, and
+          facet strips styled as the year headers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T11:23:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-26T10:24:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
+  - faceting
   - layer-composition
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
   - time-series
   styling:
   - custom-colormap
-  - edge-highlighting
+  - minimal-chrome
