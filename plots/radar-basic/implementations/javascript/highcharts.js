@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-basic: Basic Radar Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so there is
