@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -95,7 +95,7 @@ const armColor = (arm) => t.palette[arms.indexOf(arm)];
 const markerStroke = window.ANYPLOT_THEME === "dark" ? t.ink : t.pageBg;
 
 // --- Layout ---
-const margin = { top: 88, right: 250, bottom: 78, left: 100 };
+const margin = { top: 104, right: 250, bottom: 78, left: 100 };
 const iw = width  - margin.left - margin.right;
 const ih = height - margin.top  - margin.bottom;
 
@@ -126,23 +126,6 @@ x.ticks(8).forEach(v => {
     .attr("stroke", t.grid)
     .attr("stroke-width", 1);
 });
-
-// --- Median reference line ---
-const medianDuration = d3.median(patients, d => d.duration);
-g.append("line")
-  .attr("x1", x(medianDuration)).attr("x2", x(medianDuration))
-  .attr("y1", -18).attr("y2", ih)
-  .attr("stroke", t.ink)
-  .attr("stroke-width", 1.5)
-  .attr("stroke-dasharray", "6,4")
-  .attr("opacity", 0.55);
-g.append("text")
-  .attr("x", x(medianDuration) + 6)
-  .attr("y", -4)
-  .attr("fill", t.ink)
-  .style("font-size", "12px")
-  .style("font-style", "italic")
-  .text(`Median: ${d3.format(".1f")(medianDuration)} mo`);
 
 // --- Horizontal bars (treatment duration) ---
 g.selectAll(".bar")
@@ -274,3 +257,12 @@ svg.append("text")
   .style("font-size", "22px")
   .style("font-weight", "600")
   .text(title);
+
+// --- Subtitle: cohort size and ongoing count, from the table ---
+svg.append("text")
+  .attr("x", margin.left + iw / 2)
+  .attr("y", 80)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "16px")
+  .text(`${patients.length} patients · ${patients.filter((p) => p.ongoing).length} ongoing at data cutoff`);
