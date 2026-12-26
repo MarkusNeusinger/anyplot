@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' heatmap-basic: Basic Heatmap
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(tidyr)
@@ -39,9 +39,7 @@ df <- pivot_longer(
 )
 names(df)[names(df) == "row_var"] <- ROW_VAR
 
-# Lower triangle including the diagonal removes the mirrored duplicates
-keep <- match(df[[ROW_VAR]], hc_labels) >= match(df[[COLUMN_VAR]], hc_labels)
-df   <- df[keep, ]
+# The full square matrix: both halves, mirrored across the diagonal of 1.00
 df[[COLUMN_VAR]] <- factor(df[[COLUMN_VAR]], levels = hc_labels)
 df[[ROW_VAR]]    <- factor(df[[ROW_VAR]], levels = rev(hc_labels))
 
