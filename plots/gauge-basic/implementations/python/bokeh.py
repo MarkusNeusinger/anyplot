@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-06
@@ -39,24 +39,38 @@ ZONE_HIGH = "#009E73"  # Imprint brand green
 TRACK = "#6B6A63" if THEME == "light" else "#A8A79F"  # muted anchor: the dial of a table without thresholds
 
 # Constants
-# Zone statuses along the dial from the minimum: the first zone is the bad range, the last the good one,
-# and every zone between them is caution. Each is (name, fill, label ink); the fills are the same in both
-# themes, so the ink that reads on each fill is too
-ZONE_BAD = ("Behind", ZONE_LOW, "#FFFDF6")
-ZONE_CAUTION = ("At Risk", ZONE_MID, "#1A1A17")
-ZONE_GOOD = ("On Track", ZONE_HIGH, "#FFFDF6")
+# Zone statuses as (fill, label ink): the zone that holds the recommended value is good, the zone farthest
+# from it is bad, and every zone between them is caution. The fills are the same in both themes, so the ink
+# that reads on each fill is too
+STATUS_BAD = (ZONE_LOW, "#FFFDF6")
+STATUS_CAUTION = (ZONE_MID, "#1A1A17")
+STATUS_GOOD = (ZONE_HIGH, "#FFFDF6")
 ZONE_LABEL_PT = 34
 GLYPH_EM = 0.6  # average glyph width in font sizes: a zone label is left out of an arc shorter than the label
 
 # Columns: set these to your table's column names
-VALUE = "Quarterly Sales Target Reached (%)"  # role: value
+VALUE = "Boiler Pressure (bar)"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
-THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
+THRESHOLDS = ["Threshold 1", "Threshold 2", "Threshold 3"]  # role: threshold_
+RECOMMENDED = "Recommended value"  # role: extra
+ZONE_NAMES = "Zone names"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
-# The two thresholds are the zone boundaries between bad / caution / good, ascending
-df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
+# An invented home heating reading. The thresholds are the zone boundaries, ascending: 1 to 2 bar is the usual
+# range and the safety valve opens at 3. The zone names are one comma-separated cell, in dial order
+df = pd.DataFrame(
+    {
+        VALUE: [1.6],
+        MIN_VALUE: [0],
+        MAX_VALUE: [4],
+        THRESHOLDS[0]: [1],
+        THRESHOLDS[1]: [2],
+        THRESHOLDS[2]: [3],
+        RECOMMENDED: [1.5],
+        ZONE_NAMES: ["Low, Normal, High, Too high"],
+    }
+)
 
 # Plot
 value = float(df[VALUE].iloc[0])
@@ -70,7 +84,7 @@ center_x, center_y = 0.0, 0.0
 outer_radius = 0.95
 inner_radius = 0.62
 arc_mid_radius = (inner_radius + outer_radius) / 2  # label midpoint inside arc
-needle_length = 0.86
+needle_length = 0.73  # the tip ends in the band below the zone names
 start_angle = np.pi  # leftmost position (180°)
 
 
@@ -82,13 +96,23 @@ def to_angle(v):
 zone_bounds = np.array([min_value, *thresholds, max_value])
 zone_angles = to_angle(zone_bounds)
 
-# One zone per gap between the bounds, with the statuses of the Constants; a dial without thresholds is one
-# muted track with no status
+# One zone per gap between the bounds. Names come from the zone-names column (a zone without one stays unnamed).
+# The zone that holds the recommended value is good, the farthest from it bad, those between caution; a dial
+# without limits, or without a recommended value, is one muted track
 n_zones = len(zone_bounds) - 1
-zone_status = [ZONE_BAD, *[ZONE_CAUTION] * (n_zones - 2), ZONE_GOOD] if n_zones > 1 else [("", TRACK, INK)]
-zone_names, zone_colors, zone_label_colors = (list(column) for column in zip(*zone_status, strict=True))
+zone_names = [name.strip() for name in str(df[ZONE_NAMES].iloc[0]).split(",")] if ZONE_NAMES in df.columns else []
+zone_names = zone_names[:n_zones] + [""] * (n_zones - len(zone_names))
+recommended = float(df[RECOMMENDED].iloc[0]) if RECOMMENDED in df.columns else np.nan
+if n_zones > 1 and not np.isnan(recommended):
+    good_zone = int(np.searchsorted(thresholds, recommended, side="right"))
+    distance = np.abs(np.arange(n_zones) - good_zone)
+    zone_status = [STATUS_GOOD if d == 0 else STATUS_BAD if d == distance.max() else STATUS_CAUTION for d in distance]
+else:
+    zone_status = [(TRACK, INK)] * n_zones
+zone_colors, zone_label_colors = (list(column) for column in zip(*zone_status, strict=True))
 
-tick_values = np.linspace(min_value, max_value, 5)
+# Numbers only at the scale ends and the limits, where the colors change
+tick_values = zone_bounds
 tick_angles = to_angle(tick_values)
 
 # A value outside the scale pins the needle at the nearer end, as on a real dial; the value label still gives it
@@ -121,7 +145,10 @@ p.title.text_color = INK
 p.title.align = "center"
 
 # Zone arcs via annular_wedge — ColumnDataSource enables HoverTool
-zone_ranges = [f"{lo:g}–{hi:g}" for lo, hi in pairwise(zone_bounds)]
+zone_hover = [
+    f"{name}: {lo:g} to {hi:g}" if name else f"{lo:g} to {hi:g}"
+    for name, (lo, hi) in zip(zone_names, pairwise(zone_bounds), strict=True)
+]
 
 zone_source = ColumnDataSource(
     data={
@@ -132,8 +159,7 @@ zone_source = ColumnDataSource(
         "start_angle": zone_angles[1:].tolist(),
         "end_angle": zone_angles[:-1].tolist(),
         "fill_color": zone_colors,
-        "zone": zone_names,
-        "range": zone_ranges,
+        "hover": zone_hover,
     }
 )
 
@@ -150,7 +176,10 @@ zone_renderer = p.annular_wedge(
     source=zone_source,
 )
 
-p.add_tools(HoverTool(renderers=[zone_renderer], tooltips=[("Zone", "@zone"), ("Range", "@range")]))
+# One line in the size of the scale numbers
+p.add_tools(
+    HoverTool(renderers=[zone_renderer], tooltips='<div style="font-size: 34pt; padding: 6px 10px;">@hover</div>')
+)
 
 # Zone labels inside each arc segment, in the ink that reads on the zone's fill; a label longer than its
 # zone's arc (a narrow zone) is left out, and the hover still names the zone. Arc and label in screen px
@@ -210,7 +239,7 @@ for tick_val, a in zip(tick_values, tick_angles, strict=True):
 # Needle (triangle pointing to current value)
 needle_tip_x = center_x + needle_length * np.cos(needle_angle)
 needle_tip_y = center_y + needle_length * np.sin(needle_angle)
-half_base = 0.035
+half_base = 0.02  # base corners stay inside the hub
 perp = needle_angle + np.pi / 2
 base1_x = center_x + half_base * np.cos(perp)
 base1_y = center_y + half_base * np.sin(perp)
@@ -218,7 +247,7 @@ base2_x = center_x - half_base * np.cos(perp)
 base2_y = center_y - half_base * np.sin(perp)
 
 p.patch(
-    [base1_x, needle_tip_x, base2_x], [base1_y, needle_tip_y, base2_y], fill_color=INK, line_color=INK, line_width=2
+    [base1_x, needle_tip_x, base2_x], [base1_y, needle_tip_y, base2_y], fill_color=INK, line_color=PAGE_BG, line_width=4
 )
 
 # Center hub
