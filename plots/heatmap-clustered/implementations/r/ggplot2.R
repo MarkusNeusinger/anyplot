@@ -12,9 +12,9 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-# Distinct from PAGE_BG (not equal) so near-zero z-score tiles stay visible
-# as part of the grid instead of fading into the canvas.
-DIV_MID     <- ELEVATED_BG
+# Imprint diverging ramp for fields: the midpoint is the page color; the
+# page-colored tile borders keep near-zero cells readable as a grid.
+DIV_MID     <- PAGE_BG
 # A missing cell is gray, never the color of a zero.
 MISSING     <- if (THEME == "light") "#9A9992" else "#6B6A63"
 
