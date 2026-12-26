@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
@@ -25,200 +25,223 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 EDGE_COLOR = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRIDGE_STROKE = "#DDCC77"  # amber accent for cross-community bridge nodes
 
-# Imprint palette: all eight positions, one per community in order
+# Imprint palette: all eight positions, one per club in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: source
-TARGET = "Target"  # role: target
-SOURCE_TEAM = "Source team"  # role: source_group
-TARGET_TEAM = "Target team"  # role: target_group
-NODE = "Node"  # role: extra
-TEAM = "Team"  # role: extra
-CONNECTIONS = "Connections"  # role: extra
-ROLE = "Role"  # role: extra
-SOURCE_NAME = "Source name"  # role: extra
-TARGET_NAME = "Target name"  # role: extra
-NAME = "Name"  # role: extra
+SOURCE = "Pupil A"  # role: source
+TARGET = "Pupil B"  # role: target
+SOURCE_CLUB = "Club A"  # role: source_group
+TARGET_CLUB = "Club B"  # role: target_group
+PUPIL = "Pupil"  # role: extra
+CLUB = "Club"  # role: extra
+FRIENDS = "Friends"  # role: extra
 
-# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
-np.random.seed(42)
-community_sizes = [18, 17, 15]
-community_names = ["Engineering", "Marketing", "Sales"]
-bounds = np.cumsum([0, *community_sizes])
-
-# Dense intra-community edges + sparse inter-community bridges
+# Data: replace this block with your own edge list, for example df = pd.read_csv("friendships.csv")
+# Friendships in one school class: one close group per club, a few pairs across clubs
+rng = np.random.default_rng(7)
+clubs = {
+    "Football": ["Tom", "Leo", "Max", "Jonas", "Ben", "Noah", "Finn"],
+    "Choir": ["Mia", "Lena", "Clara", "Ella", "Sofia", "Nora", "Ida"],
+    "Theater": ["Hugo", "Zoe", "Emil", "Lotte", "Paul", "Rosa"],
+    "Robotics": ["Kai", "Ravi", "Yuki", "Omar", "Eva", "Jan"],
+}
+core_pairs = {"Football": 12, "Choir": 11, "Theater": 8, "Robotics": 11}  # pairs inside each club's close group
 edge_list = []
-for start, end in zip(bounds[:-1], bounds[1:], strict=True):
-    for i in range(start, end):
-        for j in range(i + 1, end):
-            if np.random.random() < 0.3:
-                edge_list.append((i, j))
-edge_list += [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
-team_of_id = dict(zip(range(bounds[-1]), np.repeat(community_names, community_sizes), strict=True))
-first_names = (
-    "Ava Ben Cleo Dev Elin Finn Gia Hugo Iris Jon Kai Lena Milo Nia Omar Pia Quinn Rosa Sam Tess "
-    + "Uma Vik Wren Xan Yara Zed Abel Bria Cruz Dina Eli Faye Gus Hana Igor Jade Karl Lia Matt Nora "
-    + "Otto Paz Rhea Seth Tara Uri Vera Walt Xena Yusuf"
-).split()
-person = dict(enumerate(first_names))
+for club, members in clubs.items():
+    has_edge_pupil = club != "Robotics"  # the last pupil of three clubs has just one friend
+    core = members[:-1] if has_edge_pupil else members
+    pairs = {(core[0], core[i]) for i in range(1, len(core))}  # a hub keeps the group connected
+    while len(pairs) < core_pairs[club]:
+        a, b = sorted(rng.choice(len(core), size=2, replace=False))
+        pairs.add((core[a], core[b]))
+    edge_list += sorted(pairs)
+    if has_edge_pupil:
+        edge_list.append((members[-1], core[0]))
+edge_list += [("Leo", "Mia"), ("Clara", "Zoe"), ("Emil", "Kai"), ("Ravi", "Max"), ("Lotte", "Jonas")]
+club_of = {pupil: club for club, members in clubs.items() for pupil in members}
 df = pd.DataFrame(edge_list, columns=[SOURCE, TARGET])
-df[SOURCE_TEAM] = df[SOURCE].map(team_of_id)
-df[TARGET_TEAM] = df[TARGET].map(team_of_id)
-df[SOURCE_NAME] = df[SOURCE].map(person)
-df[TARGET_NAME] = df[TARGET].map(person)
+df[SOURCE_CLUB] = df[SOURCE].map(club_of)
+df[TARGET_CLUB] = df[TARGET].map(club_of)
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-teams = (
+pupils = (
     pd.concat(
         [
-            df[[SOURCE, SOURCE_TEAM, SOURCE_NAME]].set_axis([NODE, TEAM, NAME], axis=1),
-            df[[TARGET, TARGET_TEAM, TARGET_NAME]].set_axis([NODE, TEAM, NAME], axis=1),
+            df[[SOURCE, SOURCE_CLUB]].set_axis([PUPIL, CLUB], axis=1),
+            df[[TARGET, TARGET_CLUB]].set_axis([PUPIL, CLUB], axis=1),
         ]
     )
-    .drop_duplicates(NODE)
-    .sort_values(NODE)
+    .drop_duplicates(PUPIL)
+    .reset_index(drop=True)
 )
-node_ids = teams[NODE].to_numpy()
-n = len(node_ids)
-index_of = {node: idx for idx, node in enumerate(node_ids)}
+n = len(pupils)
+index_of = {pupil: idx for idx, pupil in enumerate(pupils[PUPIL])}
 src = df[SOURCE].map(index_of).to_numpy()
 tgt = df[TARGET].map(index_of).to_numpy()
+degree = np.bincount(np.concatenate([src, tgt]), minlength=n)
 
 # Fruchterman-Reingold force-directed layout
-positions = np.random.rand(n, 2) * 2 - 1
+layout_rng = np.random.default_rng(30)
+positions = layout_rng.random((n, 2)) * 2 - 1
 k = 0.5
-iterations = 200
+iterations = 300
 for iteration in range(iterations):
-    displacement = np.zeros((n, 2))
-    for i in range(n):
-        for j in range(i + 1, n):
-            diff = positions[i] - positions[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            repulsive = (k * k / dist) * (diff / dist)
-            displacement[i] += repulsive
-            displacement[j] -= repulsive
-    for s_i, t_i in zip(src, tgt, strict=True):
-        diff = positions[s_i] - positions[t_i]
-        dist = max(np.linalg.norm(diff), 0.01)
-        attractive = (dist * dist / k) * (diff / dist)
-        displacement[s_i] -= attractive
-        displacement[t_i] += attractive
-    temperature = 1 - iteration / iterations
-    for i in range(n):
-        disp_norm = np.linalg.norm(displacement[i])
-        if disp_norm > 0:
-            positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.15 * temperature)
+    diff = positions[:, None, :] - positions[None, :, :]
+    dist = np.maximum(np.linalg.norm(diff, axis=2), 0.01)
+    displacement = ((k * k / dist**2)[:, :, None] * diff).sum(axis=1)
+    edge_diff = positions[src] - positions[tgt]
+    edge_dist = np.maximum(np.linalg.norm(edge_diff, axis=1), 0.01)
+    pull = (edge_dist / k)[:, None] * edge_diff
+    np.subtract.at(displacement, src, pull)
+    np.add.at(displacement, tgt, pull)
+    # Lines push away the nodes they do not join, so no line runs behind another node
+    seg = positions[tgt] - positions[src]
+    t = np.clip(((positions[:, None, :] - positions[src][None]) * seg[None]).sum(axis=2) / (seg**2).sum(axis=1), 0, 1)
+    away = positions[:, None, :] - (positions[src][None] + t[:, :, None] * seg[None])
+    reach = np.maximum(np.linalg.norm(away, axis=2), 0.01)
+    own = (np.arange(n)[:, None] == src[None]) | (np.arange(n)[:, None] == tgt[None])
+    push = np.where(own | (reach > 0.45), 0, (0.45 - reach) / reach)
+    displacement += 3 * (push[:, :, None] * away).sum(axis=1)
+    step = np.linalg.norm(displacement, axis=1, keepdims=True)
+    temperature = 0.15 * (1 - iteration / iterations)
+    positions += displacement / np.maximum(step, 1e-9) * np.minimum(step, temperature)
 
-# Normalize to 95% of the view to maximize space utilization
-pos_min = positions.min(axis=0)
-pos_max = positions.max(axis=0)
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.95 + 0.025
+# View in Vega pixels: x and y share one scale because the data units are those pixels.
+# The numbers are the view that the 800 x 450 fit leaves beside the title and the legends.
+VIEW_W, VIEW_H = 680, 390
+MARGIN_X, MARGIN_Y = 62, 14
+# Turn the widest direction of the layout to the horizontal, then scale both axes alike to fill the view
+centred = positions - positions.mean(axis=0)
+_, _, axes = np.linalg.svd(centred, full_matrices=False)
+rotated = centred @ axes.T
+span = rotated.max(axis=0) - rotated.min(axis=0)
+unit = min((VIEW_W - 2 * MARGIN_X) / span[0], (VIEW_H - 2 * MARGIN_Y) / span[1])
+px = (rotated - (rotated.max(axis=0) + rotated.min(axis=0)) / 2) * unit + [VIEW_W / 2, VIEW_H / 2]
 
-# Node table: degree and bridge flag derived from the edge list
-degree = np.bincount(np.concatenate([src, tgt]), minlength=n)
-team_of = teams[TEAM].to_numpy()
-cross = team_of[src] != team_of[tgt]
-is_bridge = np.zeros(n, dtype=bool)
-is_bridge[src[cross]] = True
-is_bridge[tgt[cross]] = True
+# Node size: area grows with the number of friends
+AREA_MIN, AREA_MAX = 110, 460
+area = AREA_MIN + (degree - degree.min()) / max(degree.max() - degree.min(), 1) * (AREA_MAX - AREA_MIN)
+radius = np.sqrt(area / np.pi) + 1
+
 node_df = pd.DataFrame(
-    {
-        NODE: node_ids,
-        NAME: teams[NAME].to_numpy(),
-        "x": positions[:, 0],
-        "y": positions[:, 1],
-        TEAM: team_of,
-        CONNECTIONS: degree,
-        ROLE: np.where(is_bridge, "Cross-team bridge", "Team member"),
-    }
+    {PUPIL: pupils[PUPIL], CLUB: pupils[CLUB], FRIENDS: degree, "x": px[:, 0], "y": px[:, 1], "area": area}
 )
 
 # Edge segments (long-form, two rows per edge)
 edge_df = pd.DataFrame(
     {
         "edge_id": np.repeat(np.arange(len(df)), 2),
-        "x": np.column_stack([positions[src, 0], positions[tgt, 0]]).ravel(),
-        "y": np.column_stack([positions[src, 1], positions[tgt, 1]]).ravel(),
+        "x": np.column_stack([px[src, 0], px[tgt, 0]]).ravel(),
+        "y": np.column_stack([px[src, 1], px[tgt, 1]]).ravel(),
         "order": np.tile([0, 1], len(df)),
     }
 )
 
-# Label only the four most-connected nodes to avoid clutter
-hub_df = node_df.nlargest(4, CONNECTIONS).copy()
-hub_df["label"] = hub_df[NAME]
+# Every name sits right beside its node: try eighteen directions around it and keep the one
+# that touches the fewest other nodes, names and lines, preferring the side facing away from the club
+LABEL_SIZE = 12
+along = np.linspace(0, 1, 40)[None, :, None]
+edge_points = (px[src][:, None, :] * (1 - along) + px[tgt][:, None, :] * along).reshape(-1, 2)
+edge_owner = np.repeat(np.arange(len(df)), 40)
+club_centre = node_df.groupby(CLUB)[["x", "y"]].transform("mean").to_numpy()
+text_w = node_df[PUPIL].str.len().to_numpy() * LABEL_SIZE * 0.6 + 4
+text_h = LABEL_SIZE * 1.25
+angles = np.radians(np.arange(0, 360, 20))
+placed = []
+label_xy = np.zeros((n, 2))
+for i in np.argsort(-degree):
+    outward = np.arctan2(*(px[i] - club_centre[i])[::-1])
+    best = None
+    for angle in angles:
+        direction = np.array([np.cos(angle), np.sin(angle)])
+        anchor = px[i] + direction * (radius[i] + 2)
+        centre = anchor + direction * [text_w[i] / 2, text_h / 2]
+        lo, hi = centre - [text_w[i] / 2, text_h / 2], centre + [text_w[i] / 2, text_h / 2]
+        gap = np.maximum(np.maximum(lo - px, px - hi), 0)
+        hits = (np.hypot(gap[:, 0], gap[:, 1]) < radius + 1).sum()
+        in_box = ((edge_points >= lo - 1) & (edge_points <= hi + 1)).all(axis=1)
+        crossed = np.unique(edge_owner[in_box]).size
+        overlaps = sum(
+            not (hi[0] < o_lo[0] or lo[0] > o_hi[0] or hi[1] < o_lo[1] or lo[1] > o_hi[1]) for o_lo, o_hi in placed
+        )
+        outside = (lo < [0, 0]).any() or (hi > [VIEW_W, VIEW_H]).any()
+        turn = abs((angle - outward + np.pi) % (2 * np.pi) - np.pi)
+        score = hits * 10 + overlaps * 10 + crossed * 12 + outside * 50 + turn
+        if best is None or score < best[0]:
+            best = (score, centre, lo, hi)
+    label_xy[i] = best[1]
+    placed.append((best[2], best[3]))
+label_df = node_df.assign(x=label_xy[:, 0], y=label_xy[:, 1])
 
-# Edges layer: thin and light so the structure shows
+X_SCALE = alt.Scale(domain=[0, VIEW_W], nice=False)
+Y_SCALE = alt.Scale(domain=[0, VIEW_H], nice=False)
+
+# Edges layer: thin and quiet so the groups show
 edges_chart = (
     alt.Chart(edge_df)
-    .mark_line(strokeWidth=1.3, opacity=0.45)
+    .mark_line(strokeWidth=1.3, opacity=0.5)
     .encode(
-        x=alt.X("x:Q", axis=None),
-        y=alt.Y("y:Q", axis=None),
+        x=alt.X("x:Q", axis=None, scale=X_SCALE),
+        y=alt.Y("y:Q", axis=None, scale=Y_SCALE),
         detail="edge_id:N",
         order="order:O",
         color=alt.value(EDGE_COLOR),
     )
 )
 
-# Nodes layer: bridge nodes get an amber outline, explained by the Role legend
+# Nodes layer: size is the number of friends, color is the club
 nodes_chart = (
     alt.Chart(node_df)
-    .mark_circle(strokeWidth=1.8, opacity=0.95)
+    .mark_circle(stroke=PAGE_BG, strokeWidth=1.8, opacity=1)
     .encode(
-        x=alt.X("x:Q", axis=None),
-        y=alt.Y("y:Q", axis=None),
+        x=alt.X("x:Q", axis=None, scale=X_SCALE),
+        y=alt.Y("y:Q", axis=None, scale=Y_SCALE),
         size=alt.Size(
-            CONNECTIONS.translate(ESCAPE),
+            FRIENDS.translate(ESCAPE),
             type="quantitative",
-            title=CONNECTIONS,
-            scale=alt.Scale(range=[60, 400]),
+            title=FRIENDS,
+            scale=alt.Scale(type="linear", zero=False, domain=[degree.min(), degree.max()], range=[AREA_MIN, AREA_MAX]),
             legend=alt.Legend(
-                titleFontSize=11,
-                labelFontSize=11,
-                values=np.unique(np.linspace(degree.min(), degree.max(), 5).round()).tolist(),
+                titleFontSize=12,
+                labelFontSize=12,
+                symbolFillColor=INK_SOFT,
+                values=np.unique(np.linspace(degree.min(), degree.max(), 4).round()).tolist(),
             ),
         ),
         color=alt.Color(
-            TEAM.translate(ESCAPE),
+            CLUB.translate(ESCAPE),
             type="nominal",
-            title=TEAM,
+            title=CLUB,
             sort=None,
             scale=alt.Scale(range=IMPRINT_PALETTE),
-            legend=alt.Legend(titleFontSize=11, labelFontSize=11, symbolSize=100),
-        ),
-        stroke=alt.Stroke(
-            ROLE.translate(ESCAPE),
-            type="nominal",
-            title=ROLE,
-            sort=None,
-            scale=alt.Scale(domain=["Cross-team bridge", "Team member"], range=[BRIDGE_STROKE, PAGE_BG]),
-            legend=alt.Legend(titleFontSize=11, labelFontSize=11, symbolSize=100, symbolStrokeWidth=3),
+            legend=alt.Legend(titleFontSize=12, labelFontSize=12, symbolSize=140),
         ),
         tooltip=[
-            alt.Tooltip(TEAM.translate(ESCAPE), type="nominal", title=TEAM),
-            alt.Tooltip(CONNECTIONS.translate(ESCAPE), type="quantitative", title=CONNECTIONS),
-            alt.Tooltip(ROLE.translate(ESCAPE), type="nominal", title=ROLE),
+            alt.Tooltip(PUPIL.translate(ESCAPE), type="nominal", title=PUPIL),
+            alt.Tooltip(CLUB.translate(ESCAPE), type="nominal", title=CLUB),
+            alt.Tooltip(FRIENDS.translate(ESCAPE), type="quantitative", title=FRIENDS),
         ],
     )
 )
 
-# Hub labels: placed just outside the node, on the side facing away from its team's centroid (data units)
-team_centre = node_df.groupby(TEAM)[["x", "y"]].transform("mean")
-away = hub_df[["x", "y"]] - team_centre.loc[hub_df.index]
-away = away.div(np.hypot(away["x"], away["y"]), axis=0)
-hub_pos = hub_df.assign(x=hub_df["x"] + 0.045 * away["x"], y=hub_df["y"] + 0.06 * away["y"])
-hub_labels = (
-    alt.Chart(hub_pos)
-    .mark_text(fontSize=13, fontWeight="bold", color=INK)
-    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), text="label:N")
+# Names: a page-colored halo layer under the ink layer keeps them readable where lines pass
+name_encoding = {
+    "x": alt.X("x:Q", axis=None, scale=X_SCALE),
+    "y": alt.Y("y:Q", axis=None, scale=Y_SCALE),
+    "text": alt.Text(PUPIL.translate(ESCAPE), type="nominal"),
+}
+name_halo = (
+    alt.Chart(label_df)
+    .mark_text(fontSize=LABEL_SIZE, fontWeight="bold", color=PAGE_BG, stroke=PAGE_BG, strokeWidth=4, strokeOpacity=0.9)
+    .encode(**name_encoding)
 )
+names = alt.Chart(label_df).mark_text(fontSize=LABEL_SIZE, fontWeight="bold", color=INK).encode(**name_encoding)
 
 chart = (
-    alt.layer(edges_chart, nodes_chart, hub_labels)
+    alt.layer(edges_chart, nodes_chart, name_halo, names)
     .properties(
         width=800,
         height=450,
@@ -226,18 +249,19 @@ chart = (
         padding=10,
         background=PAGE_BG,
         title=alt.Title(
-            "network-force-directed · python · altair · anyplot.ai", fontSize=16, color=INK, anchor="start", offset=10
+            "network-force-directed · python · altair · anyplot.ai",
+            subtitle="Each line joins two pupils who name each other as friends",
+            fontSize=16,
+            subtitleFontSize=12,
+            color=INK,
+            subtitleColor=INK_SOFT,
+            anchor="start",
+            offset=10,
         ),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_legend(
-        fillColor=ELEVATED_BG,
-        strokeColor=INK_SOFT,
-        labelColor=INK_SOFT,
-        titleColor=INK,
-        symbolFillColor=INK_SOFT,
-        padding=8,
-        cornerRadius=4,
+        fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=8, cornerRadius=4
     )
 )
 
