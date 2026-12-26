@@ -1,11 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-3d: 3D Contour Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-26
 """
 
+import math
 import os
 import sys
+from itertools import pairwise
 
 
 # Keep the implementation directory (pygal.py, matplotlib.py, ...) from shadowing installed packages
@@ -23,8 +25,12 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for marks (colored lines and bars on the page), with stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 N_LEVELS = 7  # evenly spaced contour levels between the lowest and highest z
@@ -33,9 +39,9 @@ VIEW_ELEVATION = np.radians(32)  # camera height above the base plane
 RELIEF = 0.55  # height of the z range relative to the base edge
 
 # Columns: set these to your table's column names
-X = "X coordinate"  # role: x
-Y = "Y coordinate"  # role: y
-Z = "Height z"  # role: z
+X = "x position (cm)"  # role: x
+Y = "y position (cm)"  # role: y
+Z = "Electric potential (V)"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("surface.csv")
 grid = np.linspace(-3, 3, 48)
@@ -52,14 +58,20 @@ levels = np.linspace(z_lo, z_hi, N_LEVELS + 2)[1:-1]
 n_levels = len(levels)
 
 
-def lerp_hex(c0, c1, t):
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(p + (q - p) * t):02X}" for p, q in zip(a, b, strict=True))
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
-# imprint_seq: brand green to blue, one step per contour level
-level_colors = [lerp_hex(IMPRINT_PALETTE[0], IMPRINT_PALETTE[2], i / max(n_levels - 1, 1)) for i in range(n_levels)]
+# imprint_seq marks ramp sampled at each contour level's height
+level_colors = [ramp_color(SEQ_MARKS, (lvl - z_lo) / (z_hi - z_lo)) for lvl in levels]
 
 x_lo, x_span = xs.min(), np.ptp(xs)
 y_lo, y_span = ys.min(), np.ptp(ys)
@@ -163,10 +175,11 @@ for (cx, cy), name in ((mid[1], Y), (mid[2], X)):
     )
     labels.append({"value": (float(u[0] + away[0] * 0.3 - 0.06), float(v[0] + away[1] * 0.55 - 0.03)), "label": name})
 labels.append({"value": (float(top_u[1]), float(top_v[1]) + 0.045), "label": Z})
-for tick in (z_lo, z_hi):
+z_step = 0.5 * 10 ** math.floor(math.log10(z_span))
+for tick in np.round(np.arange(math.ceil(z_lo / z_step) * z_step, z_hi, z_step), 9) + 0.0:
     tu, tv = project([corners[left][0]], [corners[left][1]], [tick])
-    labels.append({"value": (float(tu[0]) - 0.12, float(tv[0]) + 0.01), "label": f"{tick:.2g}"})
-# Ticks at both ends of each base edge, on its outer side: the edge left -> front carries x, front -> right carries y
+    labels.append({"value": (float(tu[0]) - 0.12, float(tv[0]) + 0.01), "label": f"{tick + 0.0:.2g}"})
+# Ticks at both ends and the middle of each base edge, on its outer side: the edge left -> front carries x, front -> right carries y
 fx, fy = corners[front]
 box_u, box_v = float(cu.mean()), float(cv.mean())
 for (ax, ay), (bx, by), coord in ((corners[left], corners[front], 0), (corners[front], corners[(front + 1) % 4], 1)):
@@ -177,16 +190,22 @@ for (ax, ay), (bx, by), coord in ((corners[left], corners[front], 0), (corners[f
     if nu * (mu - box_u) + nv * (mv - box_v) < 0:
         nu, nv = -nu, -nv
     norm = float(np.hypot(nu, nv))
-    for k, (tx, ty) in enumerate(((ax, ay), (bx, by))):
-        tick = (tx, ty)[coord]  # coord 0 reads x, 1 reads y
-        along = 0.03 * (1 if k == 0 else -1) * du / float(np.hypot(du, dv))
+    for frac in (0, 0.5, 1):
+        tick = (ax, ay)[coord] * (1 - frac) + (bx, by)[coord] * frac
+        along = 0.03 * (1 - 2 * frac) * du / float(np.hypot(du, dv))
         labels.append(
-            {"value": (float(eu[k]) + nu / norm * 0.05 + along, float(ev[k]) + nv / norm * 0.05), "label": f"{tick:g}"}
+            {
+                "value": (
+                    float(eu[0] + frac * du) + nu / norm * 0.05 + along,
+                    float(ev[0] + frac * dv) + nv / norm * 0.05,
+                ),
+                "label": f"{tick:g}",
+            }
         )
 for lvl in levels[:: max(1, n_levels // 4)]:
     v = bar_lo + (lvl - z_lo) / z_span * (bar_hi - bar_lo)
-    labels.append({"value": (bar_u + 0.1, v - 0.012), "label": f"{lvl:.2g}"})
-labels.append({"value": (bar_u, bar_hi + 0.06), "label": Z})
+    labels.append({"value": (bar_u + 0.05, v - 0.012), "label": f"{lvl:.2g}"})
+labels.append({"value": (bar_u - 0.2, bar_hi + 0.06), "label": Z})
 pad = [(bar_u + 0.2, bar_lo), (float(cu[front]), float(cv[front]) - 0.14)]  # keeps the text inside the plot area
 
 # Style
