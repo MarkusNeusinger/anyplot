@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: forest-basic
 created: '2026-09-05T01:50:12Z'
-updated: '2026-12-26T12:16:28Z'
+updated: '2026-12-26T12:24:42Z'
 generated_by: claude-sonnet
-workflow_run: 51945646624
+workflow_run: 51946538155
 issue: 2378
 language_version: 22.24.0
 library_version: 9.18.1
@@ -12,41 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/muix/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
+  - Hands the studies and the pooled value to MUI X as two scatter series; the ScatterPlot
+    marker slot, which the library calls per datum with its pixel position, draws
+    each capped 95 % CI and weight-sized square and the pooled diamond
   - 'Builds the chart from MUI X v9 parts: ChartsContainer with a linear y axis whose
     tickInterval/valueFormatter place each study name at its row, ChartsGrid for the
     vertical grid and ChartsReferenceLine for the labelled null line at 0'
   - The pooled diamond comes from a DerSimonian-Laird random-effects computation over
     the CIs (-6.07 [-7.14, -5.00]); it sits in its own row below a thin divider, drawn
     in the ink token in both themes
-  - 'The study weights equal the random-effects weights the diamond uses, and square
-    area is exactly proportional to them: Kowalski (narrowest interval, 25.2 %) has
-    the largest square, Ivanova (3.4 %) the smallest, still visible'
+  - 'Square area is exactly proportional to the study weights, which equal the random-effects
+    weights: Kowalski (narrowest interval, 25.2 %) has the largest square, Ivanova
+    (3.4 %) the smallest, still visible'
   - The axis title names the measure, its unit and the 95 % confidence level; studies
-    run chronologically from 2019 to 2023
-  - Theme tokens go to every element (title ink, subtitle/ticks/label inkSoft, grid
-    at reduced opacity); both renders are fully legible
+    run chronologically from 2019 to 2023; theme tokens reach every element and both
+    renders are fully legible
   weaknesses:
-  - 'LM-01 (code): the data is drawn by the file, not by MUI X: no series holds data
-    (series={[]} at line 196) and ForestMarks draws every square, whisker and the
-    diamond as raw SVG (lines 119-149) → hand the studies to the library as data (e.g.
-    a ScatterChart/ChartsContainer scatter series for the effects, with the CIs through
-    a series-level custom mark) so that MUI X draws the marks. Likely cause: the custom-SVG
-    composition through useXScale/useYScale.'
-  - 'Suggestion: a ChartsTooltip on a scatter series at the study positions would
-    show each study''s effect and CI in the HTML view.'
+  - 'Suggestion: a ChartsTooltip on the scatter series would show each study''s effect,
+    CI and weight in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: bold dark title "Systolic BP Reduction · forest-basic · javascript · muix · anyplot.ai" centered at the top (about 43 % of the width), grey subtitle "Mean difference in SBP (mmHg) · squares sized by Study weight · diamond = pooled effect"; eight study names (Anderson et al. 2019 ... Kowalski et al. 2023) and "Pooled Effect (Random Effects)" as y tick labels; x ticks from -13 to 5; x-axis title "Mean difference in SBP (mmHg) · lines show 95% confidence intervals"; subtle vertical grid; dashed null line at 0 labelled "No difference" at its foot. All text readable, nothing clipped.
-      Data: #009E73 squares with capped green CI whiskers, one row per study in chronological order; square sizes vary strongly (Kowalski and Chen largest with the narrowest intervals, Ivanova and Dubois smallest with the widest); Dubois and Ivanova cross the null line. A thin divider separates the near-black diamond, centered near -6.1 with tips at about -7.1 and -5.0.
+      Chrome: bold dark title "Systolic BP Reduction · forest-basic · javascript · muix · anyplot.ai" centered at the top, grey subtitle "Mean difference in SBP (mmHg) · squares sized by Study weight · diamond = pooled effect"; eight study names (Anderson et al. 2019 ... Kowalski et al. 2023) and "Pooled Effect (Random Effects)" as y tick labels; x ticks -13 to 5; x-axis title "Mean difference in SBP (mmHg) · lines show 95% confidence intervals"; subtle vertical grid; dashed null line at 0 labelled "No difference" at its foot. All text readable, nothing clipped.
+      Data: #009E73 squares with capped green CI whiskers, one row per study in chronological order; square sizes vary strongly (Kowalski and Chen largest with the narrowest intervals, Ivanova and Dubois smallest with the widest); Dubois and Ivanova cross the null line. A thin divider separates the near-black diamond centered near -6.1 with tips at about -7.1 and -5.0.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: title in light ink, subtitle, ticks and the "No difference" label in light grey; grid subtle but visible; x-axis line light. No dark-on-dark text.
+      Chrome: title in light ink; subtitle, ticks and the "No difference" label in light grey; grid subtle but visible; light x-axis line. No dark-on-dark text.
       Data: squares and whiskers in the same #009E73 as the light render; the diamond flips to the light ink token. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -67,14 +63,14 @@ review:
         max: 6
         passed: true
         comment: No text collisions; the 'No difference' label sits at the foot of
-          the null line clear of the diamond and the axis
+          the null line, clear of the diamond and the x axis
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: The squares run from about 12 px to 33 px CSS (smallest Ivanova clearly
-          visible, largest inside its row); whiskers 2.2 px with caps
+        comment: Squares from about 12 px to 33 px CSS, the smallest (Ivanova) clearly
+          visible, the largest inside its row; 2.2 px capped whiskers
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,15 +83,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the y band fits the longest label, the drawing fills the
-          canvas, nothing overflows or is clipped
+        comment: 3200x1800 (gate passed); the y band fits the longest label, the drawing
+          fills the canvas, nothing overflows or is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: The x-axis title 'Mean difference in SBP (mmHg) · lines show 95%
-          confidence intervals' names the measure, its unit and the CI level
+        comment: X-axis title 'Mean difference in SBP (mmHg) · lines show 95% confidence
+          intervals' names the measure, its unit and the CI level
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -112,14 +108,14 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised one point: a title/subtitle hierarchy with a subtitle that
-          keys the encodings, and the pooled diamond in the ink token set against
-          the green studies'
+        comment: 'Raised one point: a title/subtitle hierarchy whose subtitle keys
+          the encodings, and the pooled diamond in the ink token set against the green
+          studies'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: 'Raised one point: a thin divider sets the pooled row apart, capped
           whiskers, the y-axis line disabled'
       - id: DE-03
@@ -143,23 +139,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Rows per study with CI lines, the pooled diamond at the bottom, the
-          null line at 0 through all rows, square areas proportional to weight, chronological
-          order, the CI level in the axis title
+        comment: Rows per study with CI lines, pooled diamond at the bottom, null
+          line at 0 through all rows incl. the diamond row, square area proportional
+          to weight, chronological order, CI level in the axis title
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every square, whisker and the diamond sit at their values on the
-          chart's scales; the full CI range is visible
+          chart's scales; full CI range visible; linear axis correct for a mean difference
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Descriptive prefix + mandated title format; single series, the subtitle
-          keys the squares and the diamond (legend N/A)
+          keys squares and diamond (legend N/A)
     data_quality:
       score: 15
       max: 15
@@ -183,10 +179,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: the DL random-effects pooled value is -6.07 [-7.14, -5.00],
-          computed from the CIs; the diamond''s tips read about -7.1 and -5.0 off
-          the axis; the stored weights equal the random-effects weights (Kowalski
-          25.2 % with the narrowest interval, Ivanova 3.4 %)'
+        comment: 'Checked: the DerSimonian-Laird random-effects pooled value recomputes
+          to -6.07 [-7.14, -5.00] from the CIs (tau^2 = 0.67); the diamond tips read
+          about -7.1 and -5.0 off the axis; the stored weights equal the random-effects
+          weights (Kowalski 25.2 % with the narrowest interval, Ivanova 3.4 %)'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> data -> computation -> component; the ForestMarks component
-          is what the MUI X scale hooks need
+        comment: Columns -> data -> computation -> chart; the components are what
+          MUI X asks for (a marker slot and a hook-reading layer)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,36 +221,40 @@ review:
         comment: Default-exported component, skipAnimation, current v9 ChartsContainer
           API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: '0: the file draws the data itself (no series holds data; SVG rects,
-          lines and the polygon in ForestMarks), see the LM-01 defect line'
+        passed: true
+        comment: 'Raised one point: the studies and the pooled value are scatter series
+          MUI X plots; ChartsContainer composition with ScatterPlot, ChartsGrid, ChartsReferenceLine
+          and a y axis whose tickInterval/valueFormatter put each study name at its
+          row'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: '0: the file draws the data itself, so no library-feature credit'
+        comment: 'Raised one point: the ScatterPlot `slots.marker` API, which MUI
+          X calls per datum with its pixel position, renders the capped CI and the
+          weight-sized square, and the diamond for the pooled series'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-12-26T12:12:52Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-26T12:21:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
-  - annotations
-  - patches
   - layer-composition
+  - patches
   - html-export
   patterns: []
-  dataprep: []
+  dataprep:
+  - meta-analysis
   styling:
   - grid-styling
+  - publication-ready

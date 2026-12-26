@@ -1,11 +1,12 @@
 // anyplot.ai
 // forest-basic: Meta-Analysis Forest Plot
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2026-12-26
+// Quality: 86/100 | Updated: 2026-12-26
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
@@ -25,6 +26,10 @@ const Y_PAD_TOP = 0.75;
 const Y_PAD_BOTTOM = 0.95;
 const POOLED_ROW_GAP = 1.6;
 const MAX_MARKER_HALF = 16.5;
+const CAP_HALF = 6;
+const POOLED_HALF_H = 13;
+const STUDIES_ID = "studies";
+const POOLED_ID = "pooled";
 
 const TITLE_HEIGHT = 56;
 const SUBTITLE_HEIGHT = 36;
@@ -100,55 +105,37 @@ const rawXSpan = rawXMax - rawXMin;
 const xMin = rawXMin - rawXSpan * X_PAD_SHARE;
 const xMax = rawXMax + rawXSpan * X_PAD_SHARE;
 
-function ForestMarks() {
+// Marker slot for ScatterPlot: MUI X hands each point its pixel position (x, y) and its series id.
+// A study point draws its capped interval and a weight-sized square; the pooled point draws the diamond.
+function ForestMarker({ seriesId, dataIndex, x, y }: { seriesId: string | number; dataIndex: number; x: number; y: number }) {
   const xScale = useXScale() as (v: number) => number;
-  const yScale = useYScale() as (v: number) => number;
-  const drawingArea = useDrawingArea();
-
-  const dividerY = yScale((rows[rows.length - 1].y + overallY) / 2);
-  const capHalf = 6;
-
-  const cyOverall = yScale(overallY);
-  const xL = xScale(pooledLower);
-  const xC = xScale(pooledEffect);
-  const xU = xScale(pooledUpper);
-  const halfH = 13;
-
+  if (seriesId === POOLED_ID) {
+    return (
+      <polygon
+        points={`${xScale(pooledLower)},${y} ${x},${y - POOLED_HALF_H} ${xScale(pooledUpper)},${y} ${x},${y + POOLED_HALF_H}`}
+        fill={t.ink}
+      />
+    );
+  }
+  const r = rows[dataIndex];
+  const x1 = xScale(r.lower);
+  const x2 = xScale(r.upper);
   return (
     <g>
-      <line
-        x1={drawingArea.left}
-        x2={drawingArea.left + drawingArea.width}
-        y1={dividerY}
-        y2={dividerY}
-        stroke={t.grid}
-        strokeWidth={1}
-      />
-
-      {rows.map((r) => {
-        const cx = xScale(r.effect);
-        const cy = yScale(r.y);
-        const x1 = xScale(r.lower);
-        const x2 = xScale(r.upper);
-        const half = r.halfSize;
-        return (
-          <g key={r.name}>
-            <line x1={x1} x2={x2} y1={cy} y2={cy} stroke={t.palette[0]} strokeWidth={2.2} />
-            <line x1={x1} x2={x1} y1={cy - capHalf} y2={cy + capHalf} stroke={t.palette[0]} strokeWidth={2.2} />
-            <line x1={x2} x2={x2} y1={cy - capHalf} y2={cy + capHalf} stroke={t.palette[0]} strokeWidth={2.2} />
-            <rect x={cx - half} y={cy - half} width={half * 2} height={half * 2} fill={t.palette[0]} />
-          </g>
-        );
-      })}
-
-      <g>
-        <polygon
-          points={`${xL},${cyOverall} ${xC},${cyOverall - halfH} ${xU},${cyOverall} ${xC},${cyOverall + halfH}`}
-          fill={t.ink}
-        />
-      </g>
+      <line x1={x1} x2={x2} y1={y} y2={y} stroke={t.palette[0]} strokeWidth={2.2} />
+      <line x1={x1} x2={x1} y1={y - CAP_HALF} y2={y + CAP_HALF} stroke={t.palette[0]} strokeWidth={2.2} />
+      <line x1={x2} x2={x2} y1={y - CAP_HALF} y2={y + CAP_HALF} stroke={t.palette[0]} strokeWidth={2.2} />
+      <rect x={x - r.halfSize} y={y - r.halfSize} width={r.halfSize * 2} height={r.halfSize * 2} fill={t.palette[0]} />
     </g>
   );
+}
+
+// Thin divider between the studies and the pooled row, positioned by the chart's scale
+function PooledDivider() {
+  const yScale = useYScale() as (v: number) => number;
+  const area = useDrawingArea();
+  const dividerY = yScale((rows[rows.length - 1].y + overallY) / 2);
+  return <line x1={area.left} x2={area.left + area.width} y1={dividerY} y2={dividerY} stroke={t.grid} strokeWidth={1} />;
 }
 
 export default function Chart() {
@@ -193,7 +180,22 @@ export default function Chart() {
         width={chartWidth}
         height={chartHeight}
         margin={MARGIN}
-        series={[]}
+        series={[
+          {
+            type: "scatter",
+            id: STUDIES_ID,
+            label: "Studies",
+            color: t.palette[0],
+            data: rows.map((r) => ({ x: r.effect, y: r.y, id: r.name })),
+          },
+          {
+            type: "scatter",
+            id: POOLED_ID,
+            label: POOLED_LABEL,
+            color: t.ink,
+            data: [{ x: pooledEffect, y: overallY, id: POOLED_ID }],
+          },
+        ]}
         xAxis={[
           {
             scaleType: "linear",
@@ -229,7 +231,8 @@ export default function Chart() {
           labelStyle={{ fontSize: 14, fill: t.inkSoft }}
           lineStyle={{ stroke: t.inkSoft, strokeDasharray: "6 4", strokeWidth: 1.5 }}
         />
-        <ForestMarks />
+        <PooledDivider />
+        <ScatterPlot slots={{ marker: ForestMarker }} />
         <ChartsXAxis />
         <ChartsYAxis />
       </ChartsContainer>
