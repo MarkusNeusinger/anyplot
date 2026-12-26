@@ -1,7 +1,8 @@
 // anyplot.ai
 // scatter-3d: 3D Scatter Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 90/100 | Updated: 2026-12-26
+//# anyplot-orientation: square
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -13,154 +14,177 @@ import { useXScale, useYScale } from "@mui/x-charts/hooks";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const GROUND_ANGLE = (15 * Math.PI) / 180; // screen angle of the x and z axes below the horizontal
-const HEIGHT_SHARE = 0.8; // drawn length of the y axis relative to the x and z axes
+const NEIGHBOR_DISTANCE = 2.9; // Å between nearest gold neighbors (face-centred cubic lattice)
+const MAX_SQUARED_SHELL = 20; // lattice sites up to this squared distance (in (a/2)² units) form the particle
+const ENERGY_CORE = -3.8; // eV per atom at the center
+const ENERGY_SHELL = -2.7; // eV per atom at the outer shell
+const AZIMUTH = (-57 * Math.PI) / 180; // camera direction seen from above: x rises to the right, y to the back
+const ELEVATION = (24 * Math.PI) / 180; // camera height above the floor
 const TICK_TARGET = 5; // about this many ticks per axis
 const NICE_STEPS = [1, 2, 2.5, 5, 10]; // tick steps per power of ten
-const MARKER_SIZES = [5.5, 8.5, 12]; // px per depth tertile, far to near
-const DEPTH_NAMES = ["Far", "Mid", "Near"];
-const MARKER_ALPHA_HEX = "D9"; // ~85 % opacity so interior points show through
-const LABEL_OUT = 0.06; // tick labels sit this far outside the box, in box units
-const TITLE_OUT = 0.17; // axis titles sit this far outside the box, in box units
-const PAD_SHARE = 0.03; // padding around the projected box as a share of its span
+const RADIUS_FAR = 8; // marker radius in px of the farthest atom
+const RADIUS_NEAR = 15; // marker radius in px of the nearest atom
+const LABEL_OUT = 0.05; // tick labels sit this far outside the box, as a share of the box edge
+const TITLE_OUT = 0.15; // axis titles sit this far outside the box, as a share of the box edge
+const PAD_SHARE = 0.02; // padding around the projected box as a share of its span
+const COLOR_STEP = 0.2; // a label on the color bar every 0.2 eV
 
 // Columns: set these to your data's column names
 const X = "x (Å)"; // role: x
 const Y = "y (Å)"; // role: y
 const Z = "z (Å)"; // role: z
-const ENERGY = "Potential energy (eV)"; // role: color
+const ENERGY = "Energy per atom (eV)"; // role: color
 
 // Data: replace this block with your own records, one object per row
-// Simulated molecular-dynamics snapshot: three nanocluster fragments in a 100 Å (10 nm) cell;
-// each atom's potential energy rises with its distance from its fragment's core.
+// An invented gold nanoparticle: the 201 face-centred cubic sites nearest to one atom, with
+// neighbors 2.9 Å apart. The energy per atom rises from the core to the outer shell.
 const data = (() => {
-  let state = 7;
-  const uniform = () => {
-    state = (state * 16807) % 2147483647;
-    return (state - 1) / 2147483646;
-  };
-  const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(uniform(), 1e-9))) * Math.cos(2 * Math.PI * uniform());
-  const fragments = [
-    { center: [22, 74, 30], sigma: 7, count: 55 },
-    { center: [78, 32, 68], sigma: 8, count: 55 },
-    { center: [42, 20, 84], sigma: 6, count: 45 },
-  ];
-  const rows = [];
-  fragments.forEach(({ center, sigma, count }) => {
-    for (let i = 0; i < count; i += 1) {
-      const position = center.map((c) => Math.min(99, Math.max(1, c + gaussian() * sigma)));
-      const distance = Math.hypot(...position.map((p, k) => p - center[k]));
-      const energy = -6.4 + 0.062 * distance + gaussian() * 0.22;
-      rows.push({
-        [X]: Number(position[0].toFixed(2)),
-        [Y]: Number(position[1].toFixed(2)),
-        [Z]: Number(position[2].toFixed(2)),
-        [ENERGY]: Number(energy.toFixed(3)),
-      });
+  const half = NEIGHBOR_DISTANCE / Math.SQRT2; // half the cubic cell edge
+  const reach = Math.ceil(Math.sqrt(MAX_SQUARED_SHELL));
+  const sites = [];
+  for (let i = -reach; i <= reach; i += 1) {
+    for (let j = -reach; j <= reach; j += 1) {
+      for (let k = -reach; k <= reach; k += 1) {
+        if ((i + j + k) % 2 === 0 && i * i + j * j + k * k <= MAX_SQUARED_SHELL) sites.push([i, j, k]);
+      }
     }
+  }
+  const rMax = Math.sqrt(MAX_SQUARED_SHELL);
+  return sites.map(([i, j, k]) => {
+    const share = Math.hypot(i, j, k) / rMax;
+    return {
+      [X]: Number((i * half).toFixed(3)),
+      [Y]: Number((j * half).toFixed(3)),
+      [Z]: Number((k * half).toFixed(3)),
+      [ENERGY]: Number((ENERGY_CORE + (ENERGY_SHELL - ENERGY_CORE) * share ** 2).toFixed(3)),
+    };
   });
-  return rows;
 })();
 
 // Plot: reads only data and the constants above
-// Each axis spans the data extent rounded out to nice ticks; box coordinates run 0 to 1
-const [xAxisInfo, yAxisInfo, zAxisInfo] = [X, Y, Z].map((column) => {
+// All three axes share one scale: each spans the same length, rounded out to nice ticks
+const columns = [X, Y, Z];
+const ranges = columns.map((column) => {
   const values = data.map((d) => d[column]);
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const raw = (hi - lo) / TICK_TARGET;
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const step = NICE_STEPS.find((s) => s * magnitude >= raw) * magnitude;
-  const start = Math.floor(lo / step) * step;
-  const end = Math.ceil(hi / step) * step;
-  const ticks = Array.from({ length: Math.round((end - start) / step) + 1 }, (_, k) => Number((start + k * step).toFixed(6)));
-  return { column, start, span: end - start, ticks };
+  return [Math.min(...values), Math.max(...values)];
 });
-const xTicks = xAxisInfo.ticks.map((v) => ({ v, at: (v - xAxisInfo.start) / xAxisInfo.span }));
-const yTicks = yAxisInfo.ticks.map((v) => ({ v, at: (v - yAxisInfo.start) / yAxisInfo.span }));
-const zTicks = zAxisInfo.ticks.map((v) => ({ v, at: (v - zAxisInfo.start) / zAxisInfo.span }));
+const edge = Math.max(...ranges.map(([lo, hi]) => hi - lo));
+const rawStep = edge / TICK_TARGET;
+const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+const step = NICE_STEPS.find((s) => s * magnitude >= rawStep) * magnitude;
+const half = Math.ceil(edge / 2 / step) * step;
+const axes = ranges.map(([lo, hi]) => {
+  const center = Math.round((lo + hi) / 2 / step) * step;
+  const start = center - half;
+  const ticks = Array.from({ length: Math.round((2 * half) / step) + 1 }, (_, k) => Number((start + k * step).toFixed(6)));
+  return { start, end: center + half, ticks };
+});
+const [[x0, x1], [y0, y1], [z0, z1]] = axes.map(({ start, end }) => [start, end]);
+const [xTicks, yTicks, zTicks] = axes.map(({ ticks }) => ticks);
+const span = 2 * half;
 
-// Fixed oblique view: box point (u, v, w) maps to chart units by this matrix; (1, 0, 1) is the nearest corner
-const PROJ = [
-  [Math.cos(GROUND_ANGLE), 0, -Math.cos(GROUND_ANGLE)],
-  [-Math.sin(GROUND_ANGLE), HEIGHT_SHARE, -Math.sin(GROUND_ANGLE)],
+// Orthographic view from above: screen right, screen up and the direction to the camera
+const toCamera = [Math.cos(ELEVATION) * Math.cos(AZIMUTH), Math.cos(ELEVATION) * Math.sin(AZIMUTH), Math.sin(ELEVATION)];
+const toRight = [-Math.sin(AZIMUTH), Math.cos(AZIMUTH), 0];
+const toUp = [
+  toCamera[1] * toRight[2] - toCamera[2] * toRight[1],
+  toCamera[2] * toRight[0] - toCamera[0] * toRight[2],
+  toCamera[0] * toRight[1] - toCamera[1] * toRight[0],
 ];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const project = (p) => [dot(p, toRight), dot(p, toUp)];
 
 // Back panes (floor and the two far walls) with grid lines at the ticks
 const panes = [
-  [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
-  [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]],
-  [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
-].map((corners) => corners.map(([u, v, w]) => PROJ.map(([a, b, c]) => a * u + b * v + c * w)));
+  [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]],
+  [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]],
+  [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]],
+].map((corners) => corners.map(project));
 const gridLines = [
-  ...xTicks.map(({ at }) => [[at, 0, 0], [at, 0, 1]]),
-  ...zTicks.map(({ at }) => [[0, 0, at], [1, 0, at]]),
-  ...xTicks.map(({ at }) => [[at, 0, 0], [at, 1, 0]]),
-  ...yTicks.map(({ at }) => [[0, at, 0], [1, at, 0]]),
-  ...zTicks.map(({ at }) => [[0, 0, at], [0, 1, at]]),
-  ...yTicks.map(({ at }) => [[0, at, 0], [0, at, 1]]),
-].map((ends) => ends.map(([u, v, w]) => PROJ.map(([a, b, c]) => a * u + b * v + c * w)));
+  ...xTicks.map((v) => [[v, y0, z0], [v, y1, z0]]),
+  ...yTicks.map((v) => [[x0, v, z0], [x1, v, z0]]),
+  ...yTicks.map((v) => [[x0, v, z0], [x0, v, z1]]),
+  ...zTicks.map((v) => [[x0, y0, v], [x0, y1, v]]),
+  ...xTicks.map((v) => [[v, y1, z0], [v, y1, z1]]),
+  ...zTicks.map((v) => [[x0, y1, v], [x1, y1, v]]),
+].map((ends) => ends.map(project));
+// The three front edges that carry the axes
 const axisEdges = [
-  [[0, 0, 1], [1, 0, 1]],
-  [[1, 0, 0], [1, 0, 1]],
-  [[0, 0, 1], [0, 1, 1]],
-].map((ends) => ends.map(([u, v, w]) => PROJ.map(([a, b, c]) => a * u + b * v + c * w)));
+  [[x0, y0, z0], [x1, y0, z0]],
+  [[x1, y0, z0], [x1, y1, z0]],
+  [[x0, y0, z0], [x0, y0, z1]],
+].map((ends) => ends.map(project));
 
-// Tick labels just outside the three outer edges, axis titles further out and turned along them.
-// Two corners are shared: x starts where y does and z ends where x does, so the x start and the
-// z end stay unlabelled and each corner label belongs to one axis only
+// Tick labels just outside the three front edges, axis titles further out and turned along them
+const out = LABEL_OUT * span;
 const tickLabels = [
-  ...xTicks.filter(({ at }) => at > 0).map(({ v, at }) => ({ text: `${v}`, box: [at, -LABEL_OUT, 1 + LABEL_OUT], anchor: "end" })),
-  ...zTicks.filter(({ at }) => at < 1).map(({ v, at }) => ({ text: `${v}`, box: [1 + LABEL_OUT, -LABEL_OUT, at], anchor: "start" })),
-  ...yTicks.map(({ v, at }) => ({ text: `${v}`, box: [-LABEL_OUT / 2, at, 1 + LABEL_OUT / 2], anchor: "end" })),
-].map((label) => ({ ...label, at: PROJ.map(([a, b, c]) => a * label.box[0] + b * label.box[1] + c * label.box[2]) }));
-const groundDeg = (GROUND_ANGLE * 180) / Math.PI;
+  ...xTicks.map((v) => ({ text: `${v}`, at: project([v, y0 - out, z0 - out]), anchor: "middle" })),
+  ...yTicks.map((v) => ({ text: `${v}`, at: project([x1 + out, v, z0 - out]), anchor: "start" })),
+  ...zTicks.map((v) => ({ text: `${v}`, at: project([x0 - out, y0 - out, v]), anchor: "end" })),
+];
+const titleOut = TITLE_OUT * span;
+const turn = ([ax, ay], [bx, by]) => (-Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
 const axisTitles = [
-  { text: X, box: [0.5, -TITLE_OUT, 1], rotate: groundDeg },
-  { text: Z, box: [1, -TITLE_OUT, 0.5], rotate: -groundDeg },
-  { text: Y, box: [-TITLE_OUT / 2, 0.5, 1 + TITLE_OUT / 2], rotate: -90 },
-].map((title) => ({ ...title, at: PROJ.map(([a, b, c]) => a * title.box[0] + b * title.box[1] + c * title.box[2]) }));
+  { text: X, at: project([(x0 + x1) / 2, y0 - titleOut, z0 - titleOut]), rotate: turn(project([x0, y0, z0]), project([x1, y0, z0])) },
+  { text: Y, at: project([x1 + titleOut, (y0 + y1) / 2, z0 - titleOut]), rotate: turn(project([x1, y0, z0]), project([x1, y1, z0])) },
+  { text: Z, at: project([x0 - titleOut * 1.2, y0 - titleOut * 1.2, (z0 + z1) / 2]), rotate: -90 },
+];
 
-// Points far to near, so nearer markers paint over farther ones; marker size marks the depth tertile
-const points = data
+// Atoms far to near, so nearer markers paint over farther ones; each marker's radius grows with nearness
+const nearness = data.map((d) => dot([d[X], d[Y], d[Z]], toCamera));
+const nearMin = Math.min(...nearness);
+const nearMax = Math.max(...nearness);
+const atoms = data
   .map((d, i) => {
-    const u = (d[X] - xAxisInfo.start) / xAxisInfo.span;
-    const v = (d[Y] - yAxisInfo.start) / yAxisInfo.span;
-    const w = (d[Z] - zAxisInfo.start) / zAxisInfo.span;
-    const [px, py] = PROJ.map(([a, b, c]) => a * u + b * v + c * w);
-    return { id: i, x: px, y: py, z: d[ENERGY], depth: u + w, vx: d[X], vy: d[Y], vz: d[Z] };
+    const [px, py] = project([d[X], d[Y], d[Z]]);
+    const share = (nearness[i] - nearMin) / (nearMax - nearMin || 1);
+    return { id: i, x: px, y: py, z: d[ENERGY], near: nearness[i], size: RADIUS_FAR + (RADIUS_NEAR - RADIUS_FAR) * share, row: d };
   })
-  .sort((a, b) => a.depth - b.depth);
-const series = MARKER_SIZES.map((markerSize, tier) => ({
+  .sort((a, b) => a.near - b.near);
+const series = atoms.map((atom) => ({
   type: "scatter" as const,
-  id: `depth-${tier}`,
-  label: DEPTH_NAMES[tier],
-  markerSize,
+  id: `atom-${atom.id}`,
+  label: "Atom",
+  markerSize: atom.size,
   zAxisId: "energy",
-  data: points.filter((_, i) => Math.floor((i * MARKER_SIZES.length) / points.length) === tier),
-  valueFormatter: (p: any) => `${X} ${p.vx}, ${Y} ${p.vy}, ${Z} ${p.vz}; ${ENERGY} ${p.z}`,
+  data: [{ id: atom.id, x: atom.x, y: atom.y, z: atom.z }],
+  valueFormatter: () =>
+    `${X} ${atom.row[X].toFixed(1)}, ${Y} ${atom.row[Y].toFixed(1)}, ${Z} ${atom.row[Z].toFixed(1)}; ${ENERGY} ${atom.row[ENERGY].toFixed(2)}`,
 }));
 
+// Colors: the marks ramp of the theme, opaque, from the lowest to the highest energy
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 const energies = data.map((d) => d[ENERGY]);
 const energyMin = Math.min(...energies);
 const energyMax = Math.max(...energies);
-// The size glyphs take the middle of the energy ramp at the markers' alpha, so they match the marks
-const midRamp = `rgb(${[1, 3, 5]
-  .map((i) => (parseInt(t.seq[0].slice(i, i + 2), 16) + parseInt(t.seq[1].slice(i, i + 2), 16)) / 2)
-  .join(", ")})`;
-const markerAlpha = parseInt(MARKER_ALPHA_HEX, 16) / 255;
+const colorTicks = Array.from(
+  { length: Math.floor((energyMax - energyMin) / COLOR_STEP + 1e-9) + 1 },
+  (_, k) => Number((Math.ceil(energyMin / COLOR_STEP - 1e-9) * COLOR_STEP + k * COLOR_STEP).toFixed(6)),
+).filter((v) => v <= energyMax + 1e-9);
 
 // Chart units per px are equal on both screen axes, so the box keeps its shape
-const TITLE = "scatter-3d · javascript · muix · anyplot.ai";
-const SUBTITLE = `n = ${data.length} · fixed oblique view, larger markers are nearer`;
-const HEADER_HEIGHT = 84;
-const SIDE_WIDTH = 230;
-const MARGIN = { top: 16, right: 24, bottom: 24, left: 24 };
+const TITLE = "Gold Nanoparticle · scatter-3d · javascript · muix · anyplot.ai";
+const SUBTITLE = `${data.length} atoms · larger markers are nearer`;
+const HEADER_HEIGHT = 96;
+const SIDE_WIDTH = 190;
+const BAR_HEIGHT = 440;
+const BAR_THICKNESS = 18;
+const BAR_INSET = 8; // the legend draws its gradient this far below the top of its box
+const MARGIN = { top: 8, right: 8, bottom: 16, left: 8 };
 const chartWidth = window.ANYPLOT_SIZE.width - SIDE_WIDTH;
 const chartHeight = window.ANYPLOT_SIZE.height - HEADER_HEIGHT;
 const drawRatio = (chartWidth - MARGIN.left - MARGIN.right) / (chartHeight - MARGIN.top - MARGIN.bottom);
-const extentX = [...panes.flat(), ...tickLabels.map((l) => l.at), ...axisTitles.map((l) => l.at)].map((p) => p[0]);
-const extentY = [...panes.flat(), ...tickLabels.map((l) => l.at), ...axisTitles.map((l) => l.at)].map((p) => p[1]);
+const extent = [...panes.flat(), ...tickLabels.map((l) => l.at), ...axisTitles.map((l) => l.at)];
+const extentX = extent.map((p) => p[0]);
+const extentY = extent.map((p) => p[1]);
 const centerX = (Math.min(...extentX) + Math.max(...extentX)) / 2;
 const centerY = (Math.min(...extentY) + Math.max(...extentY)) / 2;
 const halfY =
@@ -255,12 +279,7 @@ export default function Chart() {
         zAxis={[
           {
             id: "energy",
-            colorMap: {
-              type: "continuous",
-              min: energyMin,
-              max: energyMax,
-              color: [`${t.seq[0]}${MARKER_ALPHA_HEX}`, `${t.seq[1]}${MARKER_ALPHA_HEX}`],
-            },
+            colorMap: { type: "continuous", min: energyMin, max: energyMax, color: (v: number) => rampAt(t.seqMarks, v) },
           },
         ]}
         skipAnimation
@@ -271,35 +290,34 @@ export default function Chart() {
             <ScatterPlot />
             <BoxLabels />
           </ChartsSurface>
-          <div style={{ width: SIDE_WIDTH, display: "flex", flexDirection: "column", gap: 14, paddingRight: 32 }}>
+          <div style={{ width: SIDE_WIDTH, display: "flex", flexDirection: "column", gap: 14, paddingRight: 8 }}>
             <div style={{ fontSize: 16, fontWeight: 500, color: t.ink }}>{ENERGY}</div>
-            <ContinuousColorLegend
-              axisDirection="z"
-              axisId="energy"
-              direction="vertical"
-              labelPosition="end"
-              thickness={16}
-              minLabel={({ value }) => Number(value).toFixed(2)}
-              maxLabel={({ value }) => Number(value).toFixed(2)}
-              sx={{ height: 260, fontSize: 14, color: t.inkSoft }}
-            />
-            <div style={{ fontSize: 16, fontWeight: 500, color: t.ink, marginTop: 24 }}>Marker size</div>
-            {DEPTH_NAMES.map((name, tier) => (
-              <div key={name} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: t.inkSoft }}>
-                <span style={{ width: 26, display: "flex", justifyContent: "center" }}>
-                  <span
-                    style={{
-                      width: MARKER_SIZES[tier] * 2,
-                      height: MARKER_SIZES[tier] * 2,
-                      borderRadius: "50%",
-                      background: midRamp,
-                      opacity: markerAlpha,
-                    }}
-                  />
-                </span>
-                {name}
-              </div>
-            ))}
+            <div style={{ position: "relative", height: BAR_HEIGHT + 2 * BAR_INSET }}>
+              <ContinuousColorLegend
+                axisDirection="z"
+                axisId="energy"
+                direction="vertical"
+                minLabel=""
+                maxLabel=""
+                thickness={BAR_THICKNESS}
+                sx={{ height: BAR_HEIGHT }}
+              />
+              {colorTicks.map((v) => (
+                <div
+                  key={v}
+                  style={{
+                    position: "absolute",
+                    left: BAR_THICKNESS + 16,
+                    top: BAR_INSET + (1 - (v - energyMin) / (energyMax - energyMin)) * BAR_HEIGHT,
+                    transform: "translateY(-50%)",
+                    fontSize: 14,
+                    color: t.inkSoft,
+                  }}
+                >
+                  {v.toFixed(1)}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
         <ChartsTooltip trigger="item" />
