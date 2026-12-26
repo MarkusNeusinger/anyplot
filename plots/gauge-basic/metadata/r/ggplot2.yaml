@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: gauge-basic
 created: '2026-06-30T21:39:58Z'
-updated: '2026-12-06T19:30:28Z'
+updated: '2026-12-26T09:29:49Z'
 generated_by: claude-sonnet
-workflow_run: 47691308825
+workflow_run: 51927579698
 issue: 857
 language_version: 4.6.1
 library_version: 4.0.3
@@ -16,27 +16,29 @@ quality_score: 84
 review:
   strengths:
   - Zones are geom_polygon layers with fill mapped to a zone factor through scale_fill_manual,
-    built from the boundary vector so any number of thresholds works
-  - Semantic red/amber/green zones (Imprint matte red, the amber anchor, brand green)
-    change exactly at 30 and 70, at full opacity so the hexes match in both themes
-  - 'Theme tokens reach every element: needle, pivot, value and title in INK, ticks
-    and subtitle in INK_SOFT, separators in PAGE_BG'
-  - Needle ends at the pivot, leaving the large bold 72% value label fully clear below
-    the dial
+    colored by distance from the middle zone so any number of thresholds draws with
+    differing neighbors
+  - Zones change exactly at 60 and 100 bpm, numbered at their boundaries and named
+    Low / Normal / High in bold inks chosen for each fill, so color is never the only
+    signal
+  - 'Theme tokens reach every element: needle, hub and value in INK, ticks and measure
+    name in INK_SOFT, separators in PAGE_BG'
+  - Short needle and lowered value label leave the hub, '68 bpm' and 'Resting pulse'
+    fully separated
   weaknesses:
-  - 'Suggestion: the 0 and 100 end labels could sit level with the arc ends rather
-    than beside the outer tick, so they read as part of the dial.'
+  - 'Suggestion: intermediate ticks every 20 bpm between the boundary numbers would
+    let the reader estimate a reading off the dial alone.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'gauge-basic · r · ggplot2 · anyplot.ai' in dark ink centered on top; tick labels 0-100 every 20 in INK_SOFT outside the ring; subtitle 'Quarterly Sales Attainment' in INK_SOFT; all readable.
-      Data: semi-circular ring with full-opacity matte red 0-30, amber 30-70 and brand green #009E73 70-100, page-colored separators at 30 and 70, faint ring outlines; dark needle from the pivot to 72; large bold '72%' centered below the dial.
+      Chrome: title 'gauge-basic · r · ggplot2 · anyplot.ai' in dark ink centered on top; boundary numbers 40, 60, 100, 140 in INK_SOFT outside the ring; 'Resting pulse' in INK_SOFT below the value; all readable.
+      Data: semi-circular band with amber 'Low' 40-60, brand green #009E73 'Normal' 60-100, amber 'High' 100-140, page-colored separators at 60 and 100, bold dark zone names on the fills; short dark needle from the hub pointing at 68; large bold '68 bpm' centered below the hub.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title in light ink, ticks and subtitle in light grey INK_SOFT; no dark-on-dark text.
-      Data: zone colors identical to the light render (red, amber, green at full opacity); separators flip to the dark page color; needle, pivot and '72%' flip to light ink and read clearly; brand green visible.
+      Chrome: title in light ink, numbers and measure name in light grey INK_SOFT; no dark-on-dark text (zone names stay dark on the light amber and green fills).
+      Data: zone colors identical to the light render; separators flip to the dark page color; needle, hub and '68 bpm' flip to light ink; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -48,50 +50,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, tick labels and subtitle at size 4.4 (about 12.5 pt),
-          value label 17 mm bold; all text readable in both themes
+        comment: Title 12 pt, boundary numbers and measure name at size 4.4 (about
+          12.5 pt), bold zone names at 4.6 in dark ink on the amber and green fills,
+          value at 15 mm bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: the needle stops at the pivot, tick labels sit clear
-          of the ring, value and subtitle are separated'
+        comment: Needle ends at r 0.50, clear of the band and its names; value and
+          measure name sit below the hub with clear air between them
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Zones, needle, pivot and ticks clearly visible in both themes; needle
-          and pivot flip to light ink on dark
+        comment: Zones, needle, hub and boundary ticks clearly visible; needle and
+          hub flip to light ink on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Red and green are never the sole signal: needle position and the
-          large value label carry the reading'
+        comment: Zones are named Low/Normal/High and numbered at 60 and 100, so color
+          is never the sole signal; no red-green pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dial centered with ticks, value and subtitle balanced; nothing cut
-          off; 3200x1800 canvas
+        comment: Dial, value and name balanced and centered on the 3200x1800 canvas;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Ends 0 and 100 labeled, ticks every 20; subtitle names the KPI
+        comment: Ends 40 and 140 labeled; measure 'Resting pulse' with unit bpm beside
+          the value
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Zones in full-opacity matte red #AE3030, amber anchor #DDCC77 and
-          brand green #009E73 (traffic-light semantic exception); hexes identical
-          in both renders; backgrounds correct'
+        comment: 'Brand green #009E73 for the good zone, amber anchor #DDCC77 for
+          caution, identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -101,22 +104,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Deliberate typographic hierarchy beyond the baseline: bold 17 mm
-          value, INK_SOFT ticks and subtitle subordinate to it, compact 12 pt title'
+        comment: 'Typographic hierarchy decided beyond the baseline: a dominant 15
+          mm bold value, the measure name in INK_SOFT beneath it, bold zone names
+          inked for their fills'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored separators cut the zones cleanly and faint INK_SOFT
-          ring outlines finish the arc; ticks set just outside the ring
+        comment: Page-colored separators cut the zones cleanly, faint INK_SOFT ring
+          outlines, ticks only at the zone boundaries and ends keep the dial uncluttered
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the value and its KPI subtitle read the gauge; no hierarchy
-          chosen beyond what the Notes ask'
+        comment: 'Default: the value and zones read the gauge; no hierarchy chosen
+          beyond what the Notes ask'
     spec_compliance:
       score: 15
       max: 15
@@ -126,30 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular gauge with a needle; no unasked layers on this -basic
-          spec
+        comment: Semi-circular needle gauge; no unasked layers on this -basic spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Notes and C1-C5 met: even scale 0-100 with both ends labeled, needle
-          at 72, zones change at 30 and 70 red/amber/green, value centered below the
-          dial'
+        comment: 'Notes and C1-C5 met: clockwise 40-140 with ends labeled, needle
+          at 68, zones change at 60 and 100 with numbers and names, value centered
+          below the gauge with unit, measure named'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Needle angle and zone boundaries computed from the values through
-          val_to_angle(); needle sits at 72
+        comment: Needle angle and zone edges computed by val_to_angle(); 68 sits at
+          about 130 degrees, 28 % along the arc
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; N/A for a legend (single value,
-          conventional zones)
+        comment: Title matches the mandated format; zones carry direct names, so no
+          legend is needed
     data_quality:
       score: 15
       max: 15
@@ -159,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three zones shown, needle in the good zone just past a threshold,
-          prominent value label
+        comment: Three zones, needle, value label, measure name, all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales attainment, a neutral business KPI
+        comment: Resting pulse 68 bpm with the 60-100 bpm adult resting range; neutral
+          health measure
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 % with thresholds 30/70 and value 72 as in the spec example;
-          checked on the render (needle between the 60 and 80 ticks, just past the
-          70 boundary)
+        comment: 'Checked: 60 and 100 bpm limits are the common adult resting range;
+          40-140 spans the usual range; 68 lies clearly inside Normal on the render'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No dead code, no fake UI
+        comment: Growth 187 -> 222 lines carries the general zone count and labels
+          the change request asked for; no dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,9 +222,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: layered geoms with zone fill mapped to a factor through
-          scale_fill_manual, coord_fixed, theme_void; the arc geometry itself is hand-built
-          polygons'
+        comment: 'Default: layered geoms with zone fill mapped through scale_fill_manual,
+          scale_color_identity for label inks, coord_fixed, theme_void'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -230,17 +232,15 @@ review:
         comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T19:27:40Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T09:26:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   - manual-ticks
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready
