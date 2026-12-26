@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-26
@@ -96,7 +96,7 @@ df = pd.DataFrame(
 ids = pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel())
 n = len(ids)
 index = {node: i for i, node in enumerate(ids)}
-# One line per linked pair: repeated rows of the same pair (either direction) count once, with the largest weight
+# One line per linked pair: repeated rows of the same pair (either direction) count once, with their weights added up
 pairs = pd.DataFrame(
     {
         "a": np.minimum(df[SOURCE].map(index), df[TARGET].map(index)),
@@ -104,7 +104,7 @@ pairs = pd.DataFrame(
         WEIGHT: df[WEIGHT],
     }
 )
-pairs = pairs.groupby(["a", "b"], sort=False, as_index=False)[WEIGHT].max()
+pairs = pairs.groupby(["a", "b"], sort=False, as_index=False)[WEIGHT].sum()
 src = pairs["a"].to_numpy()
 tgt = pairs["b"].to_numpy()
 team_by_node = {
@@ -189,7 +189,7 @@ EDGE_SIZE, EDGE_ALPHA, NODE_SIZE, CONNECTIONS = "edge_size", "edge_alpha", "node
 TEAM, NAME, LABEL, LABEL_X, LABEL_Y = "Team", "Name", "label", "label_x", "label_y"
 
 # Edge width and opacity follow weights on a 0 to 1 scale; weights on a larger scale are divided by the largest
-weight = pairs[WEIGHT].to_numpy() / max(1.0, pairs[WEIGHT].max())
+weight = pairs[WEIGHT].to_numpy() / max(1.0, pairs[WEIGHT].sum())
 edges = pd.DataFrame(
     {
         X: positions[src, 0],
