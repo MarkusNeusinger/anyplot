@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circos-basic: Circos Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -14,6 +14,7 @@ import plotly.graph_objects as go
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
+ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -22,82 +23,117 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 GAP_DEG = 2  # gap between neighbouring segments on the outer ring
-MIN_FLOW = 5  # flows at or below this value are too thin to draw as ribbons
+FULL_BAR = 100  # track value that fills a bar completely (percent)
 
 # Columns: set these to your table's column names
-SOURCE = "Source region"  # role: source
-TARGET = "Target region"  # role: target
-FLOW = "Trade flow (billion USD)"  # role: value
-SIZE = "Economic size (index)"  # role: segment_size
-TRACK = "GDP index"  # role: track_data
+SOURCE = "From ward"  # role: source
+TARGET = "To ward"  # role: target
+FLOW = "Patients moved in one month"  # role: value
+TRACK = "Occupied beds"  # role: track_data
 
-# Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
-regions = ["North America", "Europe", "East Asia", "South America", "Africa", "Middle East", "South Asia", "Oceania"]
-sizes = [25, 30, 28, 10, 8, 12, 15, 6]
-track_values = [0.8, 0.95, 0.9, 0.4, 0.25, 0.5, 0.55, 0.3]
-flows = np.array(
-    [
-        [0, 45, 60, 15, 5, 10, 8, 12],
-        [40, 0, 35, 12, 18, 25, 15, 8],
-        [55, 38, 0, 10, 12, 20, 30, 18],
-        [12, 10, 8, 0, 8, 3, 4, 5],
-        [6, 20, 10, 10, 0, 15, 6, 2],
-        [12, 28, 22, 4, 12, 0, 18, 5],
-        [10, 18, 35, 5, 8, 22, 0, 8],
-        [15, 10, 22, 6, 3, 6, 10, 0],
-    ]
-)
-df = pd.DataFrame(
-    [
-        {SOURCE: regions[i], TARGET: regions[j], FLOW: flows[i, j], SIZE: sizes[i], TRACK: track_values[i]}
-        for i in range(len(regions))
-        for j in range(len(regions))
-        if i != j
-    ]
-)
+# Data: replace this block with your own edge list, for example df = pd.read_csv("moves.csv")
+occupied = {
+    "Emergency": 84,
+    "Internal Medicine": 91,
+    "Surgery": 77,
+    "Intensive Care": 95,
+    "Cardiology": 72,
+    "Neurology": 66,
+    "Geriatrics": 88,
+    "Rehabilitation": 58,
+}
+moves = [
+    ("Emergency", "Internal Medicine", 140),
+    ("Internal Medicine", "Emergency", 24),
+    ("Emergency", "Surgery", 95),
+    ("Surgery", "Emergency", 11),
+    ("Emergency", "Intensive Care", 48),
+    ("Intensive Care", "Emergency", 16),
+    ("Emergency", "Cardiology", 56),
+    ("Cardiology", "Emergency", 8),
+    ("Internal Medicine", "Intensive Care", 34),
+    ("Intensive Care", "Internal Medicine", 27),
+    ("Internal Medicine", "Geriatrics", 62),
+    ("Geriatrics", "Internal Medicine", 41),
+    ("Surgery", "Intensive Care", 70),
+    ("Intensive Care", "Surgery", 14),
+    ("Neurology", "Rehabilitation", 38),
+    ("Rehabilitation", "Neurology", 6),
+    ("Geriatrics", "Rehabilitation", 52),
+    ("Rehabilitation", "Geriatrics", 12),
+    ("Cardiology", "Intensive Care", 20),
+    ("Intensive Care", "Cardiology", 9),
+    ("Emergency", "Neurology", 36),
+    ("Internal Medicine", "Cardiology", 29),
+    ("Internal Medicine", "Neurology", 18),
+    ("Surgery", "Rehabilitation", 44),
+    ("Surgery", "Geriatrics", 13),
+    ("Intensive Care", "Neurology", 22),
+    ("Intensive Care", "Rehabilitation", 31),
+    ("Cardiology", "Rehabilitation", 26),
+    ("Neurology", "Geriatrics", 15),
+]
+df = pd.DataFrame([{SOURCE: s, TARGET: t, FLOW: v, TRACK: occupied[s]} for s, t, v in moves])
 
 # Plot: reads only df and the constants above
 names = list(pd.unique(pd.concat([df[SOURCE], df[TARGET]], ignore_index=True)))
-# Segment attributes come from the rows where the segment is the source; others get the median
-segments = df.drop_duplicates(SOURCE).set_index(SOURCE)[[SIZE, TRACK]].reindex(names)
-segments = segments.fillna(segments.median())
 n_segments = len(names)
 position = {name: k for k, name in enumerate(names)}
+src_idx = df[SOURCE].map(position).to_numpy()
+tgt_idx = df[TARGET].map(position).to_numpy()
+values = df[FLOW].to_numpy(dtype=float)
+# Track value per segment: from the rows where the segment is the source, else the median
+track = df.drop_duplicates(SOURCE).set_index(SOURCE)[TRACK].reindex(names)
+track = track.fillna(track.median()).to_numpy(dtype=float)
+flow_of = {(s, t): v for s, t, v in zip(df[SOURCE], df[TARGET], df[FLOW], strict=True)}
 
-available = 360 - GAP_DEG * n_segments
-segment_angles = segments[SIZE].to_numpy() / segments[SIZE].sum() * available
-start_angles = np.concatenate([[0], np.cumsum(segment_angles + GAP_DEG)[:-1]])
-track_scale = segments[TRACK].to_numpy()
+# Every ribbon end is as wide as its value, on one scale: degrees per unit of flow
+deg_per_unit = (360 - GAP_DEG * n_segments) / (2 * values.sum())
 
-# Radii of the layers
+# Ends on each segment, ordered by the clockwise distance to the partner so ribbons do not cross needlessly;
+# for one pair both ways the outgoing end comes first on both segments, which nests the two ribbons
+ends = [[] for _ in range(n_segments)]
+for r in range(len(df)):
+    s, t = src_idx[r], tgt_idx[r]
+    ends[s].append(((t - s) % n_segments, 0, r))
+    ends[t].append(((s - t) % n_segments, 1, r))
+
+# Arc of each segment = its ribbon ends side by side
+spans = {}
+start_angles = np.zeros(n_segments)
+segment_angles = np.zeros(n_segments)
+cursor = 0.0
+for i in range(n_segments):
+    start_angles[i] = cursor
+    angle = start_angles[i]
+    for _, role, r in sorted(ends[i], key=lambda e: (-e[0], e[1])):
+        spans[(r, role)] = (angle, angle + values[r] * deg_per_unit)
+        angle += values[r] * deg_per_unit
+    segment_angles[i] = angle - start_angles[i]
+    cursor = angle + GAP_DEG
+
+# Radii of the layers: ribbons inside, the track around them, the ring outside
 outer_r = 1.0
-inner_r = 0.85
-ribbon_r = 0.80
-track_r_outer = 0.78
-track_r_inner = 0.60
+ring_r = 0.90
+track_r_outer = 0.86
+track_r_inner = 0.70
+ribbon_r = 0.66
 
 fig = go.Figure()
-
-
-def arc_band(theta_start, theta_end, r_out, r_in, n_points):
-    """Closed polygon between two radii over an angular span (degrees)."""
-    theta = np.radians(np.linspace(theta_start, theta_end, n_points))
-    x = np.concatenate([r_out * np.cos(theta), r_in * np.cos(theta[::-1])])
-    y = np.concatenate([r_out * np.sin(theta), r_in * np.sin(theta[::-1])])
-    return np.append(x, x[0]), np.append(y, y[0])
-
 
 # Outer ring segments with labels
 for i, name in enumerate(names):
     mid_deg = start_angles[i] + segment_angles[i] / 2
-    x_arc, y_arc = arc_band(start_angles[i], start_angles[i] + segment_angles[i], outer_r, inner_r, 50)
+    theta = np.radians(np.linspace(start_angles[i], start_angles[i] + segment_angles[i], 60))
+    x_arc = np.concatenate([outer_r * np.cos(theta), ring_r * np.cos(theta[::-1])])
+    y_arc = np.concatenate([outer_r * np.sin(theta), ring_r * np.sin(theta[::-1])])
     fig.add_trace(
         go.Scatter(
-            x=x_arc,
-            y=y_arc,
+            x=np.append(x_arc, x_arc[0]),
+            y=np.append(y_arc, y_arc[0]),
             fill="toself",
             fillcolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
-            line={"color": INK_SOFT, "width": 0.5},
+            line={"color": PAGE_BG, "width": 0.8},
             mode="lines",
             hoverinfo="name",
             name=name,
@@ -108,83 +144,77 @@ for i, name in enumerate(names):
     if 45 < mid_deg < 135:
         xanchor, yanchor = "center", "bottom"
     elif 225 < mid_deg < 315:
-        xanchor, yanchor = "center", "top"
+        side = np.cos(np.radians(mid_deg))
+        xanchor, yanchor = ("left" if side > 0.4 else "right" if side < -0.4 else "center"), "top"
     elif mid_deg <= 45 or mid_deg >= 315:
         xanchor, yanchor = "left", "middle"
     else:
         xanchor, yanchor = "right", "middle"
     fig.add_annotation(
-        x=(outer_r + 0.09) * np.cos(np.radians(mid_deg)),
-        y=(outer_r + 0.09) * np.sin(np.radians(mid_deg)),
-        text=name,
+        x=(outer_r + 0.04) * np.cos(np.radians(mid_deg)),
+        y=(outer_r + 0.04) * np.sin(np.radians(mid_deg)),
+        text=name.replace(" ", "<br>") if len(name) > 12 else name,
         showarrow=False,
         font={"size": 11, "color": INK},
         xanchor=xanchor,
         yanchor=yanchor,
     )
 
-# Ribbons: one per pair, width proportional to the flow value
-max_flow = df[FLOW].max()
-cursor = np.zeros(n_segments)
-for row in df.itertuples(index=False):
-    i, j = position[row[0]], position[row[1]]
-    value = row[2]
-    if i >= j or not value > MIN_FLOW:
-        continue
-    width_i = value / max_flow * segment_angles[i] * 0.3
-    width_j = value / max_flow * segment_angles[j] * 0.3
-    i_start = start_angles[i] + cursor[i]
-    j_start = start_angles[j] + cursor[j]
-    cursor[i] += width_i + 1
-    cursor[j] += width_j + 1
-
-    theta_src = np.radians(np.linspace(i_start, i_start + width_i, 10))
-    theta_tgt = np.radians(np.linspace(j_start, j_start + width_j, 10))
-    x_src, y_src = ribbon_r * np.cos(theta_src), ribbon_r * np.sin(theta_src)
-    x_tgt, y_tgt = ribbon_r * np.cos(theta_tgt), ribbon_r * np.sin(theta_tgt)
-
-    # Quadratic Bezier edges pulled towards the centre
-    t = np.linspace(0, 1, 30)
-
-    def bezier(p0, p1, t=t):
-        return (1 - t) ** 2 * p0 + 2 * (1 - t) * t * 0.2 * p0 + t**2 * p1
-
-    x_ribbon = np.concatenate([x_src, bezier(x_src[-1], x_tgt[0]), x_tgt, bezier(x_tgt[-1], x_src[0]), [x_src[0]]])
-    y_ribbon = np.concatenate([y_src, bezier(y_src[-1], y_tgt[0]), y_tgt, bezier(y_tgt[-1], y_src[0]), [y_src[0]]])
-
-    # Ribbon colour: even blend of the two segment colours
-    c1, c2 = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], IMPRINT_PALETTE[j % len(IMPRINT_PALETTE)]
-    mix = [(int(c1[k : k + 2], 16) + int(c2[k : k + 2], 16)) // 2 for k in (1, 3, 5)]
-    fig.add_trace(
-        go.Scatter(
-            x=x_ribbon,
-            y=y_ribbon,
-            fill="toself",
-            fillcolor=f"#{mix[0]:02x}{mix[1]:02x}{mix[2]:02x}",
-            opacity=0.5,
-            mode="lines",
-            line={"color": INK_SOFT, "width": 0.3},
-            hoverinfo="text",
-            hovertext=f"{names[i]} ↔ {names[j]}: {value}",
-            showlegend=False,
-        )
-    )
-
-# Inner data track: bar height per segment
+# Inner track: a full-scale backdrop per segment and a bar from zero for its value
 for i, name in enumerate(names):
-    height = track_r_inner + (track_r_outer - track_r_inner) * track_scale[i] / track_scale.max()
-    x_bar, y_bar = arc_band(start_angles[i], start_angles[i] + segment_angles[i], height, track_r_inner, 30)
+    theta = np.radians(np.linspace(start_angles[i], start_angles[i] + segment_angles[i], 40))
+    bar_r = track_r_inner + (track_r_outer - track_r_inner) * track[i] / FULL_BAR
+    for radius_out, fillcolor, line_color, opacity, hover in (
+        (track_r_outer, ELEVATED_BG, INK_SOFT, 1.0, "skip"),
+        (bar_r, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], PAGE_BG, 1.0, "text"),
+    ):
+        x_bar = np.concatenate([radius_out * np.cos(theta), track_r_inner * np.cos(theta[::-1])])
+        y_bar = np.concatenate([radius_out * np.sin(theta), track_r_inner * np.sin(theta[::-1])])
+        fig.add_trace(
+            go.Scatter(
+                x=np.append(x_bar, x_bar[0]),
+                y=np.append(y_bar, y_bar[0]),
+                fill="toself",
+                fillcolor=fillcolor,
+                opacity=opacity,
+                mode="lines",
+                line={"color": line_color, "width": 0.4},
+                hoveron="fills",
+                hoverinfo=hover,
+                hovertext=f"{name}: {track[i]:g}% of beds occupied",
+                showlegend=False,
+            )
+        )
+
+# Ribbons: one per row, as wide at both ends as the value, in the color of the source segment
+t = np.linspace(0, 1, 30)
+for r in np.argsort(-values):
+    a0, a1 = spans[(r, 0)]
+    b0, b1 = spans[(r, 1)]
+    src_name, tgt_name = df[SOURCE].iloc[r], df[TARGET].iloc[r]
+    ang_a = np.radians(np.linspace(a0, a1, 12))
+    ang_b = np.radians(np.linspace(b0, b1, 12))
+    xa, ya = ribbon_r * np.cos(ang_a), ribbon_r * np.sin(ang_a)
+    xb, yb = ribbon_r * np.cos(ang_b), ribbon_r * np.sin(ang_b)
+    # Quadratic curves with the control point at the centre join the end of one arc to the start of the next
+    x_ribbon = np.concatenate([xa, (1 - t) ** 2 * xa[-1] + t**2 * xb[0], xb, (1 - t) ** 2 * xb[-1] + t**2 * xa[0]])
+    y_ribbon = np.concatenate([ya, (1 - t) ** 2 * ya[-1] + t**2 * yb[0], yb, (1 - t) ** 2 * yb[-1] + t**2 * ya[0]])
+
+    hover = f"{src_name} → {tgt_name}: {values[r]:g} patients"
+    if (tgt_name, src_name) in flow_of:
+        hover += f"<br>{tgt_name} → {src_name}: {flow_of[(tgt_name, src_name)]:g} patients"
     fig.add_trace(
         go.Scatter(
-            x=x_bar,
-            y=y_bar,
+            x=np.append(x_ribbon, x_ribbon[0]),
+            y=np.append(y_ribbon, y_ribbon[0]),
             fill="toself",
-            fillcolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+            fillcolor=IMPRINT_PALETTE[src_idx[r] % len(IMPRINT_PALETTE)],
             opacity=0.6,
             mode="lines",
-            line={"color": INK_SOFT, "width": 0.3},
+            line={"color": PAGE_BG, "width": 0.4},
+            hoveron="fills",
             hoverinfo="text",
-            hovertext=f"{name} {TRACK}: {track_scale[i]:.2f}",
+            hovertext=hover,
             showlegend=False,
         )
     )
@@ -195,9 +225,12 @@ fig.add_annotation(
     yref="paper",
     x=0.5,
     y=0.0,
-    yanchor="bottom",
+    yanchor="top",
     showarrow=False,
-    text=f"Ribbons: {FLOW}, width ∝ value<br>Inner track: {TRACK}, bar height per region",
+    text=(
+        f"Ribbon width: {FLOW.lower()}, in the color of the ward they leave<br>"
+        f"Inner bar: {TRACK.lower()}, full bar = {FULL_BAR}%"
+    ),
     font={"size": 10, "color": INK_SOFT},
     align="center",
 )
@@ -209,11 +242,11 @@ fig.update_layout(
     height=600,
     title={"text": "circos-basic · python · plotly · anyplot.ai", "font": {"size": 16, "color": INK}, "x": 0.5},
     showlegend=False,
-    xaxis={"visible": False, "range": [-1.5, 1.5], "scaleanchor": "y", "scaleratio": 1},
-    yaxis={"visible": False, "range": [-1.2, 1.2]},
+    xaxis={"visible": False, "range": [-1.36, 1.36], "scaleanchor": "y", "scaleratio": 1},
+    yaxis={"visible": False, "range": [-1.2, 1.17]},
     plot_bgcolor=PAGE_BG,
     paper_bgcolor=PAGE_BG,
-    margin={"l": 20, "r": 20, "t": 45, "b": 35},
+    margin={"l": 10, "r": 10, "t": 40, "b": 52},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
