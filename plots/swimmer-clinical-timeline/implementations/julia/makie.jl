@@ -6,7 +6,6 @@
 using CairoMakie
 using Colors
 using DataFrames
-using Random
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -14,9 +13,8 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Imprint palette, canonical order
+# Imprint palette, canonical order (event marks take positions 2, 4, 6 and 7 plus the amber anchor)
 const IMPRINT_PALETTE = [
     colorant"#009E73",  # 1: brand green
     colorant"#C475FD",  # 2: lavender
@@ -29,16 +27,23 @@ const IMPRINT_PALETTE = [
 ]
 const ANYPLOT_AMBER = colorant"#DDCC77"  # warning anchor outside the categorical pool
 
+# Imprint sequential ramp for marks (bars sit on the page), low -> high, per theme
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
+
 # Constants
-const REF_WEEK = 24.0  # Phase II landmark assessment
-# event type => (color, marker, markersize); semantic colors: response blue/ochre, progression red, adverse event amber
+# event type => (legend label, color, marker, markersize); every mark is outlined in the page color
 const EVENT_STYLES = [
-    "partial_response"    => (IMPRINT_PALETTE[3], :utriangle, 14),
-    "complete_response"   => (IMPRINT_PALETTE[4], :star5,     16),
-    "progressive_disease" => (IMPRINT_PALETTE[5], :dtriangle, 14),
-    "adverse_event"       => (ANYPLOT_AMBER,      :xcross,    14),
+    "ventilation_start" => ("Ventilation start", ANYPLOT_AMBER,      :diamond,   20),
+    "ventilation_end"   => ("Ventilation end",   IMPRINT_PALETTE[2], :rect,      18),
+    "ward_transfer"     => ("Transfer to ward",  IMPRINT_PALETTE[6], :hexagon,   22),
+    "discharge"         => ("Discharge",         IMPRINT_PALETTE[8], :star5,     26),
+    "death"             => ("Death",             IMPRINT_PALETTE[5], :xcross,    26),
+    "ongoing"           => ("Still in hospital", INK,                :rtriangle, 24),
 ]
-const ONGOING = "ongoing"
+const MARK_OUTLINE = 2.5
+const FONT_SCALE   = 1.5  # all text at one and a half times the base sizes
 
 # Columns: set these to your table's column names
 const PATIENT  = "patient_id"   # role: patient_id
@@ -47,37 +52,47 @@ const EVT_TIME = "event_time"   # role: event_time
 const EVT_TYPE = "event_type"   # role: event_type
 const GROUP    = "group"        # role: group
 
-# Data: Phase II oncology trial, anti-PD-1 + chemo vs. chemo alone; one row per event, one row for a patient without events
-Random.seed!(42)
-n_pat = 25
-arms = shuffle(vcat(fill("Arm A — Experimental", 13), fill("Arm B — Control", 12)))
-exp_arm = "Arm A — Experimental"
-dur_raw = [a == exp_arm ? 10.0 + rand() * 42.0 : 4.0 + rand() * 28.0 for a in arms]
-cont_raw = [a == exp_arm ? rand() < 0.46 : rand() < 0.25 for a in arms]
-order = sortperm(dur_raw)
+# Data: 24 invented hospital stays with severe pneumonia; one row per event, one row for a patient without events
+# (patient, age group, days in hospital, outcome, ventilation start, ventilation end, transfer to ward); marks are at least 2 days apart
+stays = [
+    ("PT-17", "50–69 years", 47, "ongoing",   3, 15, 24),
+    ("PT-04", "70+ years",   42, "ongoing",   2, 20, 31),
+    ("PT-09", "70+ years",   38, "ongoing",   1, 17, missing),
+    ("PT-12", "50–69 years", 35, "discharge", 2, 11, 19),
+    ("PT-02", "70+ years",   31, "death",     2, 14, missing),
+    ("PT-20", "18–49 years", 29, "discharge", 3, 12, 20),
+    ("PT-15", "50–69 years", 27, "ongoing",   4, 13, 21),
+    ("PT-06", "70+ years",   23, "death",     3, 12, 17),
+    ("PT-23", "50–69 years", 21, "discharge", 1,  7, 14),
+    ("PT-11", "70+ years",   19, "ongoing",   2,  9, missing),
+    ("PT-01", "18–49 years", 17, "discharge", 2,  6, 11),
+    ("PT-19", "50–69 years", 15, "death",     1,  8, missing),
+    ("PT-08", "70+ years",   14, "ongoing",   3, missing, missing),
+    ("PT-24", "50–69 years", 12, "discharge", 2,  6,  9),
+    ("PT-14", "18–49 years", 11, "ongoing",   4,  8, missing),
+    ("PT-03", "70+ years",    9, "death",     2, missing, missing),
+    ("PT-18", "50–69 years",  8, "ongoing",   1,  4,  6),
+    ("PT-10", "18–49 years",  8, "discharge", 2,  5, missing),
+    ("PT-22", "50–69 years",  7, "discharge", missing, missing, 3),
+    ("PT-07", "18–49 years",  6, "discharge", missing, missing, 2),
+    ("PT-13", "70+ years",    6, "discharge", 1,  3, missing),
+    ("PT-16", "18–49 years",  5, "discharge", missing, missing, 2),
+    ("PT-05", "18–49 years",  5, "discharge", 1,  3, missing),
+    ("PT-21", "70+ years",    4, "death",     1, missing, missing),
+]
 rows_pid, rows_dur, rows_t, rows_ev, rows_grp = String[], Float64[], Union{Missing, Float64}[], Union{Missing, String}[], String[]
-for k in order
-    d, a = dur_raw[k], arms[k]
-    evs = Tuple{String, Float64}[]
-    if d > 6.0 && rand() < (a == exp_arm ? 0.65 : 0.40)
-        push!(evs, ("partial_response", d * (0.15 + rand() * 0.35)))
-    end
-    if d > 22.0 && rand() < (a == exp_arm ? 0.38 : 0.10)
-        push!(evs, ("complete_response", d * (0.42 + rand() * 0.28)))
-    end
-    if !cont_raw[k] && rand() < (a == exp_arm ? 0.22 : 0.58)
-        push!(evs, ("progressive_disease", min(d * (0.68 + rand() * 0.28), d * 0.97)))
-    end
-    if rand() < 0.38
-        push!(evs, ("adverse_event", d * (0.08 + rand() * 0.65)))
-    end
-    cont_raw[k] && push!(evs, ("ongoing", d))
-    for (ev, t) in (isempty(evs) ? [(missing, missing)] : evs)
-        push!(rows_pid, "PT-$(lpad(k, 3, '0'))")
-        push!(rows_dur, d)
+for (pid, grp, dur, outcome, vent_start, vent_end, ward) in stays
+    events = [
+        ("ventilation_start", vent_start), ("ventilation_end", vent_end),
+        ("ward_transfer", ward), (outcome, dur),
+    ]
+    for (ev, t) in events
+        ismissing(t) && continue
+        push!(rows_pid, pid)
+        push!(rows_dur, dur)
         push!(rows_t, t)
         push!(rows_ev, ev)
-        push!(rows_grp, a)
+        push!(rows_grp, grp)
     end
 end
 df = DataFrame(PATIENT => rows_pid, DURATION => rows_dur, EVT_TIME => rows_t, EVT_TYPE => rows_ev, GROUP => rows_grp)
@@ -88,29 +103,31 @@ labels = patients[!, PATIENT]
 n_patients = length(labels)
 ypos = Dict(p => i for (i, p) in enumerate(labels))
 groups = sort(unique(patients[!, GROUP]))
-group_color(g) = IMPRINT_PALETTE[findfirst(==(g), groups)]
-ongoing_ids = Set(df[df[!, EVT_TYPE] .=== ONGOING, PATIENT])
+group_colors = [get(ANYPLOT_SEQ_MARKS, (i - 1) / max(length(groups) - 1, 1)) for i in eachindex(groups)]   # even steps of the marks ramp
+bar_color = Dict(g => c for (g, c) in zip(groups, group_colors))
 max_dur = maximum(patients[!, DURATION])
+tick_step = max_dur <= 60 ? 5 : max_dur <= 120 ? 10 : 20   # a labeled tick every 5 days, wider on longer axes
+tick_max = ceil(Int, max_dur / tick_step) * tick_step
 
 fig = Figure(
     size            = (1600, 900),
-    fontsize        = 14,
+    fontsize        = 14 * FONT_SCALE,
     backgroundcolor = PAGE_BG,
 )
 
-title_str = "swimmer-clinical-timeline · julia · makie · anyplot.ai"
-title_sz  = round(Int, 20 * min(1.0, 67 / length(title_str)))
+title_str = "Severe Pneumonia · swimmer-clinical-timeline · julia · makie · anyplot.ai"
+title_sz  = round(Int, 20 * FONT_SCALE * min(1.0, 67 / length(title_str)))
 
 ax = Axis(
     fig[1, 1];
     title             = title_str,
     titlesize         = title_sz,
     titlecolor        = INK,
-    xlabel            = "Time on Study (weeks)",
-    xlabelsize        = 14,
+    xlabel            = "Time in hospital (days)",
+    xlabelsize        = 14 * FONT_SCALE,
     xlabelcolor       = INK,
-    xticklabelsize    = 12,
-    yticklabelsize    = 12,
+    xticklabelsize    = 12 * FONT_SCALE,
+    yticklabelsize    = 12 * FONT_SCALE,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     xtickcolor        = INK_SOFT,
@@ -123,36 +140,21 @@ ax = Axis(
     xgridvisible      = true,
     ygridvisible      = false,
     xgridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.12),
+    xticks            = 0:tick_step:tick_max,
     yticks            = (1:n_patients, labels),
 )
 
-# One bar per patient, colored by arm
-bar_h = 0.52
-for (i, row) in enumerate(eachrow(patients))
-    c = group_color(row[GROUP])
-    poly!(ax, Rect2f(0.0, i - bar_h / 2, row[DURATION], bar_h);
-        color       = (c, 0.78),
-        strokewidth = 0.5,
-        strokecolor = c,
-    )
-end
+# One opaque bar per patient, colored by age group
+bar_h = 0.62
+poly!(ax, [Rect2f(0.0, i - bar_h / 2, d, bar_h) for (i, d) in enumerate(patients[!, DURATION])];
+    color = [bar_color[g] for g in patients[!, GROUP]],
+)
 
-# Rightward arrow on bars of patients still on treatment at data cutoff
-arrow_len = max_dur * 0.055
-for (i, row) in enumerate(eachrow(patients))
-    row[PATIENT] in ongoing_ids || continue
-    arrows2d!(ax, [row[DURATION]], [Float64(i)], [arrow_len], [0.0];
-        color       = group_color(row[GROUP]),
-        shaftwidth  = 2.5,
-        tipwidth    = 12,
-        tiplength   = 12,
-    )
-end
-
-# Event markers, one scatter call per event type
+# Event marks, one scatter call per event type, outlined in the page color
 present = Set(skipmissing(df[!, EVT_TYPE]))
-legend_events = Pair{String, Any}[]
-for (ev, (c, mk, sz)) in EVENT_STYLES
+legend_marks = MarkerElement[]
+legend_labels = String[]
+for (ev, (label, c, mk, sz)) in EVENT_STYLES
     ev in present || continue
     sub = dropmissing(df[df[!, EVT_TYPE] .=== ev, :], [PATIENT, EVT_TIME])
     sub = sub[[haskey(ypos, p) for p in sub[!, PATIENT]], :]
@@ -160,39 +162,37 @@ for (ev, (c, mk, sz)) in EVENT_STYLES
         color       = c,
         marker      = mk,
         markersize  = sz,
-        strokewidth = 1.2,
-        strokecolor = INK,
+        strokewidth = MARK_OUTLINE,
+        strokecolor = PAGE_BG,
     )
-    push!(legend_events, titlecase(replace(ev, "_" => " ")) =>
-        MarkerElement(color = c, marker = mk, markersize = 12, strokecolor = INK, strokewidth = 1.2))
+    push!(legend_marks, MarkerElement(color = c, marker = mk, markersize = sz, strokecolor = PAGE_BG, strokewidth = MARK_OUTLINE))
+    push!(legend_labels, label)
 end
 
-# Landmark assessment line
-vlines!(ax, [REF_WEEK]; color = (INK_MUTED, 0.45), linestyle = :dash, linewidth = 1.5)
-text!(ax, REF_WEEK + 0.4, n_patients + 0.55; text = "Wk $(round(Int, REF_WEEK))", fontsize = 12, color = INK_MUTED, align = (:left, :top))
+xlims!(ax, -0.02 * max_dur, tick_max + 0.02 * max_dur)
+ylims!(ax, 0.4, n_patients + 0.6)
 
-xlims!(ax, -0.015 * max_dur, max_dur * 1.13)
-ylims!(ax, 0.25, n_patients + 0.75)
-
-# Legend: arms, events, ongoing mark
-arm_elems = [PolyElement(polycolor = (group_color(g), 0.78), polystrokecolor = group_color(g), polystrokewidth = 0.5) for g in groups]
-ongoing_elem = MarkerElement(color = INK_SOFT, marker = :rtriangle, markersize = 12)
+# Legend: age groups, then events
+age_elems = [PolyElement(color = c) for c in group_colors]
 Legend(fig[1, 2],
-    vcat(arm_elems, [e.second for e in legend_events], [ongoing_elem]),
-    vcat(groups, [e.first for e in legend_events], ["Ongoing at cutoff"]),
-    "Treatment & Events";
+    [age_elems, legend_marks],
+    [groups, legend_labels],
+    ["Age group", "Event"];
     framevisible    = true,
     framecolor      = INK_SOFT,
     backgroundcolor = ELEVATED_BG,
     labelcolor      = INK,
     titlecolor      = INK,
-    labelsize       = 11,
-    titlesize       = 12,
-    patchsize       = (22, 14),
-    rowgap          = 4,
+    labelsize       = 11 * FONT_SCALE,
+    titlesize       = 12 * FONT_SCALE,
+    patchsize       = (34, 22),
+    rowgap          = 5,
+    groupgap        = 14,
+    tellheight      = false,
+    valign          = :center,
 )
 
-colsize!(fig.layout, 1, Relative(0.78))
+colsize!(fig.layout, 1, Relative(0.74))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
