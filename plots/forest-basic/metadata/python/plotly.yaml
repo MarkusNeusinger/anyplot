@@ -2,53 +2,53 @@ library: plotly
 language: python
 specification_id: forest-basic
 created: '2025-12-27T19:22:00Z'
-updated: '2026-11-09T00:45:21Z'
-generated_by: claude-opus-5-5
-adopted_from: 9f95938b2cc0a283e722f27ab5788ff1a9fd82a3 (9f95938b2cc0a283e722f27ab5788ff1a9fd82a3)
-workflow_run: 42541482513
+updated: '2026-12-26T12:22:36Z'
+generated_by: claude-sonnet
+workflow_run: 51945764488
 issue: 2378
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/plotly/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - Pooled estimate computed with statsmodels combine_effects (DerSimonian-Laird random
-    effects), with each study's variance taken from its 95% interval width, so the
-    diamond falls out of the data and is not placed by hand
-  - Native asymmetric error_x whiskers plus square markers with sizemode='area' and
-    a computed sizeref, so marker area is proportional to study weight and the largest
-    marker stays inside its own row
-  - Pooled diamond drawn as a fill='toself' polygon in the theme-adaptive neutral
-    anchor (ink), with its tips at the pooled interval bounds, in its own row 1.5
-    rows below the studies and set apart from the green study squares
-  - 'Clear hierarchy: bold pooled row label, muted ''Favors treatment / Favors control''
-    direction cues, dashed null line drawn below the data, vertical-only subtle grid
-    and no y-axis line'
-  - 'Native interactivity in the HTML: per-study hovertemplate fed by customdata (study,
-    effect, CI, weight) and hoveron=''fills'' on the diamond'
-  - Theme tokens threaded through every chrome element; both renders are fully legible
-    and the data colors are identical across themes
+  - Pooled estimate from statsmodels combine_effects (DerSimonian-Laird random effects),
+    each study's variance read off its 95% interval, so the diamond falls out of the
+    data
+  - 'Native asymmetric error_x whiskers plus square markers with sizemode=''area''
+    and a computed sizeref: area follows the random-effects weight and the largest
+    square stays inside its row'
+  - Diamond as a fill='toself' polygon in the theme-adaptive neutral ink, its own
+    row 1.5 rows below the studies, tips at the pooled bounds
+  - 'Clear hierarchy: bold pooled label, muted ''No effect'' and side words, dashed
+    null line below the data, vertical-only grid'
+  - 'Native HTML interactivity: per-study hovertemplate with name, g, interval and
+    weight, and a hover on the diamond'
+  - Theme tokens threaded through all chrome; both renders fully legible with identical
+    data colors
   weaknesses:
-  - 'Suggestion: ordering the studies by effect size (the other ordering the Notes
-    allow) would make the spread around the pooled diamond easier to read than the
-    chronological order.'
-  - 'Suggestion: the inner plot sits a little left of the canvas center, with spare
-    space on the right and at the bottom; the right and bottom margins could be balanced.'
+  - 'CQ-04 (code): lines 74-75 rebuild the random-effects weights by hand (1 / (variance
+    + max(0, tau2)), then normalise) although combine_effects already returns them
+    → take the relative weights from the summary frame''s ''w_re'' column (pooled[''w_re'']
+    for the study rows) times 100. Likely cause: weights recomputed instead of read
+    from the CombineResults.'
+  - 'Suggestion: with tau² ≈ 0.16 the random-effects weights span only 5.7-7.9 %,
+    so the squares barely differ; a note of the weight in figures per row (which C5
+    allows) would make the weighting readable.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, not pure white.
-      Chrome: centered title "forest-basic · python · plotly · anyplot.ai" in dark ink (~35% of the width); 12 study names (Smith et al. 2018 ... Robinson et al. 2024, chronological) as dark-grey y tick labels, plus a bold "Pooled (random effects)" label; x ticks −15, −10, −5, 0; x-axis title "Mean difference in systolic blood pressure (mmHg)"; muted "No effect" label above the dashed null line at 0 and "← Favors treatment" / "Favors control →" cues below the axis. Subtle vertical grid lines. All text readable.
-      Data: brand-green #009E73 square markers of weight-proportional area with green horizontal whiskers for the 95% CIs; Anderson 2021 and Brown & Davis 2022 cross the null line; a black (ink-neutral) diamond in its own bottom row centered near −7.9 with tips at about −9.2 and −6.5. Dashed null line runs through every row and the diamond row.
+      Background: warm off-white #FAF8F1 across the canvas, not pure white.
+      Chrome: centered title "Test Scores after Spaced Practice · forest-basic · python · plotly · anyplot.ai" in dark ink (~67% of the width); 14 study names (Jokinen 2021 ... Reyes 2009, ordered by effect, largest on top) as dark-grey y tick labels plus a bold "Pooled (random effects)" label; x ticks 0, 0.5, 1, 1.5; axis title "Hedges' g of the delayed test score (95% CI)"; muted "No effect" above the dashed null line at 0 and "← Massed practice better" / "Spaced practice better →" below the ticks. Subtle vertical grid. All text readable.
+      Data: #009E73 squares with green whiskers; Silva, Varga, Ito and Reyes cross the null; squares differ modestly (Moreau largest, Silva smallest); black ink diamond in its own bottom row centred near 0.555 with tips at about 0.34 and 0.77; null line through every row and the diamond row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis title in light ink, tick labels and direction cues in light grey; grid lines subtle but visible; dashed null line in light grey. No dark-on-dark text anywhere.
-      Data: study squares and whiskers in the identical #009E73 green as the light render; the pooled diamond flips to the light neutral ink (#F0EFE8), as the theme-adaptive neutral anchor should.
+      Chrome: title and axis title in light ink, tick labels and cue text light grey, grid subtle but visible, null line light grey dashes. No dark-on-dark text.
+      Data: squares and whiskers in the identical #009E73; the diamond flips to the light neutral ink #F0EFE8.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,46 +60,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 16, axis title 12, ticks 10 at scale 4);
-          all text readable in both themes
+        comment: Explicit sizes (title 16, axis title 12, ticks and cues 10 at scale
+          4); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; direction cues sit between ticks and axis title
+        comment: No text collisions; the 'No effect' label sits above the plot and
+          the side words between the ticks and the axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Smallest square clearly visible, largest kept within its row; 2 px
-          whiskers
+        comment: All squares clearly visible and kept within their rows; 2 px whiskers
+          read well
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series plus neutral diamond; no red-green reliance
+        comment: One green series plus a neutral ink diamond; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, nothing clipped, balanced labels
+        comment: 3200x1800, nothing clipped, the drawing fills the canvas with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Effect measure with unit (mmHg) on the x-axis
+        comment: Axis names the effect measure, the outcome and the 95% CI level
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Studies #009E73, pooled diamond in the neutral anchor (totals role),
-          correct backgrounds in both themes'
+        comment: 'Studies #009E73 in both themes, diamond in the theme-adaptive neutral
+          ink, backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -108,22 +110,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Typographic hierarchy beyond the baseline: bold pooled label, muted
-          direction cues, square markers by area'
+          cue text, ink diamond set apart from the green squares'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Vertical-only grid chosen for this chart, tick marks and y-axis line
-          removed, null line layered below data, pooled row offset by 1.5 rows
+        passed: false
+        comment: Vertical-only grid chosen for this chart, no tick marks and no y-axis
+          line, null line layered below the data, pooled row set 1.5 rows below
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Favors-treatment/control cues orient the reader on the null line
+        passed: false
+        comment: Side words phrased in domain terms orient the reader on the null
+          line; the pooled row is set off as the focal summary
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +137,29 @@ review:
         max: 5
         passed: true
         comment: 'Basic forest plot: study rows, pooled diamond, null line, weight-sized
-          markers; no subgroups or extra reference lines'
+          markers; no subgroups, prediction interval or extra lines'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Computed pooled diamond at the bottom, null line at 0 through all
-          rows, weight-proportional markers, chronological order, labeled effect measure;
-          all good-version bullets met
+        comment: 'Every Notes and good-version bullet met: computed diamond in its
+          own bottom row, null line at 0 through all rows, area follows the random-effects
+          weight, ordered by effect size, axis names measure, outcome and CI level'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their effects, whiskers at the CI bounds, range covers
-          all intervals and the null
+        comment: Squares at their effects, whiskers at the CI bounds, axis fitted
+          to all intervals, the null and the diamond; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct mandated title; legend N/A (single series, rows labeled)
+        comment: Mandated title format; legend N/A (single series, rows labelled at
+          their ticks)
     data_quality:
       score: 15
       max: 15
@@ -165,23 +169,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varying interval widths and weights, two studies crossing the null,
-          pooled interval narrower than any study
+        comment: Intervals of clearly different width, studies crossing the null,
+          a pooled interval narrower than most
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Antihypertensive RCT meta-analysis, neutral and plausible
+        comment: Invented spaced-vs-massed practice studies with invented names; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Systolic BP reductions of 3.5-12.3 mmHg are realistic; no Check values
-          in the Notes
+        comment: 'Checked: DL pooled g = 0.555 [0.336, 0.775] (recomputed) matches
+          the diamond; RE weights 5.7-7.9 %, largest on the narrowest interval (Moreau),
+          smallest on the widest (Silva); g from -0.2 to 1.5 is plausible for the
+          domain'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -189,7 +196,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, Imports → Data → Plot → Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,50 +211,51 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Pooling via sm.stats.combine_effects instead of a hand-rolled DL
-          estimator
+        passed: false
+        comment: Lines 74-75 write out the random-effects weights that combine_effects
+          already returns (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Scatter with asymmetric error_x, sizemode='area'/sizeref, add_vline
-          with layer='below', paper-ref annotations
+        passed: false
+        comment: go.Scatter with asymmetric error_x, sizemode='area' with a computed
+          sizeref, add_vline(layer='below'), paper-referenced annotations
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: customdata-driven hovertemplate and fill='toself' polygon with hoveron='fills'
+        passed: false
+        comment: customdata-driven hovertemplate per study and a fill='toself' diamond
+          with hoveron='fills' in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-dd574aaf58
-  rendered_at: '2026-11-09T00:42:34Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-26T12:18:23Z'
 impl_tags:
   dependencies:
-  - statsmodels
   - scipy
+  - statsmodels
   techniques:
   - annotations
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
+  - layer-composition
   patterns:
-  - data-generation
+  - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
   - grid-styling
