@@ -35,12 +35,12 @@ const days = data
   .filter((d) => d[DATE] != null)
   .map((d) => ({ date: new Date(d[DATE]), value: d[STEPS] }))
   .sort((a, b) => a.date - b.date);
-const firstDay = days[0].date;
+const firstMonday = d3.utcMonday.floor(days[0].date); // each column is one Monday-to-Sunday week
 const years = [...new Set(days.map((d) => d.date.getUTCFullYear()))];
 const yearLabel = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : `${years[0]}`;
 for (const d of days) {
   d.row = (d.date.getUTCDay() + 6) % 7; // 0=Mon .. 6=Sun
-  d.col = d3.utcSunday.count(firstDay, d.date);
+  d.col = d3.utcMonday.count(firstMonday, d.date);
 }
 const numWeeks = d3.max(days, (d) => d.col) + 1;
 const [minVal, maxVal] = d3.extent(days, (d) => d.value);
@@ -59,7 +59,7 @@ const peak = monthly.reduce((a, b) => (b.avg > a.avg ? b : a));
 // Layout
 const margin = { left: 90, right: 90 };
 const iw = width - margin.left - margin.right;
-const step = Math.min(iw / numWeeks, 28);
+const step = iw / numWeeks;
 const cellSize = step * 0.78;
 
 const titleY = 60;
@@ -74,16 +74,16 @@ const legendBottom = legendY + swatchSize;
 
 const sectionTitleY = legendBottom + 70; // room for the color bar's tick labels
 const chartTop = sectionTitleY + 30;
-const chartBottom = height - 60; // the monthly panel takes all the height left
-const chartInnerTop = chartTop + 22; // headroom above bars for the "Peak" callout
+const chartBottom = chartTop + 22 + 3.5 * step; // bars about half as tall as the calendar
+const chartInnerTop = chartTop + 22; // top gridline; the "Peak" label sits above it
 const xAxisLabelY = chartBottom + 22;
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-// Imprint sequential ramps: fields for the filled cells, marks for the bars
+// Imprint sequential ramp (fields stops) for the filled cells
 const rampDomain = (stops) => stops.map(([p]) => minVal + p * (maxVal - minVal));
+const barGray = t.divMarks[1][1]; // one plain gray for the monthly bars
 const colorScale = d3.scaleLinear().domain(rampDomain(t.seqFields)).range(t.seqFields.map(([, c]) => c)).clamp(true);
-const barScale = d3.scaleLinear().domain(rampDomain(t.seqMarks)).range(t.seqMarks.map(([, c]) => c)).clamp(true);
 
 // Calendar grid
 const g = svg.append("g").attr("transform", `translate(${margin.left},${gridTop})`);
@@ -101,6 +101,31 @@ g.selectAll(".cell")
   .attr("stroke", (d) => (d.value == null ? t.grid : "none"))
   .attr("stroke-width", (d) => (d.value == null ? 1.2 : 0))
   .attr("stroke-dasharray", (d) => (d.value == null ? "3,3" : null));
+
+// Hover tooltip in the theme's colors
+const dayFormat = d3.utcFormat("%a, %b %-d, %Y");
+const tip = d3
+  .select("body")
+  .append("div")
+  .style("position", "fixed")
+  .style("display", "none")
+  .style("pointer-events", "none")
+  .style("padding", "6px 10px")
+  .style("border-radius", "4px")
+  .style("font", "14px sans-serif")
+  .style("background", t.elevatedBg)
+  .style("color", t.ink)
+  .style("border", `1px solid ${t.inkSoft}`)
+  .style("z-index", "10");
+g.selectAll(".cell")
+  .on("mousemove", (event, d) =>
+    tip
+      .style("display", "block")
+      .style("left", `${event.clientX + 14}px`)
+      .style("top", `${event.clientY + 14}px`)
+      .text(`${dayFormat(d.date)}: ${d.value == null ? "no data" : `${d.value.toFixed(1)}k steps`}`),
+  )
+  .on("mouseleave", () => tip.style("display", "none"));
 
 // Weekday labels (y-axis, Mon..Sun)
 const weekdayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -260,7 +285,7 @@ chartG
   .attr("width", monthX.bandwidth())
   .attr("height", (d) => chartBottom - monthY(d.avg))
   .attr("rx", 2)
-  .attr("fill", (d) => barScale(d.avg))
+  .attr("fill", barGray)
   .attr("stroke", (d) => (d.key === peak.key ? t.ink : "none"))
   .attr("stroke-width", (d) => (d.key === peak.key ? 2 : 0));
 
@@ -280,7 +305,7 @@ chartG
 chartG
   .append("text")
   .attr("x", monthX(peak.key) + monthX.bandwidth() / 2)
-  .attr("y", monthY(peak.avg) - 8)
+  .attr("y", chartInnerTop - 12)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "14px")
