@@ -1,7 +1,7 @@
 """ anyplot.ai
 raincloud-basic: Basic Raincloud Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-26
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
@@ -26,63 +26,72 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (positions 1-8)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-SEMANTIC_RED = "#AE3030"  # Imprint position 5 — median marker
 
 # Constants
-ROW_SPACING = 1.5  # distance between category baselines on the y scale
-CLOUD_SCALE = 100  # density-to-height factor for the half violin
-JITTER = (-0.22, -0.08)  # rain falls below the baseline
+ROW_SPACING = 2.1  # distance between category baselines on the y scale
+CLOUD_SCALE = 2.4  # density-to-height factor for the half violin
+CLOUD_LIFT = 0.2  # the cloud starts above the box so the box hides no dip
+BOX_HALF = 0.15  # half height of the box, in y units
+JITTER = (-0.7, -0.3)  # rain falls below the box, with a visible gap
 
 # Columns
-CONDITION = "Condition"  # role: category
-REACTION_TIME = "Reaction Time (ms)"  # role: value
+SHIFT = "Shift pattern"  # role: category
+SLEEP = "Average sleep per day (hours)"  # role: value
 
-# Data: reaction times (ms) across three experimental conditions
-np.random.seed(42)
+# Data: average sleep (hours) of 425 adults by shift pattern, listed top to bottom
+rng = np.random.default_rng(50)
 df = pd.DataFrame(
     {
-        CONDITION: ["Control"] * 80 + ["Treatment A"] * 80 + ["Treatment B"] * 80,
-        REACTION_TIME: np.concatenate(
-            [
-                np.random.normal(450, 60, 80),
-                np.random.normal(380, 50, 80),
-                np.concatenate([np.random.normal(340, 25, 50), np.random.normal(460, 35, 30)]),
-            ]
+        SHIFT: ["Day"] * 160 + ["Evening"] * 90 + ["Night"] * 120 + ["Rotating"] * 55,
+        SLEEP: np.clip(
+            np.concatenate(
+                [
+                    rng.normal(7.0, 0.9, 160),
+                    rng.normal(8.4, 0.75, 90),
+                    np.concatenate([rng.normal(5.2, 0.45, 60), rng.normal(7.7, 0.5, 60)]),
+                    rng.normal(6.8, 1.5, 55),
+                ]
+            ),
+            3.5,
+            10.5,
         ),
     }
 )
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-COND, RT = CONDITION.translate(ESCAPE), REACTION_TIME.translate(ESCAPE)
+COND, VAL = SHIFT.translate(ESCAPE), SLEEP.translate(ESCAPE)
 
-conditions = list(dict.fromkeys(df[CONDITION]))
+conditions = list(dict.fromkeys(df[SHIFT]))
 palette = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(conditions))]
-baseline = {c: i * ROW_SPACING for i, c in enumerate(conditions)}
-df["baseline"] = df[CONDITION].map(baseline)
-df["rain_y"] = df["baseline"] + np.random.uniform(JITTER[0], JITTER[1], len(df))
+baseline = {c: (len(conditions) - 1 - i) * ROW_SPACING for i, c in enumerate(conditions)}
+df["baseline"] = df[SHIFT].map(baseline)
+df["rain_y"] = df["baseline"] + np.random.default_rng(7).uniform(JITTER[0], JITTER[1], len(df))
+df["cloud_lo"] = df.groupby(SHIFT)[SLEEP].transform("min")
+df["cloud_hi"] = df.groupby(SHIFT)[SLEEP].transform("max")
 
 stats = (
-    df.groupby(CONDITION, sort=False)[REACTION_TIME]
-    .agg(q1=lambda s: s.quantile(0.25), median="median", q3=lambda s: s.quantile(0.75), lo="min", hi="max")
+    df.groupby(SHIFT, sort=False)[SLEEP]
+    .agg(q1=lambda s: s.quantile(0.25), median="median", q3=lambda s: s.quantile(0.75))
     .reset_index()
 )
-iqr = stats["q3"] - stats["q1"]
-stats["lower_w"] = np.maximum(stats["q1"] - 1.5 * iqr, stats["lo"])
-stats["upper_w"] = np.minimum(stats["q3"] + 1.5 * iqr, stats["hi"])
-stats["baseline"] = stats[CONDITION].map(baseline)
+fence = stats.set_index(SHIFT)
+reach = 1.5 * (fence["q3"] - fence["q1"])
+within = df[(df[SLEEP] >= df[SHIFT].map(fence["q1"] - reach)) & (df[SLEEP] <= df[SHIFT].map(fence["q3"] + reach))]
+ends = within.groupby(SHIFT)[SLEEP].agg(lower_w="min", upper_w="max")
+stats = stats.join(ends, on=SHIFT)
+stats["baseline"] = stats[SHIFT].map(baseline)
+stats["box_lo"] = stats["baseline"] - BOX_HALF
+stats["box_hi"] = stats["baseline"] + BOX_HALF
 
-# Axis range reaches 3 standard deviations past each group, so every cloud tapers to near zero inside the axis
-spread = df.groupby(CONDITION)[REACTION_TIME].agg(["mean", "std"])
-x_lo = (spread["mean"] - 3 * spread["std"]).min()
-x_hi = (spread["mean"] + 3 * spread["std"]).max()
-x_domain = [float(np.floor(x_lo / 40) * 40), float(np.ceil(x_hi / 40) * 40)]
-y_domain = [JITTER[0] - 0.3, baseline[conditions[-1]] + 1.2]
+# Axis range leaves half an hour around the data; clouds end at their group's own extremes
+x_domain = [float(np.floor(df[SLEEP].min() * 2) / 2 - 0.5), float(np.ceil(df[SLEEP].max() * 2) / 2 + 0.5)]
+y_domain = [JITTER[0] - 0.25, max(baseline.values()) + 1.6]
 
 x_scale = alt.Scale(domain=x_domain)
 y_scale = alt.Scale(domain=y_domain)
 color = alt.Color(COND, type="nominal", scale=alt.Scale(domain=conditions, range=palette), legend=None)
-x_enc = alt.X(RT, type="quantitative", title=REACTION_TIME, scale=x_scale, axis=alt.Axis(tickMinStep=40))
+x_enc = alt.X(VAL, type="quantitative", title=SLEEP, scale=x_scale, axis=alt.Axis(tickMinStep=1))
 
 # Category labels sit on the baselines
 label_expr = " : ".join(f"datum.value === {v} ? '{c}'" for c, v in baseline.items()) + " : ''"
@@ -99,59 +108,70 @@ y_axis = alt.Axis(
     grid=False,
 )
 
-# Cloud: half violin rising above each baseline
+# Cloud: half violin rising above each box, cut at the group's lowest and highest value
 cloud = (
     alt.Chart(df)
-    .transform_density(RT, as_=[RT, "density"], groupby=[CONDITION.translate(ESCAPE), "baseline"], extent=x_domain)
-    .transform_calculate(top=f"datum.baseline + 0.04 + datum.density * {CLOUD_SCALE}")
+    .transform_density(
+        VAL, as_=[VAL, "density"], groupby=[COND, "baseline", "cloud_lo", "cloud_hi"], extent=x_domain, steps=200
+    )
+    .transform_filter(f"datum['{SLEEP}'] >= datum.cloud_lo && datum['{SLEEP}'] <= datum.cloud_hi")
+    .transform_calculate(
+        floor=f"datum.baseline + {CLOUD_LIFT}", top=f"datum.baseline + {CLOUD_LIFT} + datum.density * {CLOUD_SCALE}"
+    )
     .mark_area(orient="vertical", opacity=0.55, interpolate="monotone")
     .encode(
         x=x_enc,
-        y=alt.Y("baseline:Q", axis=y_axis, scale=y_scale),
+        y=alt.Y("floor:Q", axis=y_axis, scale=y_scale),
         y2="top:Q",
         color=color,
         tooltip=[
-            alt.Tooltip(COND, type="nominal", title=CONDITION),
-            alt.Tooltip(RT, type="quantitative", title=REACTION_TIME, format=".0f"),
+            alt.Tooltip(COND, type="nominal", title=SHIFT),
+            alt.Tooltip(VAL, type="quantitative", title=SLEEP, format=".1f"),
         ],
     )
 )
 
-# Box: quartiles, median tick and whiskers on the baseline
+# Box: quartiles, median and whiskers with end caps, all in ink
 y_base = alt.Y("baseline:Q", scale=y_scale)
 whiskers = (
     alt.Chart(stats)
-    .mark_rule(strokeWidth=1.2, color=INK_SOFT)
+    .mark_rule(strokeWidth=1.5, color=INK, opacity=1)
     .encode(x=alt.X("lower_w:Q", scale=x_scale), x2="upper_w:Q", y=y_base)
+)
+caps = (
+    alt.Chart(stats)
+    .transform_fold(["lower_w", "upper_w"], as_=["end", "cap_x"])
+    .mark_tick(thickness=1.5, color=INK, opacity=1, orient="vertical", size=12)
+    .encode(x=alt.X("cap_x:Q", scale=x_scale), y=y_base)
 )
 box = (
     alt.Chart(stats)
-    .mark_bar(height=14, stroke=INK, strokeWidth=1.5, cornerRadius=2, fill=ELEVATED_BG, fillOpacity=0.95)
-    .encode(x=alt.X("q1:Q", scale=x_scale), x2="q3:Q", y=y_base)
+    .mark_bar(stroke=INK, strokeWidth=1.5, cornerRadius=2, fill=ELEVATED_BG, fillOpacity=0.95)
+    .encode(x=alt.X("q1:Q", scale=x_scale), x2="q3:Q", y=alt.Y("box_lo:Q", scale=y_scale), y2="box_hi:Q")
 )
 median = (
     alt.Chart(stats)
-    .mark_tick(thickness=3, color=SEMANTIC_RED, orient="vertical", size=14)
+    .mark_tick(thickness=3, color=INK, opacity=1, orient="vertical", size=12)
     .encode(x=alt.X("median:Q", scale=x_scale), y=y_base)
 )
 
-# Rain: translucent jittered points below the baseline
+# Rain: small translucent jittered points below the box
 rain = (
     alt.Chart(df)
-    .mark_circle(size=40, opacity=0.55)
+    .mark_circle(size=28, opacity=0.5)
     .encode(
         x=x_enc,
         y=alt.Y("rain_y:Q", scale=y_scale),
         color=color,
         tooltip=[
-            alt.Tooltip(COND, type="nominal", title=CONDITION),
-            alt.Tooltip(RT, type="quantitative", title=REACTION_TIME, format=".1f"),
+            alt.Tooltip(COND, type="nominal", title=SHIFT),
+            alt.Tooltip(VAL, type="quantitative", title=SLEEP, format=".1f"),
         ],
     )
 )
 
 chart = (
-    alt.layer(cloud, whiskers, box, median, rain)
+    alt.layer(cloud, whiskers, caps, box, median, rain)
     .properties(
         width=800,
         height=450,
