@@ -67,12 +67,23 @@ def _request(address: str = "203.0.113.7") -> MagicMock:
     return request
 
 
+class _OneMinuteRateLimit(search_misses._RateLimit):
+    """The real limit within one minute, whatever the clock says.
+
+    The limit counts whole minutes, so a test that happens to run across the turn of one would start a
+    second count and let more requests through.
+    """
+
+    def allows(self, key: str, now: float) -> bool:
+        return super().allows(key, 60.0)
+
+
 @pytest.fixture(autouse=True)
 def _fresh_state() -> Iterator[None]:
     """Every test starts with an empty rate limit, no write still pending from another test, a purge that has not
     run today and no failure line yet."""
     with (
-        patch.object(search_misses, "_RATE_LIMIT", search_misses._RateLimit()),
+        patch.object(search_misses, "_RATE_LIMIT", _OneMinuteRateLimit()),
         # A write a test left pending would count against `MAX_PENDING_WRITES` for every test after it.
         patch.object(search_misses, "_WRITES", set()),
     ):
