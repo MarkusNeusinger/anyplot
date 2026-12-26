@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' gauge-basic: Basic Gauge Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 84/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(ragg)
@@ -18,22 +18,32 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 ANYPLOT_AMBER   <- "#DDCC77"  # warning / caution (outside the categorical pool)
 
 # Constants
-# Semantic exception: red = bad, amber = caution, green = good (low to high zone)
-ZONE_COLORS <- c(IMPRINT_PALETTE[5], ANYPLOT_AMBER, IMPRINT_PALETTE[1])
+# Semantic exception: the middle zone is green (the range where the reading should be),
+# its neighbors amber (caution), the next ones red (bad), alternating outward
+ZONE_GREEN  <- IMPRINT_PALETTE[1]
+ZONE_AMBER  <- ANYPLOT_AMBER
+ZONE_RED    <- IMPRINT_PALETTE[5]
+# Neutral track when no thresholds are given
+TRACK_COLOR <- if (THEME == "light") "#6B6A63" else "#686762"
+# Names for exactly three zones; other counts name the zones by their range
+THREE_ZONE_NAMES <- c("Low", "Normal", "High")
+MEASURE_NAME     <- "Resting pulse"
+UNIT             <- "bpm"
 
 # Columns: set these to your table's column names
-VALUE       <- "Sales attainment (%)"  # role: value
-MIN_VALUE   <- "Minimum (%)"           # role: min_value
-MAX_VALUE   <- "Maximum (%)"           # role: max_value
-THRESHOLDS  <- c("Lower threshold (%)", "Upper threshold (%)")  # role: threshold_
+VALUE       <- "Resting pulse (bpm)"  # role: value
+MIN_VALUE   <- "Minimum (bpm)"        # role: min_value
+MAX_VALUE   <- "Maximum (bpm)"        # role: max_value
+THRESHOLDS  <- c("Lower limit (bpm)", "Upper limit (bpm)")  # role: threshold_
 
 # Data: replace this block with your own table, for example df <- read.csv("gauge.csv", check.names = FALSE)
+# Invented reading; the 60 and 100 bpm limits are the adult resting range of the American Heart Association
 df <- tibble::tibble(
-  !!VALUE       := 72,
-  !!MIN_VALUE   := 0,
-  !!MAX_VALUE   := 100,
-  !!THRESHOLDS[1] := 30,
-  !!THRESHOLDS[2] := 70
+  !!VALUE       := 68,
+  !!MIN_VALUE   := 40,
+  !!MAX_VALUE   := 140,
+  !!THRESHOLDS[1] := 60,
+  !!THRESHOLDS[2] := 100
 )
 
 # Plot: reads only df and the constants above
@@ -45,6 +55,7 @@ thresholds    <- thresholds[is.finite(thresholds)]
 # A missing bound falls back to the data's own extent
 if (!is.finite(min_value)) min_value <- min(0, thresholds, current_value, na.rm = TRUE)
 if (!is.finite(max_value)) max_value <- max(thresholds, current_value, min_value + 1, na.rm = TRUE)
+thresholds    <- sort(unique(thresholds[thresholds > min_value & thresholds < max_value]))
 boundaries    <- c(min_value, thresholds, max_value)
 
 # Map a value to an angle on the semi-circle (pi = left/min, 0 = right/max)
@@ -76,6 +87,25 @@ zones_df <- do.call(rbind, lapply(seq_along(zone_levels), function(i) {
 }))
 zones_df$zone <- factor(zones_df$zone, levels = zone_levels)
 
+# Zone colors: one zone is a neutral track; otherwise green in the middle, with amber and
+# red alternating outward so neighboring zones always differ
+zone_distance <- abs(seq_len(n_zones) - ceiling(n_zones / 2))
+zone_fills <- if (n_zones == 1) TRACK_COLOR else
+  ifelse(zone_distance == 0, ZONE_GREEN, ifelse(zone_distance %% 2 == 1, ZONE_AMBER, ZONE_RED))
+# Dark text on green and amber, light text on red (same in both themes, like the fills)
+zone_text_colors <- ifelse(zone_fills == ZONE_RED, "#FAF8F1", "#1A1A17")
+
+# Zone names on the band: three zones get their names, other counts their range; no names on a lone track
+zone_mid_angles <- (zone_angles[-1] + zone_angles[-length(zone_angles)]) / 2
+zone_labels <- if (n_zones == length(THREE_ZONE_NAMES)) THREE_ZONE_NAMES else
+  paste0(format(boundaries[-length(boundaries)], trim = TRUE), "–", format(boundaries[-1], trim = TRUE))
+zone_names_df <- data.frame(
+  x     = (r_inner + r_outer) / 2 * cos(zone_mid_angles),
+  y     = (r_inner + r_outer) / 2 * sin(zone_mid_angles),
+  label = zone_labels,
+  color = zone_text_colors
+)[n_zones > 1, ]
+
 # Thin separator lines at the interior zone boundaries
 sep_angles <- zone_angles[-c(1, length(zone_angles))]
 sep_df <- data.frame(
@@ -94,8 +124,8 @@ arcs_df <- data.frame(
 )
 
 # Needle
-needle_angle <- val_to_angle(current_value)
-r_tip        <- 0.90
+needle_angle <- val_to_angle(min(max(current_value, min_value), max_value))  # stops at an end
+r_tip        <- 0.50  # ends short of the band, clear of the zone names
 r_tail       <- 0
 needle_df <- data.frame(
   x    = -r_tail * cos(needle_angle),
@@ -104,8 +134,8 @@ needle_df <- data.frame(
   yend =  r_tip  * sin(needle_angle)
 )
 
-# Six evenly spaced ticks from min to max
-tick_values <- seq(min_value, max_value, length.out = 6)
+# Ticks and numbers at the zone boundaries and both ends
+tick_values <- boundaries
 tick_angles <- val_to_angle(tick_values)
 tick_lines_df <- data.frame(
   x    = 1.04 * cos(tick_angles),
@@ -127,7 +157,7 @@ p <- ggplot() +
     data = zones_df,
     aes(x = x, y = y, fill = zone, group = zone)
   ) +
-  scale_fill_manual(values = setNames(ZONE_COLORS[seq_len(n_zones)], zone_levels), guide = "none") +
+  scale_fill_manual(values = setNames(zone_fills, zone_levels), guide = "none") +
   # Zone boundary separators in the page color
   geom_segment(
     data = sep_df, aes(x = x, y = y, xend = xend, yend = yend),
@@ -145,6 +175,11 @@ p <- ggplot() +
     data = tick_labels_df, aes(x = x, y = y, label = label),
     color = INK_SOFT, size = 4.4
   ) +
+  geom_text(
+    data = zone_names_df, aes(x = x, y = y, label = label, color = color),
+    size = 4.6, fontface = "bold"
+  ) +
+  scale_color_identity() +
   # Needle and center pivot
   geom_segment(
     data = needle_df, aes(x = x, y = y, xend = xend, yend = yend),
@@ -153,17 +188,17 @@ p <- ggplot() +
   annotate("point", x = 0, y = 0, size = 5, color = INK) +
   # Current value, large and centered below the dial
   annotate(
-    "text", x = 0, y = -0.22,
-    label = paste0(current_value, "%"),
-    color = INK, size = 17, fontface = "bold"
+    "text", x = 0, y = -0.31,
+    label = paste(current_value, UNIT),
+    color = INK, size = 15, fontface = "bold"
   ) +
   annotate(
-    "text", x = 0, y = -0.44,
-    label = "Quarterly Sales Attainment",
+    "text", x = 0, y = -0.63,
+    label = MEASURE_NAME,
     color = INK_SOFT, size = 4.4
   ) +
   labs(title = plot_title) +
-  coord_fixed(xlim = c(-1.7, 1.7), ylim = c(-0.65, 1.35)) +
+  coord_fixed(xlim = c(-1.7, 1.7), ylim = c(-0.82, 1.35)) +
   theme_void() +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
