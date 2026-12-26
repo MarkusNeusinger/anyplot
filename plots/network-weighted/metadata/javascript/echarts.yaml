@@ -2,44 +2,43 @@ library: echarts
 language: javascript
 specification_id: network-weighted
 created: '2026-09-02T04:35:54Z'
-updated: '2026-12-13T21:01:26Z'
+updated: '2026-12-26T00:25:24Z'
 generated_by: claude-sonnet
-workflow_run: 49162757062
+workflow_run: 51869083706
 issue: 3290
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Native ECharts graph series with force layout: categories bound to the legend,
-    links carry their value, edge width and node size computed from the data'
-  - Page-colored label halo (textBorderColor from the page token) keeps node labels
-    readable where edges cross them, in both themes
-  - emphasis.focus 'adjacency' and draggable nodes give a useful HTML exploration
-    view
-  - Subtitle states both encodings and the 3-16 weight range, so the weight scale
-    is explained
+  - ECharts graph series with categories bound to the legend and links carrying their
+    value; edge width and node size computed from the data
+  - Weight key of sample lines for 4, 21 and 38 shared recipes, as thick and as translucent
+    as the edges of those weights
+  - Every label sits on a side of its node clear of edges, and no edge runs behind
+    a node it does not join, so each edge can be followed to its end in both themes
+  - emphasis.focus 'adjacency' highlights a node's links in the HTML view
   weaknesses:
-  - 'Suggestion: a small sample-width key (e.g. 3, 9 and 16 papers) beside the subtitle
-    would let the reader read weights off individual edges.'
-  - 'Suggestion: the halo leaves short edge stubs visible in the word gaps of ''MIT
-    CSAIL'', ''Stanford Bio Lab'' and ''ETH Zurich Chem''; a slightly wider textBorderWidth
-    would close them.'
+  - 'Suggestion: the key title ''Shared recipes:'' sits far left of its first sample;
+    placing it right before the 4-recipe line would read as one key.'
+  - 'Suggestion: ECharts'' native force layout (layout ''force'' with edgeLength by
+    weight) would replace much of the 190-line layout search, if the edge clearance
+    can be kept.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title "network-weighted · javascript · echarts · anyplot.ai" in dark ink at the top, soft-ink subtitle "Edge thickness = co-authored papers, 3–16 (2020–2024) · node size = total collaborations", four-entry field legend centred at the bottom; node labels in soft ink below each node with a page-colored halo that cuts the edges crossing them. All readable.
-      Data: 16 institution nodes in four force-laid clusters (Biology #009E73, Computer Science lavender, Physics blue, Chemistry ochre), node size by weighted degree (MIT CSAIL, CERN, Max Planck Chem largest), translucent grey edges from 2 px to 15 px by weight.
+      Chrome: title 'network-weighted · javascript · echarts · anyplot.ai' in dark ink, soft-ink subtitle 'Edge thickness = shared recipes · node size = sum of the recipes on an ingredient's links'; weight key 'Shared recipes:' with sample lines for 4, 21 and 38; legend Vegetable / Spice / Dairy / Grain centred at the bottom. Node labels in soft ink beside each node, all clear of edges. All text readable.
+      Data: 16 ingredient nodes colored by kind (Vegetable #009E73, Spice lavender, Dairy blue, Grain ochre), sized by weighted degree (Onion, Tomato, Garlic, Cumin largest); 28 straight translucent grey edges from 2 px (4 recipes) to 15 px (Tomato-Onion, 38). No edge passes behind a node it does not join.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout; title and legend in light ink, subtitle and node labels in light soft ink with a near-black halo; no dark-on-dark text.
-      Data: category colors identical to the light render; grey edges remain visible, thin ones included.
+      Chrome: same layout; title, key title and legend in light ink, subtitle, labels and sample values in light soft ink; no dark-on-dark text.
+      Data: category colors identical to the light render; edges and sample lines in the light grey with the same opacity, the thinnest 4-recipe edges still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,48 +50,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 22, subtitle 15, node labels 17, legend
-          16); all text readable in both themes
+        comment: Sizes set explicitly (title 22, subtitle 15, node labels 17, sample
+          key 17, legend 16); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Page-colored halo keeps every node label clear of the edges crossing
-          it in both themes
+        comment: Each label is placed on the side of its node where it meets no edge;
+          no text touches an edge, a node or another label in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thinnest 2 px edges visible on both surfaces; node sizes 34-80 px
-          clearly distinct
+        comment: Thinnest 2 px edges (4 recipes) visible on both surfaces; nodes 34-80
+          px clearly distinct; sample lines and legend swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categories on grey edges; no red-green sole signal
+        comment: Imprint categories on neutral grey edges; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used evenly; nothing cut off; legend centred at the
-          bottom
+        comment: Network fills the square canvas between subtitle and sample key;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (network); subtitle names both encodings with unit and period
+        comment: N/A axes (network); subtitle and key title name both encodings with
+          their unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Biology #009E73 first, Imprint order; backgrounds #FAF8F1 / #1A1A17;
-          data colors identical across themes'
+        comment: 'Vegetable #009E73 first, Imprint order; backgrounds #FAF8F1 / #1A1A17;
+          category colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -102,15 +102,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Ink title over soft-ink subtitle and labels gives a clear three-level
-          hierarchy beyond the baseline
+        comment: Ink title over soft-ink subtitle and labels plus a semibold key title
+          give a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Slight edge curveness and translucent edges kept under the nodes;
-          generous margins around the layout
+        comment: Layout chosen for node-edge clearance and label sides chosen per
+          node to stay off edges, so labels need no halo cutting through lines; sample
+          lines match the edge opacity
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,15 +128,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Weighted network via the ECharts graph series with force layout
+        comment: Weighted network drawn by the ECharts graph series
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 width grows with weight, C2 force layout with field clusters,
-          C3 subtitle states the 3-16 scale, C4 size and color named, C5 nodes and
-          labels on top of edges
+        comment: C1 width grows continuously with weight; C2 spring layout with heavier
+          edges shorter; C3 sample lines for 4, 21 and 38 shared recipes, as thick
+          and translucent as such edges; C4 color legend and subtitle name size; C5
+          no edge behind a node it does not join, labels on top and off the edges.
+          One-line-per-pair condition not met by this data (no duplicate pairs)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -148,7 +151,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; legend names the four fields
+        comment: Title in the required format; legend names the four kinds; weight
+          key titled with its unit
     data_quality:
       score: 15
       max: 15
@@ -158,22 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, field clusters, cross-field bridges and light peripheral links
-          all shown
+        comment: Hubs (Onion, Garlic, Tomato, Cumin), a few heavy edges, many light
+          ones and peripheral nodes (Carrot, Barley)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral science scenario: co-authored papers between named research
-          institutions'
+        comment: 'Invented cookbook: ingredients joined by shared recipes, neutral
+          food scenario with no real names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 16 nodes within 10-50; 3-16 papers over 2020-2024 plausible; no Check
-          values in the Notes
+        comment: 'Checked: 16 nodes, 28 edges, weights 4-38 in the code; middle sample
+          21 = (4+38)/2; plausible counts (tomato-onion strongest). No Check values
+          in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -183,13 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two short arrow helpers above first use
+        comment: Top to bottom; layoutFor, clearance and placeLabels are layout helpers
+          that compute positions and draw nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data; deterministic circular initLayout
+        comment: Hard-coded data; seeded start rings, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,46 +207,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; weighted degree has no library call
+        comment: The written-out layout keeps nodes off edges they do not join and
+          labels off edges, which ECharts' force layout and labelLayout do not compute;
+          no leaner call reproduces it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed, animation false
+        comment: Mount-node contract followed, animation false, current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: graph series with categories bound to the legend and links carrying
-          value; force options tuned
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: emphasis.focus 'adjacency', labelLayout.moveOverlap and draggable
-          nodes, ECharts graph features
+        comment: graph series with categories bound to the legend and links carrying
+          value, but with layout 'none' and positions computed by the file instead
+          of the native force layout
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: emphasis.focus 'adjacency' highlights a node's links in the HTML
+          view; the graphic sample key earns nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T20:58:52Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T00:20:35Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - hover-tooltips
-  - edge-highlighting
   - html-export
   patterns:
-  - iteration-over-groups
+  - data-generation
   dataprep:
-  - groupby-aggregation
   - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
-  - publication-ready

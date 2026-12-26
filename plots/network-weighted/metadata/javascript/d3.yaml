@@ -2,44 +2,45 @@ library: d3
 language: javascript
 specification_id: network-weighted
 created: '2026-09-02T04:24:55Z'
-updated: '2026-12-13T12:19:40Z'
+updated: '2026-12-26T00:25:29Z'
 generated_by: claude-sonnet
-workflow_run: 49108111950
+workflow_run: 51869632670
 issue: 3290
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - Idiomatic d3-force simulation (forceLink with weight-keyed distance, forceManyBody,
-    forceCollide sized by node radius, forceCenter) advanced synchronously for a static
-    render
-  - Edge weight encoded by stroke-width and stroke-opacity together, node radius by
-    weighted degree via scaleSqrt, with a min/max weight legend labeled in papers
-  - Labels on a page-colored halo, placed above or below each node depending on where
-    its heavy edges leave
+    forceCollide sized by radius) extended by a custom force that keeps nodes off
+    edges they do not join, advanced synchronously for a static render
+  - Edge weight encoded by stroke-width and stroke-opacity together, with three legend
+    samples drawn with the same scales so each is as thick and as dark as its edges
+  - Node names placed per node on the side with the fewest edges, so every label sits
+    in free space on a page-colored halo
   - Imprint palette in canonical order with theme-correct chrome; both renders fully
     readable
-  - Realistic, neutral research-collaboration dataset with hubs, bridges and light
-    peripheral links
+  - Neutral gene co-expression scenario with strong in-process clusters and weak cross-process
+    bridges
   weaknesses:
-  - 'Suggestion: a direct label on the two hub nodes stating their weighted degree
-    would make the focal point quantitative.'
+  - 'Suggestion: the upper-right quarter of the graph band stays empty; a slightly
+    stronger center force or a uniform rather than per-axis stretch could balance
+    the layout.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'network-weighted · javascript · d3 · anyplot.ai' bold dark ink at top center; 15 university labels in dark ink on page-colored halos above or below their nodes; region legend (North America / Europe / Asia) and weight legend (6 papers thin line, 35 papers thick line, 'Co-authored papers (edge weight)') in soft ink below the graph. All readable, nothing clipped.
-      Data: 15 nodes colored by region (North America #009E73, Europe lavender, Asia blue), sized by weighted degree (MIT, Oxford, ETH Zurich, Stanford largest); 25 gray edges with width and opacity growing with weight (Oxford-Cambridge, ETH-EPFL, Stanford-Berkeley heaviest). Hubs have bolder rings. North America sits top, Europe bottom-left, Asia right; no edge passes through a node it does not connect (Cambridge-Max Planck now runs clear of Oxford).
+      Chrome: title 'network-weighted · javascript · d3 · anyplot.ai' in bold dark ink at top center; 15 gene names (CDK1, CCNB1, PLK1, AURKB, MCM2, IL6, TNF, CXCL8, STAT1, IRF1, HK2, PKM, LDHA, CS, SDHA) in dark ink beside their nodes on page-colored halos; process legend (Cell cycle / Immune response / Energy metabolism) and weight samples 0.50 / 0.70 / 0.95 with the caption 'Expression correlation · node size = sum of a gene's correlations shown' in soft ink below the graph. All readable, nothing clipped.
+      Data: 15 nodes colored by process (Cell cycle #009E73, Immune response lavender, Energy metabolism blue), sized by weighted degree; 27 gray edges whose width and opacity grow with the correlation (CDK1-CCNB1, PKM-LDHA, IL6-TNF heaviest, thin pale cross-process links). Energy metabolism sits top-left, Immune response bottom-left, Cell cycle right; no edge runs behind a node it does not join; labels clear of edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, node labels and legends in light ink; halos in the dark page color; no dark-on-dark text anywhere.
-      Data: node colors identical to the light render; edges flip to light gray with the same width/opacity ramp, thinnest edges still visible.
+      Chrome: title, gene names, legend and caption in light ink; label halos in the dark page color; no dark-on-dark text.
+      Data: node colors identical to the light render; edges flip to light gray with the same width/opacity ramp, the 0.50 edges faint but visible; sample lines match.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,52 +52,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (22 px title, 15 px node and legend labels, 14
-          px legend caption); all text readable in both themes
+        comment: Explicit px sizes (22 px title, 16 px node names, legend labels and
+          caption), all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Node labels sit on a page-colored halo; no text collides with other
-          text or hides a mark
+        comment: Every node name sits beside its node on a page-colored halo, clear
+          of edges, nodes and other names; edge crossings are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Edges 1.5-9 px with weight-scaled opacity and nodes 16-42 px suit
-          15 nodes / 25 edges; thinnest edge visible on both surfaces; legend glyphs
-          visible and matching
+        comment: Edges 2-11 px with opacity 0.3-0.9 and nodes 16-38 px suit 15 nodes
+          / 27 edges; the 0.50 edges stay visible on both surfaces; legend glyphs
+          match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated Imprint hues; no red-green signal
+        comment: Three well-separated Imprint hues on neutral gray edges; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the square canvas with the two legends in a band below;
-          nothing cut off
+        comment: Network stretched to fill the band above the two legend rows on the
+          square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (network); weight legend names its unit (co-authored
-          papers)
+        comment: N/A for axes (network); the weight caption names the measure (Expression
+          correlation, unitless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'North America #009E73 first, Europe and Asia in canonical Imprint
-          order, identical across themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Cell cycle #009E73 first, Immune response and Energy metabolism
+          in canonical Imprint order, identical across themes; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -104,24 +107,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Edge weight carried by width and opacity together, bolder rings
-          on the hubs: a visual hierarchy beyond the baseline'
+        comment: 'Weight carried by width and opacity together with rounded caps,
+          and a single caption line that explains both edge and node-size encodings:
+          typography and hierarchy decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Label side chosen per node from where its heavy edges leave, plus
-          a page-colored text halo
+        comment: Each label's side chosen from eight candidates by a cost over edge
+          points, nodes and placed labels, so every name sits in free space; page-colored
+          ring on nodes and halo on text
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Top-2 hubs by weighted degree get a bolder ring and are drawn last,
-          a focal point the implementation chose
+        passed: false
+        comment: Data displayed with the process clusters the layout produces; no
+          focal point chosen beyond the Notes
     spec_compliance:
-      score: 16
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,23 +140,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Weight legend, weighted-degree node size, region colors and force
-          layout present; C5 met: no edge passes through a non-incident node and nodes/labels
-          sit on top of edges'
+        comment: Continuous width by weight (C1), force layout with heavy pairs closer
+          and no axes (C2), three sample lines 0.50/0.70/0.95 as thick and opaque
+          as edges (C3), node size = weighted degree and color = process, both named
+          (C4), no edge behind a non-incident node and names clear of edges (C5);
+          duplicate pairs summed
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Edge width/opacity map weight, node radius maps weighted degree (scaleSqrt),
-          color maps region; layout-positioned type
+          color maps process; layout-positioned type, so the node-clearing force is
+          exempt
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; region and weight legends match the
-          marks
+        comment: Title in the mandated format; process legend and weight samples match
+          the marks
     data_quality:
       score: 15
       max: 15
@@ -161,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weights 6-35, hubs, cross-continent bridges and light peripheral
-          links
+        comment: Weights 0.50-0.95 with strong in-process triangles, weak cross-process
+          bridges, hubs of different weighted degree
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real universities in a neutral research-collaboration scenario
+        comment: Invented expression correlations between real gene symbols (technical
+          terms, no defect) in a neutral gene co-expression scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Co-authorship counts 6-35 over 2023-2025 are plausible; the spec
-          has no Check values
+        comment: Correlations 0.50-0.95 are plausible for co-expressed genes; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -185,31 +194,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; only callbacks passed to d3 APIs and iterators
+        comment: Flat top-to-bottom script; clearEdges is a custom force passed to
+          d3-force, the rest are callbacks to d3 APIs and iterators
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data and a synchronous 600-tick simulation
+        comment: Hard-coded data and a synchronous 700-tick simulation are deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 and the harness tokens
+        comment: Only the d3 global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Label placement written out because d3 has no label placer; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, no animation, d3 v7 API'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE, no animation, d3
+          v7 API'
     library_mastery:
       score: 7
       max: 10
@@ -219,29 +231,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Data joins, d3-scale (scaleSqrt/scaleLinear/scaleOrdinal), d3.extent/d3.sum,
+        comment: Data joins, d3-scale (scaleSqrt/scaleLinear/scaleOrdinal), d3.extent/d3.least/d3.range,
           forceSimulation stopped and ticked for a static render
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: d3-force tuned per link (weight-keyed distance) with forceCollide
-          sized by node radius
+        comment: 'A custom force registered on the simulation (.force(''clear'', fn))
+          beside forceLink with weight-keyed distance and forceCollide sized by node
+          radius: d3-force extended the way the library intends'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:16:42Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T00:21:25Z'
 impl_tags:
   dependencies: []
   techniques:
-  - network-graph
-  - force-layout
   - custom-legend
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - weighted-degree
+  - groupby-aggregation
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
