@@ -16,122 +16,165 @@ const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
 # Imprint sequential ramp for fields (cells that fill the plot), per theme.
-# Daily commit counts are single-polarity magnitude, so imprint_seq applies.
+# Passenger counts are single-polarity magnitude, so imprint_seq applies.
 const IMPRINT_SEQ = THEME == "light" ?
     cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
     cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
-# Faint neutral for calendar cells without data.
+# Pale neutral tile for zero days (no sailing), apart from the ramp's low end.
+const ZERO_CELL   = THEME == "light" ? colorant"#D6D3C6" : colorant"#5C5B55"
+# Faint neutral for days inside the period whose value is missing.
 const EMPTY_CELL  = RGBAf(INK.r, INK.g, INK.b, 0.06)
 
 # Columns: set these to your table's column names
-const DATE    = "Date"           # role: date
-const COMMITS = "Daily commits"  # role: value
+const DATE       = "Date"                       # role: date
+const PASSENGERS = "Ferry passengers per day"   # role: value
 
-# Data: replace this block with your own table, for example df = CSV.read("commits.csv", DataFrame)
+# Data: replace this block with your own table, for example df = CSV.read("ferry.csv", DataFrame)
 Random.seed!(42)
-dates   = collect(Date(2025, 1, 1):Day(1):Date(2025, 12, 31))
-commits = Int[]
+dates      = collect(Date(2024, 1, 1):Day(1):Date(2025, 12, 31))
+passengers = Int[]
 for d in dates
-    weekday_base = dayofweek(d) <= 5 ? 6.0 : 0.5             # weekdays busy, weekends quiet
-    yearly_trend = 10.0 * (dayofyear(d) / 365)               # activity grows over the year
-    seasonal     = 5.0 * sin(2π * (dayofyear(d) - 80) / 365) # spring/autumn peaks
-    count        = round(Int, max(0.0, weekday_base + yearly_trend + seasonal + randn() * 2.5))
-    rand() < 0.08 && (count = 0)                             # occasional rest day
-    push!(commits, count)
+    summer  = (0.5 - 0.5 * cos(2π * (dayofyear(d) - 20) / 366))^1.6   # peak in July and August
+    weekend = dayofweek(d) >= 5 ? 1.3 : 1.0                          # busier Friday to Sunday
+    level   = (350 + 2250 * summer) * weekend * (1 + 0.12 * randn())
+    push!(passengers, clamp(round(Int, level), 60, 3400))
 end
-df = DataFrame(DATE => dates, COMMITS => commits)
+for y in unique(year.(dates))                                         # about 13 storm days a year, October to March
+    storm_pool = [i for i in eachindex(dates) if year(dates[i]) == y && (month(dates[i]) >= 10 || month(dates[i]) <= 3)]
+    passengers[shuffle(storm_pool)[1:13]] .= 0
+end
+df = DataFrame(DATE => dates, PASSENGERS => passengers)
 
 # Plot: reads only df and the constants above
-start_date = minimum(df[!, DATE])
-end_date   = maximum(df[!, DATE])
-vmax       = maximum(skipmissing(df[!, COMMITS]))
-value_of   = Dict(zip(df[!, DATE], df[!, COMMITS]))
+years    = sort(unique(year.(df[!, DATE])))
+value_of = Dict(zip(df[!, DATE], df[!, PASSENGERS]))
+vmax     = maximum(skipmissing(df[!, PASSENGERS]))
+vscale   = vmax > 0 ? Float64(vmax) : 1.0                            # an all-zero table still gets a scale
+tick_step   = 10.0^floor(log10(vscale))
+tick_values = collect(0.0:tick_step:vscale)
+tick_labels = [isinteger(v) ? string(Int(v)) : string(round(v; digits = 4)) for v in tick_values]
 
-# Calendar grid geometry: columns = weeks, rows = weekdays (Mon..Sun).
-first_monday = start_date - Day(dayofweek(start_date) - 1)
-n_weeks      = div((end_date - first_monday).value, 7) + 1
+# Calendar grid geometry per year: columns = Monday-to-Sunday weeks, rows = weekdays.
+year_first   = [minimum(d for d in df[!, DATE] if year(d) == y) for y in years]
+year_last    = [maximum(d for d in df[!, DATE] if year(d) == y) for y in years]
+first_monday = [d - Day(dayofweek(d) - 1) for d in year_first]
+n_weeks      = [div((year_last[i] - first_monday[i]).value, 7) + 1 for i in eachindex(years)]
+n_cols       = maximum(n_weeks)
 
-cell_rects  = Rect2f[]
-cell_colors = RGBAf[]
-pad = 0.09
-for week in 0:(n_weeks - 1), row in 1:7
-    day = first_monday + Day(week * 7 + (row - 1))
-    push!(cell_rects, Rect2f(week - 0.5 + pad, row - 0.5 + pad, 1 - 2pad, 1 - 2pad))
-    value = get(value_of, day, missing)
-    if ismissing(value)
-        push!(cell_colors, EMPTY_CELL)
-    else
-        push!(cell_colors, RGBAf(get(IMPRINT_SEQ, value / vmax)))
-    end
-end
-
-# Month labels sit at the week holding each month's first day (shown along the top).
-months          = unique(firstdayofmonth.(df[!, DATE]))
-month_positions = [div((max(m, start_date) - first_monday).value, 7) for m in months]
-month_labels    = [monthabbr(m) for m in months]
+# Square tiles as large as the width allows, smaller when more years must fit the height.
+canvas_w, canvas_h = 1600, 900
+tile = min((canvas_w - 88 - 80) / n_cols, (canvas_h - 60 - 60 - 100 - 112 * length(years)) / (7 * length(years)))
+pad  = 0.09
 
 fig = Figure(
-    size            = (1600, 900),
+    size            = (canvas_w, canvas_h),
     fontsize        = 16,
     backgroundcolor = PAGE_BG,
     figure_padding  = (44, 44, 30, 30),
 )
 
-# Flexible spacer rows above (row 1) and below (row 4) the fixed calendar (row 2)
-# and legend (row 3) center the whole block, filling the 16:9 canvas evenly.
+# Flexible spacers above and below center the calendars and the key on the canvas.
 Box(fig[1, 1]; color = :transparent, strokewidth = 0, tellheight = false)
-
-ax = Axis(
-    fig[2, 1];
-    title              = "heatmap-calendar · julia · makie · anyplot.ai",
-    titlesize          = 26,
-    titlecolor         = INK,
-    titlegap           = 16,
-    backgroundcolor    = PAGE_BG,
-    yreversed          = true,                  # Monday at the top row
-    xaxisposition      = :top,
-    xticks             = (month_positions, month_labels),
-    yticks             = (1:7, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]),
-    xticklabelsize     = 19,
-    yticklabelsize     = 19,
-    xticklabelcolor    = INK_SOFT,
-    yticklabelcolor    = INK_SOFT,
-    xticksvisible      = false,
-    yticksvisible      = false,
-    xgridvisible       = false,
-    ygridvisible       = false,
+Label(
+    fig[2, 1],
+    "heatmap-calendar · julia · makie · anyplot.ai";
+    fontsize   = 26,
+    font       = :bold,
+    color      = INK,
+    tellwidth  = false,
+    padding    = (0, 0, 0, 14),
 )
-hidespines!(ax)
 
-poly!(ax, cell_rects; color = cell_colors, strokewidth = 0)
+for (i, y) in enumerate(years)
+    rects  = Rect2f[]
+    colors = RGBAf[]
+    for week in 0:(n_cols - 1), row in 1:7
+        day = first_monday[i] + Day(week * 7 + (row - 1))
+        (day < year_first[i] || day > year_last[i]) && continue      # days outside the data stay blank
+        push!(rects, Rect2f(week - 0.5 + pad, row - 0.5 + pad, 1 - 2pad, 1 - 2pad))
+        value = get(value_of, day, missing)
+        if ismissing(value)
+            push!(colors, EMPTY_CELL)
+        elseif value == 0
+            push!(colors, ZERO_CELL)
+        else
+            push!(colors, RGBAf(get(IMPRINT_SEQ, value / vscale)))
+        end
+    end
 
-xlims!(ax, -0.7, n_weeks - 0.3)
-ylims!(ax, 7.7, 0.3)
+    # Month names over the week column holding each month's first day.
+    months          = unique(firstdayofmonth.(year_first[i]:Day(1):year_last[i]))
+    month_positions = [div((max(m, year_first[i]) - first_monday[i]).value, 7) for m in months]
+    month_labels    = [monthabbr(m) for m in months]
 
-# Sequential legend for value interpretation.
+    ax = Axis(
+        fig[2 + i, 1];
+        title           = string(y),
+        titlesize       = 26,
+        titlefont       = :bold,
+        titlecolor      = INK,
+        titlealign      = :left,
+        titlegap        = 8,
+        backgroundcolor = PAGE_BG,
+        width           = n_cols * tile,
+        height          = 7 * tile,
+        yreversed       = true,                  # Monday at the top row
+        xaxisposition   = :top,
+        xticks          = (month_positions, month_labels),
+        yticks          = (1:7, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]),
+        xticklabelsize  = 19,
+        yticklabelsize  = 17,
+        xticklabelcolor = INK_SOFT,
+        yticklabelcolor = INK_SOFT,
+        xticksvisible   = false,
+        yticksvisible   = false,
+        xgridvisible    = false,
+        ygridvisible    = false,
+    )
+    hidespines!(ax)
+    poly!(ax, rects; color = colors, strokewidth = 0)
+    xlims!(ax, -0.5, n_cols - 0.5)
+    ylims!(ax, 7.5, 0.5)
+end
+
+# Key: framed color bar for the ramp, and the zero tile beside it.
+key = GridLayout(fig[3 + length(years), 1]; tellwidth = false)
 Colorbar(
-    fig[3, 1];
-    colormap       = IMPRINT_SEQ,
-    limits         = (0, vmax),
-    vertical       = false,
-    flipaxis       = false,
-    label          = COMMITS,
-    labelcolor     = INK,
-    labelsize      = 18,
-    ticklabelcolor = INK_SOFT,
-    ticklabelsize  = 15,
-    tickcolor      = INK_SOFT,
-    width          = Relative(0.4),
-    height         = 18,
+    key[1, 1];
+    colormap         = IMPRINT_SEQ,
+    limits           = (0, vscale),
+    ticks            = (tick_values, tick_labels),
+    vertical         = false,
+    flipaxis         = false,
+    label            = PASSENGERS,
+    labelcolor       = INK,
+    labelsize        = 18,
+    ticklabelcolor   = INK_SOFT,
+    ticklabelsize    = 17,
+    tickcolor        = INK_SOFT,
+    leftspinecolor   = INK_SOFT,
+    rightspinecolor  = INK_SOFT,
+    topspinecolor    = INK_SOFT,
+    bottomspinecolor = INK_SOFT,
+    spinewidth       = 1.5,
+    width            = 560,
+    height           = 22,
 )
+Legend(
+    key[1, 2],
+    [PolyElement(color = ZERO_CELL, strokewidth = 0)],
+    ["0 (storm, no sailing)"];
+    framevisible = false,
+    labelcolor   = INK_SOFT,
+    labelsize    = 18,
+    patchsize    = (30, 30),
+    valign       = :top,
+    tellheight   = false,
+)
+colgap!(key, 40)
 
-Box(fig[4, 1]; color = :transparent, strokewidth = 0, tellheight = false)
-
-# Fixed content-row heights (stretched, taller-than-wide cells) keep the calendar
-# and legend adjacent; the flexible spacers absorb the rest, so no empty mid-band.
-rowsize!(fig.layout, 2, Fixed(560))
-rowsize!(fig.layout, 3, Fixed(40))
-rowgap!(fig.layout, 16)
+Box(fig[4 + length(years), 1]; color = :transparent, strokewidth = 0, tellheight = false)
+rowgap!(fig.layout, 12)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
