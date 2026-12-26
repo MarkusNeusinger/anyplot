@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bar-diverging-likert: Likert Scale Diverging Bar Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 84/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(dplyr)
@@ -73,7 +73,15 @@ df_long <- df %>%
     response   = factor(response, levels = c(STRONGLY_DISAGREE, DISAGREE, LEFT_NEUTRAL,
                                              STRONGLY_AGREE, AGREE, RIGHT_NEUTRAL)),
     abs_pct    = abs(pct),
-    label_text = ifelse(abs_pct >= 8, paste0(round(abs_pct), "%"), "")
+    label_text = ifelse(abs_pct >= 8 & !response %in% c(LEFT_NEUTRAL, RIGHT_NEUTRAL),
+                        paste0(round(abs_pct), "%"), "")
+  )
+
+# Neutral share shown once, as its full value, centered on the neutral segment at 0
+df_neutral <- df %>%
+  transmute(
+    question   = factor(.data[[QUESTION]], levels = question_order),
+    label_text = ifelse(.data[[NEUTRAL]] >= 8, paste0(round(.data[[NEUTRAL]]), "%"), "")
   )
 
 # Diverging ramp: red (disagree) -> muted midpoint (neutral) -> blue (agree)
@@ -87,6 +95,7 @@ plot_title <- "Employee Benefits · bar-diverging-likert · r · ggplot2 · anyp
 
 # --- Plot ---
 p <- ggplot(df_long, aes(x = pct, y = question, fill = response)) +
+  geom_vline(xintercept = 0, color = INK_SOFT, linewidth = 0.6) +
   geom_col(position = "stack", width = 0.72) +
   geom_text(
     aes(label = label_text),
@@ -95,7 +104,14 @@ p <- ggplot(df_long, aes(x = pct, y = question, fill = response)) +
     size     = 2.7,
     fontface = "bold"
   ) +
-  geom_vline(xintercept = 0, color = INK_SOFT, linewidth = 0.6) +
+  geom_text(
+    data        = df_neutral,
+    aes(x = 0, y = question, label = label_text),
+    inherit.aes = FALSE,
+    color       = "#FAF8F1",
+    size        = 2.7,
+    fontface    = "bold"
+  ) +
   scale_fill_manual(
     values = fill_colors,
     breaks = c(STRONGLY_DISAGREE, DISAGREE, LEFT_NEUTRAL, AGREE, STRONGLY_AGREE),
