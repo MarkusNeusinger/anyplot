@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-basic: Basic Radar Chart
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 import { RadarChart, RadarAxis, RadarSeriesArea, RadarSeriesMarks } from "@mui/x-charts/RadarChart";
@@ -9,40 +9,41 @@ import { RadarChart, RadarAxis, RadarSeriesArea, RadarSeriesMarks } from "@mui/x
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const SCALE_MAX = 100; // the 0–100 rating scale the spec recommends
-const RINGS = 5; // gridlines at every fifth of the scale: 20, 40, 60, 80, 100
+const SCALE_MIN = 1; // the centre: worst possible mean rating
+const SCALE_MAX = 5; // the outer ring: best possible mean rating
+const RINGS = SCALE_MAX - SCALE_MIN; // rings at 2, 3, 4 and 5
 const TITLE_H = 48;
 const SUBTITLE_H = 28;
 const LEGEND_H = 48;
 
 // Columns: set these to your data's column names
 const ATTRIBUTE = "Attribute"; // role: category
-const PLAYERS = ["Guard", "Forward"]; // role: value
+const YEARS = ["2022", "2026"]; // role: value
 
 // Data: replace this block with your own records, one object per row
-// Basketball scouting report: two player profiles rated 0–100 on six attributes
+// Cycling survey in the invented town of Alvera: mean rating per aspect, 1 (bad) to 5 (good)
 const data = [
-  { [ATTRIBUTE]: "Speed", [PLAYERS[0]]: 90, [PLAYERS[1]]: 70 },
-  { [ATTRIBUTE]: "Shooting", [PLAYERS[0]]: 84, [PLAYERS[1]]: 76 },
-  { [ATTRIBUTE]: "Passing", [PLAYERS[0]]: 92, [PLAYERS[1]]: 62 },
-  { [ATTRIBUTE]: "Defense", [PLAYERS[0]]: 68, [PLAYERS[1]]: 85 },
-  { [ATTRIBUTE]: "Rebounding", [PLAYERS[0]]: 52, [PLAYERS[1]]: 90 },
-  { [ATTRIBUTE]: "Stamina", [PLAYERS[0]]: 86, [PLAYERS[1]]: 80 },
+  { [ATTRIBUTE]: "Safety", [YEARS[0]]: 2.3, [YEARS[1]]: 3.6 },
+  { [ATTRIBUTE]: "Path width", [YEARS[0]]: 1.9, [YEARS[1]]: 3.4 },
+  { [ATTRIBUTE]: "Surface", [YEARS[0]]: 3.1, [YEARS[1]]: 3.3 },
+  { [ATTRIBUTE]: "Bike parking", [YEARS[0]]: 2.6, [YEARS[1]]: 4.1 },
+  { [ATTRIBUTE]: "Signs", [YEARS[0]]: 3.2, [YEARS[1]]: 3.5 },
+  { [ATTRIBUTE]: "Snow clearing", [YEARS[0]]: 1.6, [YEARS[1]]: 2.0 },
 ];
 
 // Plot: reads only data and the constants above
 // A polygon cannot cross a missing rating, so an attribute without one for every series is left out
-const complete = data.filter((d) => PLAYERS.every((player) => d[player] != null));
+const complete = data.filter((d) => YEARS.every((year) => d[year] != null));
 const attributes = [...new Set(complete.map((d) => d[ATTRIBUTE]))];
-const series = PLAYERS.map((player, i) => ({
-  id: `player-${i}`,
-  label: player,
-  data: attributes.map((a) => complete.find((d) => d[ATTRIBUTE] === a)[player]),
+const series = YEARS.map((year, i) => ({
+  id: `year-${i}`,
+  label: year,
+  data: attributes.map((a) => complete.find((d) => d[ATTRIBUTE] === a)[year]),
   fillArea: true,
 }));
 
 const TITLE = "radar-basic · javascript · muix · anyplot.ai";
-const SUBTITLE = `${PLAYERS.length} series on ${attributes.length} axes · shared scale 0–${SCALE_MAX}`;
+const SUBTITLE = `Cycling survey in Alvera: mean rating from ${SCALE_MIN} (bad, at the center) to ${SCALE_MAX} (good)`;
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -61,7 +62,7 @@ export default function Chart() {
         skipAnimation
         colors={t.palette}
         margin={{ top: 64, right: 120, bottom: 64, left: 120 }}
-        radar={{ metrics: attributes, max: SCALE_MAX, labelGap: 22 }}
+        radar={{ metrics: attributes.map((name) => ({ name, min: SCALE_MIN, max: SCALE_MAX })), labelGap: 22 }}
         divisions={RINGS}
         shape="sharp"
         stripeColor={null}
