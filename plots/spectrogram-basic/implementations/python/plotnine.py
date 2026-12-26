@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 spectrogram-basic: Spectrogram Time-Frequency Heatmap
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-26
 """
 
 import os
