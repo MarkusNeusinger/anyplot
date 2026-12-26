@@ -2,52 +2,46 @@ library: highcharts
 language: javascript
 specification_id: venn-basic
 created: '2026-09-09T21:22:34Z'
-updated: '2026-12-15T04:01:06Z'
+updated: '2026-12-26T08:13:18Z'
 generated_by: claude-sonnet
-workflow_run: 49458699422
+workflow_run: 51919256615
 issue: 2444
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'Highcharts draws the data: the three circles are points of one scatter series
-    (circle marker, radius from sqrt(set size), 0.55-opacity palette fill, solid palette
-    outline), and the set names and region counts are data labels of a second marker-less
-    scatter series instead of chart.renderer calls'
-  - Every region count is derived from the spec's inclusive rows by inclusion-exclusion
-    (exclusive(), lines 40-46), so 70/50/45/25/15/10/10 follow from 120/95/80/35/25/20/10
-    rather than being typed in
-  - Circle area follows set size (radius proportional to sqrt(size)), so Hiking >
-    Cycling > Swimming reads correctly at a glance
-  - Each count sits at the point deepest inside its region (regionSpot), so all seven
-    labels stay centred in their regions, clear of every outline
-  - 'Theme pinned with palette.colorScheme and all text in t.ink: identical Imprint
-    fills in both renders, region text readable on every blend in light and dark'
-  - 'Adaptable data block: role constants with role comments and one inclusive row
-    per set and overlap; the sets come from the data, and the file handles two sets
-    as well'
+  - Every region count is derived from the inclusive rows by inclusion-exclusion (exclusive()),
+    and the subtitle total 225 is computed the same way
+  - 'Pair geometry is data: each pair''s distance is solved by bisection on the exact
+    lens area so its whole overlap equals the shared count (35, 25, 20) on the circle-area
+    scale'
+  - Thin ink outlines drawn as a separate series in front of the 0.35-opacity fills
+    keep every circle edge traceable through all blends in both themes
+  - 'Native Highcharts tooltip names the region under the cursor (''Hiking and Cycling
+    only: 25 people'') via an invisible marker series, headerFormat/pointFormat and
+    stickyTracking off'
+  - Set name plus total in a two-level type hierarchy beside each circle; theme pinned
+    with palette.colorScheme and all text in ink tokens
   weaknesses:
-  - 'Suggestion: the diagram uses about 72 % of the canvas width and leaves wide empty
-    bands above Hiking and below Swimming; a slightly larger radius scale (about 0.27
-    instead of 0.247 of the plot width) would fill the square canvas more evenly'
-  - 'Suggestion: a slightly softer outline (lineWidth 1.5) would let the blended overlap
-    hues carry the region boundaries more quietly'
+  - 'Suggestion: the Swimming name and total sit in the bottom-right canvas corner,
+    about 250 px from its circle; anchoring each name just outside its own circle''s
+    free side would tie it to the circle more directly'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1; 2400x2400 square canvas.
-      Chrome: Title "venn-basic · javascript · highcharts · anyplot.ai" centred at the top in dark ink, bold, about 41 % of the width, not clipped. No axes (hidden by design). Set names "Hiking" (above the left circle), "Cycling" (above the right circle) and "Swimming" (below the bottom circle) in dark semibold ink, all outside their circles.
-      Data: Three translucent circles in Imprint order: Hiking #009E73 green (largest), Cycling lavender (middle), Swimming blue (smallest), each with a solid outline in its own hue. The overlaps read as blends (teal-blue Hiking∩Swimming, lilac Hiking∩Cycling, violet Cycling∩Swimming, deep blue-violet centre). Dark-ink exclusive counts sit in all seven regions: 70 (Hiking only), 50 (Cycling only), 45 (Swimming only), 25 (H∩C), 15 (H∩S), 10 (C∩S), 10 (all three), all centred in their regions with no collisions.
+      Background: Warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: Title "venn-basic · javascript · highcharts · anyplot.ai" in bold dark ink at the top, subtitle "People who hike, cycle or swim, 225 altogether" in softer ink below it; "Hiking / 120 people" top-left, "Cycling / 95 people" top-right, "Swimming / 80 people" bottom-right, bold name over a regular total; all readable, nothing clipped.
+      Data: Three 0.35-opacity circles in Imprint order (Hiking #009E73 green largest, Cycling lavender, Swimming blue smallest) with thin dark-ink outlines in front; blends read teal (H∩S), lilac-blue (H∩C), violet (C∩S), slate-blue centre. Dark bold counts 70, 50, 45, 25, 15, 10, 10 centred in their regions. Circles span about 90 % of the width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title and the three set names flip to light ink and are clearly readable; no dark-on-dark text anywhere.
-      Data: The same three palette colors and outlines as the light render (green, lavender, blue). Fills look deeper because the 0.55-opacity colours sit on the dark page; only the chrome flips. All seven counts are in light ink and stay readable on every fill, including the dark green Hiking-only region and the blue-violet centre.
+      Background: Warm near-black #1A1A17.
+      Chrome: Title, subtitle, set names and totals flip to light ink; outlines flip to light ink; no dark-on-dark text.
+      Data: Same palette fills as the light render (deeper on the dark page); light-ink counts readable on every fill including the dark green Hiking-only region.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,72 +53,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, set names 18px, counts 20px semibold; all readable in
-          both themes, ink tokens on every fill
+        comment: Title 22px, subtitle 16px, set names 20px semibold with 16px totals,
+          counts 20px semibold; all readable in both themes on every fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every count sits clear of all circle outlines
+        comment: No text collisions; counts sit at the deepest point of each region,
+          names in free corners
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles, outlines and all seven region labels clearly visible in
-          both renders
+        comment: Fills, ink outlines and all seven counts clearly visible in both
+          renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are CVD-distinguishable, and every region
+        comment: Green, lavender and blue distinguishable under CVD; every region
           also carries its count
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, nothing clipped; the diagram fills most of the canvas
+        comment: Circles span about 90 % of the square canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (a Venn diagram has none); set names are readable labels
+        comment: N/A for axes; the subtitle states what the numbers count (people)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in canonical order, first #009E73; correct
-          theme backgrounds; same data colours in both renders'
+        comment: 'Imprint positions 1-3 in canonical order, first #009E73; #FAF8F1
+          / #1A1A17 backgrounds; same fills in both renders'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: translucent blends, ink labels, semibold weights;
-          nothing beyond'
+        comment: 'Two-level type hierarchy beyond the baseline: bold set name over
+          a lighter total, title over an inkSoft subtitle, outlines in the main ink
+          tying circles to the text'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Region counts placed at the point deepest inside each region (regionSpot),
-          so each label is optically centred and clear of every edge: label placement
-          chosen for this chart'
+        comment: Thin ink outlines drawn in front of the lighter fills keep every
+          circle edge traceable through all blends; counts at the deepest point of
+          each region (regionSpot); names parked in the free corners
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with no hierarchy chosen beyond the Notes
+        comment: Data displayed; the subtitle and totals are what the Notes prescribe,
+          no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -140,22 +137,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Area proportional to size, exclusive counts in every region, distinct
-          translucent colours, readable text (C1-C5 all met)
+        comment: 'C1-C5 met: named circles, exclusive counts in every region, area-
+          and overlap-proportional geometry, translucent distinct colors, words on
+          what is counted'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radii from sqrt(inclusive size); all seven regions present; layout
-          positions are not data
+        comment: Circle area = set size; each pair placed by bisection so its whole
+          lens equals the shared count (35, 25, 20); middle approximate, as C6 permits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; direct set labels serve as the key,
-          so no legend is needed
+        comment: Mandated title; set names stand beside the circles instead of a legend
     data_quality:
       score: 15
       max: 15
@@ -165,21 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three exclusive regions, three pairwise overlaps and the triple overlap,
-          each with a distinct count
+        comment: Three exclusive regions, three pair-only regions and the triple region,
+          all non-empty and distinct
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral outdoor-activity survey (Hiking, Cycling, Swimming)
+        comment: Plausible, neutral outdoor-activity survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the derivation: inclusive 120/95/80, AB 35, AC 25, BC 20,
-          ABC 10 give exclusive 70/50/45/25/15/10/10, as rendered'
+        comment: 'Checked: inclusive 120/95/80, pairs 35/25/20, triple 10 give exclusive
+          70/50/45/25/15/10/10 (sum 225), as rendered and as computed by exclusive()'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +186,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; popcount/inclusive/exclusive are short math helpers
-          and regionSpot is a layout helper, each above its first use
+        comment: Top to bottom; inclusive/exclusive/lensArea/pairDist/regionSpot are
+          math or layout helpers, circleSeries a short factory used for fills and
+          outlines
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,17 +206,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; no available call replaced (no Venn series in the core
-          bundle)
+        comment: No fake UI; the core bundle has no Venn series, so the layout math
+          is not replacing an available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animation disabled in both places,
-          colorScheme pinned, no explicit size
+        comment: Highcharts.chart('container'), animation disabled, colorScheme pinned,
+          no explicit size
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -226,27 +224,28 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: core scatter series carry the circles and the labels; nothing
-          beyond what the library prompt asks'
+        comment: 'Default: core scatter series carry circles and labels as data'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: 'Default: nothing beyond what the library prompt mandates'
+        comment: 'Native tooltip per region: an invisible marker series named by region
+          with headerFormat/pointFormat and stickyTracking off gives ''Hiking and
+          Cycling only: 25 people'' on hover in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:57:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T08:08:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
-  - iteration-over-groups
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
   - minimal-chrome
-  - edge-highlighting

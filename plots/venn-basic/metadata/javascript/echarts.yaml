@@ -2,42 +2,43 @@ library: echarts
 language: javascript
 specification_id: venn-basic
 created: '2026-09-09T21:19:52Z'
-updated: '2026-12-14T18:59:45Z'
+updated: '2026-12-26T08:18:51Z'
 generated_by: claude-sonnet
-workflow_run: 49365587390
+workflow_run: 51920023374
 issue: 2444
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - Exclusive region counts derived by inclusion-exclusion from the inclusive rows
-    (55/40/40/30/20/15/15), correct for any replaced data block
-  - Circle areas follow sqrt(set total) and each pair's center distance is solved
-    so its lens area equals the pair's inclusive row
-  - Circles, set labels and counts are ECharts custom series whose renderItem reads
-    the data through api.value
-  - Ink text with a page-color halo stays readable on every blended fill in both themes
-  - Imprint positions 1-3 at 0.55 alpha with page-color outlines; categorical colors
-    identical across themes
+    (48/20/18/19/12/4/15, 136 in total), correct for any replaced data block
+  - Circle areas follow the set totals and each pair's center distance is solved so
+    its lens area equals the pair's inclusive row
+  - Complete ink outlines in front of all fills let every circle edge be followed
+    in both themes
+  - Circles, labels and counts are ECharts custom series whose renderItem reads the
+    data through api.value
+  - Region-aware hover via zrender mousemove and dispatchAction showTip answers for
+    every region from any side (HTML)
   weaknesses:
-  - 'Suggestion: the empty band between the title and the top of the circles could
-    be reduced by centering the diagram slightly higher (originY at 0.54 of the height).'
+  - 'Suggestion: the subtitle could state the unit once more beside the set totals,
+    for example ''employees'', so the corner numbers read on their own.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "venn-basic · javascript · echarts · anyplot.ai" centered at the top in dark ink; set labels "Python 120" (upper left), "JavaScript 100" (upper right), "SQL 90" (bottom) in bold dark ink outside their circles; seven region counts 55, 40, 40, 30, 20, 15, 15 in bold dark ink with a page-color halo, each inside its region. All text readable.
-      Data: three translucent circles - Python #009E73 green (largest), JavaScript #C475FD lavender, SQL #4467A3 blue - at 0.55 alpha with page-color outlines; overlaps read as blends, triple overlap darkest. First series is #009E73.
+      Chrome: title 'venn-basic · javascript · echarts · anyplot.ai' bold dark ink at the top, subtitle 'Hotel staff by the languages they speak, 136 altogether' in softer ink below; set labels 'English 94' (top left), 'Spanish 58' (top right), 'French 49' (bottom right) in bold ink in the free corners; region counts 48, 20, 18, 19, 12, 4, 15 in bold ink with page-color halo. All text readable.
+      Data: three translucent circles - English #009E73, Spanish #C475FD, French #4467A3 - lighter fills with complete thin dark-ink outlines in front; overlaps read as blends, triple overlap darkest. First series is #009E73. Circles span about 90 % of the width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, set labels and counts in light ink with a dark halo; circle outlines flip to the dark page color. No dark-on-dark text.
-      Data: the same three Imprint colors and alpha as the light render; blends darker on the dark page but every region and count distinct; brand green visible.
+      Chrome: title, set labels and counts in light ink (counts with dark halo), subtitle in soft light grey; outlines flip to light ink. No dark-on-dark text.
+      Data: same three Imprint colors and alpha as the light render; French fill dark navy but distinct from the page and outlined; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,42 +50,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, set labels 28 px, region counts 26 px (CSS px in the
-          1200 mount), all set explicitly; ink text with a page-color halo reads on
-          every fill in both themes
+        comment: Title 22 px, subtitle 20 px, set labels 28 px, region counts 26 px
+          (CSS px in the 1200 mount), all set explicitly; ink counts with a page-color
+          halo read on every blend in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; set labels sit outside their circles
+        comment: No text collides; set labels sit in the free corners outside the
+          circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Three circles and all seven region counts clearly visible in both
-          themes
+        comment: Three circles with complete ink outlines and all seven counts clearly
+          visible in both themes, including the small 4 region
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue differ in hue and lightness; single, double
-          and triple regions separate by lightness
+        comment: Green, lavender and blue differ in hue and lightness; ink outlines
+          carry every edge independent of color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram with its outside set labels fills the square canvas below
-          the title; nothing cut off
+        comment: Circles span about 90 % of the square canvas below title and subtitle;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A - no axes; set labels name each set with its total
+        comment: N/A - no axes; set names and totals stand beside each circle
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -93,7 +95,7 @@ review:
         comment: 'Imprint positions 1-3 (#009E73, #C475FD, #4467A3) identical in both
           renders; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -101,21 +103,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: page-color halo on every count decided for legibility
-          on blended fills; set name over its total as a two-line bold label'
+        comment: 'Beyond baseline: page-color halo on every count, bold name-over-total
+          labels anchored to the diagram''s box corners, a quieter inkSoft subtitle
+          under the title'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: page-color circle outlines separate the blends;
-          each region count placed at the grid point farthest from every circle edge'
+        comment: 'Beyond baseline: complete ink outlines drawn as a separate series
+          in front of all fills; each count placed at the point of its region farthest
+          from every circle edge'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Data displayed; subtitle is what the Notes ask; no hierarchy chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -125,23 +130,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-set Venn, no additions
+        comment: Three-set area-proportional Venn, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: three named circles, all seven regions with exclusive
-          counts, sqrt-scaled areas (Python largest), translucent distinct colors
-          with outlines, no extras; each pair''s lens area equals its inclusive intersection
-          row'
+        comment: 'C1-C5 met: named circles without a legend, all seven exclusive counts
+          in their regions, areas by set size and lens areas by pair rows, translucent
+          fills with followable edges, a few words on what is counted with the total'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; counts derived correctly from the inclusive
-          rows
+        comment: Layout-positioned type; counts derived from the inclusive rows
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -157,21 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven regions present, single, pairwise and triple
+        comment: 'All seven regions hold elements: single, pairwise and triple'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Engineer language-skills survey (Python, JavaScript, SQL): real
-          and neutral'
+        comment: 'Languages spoken by staff of an invented hotel: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked inclusion-exclusion: 55/40/40/30/20/15/15 from inclusive
-          rows 120/100/90/45/35/30/15 in code and render; plausible survey scale'
+        comment: 'Checked inclusion-exclusion: 48/20/18/19/12/4/15 from inclusive
+          rows 94/58/49/34/27/19/15, sum 136 matching the subtitle; checked area ratio
+          English/Spanish about 1.62 in the render'
     code_quality:
       score: 10
       max: 10
@@ -181,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short math/layout helpers above first use and
-          a named renderItem
+        comment: Top to bottom; short math/layout helpers above first use, named renderItem
+          factories, and a hover handler that holds no plot
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,7 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact inclusion-exclusion; no fake UI
+        comment: Compact inclusion-exclusion and lens bisection; no call computes
+          them; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -208,7 +212,7 @@ review:
         passed: true
         comment: 'echarts.init on #container, animation:false; harness writes PNG+HTML'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -216,29 +220,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Library draws the data: a custom series with coordinateSystem ''none''
-          holds one circle per set and one text item per region, renderItem reads
-          them via api.value - the ECharts route for a type without a built-in series'
+        comment: 'Library draws the data: custom series with coordinateSystem ''none''
+          whose renderItem reads circles and text through api.value, the ECharts route
+          for a type without a built-in series'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: renderItem returning circle and text graphic elements from series
-          data is a distinctive ECharts feature
+        comment: renderItem graphic elements plus zrender mousemove driving dispatchAction
+          showTip, so every region's tooltip answers from the pointer position
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:56:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T08:15:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
+  - hover-tooltips
+  - html-export
   - layer-composition
-  patterns: []
+  - patches
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
   - minimal-chrome
-  - publication-ready
