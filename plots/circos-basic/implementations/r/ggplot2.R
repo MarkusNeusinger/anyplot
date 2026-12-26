@@ -20,6 +20,9 @@ IMPRINT_PALETTE <- c(
 )
 
 # Constants: pure geometry formulas that hold for any data
+FULL_BAR <- 5000   # enrolled students that fill a bar to the outer edge of its track
+GAP_DEG  <- 4      # gap between neighbouring segments, in degrees
+
 deg2rad <- function(deg) deg * pi / 180
 
 polar_xy <- function(angle_deg, r) c(r * cos(deg2rad(angle_deg)), r * sin(deg2rad(angle_deg)))
@@ -37,46 +40,49 @@ bezier_path <- function(p0, p1, control = c(0, 0), n = 30) {
     )
 }
 
-# Columns: set these to your table's column names
-SOURCE <- "Origin region"                  # role: source
-TARGET <- "Destination region"             # role: target
-VALUE  <- "Trade flow (USD billions)"      # role: value
-TRACK  <- "Net trade balance (USD billions)"  # role: track_data
+# Blend colors toward the page color: w = 0 keeps the color, w = 1 gives the page
+mix_with_page <- function(col, w) {
+    m <- grDevices::col2rgb(col) * (1 - w) + grDevices::col2rgb(PAGE_BG)[, 1] * w
+    grDevices::rgb(m[1, ], m[2, ], m[3, ], maxColorValue = 255)
+}
 
-# Data: inter-regional trade flows; replace this block with your own table,
-# for example df <- read.csv("flows.csv", check.names = FALSE)
-# Segments are laid out clockwise in the order they first appear as an origin.
-df <- tibble::tribble(
-    ~src,             ~dst,             ~val,
-    "North America",  "Europe",         220,
-    "North America",  "East Asia",      160,
-    "North America",  "Latin America",  190,
-    "Latin America",  "North America",  260,
-    "Latin America",  "Europe",          60,
-    "Europe",         "North America",  330,
-    "Europe",         "East Asia",      240,
-    "Europe",         "Africa",         110,
-    "Europe",         "South Asia",      90,
-    "Africa",         "Europe",         120,
-    "Africa",         "East Asia",       70,
-    "South Asia",     "East Asia",       80,
-    "South Asia",     "Europe",          70,
-    "East Asia",      "North America",  480,
-    "East Asia",      "Europe",         380,
-    "East Asia",      "South Asia",     150,
-    "East Asia",      "Oceania",         90,
-    "Oceania",        "East Asia",      130
+# Columns: set these to your table's column names
+SOURCE   <- "From field"                  # role: source
+TARGET   <- "To field"                    # role: target
+VALUE    <- "Students changing per year"  # role: value
+ENROLLED <- "Students enrolled"           # role: track_data
+
+# Data: students who change their study field at an invented university;
+# replace this block with your own table, for example df <- read.csv("changes.csv", check.names = FALSE)
+# Segments are laid out clockwise in the order they first appear as a source.
+flows_raw <- tibble::tribble(
+    ~src,           ~dst,           ~val,
+    "Engineering",  "Informatics",  120,
+    "Informatics",  "Engineering",   45,
+    "Mathematics",  "Informatics",   95,
+    "Informatics",  "Mathematics",   30,
+    "Physics",      "Engineering",   70,
+    "Engineering",  "Physics",       25,
+    "Physics",      "Mathematics",   60,
+    "Biology",      "Psychology",    85,
+    "Psychology",   "Biology",       40,
+    "Economics",    "Mathematics",   50,
+    "Mathematics",  "Economics",     15,
+    "Law",          "Psychology",    65,
+    "Economics",    "Law",           55
 )
-# Track data: each origin region's net balance (exports minus imports), repeated on its rows
-df <- df %>%
-    mutate(net = ave(val, src, FUN = sum) - vapply(src, function(r) sum(val[dst == r]), numeric(1))) %>%
-    transmute(!!SOURCE := src, !!TARGET := dst, !!VALUE := val, !!TRACK := net)
+enrolled <- c(
+    Engineering = 4600, Informatics = 3900, Mathematics = 1800, Physics = 1300,
+    Biology = 2700, Psychology = 3400, Economics = 2300, Law = 900
+)
+df <- flows_raw %>%
+    transmute(!!SOURCE := src, !!TARGET := dst, !!VALUE := val, !!ENROLLED := unname(enrolled[src]))
 
 # Plot: reads only df and the constants above
 flows <- df %>%
     transmute(
         source = .data[[SOURCE]], target = .data[[TARGET]],
-        value = .data[[VALUE]], track = .data[[TRACK]]
+        value = .data[[VALUE]], enrolled = .data[[ENROLLED]]
     ) %>%
     filter(!is.na(value)) %>%
     mutate(conn_id = row_number())
@@ -84,7 +90,6 @@ flows <- df %>%
 segment_order <- unique(c(flows$source, flows$target))
 
 # --- Segment sizing: arc length proportional to total flow touching it ------
-gap_deg <- 4
 n_seg   <- length(segment_order)
 
 touches <- bind_rows(
@@ -97,8 +102,8 @@ segment_totals <- touches %>%
     summarise(total = sum(value), .groups = "drop") %>%
     arrange(match(segment, segment_order)) %>%
     mutate(
-        span = (360 - gap_deg * n_seg) * total / sum(total),
-        color = IMPRINT_PALETTE[seq_len(n())]
+        span = (360 - GAP_DEG * n_seg) * total / sum(total),
+        color = IMPRINT_PALETTE[(seq_len(n()) - 1) %% length(IMPRINT_PALETTE) + 1]
     )
 
 start_angle <- 90
@@ -108,26 +113,22 @@ cur <- start_angle
 for (i in seq_len(n_seg)) {
     angle_starts[i] <- cur
     angle_ends[i]   <- cur - segment_totals$span[i]
-    cur <- angle_ends[i] - gap_deg
+    cur <- angle_ends[i] - GAP_DEG
 }
 segment_totals$angle_start <- angle_starts
 segment_totals$angle_end   <- angle_ends
 
-# --- Trade balance per region (net exports − imports) → diverging track ----
-balance <- flows %>%
+# --- Students enrolled per field (from its rows as a source) → inner bars ---
+enrolled_by_field <- flows %>%
     group_by(segment = source) %>%
-    summarise(track = first(track), .groups = "drop")
-
-div_ramp <- grDevices::colorRamp(c("#AE3030", PAGE_BG, "#4467A3"), space = "Lab")
-net_to_color <- function(net, max_abs) {
-    t <- pmin(pmax((net / max_abs + 1) / 2, 0), 1)
-    rgb_mat <- div_ramp(t)
-    grDevices::rgb(rgb_mat[, 1], rgb_mat[, 2], rgb_mat[, 3], maxColorValue = 255)
-}
+    summarise(enrolled = first(enrolled), .groups = "drop")
 
 segment_totals <- segment_totals %>%
-    left_join(balance %>% select(segment, track), by = "segment") %>%
-    mutate(track = replace_na(track, 0), track_color = net_to_color(track, max(abs(track), 1)))
+    left_join(enrolled_by_field, by = "segment") %>%
+    mutate(
+        enrolled   = replace_na(enrolled, 0),
+        band_color = mix_with_page(color, 0.78)
+    )
 
 # --- Sub-arcs: divide each segment's span among its individual connections -
 touches <- touches %>%
@@ -181,16 +182,25 @@ ribbons <- bind_rows(lapply(seq_len(nrow(ribbon_edges)), function(i) {
 })) %>%
     left_join(segment_totals %>% select(segment, color), by = c("source" = "segment"))
 
-# --- Track ring: constant-width band colored by net trade balance ----------
-r_track_inner <- 1.06
-r_track_outer <- 1.16
+# --- Inner track: a pale band per field, with a bar from zero in the field's color
+r_track_inner <- 1.04
+r_track_outer <- 1.20
 
-track_polys <- bind_rows(lapply(seq_len(nrow(segment_totals)), function(i) {
+sector <- function(a0, a1, r0, r1) {
+    bind_rows(arc_path(a0, a1, r1), arc_path(a1, a0, r0))
+}
+
+band_polys <- bind_rows(lapply(seq_len(nrow(segment_totals)), function(i) {
     seg <- segment_totals[i, ]
-    bind_rows(
-        arc_path(seg$angle_start, seg$angle_end, r_track_outer),
-        arc_path(seg$angle_end, seg$angle_start, r_track_inner)
-    ) %>% mutate(segment = seg$segment, color = seg$track_color)
+    sector(seg$angle_start, seg$angle_end, r_track_inner, r_track_outer) %>%
+        mutate(segment = seg$segment, color = seg$band_color)
+}))
+
+bar_polys <- bind_rows(lapply(which(segment_totals$enrolled > 0), function(i) {
+    seg <- segment_totals[i, ]
+    r_bar <- r_track_inner + (r_track_outer - r_track_inner) * min(seg$enrolled / FULL_BAR, 1)
+    sector(seg$angle_start, seg$angle_end, r_track_inner, r_bar) %>%
+        mutate(segment = seg$segment, color = seg$color)
 }))
 
 # --- Outer ring: one colored sector per segment -----------------------------
@@ -205,34 +215,40 @@ segment_polys <- bind_rows(lapply(seq_len(nrow(segment_totals)), function(i) {
     ) %>% mutate(segment = seg$segment, color = seg$color)
 }))
 
-# --- Segment labels, flipped on the circle's left half for legibility ------
+# --- Segment labels: level text beside each arc, pushed outward by its angle
 segment_totals <- segment_totals %>%
     mutate(
         mid_angle   = (angle_start + angle_end) / 2,
-        norm_angle  = ((mid_angle %% 360) + 360) %% 360,
-        label_r     = r_seg_outer + 0.10,
+        label_r     = r_seg_outer + 0.05,
         label_x     = label_r * cos(deg2rad(mid_angle)),
         label_y     = label_r * sin(deg2rad(mid_angle)),
-        flipped     = norm_angle > 90 & norm_angle < 270,
-        label_angle = ifelse(flipped, mid_angle + 180, mid_angle),
-        label_hjust = ifelse(flipped, 1, 0)
+        label_hjust = (1 - cos(deg2rad(mid_angle))) / 2,
+        label_vjust = (1 - sin(deg2rad(mid_angle))) / 2
     )
 
 # --- Plot --------------------------------------------------------------------
 # Dark page: a higher alpha keeps the blue and rose ribbons clear of the background
 RIBBON_ALPHA <- if (THEME == "light") 0.42 else 0.58
 
-title_text <- "Inter-regional Trade Flows · circos-basic · r · ggplot2 · anyplot.ai"
+title_text <- "Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai"
 title_size <- max(8, round(12 * min(1, 67 / nchar(title_text))))
+
+# The outer ring spans 70 % of the canvas width (the panel fills it edge to edge)
+x_half <- r_seg_outer / 0.70
+y_half <- r_seg_outer + 0.17
 
 p <- ggplot() +
     geom_polygon(
         data = ribbons, aes(x, y, group = conn_id, fill = color),
-        color = NA, alpha = RIBBON_ALPHA
+        color = PAGE_BG, linewidth = 0.12, alpha = RIBBON_ALPHA
     ) +
     geom_polygon(
-        data = track_polys, aes(x, y, group = segment, fill = color),
-        color = PAGE_BG, linewidth = 0.4
+        data = band_polys, aes(x, y, group = segment, fill = color),
+        color = NA
+    ) +
+    geom_polygon(
+        data = bar_polys, aes(x, y, group = segment, fill = color),
+        color = NA
     ) +
     geom_polygon(
         data = segment_polys, aes(x, y, group = segment, fill = color),
@@ -240,25 +256,25 @@ p <- ggplot() +
     ) +
     geom_text(
         data = segment_totals,
-        aes(x = label_x, y = label_y, label = segment, angle = label_angle, hjust = label_hjust),
-        size = 3.2, color = INK, vjust = 0.5
+        aes(x = label_x, y = label_y, label = segment, hjust = label_hjust, vjust = label_vjust),
+        size = 3.4, color = INK
     ) +
     scale_fill_identity() +
-    coord_fixed(xlim = c(-1.8, 1.8), ylim = c(-1.8, 1.8), clip = "off") +
+    coord_fixed(xlim = c(-x_half, x_half), ylim = c(-y_half, y_half), expand = FALSE, clip = "off") +
     labs(
         title   = title_text,
         caption = sprintf(
-            "Ribbon width: %s\nInner ring: net trade balance (red = deficit, cream = balanced, blue = surplus)",
-            VALUE
+            "Ribbon width: %s, in the color of the field they leave\nInner bars: %s, full bar = %s",
+            tolower(VALUE), tolower(ENROLLED), format(FULL_BAR, big.mark = ",")
         )
     ) +
     theme_void(base_size = 8) +
     theme(
         plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
         panel.background = element_rect(fill = PAGE_BG, color = NA),
-        plot.title       = element_text(color = INK, size = title_size, hjust = 0.5, margin = margin(b = 10)),
-        plot.caption     = element_text(color = INK_SOFT, size = 7, hjust = 0.5, margin = margin(t = 10)),
-        plot.margin      = margin(t = 15, r = 15, b = 15, l = 15)
+        plot.title       = element_text(color = INK, size = title_size, hjust = 0.5, margin = margin(b = 6)),
+        plot.caption     = element_text(color = INK_SOFT, size = 7.5, hjust = 0.5, margin = margin(t = 6)),
+        plot.margin      = margin(t = 10, r = 0, b = 10, l = 0)
     )
 
 # --- Save (PNG, both themes) -------------------------------------------------
