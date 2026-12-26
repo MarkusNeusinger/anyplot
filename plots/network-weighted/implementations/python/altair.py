@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2026-12-26
@@ -165,7 +165,7 @@ for i in np.argsort(-strength):
             reach = node_r[i] + gap
             centre = px[i] + np.array([np.cos(angle) * (reach + half_w), -np.sin(angle) * (reach + half_h)])
             near = np.abs(sample - centre) < np.array([half_w, half_h])[None, :] + edge_pad[:, None] / 2
-            cost = near.all(axis=1).sum() * 12
+            cost = near.all(axis=1).sum() * 40
             dx = np.maximum(np.abs(px - centre) - np.array([half_w, half_h]), 0)
             cost += 50 * ((np.linalg.norm(dx, axis=1) < node_r + 2).sum() - 0)
             for c, hw in placed:
