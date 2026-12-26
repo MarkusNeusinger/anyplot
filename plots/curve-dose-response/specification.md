@@ -28,7 +28,7 @@ A sigmoidal dose-response curve that plots biological response against drug conc
 - Display data points with error bars (SEM) overlaid on the fitted curve
 - Show horizontal dashed lines for top and bottom asymptotes; where the plateaus of the compounds differ, color or label tells which compound a line belongs to
 - Include at least 2 compounds/curves to demonstrate comparison capability
-- Use a legend to distinguish compounds and include a confidence band (95% CI) around at least one fitted curve, computed from the fit to its points and named in the picture
+- Use a legend to distinguish compounds and include a confidence band (95% CI) around at least one fitted curve; the band is named in the picture, and its width comes from the uncertainty of that curve's fit, never from a fixed offset
 
 ## What a good version looks like
 

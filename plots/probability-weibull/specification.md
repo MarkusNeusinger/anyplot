@@ -13,18 +13,18 @@ A Weibull probability plot displays failure or lifetime data on Weibull probabil
 ## Data
 
 - `time_to_failure` (numeric) - observed failure or censoring time in hours, cycles, or miles
-- `cumulative_probability` (numeric) - estimated cumulative failure probability for each data point (median rank or similar estimator)
+- `cumulative_probability` (numeric) - estimated cumulative failure probability of each failure (median rank or similar estimator)
 - `is_censored` (boolean) - whether the observation is right-censored (suspended) rather than a true failure
 - Size: 10-100 failure observations
 - Example: turbine blade fatigue-life data with a mix of failures and suspensions
-- Johnson's adjusted rank, failure by failure in order of time: the previous adjusted rank plus (n + 1 - previous adjusted rank) / (1 + number of units whose time is not shorter, this one included); without suspensions it is the plain rank
+- Johnson's adjusted rank: sort all units by time, a failure before a suspension at the same time, and take the failures in that order, starting from 0; each one adds (n + 1 - previous adjusted rank) / (1 + number of units from this one to the end of the order, this one included) to the previous adjusted rank; without suspensions it is the plain rank
 
 ## Notes
 
 - X-axis should use a logarithmic scale; y-axis should use a linearized Weibull scale (ln(-ln(1-F))) so that Weibull-distributed data plots as a straight line
 - Display the fitted line with annotated shape parameter (beta) and scale parameter (eta); a band around it, if drawn, is the confidence band of the line and named with its level
 - Use median rank approximation (i-0.3)/(n+0.4) for plotting positions: n counts all units, suspended ones too, and i is the rank of the failure adjusted for the suspensions before it (Johnson's method); a suspension is never ranked as a failure
-- Distinguish censored points visually (e.g., hollow markers vs filled markers for failures)
+- Distinguish censored points visually (e.g., hollow markers vs filled markers for failures); a censored point has no plotting position of its own, so its height, for example on the fitted line or at the level of the failure before it, is a display choice
 - Include a horizontal reference line at 63.2% cumulative probability (characteristic life)
 
 ## What a good version looks like

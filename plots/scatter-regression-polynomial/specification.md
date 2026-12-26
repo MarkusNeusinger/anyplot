@@ -22,7 +22,7 @@ A scatter plot displaying the relationship between two numeric variables with a 
 - Display R² value prominently on the plot to indicate goodness of fit
 - Polynomial curve should be visually distinct from scatter points (solid line, contrasting color)
 - Use polynomial degree 2 (quadratic) as default; higher degrees (3-4) for more complex curves
-- Optional: Include confidence band with semi-transparent shading around the fitted curve; a wider prediction band for single observations may take its place when the picture names it as one
+- Optional: Include confidence band with semi-transparent shading around the fitted curve; a wider band for single observations may replace it or be drawn with it when the picture says that it is one, for example as a prediction band or as a multiple of the residual σ
 - Points should have moderate transparency (alpha ~0.6-0.7) to show density
 - Include axis labels and descriptive title mentioning polynomial regression
 - Consider annotating with the polynomial equation (y = ax² + bx + c), each coefficient with enough significant digits, usually three or more, that the printed equation gives the drawn curve
