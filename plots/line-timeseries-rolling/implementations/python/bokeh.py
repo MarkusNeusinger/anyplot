@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-timeseries-rolling: Time Series with Rolling Average Overlay
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource
+from bokeh.models import ColumnDataSource, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -33,14 +33,15 @@ W, H = 3200, 1800
 
 # Columns
 DATE = "Date"  # role: date
-PRICE = "Stock Price ($)"  # role: value
+PRICE = "NVTA Close ($)"  # role: value
 ROLLING = "Rolling Average ($)"  # role: rolling_avg
 
-# Data - simulated daily stock prices with a trailing-window rolling average
-rng = np.random.default_rng(42)
-n_days = 250
-prices = np.linspace(100, 120, n_days) + rng.normal(0, 3, n_days)
-df = pd.DataFrame({DATE: pd.date_range("2024-01-01", periods=n_days, freq="D"), PRICE: prices})
+# Data - simulated weekday closes: each close builds on the previous one
+rng = np.random.default_rng(1869)
+dates = pd.bdate_range("2024-01-02", "2024-09-06")
+log_returns = rng.normal(0.00102, 0.0085, len(dates) - 1)
+closes = 100 * np.exp(np.concatenate([[0.0], np.cumsum(log_returns)]))
+df = pd.DataFrame({DATE: dates, PRICE: closes})
 df[ROLLING] = df[PRICE].rolling(window=ROLLING_WINDOW).mean()
 
 # Plot
@@ -55,6 +56,7 @@ p = figure(
     y_axis_label=PRICE,
     x_axis_type="datetime",
     toolbar_location=None,
+    y_range=Range1d(df[PRICE].min() * 0.97, df[PRICE].max() * 1.22),
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
@@ -67,7 +69,7 @@ p.line(
     y=PRICE,
     source=source_raw,
     line_width=3,
-    line_alpha=0.65,
+    line_alpha=0.85,
     line_color=IMPRINT_PALETTE[0],
     legend_label="Raw Data",
 )
@@ -137,6 +139,9 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
