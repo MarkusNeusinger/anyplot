@@ -19,7 +19,8 @@ A vertical column visualization showing geological rock layers with standardized
 - `formation` (string) - formation or member name for each layer
 - `age` (string) - geological age label (e.g., "Cretaceous", "65 Ma")
 - Size: 5-20 layers
-- Example: a synthetic sedimentary section with 8-10 layers of varying thickness and lithology, spanning multiple geological periods
+- Example: a synthetic sedimentary section with 8-10 layers of varying thickness and lithology, spanning multiple geological periods, the youngest at the top and every deeper layer older
+- In synthetic data the formation names are invented, or a real name carries its real age, rock type and place in the sequence; a section with invented thicknesses is not presented as a measured section of a real place
 
 ## Notes
 
@@ -36,6 +37,6 @@ A vertical column visualization showing geological rock layers with standardized
 - A good version shows: the layers as blocks stacked in one vertical column, each spanning exactly from its top to its bottom depth so thickness is to scale, on a left depth axis in meters that increases downward, as the Notes ask; the column's width is schematic, uniform or a grain-size profile by convention.
 - A good version shows: each lithology with its own fill pattern approximating the standard geological symbol (for example bricks for limestone, stipple for sandstone, horizontal dashes for shale), as the Notes ask, the same lithology patterned alike wherever it recurs and every pattern visible in both themes.
 - A good version shows: the minimum of 5 distinct lithology patterns the Notes ask for, different enough in texture that they can be told apart without relying on color.
-- A good version shows: every layer labeled with its formation name to the right of or within the layer, and age or period labels on the left side or as annotations, as the Notes ask, each label attributable to the layer or interval it names.
+- A good version shows: every layer labeled with its formation name to the right of or within the layer, and age or period labels on the left side or as annotations, as the Notes ask, each label attributable to the layer or interval it names; in synthetic data the ages get older with depth.
 - A good version shows: layer boundaries as solid horizontal lines at the layers' depths, as the Notes ask, and an unconformity, if marked as the Notes allow, as a wavy line at its depth.
 - Expected, not a defect: layers of very unequal thickness, thin layers whose labels sit beside the column, the same lithology recurring at several depths, no data on the horizontal dimension, and a column much narrower than the canvas when labels and a legend take up the width beside it.

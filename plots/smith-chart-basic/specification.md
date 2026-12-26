@@ -19,12 +19,13 @@ A Smith chart is a specialized circular diagram used in RF engineering to displa
 - `z0` (numeric, optional) - Reference impedance for normalization (default: 50 ohms)
 - Size: 10-200 frequency points recommended for smooth impedance locus curves
 - Example: S11 measurements from a vector network analyzer across 1-6 GHz
+- In synthetic data the sweep comes from a plausible passive circuit, such as a series or parallel resonance or a load behind a line, without random noise, so that the locus is smooth and its loops turn clockwise with rising frequency
 
 ## Notes
 
 - Draw standard Smith chart grid with constant resistance circles and constant reactance arcs
 - Normalize impedance values to reference impedance (Z/Z0) before plotting
-- Plot impedance locus as a connected curve showing frequency sweep trajectory
+- Plot the impedance locus as one connected curve in frequency order, showing the trajectory of the sweep
 - Add frequency labels at key points along the impedance curve
 - Optional: Include VSWR circles (constant reflection coefficient magnitude)
 - Chart boundary represents |gamma| = 1 (total reflection)
@@ -34,7 +35,7 @@ A Smith chart is a specialized circular diagram used in RF engineering to displa
 
 - A good version shows: the standard Smith chart grid in place of Cartesian axes, as the Notes ask: constant resistance circles that all touch the right-hand end of the horizontal axis and constant reactance arcs curving away from that point, inside a boundary that appears as a true circle.
 - A good version shows: the impedance locus as one connected curve through the points in frequency order, as the Notes ask, each point where its normalized impedance Z/Z0 falls on the grid, so a matched point sits at the chart center.
-- A good version shows: frequency labels at key points along the locus, as the Notes ask, each tied to its point so the direction of the sweep can be read.
-- A good version shows: a grid light enough to stay behind the locus yet traceable in both themes, with normalized resistance and reactance values, if printed, each sitting on its own circle or arc.
+- A good version shows: frequency labels at key points along the locus, as the Notes ask, each beside its own point, or joined to it, so the direction of the sweep can be read; in synthetic data the locus is smooth and its loops turn clockwise with rising frequency.
+- A good version shows: a grid light enough to stay behind the locus yet traceable in both themes, with normalized resistance and reactance values, if printed, each sitting on the line of its own circle or arc, for example where it crosses the axis or meets the boundary, and not at a circle's center.
 - A good version shows: the basic variant's standard impedance chart with one locus: besides the grid, the frequency labels the Notes ask for, the VSWR circles the Notes allow and a mark at the matched center, no admittance grid, further reference lines, highlighted regions, other callouts or second locus.
 - Expected, not a defect: arcs crowding together toward the right-hand point where they all converge, grid lines passing behind the locus, a locus that loops or covers only a small part of the disc, and no Cartesian axes, ticks or axis titles.
