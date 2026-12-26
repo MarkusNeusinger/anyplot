@@ -249,6 +249,11 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-12-26T06:23:17Z'
   drawn_by_file: unused
+  last_kept:
+    pr: 24255
+    code: no_visible_improvement
+    note: '#24255 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
