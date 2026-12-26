@@ -2,43 +2,44 @@ library: d3
 language: javascript
 specification_id: spectrum-basic
 created: '2026-09-09T18:17:56Z'
-updated: '2026-12-13T14:15:44Z'
+updated: '2026-12-26T15:45:13Z'
 generated_by: claude-sonnet
-workflow_run: 49119647391
+workflow_run: 51969083369
 issue: 2926
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Log frequency axis with hand-picked 1-2-5 ticks and a k-suffix formatter makes
-    the 20 Hz-20 kHz range readable at a glance
-  - Peak markers sized by a sqrt scale over linear amplitude make the fundamental
-    the focal point while the harmonics taper
-  - Peak labels placed with getBBox measurement stay inside the plot and apart from
-    each other
-  - Theme tokens threaded through every chrome element; both renders fully legible
-    with identical data colour
-  - Realistic, deterministic synthetic audio spectrum (mulberry32 seed) with a sloping
-    noise floor and decaying harmonics
-  weaknesses:
-  - 'Suggestion: the 13 px peak labels could match the 14 px tick labels for a more
-    even type scale.'
+  - Log frequency axis with hand-picked 1-2-5 ticks and a k suffix reads the 10 Hz-2
+    kHz band at a glance
+  - y axis names quantity, unit and dB reference ('Sound level (dB re 1 µPa²/Hz)')
+    as the Notes ask for invented data
+  - Peak labels name the component from the data's own Source column and its frequency,
+    sitting at each hump top
+  - Fill reaches the plot bottom on the dB axis and the monotone curve keeps every
+    bin at its value without overshoot
+  - 'Believable single-source scenario: fin whale chorus and ship noise over an ocean
+    floor that falls with frequency'
+  - HTML hover snaps to the nearest bin with d3.bisector().center and d3.pointer
+  - Theme tokens on every chrome element; both renders fully legible with identical
+    data colour
+  weaknesses: []
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'spectrum-basic · javascript · d3 · anyplot.ai' centred at top; dark axis titles 'Frequency (Hz)' and rotated 'Amplitude (dB)'; soft-ink ticks on a log x axis (20, 50, 100, 200, 500, 1k, 2k, 5k, 10k, 20k) and a linear y axis 0 to -100 dB in 20 dB steps; subtle horizontal grid only.
-      Data: one #009E73 spectrum line with a translucent green fill to the bottom; a jagged pink-noise floor sloping from about -70 dB to -96 dB; six narrow harmonic peaks from about -5 dB down to -40 dB, each with a green dot sized by amplitude (page-colour outline) and a semibold label: 441, 883, 1316, 1759, 2198 and 2638 Hz.
+      Chrome: bold dark title 'Fin Whale Chorus in the Ocean · spectrum-basic · javascript · d3 · anyplot.ai' centred at top; dark axis titles 'Frequency (Hz)' and rotated 'Sound level (dB re 1 µPa²/Hz)'; soft-ink ticks on a log x axis (10, 20, 50, 100, 200, 500, 1k, 2k) and a linear y axis 50-110 in 10 dB steps; subtle horizontal grid only.
+      Data: one #009E73 spectrum line over a translucent green fill reaching the 50 dB bottom; a hump peaking near 101 dB at 20 Hz, a wider hump near 87 dB at 47.5 Hz, then a jagged floor falling from about 72 dB at 100 Hz to about 57 dB at 2 kHz that becomes a dense ribbon at high bins; two green dots with page-coloured rings at the hump tops, labelled 'Fin whales · 20 Hz' and 'Ships · 47.5 Hz' in semibold dark text.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles, ticks and peak labels in light ink, all readable; grid subtle but visible; no dark-on-dark text.
-      Data: same #009E73 line, markers and fill hue as the light render (fill reads darker over the dark page through its opacity); identical layout and labels.
+      Data: same #009E73 line, dots and fill hue as the light render (fill reads darker over the dark page through its opacity); identical layout and labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,22 +51,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (13/14/17/22 px); title, axis titles, ticks and
-          peak labels readable in both themes
+        comment: All sizes explicit (14 px ticks, 16 px semibold peak labels, 17 px
+          axis titles, 22 px title); every text readable in both themes; title ~50%
+          of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; peak labels sit clear above their markers, measured
-          with getBBox
+        comment: No text collisions; both peak labels sit clear above their dots
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px line plus translucent fill suits 1024 bins; peak markers visible
-          in both themes
+        comment: 2 px line over a 0.28 fill suits 3981 bins; the dense block above
+          500 Hz is the permitted high-bin block (C6); peak dots visible with a page-colored
+          ring
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,16 +86,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz) and Amplitude (dB) with units
+        comment: '''Frequency (Hz)'' and ''Sound level (dB re 1 µPa²/Hz)'': quantity,
+          unit and dB reference'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Spectrum, fill and markers in #009E73 in both renders; backgrounds
+        comment: 'Spectrum, fill and dots in #009E73 in both renders; backgrounds
           #FAF8F1 / #1A1A17; chrome from theme tokens'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -101,22 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: semibold peak labels as a second type tier and
-          a translucent area under a heavier line give clear hierarchy'
+        comment: 'Beyond baseline: a semibold peak-label tier between ticks and title,
+          and a translucent area under a 2 px line that keeps the grid readable through
+          the fill'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: hand-picked 1-2-5 log ticks with a k suffix and
-          a 20 dB grid matched to the ticks'
+        comment: 'Beyond baseline: hand-picked 1-2-5 log ticks with a k suffix, a
+          10 dB grid matched to the y ticks, getBBox-checked label placement'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond the Notes: marker area scaled by linear peak amplitude, so
-          the fundamental reads as the focal point and harmonics taper'
+        passed: false
+        comment: 'Chosen scenario tells a story the viewer reads at once: the whale
+          chorus towers over ship noise and a falling ocean floor, framed by the descriptive
+          title'
     spec_compliance:
       score: 15
       max: 15
@@ -126,28 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct frequency spectrum (filled line); only the Notes-sanctioned
-          peak annotations
+        comment: Filled-line frequency spectrum; only the Notes-allowed peak annotations,
+          no reference lines or bands
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log frequency axis, dB amplitude, units, peak annotations naming
-          their frequency (C1-C5 met)
+        comment: 'C1 fill to the plot bottom, C2 labels with units and dB reference
+          plus a log axis with 1-2-5 ticks, C3 humps over a visible floor, C4 labels
+          at their peaks with frequency, C5 single spectrum: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every bin at its frequency and amplitude; monotone curve has no overshoot;
-          axes 20 Hz-20 kHz and -100-0 dB show peaks and floor
+        comment: Every bin at its frequency and level; curveMonotoneX has no overshoot;
+          axes 10 Hz-2 kHz and 50-110 dB fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend N/A for a single series
+        comment: Title 'Fin Whale Chorus in the Ocean · spectrum-basic · javascript
+          · d3 · anyplot.ai' in the correct format; legend N/A for a single series,
+          peaks directly labelled
     data_quality:
       score: 15
       max: 15
@@ -157,21 +165,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Noise floor, sloping pink-noise shape, fundamental and five harmonics
-          with decaying amplitude
+        comment: Sloping noise floor, a narrower dominant hump and a wider secondary
+          hump, named components
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible audio spectrum of an A4 note with harmonics
+        comment: 'Neutral nature scenario: underwater sound with a fin whale chorus
+          and ship noise'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1024 bins within 256-4096; dB levels plausible; labels 441, 883,
-          1316, 1759, 2198, 2638 Hz match the peak positions on the log axis
+        comment: 'Checked: floor ~82 dB at 10 Hz and ~60 dB at 1 kHz on the axis (code
+          line 41); whale hump peak ~101 dB near 20-21 Hz (fin whale 20 Hz pulses);
+          ship hump ~86-87 dB at 47.5 Hz as 85 dB over a ~74 dB floor; 0.5 Hz bins,
+          3981 bins inside 256-4096'
     code_quality:
       score: 10
       max: 10
@@ -181,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-down script; only the seeded mulberry32 generator as a helper
+        comment: Flat top-down script; only the seeded mulberry32 generator, which
+          CQ-01 exempts
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,17 +211,18 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; peaks found from the data as the maximum
-          of each run of bins above a median-based threshold; no fake UI
+        comment: Peaks from d3.groups + d3.greatest on the Source column; nothing
+          written out that d3 computes; the extra lines are the working HTML hover
+          and a one-row fallback
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts the SVG into #container sized from ANYPLOT_SIZE per the harness
-          contract'
+        comment: 'Mounts one SVG into #container sized from ANYPLOT_SIZE; no animation;
+          harness writes PNG and HTML'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -217,30 +230,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic d3: scaleLog/scaleSqrt/scaleLinear, d3.area and d3.line
-          with curveMonotoneX, data joins, axis generators with tickValues/tickFormat'
+        comment: 'Idiomatic d3: scaleLog, d3.area/d3.line with curveMonotoneX, data
+          joins, axis generators with tickValues/tickFormat, d3.groups/d3.greatest,
+          d3.format'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Runtime getBBox text measurement to keep peak labels inside the plot
-          and apart from neighbours
+        passed: true
+        comment: HTML hover read-out built from d3.bisector().center and d3.pointer
+          to snap to the nearest bin, plus getBBox label fitting in the DOM
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:12:56Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T15:40:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
-  - layer-composition
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
