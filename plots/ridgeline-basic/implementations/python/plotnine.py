@@ -1,7 +1,7 @@
 """ anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import os
@@ -14,11 +14,11 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
-    geom_line,
-    geom_ribbon,
+    geom_polygon,
     ggplot,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
+    scale_x_continuous,
     scale_y_continuous,
     theme,
     theme_minimal,
@@ -32,93 +32,100 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for marks (position, hex), per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
-RIDGE_SCALE = 2.5  # height of the tallest ridge, in units of the baseline spacing (gives the overlap)
-TAIL_CUTOFF = 0.05  # share of a ridge's height below which its tails are trimmed
+RIDGE_SCALE = 2.7  # height of the tallest ridge, in units of the baseline spacing
+TICK_STEP = 20  # days between x ticks
+GRID_POINTS = 300  # density samples per ridge
 
 # Columns: set these to your table's column names
-TEMP = "Temperature (°C)"  # role: value
-MONTH = "Month"  # role: group
+SPECIES = "Bird species"  # role: group
+DAY = "First sighting (day of the year)"  # role: value
 GRID_X = "grid_x"  # role: extra
-BASE = "baseline"  # role: extra
-TOP = "ridge_top"  # role: extra
-SHADE = "month_position"  # role: extra
+GRID_Y = "grid_y"  # role: extra
+RANK = "rank_position"  # role: extra
 
-# Data: replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
-np.random.seed(42)
-temp_params = {
-    "Jan": (2, 3),
-    "Feb": (4, 3),
-    "Mar": (8, 5),
-    "Apr": (13, 4),
-    "May": (18, 4),
-    "Jun": (22, 3),
-    "Jul": (25, 3),
-    "Aug": (24, 3),
-    "Sep": (20, 4.5),
-    "Oct": (14, 4),
-    "Nov": (8, 4),
-    "Dec": (4, 3),
+# Data: replace this block with your own table, for example df = pd.read_csv("sightings.csv")
+rng = np.random.default_rng(42)
+# species: (median day, spread in days, number of sightings)
+arrivals = {
+    "White stork": (72, 14, 260),
+    "Northern lapwing": (80, 11, 210),
+    "Common chiffchaff": (88, 9, 180),
+    "Barn swallow": (96, 9, 250),
+    "House martin": (103, 8, 150),
+    "Willow warbler": (110, 7, 190),
+    "Common cuckoo": (116, 6, 120),
+    "Common swift": (121, 3.5, 230),
+    "Spotted flycatcher": (128, 5, 90),
+    "Red-backed shrike": (135, 6, 110),
 }
+days = []
+for median, spread, count in arrivals.values():
+    sample = rng.normal(median, spread, count).round()
+    days.append(sample + (median - np.median(sample)))
 df = pd.DataFrame(
-    {
-        MONTH: [month for month in temp_params for _ in range(200)],
-        TEMP: np.concatenate([np.random.normal(mean, std, 200) for mean, std in temp_params.values()]),
-    }
+    {SPECIES: [species for species, (_, _, count) in arrivals.items() for _ in range(count)], DAY: np.concatenate(days)}
 )
 
 # Plot: reads only df and the constants above
-groups = df[MONTH].unique().tolist()
-span = df[TEMP].max() - df[TEMP].min()
-x_range = np.linspace(df[TEMP].min() - 0.2 * span, df[TEMP].max() + 0.2 * span, 300)
+# Rank by median day: the earliest species sits at the top. Ridges are drawn from the
+# top row downwards, so each lower ridge lies in front of the one above it.
+order = df.groupby(SPECIES, sort=False)[DAY].median().sort_values().index.tolist()
+n_groups = len(order)
 
-# Trim each group's near-zero-density tails so the ribbon only covers the visible
-# bump. gaussian_kde's tail estimate can ripple back above the cutoff far from the
-# mode, so walk outward from the density peak and keep one contiguous run.
+# One density scale for all ridges: the tallest curve reaches RIDGE_SCALE row spacings.
+curves = {}
+for group in order:
+    values = df.loc[df[SPECIES] == group, DAY].dropna().astype(float)
+    grid = np.linspace(values.min(), values.max(), GRID_POINTS)
+    curves[group] = (grid, stats.gaussian_kde(values)(grid))
+tallest = max(density.max() for _, density in curves.values())
+
 rows = []
-for i, group in enumerate(groups):
-    density = stats.gaussian_kde(df.loc[df[MONTH] == group, TEMP].dropna().astype(float))(x_range)
-    density = density / density.max() * RIDGE_SCALE
-    threshold = TAIL_CUTOFF * RIDGE_SCALE
-    left = right = int(np.argmax(density))
-    while left > 0 and density[left - 1] > threshold:
-        left -= 1
-    while right < len(density) - 1 and density[right + 1] > threshold:
-        right += 1
+for rank, group in enumerate(order):
+    grid, density = curves[group]
+    height = density / tallest * RIDGE_SCALE
+    base = n_groups - 1 - rank
     rows.append(
         pd.DataFrame(
             {
-                GRID_X: x_range[left : right + 1],
-                BASE: float(i),
-                TOP: i + density[left : right + 1],
-                MONTH: group,
-                SHADE: i / max(len(groups) - 1, 1),
+                GRID_X: np.concatenate([grid, grid[::-1]]),
+                GRID_Y: np.concatenate([base + height, np.full(len(grid), float(base))]),
+                SPECIES: group,
+                RANK: rank / max(n_groups - 1, 1),
             }
         )
     )
 ridges = pd.concat(rows, ignore_index=True)
-ridges[MONTH] = pd.Categorical(ridges[MONTH], categories=groups, ordered=True)
+ridges[SPECIES] = pd.Categorical(ridges[SPECIES], categories=order, ordered=True)
 
-# Month order is a continuous temporal axis, so the ridges use a sequential gradient
-# anchored at Imprint position 1 (brand green) rather than a categorical palette.
-# Only the top density curve is stroked (a ribbon outline would also stroke the
-# baseline across neighboring ridges).
+x_low, x_high = df[DAY].min(), df[DAY].max()
+x_pad = 0.03 * (x_high - x_low)
+tick_start = int(np.ceil(x_low / TICK_STEP) * TICK_STEP)
+x_breaks = list(range(tick_start, int(x_high) + 1, TICK_STEP))
+
 plot = (
-    ggplot(ridges, aes(x=GRID_X, ymin=BASE, ymax=TOP, fill=SHADE, group=MONTH))
-    + geom_ribbon(alpha=0.85, color=None)
-    + geom_line(aes(y=TOP), color=INK_SOFT, size=0.5)
-    + scale_fill_gradient(low=IMPRINT_PALETTE[0], high=IMPRINT_PALETTE[2])
+    ggplot(ridges, aes(x=GRID_X, y=GRID_Y, group=SPECIES, fill=RANK))
+    + geom_polygon(color=PAGE_BG, size=0.6)
+    + scale_fill_gradientn(colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS])
+    + scale_x_continuous(breaks=x_breaks, limits=(x_low - x_pad, x_high + x_pad))
     + scale_y_continuous(
-        breaks=list(range(len(groups))), labels=groups, limits=(-0.5, len(groups) - 1 + RIDGE_SCALE + 0.3)
+        breaks=[n_groups - 1 - rank for rank in range(n_groups)],
+        labels=order,
+        limits=(-0.3, ridges[GRID_Y].max() + 0.2),
     )
     + labs(
-        x=TEMP,
-        y=MONTH,
+        x=DAY,
+        y=SPECIES,
         title="ridgeline-basic · python · plotnine · anyplot.ai",
-        subtitle="Monthly temperature distributions — Northern Hemisphere temperate climate",
+        subtitle="First sightings of ten migratory birds in spring; day 91 is April 1",
     )
     + theme_minimal()
     + theme(
