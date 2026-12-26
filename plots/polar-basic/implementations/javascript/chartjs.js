@@ -7,10 +7,11 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const ANGLE = "Angle θ (°)"; // role: theta
-const RADIUS = "Radius r"; // role: radius
+const ANGLE = "Bearing θ (°)"; // role: theta
+const RADIUS = "Field strength (mV/m)"; // role: radius
 
 // Data: replace this block with your own records, one object per row
+// Field strength of a four-lobe antenna, one reading every 2° over a full turn
 const data = Array.from({ length: 181 }, (_, i) => ({
   [ANGLE]: 2 * i,
   [RADIUS]: 3 * Math.abs(Math.sin((2 * (2 * i) * Math.PI) / 180)),
@@ -123,7 +124,7 @@ const chart = new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Radius r of the rose curve r = 3 |sin 2θ| at each angle θ",
+        text: "Field strength (mV/m) of a four-lobe antenna at each bearing θ",
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 12 },
@@ -139,7 +140,7 @@ const chart = new Chart(canvas, {
         displayColors: false,
         callbacks: {
           title: () => "",
-          label: (ctx) => `${ctx.raw.theta}°: r = ${ctx.raw.r.toFixed(2)}`,
+          label: (ctx) => `${ctx.raw.theta}°: ${ctx.raw.r.toFixed(2)} mV/m`,
         },
       },
     },
