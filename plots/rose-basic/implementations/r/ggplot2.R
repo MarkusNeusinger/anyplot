@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' rose-basic: Basic Rose Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-26
 
 library(ggplot2)
 library(scales)
@@ -17,52 +17,57 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 BRAND <- IMPRINT_PALETTE[1]
 
 # Columns: set these to your table's column names
-MONTH       <- "Month"          # role: category
-RAINFALL_MM <- "Rainfall (mm)"  # role: value
+DIRECTION <- "Direction"        # role: category
+SEGMENTS  <- "Street segments"  # role: value
 
-# Data: replace this block with your own table, for example df <- read.csv("rainfall.csv", check.names = FALSE)
-# Average monthly rainfall for a temperate maritime city — wet winters,
-# dry summers, the seasonal cycle a coxcomb/rose chart is built to reveal.
-set.seed(42)
-seasonal_signal <- 95 + 55 * cos(2 * pi * (seq_along(month.abb) - 1) / 12)
+# Data: replace this block with your own table, for example df <- read.csv("streets.csv", check.names = FALSE)
+# Street segments of an invented grid town, each segment counted in both directions,
+# so opposite compass directions carry equal counts.
 df <- tibble::tibble(
-  !!MONTH       := month.abb,
-  !!RAINFALL_MM := pmax(15, seasonal_signal + rnorm(12, mean = 0, sd = 8))
+  !!DIRECTION := c("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"),
+  !!SEGMENTS  := c(390, 60, 90, 30, 450, 50, 80, 50,
+                   390, 60, 90, 30, 450, 50, 80, 50)
 )
 
 # Plot: reads only df and the constants above
-# A character column sorts alphabetically; keep the data's order around the circle.
-df[[MONTH]] <- factor(df[[MONTH]], levels = unique(df[[MONTH]]))
+n_dir <- nrow(df)
+df$pos <- seq_len(n_dir)
 
-# Half a bar-width rotation centers the first category at 12 o'clock instead of its edge.
-start_offset <- -(2 * pi / nrow(df)) / 2
+# Half a wedge of rotation centers the first category at 12 o'clock instead of its edge.
+start_offset <- -(2 * pi / n_dir) / 2
 
-title_text <- "rose-basic · r · ggplot2 · anyplot.ai"
+ring_breaks <- seq(100, 500, by = 100)
+rings <- data.frame(y = ring_breaks, x = n_dir / 4 - 0.35)  # between NE and ENE (their shared edge)
+
+title_text <- "Street Directions in a Grid Town · rose-basic · r · ggplot2 · anyplot.ai"
 title_fontsize <- if (nchar(title_text) > 67) round(12 * 67 / nchar(title_text)) else 12
 
-p <- ggplot(df, aes(x = .data[[MONTH]], y = .data[[RAINFALL_MM]], alpha = .data[[RAINFALL_MM]])) +
+p <- ggplot(df, aes(x = pos, y = .data[[SEGMENTS]])) +
   geom_col(fill = BRAND, color = PAGE_BG, linewidth = 0.4, width = 1) +
-  coord_polar(theta = "x", start = start_offset) +
-  scale_y_continuous(
-    limits = c(0, max(df[[RAINFALL_MM]], na.rm = TRUE) * 1.15),
-    breaks = pretty(c(0, df[[RAINFALL_MM]]), n = 4),
-    expand = c(0, 0)
+  geom_label(
+    data = rings, aes(x = x, y = y, label = y), inherit.aes = FALSE,
+    fill = PAGE_BG, color = INK_SOFT, size = 2.8, linewidth = 0,
+    border.colour = NA, label.padding = unit(0.12, "lines")
   ) +
-  scale_alpha_continuous(range = c(0.55, 1), guide = "none") +
-  labs(title = title_text, x = NULL, y = RAINFALL_MM) +
+  coord_polar(theta = "x", start = start_offset) +
+  scale_x_continuous(limits = c(0.5, n_dir + 0.5), breaks = df$pos, labels = df[[DIRECTION]], expand = c(0, 0)) +
+  scale_y_continuous(limits = c(0, 500), breaks = ring_breaks, expand = c(0, 0)) +
+  labs(title = title_text, subtitle = "Street segments per compass direction, each counted both ways",
+       x = NULL, y = NULL) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major   = element_line(color = scales::alpha(INK, 0.15), linewidth = 0.3),
     panel.grid.minor   = element_blank(),
-    axis.title.y       = element_text(color = INK_SOFT, size = 10),
-    axis.title.x      = element_blank(),
+    axis.title         = element_blank(),
     axis.text.x        = element_text(color = INK, size = 10, face = "bold"),
-    axis.text.y        = element_text(color = INK_SOFT, size = 8),
+    axis.text.y        = element_blank(),
     axis.ticks         = element_blank(),
-    plot.title         = element_text(color = INK, size = title_fontsize, hjust = 0.5, margin = margin(b = 12)),
-    plot.margin        = margin(t = 20, r = 30, b = 10, l = 30)
+    plot.title         = element_text(color = INK, size = title_fontsize, hjust = 0.5, margin = margin(b = 4)),
+    plot.subtitle      = element_text(color = INK_SOFT, size = 10, hjust = 0.5, margin = margin(b = -10)),
+    plot.margin        = margin(t = 8, r = 38.5, b = 0, l = 38.5)
   )
 
 # --- Save ---------------------------------------------------------------------
