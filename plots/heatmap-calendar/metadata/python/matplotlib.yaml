@@ -2,44 +2,42 @@ library: matplotlib
 language: python
 specification_id: heatmap-calendar
 created: '2025-12-23T15:13:42Z'
-updated: '2026-12-02T11:18:11Z'
+updated: '2026-12-26T10:35:59Z'
 generated_by: claude-sonnet
-workflow_run: 46869018366
+workflow_run: 51934706719
 issue: 1010
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Uses imprint_seq with the theme''s fields stops: pale mint to dark violet on
-    light, dark olive to pale blue on dark, so high-commit cells stand out in both
-    renders'
-  - pcolormesh with explicit cell edges and page-coloured edgecolors gives an equal-sized,
-    cleanly tiled calendar grid; month labels sit at each month's first week
-  - Masked array + Colormap.set_bad(PAGE_BG) renders no-activity days as empty cells,
-    so the August vacation reads as a clear gap
-  - Flat, vectorized code with named column constants and a replaceable data block;
-    all chrome threaded through theme tokens
+  - 'Square tiles computed from the figure size, one Monday-to-Sunday grid per year,
+    the bold year beside its month names: every tile traces to its date'
+  - Rain classes as even steps of imprint_seq with the theme's fields stops, with
+    a neutral dry tile and an outlined empty 'no reading' tile, all named in one key
+    with the unit
+  - pcolormesh on masked arrays with a ListedColormap and half-integer vmin/vmax gives
+    clean discrete classes; fig.legend with Patch proxies builds the stepped key
+  - Data shows a clear yearly rhythm (wet autumns, six dry spring weeks in 2025, two
+    reading gaps) with day-to-day variation around it
   weaknesses:
-  - 'Suggestion: integer colour-bar ticks (e.g. MaxNLocator(integer=True)) would suit
-    a count better than 2.5, 7.5, 12.5.'
-  - 'Suggestion: ax.set_aspect(''equal'') with a tighter layout would give the square
-    cells of a classic contribution calendar instead of tall slivers.'
+  - 'Suggestion: matplotlib.colors.BoundaryNorm with the class edges would map the
+    rain values to the classes directly instead of np.digitize plus half-integer vmin/vmax.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'heatmap-calendar · python · matplotlib · anyplot.ai' at 14 pt in dark ink (~63% of width); Jan-Dec month labels along the top, Mon-Sun on the left, horizontal colour bar below titled 'Daily Commits (blank = none)' with ticks 2.5-20.0; all INK_SOFT, readable.
-      Data: 366 equal cells in a 7x53 grid, imprint_seq fields ramp pale mint -> brand green #009E73 -> deep blue -> dark violet; late-March deadline column and a few spikes dark blue/violet; zero days and the August vacation as blank page-coloured cells; ragged first/last week.
+      Chrome: title 'heatmap-calendar · python · matplotlib · anyplot.ai' in dark ink at the top (~63% of width); two stacked year grids, each with the year in bold ink ('2024', '2025') to the left of its month row Jan-Dec in soft ink, Mon-Sun weekday labels on the left; single-row key below titled 'Daily rain (mm)'; all text dark and readable.
+      Data: 731 square tiles; dry days in a pale warm neutral, rain classes mint -> brand green -> teal -> navy -> dark violet; wet autumns clearly darker, a long dry spring run in 2025, outlined empty tiles for Jul 9-12 2024 and Sep 2-7 2025; 2025 grid starts on a Wednesday with Mon/Tue blank.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout; title in light ink, month/weekday/colour-bar text in light grey #B8B7B0; no dark-on-dark text.
-      Data: same cells and values with the dark fields stops: dark olive -> brand green -> pale blue, high values brighten; low olive cells remain distinguishable from the blank cells; brand green clearly visible.
+      Chrome: same layout; title and bold years in light ink, month/weekday/key text in light grey; no dark-on-dark text.
+      Data: same tiles and classes with the dark fields stops: dry tiles dark grey, classes olive -> green -> brand green -> pale teal -> pale blue, high rain brightest; outlined gap tiles in light grey, distinct from the grey dry tiles and the olive low class.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,73 +49,81 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: 14 pt title, 12 pt weekday, month and colour-bar
-          text, all above the style-guide references; readable in both themes'
+        comment: 'Explicit sizes at or above the style-guide references: 14 pt title,
+          11 pt bold years, 10 pt key title, 9 pt month and key labels, 8 pt weekday
+          labels; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; cells separated by page-coloured gaps
+        comment: No text collisions; weekday labels, month names and the bold year
+          sit clear of each other and of the tiles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 366 equal cells clearly visible in both themes; low olive cells on
-          dark stay distinct from the page
+        comment: 731 square tiles with page-coloured gaps, clearly visible; key swatches
+          match the tiles in both themes, the outlined 'no reading' glyph matches
+          the gap tiles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single sequential lightness ramp, no red-green signal
+        comment: 'Ordered lightness steps of one ramp; every pair of neighbouring
+          key levels reads as two colors on the tiles in both themes (dark: olive
+          ''up to 2'' apart from the grey dry tile); no red-green signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid spans the width, colour bar centred below, balanced margins,
-          nothing clipped
+        comment: Two stacked year grids fill the width and most of the height, key
+          centred below; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Weekday and month labels self-explanatory; colour bar titled with
-          the measure
+        comment: Weekday rows and month names self-explanatory; key titled 'Daily
+          rain (mm)' with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq with the theme''s fields stops (light: mint to violet;
-          dark: olive to pale blue); backgrounds #FAF8F1 / #1A1A17; chrome from theme
-          tokens'
+        comment: 'Classes are even steps of imprint_seq with the theme''s fields stops
+          (light: mint to violet; dark: olive to pale blue) on filled tiles; backgrounds
+          #FAF8F1 / #1A1A17; chrome from theme tokens'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: The style-guide baseline, nothing decided beyond it
+        comment: 'Deliberate hierarchy beyond the baseline: bold ink year labels against
+          soft-ink month and weekday labels, quiet neutral dry tiles so wet days carry
+          the colour'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond the spine rules: page-coloured 1.5 px tile gaps, tick marks
-          removed (length=0), slim shrunk colour bar'
+        comment: Square tiles computed from the figure size, page-coloured tile gaps,
+          inset outlined gap tiles, tick marks removed, a single-row key aligned under
+          the grids
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'The chosen data builds two focal points: the late-March deadline
-          crunch as the darkest column and the blank two-week August vacation gap'
+        comment: The neutral dry tile lets the wet autumns and the six dry spring
+          weeks of 2025 stand out as the focal patterns
     spec_compliance:
       score: 15
       max: 15
@@ -127,28 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Calendar heatmap: weekdays as rows, weeks as columns, no unasked
-          layers'
+        comment: 'Calendar heatmap: weekdays as rows, Monday-to-Sunday week columns,
+          one run per year; no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Mon-Sun y labels, month labels on top at each month's first week,
-          light-to-dark sequential ramp, empty cells, colour bar (C1-C4 met)
+        comment: 'All Notes and C1-C5 met: square tiles, columns start on Monday also
+          when 2025 begins on a Wednesday, month names over the week where each begins,
+          each year named at its grid, sequential classes with a unit, zero and ''no
+          reading'' named in the key'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each day at its own weekday/week cell; colour-bar ticks readable
+        comment: Each day at its own weekday/week tile; key classes match np.digitize(right=True)
+          bins (2 falls in 'up to 2')
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colour-bar label 'Daily Commits (blank = none)'
-          keys the empty cells
+        comment: Title format correct; key entries 0, up to 2, 2–5, 5–10, 10–20, over
+          20 and 'no reading' are text for a reader
     data_quality:
       score: 15
       max: 15
@@ -158,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weekday bias, weekend dip, off days, spikes, a vacation gap and a
-          deadline crunch over a full year
+        comment: Two years with half the days dry, wet autumns, a six-week dry run,
+          two gaps and day-to-day variation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily commit counts of a developer, the spec's own example, neutral
+        comment: Daily rain at an invented weather station, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 366 days of leap year 2024, Tuesday Dec 31 alone in the
-          53rd column, 1-21 commits a day; no Check values in the spec'
+        comment: 'Checked: 2024 has 366 days and starts on Monday, 2025 starts on
+          Wednesday with Mon/Tue blank in its first column; gaps Jul 9-12 2024 (Tue-Fri)
+          and Sep 2-7 2025 (Tue-Sun); 0-48 mm; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -182,13 +192,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> Data -> Plot -> Save, no functions
+        comment: Imports -> Data -> Plot -> Save; a loop over years with the drawing
+          written out, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,13 +211,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized grid assignment, no fake UI
+        comment: Vectorised class assignment with np.digitize and grid fill; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API, no bbox_inches
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 6
       max: 10
@@ -216,31 +228,35 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pcolormesh with explicit cell edges and edgecolors for the tile gaps,
-          fig.colorbar with shrink/aspect, xaxis.tick_top()
+        comment: pcolormesh on masked arrays with a ListedColormap and half-integer
+          vmin/vmax for discrete classes, fig.add_axes per year, fig.legend with Patch
+          proxy handles
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Masked array + Colormap.set_bad() renders no-activity days as page-coloured
-          cells, a matplotlib masking idiom
+        passed: false
+        comment: ListedColormap built from sampled ramp steps plus np.ma.masked_invalid
+          for the gaps, matplotlib's discrete-colormap and masking idioms
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T11:15:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T10:31:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
-  - custom-colormap
+  - subplots
+  - custom-legend
+  - patches
   - manual-ticks
+  - annotations
   patterns:
   - data-generation
-  - explicit-figure
+  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - time-series
-  - matrix-construction
+  - binning
   styling:
   - minimal-chrome
   - edge-highlighting
