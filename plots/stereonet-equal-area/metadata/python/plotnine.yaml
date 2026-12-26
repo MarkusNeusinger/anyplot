@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: stereonet-equal-area
 created: '2026-03-15T22:58:28Z'
-updated: '2026-12-26T17:33:28Z'
+updated: '2026-12-26T17:41:29Z'
 generated_by: claude-sonnet
-workflow_run: 51982129724
+workflow_run: 51983382878
 issue: 4576
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - 'Correct Schmidt projection: project() maps plunge 0 to the primitive, so great
@@ -26,46 +26,43 @@ review:
   - Theme tokens threaded through primitive, ticks, grid, contours, subtitle and legend
     box; both renders flip cleanly
   weaknesses:
-  - 'VQ-01 (both): the 30-degree perimeter labels (30°, 60°, … 330°) are drawn at
-    5 pt, below the 8 pt tick-label reference, and read small beside the 7 pt cardinal
-    letters and 10 pt legend → about 8 pt (+3 pt). Likely cause: geom_text(..., data=deg_label_df,
-    size=5).'
   - 'Suggestion: name the contour levels in the subtitle too (for example "12/30/50/70%
     of peak"), as the spec says the legend or subtitle typically does.'
+  - 'Suggestion: the N/E/S/W letters (7 pt bold) now print smaller than the 8 pt degree
+    labels; a slightly larger cardinal size would restore their primacy.'
   - 'Suggestion: the 281°/75° label box cuts short gaps into two fault great circles;
     a spot between the arcs would keep them continuous.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across figure and panel.
-      Chrome: dark title 'stereonet-equal-area · python · plotnine · anyplot.ai' and INK_SOFT subtitle 'Great circles: every 10th plane · dashed: kernel density of all poles'; heavy black primitive circle with INK_SOFT ticks every 10 deg; small gray degree labels 30°..330° (5 pt, read small); bold N/E/S/W; faint gray dip rings at ~0.36 R and ~0.70 R and 30-deg radials; framed legend 'Feature type' (Bedding circle, Fault diamond, Joint square, each with a line sample) at the bottom. All text readable.
-      Data: Bedding #009E73 circles NW at ~0.35 R, Fault #C475FD diamonds NE at ~0.77 R, Joint #4467A3 squares along the S rim at ~0.86 R; 11 great circles that now run from rim to rim, bowed toward their dip directions; dashed neutral gray contours alpha-ramped by level closing around each cluster and ending at the primitive; italic bold mean labels 42°/30°, 148°/66°, 281°/75° on page-colored boxes beside the clusters. First series is #009E73.
+      Chrome: dark title 'stereonet-equal-area · python · plotnine · anyplot.ai', INK_SOFT subtitle 'Great circles: every 10th plane · dashed: kernel density of all poles'; heavy dark primitive circle with INK_SOFT ticks every 10 deg; gray degree labels 30°..330° at 8 pt, clearly readable; bold N/E/S/W; faint dip rings and 30-deg radials; framed legend 'Feature type' (Bedding circle, Fault diamond, Joint square with line samples) at the bottom. All text readable.
+      Data: Bedding #009E73 circles NW near 0.37 R, Fault #C475FD diamonds NE near 0.77 R, Joint #4467A3 squares along the S rim; 11 great circles rim to rim bowed toward their dip directions; dashed neutral gray contours alpha-ramped by level around each cluster, ending at the primitive; italic bold mean labels 42°/30°, 148°/66°, 281°/75°. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, light-gray subtitle, off-white primitive and ticks, light-gray degree labels, light N/E/S/W, legend box #242420 with light text and border. No dark-on-dark text.
-      Data: identical green/lavender/blue marks and arcs to the light render; contours in a lighter dashed gray; brand green clearly visible; label boxes take the dark page color. Only chrome flipped.
+      Chrome: light title, light-gray subtitle, off-white primitive and ticks, light-gray 8 pt degree labels, light N/E/S/W, legend box #242420 with light text and border. No dark-on-dark text.
+      Data: identical green/lavender/blue marks and arcs to the light render; contours in a lighter dashed gray; brand green clearly visible. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 13 pt, subtitle 10 pt, legend 10-11 pt, cardinal letters 7
-          pt bold readable in both themes; the 30-degree perimeter labels are geom_text
-          size=5, i.e. 5 pt, below the 8 pt tick reference (defect line)
+        passed: true
+        comment: Title 13 pt, subtitle 10 pt, legend 10-11 pt, perimeter degree labels
+          8 pt, cardinal letters 7 pt bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with data; pole overlap inside
-          clusters is permitted by the spec
+        comment: No text collides with other text; pole overlap inside clusters is
+          permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400; the net now spans about two thirds of the width
-          with title, subtitle and legend fitted; nothing cut off
+        comment: Square 2400x2400; net with title, subtitle, perimeter labels and
+          legend fitted; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -117,8 +114,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'A deliberate line-weight hierarchy: heavy primitive, INK_SOFT 10-degree
-          ticks, grid at alpha 0.15, contours dashed and alpha-ramped by level'
+        comment: 'A deliberate line-weight hierarchy chosen for this chart: heavy
+          primitive, INK_SOFT 10-degree ticks, net grid at alpha 0.15, contours dashed
+          and alpha-ramped by level'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -145,16 +143,15 @@ review:
         comment: C1 net with N and 10-degree ticks; C2 arcs rim to rim bowed toward
           the dip direction; C3 poles opposite the dip direction at true radius; C4
           color+shape legend, light grid; C5 dashed neutral contours named 'kernel
-          density' in the subtitle, clipped to the primitive; subtitle states that
-          only every 10th plane gets a circle
+          density' in the subtitle, clipped to the primitive; subtitle states only
+          every 10th plane gets a circle
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'project() uses R*sqrt(2)*sin((90-p)/2) with R=1: plunge 0 lands
-          on the primitive, steep joint poles near 0.86 R, gentle bedding poles near
-          0.37 R'
+        comment: 'project() uses R*sqrt(2)*sin((90-p)/2): plunge 0 on the primitive,
+          steep joint poles near 0.86 R, gentle bedding poles near 0.37 R'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,9 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three feature types with a gentle cluster near the center and two
-          steep clusters near the rim, great circles and contours exercise the plot
-          type
+        comment: Three feature types, a gentle cluster near the center and two steep
+          clusters near the rim; great circles and contours exercise the plot type
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,9 +182,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: dip-30 and dip-60 grid rings at about 0.36 R and 0.70 R
-          (expected 0.37/0.71), joint poles (dip ~75) near 0.86 R, all computed in
-          project(); no Check values in the spec'
+        comment: 'Checked: dip-30 and dip-60 grid rings at about 0.37 R and 0.71 R,
+          joint poles (dip ~75) near 0.86 R, all computed in project(); no Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -211,15 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (contourpy and gaussian_kde drive the clipped density
-          layer)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Grid KDE zeroed outside the primitive then contoured, which geom_density_2d
-          cannot clip; no fake UI
+        comment: Grid KDE zeroed outside the primitive then contoured with contourpy,
+          which geom_density_2d cannot clip; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -246,22 +241,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-26T17:28:56Z'
+  rendered_at: '2026-12-26T17:38:26Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
   - kde
-  - groupby-aggregation
   styling:
   - minimal-chrome
   - alpha-blending
-  - grid-styling
