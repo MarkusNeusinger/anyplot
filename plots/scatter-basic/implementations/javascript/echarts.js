@@ -46,7 +46,7 @@ chart.setOption({
   },
   tooltip: {
     trigger: "item",
-    formatter: (p) => `${HEIGHT}: ${p.value[0]}<br/>${WEIGHT}: ${p.value[1]}`,
+    formatter: (p) => `${HEIGHT}: ${p.value[HEIGHT]}<br/>${WEIGHT}: ${p.value[WEIGHT]}`,
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 14 },
