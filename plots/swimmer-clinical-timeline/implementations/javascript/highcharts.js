@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 // ANYPLOT_TOKENS has no "muted" anchor — derive it the same way the style
