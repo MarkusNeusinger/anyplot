@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-basic: Basic Radar Chart
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
@@ -23,18 +23,18 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-GRID_STEP = 20  # radial gridline interval
-LABEL_ROOM = 1.18  # radial extent beyond the outer ring, so axis labels clear the data
+RING_COUNT = 5  # about five rings, whatever the scale
+LABEL_ANGLE = 6.78 * 360 / 7  # degrees: between the last spoke and the first, where both outlines clear the rings
 
-CATEGORY = "Competency"  # role: category
-VALUES = ["Senior Developer", "Team Lead"]  # role: value
+CATEGORY = "Attribute"  # role: category
+VALUES = ["55% cocoa", "85% cocoa"]  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 df = pd.DataFrame(
     {
-        CATEGORY: ["Communication", "Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity"],
-        VALUES[0]: [82, 94, 75, 90, 48, 78],  # strong technical, weaker leadership
-        VALUES[1]: [88, 55, 96, 62, 91, 70],  # strong people skills, weaker technical
+        CATEGORY: ["Cocoa", "Bitter", "Astringent", "Sour", "Sweet", "Vanilla", "Melting"],
+        VALUES[0]: [5.0, 3.1, 1.4, 1.6, 6.4, 4.3, 7.1],  # sweeter, softer, milder
+        VALUES[1]: [8.2, 7.8, 4.6, 3.2, 1.7, 0.9, 4.8],  # intense, bitter, little sweetness
     }
 )
 
@@ -42,7 +42,11 @@ df = pd.DataFrame(
 labels = list(df[CATEGORY])
 angles = np.linspace(0, 2 * np.pi, len(labels), endpoint=False)
 angles_closed = np.append(angles, angles[0])
-grid_max = int(np.ceil(df[VALUES].max().max() / GRID_STEP) * GRID_STEP)
+# Ring step: the smallest 1-2-2.5-5 step that gives at most RING_COUNT rings over the data
+raw_step = df[VALUES].max().max() / RING_COUNT
+decade = 10 ** np.floor(np.log10(raw_step))
+GRID_STEP = next(m * decade for m in (1, 2, 2.5, 5, 10) if m * decade >= raw_step - 1e-9)
+grid_max = np.ceil(df[VALUES].max().max() / GRID_STEP - 1e-9) * GRID_STEP
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, subplot_kw={"polar": True}, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -67,32 +71,45 @@ for i, role in enumerate(VALUES):
         zorder=3,
     )
 
-# Axis configuration
+# Axis configuration: the last ring is the outer edge, attribute names stand outside it
 ax.set_xticks(angles)
-ax.set_xticklabels(labels, fontsize=18, color=INK)
+ax.set_xticklabels(labels, fontsize=11, color=INK)
+ax.tick_params(axis="x", pad=14)
 
-# Extend past the outer ring so category labels clear the data; gridlines stay at the regular intervals
-ax.set_ylim(0, grid_max * LABEL_ROOM)
-ticks = np.arange(GRID_STEP, grid_max + 1, GRID_STEP)
+ax.set_ylim(0, grid_max)
+ticks = np.arange(GRID_STEP, grid_max + GRID_STEP / 2, GRID_STEP)
 ax.set_yticks(ticks)
-ax.set_rlabel_position(22.5)
-ax.set_yticklabels([str(t) for t in ticks], fontsize=16, color=INK_MUTED)
+ax.set_rlabel_position(LABEL_ANGLE)
+ax.set_yticklabels([])
+for t in ticks:  # ring values, drawn above the data; the outer one sits just inside its circle
+    outer = t == ticks[-1]
+    ax.text(
+        np.radians(LABEL_ANGLE),
+        t - 0.03 * grid_max if outer else t,
+        f"{t:g}",
+        fontsize=11,
+        color=INK_SOFT,
+        ha="center",
+        va="top" if outer else "center",
+        zorder=6,
+    )
 
 # Grid and outer spine
 ax.grid(True, alpha=0.18, linewidth=1.0, color=INK)
 ax.spines["polar"].set_color(INK_SOFT)
 ax.spines["polar"].set_linewidth(0.8)
 
-# Title
-title = "Employee Performance · radar-basic · python · matplotlib · anyplot.ai"
-title_fontsize = max(8, round(12 * 60 / len(title)))  # radar axes are narrower than the canvas, so scale tighter
-ax.set_title(title, fontsize=title_fontsize, fontweight="medium", pad=28, color=INK)
+# Title and subtitle
+title = "radar-basic · python · matplotlib · anyplot.ai"
+fig.text(0.5, 0.965, title, fontsize=14, fontweight="medium", ha="center", va="center", color=INK)
+subtitle = f"Taste of two dark chocolates, mean panel intensity from 0 to {grid_max:g}"
+fig.text(0.5, 0.925, subtitle, ha="center", va="center", fontsize=11, color=INK_SOFT)
 
 # Legend
-leg = ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.2), fontsize=16, ncol=len(VALUES))
+leg = ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.2), fontsize=12, ncol=len(VALUES))
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
 
-fig.subplots_adjust(left=0.12, right=0.84, top=0.88, bottom=0.16)
+fig.subplots_adjust(left=0.15, right=0.85, top=0.83, bottom=0.16)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
