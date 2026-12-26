@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-3d-trajectory
 created: '2026-09-10T00:12:23Z'
-updated: '2026-12-06T20:50:41Z'
+updated: '2026-12-26T08:48:26Z'
 generated_by: claude-sonnet
-workflow_run: 47699410445
+workflow_run: 51923005689
 issue: 3182
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,35 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - The trajectory is drawn by geom_path from a data frame of projected coordinates,
-    with time mapped to colour and depth mapped to alpha through scale_alpha_continuous,
-    so the depth cue comes from the grammar.
-  - 'The colour bar uses the theme''s imprint_seq marks ramp exactly: brand green
-    to deep blue to dark violet on the light page, olive to brand green to pale blue
-    on the dark page.'
-  - The RK4-integrated Lorenz attractor (sigma 10, rho 28, beta 8/3, transient discarded)
-    gives 2000 points that read as one smooth, even stroke, and the oblique camera
-    (elevation 22, azimuth -55) shows both lobes and the z extent.
-  - A minimal three-edge axis frame with bold X/Y/Z titles and soft-ink tick labels
-    keeps the focus on the path; the Y tick labels sit below their edge, clear of
-    the loops and the Z axis.
+  - The trajectory is drawn by geom_path from a data frame of projected coordinates
+    with speed mapped to color through scale_color_gradientn and the theme's imprint_seq
+    marks stops.
+  - 'The projection keeps one scale for the three length axes (coord_fixed(ratio =
+    1)) and is not mirrored: East turns to North counter-clockwise seen from above.'
+  - The path stands in a box with a faint floor and two back walls whose grid is fainter
+    than the line, so depth reads on the still image.
+  - Axis titles run along their projected edges and tick numbers sit outside the box,
+    clear of the path, in both themes.
   weaknesses:
-  - 'Suggestion: the left lobe leaves roughly the left fifth of the canvas empty;
-    a slightly different azimuth could balance the two lobes across the width.'
+  - 'Suggestion: a small named start and end mark, which the Notes allow, would show
+    the direction of the rising path.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: title 'Lorenz Attractor · line-3d-trajectory · r · ggplot2 · anyplot.ai' in dark ink, centred, about 62 % of the width. Bold dark X/Y/Z letters at the ends of a three-edge axis frame meeting at the bottom-right corner. Soft-gray ticks: X -10/0/10, Y -20/-10/0/10/20 (now below the Y edge, clear of the Z line and the loops), Z 10/20/30/40. Colour bar 'Time (s)' at right with ticks 0/4/8/12. All text readable.
-      Data: one continuous Lorenz butterfly path, colour from brand green #009E73 (t=0, inner spiral of the right lobe) through deep blue to dark violet; alpha by depth fades the far left lobe. The stroke is even, with no beading.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Air Parcel in a Dust Devil · line-3d-trajectory · r · ggplot2 · anyplot.ai' in dark ink, centred, about 70 % of the width. An open 3D box: faint floor and two back walls with a light grid, three dark-grey axis edges, bold titles 'East (m)', 'North (m)' rotated along their edges and 'Height (m)' vertical; soft-grey tick numbers -20..20, -10..20, 0..30 outside the box. Color bar 'Speed (m/s)' at right with ticks 4/6/8/10. All text readable.
+      Data: one opaque helix of five counter-clockwise turns, wide at the ground, pinched at about 10 m and widening again; color from brand green #009E73 (slow outer ring) through deep blue to dark violet at the fast throat.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: title, X/Y/Z letters and legend title in light ink; tick labels and axis lines light gray. No dark-on-dark text.
-      Data: same path and depth alpha; the continuous ramp correctly uses the dark marks stops olive #6F7E20 -> #009E73 -> pale blue #CDD9FF. The olive inner spiral is still visible on the page. Even stroke.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and legend title in light ink, tick numbers and axis edges light grey, walls a faint lighter shade with a subtle grid. No dark-on-dark text.
+      Data: the same path; the continuous ramp uses the dark marks stops olive #6F7E20 -> #009E73 -> pale blue #CDD9FF, so the fast throat is the brightest segment.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,43 +49,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12 pt, ticks 3.6 mm, bold axis letters 4.8
-          mm, legend 10/9 pt); all text readable in both themes
+        comment: Explicit sizes (title 12 pt, tick labels 3.6 mm, bold axis titles
+          4.6 mm, legend 10/9 pt); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, axis lines or the path; Y tick labels
-          sit below their axis edge, clear of the loops
+        comment: No text touches the path, another label or the axis lines; tick numbers
+          sit outside the box
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Path at 0.7 linewidth with butt line ends draws one even stroke over
-          2000 points
+        comment: 0.6 mm opaque round-ended path is clearly visible over the faint
+          walls; color bar swatches fill the ramp
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness and keeps contrast on both pages;
-          no red-green signal
+        comment: Sequential ramp varies strongly in lightness on both pages; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing and colour bar fill the landscape canvas; title centred;
-          nothing cut off
+        comment: The box and color bar fill the landscape canvas; nothing cut off;
+          balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X/Y/Z are the dimensionless Lorenz state variables; the colour bar
-          names Time (s)
+        comment: 'East (m), North (m), Height (m) and Speed (m/s): quantities with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,22 +102,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: bold axis-letter hierarchy against soft tick ink
-          and a tall colour bar sized to the drawing'
+        comment: Axis titles rotated to run along their projected edges, bold titles
+          against soft tick ink, faint 5 % INK fill on floor and walls
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Above baseline: a three-edge axis frame in place of a box or grid,
-          tick labels set off the edges in projected space'
+        comment: Grid at 22 % alpha deliberately fainter than the path, tick numbers
+          pushed outward from the box centre, round line ends
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Depth-mapped alpha pushes the far lobe back and makes the dense near
-          spiral the focal point
+        comment: The pinched funnel puts the darkest, fastest segment at the 10 m
+          throat, which becomes the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -136,23 +133,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 continuous sequential path of 2000 points, C2 three labelled axes
-          from an oblique view, C3 time gradient with named colour bar, C5 transparency
-          on overlapping strands; C4 not drawn
+        comment: C1 continuous 1200-point path; C2 oblique view, not mirrored (East
+          to North counter-clockwise from above); C3 floor and two walls with a grid
+          fainter than the line; C4 named axes with units; C5 speed gradient with
+          a named color bar; gradient line opaque as the Notes ask
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each point projected from its x, y, z with no displacement; axis
-          edges span the data range plus 6 % padding with pretty ticks
+        comment: Every point projected from its x, y, z; coord_fixed(ratio = 1) keeps
+          one scale for three length axes; pretty ticks inside the padded box
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with a descriptive prefix; colour bar
-          titled 'Time (s)'
+        comment: Mandated title with descriptive prefix; color bar titled Speed (m/s)
+          with round values
     data_quality:
       score: 15
       max: 15
@@ -162,20 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both lobes, many windings and the inner spiral show the full 3D structure
+        comment: The path climbs, narrows, widens and circles its centre five times,
+          using all three dimensions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor, a canonical neutral physics example
+        comment: An air parcel rising in a dust devil, a neutral meteorological scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Canonical sigma 10, rho 28, beta 8/3; z about 5-47 and x/y about
-          +-20 match the known attractor; no Check values in the spec
+        comment: Radius 24 m to 6 m to 12 m over 30 m height and speed 3.5-11 m/s
+          are plausible for a dust devil; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -185,20 +184,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; lorenz_rhs/rk4_step in the Data block; project_x/project_y/in_range
-          are short helpers
+        comment: Reads top to bottom; project/pad/seg/outward are short math and layout
+          helpers, no drawing inside a function
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic RK4 integration plus set.seed(42)
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg attached, both used; tibble by namespace
+        comment: ggplot2 and ragg, both used; tibble by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -213,7 +212,7 @@ review:
         comment: Saves plot-{THEME}.png via ragg::agg_png at 3200x1800; linewidth
           API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -221,32 +220,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered geoms over separate data frames, mapped continuous colour
-          and alpha aesthetics, coord_fixed(clip = 'off') with theme_void
+        comment: Layered geoms over separate data frames, scale_color_gradientn with
+          a breaks function, coord_fixed(ratio = 1, clip = 'off') on theme_void
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: scale_alpha_continuous(guide = 'none') drives depth cueing from a
-          data column
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T20:47:00Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T08:43:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - manual-ticks
-  - annotations
-  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - publication-ready
