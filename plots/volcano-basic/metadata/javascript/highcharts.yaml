@@ -12,36 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - 'Semantic-exception colors read at once: the muted anchor for non-significant
-    features, Imprint blue for down-regulated, matte red for up-regulated, identical
-    in both themes'
-  - Threshold lines are axis plotLines drawn above the points (zIndex 3), dashed in
-    ink-soft, so the cutoffs stay visible through the cloud in both themes
-  - Per-point dataLabels name the top significant features with gene-symbol names
-    (CDK1, HSP8, STAT4, BAX1), and Highcharts' label collision handling keeps them
-    clear of each other
-  - 'Deterministic seeded data with a realistic funnel shape: fold change and significance
-    correlate, with points above the p cutoff but inside the fold-change lines'
+  - 'Semantic-exception colors: muted anchor for not significant, Imprint blue down,
+    matte red up, identical in both themes'
+  - Threshold lines are axis plotLines drawn above the points (zIndex 3), visible
+    through the cloud in both themes
+  - Per-point dataLabels name the top significant genes, and Highcharts' label collision
+    handling keeps them clear of each other
+  - Subtitle names the comparison (treatment vs. control), so up and down have a meaning
   weaknesses:
-  - 'Suggestion: the down-regulated blue and up-regulated red at opacity 0.65 read
-    dim on the dark page; a slightly higher opacity for the two significant series
-    would lift the arms over the gray mass.'
+  - 'SC-02 (dark): all three series share opacity 0.65, so a gray #A8A79F point reads
+    brighter than a blue or red one on the dark page and the colored points do not
+    stand out more than the gray ones (C3) → colored points more opaque than the gray
+    ones, e.g. gray about 0.35 and colored about 0.9. Likely cause: plotOptions.scatter.opacity
+    0.65 applied to every series.'
+  - 'DQ-01 (both): significance is computed as |log2FC|*1.6 plus noise, so the cloud
+    is a narrow V with no dense base around zero and the colored points are about
+    half of all 600 instead of a small share (C4) → generate most features as unchanged
+    with p-values spread over 0..1 and only a small share with a real effect. Likely
+    cause: negLog10P = |logFc|*1.6 + noise for every gene.'
   - 'Suggestion: add the `// License:` line the Highcharts library prompt keeps in
     the header block.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "volcano-basic · javascript · highcharts · anyplot.ai", ink-soft subtitle "RNA-seq differential expression: treatment vs. control", axis titles "log2 fold change" and "-log10(p-value)", ticks -4..3 and 0..8, legend centred at the bottom (Not significant / Down-regulated / Up-regulated); all dark text, all readable. Subtle grid; dashed dark threshold lines at x = -1, x = 1 and y = 1.3, visible through the points.
-      Data: about 600 circles at opacity 0.65 forming the volcano: gray non-significant base, blue (#4467A3) left arm, matte red (#AE3030) right arm; gene labels CDK1, HSP8, STAT4 (left) and BAX1 (right), clear of other text. The first series is the muted anchor by the spec's semantic exception, not #009E73.
+      Chrome: bold title "volcano-basic · javascript · highcharts · anyplot.ai", ink-soft subtitle "RNA-seq differential expression: treatment vs. control", axis titles "log2 fold change" and "-log10(p-value)", ticks -4..3 and 0..8, legend at the bottom (Not significant / Down-regulated / Up-regulated); all dark text, readable. Dashed threshold lines at x = -1, x = 1 and y = 1.3 visible through the points.
+      Data: 600 circles at opacity 0.65 in a narrow V: gray in the middle, blue left arm, red right arm, colored points about half of all; labels CDK1, HSP8, STAT4, BAX1 clear of other text.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles, ticks, legend and gene labels in light ink, all readable; no dark-on-dark text. Threshold lines render as light dashes and stay visible; grid subtle.
-      Data: the same blue and matte red hexes as the light render (darker-looking because the 0.65 opacity blends with the dark page); gray switches to the dark muted anchor #A8A79F; layout and labels identical.
+      Background: warm near-black #1A1A17.
+      Chrome: all text in light ink, readable; threshold lines as light dashes; grid subtle.
+      Data: same blue and red hexes, which read dim on the dark page at 0.65 opacity, while the gray (#A8A79F) points read brighter than the colored ones.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,7 +58,7 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22px, axis titles 16px, ticks/legend/subtitle
-          14px, gene labels 12px); all text readable in both themes
+          14px, codes 12px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,39 +70,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 600 points at radius 4 with opacity 0.65 suit the density; legend
-          glyphs visible and in the marks' colors in both themes
+        comment: 600 points at radius 4 and opacity 0.65 suit the density; legend
+          glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Gray/blue/red with blue and red on opposite arms; position separates
+        comment: Gray/blue/red, blue and red on opposite arms; position separates
           the groups as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas, nothing clipped, legend centred
-          below, balanced axis titles
+        comment: Plot fills the 3200x1800 canvas, legend centred below, nothing clipped,
+          balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'log2 fold change / -log10(p-value): the standard quantities, unitless
-          by nature'
+        comment: 'log2 fold change / -log10(p-value): the standard quantities, unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception the spec asks for: muted anchor (#6B6A63 / #A8A79F)
-          for not significant, Imprint blue #4467A3 down, matte red #AE3030 up, identical
-          across themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Semantic exception: muted anchor (#6B6A63 / #A8A79F) not significant,
+          Imprint blue #4467A3 down, matte red #AE3030 up, identical across themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -106,16 +109,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline (theme tokens, Imprint colors, explicit font
-          sizes, ink-soft subtitle as in the library template); nothing decided beyond
-          it
+        comment: 'Style-guide baseline: theme tokens, explicit font sizes, ink-soft
+          subtitle; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Subtle grid and token-colored axes: the baseline; threshold lines
-          over the points are what C2 asks'
+        comment: Threshold lines layered over the points by zIndex so the cutoffs
+          stay visible through the cloud
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -124,7 +126,7 @@ review:
         comment: Status colors and top-feature names are what the Notes ask; no hierarchy
           chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,53 +135,53 @@ review:
         max: 5
         passed: true
         comment: Volcano scatter with only the threshold lines, status colors and
-          top-feature names the Notes ask for or allow
+          a few names the Notes ask for or allow
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Horizontal line at 1.3, vertical lines at +/-1, gray/blue/red status
-          colors, opacity 0.65, top features named; C1-C5 all met
+        passed: false
+        comment: 'Lines at 1.3 and +/-1, status colors and named top genes present;
+          C3 missed: all three series share opacity 0.65, so in the dark render a
+          gray point reads brighter than a blue or red one (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: log2FC on x, -log10 p on y, every point at its value, y axis from
-          0, x axis fitted to about -4.3..3.8
+        comment: log2FC on x, -log10 p on y, every point at its value, y from 0, x
+          fitted to about -4.3..3.8
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend entries Not significant / Down-regulated
-          / Up-regulated
+        comment: Exact mandated title; legend Not significant / Down-regulated / Up-regulated
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Both arms, the non-significant base, and points above the p cutoff
-          but inside the fold-change lines
+        passed: false
+        comment: 'C4 missed: significance is |log2FC|*1.6 plus noise, so the cloud
+          is a narrow V with no dense base and colored points make up about half of
+          all 600 (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: RNA-seq treatment vs. control with gene-symbol labels (CDK1, HSP8,
-          STAT4, BAX1) that read as real genes
+        comment: RNA-seq treatment vs. control with gene-family symbols as names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: log2FC within about +/-4.3, -log10 p up to about 7.4, cutoffs at
-          the conventional 1.3 and +/-1; the spec has no Check values
+          1.3 and +/-1; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; lcg/randn/toPoint/addDataLabel are short helpers;
-          no entry-point function
+        comment: Top to bottom; lcg, randn, toPoint and addDataLabel are short helpers
+          above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,14 +210,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI, nothing a library call would
-          compute
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off (chart and series), credits off,
+        comment: Mount-node contract, chart and series animation off, credits off,
           palette.colorScheme pinned to the theme
     library_mastery:
       score: 6
@@ -227,19 +228,27 @@ review:
         max: 5
         passed: false
         comment: One scatter series per status so the legend comes from the series,
-          a colors array, axis plotLines with zIndex for the cutoffs, per-point dataLabels
-          config
+          a colors array, axis plotLines with zIndex, per-point dataLabels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Per-point dataLabels left to Highcharts' built-in label collision
-          hiding, plotLines layered over the series by zIndex
+          hiding, plotLines layered by zIndex
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
   rendered_at: '2026-12-15T04:16:45Z'
+  last_kept:
+    pr: 24637
+    code: regression
+    note: '#24637 was kept because the review found it worse than the live version
+      here: A name now collides with a data point: the SKU-0028 point sits on the
+      first letter of the SKU-0477 label, where the predecessor''s names were all
+      clear (top-left labels, both renders); The Not significant legend dot no longer
+      matches its marks: opaque and bright against a 0.35-opacity gray cloud (legend,
+      dark render). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
