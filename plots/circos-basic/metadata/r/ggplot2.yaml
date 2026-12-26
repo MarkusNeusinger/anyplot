@@ -12,46 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - 'Complete circos structure: eight labeled segment arcs with 4° gaps, an inner
+  - 'Complete circos structure: eight labelled segment arcs with 4° gaps, an inner
     track of enrolled-student bars aligned with each arc, and ribbons anchored side
     by side on sub-arcs of both segments they join'
-  - Every connection is drawn in both directions as its own ribbon, each as wide at
-    its target as at its source on one scale; the arcs are exactly filled by the ribbon
-    ends, so arc length needs no caption
+  - Every connection is drawn in both directions as its own ribbon, as wide at its
+    target as at its source on one scale; the ribbon ends fill the arcs exactly, so
+    arc length needs no caption
   - The inner track shows a quantity the ribbons do not (students enrolled), as bars
-    from zero in the field's color on a pale field-tinted band, with its scale stated
-    in the caption (full bar = 5,000)
-  - Segment names stay level and are pushed outward by angle-dependent hjust/vjust,
-    so none is rotated or upside down and all sit clear of the ring
-  - 'Imprint palette in canonical order starting with #009E73 (Engineering), identical
-    in both themes; ribbons take the source field''s color with a theme-specific alpha
-    (0.42 light, 0.58 dark) and a thin page-colored edge, and large flows are drawn
-    first so thin ones stay traceable on top'
-  - Layered geom_polygon + geom_text with data, scale_fill_identity and coord_fixed(clip
-    = 'off') with theme_void; column-name constants keep the data block replaceable
+    from zero on a band tinted from the field's color, with its scale in the caption
+    (full bar = 5,000)
+  - Field names stay level, pushed outward by angle-dependent hjust/vjust, so none
+    is rotated or upside down
+  - 'Imprint palette in canonical order from #009E73, identical in both themes; ribbons
+    in the source field''s color with a theme-specific alpha (0.42 / 0.58) and a thin
+    page-colored edge, large flows drawn first'
+  - Layered geom_polygon + geom_text with data, scale_fill_identity, coord_fixed(clip
+    = 'off') and theme_void; the ring fills about 70% of the square canvas
   weaknesses:
-  - 'Suggestion: the caption could also say that arc length is the sum of the field''s
+  - 'VQ-02 (both): ''Engineering'' is printed across the green Engineering arc and
+    ''Mathematics'' across the blue Mathematics arc → each name clear of the ring
+    with at least about 20 px of free page at 2400 px, as Law and Biology have. Likely
+    cause: label_r = r_seg_outer + 0.05 with hjust/vjust from the angle, which lets
+    long names near the diagonals swing back over the arc.'
+  - 'Suggestion: the caption could also say that arc length is the sum of each field''s
     outgoing and incoming changes, so readers do not mistake it for enrollment.'
-  - 'Suggestion: the angle loop that places the arcs could be written as a cumulative
-    sum of the spans.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: title "Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai" in dark ink at the top, about 84% of the width, fully visible. Eight level segment labels (Engineering, Informatics, Mathematics, Physics, Biology, Psychology, Economics, Law) in dark ink just outside their arcs. Two-line caption in soft grey: "Ribbon width: students changing per year, in the color of the field they leave" / "Inner bars: students enrolled, full bar = 5,000". Nothing clipped or overlapping.
-      Data: outer ring of eight arcs with gaps, Engineering #009E73 first, then Informatics lavender, Mathematics blue, Physics ochre, Biology red, Psychology cyan, Economics plum, Law olive. Inside, a track of pale field-tinted bands with bars from zero in the field color (Engineering nearly full, Law thin). Inside that, 13 translucent ribbons in the source field's color, each with ends as wide as its value on both segments, thin page-colored edges; crossings in the center stay readable.
-      Legibility verdict: PASS
+      Chrome: title "Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai" in dark ink, about 84% of the width. Eight level field names in dark ink beside their arcs; "Engineering" is printed across the green Engineering arc and "Mathematics" across the blue Mathematics arc, the others sit clear; "Informatics" reaches close to the right edge but is whole. Two-line soft-grey caption naming ribbon width and the inner bars with full bar = 5,000. The ring spans about 70% of the canvas, centred.
+      Data: outer ring of eight arcs with 4° gaps, Engineering #009E73 first, then lavender, blue, ochre, red, cyan, plum, olive. Inner track of field-tinted bands with bars from zero; 13 translucent ribbons in the source color, ends as wide as the value on both segments.
+      Legibility verdict: PASS (text readable; two names overlap the ring)
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: title and segment labels in light ink, caption in light grey; all readable, no dark-on-dark text.
-      Data: segment ring, bar and ribbon colors are the same Imprint hues as the light render; the pale track bands are mixed toward the dark page, so they read as dark tints with the bright bars on them. Ribbons at alpha 0.58 stand clear of the page, including the blue Mathematics and plum Economics ribbons.
-      Legibility verdict: PASS
+      Chrome: title and names in light ink, caption light grey; no dark-on-dark text; the same two names cross their arcs.
+      Data: hues identical to the light render; track bands as dark tints, ribbons at alpha 0.58 clear of the page.
+      Legibility verdict: PASS (text readable; two names overlap the ring)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -59,36 +61,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 12 pt, labels geom_text 3.4 mm ≈ 9.7
-          pt, caption 7.5 pt); all readable in both themes; title about 84% of width,
-          expected for the long mandated title
+        comment: Title 12 pt, labels 3.4 mm, caption 7.5 pt set explicitly; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Title, eight level labels and caption clear of each other and of
-          the rings
+        passed: false
+        comment: '''Engineering'' and ''Mathematics'' are printed across the outer
+          ring''s arcs (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Ring, track bars and ribbons clearly visible in both themes; dark
-          alpha raised to 0.58
+          alpha 0.58
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus direct labels on every arc; no red-green-only signal
+        comment: Imprint hues plus a direct label on every arc; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle spans about 70% of the 2400×2400 canvas, centred, with balanced
-          margins; nothing cut off
+        comment: The ring spans about 70% of the canvas, centred, margins hold the
+          title, labels and caption; Informatics close to the right edge but whole
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,23 +113,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: track bands tinted from each field''s color toward
-          the page, level labels anchored by angle-dependent hjust/vjust, quiet INK_SOFT
-          caption'
+        comment: 'Beyond baseline: each track band is the field''s color mixed toward
+          the page, so bars read on a tinted channel of their own field; quiet INK_SOFT
+          caption under an INK title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Consistent 4° gaps through both rings and clear gutters between ribbons,
-          track and ring
+        comment: Consistent 4° gaps carried through ring and track, and clear gutters
+          between ribbons, track and ring
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; large flows drawn first keeps small ones traceable
-          but no hierarchy beyond that
+        comment: Data displayed; drawing large flows first keeps thin ones traceable,
+          but no hierarchy chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -144,10 +146,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 gaps, level names, arcs filled by ribbon ends; C2 both directions
-          as separate ribbons, width caption; C3 one color per field, ribbons in source
-          color, translucent; C4 bars from zero with full-bar scale in caption; C5
-          no extra layers
+        comment: C1 gaps, level names, arcs filled by ribbon ends (no arc caption
+          needed); C2 both directions as separate ribbons, width caption; C3 one color
+          per field, ribbons in the source color, translucent in both themes; C4 bars
+          from zero with 'full bar = 5,000'; C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +163,7 @@ review:
         max: 3
         passed: true
         comment: Title 'Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai'
-          correct; segments directly labeled; caption keys width and bars
+          correct; segments directly labelled; caption keys width and bars
     data_quality:
       score: 15
       max: 15
@@ -171,22 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 segments, 13 asymmetric connections (5 bidirectional pairs), unequal
-          arcs, track with a quantity the ribbons do not show
+        comment: 8 segments, 13 asymmetric connections incl. 5 bidirectional pairs,
+          unequal arcs, a track with a quantity the ribbons do not show
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Study-field changes at an invented university: plausible and neutral'
+        comment: 'Field changes at an invented university with real field names: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: flows 15–120 per year and enrollments 900–4,600 are plausible;
-          Engineering bar 4,600/5,000 nearly full, Law 900/5,000 thin, as read in
-          the render'
+          Engineering bar 4,600/5,000 nearly full and Law 900/5,000 thin in the render;
+          no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -235,17 +238,25 @@ review:
         max: 5
         passed: false
         comment: 'Layered geom_polygon/geom_text with data, scale_fill_identity, coord_fixed,
-          theme_void: correct but geometry computed by hand'
+          theme_void: correct, but all geometry computed by hand'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic polygon drawing any library could reproduce
+        comment: Generic polygon drawing; nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
   rendered_at: '2026-12-26T03:51:26Z'
+  last_kept:
+    pr: 24215
+    code: regression
+    note: '#24215 was kept because the review found it worse than the live version
+      here: The circle shrank: the outer ring spans about 57% of the canvas instead
+      of about 70%, leaving empty bands between the title and the ring and between
+      the ring and the caption (whole drawing, both rende. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
