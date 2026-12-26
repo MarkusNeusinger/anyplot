@@ -2,44 +2,44 @@ library: chartjs
 language: javascript
 specification_id: ridgeline-basic
 created: '2026-07-25T04:14:39Z'
-updated: '2026-12-15T11:06:33Z'
+updated: '2026-12-26T05:02:45Z'
 generated_by: claude-sonnet
-workflow_run: 49524348964
+workflow_run: 51899526567
 issue: 923
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Twelve chronologically ordered KDE ridges with ~60% overlap and outlines traceable
-    in both themes
-  - 'Imprint diverging marks ramp (t.divMarks via rampAt) keyed to each month''s mean:
-    cold blue, grey midpoint, hot red, readable on both surfaces'
-  - x-axis limits derived from the data so every ridge is fully visible
-  - 'Idiomatic Chart.js: per-dataset fill to a value baseline and afterBuildTicks
-    for month labels at the baselines'
-  - Column constants and a replaceable Data block; deterministic seeded data
+  - Twelve time-ordered KDE ridges on one shared density scale, the tallest about
+    2.7 spacings, every peak in view
+  - Solid fills with page-colored edges, each lower ridge in front of the one above,
+    outlines easy to follow in both themes
+  - Imprint sequential marks ramp (t.seqMarks via rampAt) keyed to each block's median,
+    theme stops in both renders
+  - 'Idiomatic Chart.js: per-dataset fill to a value baseline, dataset order for layering,
+    afterBuildTicks for the labels at the baselines, monotone interpolation'
+  - Tooltip callbacks give hover text such as '06 to 08, 66 dB' in the HTML view
+  - Column constants, a replaceable Data block and deterministic seeded data
   weaknesses:
-  - 'Suggestion: the x limits rounded outward to multiples of 5 after a 2-bandwidth
-    pad leave about 6 °C of empty axis on each side; a tighter pad would give the
-    ridges more width.'
-  - 'Suggestion: the comment above `order` says lower groups are drawn last, but Chart.js
-    draws a higher order first; align the comment with what the code does.'
+  - 'Suggestion: the x axis runs from 30 to 85 with a half-step last tick at 85 and
+    about 4 dB empty on each side; limits closer to the data would give the ridges
+    more width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title 'ridgeline-basic · javascript · chartjs · anyplot.ai' centered; y-axis 'Month' with Jan (bottom) to Dec (top) at the ridge baselines; x-axis 'Temperature (°C)' ticks -20..40; subtle vertical grid only. All text readable.
-      Data: 12 translucent KDE ridges with solid outlines, colored by the divMarks ramp keyed to monthly mean: Jan/Feb/Dec blue, Mar/Nov blue-grey, Apr/Oct grey-brown, May/Sep muted red, Jun-Aug red. About 60% overlap; every outline traceable. Ridge tails cut at 5% of peak, all inside the axis range.
+      Chrome: bold title 'ridgeline-basic · javascript · chartjs · anyplot.ai' centered; y-axis 'Time of day (h)' with '00 to 02' (top) to '22 to 24' (bottom) at the ridge baselines; x-axis 'Sound level (dB)' ticks 30..85; subtle vertical grid only. All text readable.
+      Data: 12 solid KDE ridges colored along the seqMarks ramp by median: the two night blocks green, 04-06 and 22-24 teal, 20-22 navy, the day blocks deep indigo/purple. Each lower ridge lies in front of the one above, separated by a 2.5 px page-colored edge; tallest ridge (02-04/00-02) ~2.6 spacings; two-peaked shapes in 04-06, 06-08, 20-22, 22-24. Every peak in view.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and month/tick labels in light ink, clearly readable; grid subtle. No dark-on-dark text.
-      Data: same layout and ridge order; the ramp uses the dark-theme marks stops, so the grey Apr/Oct/Nov ridges stay visible; blue and red poles read well.
+      Chrome: title, axis titles, block and tick labels in light ink, clearly readable; grid subtle. No dark-on-dark text.
+      Data: same layout and order; the ramp uses the dark marks stops (olive/green night, teal transition, pale blue to lavender day), and the dark page-colored edges separate every ridge.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,22 +58,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; month labels sit clear of the ridges; ridge overlap
-          is the intended ridgeline overlap with translucent fills
+        comment: No text collisions; block labels sit clear of the ridges; ridge overlap
+          is the intended ridgeline overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 12 ridges and their 2 px outlines visible in both themes, including
-          the grey mid-ramp ridges (Apr, Oct, Nov)
+        comment: All 12 solid ridges visible; the 2.5 px page-colored edges separate
+          every front ridge from the one behind in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-grey-red diverging marks ramp, CVD-safe, no red-green signal;
-          ridges also separated by position
+        comment: Single sequential ramp, no red-green signal; neighbouring ridges
+          also separated by edges and position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -85,39 +85,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Temperature (°C)'' with unit and ''Month'''
+        comment: '''Sound level (dB)'' with unit and ''Time of day (h)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 't.divMarks ramp with the theme''s marks stops; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 't.seqMarks ramp with the theme''s marks stops, keyed to each block''s
+          median (single-polarity data); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: a hot/cold gradient on the Imprint marks ramp keyed
-          to each month''s mean, translucent 0.45 fills under full-opacity outlines'
+        passed: true
+        comment: 'Beyond baseline: opaque fills on a median-keyed sequential ramp
+          with page-colored separator edges give a clean, print-like ridge stack'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: 'Beyond baseline: ridge tails cut at 5% of peak so no flat lines
-          run across the axis; y grid off, x grid only'
+        passed: true
+        comment: 'Beyond baseline: flat tails cut at 1% of peak and closed on the
+          baseline so each ridge tapers cleanly; y grid off with labels at the baselines
+          only'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: The mean-keyed gradient makes the red summer cluster and the blue
-          winter ends the focal seasonal arc
+        passed: true
+        comment: The median-keyed ramp makes the quiet night blocks (green) against
+          the loud day plateau the focal contrast, with the two-bump transition blocks
+          reading as the rush-hour shift
     spec_compliance:
       score: 15
       max: 15
@@ -127,28 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Ridgeline of stacked filled KDE curves; no rug, reference lines or
-          callouts
+        comment: Ridgeline of stacked filled KDE curves; no rug, reference lines,
+          highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: shared x axis, even baselines, month labels at the baselines,
-          ~60% overlap with traceable outlines, chronological order, gradient colors'
+        comment: 'C1-C5 met: shared x axis, even baselines, labels at the baselines,
+          tallest ridge ~2.7 spacings with every peak in view, lower ridges in front,
+          groups in time order top to bottom, colors along one ramp by median'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x limits derived from the data (-20..40) so every ridge is fully
-          shown; ridges at their density values
+        comment: x limits derived from the data so every ridge is fully shown; shared
+          density scale; monotone interpolation, no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; no legend needed, the y labels name the ridges
+        comment: 'Mandated title; no legend needed: the y labels name the ridges and
+          the color repeats the median the x axis shows'
     data_quality:
       score: 15
       max: 15
@@ -158,21 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlap, differing widths and heights, and a seasonal shift across
-          12 groups
+        comment: 'Narrow tall night ridges, wide day ridges, two-peaked transition
+          blocks, shifting position: shape, spread and position all compared'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral mid-latitude monthly temperatures
+        comment: Plausible, neutral street-noise levels at a crossing by two-hour
+          block
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 150 samples per month (spec 50-500), means -3..27 °C; the spec has
-          no Check values
+        comment: 100-180 values per block (spec 50-500), levels ~41-72 dB, floor 35
+          dB; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -182,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, columns, Data block, Plot top to bottom; only the rampAt
-          helper from the library prompt
+        comment: Constants, columns, Data block, Plot top to bottom; only the library
+          prompt's rampAt helper and a seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,29 +222,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Line datasets with fill:{target:{value: baseline}} per ridge and
-          afterBuildTicks placing the month ticks at the baselines'
+        passed: true
+        comment: 'Line datasets with fill:{target:{value: baseline}} per ridge, dataset
+          order for layering, afterBuildTicks placing the block labels at the baselines'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Filler value-target fill per dataset with order-controlled layering
+        passed: true
+        comment: Filler value-target fills plus tooltip callbacks reading a custom
+          dataset field ('06 to 08, 66 dB') and monotone cubic interpolation
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T11:02:37Z'
-  last_kept:
-    pr: 22514
-    code: no_visible_improvement
-    note: '#22514 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T04:58:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -248,4 +249,4 @@ impl_tags:
   - kde
   styling:
   - custom-colormap
-  - alpha-blending
+  - edge-highlighting

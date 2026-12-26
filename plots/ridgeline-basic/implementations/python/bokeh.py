@@ -1,7 +1,7 @@
 """ anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2026-12-26
 """
 
 import math
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, FactorRange, HoverTool, LinearColorMapper
+from bokeh.models import ColumnDataSource, FactorRange, HoverTool
 from bokeh.plotting import figure
 from scipy.stats import gaussian_kde
 from selenium import webdriver
@@ -25,9 +25,6 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-
-# Imprint palette (the ridge fills use the imprint_seq ramp below)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential ramp, marks stops: colored shapes sitting on the page
 SEQ_MARKS = (
@@ -50,82 +47,66 @@ def ramp_color(stops, t):
 
 
 # Constants
-OVERLAP_HEIGHT = 1.7  # ridge height in band heights -> ~70% overlap between neighbours
+SPACING_HEIGHT = 2.4  # the tallest ridge, in row spacings; all ridges share one density scale
 
 # Columns: set these to your table's column names
-TEMPERATURE = "Temperature (°C)"  # role: value
-MONTH = "Month"  # role: group
+HEIGHT = "Body height of boys (cm)"  # role: value
+YEAR = "School year"  # role: group
 
-# Data: replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("heights.csv")
 rng = np.random.default_rng(42)
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-base_temps = [5, 7, 12, 16, 20, 24, 27, 26, 22, 16, 10, 6]
+years = [f"Year {k}" for k in range(1, 13)]
+medians = [116, 122, 128, 133, 138, 143, 149, 156, 163, 169, 173, 175]
+spreads = [4.5, 4.8, 5.2, 5.6, 6.0, 6.5, 7.2, 8.2, 7.8, 6.8, 5.8, 5.5]
+counts = [100, 110, 130, 150, 170, 180, 175, 170, 165, 160, 140, 130]
 df = pd.DataFrame(
-    {MONTH: np.repeat(months, 200), TEMPERATURE: np.concatenate([rng.normal(mu, 3, 200) for mu in base_temps])}
+    {
+        YEAR: np.repeat(years, counts),
+        HEIGHT: np.concatenate([rng.normal(mu, sd, n) for mu, sd, n in zip(medians, spreads, counts, strict=True)]),
+    }
 )
 
 # Plot: reads only df and the constants above
-groups = list(df[MONTH].unique())
-means = df.groupby(MONTH, sort=False)[TEMPERATURE].mean()
-low, high = means.min(), means.max()
-SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
+groups = list(df[YEAR].unique())
+medians_obs = df.groupby(YEAR, sort=False)[HEIGHT].median()
+low, high = medians_obs.min(), medians_obs.max()
 
-# x-range fitted to the data support with a small margin
-pad = (df[TEMPERATURE].max() - df[TEMPERATURE].min()) * 0.05
-x_grid = np.linspace(df[TEMPERATURE].min() - pad, df[TEMPERATURE].max() + pad, 300)
+# One density per ridge, each from its smallest to its largest value, on one shared scale
+densities = {}
+for group in groups:
+    values = df.loc[df[YEAR] == group, HEIGHT].dropna()
+    grid = np.linspace(values.min(), values.max(), 200)
+    densities[group] = (grid, gaussian_kde(values, bw_method="silverman")(grid))
+scale = SPACING_HEIGHT / max(d.max() for _, d in densities.values())
 
-xs, ys, xs_line, ys_line, colors, labels, mean_vals = [], [], [], [], [], [], []
-for group in reversed(groups):
-    values = df.loc[df[MONTH] == group, TEMPERATURE].dropna()
-    density = gaussian_kde(values, bw_method="silverman")(x_grid)
-    density = density / density.max() * OVERLAP_HEIGHT
-    xs.append([x_grid[0], *x_grid, x_grid[-1]])
-    ys.append([(group, float(v)) for v in np.concatenate([[0], density, [0]])])
-    # Curve-only outline, without the flat baseline under empty regions
-    xs_line.append(list(x_grid))
-    ys_line.append([(group, float(v)) for v in density])
-    colors.append(ramp_color(SEQ_MARKS, (means[group] - low) / (high - low)))
-    labels.append(group)
-    mean_vals.append(round(float(means[group]), 1))
+xs, ys, colors, hover_text = [], [], [], []
+for group in groups:  # top ridge first, so each lower ridge is drawn in front of the one above
+    grid, density = densities[group]
+    xs.append([grid[0], *grid, grid[-1]])
+    ys.append([(group, float(v)) for v in np.concatenate([[0], density * scale, [0]])])
+    colors.append(ramp_color(SEQ_MARKS, (medians_obs[group] - low) / (high - low)))
+    hover_text.append(f"{group}: median {medians_obs[group]:.1f} cm")
 
-source = ColumnDataSource(
-    {"xs": xs, "ys": ys, "xs_line": xs_line, "ys_line": ys_line, "color": colors, "group": labels, "mean": mean_vals}
-)
+source = ColumnDataSource({"xs": xs, "ys": ys, "color": colors, "hover_text": hover_text})
 
-# 3200 x 1800 px landscape canvas. The blank top factor leaves room above the
-# first ridge's peak, a small absolute padding keeps a little air below the last one.
+# 3200 x 1800 px landscape canvas. Blank top factors leave room above the first
+# ridge for its peak, so every peak stays in view.
 p = figure(
     width=3200,
     height=1800,
     title="ridgeline-basic · python · bokeh · anyplot.ai",
-    x_axis_label=TEMPERATURE,
-    y_axis_label=MONTH,
-    y_range=FactorRange(factors=[*groups[::-1], " "], range_padding=0.25, range_padding_units="absolute"),
+    x_axis_label=HEIGHT,
+    y_axis_label=YEAR,
+    y_range=FactorRange(factors=[*groups[::-1], " ", "  "], range_padding=0),
     toolbar_location=None,  # the default toolbar would shrink the saved PNG below `height=`
-    min_border_bottom=160,
-    min_border_left=180,
-    min_border_top=110,
-    min_border_right=260,
+    min_border_bottom=180,
+    min_border_left=300,
+    min_border_top=130,
+    min_border_right=80,
 )
 
-patches = p.patches("xs", "ys", fill_color="color", fill_alpha=0.85, line_color=None, source=source)
-p.multi_line("xs_line", "ys_line", line_color=INK_SOFT, line_width=1.5, source=source)
-p.add_tools(HoverTool(renderers=[patches], tooltips=[(MONTH, "@group"), ("Mean", "@mean °C")]))
-
-color_bar = ColorBar(
-    color_mapper=LinearColorMapper(palette=SEQ256, low=low, high=high),
-    width=24,
-    location=(0, 0),
-    title="Mean °C",
-    title_text_font_size="30pt",
-    title_text_color=INK,
-    major_label_text_font_size="26pt",
-    major_label_text_color=INK_SOFT,
-    background_fill_color=PAGE_BG,
-    border_line_color=None,
-    major_tick_line_color=INK_SOFT,
-)
-p.add_layout(color_bar, "right")
+patches = p.patches("xs", "ys", fill_color="color", fill_alpha=1.0, line_color=PAGE_BG, line_width=2, source=source)
+p.add_tools(HoverTool(renderers=[patches], tooltips="<span style='font-size:34pt'>@hover_text</span>"))
 
 # Style
 p.title.text_font_size = "50pt"
@@ -150,8 +131,9 @@ p.xaxis.major_tick_line_color = None
 p.xaxis.minor_tick_line_color = None
 p.yaxis.major_tick_line_color = None
 p.yaxis.minor_tick_line_color = None
-p.x_range.start = float(x_grid[0])
-p.x_range.end = float(x_grid[-1])
+pad = (df[HEIGHT].max() - df[HEIGHT].min()) * 0.03
+p.x_range.start = float(df[HEIGHT].min() - pad)
+p.x_range.end = float(df[HEIGHT].max() + pad)
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
