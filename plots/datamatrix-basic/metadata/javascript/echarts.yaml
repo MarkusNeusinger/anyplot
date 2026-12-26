@@ -12,33 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 78
 review:
   strengths:
-  - 'The dark render keeps the symbol black on white: a #FAF8F1 tile spanning the
-    symbol and its 2-module quiet zone sits behind #1A1A17 modules, the permitted
-    white tile'
-  - 'Clock tracks alternate in step with the grid from the finder: the top row starts
-    dark at the finder and the upper-right corner is light'
-  - 'Idiomatic ECharts route: one custom series with renderItem drawing a rect per
+  - Finder L solid on the left and bottom; clock tracks alternate in step from the
+    finder, upper-right corner white
+  - 'The dark render keeps the symbol black on white with a #FAF8F1 tile covering
+    the symbol and its 2-module quiet zone, the permitted white tile'
+  - 'Idiomatic ECharts route: one custom series whose renderItem draws a rect per
     dark module, sized with api.size([1, 1]) on a hidden category grid'
-  - Deterministic mulberry32 seeded from the content string; the payload stand-in
-    is documented as non-scannable
   - 'Mount contract met: animation off, __anyplotReady set on ''finished'''
   weaknesses:
+  - 'DQ-01 (both): the data region is a mulberry32 pseudo-random fill seeded from
+    the content, not the ECC 200 encoding the Notes require, so a standard reader
+    returns nothing instead of ''PART:TRQ-4471/LOT:2609A'' → encode the content per
+    ISO/IEC 16022 (ASCII codewords, pads, Reed-Solomon over GF(256) 0x12D, Annex F
+    placement). Likely cause: rand() < 0.5 for every interior module (line 54).'
   - 'Suggestion: scale the grid up (about 1100 px instead of 900 px) so the symbol
     fills more of the square canvas.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: centred title "datamatrix-basic · javascript · echarts · anyplot.ai" in dark ink, readable; no axes, ticks or grid.
-      Data: a 20x20 Data Matrix in near-black #1A1A17 modules: solid L finder on the left column and bottom row, clock tracks on the top row and right column alternating from the finder (upper-right corner light), pseudo-random payload inside, a 2-module quiet zone of page color around it. No tint.
+      Data: a 20x20 Data Matrix layout in near-black #1A1A17 modules: solid L finder on the left column and bottom row, clock tracks on the top row and right column (upper-right corner white), a pseudo-random data region, a 2-module quiet zone.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: same title in light ink, readable; no dark-on-dark text.
-      Data: identical module layout and colors to the light render: #1A1A17 modules on a #FAF8F1 tile that covers the symbol plus its 2-module quiet zone, so the symbol stays black on white.
+      Data: identical module layout and colors to the light render: #1A1A17 modules on a #FAF8F1 tile covering the symbol and its quiet zone.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,7 +65,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 20x20 modules render as crisp, equal squares in both themes
+        comment: 20x20 modules render as crisp equal squares in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,13 +84,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no data axes for a barcode; title in the mandated format'
+        comment: 'N/A: a barcode has no data axes; title in the mandated format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; modules #1A1A17 and the tile #FAF8F1
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; modules #1A1A17 on a #FAF8F1 tile
           in both themes, black on white as the spec asks'
     design_excellence:
       score: 8
@@ -99,8 +101,8 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean title and plain modules, nothing beyond
-          it'
+        comment: 'Style-guide baseline: clean title, plain modules, a muted caption;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -122,21 +124,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Data Matrix symbol: finder L, clock tracks, payload, quiet zone;
+        comment: 'Data Matrix layout: finder L, clock tracks, data region, quiet zone;
           no extra layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Finder L, in-phase clock tracks (light upper-right corner), black-on-white
-          modules in both themes with a white tile and quiet zone in dark
+        comment: Finder L, in-phase clock tracks with a white upper-right corner,
+          black-on-white modules, quiet zone; the missing real encoding is a computation
+          gap, routed to DQ-01
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Modules sit on the regular module grid; the payload stand-in is documented
+        comment: Modules sit on the regular module grid
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -145,15 +148,16 @@ review:
         comment: Title matches 'datamatrix-basic · javascript · echarts · anyplot.ai';
           no legend needed
     data_quality:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Finder, clock, payload and quiet zone all shown
+        passed: false
+        comment: 'The data region is a seeded pseudo-random fill, not the ECC 200
+          encoding of the content: a reader returns nothing (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -165,8 +169,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 20x20 is a valid ECC 200 square symbol size; 2-module quiet zone;
-          no Check values in the spec
+        comment: 20x20 is a valid ECC 200 square size; 2-module quiet zone; the comment
+          states honestly that the fill is a stand-in
     code_quality:
       score: 10
       max: 10
@@ -212,8 +216,8 @@ review:
         max: 5
         passed: false
         comment: 'Custom series with renderItem drawing a rect per dark module on
-          a hidden category grid, sized with api.size([1, 1]): the idiomatic route,
-          default credit'
+          a hidden category grid, sized with api.size([1, 1]): idiomatic, default
+          credit'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -222,8 +226,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
   rendered_at: '2026-12-13T17:43:48Z'
+  last_kept:
+    pr: 24494
+    code: no_defect_improvement
+    note: '#24494 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
