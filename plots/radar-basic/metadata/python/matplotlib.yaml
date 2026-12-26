@@ -2,47 +2,53 @@ library: matplotlib
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:12:15Z'
-updated: '2026-12-02T12:42:34Z'
+updated: '2026-12-26T11:46:27Z'
 generated_by: claude-sonnet
-workflow_run: 46882201673
+workflow_run: 51942189337
 issue: 744
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 84
 review:
   strengths:
-  - 'Idiomatic matplotlib polar setup: set_theta_offset/set_theta_direction for a
-    clockwise start at 12 o''clock and set_rlabel_position(22.5) placing the radial
-    scale between spokes'
-  - Imprint positions 1 and 2 in canonical order with identical data colors in both
-    themes, and every chrome element threaded through theme tokens (no dark-on-dark
-    or light-on-light text)
-  - Radial limit derived from the data (grid_max * LABEL_ROOM) keeps the outer category
-    labels clear of the data while gridlines stay at regular 20-step intervals
-  - Clean, flat script with a tidy df Data block and column constants, so the chart
-    adapts to other categories and series
+  - 'Idiomatic matplotlib polar setup: set_theta_offset/set_theta_direction start
+    the spokes at 12 o''clock and run them clockwise in table order'
+  - Ring step derived from the data so the 10 ring is the last circle, with every
+    ring value drawn above the fills in the gap between Melting and Cocoa, clear of
+    both outlines
+  - Subtitle names the measure and scale (mean panel intensity from 0 to 10) under
+    a compact mandated title, in a clear two-level hierarchy
+  - Imprint positions 1 and 2 with identical data colors in both themes and all chrome
+    threaded through theme tokens; page-edged markers keep crossing outlines legible
+  - Flat script with a df Data block and column constants that adapts to other tables
   weaknesses:
-  - 'Suggestion: the title at about 12 pt is much smaller than the 18 pt category
-    labels; a slightly larger title would restore the usual title-first hierarchy.'
+  - 'VQ-02 (both): the ''10'' ring value is centred on the outer ring, so the darker
+    outer circle (INK_SOFT, 0.8 lw) runs through both digits → place the value just
+    inside or outside the circle, clear of the line by a few px. Likely cause: ax.text
+    at radius t with va=''center'' for every tick, including grid_max.'
+  - 'Suggestion: matplotlib.ticker.MaxNLocator(nbins=5, steps=[1, 2, 2.5, 5, 10]).tick_values(0,
+    vmax) gives the same ring step as the hand-written rule in lines 45-49.'
+  - 'Suggestion: ax.set_rlabel_position(LABEL_ANGLE) has no visible effect once the
+    tick labels are blanked; it can go.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title 'Employee Performance · radar-basic · python · matplotlib · anyplot.ai' in dark ink at the top; six category labels (Communication, Technical Skills, Teamwork, Problem Solving, Leadership, Creativity) in large dark ink at the spoke ends; radial ticks 20-100 in muted gray between the first two spokes; faint gray gridline rings and spokes, a darker outer polar spine; legend box at the bottom with 'Senior Developer' and 'Team Lead'. All text readable.
-      Data: Senior Developer polygon in #009E73 and Team Lead in #C475FD, both with 0.25-alpha fills, 3 px outlines and page-edged circular markers; the overlap blends to a blue-gray, both polygons visible throughout.
+      Chrome: title 'radar-basic · python · matplotlib · anyplot.ai' in dark ink at the top, subtitle 'Taste of two dark chocolates, mean panel intensity from 0 to 10' in soft ink below; seven attribute names (Cocoa, Bitter, Astringent, Sour, Sweet, Vanilla, Melting) clockwise from the top, outside the outer ring; ring values 2, 4, 6, 8, 10 in soft ink between Melting and Cocoa (the '10' is crossed by the darker outer circle); faint rings and spokes; framed legend at the bottom. All text readable.
+      Data: 55% cocoa polygon in #009E73 and 85% cocoa in #C475FD, 0.25-alpha fills, 3 px outlines, page-edged circular markers; overlap blends to blue-gray, both outlines followable all the way round.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, category labels in light ink, radial ticks in light muted gray, legend text in soft light gray on an elevated dark frame; gridlines subtle but visible; no dark-on-dark text anywhere.
-      Data: identical #009E73 and #C475FD polygons with dark-edged markers; same geometry as the light render.
+      Chrome: title and attribute names in light ink, subtitle, ring values and legend text in soft light gray, elevated dark legend frame; rings subtle but visible, outer circle light gray; no dark-on-dark text.
+      Data: identical #009E73 and #C475FD polygons with dark-edged markers, same geometry as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -50,77 +56,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (18 pt category labels, 16 pt radial ticks, 16 pt
-          legend); every label reads in both themes, the '60' tick over the translucent
-          fill stays legible
+        comment: Explicit sizes at or above the reference (title 14 pt, subtitle 11,
+          attribute names 11, ring values 11, legend 12); every text reads in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text collides with text or data; markers clear the outer category
-          labels thanks to the extended radial limit
+        comment: The '10' ring value is centred on the outer ring, so the darker outer
+          circle runs through its digits (defect line); all other text is clear of
+          text and outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six vertices per series with 10 px page-edged markers and 3 px lines,
-          clearly visible; legend glyphs match the marks in both themes
+        comment: Seven corners per series with 10 px page-edged markers on 3 px outlines;
+          legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair distinguishable under CVD, good contrast on both
-          surfaces
+        comment: Green/lavender pair separable under CVD, good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, the polar area and labels use it well; nothing
-          clipped, balanced margins
+        comment: Square 2400x2400 canvas; the radar, title block and legend fill it
+          with balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Category labels and 0-100 radial scale descriptive; title carries
-          the descriptive prefix
+        comment: Attribute names readable; subtitle names the measure and scale (mean
+          panel intensity from 0 to 10)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1 (#009E73) and 2 (#C475FD) in canonical order,
-          identical in both renders; backgrounds #FAF8F1 / #1A1A17 with theme-adaptive
-          chrome'
+        comment: 'Imprint positions 1 (#009E73) and 2 (#C475FD), identical in both
+          renders; backgrounds #FAF8F1 / #1A1A17 with theme-token chrome'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: Imprint colors, theme tokens, explicit sizes;
-          nothing beyond it'
+        comment: 'Two-level heading: 14 pt ink title over an 11 pt INK_SOFT subtitle
+          carrying the scale, a typographic hierarchy decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Radial tick labels set between spokes at 22.5 deg (set_rlabel_position)
-          and a radial headroom that keeps category labels clear of the data: a placement
-          chosen for this chart'
+        comment: Ring values set in the gap between Melting and Cocoa where both outlines
+          clear them and drawn above the fills; page-coloured marker edges keep the
+          corners crisp where outlines meet
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Two complementary profiles displayed; no hierarchy chosen beyond
+        comment: Two contrasting profiles displayed; no focal point chosen beyond
           the Notes (default)
     spec_compliance:
       score: 15
@@ -131,29 +136,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radar chart on a polar axis, no unasked layers
+        comment: Correct radar chart, two polygons on one set of spokes, no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Translucent fills (alpha 0.25), gridlines every 20 up to 100, labels
-          at the outer spoke ends, distinct colors with legend, closed polygons: all
-          Notes and C1-C5 met'
+        comment: 'Spokes clockwise from the top in table order, center at 0, rings
+          every 2 with the 10 ring as the last circle, each labelled; names outside
+          the last ring; scale named in the subtitle; legend; light fills: all Notes
+          and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices sit on the spokes at their values, scale starts at 0 at
-          the center, readable 20-step ticks
+        comment: Corners sit on the spokes at their values, scale 0-10 starts at the
+          center, readable 2-step ring values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Employee Performance · radar-basic · python · matplotlib ·
-          anyplot.ai' follows the format; legend entries match the series
+        comment: Title 'radar-basic · python · matplotlib · anyplot.ai' in the mandated
+          format; legend entries '55% cocoa' / '85% cocoa' match the series
     data_quality:
       score: 15
       max: 15
@@ -163,22 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '6 axes, 2 series that diverge on several axes and nearly coincide
-          on others: shows every aspect of the type'
+        comment: '7 axes, 2 series that diverge strongly and cross on several spokes:
+          every aspect of the type shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee competency comparison (Senior Developer vs Team Lead), realistic
-          and neutral
+        comment: 'Sensory profile of two invented dark chocolates from a tasting panel:
+          plausible, neutral, products rather than persons'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 48-96 on a 0-100 scale, plausible for performance ratings;
-          no Check values in the spec
+        comment: Mean intensities 0.9-8.2 on a 0-10 scale; checked the seven value
+          pairs of the change request against the code and the corners (e.g. Cocoa
+          5.0/8.2, Sweet 6.4/1.7); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -206,15 +214,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; the four-line ring-step rule is a closed
+          form (suggestion, not a deduction)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400 with the current API
+        comment: Saves plot-{THEME}.png at dpi 400, current API, no bbox_inches='tight'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -222,29 +231,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic polar Axes setup: subplot_kw polar, set_theta_offset/set_theta_direction
-          for a clockwise 12 o''clock start, ax.fill + ax.plot with label for the
-          legend'
+        comment: 'Idiomatic polar Axes: subplot_kw polar, set_theta_offset/set_theta_direction
+          for a clockwise 12 o''clock start, ax.fill + ax.plot with label feeding
+          ax.legend, polar spine styling'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: set_rlabel_position to move the radial scale between spokes is a
-          polar-axis feature beyond the baseline; otherwise standard usage
+        comment: Standard polar usage; nothing beyond what the library prompt and
+          the spec require (default)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T12:39:41Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T11:41:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - legend
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
   - publication-ready
