@@ -52,18 +52,18 @@ const zHalf = (zMax - zMin) / 2, zMid = (zMax + zMin) / 2;
 const Z_SCALE = 0.85; // vertical exaggeration relative to the xy half-extent
 const norm = (x, y, z) => [(x - xMid) / xHalf, (y - yMid) / yHalf, ((z - zMid) / zHalf) * Z_SCALE];
 
-const ELEV_DEG = 30, AZIM_DEG = -52;
-const elev = (ELEV_DEG * Math.PI) / 180;
-const azim = (AZIM_DEG * Math.PI) / 180;
-const camDir = [Math.cos(elev) * Math.cos(azim), Math.cos(elev) * Math.sin(azim), Math.sin(elev)];
-const worldUp = [0, 0, 1];
+let elevDeg = 30, azimDeg = -52; // the starting view; dragging the chart changes them
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const normalize = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
-const right = normalize(cross(worldUp, camDir));
-const camUp = cross(camDir, right);
-
+let camDir, right, camUp, camPos;
+const setCamera = () => {
+  const elev = (elevDeg * Math.PI) / 180, azim = (azimDeg * Math.PI) / 180;
+  camDir = [Math.cos(elev) * Math.cos(azim), Math.cos(elev) * Math.sin(azim), Math.sin(elev)];
+  right = normalize(cross([0, 0, 1], camDir));
+  camUp = cross(camDir, right);
+  camPos = camDir.map((v) => v * CAM_DIST);
+};
 const CAM_DIST = 5.0, FOCAL = 5.0;
-const camPos = camDir.map((v) => v * CAM_DIST);
 const projectNorm = (nx, ny, nz) => {
   const px = nx * right[0] + ny * right[1] + nz * right[2];
   const py = nx * camUp[0] + ny * camUp[1] + nz * camUp[2];
@@ -89,7 +89,9 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const share = (z) => (z - zMin) / (zMax - zMin);
 
 // Level curves at regular, round heights; bands between them share one colour.
-const LEVEL_STEP = 0.25;
+const rawStep = (zMax - zMin) / 9; // about nine levels, snapped to the nearest 1/2/2.5/5 x 10^k
+const decade = 10 ** Math.floor(Math.log10(rawStep));
+const LEVEL_STEP = decade * [1, 2, 2.5, 5, 10].reduce((m, c) => (Math.abs(Math.log(c * decade / rawStep)) < Math.abs(Math.log(m * decade / rawStep)) ? c : m));
 const isoThresholds = [];
 for (let h = Math.ceil(zMin / LEVEL_STEP) * LEVEL_STEP; h < zMax; h += LEVEL_STEP) {
   if (h > zMin) isoThresholds.push(+h.toFixed(6));
@@ -142,12 +144,16 @@ const isVisible = (x, y, z) => {
 };
 
 // --- One pass over the cells: surface quads, floor quads, floor + on-surface curves --
-const SUB = 4; // colour sub-cells per cell side
-const PIECES = 6; // each curve segment is tested in this many pieces, so a curve ends where the relief hides it
-const drawQuads = []; // surface cells, painter's algorithm (farthest first)
-const floorQuads = [];
-const floorLines = [];
-const curvePieces = []; // { p1, p2, color } visible parts of the level curves
+const SUB = clamp(Math.round(240 / xs.length), 1, 6); // colour sub-cells per cell side: band edges follow the curves, cost stays bounded on denser grids
+const PIECES = 8; // each curve segment is tested in this many pieces, so a curve ends where the relief hides it
+let drawQuads, floorQuads, floorLines, curvePieces; // surface cells (farthest first), floor map, visible level curves
+// Re-projects the whole scene for the current camera; the drag handler calls it again.
+const buildScene = () => {
+setCamera();
+drawQuads = []; // surface cells, painter's algorithm (farthest first)
+floorQuads = [];
+floorLines = [];
+curvePieces = []; // { p1, p2, color } visible parts of the level curves
 for (let j = 0; j < ys.length - 1; j++) {
   for (let i = 0; i < xs.length - 1; i++) {
     const z00 = grid[j][i], z10 = grid[j][i + 1], z11 = grid[j + 1][i + 1], z01 = grid[j + 1][i];
@@ -190,39 +196,51 @@ for (let j = 0; j < ys.length - 1; j++) {
   }
 }
 drawQuads.sort((a, b) => b.depth - a.depth);
+};
 
 // --- Axes along the base plane's two front edges (X left, Y right) and the left corner (Z) --
 // The camera sits on the +x / -y side, so the nearest corner is (X_MAX, Y_MIN).
 const ROUND_TICKS = [-2, 0, 2];
-const zTicks = [0.5, 1, 1.5, 2, 2.5].filter((v) => v > zMin && v < zMax);
-const baseCenter = project(xMid, yMid, zMin);
+const zTicks = isoThresholds.filter((_, k) => k % 2 === 1); // every second level carries a numeral
 const axisEdges = [
   { from: [X_MIN, Y_MIN, zMin], to: [X_MAX, Y_MIN, zMin], at: (v) => [v, Y_MIN, zMin], ticks: ROUND_TICKS, label: X },
   { from: [X_MAX, Y_MIN, zMin], to: [X_MAX, Y_MAX, zMin], at: (v) => [X_MAX, v, zMin], ticks: ROUND_TICKS, label: Y },
-  { from: [X_MIN, Y_MIN, zMin], to: [X_MIN, Y_MIN, zMax], at: (v) => [X_MIN, Y_MIN, v], ticks: zTicks, label: Z, vertical: true },
+  { from: [X_MIN, Y_MIN, zMin], to: [X_MIN, Y_MIN, zMax], at: (v) => [X_MIN, Y_MIN, v], ticks: zTicks, label: "f(x, y)", vertical: true },
 ];
 
 // --- Fit chart scales to the projected content (no clipping, no guessing) -------
-let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-const consider = (p) => { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; };
-drawQuads.forEach((q) => q.pts.forEach(consider));
-floorQuads.forEach((q) => q.pts.forEach(consider));
-axisEdges.forEach((e) => { consider(project(...e.from)); consider(project(...e.to)); });
-
 const MARGIN = 0.14; // room for tick labels + axis letters outside the box
-let halfX = ((maxX - minX) / 2) * (1 + MARGIN);
-let halfY = ((maxY - minY) / 2) * (1 + MARGIN);
-const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
-// This camera angle projects the cube into a roughly square bounding box — a square
-// canvas (vs. the 16:9 default) keeps the surface undistorted and fills the frame.
-const TARGET_ASPECT = 1.0;
-if (halfX / halfY < TARGET_ASPECT) halfX = halfY * TARGET_ASPECT; else halfY = halfX / TARGET_ASPECT;
+const fitScales = () => {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const consider = (p) => { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; };
+  drawQuads.forEach((q) => q.pts.forEach(consider));
+  floorQuads.forEach((q) => q.pts.forEach(consider));
+  axisEdges.forEach((e) => { consider(project(...e.from)); consider(project(...e.to)); });
+  // a square canvas keeps the surface undistorted: both half-extents take the larger one
+  const half = Math.max(maxX - minX, maxY - minY) / 2 * (1 + MARGIN);
+  return { minX: (minX + maxX) / 2 - half, maxX: (minX + maxX) / 2 + half, minY: (minY + maxY) / 2 - half, maxY: (minY + maxY) / 2 + half };
+};
+
+// Level curves as Chart.js line datasets (one per colour), segments split by null gaps
+const curveDatasets = () =>
+  ["#1A1A17", "#FAF8F1"].map((color) => ({
+    type: "line",
+    data: curvePieces.filter((s) => s.color === color).flatMap((s) => [{ x: s.p1.x, y: s.p1.y }, { x: s.p2.x, y: s.p2.y }, { x: null, y: null }]),
+    borderColor: color,
+    borderWidth: 1.7,
+    pointRadius: 0,
+    spanGaps: false,
+    tension: 0,
+  }));
+
+buildScene();
+const fit = fitScales();
 
 // --- Mount --------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Plugin: floor contour map, depth-sorted surface, visible level curves, axes, colorbar --
+// --- Plugin: floor contour map, depth-sorted surface (the level curves are Chart.js datasets), axes, colorbar --
 const contour3dPlugin = {
   id: "contour3d",
   beforeDatasetsDraw(chart) {
@@ -256,23 +274,13 @@ const contour3dPlugin = {
     drawQuads.forEach((q) => fillQuad(q.pts, q.color, 1, true));
     ctx.restore();
 
-    // Level curves: opaque, only the parts the relief leaves in sight.
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineWidth = 1.7;
-    for (const s of curvePieces) {
-      const [ax, ay] = toPx(s.p1.x, s.p1.y), [bx, by] = toPx(s.p2.x, s.p2.y);
-      ctx.strokeStyle = s.color;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-    }
-    ctx.restore();
-
     // Axes: lines on the front edges, short ticks, numerals and letters outside the box.
     ctx.save();
     ctx.strokeStyle = INK_SOFT;
     ctx.fillStyle = INK_SOFT;
     ctx.font = "600 13px -apple-system, Segoe UI, Roboto, sans-serif";
     ctx.textBaseline = "middle";
+    const baseCenter = project(xMid, yMid, zMin);
     const centerPx = toPx(baseCenter.x, baseCenter.y);
 
     for (const edge of axisEdges) {
@@ -339,9 +347,9 @@ const contour3dPlugin = {
 };
 
 // --- Chart --------------------------------------------------------------
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
-  data: { datasets: [{ data: [], showLine: false, pointRadius: 0 }] },
+  data: { datasets: curveDatasets() },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -359,9 +367,31 @@ new Chart(canvas, {
       tooltip: { enabled: false },
     },
     scales: {
-      x: { type: "linear", min: midX - halfX, max: midX + halfX, display: false },
-      y: { type: "linear", min: midY - halfY, max: midY + halfY, display: false },
+      x: { type: "linear", min: fit.minX, max: fit.maxX, display: false },
+      y: { type: "linear", min: fit.minY, max: fit.maxY, display: false },
     },
   },
   plugins: [contour3dPlugin],
+});
+
+// --- Rotation (interactive HTML): dragging re-projects the scene from a new camera --
+let dragFrom = null, redrawQueued = false;
+canvas.style.cursor = "grab";
+canvas.addEventListener("pointerdown", (e) => { dragFrom = [e.clientX, e.clientY, azimDeg, elevDeg]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointerup", () => { dragFrom = null; });
+canvas.addEventListener("pointermove", (e) => {
+  if (!dragFrom || redrawQueued) return;
+  // the nearest corner stays (X_MAX, Y_MIN), which the axes assume
+  azimDeg = clamp(dragFrom[2] + (e.clientX - dragFrom[0]) * 0.4, -85, -5);
+  elevDeg = clamp(dragFrom[3] + (e.clientY - dragFrom[1]) * 0.3, 12, 70);
+  redrawQueued = true;
+  requestAnimationFrame(() => {
+    redrawQueued = false;
+    buildScene();
+    const f = fitScales();
+    chart.options.scales.x.min = f.minX; chart.options.scales.x.max = f.maxX;
+    chart.options.scales.y.min = f.minY; chart.options.scales.y.max = f.maxY;
+    chart.data.datasets = curveDatasets();
+    chart.update("none");
+  });
 });
