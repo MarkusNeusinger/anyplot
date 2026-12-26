@@ -2,7 +2,7 @@
 
 ## Description
 
-A box plot (box-and-whisker plot) showing the distribution of numerical data through quartiles. Displays the first and third quartiles as a box with the median as a line inside it, whiskers that reach to the most extreme values within 1.5 times the interquartile range, and every value beyond them as a point of its own. Essential for comparing distributions across categories and identifying outliers.
+A box plot (box-and-whisker plot) showing the distribution of numerical data through quartiles. Displays the first and third quartiles as a box with a line at the median, whiskers that reach the most extreme values within 1.5 times the interquartile range of the box, and every value beyond them as a point. Essential for comparing distributions across categories and identifying outliers.
 
 ## Applications
 
@@ -22,7 +22,7 @@ A box plot (box-and-whisker plot) showing the distribution of numerical data thr
 
 - Show median line within the box
 - Display outliers as individual points
-- Include whiskers at 1.5*IQR, each ending at the last value inside that distance from the box; where a group has outliers, the whisker ends are not its minimum and maximum
+- Include whiskers at 1.5*IQR, each ending at the last value inside that distance from the box; on a side with outliers the whisker end is not the group's minimum or maximum, so no label or hover text calls it that
 - Use different colors for each category
 
 ## What a good version looks like

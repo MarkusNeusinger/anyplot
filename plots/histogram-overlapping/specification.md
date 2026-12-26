@@ -24,7 +24,7 @@ Overlapping histograms display multiple distributions on the same axes using sem
 - Include a legend clearly identifying each group
 - Align bin edges across all groups for accurate comparison
 - Consider using matching bin widths and counts for all distributions
-- If a density curve is laid over bars that show counts, scale it to them, by the group's number of values times the bin width, so that curve and bars agree
+- If a density curve is laid over bars that show counts, multiply its height by the group's number of values and by the bin width, so that curve and bars agree
 
 ## What a good version looks like
 
