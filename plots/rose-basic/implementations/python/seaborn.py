@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 rose-basic: Basic Rose Chart
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-26
@@ -123,13 +123,14 @@ for ring in ring_values:
     )
 
 
+def luminance(rgb):
+    """WCAG relative luminance of an sRGB color."""
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
 def label_color(rgba):
     """Pick the page ink that contrasts more with a wedge color."""
-
-    def luminance(rgb):
-        lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-
     lum = luminance(rgba[:3])
     dark, light = luminance(to_rgb("#1A1A17")), luminance(to_rgb("#FAF8F1"))
     return "#1A1A17" if (lum + 0.05) / (dark + 0.05) >= (light + 0.05) / (lum + 0.05) else "#FAF8F1"
