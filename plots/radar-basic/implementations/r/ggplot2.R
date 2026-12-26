@@ -77,8 +77,10 @@ spoke_df <- tibble::tibble(axis_pos = rep(seq_len(n_axes), each = 2),
 ring_df <- tibble::tibble(axis_pos = rep(seq_len(n_axes + 1), times = length(ring_levels)),
                           radius = rep(ring_levels, each = n_axes + 1))
 
-# Ring values sit beside their ring, halfway between the spokes of Chaotic and Annoying
-value_df <- tibble::tibble(axis_pos = 4.5, radius = ring_levels + ring_span * 0.045,
+# Ring values sit beside their ring, halfway between the spokes of Chaotic and Annoying;
+# there the straight ring edge lies at cos(pi / n_axes) of the corner radius
+value_df <- tibble::tibble(axis_pos = 4.5,
+                           radius = ring_min + (ring_levels - ring_min) * cos(pi / n_axes) + ring_span * 0.04,
                            label = format(ring_levels))
 
 p <- ggplot(radar_df, aes(x = axis_pos, y = .data[[SCORE]], group = .data[[PLACE]])) +
