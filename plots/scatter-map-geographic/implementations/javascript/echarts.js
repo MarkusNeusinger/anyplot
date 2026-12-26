@@ -1,56 +1,62 @@
 // anyplot.ai
 // scatter-map-geographic: Scatter Map with Geographic Points
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 82/100 | Updated: 2026-12-26
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Notable earthquake epicenters (illustrative, approximate). Magnitude drives
-// point size, focal depth drives point color (continuous, imprint_seq).
-const RAW_EARTHQUAKES = [
-  { place: "Tohoku, Japan", lon: 142.37, lat: 38.3, mag: 7.8, depth: 32 },
-  { place: "Sumatra, Indonesia", lon: 95.85, lat: 3.3, mag: 8.1, depth: 22 },
-  { place: "Sulawesi, Indonesia", lon: 119.85, lat: -0.18, mag: 6.5, depth: 15 },
-  { place: "Mindanao, Philippines", lon: 126.6, lat: 6.6, mag: 6.9, depth: 45 },
-  { place: "Kanto, Japan", lon: 139.7, lat: 35.7, mag: 5.4, depth: 60 },
-  { place: "Kamchatka, Russia", lon: 160.0, lat: 53.0, mag: 7.2, depth: 180 },
-  { place: "Aleutian Islands, USA", lon: -176.0, lat: 51.9, mag: 6.8, depth: 35 },
-  { place: "Southern Alaska, USA", lon: -149.9, lat: 61.2, mag: 7.1, depth: 47 },
-  { place: "Cascadia, USA", lon: -124.0, lat: 44.0, mag: 5.9, depth: 20 },
-  { place: "Baja California, Mexico", lon: -115.3, lat: 32.3, mag: 6.4, depth: 10 },
-  { place: "Michoacan, Mexico", lon: -102.5, lat: 18.4, mag: 7.4, depth: 24 },
-  { place: "Guatemala", lon: -90.5, lat: 14.6, mag: 6.2, depth: 65 },
-  { place: "Managua, Nicaragua", lon: -86.2, lat: 12.1, mag: 5.8, depth: 40 },
-  { place: "Valparaiso, Chile", lon: -71.6, lat: -33.0, mag: 8.2, depth: 28 },
-  { place: "Concepcion, Chile", lon: -73.0, lat: -36.8, mag: 8.8, depth: 35 },
-  { place: "Arequipa, Peru", lon: -71.5, lat: -16.4, mag: 7.0, depth: 55 },
-  { place: "Bogota, Colombia", lon: -74.1, lat: 4.6, mag: 5.5, depth: 150 },
-  { place: "Ecuador Coast", lon: -80.0, lat: -1.0, mag: 6.7, depth: 20 },
-  { place: "Reykjanes, Iceland", lon: -22.5, lat: 63.9, mag: 5.2, depth: 8 },
-  { place: "Azores", lon: -25.7, lat: 37.7, mag: 5.6, depth: 12 },
-  { place: "L'Aquila, Italy", lon: 13.4, lat: 42.35, mag: 6.3, depth: 9 },
-  { place: "Izmir, Turkey", lon: 27.1, lat: 38.4, mag: 6.9, depth: 17 },
-  { place: "Athens, Greece", lon: 23.7, lat: 37.98, mag: 5.9, depth: 14 },
-  { place: "Tehran, Iran", lon: 51.4, lat: 35.7, mag: 6.1, depth: 25 },
-  { place: "Kashmir, Pakistan", lon: 73.5, lat: 34.5, mag: 7.6, depth: 26 },
-  { place: "Gorkha, Nepal", lon: 84.7, lat: 28.2, mag: 7.8, depth: 15 },
-  { place: "Assam, India", lon: 92.9, lat: 26.2, mag: 6.4, depth: 34 },
-  { place: "Sichuan, China", lon: 103.4, lat: 31.0, mag: 7.9, depth: 19 },
-  { place: "Taiwan Strait", lon: 121.5, lat: 23.9, mag: 6.6, depth: 12 },
-  { place: "Ryukyu Islands, Japan", lon: 128.2, lat: 26.5, mag: 6.0, depth: 130 },
-  { place: "Vanuatu", lon: 167.8, lat: -17.7, mag: 7.3, depth: 42 },
-  { place: "Tonga Trench", lon: -173.0, lat: -21.1, mag: 7.9, depth: 205 },
-  { place: "Fiji", lon: 178.0, lat: -18.0, mag: 6.5, depth: 400 },
-  { place: "North Island, New Zealand", lon: 176.2, lat: -38.7, mag: 6.3, depth: 30 },
-  { place: "South Island, New Zealand", lon: 172.6, lat: -43.5, mag: 7.1, depth: 15 },
-  { place: "Papua New Guinea", lon: 147.2, lat: -6.7, mag: 7.0, depth: 90 },
-  { place: "East Africa Rift, Tanzania", lon: 35.6, lat: -6.2, mag: 5.7, depth: 18 },
-  { place: "Algiers, Algeria", lon: 3.0, lat: 36.7, mag: 6.0, depth: 10 },
-  { place: "Cape Town Margin, S. Africa", lon: 20.0, lat: -33.0, mag: 4.8, depth: 8 },
-  { place: "Sea of Okhotsk", lon: 148.0, lat: 54.0, mag: 6.8, depth: 580 },
-  { place: "Bonin Islands, Japan", lon: 140.5, lat: 27.0, mag: 6.2, depth: 470 },
+// Columns: set these to your data's column names
+const PLACE = "Place";  // role: label
+const LONGITUDE = "Longitude";  // role: x
+const LATITUDE = "Latitude";  // role: y
+const MAGNITUDE = "Magnitude";  // role: size
+const DEPTH = "Focal depth (km)";  // role: value
+
+// Data: replace this block with your own records, one object per row
+// (notable earthquake epicenters, illustrative and approximate)
+const data = [
+  { [PLACE]: "Tohoku, Japan", [LONGITUDE]: 142.37, [LATITUDE]: 38.3, [MAGNITUDE]: 7.8, [DEPTH]: 32 },
+  { [PLACE]: "Sumatra, Indonesia", [LONGITUDE]: 95.85, [LATITUDE]: 3.3, [MAGNITUDE]: 8.1, [DEPTH]: 22 },
+  { [PLACE]: "Sulawesi, Indonesia", [LONGITUDE]: 119.85, [LATITUDE]: -0.18, [MAGNITUDE]: 6.5, [DEPTH]: 15 },
+  { [PLACE]: "Mindanao, Philippines", [LONGITUDE]: 126.6, [LATITUDE]: 6.6, [MAGNITUDE]: 6.9, [DEPTH]: 45 },
+  { [PLACE]: "Kanto, Japan", [LONGITUDE]: 139.7, [LATITUDE]: 35.7, [MAGNITUDE]: 5.4, [DEPTH]: 60 },
+  { [PLACE]: "Kamchatka, Russia", [LONGITUDE]: 160.0, [LATITUDE]: 53.0, [MAGNITUDE]: 7.2, [DEPTH]: 180 },
+  { [PLACE]: "Aleutian Islands, USA", [LONGITUDE]: -176.0, [LATITUDE]: 51.9, [MAGNITUDE]: 6.8, [DEPTH]: 35 },
+  { [PLACE]: "Southern Alaska, USA", [LONGITUDE]: -149.9, [LATITUDE]: 61.2, [MAGNITUDE]: 7.1, [DEPTH]: 47 },
+  { [PLACE]: "Cascadia, USA", [LONGITUDE]: -124.0, [LATITUDE]: 44.0, [MAGNITUDE]: 5.9, [DEPTH]: 20 },
+  { [PLACE]: "Baja California, Mexico", [LONGITUDE]: -115.3, [LATITUDE]: 32.3, [MAGNITUDE]: 6.4, [DEPTH]: 10 },
+  { [PLACE]: "Michoacan, Mexico", [LONGITUDE]: -102.5, [LATITUDE]: 18.4, [MAGNITUDE]: 7.4, [DEPTH]: 24 },
+  { [PLACE]: "Guatemala", [LONGITUDE]: -90.5, [LATITUDE]: 14.6, [MAGNITUDE]: 6.2, [DEPTH]: 65 },
+  { [PLACE]: "Managua, Nicaragua", [LONGITUDE]: -86.2, [LATITUDE]: 12.1, [MAGNITUDE]: 5.8, [DEPTH]: 40 },
+  { [PLACE]: "Valparaiso, Chile", [LONGITUDE]: -71.6, [LATITUDE]: -33.0, [MAGNITUDE]: 8.2, [DEPTH]: 28 },
+  { [PLACE]: "Concepcion, Chile", [LONGITUDE]: -73.0, [LATITUDE]: -36.8, [MAGNITUDE]: 8.8, [DEPTH]: 35 },
+  { [PLACE]: "Arequipa, Peru", [LONGITUDE]: -71.5, [LATITUDE]: -16.4, [MAGNITUDE]: 7.0, [DEPTH]: 55 },
+  { [PLACE]: "Bogota, Colombia", [LONGITUDE]: -74.1, [LATITUDE]: 4.6, [MAGNITUDE]: 5.5, [DEPTH]: 150 },
+  { [PLACE]: "Ecuador Coast", [LONGITUDE]: -80.0, [LATITUDE]: -1.0, [MAGNITUDE]: 6.7, [DEPTH]: 20 },
+  { [PLACE]: "Reykjanes, Iceland", [LONGITUDE]: -22.5, [LATITUDE]: 63.9, [MAGNITUDE]: 5.2, [DEPTH]: 8 },
+  { [PLACE]: "Azores", [LONGITUDE]: -25.7, [LATITUDE]: 37.7, [MAGNITUDE]: 5.6, [DEPTH]: 12 },
+  { [PLACE]: "L'Aquila, Italy", [LONGITUDE]: 13.4, [LATITUDE]: 42.35, [MAGNITUDE]: 6.3, [DEPTH]: 9 },
+  { [PLACE]: "Izmir, Turkey", [LONGITUDE]: 27.1, [LATITUDE]: 38.4, [MAGNITUDE]: 6.9, [DEPTH]: 17 },
+  { [PLACE]: "Athens, Greece", [LONGITUDE]: 23.7, [LATITUDE]: 37.98, [MAGNITUDE]: 5.9, [DEPTH]: 14 },
+  { [PLACE]: "Tehran, Iran", [LONGITUDE]: 51.4, [LATITUDE]: 35.7, [MAGNITUDE]: 6.1, [DEPTH]: 25 },
+  { [PLACE]: "Kashmir, Pakistan", [LONGITUDE]: 73.5, [LATITUDE]: 34.5, [MAGNITUDE]: 7.6, [DEPTH]: 26 },
+  { [PLACE]: "Gorkha, Nepal", [LONGITUDE]: 84.7, [LATITUDE]: 28.2, [MAGNITUDE]: 7.8, [DEPTH]: 15 },
+  { [PLACE]: "Assam, India", [LONGITUDE]: 92.9, [LATITUDE]: 26.2, [MAGNITUDE]: 6.4, [DEPTH]: 34 },
+  { [PLACE]: "Sichuan, China", [LONGITUDE]: 103.4, [LATITUDE]: 31.0, [MAGNITUDE]: 7.9, [DEPTH]: 19 },
+  { [PLACE]: "Taiwan Strait", [LONGITUDE]: 121.5, [LATITUDE]: 23.9, [MAGNITUDE]: 6.6, [DEPTH]: 12 },
+  { [PLACE]: "Ryukyu Islands, Japan", [LONGITUDE]: 128.2, [LATITUDE]: 26.5, [MAGNITUDE]: 6.0, [DEPTH]: 130 },
+  { [PLACE]: "Vanuatu", [LONGITUDE]: 167.8, [LATITUDE]: -17.7, [MAGNITUDE]: 7.3, [DEPTH]: 42 },
+  { [PLACE]: "Tonga Trench", [LONGITUDE]: -173.0, [LATITUDE]: -21.1, [MAGNITUDE]: 7.9, [DEPTH]: 205 },
+  { [PLACE]: "Fiji", [LONGITUDE]: 178.0, [LATITUDE]: -18.0, [MAGNITUDE]: 6.5, [DEPTH]: 400 },
+  { [PLACE]: "North Island, New Zealand", [LONGITUDE]: 176.2, [LATITUDE]: -38.7, [MAGNITUDE]: 6.3, [DEPTH]: 30 },
+  { [PLACE]: "South Island, New Zealand", [LONGITUDE]: 172.6, [LATITUDE]: -43.5, [MAGNITUDE]: 7.1, [DEPTH]: 15 },
+  { [PLACE]: "Papua New Guinea", [LONGITUDE]: 147.2, [LATITUDE]: -6.7, [MAGNITUDE]: 7.0, [DEPTH]: 90 },
+  { [PLACE]: "East Africa Rift, Tanzania", [LONGITUDE]: 35.6, [LATITUDE]: -6.2, [MAGNITUDE]: 5.7, [DEPTH]: 18 },
+  { [PLACE]: "Algiers, Algeria", [LONGITUDE]: 3.0, [LATITUDE]: 36.7, [MAGNITUDE]: 6.0, [DEPTH]: 10 },
+  { [PLACE]: "Cape Town Margin, S. Africa", [LONGITUDE]: 20.0, [LATITUDE]: -33.0, [MAGNITUDE]: 4.8, [DEPTH]: 8 },
+  { [PLACE]: "Sea of Okhotsk", [LONGITUDE]: 148.0, [LATITUDE]: 54.0, [MAGNITUDE]: 6.8, [DEPTH]: 580 },
+  { [PLACE]: "Bonin Islands, Japan", [LONGITUDE]: 140.5, [LATITUDE]: 27.0, [MAGNITUDE]: 6.2, [DEPTH]: 470 },
 ];
 
 // --- Basemap: simplified continent silhouettes (rough, low-vertex trace --
@@ -88,7 +94,16 @@ const AUSTRALIA = [
   [147, -38], [150, -37], [153, -28], [145, -17], [142, -11], [136, -12],
   [130, -12], [124, -15], [113, -22],
 ];
-const CONTINENTS = [NORTH_AMERICA, SOUTH_AMERICA, AFRICA, EURASIA, AUSTRALIA];
+const GREENLAND = [[-73, 78], [-60, 82], [-30, 83], [-20, 75], [-22, 70], [-40, 62], [-50, 62], [-56, 70], [-73, 78]];
+const BRITAIN = [[-5, 50], [1, 51], [2, 53], [-2, 57], [-3, 59], [-6, 58], [-5, 55], [-3, 54], [-5, 50]];
+const JAPAN = [[130, 31], [132, 34], [136, 35], [140, 38], [142, 40], [141, 43], [145, 44], [141, 45], [139, 40], [136, 36], [131, 34], [130, 31]];
+const SUMATRA = [[95, 5], [98, 4], [104, -1], [106, -6], [102, -4], [97, 0], [95, 5]];
+const BORNEO = [[109, 1], [113, 4], [117, 7], [119, 1], [116, -4], [110, -3], [109, 1]];
+const NEW_GUINEA = [[131, -1], [138, -2], [145, -5], [150, -10], [143, -9], [138, -8], [132, -4], [131, -1]];
+const NEW_ZEALAND = [[172, -34], [178, -38], [175, -41], [172, -41], [174, -36], [172, -34]];
+const NEW_ZEALAND_S = [[172, -41], [174, -42], [171, -45], [167, -46], [168, -44], [172, -41]];
+const MADAGASCAR = [[44, -25], [47, -25], [50, -15], [49, -12], [44, -17], [44, -25]];
+const CONTINENTS = [NORTH_AMERICA, SOUTH_AMERICA, AFRICA, EURASIA, AUSTRALIA, GREENLAND, BRITAIN, JAPAN, SUMATRA, BORNEO, NEW_GUINEA, NEW_ZEALAND, NEW_ZEALAND_S, MADAGASCAR];
 
 // Fills+outlines one continent polygon; coordinates are projected through the
 // chart's own lon/lat value axes via api.coord (cartesian2d custom series --
@@ -106,14 +121,14 @@ function makeLandRenderer(coords) {
   };
 }
 
-const MAGS = RAW_EARTHQUAKES.map((e) => e.mag);
-const DEPTHS = RAW_EARTHQUAKES.map((e) => e.depth);
+const MAGS = data.map((d) => d[MAGNITUDE]);
+const DEPTHS = data.map((d) => d[DEPTH]);
 const MAG_MIN = Math.min(...MAGS);
 const MAG_MAX = Math.max(...MAGS);
 const DEPTH_MIN = Math.min(...DEPTHS);
 const DEPTH_MAX = Math.max(...DEPTHS);
-const SIZE_MIN = 14;
-const SIZE_MAX = 46;
+const SIZE_MIN = 12;
+const SIZE_MAX = 38;
 
 // Magnitude is already a log-scaled quantity (each unit ~31x the energy), so
 // point diameter scales linearly with magnitude rather than sqrt(value).
@@ -122,53 +137,9 @@ function magSize(mag) {
   return SIZE_MIN + ratio * (SIZE_MAX - SIZE_MIN);
 }
 
-// --- Declutter: nudge apart markers whose rendered circles would overlap ----
-// (magnitude-driven radii can exceed the geographic spacing between nearby
-// epicenters, e.g. Valparaiso/Concepcion, Izmir/Athens). Positions are
-// relaxed in the chart's own pixel space, mirroring the axes/grid below, then
-// converted back to lon/lat; tooltip content (name/mag/depth) is unaffected.
 const GRID = { left: 90, top: 140, width: 1300, height: 580 };
 const LON_RANGE = [-180, 180];
 const LAT_RANGE = [-60, 80];
-function toPx(lon, lat) {
-  return [
-    ((lon - LON_RANGE[0]) / (LON_RANGE[1] - LON_RANGE[0])) * GRID.width,
-    ((LAT_RANGE[1] - lat) / (LAT_RANGE[1] - LAT_RANGE[0])) * GRID.height,
-  ];
-}
-function fromPx(x, y) {
-  return [
-    LON_RANGE[0] + (x / GRID.width) * (LON_RANGE[1] - LON_RANGE[0]),
-    LAT_RANGE[1] - (y / GRID.height) * (LAT_RANGE[1] - LAT_RANGE[0]),
-  ];
-}
-function declutter(points, passes = 6) {
-  const px = points.map((p) => toPx(p.lon, p.lat));
-  for (let pass = 0; pass < passes; pass++) {
-    for (let i = 0; i < points.length; i++) {
-      for (let j = i + 1; j < points.length; j++) {
-        const dx = px[j][0] - px[i][0];
-        const dy = px[j][1] - px[i][1];
-        const dist = Math.hypot(dx, dy) || 0.01;
-        const minDist = magSize(points[i].mag) / 2 + magSize(points[j].mag) / 2 + 3;
-        if (dist < minDist) {
-          const push = (minDist - dist) / 2;
-          const ux = dx / dist;
-          const uy = dy / dist;
-          px[i][0] -= ux * push;
-          px[i][1] -= uy * push;
-          px[j][0] += ux * push;
-          px[j][1] += uy * push;
-        }
-      }
-    }
-  }
-  return points.map((p, i) => {
-    const [lon, lat] = fromPx(px[i][0], px[i][1]);
-    return { ...p, lon, lat };
-  });
-}
-const EARTHQUAKES = declutter(RAW_EARTHQUAKES);
 
 // --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -180,11 +151,11 @@ const legendGraphics = [
   {
     type: "text",
     left: LEGEND_X - 34,
-    top: 470,
+    top: 500,
     style: { text: "Magnitude", fill: t.inkSoft, fontSize: 13, fontWeight: 500 },
   },
 ];
-let cy = 498;
+let cy = 528;
 for (const mag of MAG_LEGEND_VALUES) {
   const r = magSize(mag) / 2;
   cy += r;
@@ -241,7 +212,7 @@ chart.setOption({
   ],
   xAxis: {
     type: "value",
-    name: "Longitude",
+    name: LONGITUDE,
     nameLocation: "middle",
     nameGap: 34,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -259,7 +230,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Latitude",
+    name: LATITUDE,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     min: LAT_RANGE[0],
     max: LAT_RANGE[1],
@@ -288,12 +259,12 @@ chart.setOption({
     {
       name: "Earthquakes",
       type: "scatter",
-      data: EARTHQUAKES.map((e) => ({
-        name: e.place,
-        value: [e.lon, e.lat, e.depth, e.mag],
+      data: data.map((d) => ({
+        name: d[PLACE],
+        value: [d[LONGITUDE], d[LATITUDE], d[DEPTH], d[MAGNITUDE]],
       })),
       symbolSize: (val) => magSize(val[3]),
-      itemStyle: { opacity: 0.75, borderColor: t.pageBg, borderWidth: 1 },
+      itemStyle: { opacity: 0.6, borderColor: t.pageBg, borderWidth: 1 },
       emphasis: { itemStyle: { opacity: 1 } },
       z: 2,
     },
