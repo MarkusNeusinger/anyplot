@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: volcano-basic
 created: '2026-09-09T21:54:21Z'
-updated: '2026-12-14T19:10:54Z'
+updated: '2026-12-26T19:41:54Z'
 generated_by: claude-sonnet
-workflow_run: 49367963939
+workflow_run: 51997800789
 issue: 2924
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/echarts/plot-dark.png
@@ -16,32 +16,37 @@ quality_score: 83
 review:
   strengths:
   - Threshold lines drawn natively as one silent ECharts markLine on the non-significant
-    series, at exactly 1.3 and +/-1, each labelled at its end (p = 0.05, log2FC =
-    -1 / +1) and visible through the points in both themes
-  - Semantic red/blue for up/down against the theme-adaptive muted gray, with transparency
-    and a page-colored outline so the base mass reads as density
-  - Per-datum label objects name the three most significant features directly at their
-    points
-  - Item tooltip shows gene name, fold change and p-value in the HTML view
+    series, at exactly 1.3 and +/-1, each labelled at its end and visible through
+    the points in both themes
+  - Semantic red/blue for up/down against the theme-adaptive muted gray, colored points
+    at 0.9 opacity over gray at 0.35, so a single colored point outweighs a gray one
+    and the base mass reads as density
+  - Axis title names the comparison (shade vs. full sun) and the legend says 'More
+    in shade' / 'Less in shade', so up and down carry meaning
+  - Per-datum label objects name the three most significant compounds directly at
+    their points
+  - Item tooltip shows compound code, fold change and p-value in the HTML view
   weaknesses:
-  - 'DQ-02 (both): two of the three labelled hits are named HOXA20 and HOXA25, which
-    no real gene list contains (the HOXA cluster ends at HOXA13) → real gene symbols
-    for the labelled hits, for example by drawing the top hits from the curated symbols
-    list. Likely cause: the `${families[i % families.length]}${index}` fallback in
-    geneName() reaches HOXA with indices up to 40.'
-  - 'Suggestion: a few points less vertical whitespace between the legend row and
-    the plot top (grid top 150) could tighten the layout.'
+  - 'DQ-01 (both): the two arms start as separate populations — no gray point lies
+    beyond |log2FC| ≈ 1.3 and the colored points begin at about y = 1.8–2.0 just past
+    ±1.05, so the arms sit off the gray cloud as diagonal bands instead of carrying
+    it on (C4) → let the unchanged cloud''s fold change spread reach past ±1 and draw
+    the arms'' fold change from 0 outward so gray, borderline and colored points form
+    one continuous cloud. Likely cause: randNormal()*0.4 for the unchanged compounds
+    and fold = 1.05 + size for the arms (lines 45–53).'
+  - 'Suggestion: the gap between the legend row and the plot top (grid top 150) could
+    shrink by a few dozen pixels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'volcano-basic · javascript · echarts · anyplot.ai' in dark ink; legend row (Not significant / Up-regulated / Down-regulated) below it; axis titles 'log2(Fold Change)' and '-log10(p-value)'; ticks -6..6 and 0..12; subtle grid; y-axis line at the left plot edge; dashed gray threshold lines at y = 1.3 (labelled 'p = 0.05' at the right end) and x = -1 / +1 (rotated labels 'log2FC = -1' / 'log2FC = +1' at the top). All readable.
-      Data: ~650 points; gray non-significant mass at the base, blue (#4467A3) down-regulated arm upper left, red (#AE3030) up-regulated arm upper right; bold labels RPL7, HOXA25, HOXA20 above the three most significant points.
+      Chrome: centered title 'Aroma Compounds in Shaded Coffee Leaves · volcano-basic · javascript · echarts · anyplot.ai' in dark ink; legend row (Not significant / More in shade / Less in shade) below it; axis titles 'log2 fold change (shade vs. full sun)' and '-log10(p-value)'; ticks -4..4 and 0..15 step 3; subtle grid; dashed gray thresholds at y = 1.3 (label 'p = 0.05' at the right end) and x = -1 / +1 (rotated labels at the top). All readable.
+      Data: 1,200 points; dense translucent gray cloud at the base around zero, a few gray points up to ~4.7 between the arms; blue (#4467A3) arm upper left, red (#AE3030) arm upper right as diagonal bands starting just past ±1; bold names M197T354, M486T133, M446T890 above the three highest points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout with light title, axis titles, ticks, legend text, threshold labels and gene labels; subtle grid; no dark-on-dark text.
-      Data: red and blue identical to the light render; the gray uses the dark muted stop; all marks distinct from the background.
+      Chrome: same layout with light title, axis titles, ticks, legend text, threshold labels and names; subtle grid; no dark-on-dark text.
+      Data: red and blue identical to the light render; gray uses the dark muted stop and reads as a light translucent cloud; all marks distinct from the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,22 +58,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks, legend and threshold labels 14, gene
-          labels 12 bold, all set explicitly and readable in both themes
+        comment: Title 22, axis names 16, ticks, legend and threshold labels 14, feature
+          names 12 bold, all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks; gene labels sit clear above
-          their points
+        comment: No text collides with text or marks; the three names sit clear above
+          their points; threshold labels clear of data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 650 points at 8-9 px with opacity 0.5/0.75 and a thin page-colored
-          outline; legend swatches match the marks in both themes
+        comment: Points at 8-9 px with a thin page-colored outline; legend swatches
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,16 +93,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: log2(Fold Change) and -log10(p-value), the domain's standard axis
-          titles
+        comment: '''log2 fold change (shade vs. full sun)'' names the comparison;
+          ''-log10(p-value)'' says raw p-values'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Up-regulated #AE3030 (palette[4]) and down-regulated #4467A3 (palette[2])
-          via the Up/Down semantic exception, non-significant in the theme-adaptive
-          muted anchor; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Up #AE3030 (palette[4]) and down #4467A3 (palette[2]) via the up/down
+          semantic exception, gray in the theme-adaptive muted anchor; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -120,8 +125,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Status colors and top-3 gene names are what the Notes ask for or
-          allow; no hierarchy chosen beyond them
+        comment: Status colors and top-3 names are what the Notes ask for or allow;
+          no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -132,21 +137,22 @@ review:
         max: 5
         passed: true
         comment: 'Correct volcano scatter; y-axis line at the left edge (onZero: false),
-          no extra reference line'
+          no unasked layer'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Horizontal threshold at 1.3, vertical thresholds at -1 and +1, gray/red/blue
-          status colors, transparency, top-3 names: every Notes bullet and C1-C5 present'
+        comment: Horizontal threshold at 1.3, vertical thresholds at -1 and +1, gray/red/blue
+          status colors, transparency (colored more opaque than gray), top-3 names
+          beside their points
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x carries log2FC, y -log10 p; every point at its values; axes -6..6
-          and 0..12 fit the data with round ticks
+        comment: x carries log2FC, y -log10 p; every point at its values; axes -4..4
+          and 0..15 fit the data with round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,26 +166,27 @@ review:
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Up-, down- and non-significant features, asymmetric arms and borderline
-          points near every threshold
+        passed: false
+        comment: Up-, down- and non-significant features, mostly gray and densest
+          at the base, a few high gray points between the arms; but the arms begin
+          as separate populations off the cloud (defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: RNA-seq differential expression is a real scenario, but two of the
-          three labelled hits, HOXA20 and HOXA25, are not real genes (defect line)
+        passed: true
+        comment: 'Metabolomics of shaded vs. full-sun coffee leaves with mz/rt-style
+          feature codes (M446T890): plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: threshold lines at y = 1.3 and x = +/-1 read off the axes;
-          every colored point lies beyond both thresholds; fold changes within +/-6
-          and -log10 p up to ~10.4 plausible for RNA-seq'
+          every colored point lies beyond both thresholds; raw p spread over 0.01-0.99
+          (lines 45); -log10 p up to ~12.7 plausible'
     code_quality:
       score: 10
       max: 10
@@ -226,27 +233,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Scatter series per status plus a silent series-level markLine for
-          the thresholds, the idiomatic ECharts way
+        comment: Scatter series per status plus a silent series-level markLine with
+          insideEndTop labels for all three thresholds, the idiomatic ECharts way
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-datum label overrides on data items name the top features without
+        comment: Per-datum label objects on data items name the top features without
           a separate label layer, an ECharts-specific idiom
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T19:07:46Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T19:37:30Z'
+  last_kept:
+    pr: 24648
+    code: no_defect_improvement
+    note: '#24648 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending

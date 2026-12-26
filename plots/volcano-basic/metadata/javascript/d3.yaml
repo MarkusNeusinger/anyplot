@@ -2,45 +2,45 @@ library: d3
 language: javascript
 specification_id: volcano-basic
 created: '2026-09-09T21:54:09Z'
-updated: '2026-12-13T15:21:40Z'
+updated: '2026-12-26T19:49:38Z'
 generated_by: claude-sonnet
-workflow_run: 49126537415
+workflow_run: 51998863991
 issue: 2924
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/d3/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - 'Spec-mandated status colors taken from Imprint semantic positions: palette[4]
-    red for up-regulated, palette[2] blue for down-regulated, the theme''s inkSoft
-    gray for not significant, identical data colors in both themes'
-  - Dashed threshold lines at -log10(0.05)=1.3 and log2FC ±1 drawn in inkSoft so they
-    read through the point cloud in both renders
-  - Two alpha levels (0.35 for the gray mass, 0.75 for significant points) let the
-    base read as density while the arms stay prominent
-  - Top-feature names (TP53, MYC, BRCA1, EGFR) carry a page-colored halo via paint-order
-    stroke, legible over dense points in both themes
-  - 'Idiomatic D3: nice() scales, d3.axisBottom/axisLeft and selection.join, with
-    column-role constants and one adaptable Data block'
+  - 'Status colors follow both cutoffs exactly: Imprint palette[4] red for up, palette[2]
+    blue for down, inkSoft gray for every other gene, identical data colors in both
+    themes'
+  - Two opacity levels (gray 0.35, colored 0.9) on small r=3 marks let the 5,000-gene
+    base read as density while single colored points stand out
+  - Dashed threshold lines drawn above the points at 0.75 opacity stay visible through
+    the dense base, each named by a short haloed label at its end (p = 0.05, log2
+    FC = -1 / +1)
+  - Top three hits per side named with locus-style codes right beside their points,
+    anchored outward with a page-colored halo
+  - 'Idiomatic D3: nice() scales, axisBottom/axisLeft, selection.join for points,
+    thresholds and labels, native SVG title hover read-outs'
   weaknesses:
-  - 'Suggestion: a slightly smaller radius (r=4-5) for the gray not-significant points
-    would let the base of the volcano read with less merging; overplotting there is
-    permitted by the spec, so this is optional.'
+  - 'Suggestion: a count per status in the legend entries (for example ''Up-regulated
+    (90)'') would give the arms a number at a glance.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'volcano-basic · javascript · d3 · anyplot.ai' bold dark ink, centered; axis titles 'log2 Fold Change' and '-log10(p-value)' dark ink; tick labels soft dark gray; subtle light grid on both axes; legend top-right on a slightly elevated off-white box. All readable.
-      Data: ~2,200 points in a V: gray not-significant mass at the base (alpha 0.35), blue down-regulated arm to the upper left, red up-regulated arm to the upper right (alpha 0.75); dashed threshold lines at y=1.3 and x=±1; TP53, MYC, BRCA1, EGFR ringed and named in bold dark text with halo. Status colors are the spec's red/blue/gray (semantic exception to #009E73 first).
+      Chrome: bold dark title 'Tomato Leaves After a Mildly Dry Week · volcano-basic · javascript · d3 · anyplot.ai' centered at the top (about half the width); a centered legend row below it (red Up-regulated, blue Down-regulated, gray Not significant); axis titles 'log2 fold change (mildly dry vs. watered)' and '-log10(p-value)' in dark ink; soft-gray ticks -6..6 and 0..14; subtle grid on both axes; soft-gray haloed threshold labels 'p = 0.05' at the right end of the horizontal line and 'log2 FC = −1' / 'log2 FC = +1' at the top beside the vertical lines. All text readable.
+      Data: about 5,000 small points: a dense translucent gray dome between x = -1 and 1, mostly below y = 2 with a few gray points up to about 4; a loose blue arm rising to the upper left (to about -4.5, 13.3) and a sparser red arm to the upper right (to about 5, 13.2); dashed dark threshold lines at y = 1.3 and x = ±1 drawn over the points; six gene codes (TomL_97886, TomL_83497, TomL_39787, TomL_78814, TomL_35157, TomL_46556) in bold beside the highest colored points. Status colors are the spec's red/blue/gray (semantic use of Imprint positions, not #009E73 first).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and legend text flipped to light ink; grid subtle; legend box a dark elevated surface; dashed thresholds light. No dark-on-dark text.
-      Data: red and blue identical to the light render; the gray mass uses the dark theme's lighter inkSoft and stays visible; rings and gene labels light with dark halo, legible.
+      Chrome: title, legend text, axis titles, ticks and threshold labels flip to light ink; grid subtle; dashed threshold lines light. No dark-on-dark text.
+      Data: red and blue identical to the light render; the gray mass uses the dark theme's lighter inkSoft and reads as a light dome; gene codes light with a dark halo, legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,74 +52,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sizes set explicitly (title 22px, axis titles 18px, ticks
-          14px, legend 15px, labels 16px) at or above the d3 references; readable
-          in both themes
+        comment: All sizes set explicitly (title 20px bold, scaled for the long prefixed
+          title; axis titles 18px; ticks 14px; legend and labels 16px), at or above
+          the JS references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; gene labels carry a page-colored halo; point overlap
-          in the gray base is permitted by the spec
+        comment: Gene codes sit beside their points, clear of each other; legend row
+          above the plot covers nothing; base overplotting is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: r=6 markers with 0.35 alpha on the gray mass and 0.75 on significant
-          points; legend glyphs visible and matching in both themes
+        comment: r=3 markers for 5,000 points, gray at 0.35 and colored at 0.9 opacity,
+          so a single colored point outweighs a gray one; legend glyphs match fill
+          and opacity in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red vs blue vs gray, not red-green; good contrast on both surfaces
+        comment: Red / blue / gray, no red-green signal; the colored groups are also
+          separated by side of zero
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
-          off
+        comment: Plot fills the 3200x1800 canvas; margins hold only title, legend
+          row and axis titles; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: log2 Fold Change and -log10(p-value) are descriptive reader text
+        comment: '''log2 fold change (mildly dry vs. watered)'' and ''-log10(p-value)'':
+          reader text naming the comparison and the raw p-value scale'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Spec-mandated red/blue/gray via Imprint palette[4], palette[2] and
-          the inkSoft token; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
+        comment: 'Spec-mandated status colors from Imprint palette[4] red and palette[2]
+          blue with inkSoft gray (semantic exception to #009E73 first); identical
+          data colors in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'The style-guide baseline: explicit type scale and theme tokens,
-          nothing decided beyond it'
+        comment: 'Beyond baseline: a single centered legend row laid out from measured
+          text widths, and a clear type hierarchy (bold 20px title, 18px axis titles,
+          bold 16px haloed gene codes)'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Gene labels offset diagonally away from the arms with a page-colored
-          halo (paint-order stroke) so they stay legible over the cloud
+        comment: Threshold lines drawn above the points at 0.75 opacity, labels anchored
+          outward by side with a page-colored paint-order halo, legend moved out of
+          the data region
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Labels of top hits are what the Notes suggest; no hierarchy chosen
-          beyond them
+        passed: true
+        comment: The opacity hierarchy and top-hit names are what the Notes prescribe;
+          no further focal point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -129,28 +135,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Volcano scatter, basic variant
+        comment: 'Volcano scatter, basic variant: points, threshold lines, status
+          colors, a few names; nothing the spec excludes'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal 1.3 and vertical ±1 dashed thresholds, gray/red/blue status
-          colors, alpha, top-feature names; C1-C5 met
+        comment: Horizontal 1.3 and vertical +-1 dashed thresholds above the points,
+          gray/red/blue by both cutoffs, two opacity levels, y title names raw p-values,
+          x title names the comparison, three highest colored points per side named
+          beside their points; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: log2FC on x (symmetric nice domain), -log10 p on y from 0; marks
-          at their values
+        comment: log2FC on x (symmetric -6..6 for data to +-5), -log10 p on y from
+          0 to 14 with round ticks; every mark at its values, no jitter
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend entries Up-regulated / Down-regulated
-          / Not significant
+        comment: Title format correct with descriptive prefix; legend entries Up-regulated
+          / Down-regulated / Not significant; each dashed threshold carries a direct
+          label (p = 0.05, log2 FC = -1, log2 FC = +1)
     data_quality:
       score: 15
       max: 15
@@ -160,22 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gray base, both significant arms, threshold crossings and named top
-          hits all shown
+        comment: Dense gray base, a few gray points high between the arms, two loose
+          unequal arms (90 up / 150 down), most points gray
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: RNA-seq differential expression with 2,204 genes and named hits;
-          neutral
+        comment: Tomato leaf RNA-seq after a mildly dry week vs. watered, 5,000 genes
+          with locus-tag style codes; neutral science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Fold changes within ±5.3 and -log10 p up to ~9.6, plausible for differential
-          expression; no Check values in the Notes
+        comment: 'Checked: horizontal line at 1.3 and vertical lines at +-1 on the
+          render; null p-values uniform on 0..1 so about 5% sit above 1.3; 240 of
+          5,000 (4.8%) pass both cutoffs; fold changes to 5 and -log10 p to about
+          13.3 plausible. No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -185,14 +197,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, column roles, one Data block with a seeded LCG, then the
+        comment: Constants, column roles, one Data IIFE with a seeded LCG, then the
           plot top to bottom; only a short status() helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42)
+        comment: Fixed-seed LCG (seed 20241)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,42 +216,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; threshold lines as one data join; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed, SVG sized to ANYPLOT_SIZE, no animation
+        comment: Mount-node contract, SVG sized to ANYPLOT_SIZE, no animation, current
+          D3 7 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Scales with .nice(), d3.axisBottom/axisLeft and selection.join data
-          joins; the expected D3 pattern, nothing beyond
+        comment: 'Beyond the mandated pattern: threshold lines and labels as data
+          joins over computed records, legend laid out with getComputedTextLength'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: Native SVG <title> per point appended through the join gives hover
+          read-outs of code and both values in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T15:18:41Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T19:46:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - custom-legend
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
