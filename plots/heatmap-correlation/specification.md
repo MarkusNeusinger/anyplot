@@ -29,6 +29,6 @@ A heatmap specifically designed to display correlation coefficients between vari
 
 - A good version shows: square cells on a symmetric matrix with the same variable names in the same order on both axes; long names are rotated, never truncated.
 - Expected, not a defect: a uniform diagonal of perfect correlations that reads as the matrix's visual axis, and a masked redundant upper or lower triangle.
-- A good version shows: a diverging colormap centered on zero, with the color bar fixed to the full correlation range and its midpoint visible, so sign and strength read from color alone.
+- A good version shows: a diverging colormap centered on zero, with the color bar fixed to the full correlation range and its midpoint visible, so sign and strength read from color alone; the diagonal has the color of 1, a gray that the scale does not use, or no cell at all.
 - A good version shows: each cell's correlation value, as the Notes ask, in a color that switches with cell darkness so the numbers stay legible at both ends of the colormap in both themes.
 - A good version shows: a mix of strong, weak and near-zero correlations, positive and negative; a matrix where every off-diagonal value looks alike suggests fabricated data.
