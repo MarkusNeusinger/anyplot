@@ -1,14 +1,17 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrogram-basic: Spectrogram Time-Frequency Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
 """
 
 import os
+import re
+from itertools import pairwise
 
+import cairosvg
 import numpy as np
 import pandas as pd
-from pygal.graph.graph import Graph
+import pygal
 from pygal.style import Style
 from scipy import signal
 
@@ -22,23 +25,30 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# imprint_seq for fields (colored cells fill the plot): the strongest level is darkest on light, brightest on dark
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-def lerp_hex(c0, c1, t):
-    """Linear blend between two hex colors."""
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    r, g, bl = (round(x + (y - x) * t) for x, y in zip(a, b, strict=True))
-    return f"#{r:02X}{g:02X}{bl:02X}"
 
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(float(t), 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
-# imprint_seq: single-polarity continuous colormap, Imprint green -> blue
-IMPRINT_SEQ = [lerp_hex("#009E73", "#4467A3", i / 9) for i in range(10)]
 
 # Constants
-WINDOWS_PER_SIGNAL = 31  # signal length / this = analysis window; sets the time/frequency resolution trade-off
-OVERLAP = 0.78  # fraction of each window shared with the next
-DB_FLOOR = 1e-10  # added before the log so silent cells stay finite
-DB_RANGE_PERCENTILES = (5, 99.9)  # color range; keeps a few deep-noise cells from flattening the contrast
+WINDOW_S = 0.01  # analysis window in seconds, also the hop: windows do not overlap
+DB_SPAN = 40  # the color scale runs from 0 dB (the strongest level) down to -DB_SPAN dB
+DB_TICK = 10  # color bar tick spacing in dB
+FREQ_TICK = 2000  # frequency tick spacing in Hz
+TIME_TICK_S = 0.2  # time tick spacing in seconds
 
 # Columns: set these to your table's column names
 TIME = "Time (s)"  # role: extra
@@ -46,123 +56,40 @@ SIGNAL = "Amplitude"  # role: signal
 SAMPLE_RATE = "Sample rate (Hz)"  # role: sample_rate
 
 # Data: replace this block with your own table, for example df = pd.read_csv("recording.csv")
-rng = np.random.default_rng(42)
-rate = 4000  # Hz
-duration = 2.0  # seconds
+rng = np.random.default_rng(7)
+rate = 20000  # Hz
+duration = 1.5  # seconds
 t = np.arange(int(rate * duration)) / rate
-wave = signal.chirp(t, f0=100, f1=800, t1=duration, method="linear")
-wave += 0.3 * signal.chirp(t, f0=200, f1=1200, t1=duration, method="linear")
-wave += 0.1 * rng.standard_normal(len(t))
+# A lightning whistler: a tone falling from 10 kHz to 1 kHz in 1.2 s, fast at first, starting at 0.15 s
+onset, sweep = 0.15, 1.2
+progress = np.clip((t - onset) / sweep, 0, 1)
+freq_now = 1000 + 9000 * (1 - progress) ** 2
+phase = 2 * np.pi * np.cumsum(freq_now) / rate
+fade = np.clip(np.minimum(t - onset, onset + sweep - t) / 0.03, 0, 1)
+wave = (0.35 + 0.65 * progress) * fade * np.sin(phase)
+wave += 0.11 * rng.standard_normal(len(t))
 df = pd.DataFrame({TIME: t, SIGNAL: wave, SAMPLE_RATE: rate})
 
 # Plot: reads only df and the constants above
 samples = df[SIGNAL].interpolate().bfill().ffill().to_numpy()
 fs = float(df[SAMPLE_RATE].iloc[0])
-nperseg = max(8, len(samples) // WINDOWS_PER_SIGNAL)
-frequencies, times, power = signal.spectrogram(samples, fs=fs, nperseg=nperseg, noverlap=int(nperseg * OVERLAP))
-power_db = 10 * np.log10(power + DB_FLOOR)
-times = times + df[TIME].iloc[0]
-cells = power_db.tolist()
-n_freq, n_time = power_db.shape
-min_val, max_val = (float(v) for v in np.percentile(power_db, DB_RANGE_PERCENTILES))
-time_ticks = times.tolist()
-freq_ticks = frequencies.tolist()
+nperseg = round(WINDOW_S * fs)
+frequencies, times, spec = signal.stft(samples, fs=fs, nperseg=nperseg, noverlap=0, boundary="zeros", padded=False)
+n_time = len(samples) // nperseg  # whole windows only; the window centers fall on 0, 10 ms, 20 ms ...
+times = times[:n_time] + df[TIME].iloc[0]
+power = np.abs(spec[:, :n_time]) ** 2
+power_db = np.clip(10 * np.log10(power / power.max() + 1e-12), -DB_SPAN, 0)  # dB re peak
+n_freq = len(frequencies)
+freq_step = frequencies[1] - frequencies[0]
 
-
-def color_at(value):
-    """Color of the imprint_seq colormap for a power value."""
-    if max_val == min_val:
-        return IMPRINT_SEQ[-1]
-    pos = min(1.0, max(0.0, (value - min_val) / (max_val - min_val))) * (len(IMPRINT_SEQ) - 1)
-    idx = min(int(pos), len(IMPRINT_SEQ) - 2)
-    return lerp_hex(IMPRINT_SEQ[idx], IMPRINT_SEQ[idx + 1], pos - idx)
-
-
-def add_text(chart, parent, x, y, text, size, anchor="middle", bold=False, rotate=False):
-    node = chart.svg.node(parent, "text", x=x, y=y)
-    if rotate:
-        node.set("transform", f"rotate(-90, {x}, {y})")
-    node.set("text-anchor", anchor)
-    node.set("fill", INK)
-    weight = "font-weight:bold;" if bold else ""
-    node.set("style", f"font-size:{size}px;{weight}font-family:sans-serif")
-    node.text = text
-
-
-def add_line(chart, parent, x1, y1, x2, y2):
-    line = chart.svg.node(parent, "line", x1=x1, y1=y1, x2=x2, y2=y2)
-    line.set("stroke", INK)
-    line.set("stroke-width", "2")
-
-
-def draw_spectrogram(chart):
-    """Draw cells, axes, ticks and the color bar into the chart's plot group."""
-    margin_left, margin_right, margin_top, margin_bottom = 250, 340, 40, 190
-    avail_w = chart.view.width - margin_left - margin_right
-    avail_h = chart.view.height - margin_top - margin_bottom
-    cell_w = avail_w / n_time
-    cell_h = avail_h / n_freq
-    x0 = chart.view.x(0) + margin_left
-    y0 = chart.view.y(n_freq) + margin_top
-    group = chart.svg.node(chart.nodes["plot"], class_="spectrogram-heatmap")
-
-    # Cells: highest frequency at the top
-    for i in range(n_freq):
-        row = cells[n_freq - 1 - i]
-        for j in range(n_time):
-            rect = chart.svg.node(
-                group, "rect", x=x0 + j * cell_w, y=y0 + i * cell_h, width=cell_w + 0.5, height=cell_h + 0.5
-            )
-            rect.set("fill", color_at(row[j]))
-            rect.set("stroke", "none")
-
-    frame = chart.svg.node(group, "rect", x=x0, y=y0, width=avail_w, height=avail_h)
-    frame.set("fill", "none")
-    frame.set("stroke", INK)
-    frame.set("stroke-width", "2")
-
-    add_text(chart, group, x0 + avail_w / 2, y0 + avail_h + 135, TIME, 56, bold=True)
-    add_text(chart, group, x0 - 175, y0 + avail_h / 2, "Frequency (Hz)", 56, bold=True, rotate=True)
-
-    n_ticks = 6
-    for i in range(n_ticks):
-        frac = i / (n_ticks - 1)
-        tx = x0 + frac * avail_w
-        add_line(chart, group, tx, y0 + avail_h, tx, y0 + avail_h + 12)
-        value = time_ticks[round(frac * (len(time_ticks) - 1))]
-        add_text(chart, group, tx, y0 + avail_h + 62, f"{value:.1f}", 44)
-
-        ty = y0 + frac * avail_h
-        add_line(chart, group, x0 - 12, ty, x0, ty)
-        value = freq_ticks[round((1 - frac) * (len(freq_ticks) - 1))]
-        add_text(chart, group, x0 - 24, ty + 15, f"{value:.0f}", 44, anchor="end")
-
-    # Color bar
-    bar_w = 44
-    bar_h = avail_h * 0.8
-    bar_x = x0 + avail_w + 50
-    bar_y = y0 + (avail_h - bar_h) / 2
-    n_seg = 80
-    seg_h = bar_h / n_seg
-    for i in range(n_seg):
-        level = min_val + (max_val - min_val) * (n_seg - 1 - i) / (n_seg - 1)
-        chart.svg.node(group, "rect", x=bar_x, y=bar_y + i * seg_h, width=bar_w, height=seg_h + 1, fill=color_at(level))
-    chart.svg.node(group, "rect", x=bar_x, y=bar_y, width=bar_w, height=bar_h, fill="none", stroke=INK)
-    n_cb = 6
-    for i in range(n_cb):
-        pos = i / (n_cb - 1)
-        cy = bar_y + pos * bar_h
-        add_line(chart, group, bar_x + bar_w, cy, bar_x + bar_w + 10, cy)
-        label = f"{max_val - (max_val - min_val) * pos:.0f}"
-        add_text(chart, group, bar_x + bar_w + 20, cy + 14, label, 40, anchor="start")
-    add_text(chart, group, bar_x + bar_w / 2, bar_y - 35, "Power (dB)", 46, bold=True)
-
-
-def set_cell_box(chart):
-    """Set the data box to the cell grid."""
-    chart._box.xmin, chart._box.xmax = 0, n_time
-    chart._box.ymin, chart._box.ymax = 0, n_freq
-
+# Rows are frequency bins, stacked bottom to top; a row of value 1 sits at y = bin + 0.5 for its bin's frequency
+tooltips = [
+    [f"{times[j]:.2f} s, {frequencies[i] / 1000:.1f} kHz: {power_db[i, j]:.0f} dB" for j in range(n_time)]
+    for i in range(n_freq)
+]
+colors = [[ramp_color(SEQ_FIELDS, 1 + power_db[i, j] / DB_SPAN) for j in range(n_time)] for i in range(n_freq)]
+y_ticks = np.arange(0, frequencies[-1] + 1, FREQ_TICK)
+time_every = round(TIME_TICK_S / (times[1] - times[0]))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -172,29 +99,81 @@ custom_style = Style(
     foreground_subtle=INK_SOFT,
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=66,
-    legend_font_size=44,
     label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
     value_font_size=36,
     font_family="sans-serif",
+    opacity="1",
 )
 
-chart = Graph(
+chart = pygal.StackedBar(
     width=3200,
     height=1800,
     style=custom_style,
-    title="spectrogram-basic · python · pygal · anyplot.ai",
+    title="Lightning Whistler · spectrogram-basic · python · pygal · anyplot.ai",
+    x_title=TIME,
+    y_title="Frequency (kHz)",
     show_legend=False,
     margin=50,
     margin_top=130,
-    show_x_labels=False,
-    show_y_labels=False,
+    margin_right=540,
+    truncate_label=-1,
+    spacing=40,
+    show_x_guides=False,
+    show_y_guides=False,
+    show_minor_x_labels=False,
+    x_labels=[f"{round(float(x), 2):g}" for x in times],
+    x_labels_major_every=time_every,
+    y_labels=[{"value": float(f) / freq_step + 0.5, "label": f"{f / 1000:g}"} for f in y_ticks],
+    range=(0, n_freq),
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.axis.x text { transform: translate(0, 26px); }",
+        "inline:.axis.y text { transform: translate(-14px, 0); }",
+        "inline:.rect { stroke-width: 1px; }",
+        "inline:.tooltip .x_label { display: none; }",
+    ],
 )
-chart.add("", [0])  # pygal needs a series to call the plot hook
-chart._compute = lambda: set_cell_box(chart)
-chart._plot = lambda: draw_spectrogram(chart)
+chart._series_margin = 0  # bars touch: one cell per window, no gaps between them
+chart._serie_margin = 0
+for i in range(n_freq):
+    chart.add(
+        f"{frequencies[i] / 1000:.1f} kHz",
+        [{"value": 1, "color": colors[i][j], "formatter": lambda _, s=tooltips[i][j]: s} for j in range(n_time)],
+    )
 
-chart.render_to_file(f"plot-{THEME}.svg")
-chart.render_to_png(f"plot-{THEME}.png")
+# Color bar: one gradient rectangle beside the field, inserted after the field's background rectangle
+svg_text = chart.render(is_unicode=True)
+background = re.search(r'class="plot"[^>]*>\s*(<rect[^>]*class="background"[^>]*/>)', svg_text)
+field_w, field_h = (float(re.search(f'{k}="([\\d.]+)"', background.group(1)).group(1)) for k in ("width", "height"))
+bar_x, bar_w = field_w + 60, 50
+bar_y, bar_h = field_h * 0.14, field_h * 0.8
+stops = "".join(
+    f'<stop offset="{1 - pos:.3f}" style="stop-color:{hex_color}"/>' for pos, hex_color in reversed(SEQ_FIELDS)
+)
+colorbar = (
+    f'<defs><linearGradient id="power-ramp" x1="0" y1="0" x2="0" y2="1">{stops}</linearGradient></defs>'
+    f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" style="fill:url(#power-ramp)"/>'
+    f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" fill="none" stroke="{INK}" stroke-width="2"/>'
+)
+for db in range(0, -DB_SPAN - 1, -DB_TICK):
+    ty = bar_y + bar_h * (-db / DB_SPAN)
+    colorbar += (
+        f'<line x1="{bar_x + bar_w}" y1="{ty}" x2="{bar_x + bar_w + 12}" y2="{ty}" stroke="{INK}" stroke-width="2"/>'
+        f'<text x="{bar_x + bar_w + 24}" y="{ty + 15}" fill="{INK}" style="font-size:40px;font-family:sans-serif">{db}</text>'
+    )
+colorbar += (
+    f'<text x="{bar_x}" y="{bar_y - 40}" fill="{INK}" '
+    'style="font-size:40px;font-weight:bold;font-family:sans-serif">Power (dB re peak)</text>'
+)
+svg_text = svg_text.replace(background.group(1), background.group(1) + colorbar, 1)
+
+# Save
+with open(f"plot-{THEME}.svg", "w", encoding="utf-8") as f:
+    f.write(svg_text)
+cairosvg.svg2png(bytestring=svg_text.encode("utf-8"), write_to=f"plot-{THEME}.png", dpi=72)
 
 with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
     f.write(
@@ -204,13 +183,14 @@ with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
     <meta charset="utf-8">
     <title>spectrogram-basic - pygal</title>
     <style>
-        body {{ margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: {PAGE_BG}; }}
-        .chart {{ max-width: 100%; height: auto; }}
+        body {{ margin: 0; background: {PAGE_BG}; }}
+        .chart {{ width: 100%; margin: 0; }}
+        .chart svg {{ width: 100%; height: auto; display: block; }}
     </style>
 </head>
 <body>
     <figure class="chart">
-        {chart.render(is_unicode=True)}
+        {svg_text}
     </figure>
 </body>
 </html>
