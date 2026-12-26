@@ -1,12 +1,14 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
+import math
 import os
 import re
 import sys
+from itertools import pairwise
 
 
 # Remove this file's directory from sys.path to prevent importing itself
@@ -30,87 +32,106 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
+# Imprint sequential ramp for marks (colored bars on the page), low -> high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
 # Canvas 3200x1800 (landscape, hard rule)
 WIDTH, HEIGHT = 3200, 1800
 
 # Columns: set these to your table's column names
 PATIENT_ID = "Patient ID"  # role: patient_id
-DURATION = "Time on treatment (weeks)"  # role: duration
-ARM = "Treatment arm"  # role: group
-EVENT_TIME = "Event time (weeks)"  # role: event_time
+DURATION = "Time on the new drug (months)"  # role: duration
+AGE_GROUP = "Age group"  # role: group
+EVENT_TIME = "Event month"  # role: event_time
 EVENT_TYPE = "Event type"  # role: event_type
 
-PARTIAL, COMPLETE, PROGRESSION, ADVERSE = (
-    "partial_response",
-    "complete_response",
-    "progressive_disease",
-    "adverse_event",
+SEIZURE_FREE, DOSE_CHANGE, RELAPSE, STOPPED, ONGOING = (
+    "first_seizure_free",
+    "dose_change",
+    "relapse",
+    "stopped",
+    "ongoing",
 )
-EVENT_ORDER = [PARTIAL, COMPLETE, PROGRESSION, ADVERSE]
-ONGOING = "ongoing"
+EVENT_LABELS = {
+    SEIZURE_FREE: "First seizure-free month",
+    DOSE_CHANGE: "Dose change",
+    RELAPSE: "Relapse",
+    STOPPED: "Stopped",
+    ONGOING: "Still on the drug",
+}
+AGE_GROUPS = ["Age 2 to 5 years", "Age 6 to 11 years", "Age 12 to 17 years"]
+TITLE_PREFIX = "Childhood Epilepsy"
 
 # Data: replace this block with your own table, one row per clinical event of a patient (one row for a patient
 # without events), for example df = pd.read_csv("trial.csv")
-np.random.seed(42)
-n_a, n_b = 13, 12
-durations_a = np.random.exponential(scale=28, size=n_a) + 6
-durations_b = np.random.exponential(scale=18, size=n_b) + 4
-CUTOFF_WEEKS = 60  # data cutoff: patients still on treatment then are censored at this week
-durations = np.clip(np.concatenate([durations_a, durations_b]), 4, CUTOFF_WEEKS).round(1)
-
-event_times = []
-for dur in durations:
-    pat = dict.fromkeys(EVENT_ORDER, np.nan)
-    if np.random.random() < 0.75:
-        pr_time = np.random.uniform(4, min(12, dur - 1))
-        pat[PARTIAL] = round(pr_time, 1)
-        if np.random.random() < 0.35 and dur > pr_time + 6:
-            cr_time = pr_time + np.random.uniform(6, min(16, dur - pr_time - 1))
-            pat[COMPLETE] = round(cr_time, 1)
-    if np.random.random() < 0.4:
-        pat[PROGRESSION] = round(np.random.uniform(min(max(8, dur * 0.5), dur - 1), dur), 1)
-    if np.random.random() < 0.3:
-        pat[ADVERSE] = round(np.random.uniform(2, min(dur - 1, 20)), 1)
-    event_times.append(pat)
-
-# A bar that reaches the cutoff is censored there, so it is marked ongoing
-ongoing = [
-    bool((np.isnan(pat[PROGRESSION]) and dur > 30 and np.random.random() < 0.6) or dur >= CUTOFF_WEEKS)
-    for pat, dur in zip(event_times, durations, strict=True)
-]
+rng = np.random.default_rng(7)
+n_per_group, MAX_MONTH = 8, 20  # data cutoff: a child still on the drug at month 20 is censored there
+stops_drug = rng.permutation(3 * n_per_group) < 8  # eight children stopped the drug, sixteen are still on it
+no_response_yet = rng.permutation(3 * n_per_group) < 3  # a few ongoing children have no seizure-free month yet
 
 rows = []
-for i, (pat, dur, is_ongoing) in enumerate(zip(event_times, durations, ongoing, strict=True)):
-    base = {PATIENT_ID: f"PT-{i + 1:03d}", ARM: "Arm A (Combo)" if i < n_a else "Arm B (Mono)", DURATION: dur}
-    events = {etype: etime for etype, etime in pat.items() if not np.isnan(etime)}
-    if is_ongoing:
-        events[ONGOING] = dur
-    rows += [{**base, EVENT_TYPE: etype, EVENT_TIME: etime} for etype, etime in events.items()]
-    if not events:
-        rows.append({**base, EVENT_TYPE: np.nan, EVENT_TIME: np.nan})
+for i in range(3 * n_per_group):
+    base = {PATIENT_ID: f"EP-{i + 1:02d}", AGE_GROUP: AGE_GROUPS[i // n_per_group]}
+    sf = relapse = None
+    if stops_drug[i] or (rng.random() < 0.4 and not no_response_yet[i]):
+        # relapse after a seizure-free spell, the bar ends one or two months later
+        sf = int(rng.integers(2, 9))
+        relapse = sf + int(rng.integers(2, 9))
+        end = relapse + int(rng.integers(1, 3))
+    else:
+        end = int(rng.integers(7, MAX_MONTH + 1))
+        sf = None if no_response_yet[i] else int(rng.integers(2, min(8, end - 1) + 1))
+    # one dose change in a month none of the other marks use
+    taken = {m for m in (sf, relapse, end) if m is not None}
+    dose = int(rng.choice([m for m in range(1, (relapse or end) - 1) if m not in taken]))
+    events = {SEIZURE_FREE: sf, DOSE_CHANGE: dose, RELAPSE: relapse, STOPPED if stops_drug[i] else ONGOING: end}
+    rows += [
+        {**base, DURATION: end, EVENT_TYPE: etype, EVENT_TIME: month}
+        for etype, month in events.items()
+        if month is not None
+    ]
 df = pd.DataFrame(rows)
 
 # Plot: reads only df and the constants above
-arm_colors = dict(zip(df[ARM].unique(), IMPRINT_PALETTE, strict=False))
+groups = list(dict.fromkeys(df[AGE_GROUP]))
+age_colors = {g: ramp_color(SEQ_MARKS, k / max(len(groups) - 1, 1)) for k, g in enumerate(groups)}
 
 # Sort by duration, longest at top; pygal HorizontalBar draws bottom-to-top, so the order is reversed
 patients = df.drop_duplicates(PATIENT_ID)
-table = patients.iloc[np.argsort(-patients[DURATION].to_numpy())].iloc[::-1].reset_index(drop=True)
+table = patients.iloc[np.argsort(-patients[DURATION].to_numpy(), kind="stable")].iloc[::-1].reset_index(drop=True)
 num_patients = len(table)
-max_duration = float(np.ceil(table[DURATION].max() / 10) * 10)
-events_by_patient = dict(iter(df.dropna(subset=[EVENT_TYPE]).groupby(PATIENT_ID)))
+max_month = float(df[DURATION].max())
+events_by_patient = dict(iter(df.groupby(PATIENT_ID)))
 
-# Event marker colors: Imprint positions 3-6, visually distinct from both arm colors; other event types follow in order
-KNOWN_LABELS = {PARTIAL: "Partial Response", COMPLETE: "Complete Response", PROGRESSION: "Progressive Disease"}
-KNOWN_LABELS[ADVERSE] = "Adverse Event"
-SYMBOLS = ["▲", "★", "◆", "■"]
-event_types = EVENT_ORDER + [t for t in df[EVENT_TYPE].dropna().unique() if t not in EVENT_ORDER + [ONGOING]]
-EVENT_CONFIG = {
-    etype: {"color": IMPRINT_PALETTE[2 + i % 6], "label": KNOWN_LABELS.get(etype, str(etype)), "symbol": SYMBOLS[i % 4]}
-    for i, etype in enumerate(event_types)
+# Event marker colors and shapes: Imprint colors apart from the green-blue-violet bar ramp
+EVENT_STYLE = {
+    SEIZURE_FREE: (IMPRINT_PALETTE[5], "star"),
+    DOSE_CHANGE: (IMPRINT_PALETTE[3], "diamond"),
+    RELAPSE: (IMPRINT_PALETTE[4], "triangle"),
+    STOPPED: (IMPRINT_PALETTE[6], "square"),
 }
+SHAPES = ["star", "diamond", "triangle", "square"]
+event_types = [t for t in df[EVENT_TYPE].dropna().unique() if t != ONGOING]
+event_types.sort(key=lambda t: list(EVENT_STYLE).index(t) if t in EVENT_STYLE else len(EVENT_STYLE))
+EVENT_STYLE = {t: EVENT_STYLE.get(t, (IMPRINT_PALETTE[(2 + k) % 8], SHAPES[k % 4])) for k, t in enumerate(event_types)}
+EVENT_LABELS = {t: EVENT_LABELS.get(t, str(t)) for t in [*event_types, ONGOING]}
 
-title = "swimmer-clinical-timeline · python · pygal · anyplot.ai"
+title = f"{TITLE_PREFIX} · swimmer-clinical-timeline · python · pygal · anyplot.ai"
 
 custom_style = Style(
     background=PAGE_BG,
@@ -121,12 +142,13 @@ custom_style = Style(
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
-    title_font_size=66,
+    title_font_size=round(66 * 67 / len(title)),
     label_font_size=52,
     major_label_font_size=52,
     legend_font_size=40,
     value_font_size=30,
     stroke_width=2.5,
+    opacity="1",
 )
 
 chart = pygal.HorizontalBar(
@@ -141,23 +163,24 @@ chart = pygal.HorizontalBar(
     show_y_guides=True,
     show_x_guides=True,
     margin=80,
-    margin_bottom=230,
+    margin_bottom=330,
     spacing=4,
-    range=(0, max_duration),
+    range=(0, max_month + 2),
     rounded_bars=4,
     y_labels_major_every=1,
     truncate_label=8,
 )
 
 chart.x_labels = table[PATIENT_ID].tolist()
+chart.y_labels = list(range(0, int(max_month) + 1, 2))
 
 chart.add(
-    "Duration",
+    "Time on the new drug",
     [
         {
             "value": float(row[DURATION]),
-            "color": arm_colors[row[ARM]],
-            "label": f"{row[PATIENT_ID]}: {row[DURATION]:.1f} wk ({row[ARM]})",
+            "color": age_colors[row[AGE_GROUP]],
+            "label": f"{row[PATIENT_ID]}: {row[DURATION]:.0f} months on the drug ({row[AGE_GROUP]})",
         }
         for _, row in table.iterrows()
     ],
@@ -189,75 +212,67 @@ bar_rects = sorted(
     reverse=True,
 )
 
-# Build SVG marker elements for events and ongoing arrows
-STROKE = PAGE_BG  # outline matches page bg for clean contrast on both themes
-marker_svgs = []
-ms = 18  # marker half-size in SVG user units
+# Marker elements for events and ongoing arrows; the same size is used in the legend
+STROKE = PAGE_BG  # page-colored outline separates every mark from the bar and from its neighbours
+ms = 22  # marker half-size in SVG user units
 
 
-def star_points(ex, cy):
-    """Ten vertices of a five-pointed star centred at (ex, cy)."""
-    return " ".join(
-        f"{ex + (ms if j % 2 == 0 else ms * 0.42) * np.cos(-np.pi / 2 + j * np.pi / 5):.1f},"
-        f"{cy + (ms if j % 2 == 0 else ms * 0.42) * np.sin(-np.pi / 2 + j * np.pi / 5):.1f}"
-        for j in range(10)
+def marker(shape, x, cy, fill, tip):
+    """One outlined marker centred at (x, cy) with a hover tooltip."""
+    h = ms * 0.82
+    pts = {
+        "triangle": [(x, cy - ms), (x - ms, cy + ms * 0.85), (x + ms, cy + ms * 0.85)],
+        "diamond": [(x, cy - ms), (x + ms, cy), (x, cy + ms), (x - ms, cy)],
+        "square": [(x - h, cy - h), (x + h, cy - h), (x + h, cy + h), (x - h, cy + h)],
+        "bar": [(x - ms, cy - ms), (x + ms, cy - ms), (x + ms, cy + ms), (x - ms, cy + ms)],
+        "arrow": [(x, cy - ms), (x + ms * 1.6, cy), (x, cy + ms)],
+        "star": [
+            (
+                x + (ms * 1.1 if j % 2 == 0 else ms * 0.46) * math.cos(-math.pi / 2 + j * math.pi / 5),
+                cy + (ms * 1.1 if j % 2 == 0 else ms * 0.46) * math.sin(-math.pi / 2 + j * math.pi / 5),
+            )
+            for j in range(10)
+        ],
+    }[shape]
+    points = " ".join(f"{px:.1f},{py:.1f}" for px, py in pts)
+    return (
+        f'<polygon points="{points}" fill="{fill}" stroke="{STROKE}" stroke-width="3" stroke-linejoin="round">'
+        f"<title>{tip}</title></polygon>"
     )
 
 
+marker_svgs = []
 if len(bar_rects) == num_patients:
     for (_, row), bar in zip(table.iterrows(), bar_rects, strict=True):
-        bx, bw = bar["x"], bar["width"]
         cy = bar["y"] + bar["height"] / 2
-        dur = row[DURATION]
-
-        patient_events = events_by_patient.get(row[PATIENT_ID])
-        if patient_events is None:
-            continue
-        if (patient_events[EVENT_TYPE] == ONGOING).any():
-            ax = bx + bw
-            marker_svgs.append(
-                f'<polygon points="{ax:.1f},{cy - ms:.1f} '
-                f'{ax + ms * 2:.1f},{cy:.1f} {ax:.1f},{cy + ms:.1f}" '
-                f'fill="{arm_colors[row[ARM]]}" opacity="0.9"/>'
-            )
-
-        for etype, etime in zip(patient_events[EVENT_TYPE], patient_events[EVENT_TIME], strict=True):
+        for etype, month in zip(
+            events_by_patient[row[PATIENT_ID]][EVENT_TYPE], events_by_patient[row[PATIENT_ID]][EVENT_TIME], strict=True
+        ):
+            ex = bar["x"] + month / row[DURATION] * bar["width"]
+            tip = f"{row[PATIENT_ID]} · {EVENT_LABELS[etype]} · month {month:.0f}"
             if etype == ONGOING:
-                continue
-            cfg = EVENT_CONFIG[etype]
-            col = cfg["color"]
-            ex = bx + (etime / dur) * bw
+                marker_svgs.append(marker("arrow", ex, cy, age_colors[row[AGE_GROUP]], tip))
+            else:
+                color, shape = EVENT_STYLE[etype]
+                marker_svgs.append(marker(shape, ex, cy, color, tip))
 
-            h = ms * 0.8
-            shape_points = {
-                "▲": f"{ex:.1f},{cy - ms:.1f} {ex - ms:.1f},{cy + ms:.1f} {ex + ms:.1f},{cy + ms:.1f}",
-                "★": star_points(ex, cy),
-                "◆": f"{ex:.1f},{cy - ms:.1f} {ex + ms:.1f},{cy:.1f} {ex:.1f},{cy + ms:.1f} {ex - ms:.1f},{cy:.1f}",
-                "■": f"{ex - h:.1f},{cy - h:.1f} {ex + h:.1f},{cy - h:.1f} {ex + h:.1f},{cy + h:.1f} {ex - h:.1f},{cy + h:.1f}",
-            }[cfg["symbol"]]
-            marker_svgs.append(
-                f'<polygon points="{shape_points}" fill="{col}" stroke="{STROKE}" stroke-width="2" stroke-linejoin="round"/>'
-            )
-
-# Two-row legend at the bottom edge: row 1 = treatment arms, row 2 = event types
-leg_y1, leg_y2 = HEIGHT - 75, HEIGHT - 22
-font_lg = 44
-
-for idx, (arm_name, arm_col) in enumerate(arm_colors.items()):
-    x = WIDTH * (0.3125 + 0.234 * idx)
-    marker_svgs += [
-        f'<rect x="{x:.0f}" y="{leg_y1 - 12}" width="26" height="18" fill="{arm_col}" rx="3"/>',
-        f'<text x="{x + 36:.0f}" y="{leg_y1 + 3}" font-size="{font_lg}" fill="{INK_SOFT}">{arm_name}</text>',
-    ]
-
-event_legend = [(cfg["symbol"], cfg["color"], cfg["label"]) for cfg in EVENT_CONFIG.values()]
-event_legend.append(("▶", INK_SOFT, "Ongoing"))
-for idx, (sym, col, lbl) in enumerate(event_legend):
-    x = WIDTH * (0.05 + 0.185 * idx)
-    marker_svgs += [
-        f'<text x="{x:.0f}" y="{leg_y2 + 2}" font-size="42" fill="{col}" text-anchor="middle">{sym}</text>',
-        f'<text x="{x + 26:.0f}" y="{leg_y2 + 2}" font-size="{font_lg}" fill="{INK_SOFT}">{lbl}</text>',
-    ]
+# Two-row legend, centred and clear of the canvas edge: row 1 = age groups, row 2 = event marks and the ongoing arrow
+CHAR_W, GAP, FONT = 0.6 * 44, 110, 44  # monospace text width per character, gap between legend entries
+legend_rows = [
+    [("bar", age_colors[g], g) for g in groups],
+    [(EVENT_STYLE[t][1], EVENT_STYLE[t][0], EVENT_LABELS[t]) for t in event_types]
+    + [("arrow", INK_SOFT, EVENT_LABELS[ONGOING])],
+]
+for row_y, entries in zip((HEIGHT - 125, HEIGHT - 55), legend_rows, strict=True):
+    widths = [2.6 * ms + 20 + len(label) * CHAR_W for _, _, label in entries]
+    x = (WIDTH - (sum(widths) + GAP * (len(entries) - 1))) / 2
+    for (shape, col, label), w in zip(entries, widths, strict=True):
+        marker_svgs.append(marker(shape, x + ms, row_y, col, label))
+        marker_svgs.append(
+            f'<text x="{x + 2.6 * ms + 20:.1f}" y="{row_y + FONT * 0.35:.1f}" font-size="{FONT}" fill="{INK_SOFT}">'
+            f"{label}</text>"
+        )
+        x += w + GAP
 
 svg_output = svg_str.replace("</svg>", "\n".join(marker_svgs) + "\n</svg>")
 svg_output = svg_output.replace(">No data<", "><")

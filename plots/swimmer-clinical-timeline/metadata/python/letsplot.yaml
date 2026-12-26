@@ -2,48 +2,47 @@ library: letsplot
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:04:24Z'
-updated: '2026-12-05T05:18:01Z'
+updated: '2026-12-26T01:09:50Z'
 generated_by: claude-sonnet
-workflow_run: 47482546955
+workflow_run: 51874166905
 issue: 4670
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Correct swimmer plot: 25 horizontal bars from week 0, sorted with the longest
-    at the top and patient IDs on the y axis'
-  - Distinct event shapes with redundant color (ochre triangle PR, blue asterisk CR,
-    red diamond PD) and cyan arrows for ongoing patients
-  - 'Three separate legends (Treatment Arm, Clinical Event, Status) whose glyphs match
-    the marks: clean event points and a cyan segment key for the ongoing arrows'
-  - 'Imprint palette with Arm A on #009E73, outline-free bars and theme-correct chrome
-    in both renders'
-  - Native lets-plot layer_tooltips for bars and events in the HTML output
-  - Flat top-to-bottom code with a seed, column constants and clinically ordered events
-    (PD after any response)
+  - One horizontal bar per patient from week 0, sorted with the longest (PT-001, 92
+    weeks) at the top and patient IDs on the y axis
+  - Shape-only event marks in the main ink with a thin page-coloured outline, equally
+    large and clear on every bar in both themes
+  - Ongoing patients end in an arrowhead made with the angle aesthetic, and the key
+    below shows the same arrowhead
+  - x breaks every 8 weeks follow the scan interval, so every event sits on a grid
+    line
+  - 'Clinically ordered, scan-paced invented data: response from week 8, CR and PD
+    at least one scan later'
+  - Native layer_tooltips with patient, event and week, and axis tooltips switched
+    off in the HTML output
   weaknesses:
-  - 'Suggestion: place the ''Best CR'' callout next to the CR asterisk on PT-011 (week
-    ~36.5) so the focal point and its mark meet.'
-  - 'Suggestion: the ''Median: 17w'' label at geom_text size 3.5 could match the tick-label
-    size.'
-  - 'Suggestion: the Status legend key could carry the arrowhead the bars end in (e.g.
-    a custom key) to mirror the ongoing mark exactly.'
+  - 'Suggestion: the event key strip below takes about 14 % of the canvas height for
+    one row of entries; a slimmer strip would give the bars more room.'
+  - 'Suggestion: the key strip''s frame spans the full canvas width while the panel
+    above starts at the y axis; aligning the two would tidy the composite.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: bold dark title 'swimmer-clinical-timeline · python · letsplot · anyplot.ai', axis titles 'Patient' and 'Time on Study (Weeks)', ticks PT-001..PT-025 and 0-45 in dark ink, all readable; light x-only grid; three framed legends on the right (Treatment Arm, Clinical Event, Status)
-      Data: 25 outline-free bars sorted longest (PT-011, 48 w) at the top; Arm A #009E73, Arm B #C475FD; ochre triangles for PR, blue asterisks for CR, small red diamonds for PD, cyan arrows past 10 ongoing bars; dashed median line at 17 w with a 'Median: 17w' label; 'Best CR' callout above PT-011; Clinical Event legend shows clean point glyphs, Status legend a cyan segment 'Ongoing (on treatment)'
+      Background: warm off-white #FAF8F1 across the whole composite
+      Chrome: bold dark title 'Basket Trial · swimmer-clinical-timeline · python · letsplot · anyplot.ai', axis titles 'Patient' and 'Time on treatment (weeks)', ticks PT-001..PT-025 and 0-88 every 8 weeks, all readable; subtle x-only grid; 'Tumor type' legend on the elevated tone at the right; framed key strip below with triangle, circle, diamond and right-pointing arrowhead
+      Data: 25 opaque bars sorted longest at top, Lung #009E73, Thyroid #C475FD, Colorectal #4467A3, Salivary gland #BD8233, Sarcoma #AE3030; near-black event marks with white-ish outline at scan weeks; arrowheads at the end of 11 ongoing bars
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks and legend text in light ink, no dark-on-dark text; legend boxes in the elevated dark tone; 'Best CR' callout readable
-      Data: arm and event colors identical to the light render; same three legends with matching glyphs
+      Chrome: title, axis titles, ticks, legend and key text in light ink; no dark-on-dark text; legend and key on #242420
+      Data: bar colours identical to the light render; event marks flip to light ink with a dark outline and stay clear on every bar
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,71 +54,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 12, ticks 10/9, legend 11/10);
-          all text readable in both themes
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10/9, legend 11/10,
+          key labels geom_text 5 ≈ 10 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; markers sit in their rows without covering labels
+        comment: No text collisions; marks sit inside their rows; key labels clear
+          of their glyphs
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, markers and arrows clearly visible; legend glyphs are clean
-          points and a cyan segment key for Ongoing
+        comment: All event marks and ongoing arrowheads one size, ink fill with a
+          thin page-coloured outline, clear on every bar colour in both themes; key
+          glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types carry shape and color; arms green vs lavender; CVD-safe
+        comment: Events are told apart by shape alone, tumour types by Imprint hues;
+          no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; panel fills the canvas with the legends beside it
+        comment: 3200x1800; panel fills the canvas, tumour legend at the right, event
+          key strip below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time on Study (Weeks)'' with unit, ''Patient'''
+        comment: '''Time on treatment (weeks)'' with unit, ''Patient'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B #C475FD, events in Imprint members with red
-          for progression; #FAF8F1 / #1A1A17 backgrounds, token chrome'
+        comment: 'Tumour types in canonical Imprint order starting #009E73, opaque
+          bars identical in both renders; #FAF8F1 / #1A1A17 backgrounds, token chrome'
     design_excellence:
       score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: tokens, Imprint, explicit sizes; nothing decided
-          beyond it'
+        comment: 'A deliberate monochrome mark system: every event in the main ink
+          with a page-coloured halo, so shape carries the event and colour carries
+          only the tumour type'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: false
-        comment: 'Beyond the baseline: y grid dropped because each row is labelled,
-          outline-free bars, framed legend boxes on the elevated tone'
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'Own emphasis: dashed median-duration line with a direct label and
-          a ''Best CR'' callout on the longest complete responder'
+        comment: 'Grid density chosen for this chart: x breaks every 8 weeks on the
+          scan interval, so events line up on grid lines; y grid dropped for labelled
+          rows'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed sorted as the Notes ask; no hierarchy chosen beyond
+          them
     spec_compliance:
       score: 15
       max: 15
@@ -129,27 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct swimmer plot: one horizontal bar per patient from 0 to duration'
+        comment: 'Swimmer plot: one horizontal bar per patient from week 0'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted bars, distinct event shapes, ongoing arrows, arm colors and
-          a legend for every symbol, the ongoing mark and the arms
+        comment: Sorted longest at top, distinct shape per event at its week, arrowhead
+          on the 11 ongoing bars, bars by tumour type, key for every symbol, the ongoing
+          mark and the colours; IDs on y, x title with unit
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0, x axis fitted 0-48, ticks every 5 weeks, markers at
-          their event times
+        comment: Bars from 0, x axis 0-92 with ticks every 8 weeks, marks at their
+          event weeks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend titles and entries readable
+        comment: Title 'Basket Trial · swimmer-clinical-timeline · python · letsplot
+          · anyplot.ai'; legend and key entries in reader text
     data_quality:
       score: 15
       max: 15
@@ -159,21 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both arms, PR, CR, PD, ongoing, patients with no events and with
-          several
+        comment: PR, CR, PD, ongoing, patients with several events and one with an
+          empty row, five groups of unequal size
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial, PT-IDs, combo vs mono arms
+        comment: Invented basket trial of one targeted drug across lung, thyroid,
+          colorectal, salivary gland and sarcoma
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: every event inside its bar, CR after PR, PD at least 3
-          weeks after any response (PT-011 CR ~36.5, PD ~44); durations 7-48 weeks'
+        comment: 'Checked in data and render: first response at week 8 or later, every
+          event on an 8-week scan, PR before CR before PD at least one scan apart,
+          PD inside or at the end of its bar; durations 5-92 weeks'
     code_quality:
       score: 10
       max: 10
@@ -189,13 +198,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic hand-written trial table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: os, pandas, lets_plot, shutil all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -209,40 +218,39 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: Layered geom_rect + geom_point on tidy frames with manual scales
+          and a gggrid composite carrying the page colour
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Grammar-of-graphics layering (geom_rect, geom_point, geom_segment
-          with arrow) and manual scales; default
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: false
-        comment: layer_tooltips() with formatted per-layer lines for bars and events
-          in the HTML output
+        comment: The angle aesthetic turns the triangle into the ongoing arrowhead;
+          per-layer layer_tooltips and axis_tooltip blanked for the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-05T05:15:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T01:05:09Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - custom-legend
   - layer-composition
+  - custom-legend
+  - subplots
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
-  - alpha-blending
+  - edge-highlighting
   - grid-styling

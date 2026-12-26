@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-26
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -66,10 +66,10 @@ const data = [
 // Plot: reads only data and the constants above
 // Event styling per type: palette position, legend label, marker shape
 const EVENTS = {
-  partial_response: { label: "Partial Response (▲)", color: 2, style: "triangle", radius: 10 },
+  partial_response: { label: "Partial Response", color: 2, style: "triangle", radius: 10 },
   complete_response: { label: "Complete Response", color: 3, style: "star", radius: 14 },
-  progressive_disease: { label: "Progressive Disease (◆)", color: 4, style: "rectRot", radius: 8 },
-  adverse_event: { label: "Adverse Event (●)", color: 5, style: "circle", radius: 7 },
+  progressive_disease: { label: "Progressive Disease", color: 4, style: "rectRot", radius: 8 },
+  adverse_event: { label: "Adverse Event", color: 5, style: "circle", radius: 7 },
 };
 
 // One entry per patient, sorted by duration with the longest at the top
@@ -120,7 +120,7 @@ const eventDatasets = Object.entries(EVENTS).map(([type, e]) => ({
 const ongoingDataset = {
   type: "scatter",
   indexAxis: "x",
-  label: "Ongoing at Cutoff (→)",
+  label: "Ongoing at Cutoff",
   data: pointsOf("ongoing"),
   yAxisID: "y",
   order: 0,
@@ -145,6 +145,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "nearest", intersect: true },
     plugins: {
       title: {
         display: true,
@@ -162,7 +163,39 @@ new Chart(canvas, {
           padding: 22,
           sort: (a, b) => a.datasetIndex - b.datasetIndex,
           usePointStyle: true,
-          pointStyleWidth: 16,
+          // arms as small bars (an image point style), every event mark in its own undistorted shape
+          generateLabels: (chart) =>
+            Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) => {
+              if (item.datasetIndex >= arms.length) return item;
+              const swatch = document.createElement("canvas");
+              swatch.width = 26;
+              swatch.height = 14;
+              const g = swatch.getContext("2d");
+              g.fillStyle = t.palette[item.datasetIndex] + "99";
+              g.strokeStyle = t.palette[item.datasetIndex];
+              g.lineWidth = 1.5;
+              g.beginPath();
+              g.roundRect(1, 1, 24, 12, 3);
+              g.fill();
+              g.stroke();
+              return { ...item, pointStyle: swatch };
+            }),
+        },
+      },
+      tooltip: {
+        backgroundColor: t.elevatedBg,
+        titleColor: t.ink,
+        bodyColor: t.ink,
+        borderColor: t.grid,
+        borderWidth: 1,
+        titleFont: { size: 16, weight: "600" },
+        bodyFont: { size: 14 },
+        callbacks: {
+          title: (items) => (items[0].dataset.type === "scatter" ? items[0].raw.y : items[0].label),
+          label: (item) =>
+            item.dataset.type === "scatter"
+              ? `${item.dataset.label}: week ${item.raw.x}`
+              : `${item.dataset.label}: ${item.parsed.x} weeks`,
         },
       },
     },

@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-26
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import os
@@ -18,8 +18,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.legend_handler import HandlerLine2D
+from matplotlib.legend_handler import HandlerPatch
 from matplotlib.lines import Line2D
+from matplotlib.patches import FancyArrowPatch
 
 
 # Theme tokens — Imprint palette + adaptive chrome
@@ -204,24 +205,30 @@ event_handles = [
     )
     for name, style in event_styles.items()
 ]
-ongoing_handle = Line2D(
-    [0],
-    [0],
-    color=INK_SOFT,
-    marker=">",
-    markerfacecolor=INK_SOFT,
-    markersize=6,
-    linewidth=1.8,
-    markevery=[1],
-    label=ONGOING,
+ongoing_handle = FancyArrowPatch(
+    (0, 0), (1, 0), arrowstyle="-|>", color=INK_SOFT, lw=1.8, mutation_scale=7, shrinkA=0, shrinkB=0, label=ONGOING
 )
+
+
+def arrow_key(legend, orig_handle, xdescent, ydescent, width, height, fontsize):
+    return FancyArrowPatch(
+        (-xdescent, -ydescent + height / 2),
+        (-xdescent + width, -ydescent + height / 2),
+        arrowstyle="-|>",
+        color=INK_SOFT,
+        lw=1.8,
+        mutation_scale=7,
+        shrinkA=0,
+        shrinkB=0,
+    )
+
 
 legend = ax.legend(
     handles=arm_handles + event_handles + [ongoing_handle],
     fontsize=8,
     loc="lower right",
     ncol=2,
-    handler_map={ongoing_handle: HandlerLine2D(numpoints=2)},
+    handler_map={FancyArrowPatch: HandlerPatch(patch_func=arrow_key)},
     framealpha=0.92,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
