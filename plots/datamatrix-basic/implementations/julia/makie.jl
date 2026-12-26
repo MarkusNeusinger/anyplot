@@ -45,11 +45,10 @@ gf_mul(a, b) = (a == 0 || b == 0) ? 0 : GF_EXP[GF_LOG[a + 1] + GF_LOG[b + 1] + 1
 # ASCII encodation: character value + 1, a pair of digits as 130 + its number
 function ascii_codewords(text)
     chars = collect(text)
-    isnum(c) = '0' <= c <= '9'
     words = Int[]
     i = 1
     while i <= length(chars)
-        if i < length(chars) && isnum(chars[i]) && isnum(chars[i + 1])
+        if i < length(chars) && isdigit(chars[i]) && isdigit(chars[i + 1])
             push!(words, 130 + parse(Int, string(chars[i], chars[i + 1])))
             i += 2
         else
