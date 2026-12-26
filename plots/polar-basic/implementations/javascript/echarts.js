@@ -7,31 +7,31 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const DIRECTION = "Wind direction"; // role: theta
-const FREQUENCY = "Frequency (%)"; // role: radius
+const ANGLE = "Angle (°)"; // role: theta
+const DEVIATION = "Deviation (µm)"; // role: radius
 
-// Data: wind-direction frequency, the percentage of observations the wind
-// blew from each of the 16 compass points, with a prevailing wind out of the SW
-const compass = [
-  "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
-  "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
-];
-const prevailingIndex = compass.indexOf("SW");
-const rawWeights = compass.map((_, i) => {
-  const angularDist = Math.min(
-    Math.abs(i - prevailingIndex),
-    compass.length - Math.abs(i - prevailingIndex),
-  );
-  return 27 * Math.exp(-(angularDist ** 2) / (2 * 3.2 ** 2)) + 2.5;
+// Data: roundness trace of an invented turned shaft, one reading every 5° over a
+// full turn; the deviation from the nominal radius swings in three soft lobes
+const data = Array.from({ length: 72 }, (_, i) => {
+  const angle = i * 5;
+  const rad = (angle * Math.PI) / 180;
+  const deviation = 0.4 + 4.3 * Math.cos(3 * (rad - 0.77)) + 0.18 * Math.sin(5 * rad + 1);
+  return { [ANGLE]: angle, [DEVIATION]: Math.round(deviation * 10) / 10 };
 });
-const weightSum = rawWeights.reduce((sum, w) => sum + w, 0);
-const data = compass.map((name, i) => ({
-  [DIRECTION]: name,
-  [FREQUENCY]: Math.round((rawWeights[i] / weightSum) * 1000) / 10,
-}));
 
 // Plot: reads only data and the constants above
+// Rings: every 5 µm; the last ring is the first multiple of the step above the
+// largest value, and the center sits two steps below the lowest ring that holds data
+const RING_STEP = 5;
+const values = data.map((d) => d[DEVIATION]);
+const outerRing = Math.ceil((Math.max(...values) + 1e-9) / RING_STEP) * RING_STEP;
+const centerValue = Math.floor(Math.min(...values) / RING_STEP) * RING_STEP - 2 * RING_STEP;
+const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+
 const chart = echarts.init(document.getElementById("container"));
+
+// the line closes after the full turn: the first reading comes back at 360°
+const points = [...data, { ...data[0], [ANGLE]: 360 }].map((d) => [d[DEVIATION], d[ANGLE]]); // polar series take [radius, angle]
 
 chart.setOption({
   animation: false,
@@ -39,49 +39,64 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: "polar-basic · javascript · echarts · anyplot.ai",
+    subtext: "Turned shaft: deviation from a radius of 25 mm, in micrometers (µm)",
     left: "center",
     top: 24,
+    itemGap: 10,
     textStyle: { color: t.ink, fontSize: 22 },
+    subtextStyle: { color: t.inkSoft, fontSize: 17 },
+  },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => `${p.value[1]}°: ${p.value[0] < 0 ? "−" : "+"}${Math.abs(p.value[0]).toFixed(1)} µm`,
   },
   polar: {
-    center: ["50%", "54%"],
-    radius: "78%",
+    center: ["50%", "56%"],
+    radius: "76%",
   },
   angleAxis: {
-    type: "category",
-    data: data.map((d) => d[DIRECTION]),
-    // category sectors start at startAngle; shift half a sector so the first one is centered on top
-    startAngle: 90 + 180 / data.length,
-    clockwise: true,
+    type: "value",
+    min: 0,
+    max: 360,
+    interval: 30,
+    startAngle: 0,
+    clockwise: false,
     axisLine: { lineStyle: { color: t.inkSoft } },
-    axisLabel: { color: t.inkSoft, fontSize: 15 },
-    splitLine: { lineStyle: { color: t.grid } },
+    axisTick: { show: false },
+    axisLabel: { color: t.inkSoft, fontSize: 16, formatter: (v) => `${v}°` },
+    splitLine: { show: false },
   },
   radiusAxis: {
     type: "value",
-    name: FREQUENCY,
-    nameTextStyle: { color: t.inkSoft, fontSize: 13 },
-    min: 0,
+    min: centerValue,
+    max: outerRing,
+    interval: RING_STEP,
     z: 10,
     axisLine: { show: false },
+    axisTick: { show: false },
     axisLabel: {
       color: t.ink,
-      fontSize: 13,
+      fontSize: 15,
+      formatter: signed,
+      verticalAlign: "bottom",
+      margin: 26,
       backgroundColor: t.pageBg,
-      padding: [2, 4],
+      padding: [2, 5],
       borderRadius: 3,
     },
-    splitLine: { lineStyle: { color: t.grid } },
-    splitNumber: 4,
+    splitLine: { lineStyle: { color: t.grid, width: 1.5 } },
   },
   series: [
     {
-      type: "bar",
+      type: "line",
       coordinateSystem: "polar",
-      name: FREQUENCY,
-      data: data.map((d) => d[FREQUENCY]),
-      itemStyle: { color: t.palette[0], borderColor: t.palette[0], borderWidth: 1 },
-      barCategoryGap: "20%",
+      name: DEVIATION,
+      data: points,
+      symbol: "circle",
+      symbolSize: 9,
+      lineStyle: { color: t.palette[0], width: 3 },
+      itemStyle: { color: t.palette[0], opacity: 1 },
+      z: 5,
     },
   ],
 });
