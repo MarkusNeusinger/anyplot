@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap, to_hex
+from matplotlib.colors import LinearSegmentedColormap, to_hex, to_rgb
 
 
 # Imprint palette chrome — theme-adaptive
@@ -28,60 +28,78 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+TRACK = "#D9D6CA" if THEME == "light" else "#3A3A35"  # neutral track of a dial without limits
 
-# Imprint semantic anchors for CPU health zones (low usage = good, high = danger)
+# Imprint semantic anchors: green (good) -> amber (caution) -> red (bad), identical in both themes
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-ZONE_NORMAL = IMPRINT_PALETTE[0]  # Imprint green — healthy CPU load
-ZONE_MODERATE = "#DDCC77"  # Imprint amber — elevated load, caution
-ZONE_HIGH = "#AE3030"  # Imprint red — high CPU, intervention needed
-
-# Constants
-ZONE_LABELS = ["Normal", "Moderate", "High"]  # good -> bad, matching the three semantic anchors
+ZONE_ANCHORS = [IMPRINT_PALETTE[0], "#DDCC77", "#AE3030"]
+LETTER_DARK = "#1A1A17"  # plain letters on a light zone, the same in both themes
+LETTER_LIGHT = "#FAF8F1"  # plain letters on a dark zone
 
 # Columns: set these to your table's column names
 VALUE = "Value"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
 THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
+# The zone names sit in one column, low to high, separated by "|"
+ZONE_NAMES = "Zone names"  # role: extra
 METRIC = "Metric"  # role: extra
 ZONES = "Zone"  # name of the zone column built below the Data block
 
 # Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
-# One row: the value, the scale ends, one column per zone boundary and the metric name.
+# One row: the value, the scale ends, one column per limit, one name per zone and the measure.
+# The limits 70 and 90 are common warning and alarm levels in server monitoring.
 df = pd.DataFrame(
     {
-        VALUE: [83],
+        VALUE: [78],
         MIN_VALUE: [0],
         MAX_VALUE: [100],
-        THRESHOLDS[0]: [40],
-        THRESHOLDS[1]: [80],
-        METRIC: ["CPU Utilization"],
+        THRESHOLDS[0]: [70],
+        THRESHOLDS[1]: [90],
+        ZONE_NAMES: ["Normal|High|Critical"],
+        METRIC: ["CPU Load (%)"],
     }
 )
 
 # Plot
-value = df[VALUE].iloc[0]
-min_value = df[MIN_VALUE].iloc[0]
-max_value = df[MAX_VALUE].iloc[0]
+value = float(df[VALUE].iloc[0]) if pd.notna(df[VALUE].iloc[0]) else np.nan
+min_value = float(df[MIN_VALUE].iloc[0])
+max_value = float(df[MAX_VALUE].iloc[0])
 metric = df[METRIC].iloc[0]
-thresholds = [df[col].iloc[0] for col in THRESHOLDS]
-zone_names = ZONE_LABELS[: len(thresholds) + 1]
-
-# Gauge geometry (unit-square axis coordinates)
-center = (0.5, 0.42)
-radius = 0.38
-width = 0.15
-start_angle = 180
-end_angle = 0
-angle_range = start_angle - end_angle
+thresholds = sorted(float(t) for t in (df[col].iloc[0] for col in THRESHOLDS if col in df) if pd.notna(t))
+n_zones = len(thresholds) + 1
+zone_names = str(df[ZONE_NAMES].iloc[0]).split("|") if ZONE_NAMES in df and pd.notna(df[ZONE_NAMES].iloc[0]) else []
+zone_names = (zone_names + [""] * n_zones)[:n_zones] if thresholds else [""]
 value_range = max_value - min_value
+needle_value = np.clip(value, min_value, max_value)  # a value beyond an end stops the needle there
+
+# Gauge geometry in half-inch units: the half circle spans the 16 x 9 unit canvas
+cx, cy = 8.0, 2.3
+r_out, r_in = 5.8, 3.6
+r_mid = (r_in + r_out) / 2
+r_name = r_out - 0.95  # zone names sit in the outer part of the band
+r_tip = r_in + 0.45  # the needle ends in the inner part of the band, below the names
+hub_r = 0.4
 
 zone_boundaries = [min_value, *thresholds, max_value]
-n_zones = len(zone_boundaries) - 1
-# Good -> caution -> bad: the three semantic anchors, one step per zone (exact for three zones)
-zone_colors = LinearSegmentedColormap.from_list("zones", [ZONE_NORMAL, ZONE_MODERATE, ZONE_HIGH])(
-    np.linspace(0, 1, n_zones)
-)
+if thresholds:
+    zone_colors = [
+        to_hex(c) for c in LinearSegmentedColormap.from_list("zones", ZONE_ANCHORS)(np.linspace(0, 1, n_zones))
+    ]
+else:
+    zone_colors = [TRACK]
+
+
+def angle_of(v):
+    """Angle in radians of a scale value: the minimum at the left end, the maximum at the right end."""
+    return np.pi * (1 - (np.asarray(v, dtype=float) - min_value) / value_range)
+
+
+def luminance(hex_color):
+    """Relative luminance of a colour, to pick dark or light letters by contrast."""
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(hex_color))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
 
 # Seaborn theme with Imprint chrome — applies globally to all axes
 sns.set_theme(
@@ -101,25 +119,28 @@ sns.set_theme(
     },
 )
 
-fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+ax.set_position([0, 0, 1, 1])
+ax.set_xlim(0, 16)
+ax.set_ylim(0, 9)
+ax.set_aspect("equal")
+ax.axis("off")
+pt_per_unit = (ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0]) * 72 / fig.dpi
 
-
-# Arc zones: one sns.lineplot call draws the three bands as thick butt-capped lines, one hue per zone
-def arc_points(v_from, v_to, n=120):
-    """Points on the dial centreline between two values of the scale."""
-    ang = np.radians(start_angle - (np.linspace(v_from, v_to, n) - min_value) / value_range * angle_range)
-    return center[0] + radius * np.cos(ang), center[1] + radius * np.sin(ang)
-
-
+# Arc zones: one sns.lineplot call draws the bands as thick butt-capped lines, one hue per zone
 arc = pd.concat(
     [
-        pd.DataFrame({"x": arc_points(lo, hi)[0], "y": arc_points(lo, hi)[1], ZONES: name})
-        for lo, hi, name in zip(zone_boundaries[:-1], zone_boundaries[1:], zone_names, strict=True)
+        pd.DataFrame(
+            {
+                "x": cx + r_mid * np.cos(angle_of(np.linspace(lo, hi, 120))),
+                "y": cy + r_mid * np.sin(angle_of(np.linspace(lo, hi, 120))),
+                ZONES: f"zone {i}",
+            }
+        )
+        for i, (lo, hi) in enumerate(zip(zone_boundaries[:-1], zone_boundaries[1:], strict=True))
     ]
 )
-zone_palette = dict(zip(zone_names, [to_hex(c) for c in zone_colors], strict=True))
-ring_pt = 0.15 * 6 * 72 * 0.87  # ring thickness: axes units -> points on the 6 in canvas
+zone_palette = {f"zone {i}": color for i, color in enumerate(zone_colors)}
 sns.lineplot(
     data=arc,
     x="x",
@@ -129,41 +150,40 @@ sns.lineplot(
     sort=False,
     estimator=None,
     legend=False,
-    linewidth=ring_pt,
+    linewidth=(r_out - r_in) * pt_per_unit,
     solid_capstyle="butt",
     ax=ax,
     zorder=2,
 )
 
-# Zone boundary dividers and needle: short line segments through sns.lineplot, one unit per segment
+# Zone boundary dividers and needle: line segments through sns.lineplot, one unit per segment
 segments = []
 for threshold in thresholds:
-    rad = np.radians(start_angle - (threshold - min_value) / value_range * angle_range)
-    for r in (radius - width / 2, radius + width / 2):
-        segments.append((f"divider {threshold}", center[0] + r * np.cos(rad), center[1] + r * np.sin(rad)))
-needle_angle = start_angle - (value - min_value) / value_range * angle_range
-needle_rad = np.radians(needle_angle)
-needle_length = radius + width / 2 - 0.012
-segments += [
-    ("needle", center[0], center[1]),
-    ("needle", center[0] + needle_length * np.cos(needle_rad), center[1] + needle_length * np.sin(needle_rad)),
-]
+    for r in (r_in, r_out):
+        segments.append(
+            (f"divider {threshold}", cx + r * np.cos(angle_of(threshold)), cy + r * np.sin(angle_of(threshold)))
+        )
+needle_angle = angle_of(needle_value)
+segments += [("needle", cx, cy), ("needle", cx + r_tip * np.cos(needle_angle), cy + r_tip * np.sin(needle_angle))]
 lines = pd.DataFrame(segments, columns=["segment", "x", "y"])
 dividers = lines[lines["segment"] != "needle"]
-sns.lineplot(
-    data=dividers,
-    x="x",
-    y="y",
-    units="segment",
-    estimator=None,
-    sort=False,
-    color=INK_SOFT,
-    linewidth=2,
-    solid_capstyle="butt",
-    legend=False,
-    ax=ax,
-    zorder=3,
-)
+if len(dividers):
+    sns.lineplot(
+        data=dividers,
+        x="x",
+        y="y",
+        units="segment",
+        estimator=None,
+        sort=False,
+        color=INK_SOFT,
+        linewidth=2,
+        solid_capstyle="butt",
+        legend=False,
+        ax=ax,
+        zorder=3,
+    )
+
+# Needle: ink line from the hub centre with a page-colored edge, so it stands off the zone it ends in
 sns.lineplot(
     data=lines[lines["segment"] == "needle"],
     x="x",
@@ -171,47 +191,53 @@ sns.lineplot(
     estimator=None,
     sort=False,
     color=INK,
-    linewidth=3,
+    linewidth=5,
     solid_capstyle="round",
     ax=ax,
     zorder=12,
 )
+ax.lines[-1].set_path_effects([pe.Stroke(linewidth=10, foreground=PAGE_BG), pe.Normal()])
 
-# Hub: page-colored ring plus ink disc, two sns.scatterplot layers
-hub = pd.DataFrame({"x": [center[0]], "y": [center[1]]})
-sns.scatterplot(data=hub, x="x", y="y", color=PAGE_BG, s=1100, linewidth=0, ax=ax, zorder=13)
-sns.scatterplot(data=hub, x="x", y="y", color=INK, s=650, linewidth=0, ax=ax, zorder=14)
+# Hub: one ink disc on the needle's start, no gap between the two
+hub = pd.DataFrame({"x": [cx], "y": [cy]})
+sns.scatterplot(data=hub, x="x", y="y", color=INK, s=(2 * hub_r * pt_per_unit) ** 2, linewidth=0, ax=ax, zorder=14)
 
-# Value display — bold reading centered below gauge
-ax.text(center[0], center[1] - 0.18, f"{value:g}%", ha="center", va="center", fontsize=32, fontweight="bold", color=INK)
+# Value display — bold reading centered below the hub, the measure's name under it
+ax.text(cx, cy - 1.0, f"{value:g}", ha="center", va="center", fontsize=32, fontweight="bold", color=INK)
+ax.text(cx, cy - 1.8, metric, ha="center", va="center", fontsize=14, color=INK_MUTED)
 
-# Context label — fontsize=11 for mobile legibility
-ax.text(center[0], center[1] - 0.27, metric, ha="center", va="center", fontsize=11, color=INK_MUTED)
-
-# Min / max scale endpoints
-for vlabel, x_off in [(min_value, -1), (max_value, 1)]:
+# Scale numbers just outside the arc: both ends and every limit
+for v in zone_boundaries:
+    a = float(angle_of(v))
+    ca, sa = np.cos(a), np.sin(a)
     ax.text(
-        center[0] + x_off * radius, center[1] - 0.055, f"{vlabel}", ha="center", va="top", fontsize=10, color=INK_SOFT
+        cx + (r_out + 0.3) * ca,
+        cy + (r_out + 0.3) * sa,
+        f"{v:g}",
+        ha="right" if ca < -0.3 else "left" if ca > 0.3 else "center",
+        va="bottom" if sa > 0.3 else "center",
+        fontsize=13,
+        color=INK_SOFT,
     )
 
-# Zone labels on arc — white text with PAGE_BG stroke (theme-adaptive halo)
-zone_label_centers = [(lo + hi) / 2 for lo, hi in zip(zone_boundaries[:-1], zone_boundaries[1:], strict=True)]
-for v_center, label in zip(zone_label_centers, zone_names, strict=True):
-    angle = start_angle - (v_center - min_value) / value_range * angle_range
-    rad = np.radians(angle)
-    lx = center[0] + radius * np.cos(rad)
-    ly = center[1] + radius * np.sin(rad)
-    txt = ax.text(lx, ly, label, ha="center", va="center", fontsize=11, color="white", fontweight="bold", zorder=5)
-    txt.set_path_effects([pe.withStroke(linewidth=2, foreground="#1A1A17")])
+# Zone names whole inside their zones, in plain dark or light letters chosen by contrast with the fill
+if thresholds:
+    for lo, hi, name, fill in zip(zone_boundaries[:-1], zone_boundaries[1:], zone_names, zone_colors, strict=True):
+        a = float(angle_of((lo + hi) / 2))
+        letters = LETTER_DARK if luminance(fill) > 0.18 else LETTER_LIGHT
+        ax.text(
+            cx + r_name * np.cos(a),
+            cy + r_name * np.sin(a),
+            name,
+            ha="center",
+            va="center",
+            fontsize=13,
+            fontweight="bold",
+            color=letters,
+            zorder=5,
+        )
 
 # Title
-ax.set_title("gauge-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=16, color=INK)
+ax.text(cx, 8.55, "gauge-basic · python · seaborn · anyplot.ai", ha="center", va="center", fontsize=12, color=INK)
 
-# Canvas — pure coordinate space, no axes chrome
-ax.set_xlim(0, 1)
-ax.set_ylim(0, 1)
-ax.set_aspect("equal")
-ax.axis("off")
-
-plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
