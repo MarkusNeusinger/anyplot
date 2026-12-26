@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-02
@@ -105,12 +105,42 @@ ring_leaves = leaves.rename(columns={DEPARTMENT: "parent", TEAM: "team", PROJECT
 ring_depts["color"] = ring_depts["name"].map(hue)
 ring_teams["color"] = [mix_with_white(hue[p], 0.25) for p in ring_teams["parent"]]
 ring_leaves["color"] = [mix_with_white(hue[p], 0.5) for p in ring_leaves["parent"]]
-for ring in (ring_depts, ring_teams):
+for ring in (ring_depts, ring_teams, ring_leaves):
     ring["label_ink"] = ring["color"].map(label_ink)
     ring["mid"] = (ring["theta"] + ring["theta2"]) / 2
 
-# Ring radii in pixels of the 600x600 chart; the inner band is widest for the longest department name
-radii = [(40, 118), (124, 180), (186, 230)]
+# Project names run along the radius, flipped on the left half so they read left to right
+ring_leaves["text_angle"] = np.degrees(ring_leaves["mid"]) - 90 + np.where(ring_leaves["mid"] > np.pi, 180, 0)
+
+# Ring radii in pixels of the 600x600 chart; the inner band is widest for the longest department name,
+# the outer band is wide enough for a project name set along the radius
+radii = [(18, 118), (122, 172), (176, 244)]
+
+
+def label_radius(row, band, font_size, margin=4):
+    """Radius at which a horizontal label's box sits furthest inside its wedge (band middle if none fits)."""
+    half_w, half_h = len(row["name"]) * font_size * 0.55 / 2, font_size * 0.6
+    best, best_slack = sum(band) / 2, -np.inf
+    for r in np.linspace(band[0], band[1], 41):
+        cx, cy = r * np.sin(row["mid"]), -r * np.cos(row["mid"])
+        slack = np.inf
+        for dx in (-half_w, half_w):
+            for dy in (-half_h, half_h):
+                x, y = cx + dx, cy + dy
+                rad, ang = np.hypot(x, y), np.arctan2(x, -y) % (2 * np.pi)
+                slack = min(
+                    slack,
+                    rad - band[0] - margin,
+                    band[1] - margin - rad,
+                    (ang - row["theta"]) * rad - margin,
+                    (row["theta2"] - ang) * rad - margin,
+                )
+        if slack > best_slack:
+            best, best_slack = r, slack
+    return best
+
+
+ring_depts["label_r"] = ring_depts.apply(label_radius, axis=1, band=radii[0], font_size=12)
 
 ANGLE = alt.Scale(domain=[0, 2 * np.pi])
 order = ring_depts["name"].tolist()
@@ -159,21 +189,49 @@ arc_l3 = (
 # Labels on the two inner rings, set at the middle of each wedge's band and angle
 text_l1 = (
     alt.Chart(ring_depts)
-    .mark_text(radius=sum(radii[0]) / 2, fontSize=12, fontWeight="bold")
+    .mark_text(fontSize=12, fontWeight="bold")
     .encode(
-        theta=alt.Theta("mid:Q", scale=ANGLE), text="name:N", color=alt.Color("label_ink:N", scale=None, legend=None)
+        theta=alt.Theta("mid:Q", scale=ANGLE),
+        radius=alt.Radius("label_r:Q", scale=None),
+        text="name:N",
+        color=alt.Color("label_ink:N", scale=None, legend=None),
+        tooltip=[alt.Tooltip("name:N", title=DEPARTMENT), alt.Tooltip("value:Q", title=BUDGET)],
     )
 )
 text_l2 = (
     alt.Chart(ring_teams)
     .mark_text(radius=sum(radii[1]) / 2, fontSize=10, fontWeight="bold")
     .encode(
-        theta=alt.Theta("mid:Q", scale=ANGLE), text="name:N", color=alt.Color("label_ink:N", scale=None, legend=None)
+        theta=alt.Theta("mid:Q", scale=ANGLE),
+        text="name:N",
+        color=alt.Color("label_ink:N", scale=None, legend=None),
+        tooltip=[
+            alt.Tooltip("parent:N", title=DEPARTMENT),
+            alt.Tooltip("name:N", title=TEAM),
+            alt.Tooltip("value:Q", title=BUDGET),
+        ],
+    )
+)
+# The labels carry the arc's tooltip, so hovering right on a name still opens the box
+text_l3 = (
+    alt.Chart(ring_leaves)
+    .mark_text(radius=sum(radii[2]) / 2, fontSize=10, fontWeight="bold")
+    .encode(
+        theta=alt.Theta("mid:Q", scale=ANGLE),
+        text="name:N",
+        angle=alt.Angle("text_angle:Q", scale=None),
+        color=alt.Color("label_ink:N", scale=None, legend=None),
+        tooltip=[
+            alt.Tooltip("parent:N", title=DEPARTMENT),
+            alt.Tooltip("team:N", title=TEAM),
+            alt.Tooltip("name:N", title=PROJECT),
+            alt.Tooltip("value:Q", title=BUDGET),
+        ],
     )
 )
 
 chart = (
-    alt.layer(arc_l1, arc_l2, arc_l3, text_l1, text_l2)
+    alt.layer(arc_l1, arc_l2, arc_l3, text_l1, text_l2, text_l3)
     .resolve_scale(color="independent")
     .properties(
         width=600,
