@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-26
+Quality: 87/100 | Created: 2026-12-26
 """
 
 import os
@@ -96,7 +96,9 @@ n_zones = len(thresholds) + 1
 if thresholds:
     ramp_pos = [p for p, _ in RAMP_MARKS]
     ramp_rgb = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for _, c in RAMP_MARKS])
-    step_pos = [GREEN_POS + (1 - GREEN_POS) * (k + 1) / n_zones for k in range(n_zones)]
+    # steps start well past the brand green so no zone reads green, and end at the ramp's high end
+    first_pos = GREEN_POS + (1 - GREEN_POS) * 0.4
+    step_pos = [first_pos + (1 - first_pos) * k / max(n_zones - 1, 1) for k in range(n_zones)]
     zone_rgb = [[np.interp(sp, ramp_pos, ramp_rgb[:, ch]) for ch in range(3)] for sp in step_pos]
     ZONE_COLORS = [f"#{int(round(r)):02X}{int(round(g)):02X}{int(round(b)):02X}" for r, g, b in zone_rgb]
     lin = [((np.array(rgb) / 255 + 0.055) / 1.055) ** 2.4 for rgb in zone_rgb]
