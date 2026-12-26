@@ -2,45 +2,46 @@ library: d3
 language: javascript
 specification_id: gauge-basic
 created: '2026-06-30T21:59:45Z'
-updated: '2026-12-16T12:29:58Z'
+updated: '2026-12-26T09:39:32Z'
 generated_by: claude-sonnet
-workflow_run: 49795719833
+workflow_run: 51928571077
 issue: 857
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Semantic Imprint zones: matte red, amber and brand green #009E73 in the bad-to-good
-    order the spec asks for, boundaries exactly at 33 and 67'
-  - d3.arc generators with a d3.scaleLinear angle mapping build the zones, guide ring
-    and inner fill from the data's min, max and thresholds
-  - Zone legend built from the thresholds and centered on measured text widths (getComputedTextLength)
-    with equal gaps
-  - 'Strong reading hierarchy: an 88px bold value centered below the dial, a 30px
-    metric label, 22px scale and legend'
-  - 'Chrome threads the theme tokens through every element: needle, pivot and text
-    flip between ink colors and stay readable on both pages'
+  - Zones bound with a D3 data join through a d3.arc generator and a d3.scaleLinear
+    angle scale; boundaries sit exactly at 7.0 and 7.8, green for the good range and
+    amber for caution, identical in both themes
+  - 'The half circle fills the landscape canvas from title to key, with a clear hierarchy:
+    96px bold value, 34px measure name, 30px scale numbers at the ends and limits,
+    26px key with each zone''s range'
+  - Page-colored separators at the limits and a page-colored edge on the needle and
+    pivot keep every boundary crisp in both themes
+  - Hover readout driven by d3.pointer shows each zone's name and range in large text
+    in the HTML, with native title fallbacks
+  - 'Data-driven zone logic: any number of limits yields n + 1 zones in alternating
+    colors around the good zone, a gray track without limits, and the needle clamped
+    at the scale ends'
   weaknesses:
-  - 'Suggestion: thin page-colored separators between the zones would crisp the threshold
-    boundaries.'
-  - 'Suggestion: the dial could sit a little higher to reduce the empty band between
-    the title and the 50% label.'
+  - 'Suggestion: the mandated title at 22px spans only about 26 % of the width beside
+    the 96px value; a slightly larger title would balance the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: bold dark title 'gauge-basic · javascript · d3 · anyplot.ai' top center; scale labels 0%, 25%, 50%, 75%, 100% in gray with short tick marks outside a thin light-gray guide ring; 'Project Completion' in gray below the value; legend text gray. All readable.
-      Data: semi-circular donut dial with opaque red (0–33), amber (33–67) and brand green #009E73 (67–100) zones; black triangular needle pointing just past the 67 boundary; black pivot with page-colored hole; large bold '68%' centered below. Legend row 'Behind (<33%)', 'On Track (33–67%)', 'Ahead (>67%)' centered with equal gaps, dots matching the arcs.
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: bold dark title 'gauge-basic · javascript · d3 · anyplot.ai' top center; scale numbers 6.4, 7.0, 7.8, 8.4 in gray just outside the ring at the ends and limits; 'Pool water pH' in gray below the value; key text gray. All readable.
+      Data: thick semi-circular dial, amber 'Too low' zone (6.4-7.0), brand green #009E73 'Good' zone (7.0-7.8), amber 'Too high' zone (7.8-8.4), separated by page-colored gaps; dark needle with a page-colored edge pointing slightly right of top at 7.5, inside the green zone; large bold '7.5' centered below the pivot, uncrossed; key 'Too low: 6.4 to 7.0', 'Good: 7.0 to 7.8', 'Too high: 7.8 to 8.4' centered at the bottom with matching dots.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, '68%' and needle in light ink; scale labels, metric label and legend in light gray; guide ring dark gray. No dark-on-dark text.
-      Data: zone and legend colors identical to the light render (opaque, so no page blending); needle and pivot flip to light ink and stand out clearly; brand green zone well visible.
+      Chrome: title, '7.5', needle and pivot in light ink; scale numbers, measure name and key in light gray. No dark-on-dark text.
+      Data: zone and key colors identical to the light render (amber and #009E73); separators and needle edge switch to the dark page color; needle clearly visible against the dark center and the green zone.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,50 +53,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Every text explicitly sized in px (88px value, 30px metric label,
-          22px scale, legend and title) and readable in both themes.
+        comment: Every text sized in px (96px bold value, 34px metric, 30px scale
+          numbers, 26px key, 22px title per the d3 prompt) and readable in both themes;
+          no dark-on-dark text.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or the dial; legend items sit apart
-          with equal 56px gaps.
+        comment: Needle sits above the pivot, the 7.5 value below it; scale numbers
+          clear of the ring; key items evenly spaced.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Zone arcs, needle, pivot, ticks and legend dots clearly visible in
-          both themes; needle flips to light ink on dark.
+        comment: Zones, needle (page-colored edge), pivot and key dots clearly visible
+          in both themes; key dots match the arcs.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and green zones are separated by amber and named in the legend;
-          needle and number carry the value, not color alone.
+        comment: Amber vs green separated by page-colored gaps and told apart by names
+          and numbers; no red-green pair.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used by dial, value, metric label and a legend centered
-          on its measured width; nothing cut off.
+        comment: Half circle fills the landscape canvas from title to key with no
+          empty band; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Scale ticks carry the % unit; 'Project Completion' names the metric.
+        comment: '''Pool water pH'' names the measure; pH is unitless, so no unit
+          is owed.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Opaque Imprint red (palette[4]), amber and brand green #009E73 in
-          bad-to-good order, identical in arcs, legend dots and both themes; correct
-          page backgrounds.'
+        comment: 'Good zone #009E73 (palette[0]), caution zones in the amber token,
+          identical in both renders; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
       score: 12
       max: 20
@@ -105,24 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate type hierarchy (88px bold value over 30px metric label
-          over 22px scale) and a donut dial with a thin outer guide ring, beyond the
-          baseline.
+        comment: 'Clear deliberate hierarchy: 96px bold value over 34px metric over
+          30px scale and 26px key; a thick donut with a clean page-colored center.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Guide ring separated from the zones by a page-colored gap, page-colored
-          pivot hole, ticks set outside the ring, legend centered on measured text
-          widths with equal gaps.
+        comment: Page-colored separators at the limits, needle and pivot outlined
+          in the page color, scale numbers reduced to ends and limits placed just
+          outside the ring, key centered on measured text widths.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Value 68 sits just past the 67 threshold, so the needle reads 'only
-          just entered Ahead' at once.
+        comment: The dominant 7.5 and the needle well inside the central green band
+          answer 'is the water OK?' at a glance.
     spec_compliance:
       score: 15
       max: 15
@@ -132,30 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular needle gauge; only scale, value label, color zones
-          and their key — nothing the basic variant excludes.
+        comment: Semi-circular needle gauge; only scale, value label, measure name
+          and zones with key, nothing the basic variant excludes.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 semi-circle with even ticks and labelled ends 0%/100%; C2 needle
-          at the value; C3 zones change at 33/67 red/amber/green; C4 prominent 68%
-          centered below; C5 single dial.
+        comment: C1 clockwise 6.4→8.4 with ends labeled; C2 needle at 7.5; C3 zones
+          change at 7.0/7.8, green good, amber caution, numbers and names; C4 7.5
+          centered below, uncrossed, measure named; C5 single dial.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: d3.scaleLinear maps min–max onto −π/2…π/2; needle and zone boundaries
-          sit exactly at their values.
+        comment: d3.scaleLinear maps 6.4–8.4 onto −π/2…π/2; needle and boundaries
+          at their values; value clamped to the scale ends.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend names the three zones with their
-          ranges, built from the thresholds.
+        comment: Mandated title format; key names each zone with its range.
     data_quality:
       score: 15
       max: 15
@@ -165,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Range, three threshold zones, needle and value label all shown.
+        comment: Range, two limits making three zones, needle, value label and key
+          all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Project completion percentage with Behind/On Track/Ahead zones is
-          a plausible, neutral KPI.
+        comment: Pool water pH is a real, neutral reading with usual limits.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–100% range; checked the needle at 68 lands just past the 67 boundary
-          in both renders and the 33/67 boundaries match the legend. No Check values
-          in the Notes.
+        comment: 'Checked: 7.0–7.8 matches the usual pool recommendation; 7.5 lies
+          inside the good zone; needle angle (7.5−6.4)/2·180° ≈ 99° from the left,
+          slightly right of top in both renders. No Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -190,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom script: column constants, Data block, Plot; no
-          function holds the plot.'
+        comment: 'Flat script: column constants, Data block, Plot; only the one-line
+          num() helper.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,17 +209,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI; no hand-written algorithm a d3
-          call replaces.
+        comment: Zone, color and fallback logic is data-driven and proportionate;
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container sized from ANYPLOT_SIZE; harness writes
-          plot-{theme}.png/html; no transitions.'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; no transitions;
+          current D3 7 API.'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,30 +227,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.arc generators for zones, guide ring and inner fill, d3.scaleLinear
-          angle mapping, d3.range ticks, d3.format and d3.sum for the legend; the
-          needle is a hand-written path.
+        comment: Zones bound with selectAll().data().join() through a d3.arc generator
+          and a d3.scaleLinear angle scale; d3.format, d3.max, d3.sum.
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: d3.arc start/end-angle donut geometry driven by a scale — the D3-native
-          way to build a dial, nothing more distinctive.
+        passed: true
+        comment: D3 event handling with d3.pointer drives a hover readout of each
+          zone's name and range in the HTML, plus native <title> fallbacks.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-16T12:26:55Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T09:35:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - manual-ticks
-  - layer-composition
+  - hover-tooltips
   - html-export
-  patterns:
-  - iteration-over-groups
+  - layer-composition
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready
