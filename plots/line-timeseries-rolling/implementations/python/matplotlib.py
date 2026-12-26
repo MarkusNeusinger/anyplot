@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-timeseries-rolling: Time Series with Rolling Average Overlay
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -34,7 +34,7 @@ days = np.arange(180)
 df = pd.DataFrame(
     {
         DATE: pd.date_range("2024-01-01", periods=180, freq="D"),
-        TEMPERATURE: 5 + 15 * np.sin(2 * np.pi * (days - 30) / 365) + np.random.normal(0, 3, 180),
+        TEMPERATURE: 10.5 + 10.5 * np.sin(2 * np.pi * (days + 253.75) / 365) + np.random.normal(0, 3, 180),
     }
 )
 
