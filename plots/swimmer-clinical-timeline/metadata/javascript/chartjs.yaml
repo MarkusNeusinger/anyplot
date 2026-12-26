@@ -2,22 +2,21 @@ library: chartjs
 language: javascript
 specification_id: swimmer-clinical-timeline
 created: '2026-06-08T06:28:59Z'
-updated: '2026-12-15T12:54:54Z'
+updated: '2026-12-26T01:07:32Z'
 generated_by: claude-sonnet
-workflow_run: 49543712028
+workflow_run: 51874503373
 issue: 4670
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Mixed Chart.js chart with bar and scatter datasets sharing one category y axis:
-    the scatter points use the patient ID as y, so every event marker sits exactly
-    in its patient''s row at its event week'
+    every event marker sits exactly in its patient''s row at its event week'
   - Bars sorted by duration with the longest on top, both arms interleaved on one
     shared time axis from week 0
   - Distinct native pointStyles per event type (triangle, star, rectRot, circle) with
@@ -28,23 +27,25 @@ review:
     arms on Imprint positions 1-2, events on 3-6
   - Theme tokens threaded through title, axis titles, ticks, grid and legend; both
     renders fully readable
-  - Data block in the adaptable record form with role constants; axis titles and legend
-    labels come from the constants and the records
-  - Native Chart.js tooltips and clickable legend toggles in the HTML view
+  - Data block in the adaptable record form with role constants
+  - 'Legend explains every mark as drawn: arms as small rounded bar swatches via an
+    image pointStyle, each event mark undistorted, plain labels'
+  - Native tooltips with callbacks that name the patient in the title and the event
+    week or bar length below
   weaknesses:
-  - 'Suggestion: the Arm A / Arm B legend glyphs render as stretched ellipses (pointStyleWidth
-    16 on a circle); a rect pointStyle for the bar datasets would echo the bars.'
+  - 'Suggestion: a median time on study (Kaplan-Meier, ongoing patients censored),
+    which the Notes allow, would give the two arms a summary to compare.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: title "swimmer-clinical-timeline · javascript · chartjs · anyplot.ai" in dark bold ink at top centre (~38% width); y axis "Patient ID" with 25 IDs PT-01..PT-25; x axis "Time on Study (Weeks)" 0-60 step 10 with subtle vertical grid; one-row legend at the bottom with 7 entries (Arm A — Experimental, Arm B — Control, Partial Response (▲), Complete Response, Progressive Disease (◆), Adverse Event (●), Ongoing at Cutoff (→)). All text dark on light, readable.
-      Data: 25 horizontal bars from week 0 sorted by duration (PT-01 52 weeks at top, PT-25 6 weeks at bottom); Arm A translucent #009E73 green, Arm B translucent #C475FD lavender, arms interleaved. Event markers at their event week in their rows: blue triangles (partial response, now the same visual weight as the diamonds and circles), ochre eight-armed asterisks (complete response, largest), red diamonds (progressive disease), cyan circles (adverse event), all with page-colored outlines. Black right-pointing arrows at the bar ends of PT-01, PT-13, PT-14, PT-03 mark ongoing patients.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: title "swimmer-clinical-timeline · javascript · chartjs · anyplot.ai" in dark bold ink at top centre; y axis "Patient ID" with PT-01..PT-25; x axis "Time on Study (Weeks)" 0-60 step 10 with subtle vertical grid; one-row legend at the bottom: Arm A — Experimental and Arm B — Control as small rounded bar swatches, then Partial Response (triangle), Complete Response (asterisk-star), Progressive Disease (diamond), Adverse Event (circle), Ongoing at Cutoff (right-pointing triangle), each glyph undistorted. All text dark on light, readable.
+      Data: 25 horizontal bars from week 0 sorted by duration (PT-01 52 weeks top, PT-25 6 weeks bottom); Arm A translucent #009E73 green, Arm B translucent #C475FD lavender, interleaved. Blue triangles, ochre stars (largest), red diamonds, cyan circles at their event weeks with page-colored outlines; black arrows at the bar ends of PT-01, PT-13, PT-14, PT-03.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink, all readable; grid subtle dark grey. No dark-on-dark text.
-      Data: categorical colors identical to the light render (green / lavender arms, blue, ochre, red, cyan events); bar fills read darker because the 60 % alpha blends with the dark page. Ongoing arrows flip to light ink and are clearly visible. The larger blue triangles with dark outlines stand out on the dark bar fills.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; grid subtle dark grey. No dark-on-dark text.
+      Data: categorical colors identical to the light render; bar fills read darker as the 60 % alpha blends with the dark page; marker outlines flip to the dark page color; ongoing arrows flip to light ink and stay clearly visible. Legend swatches and glyphs identical in shape to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,23 +57,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 18 px, ticks 14 px, legend 16 px, at the
+        comment: Title 22 px, axis titles 18 px, ticks 14 px, legend 16 px at the
           Chart.js reference sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; markers of one patient sit apart, close markers
-          are permitted (C6)
+        comment: No text collisions; markers of one patient sit apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Partial-response triangles at radius 10 now match the diamonds and
-          circles in weight and read clearly on the dark bar fills; all markers visible
-          in both themes
+        comment: 'All markers visible in both themes; legend glyphs match the marks:
+          arms as small rounded bars, every event mark in its own undistorted shape'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -102,7 +101,7 @@ review:
         comment: 'Arm A #009E73 first, Imprint positions 1-6 in order, ongoing arrow
           in the ink token, correct page backgrounds in both themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,7 +114,7 @@ review:
           bars'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: 'Beyond baseline: bar thickness tuned to 25 rows (0.7 x 0.9), y grid
@@ -142,9 +141,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all shown: bars from week 0 sorted longest on top, patient
-          IDs on y, distinct event symbols at their weeks, ongoing arrows, arm colors
-          and a full legend'
+        comment: 'C1-C5 shown: bars from week 0 sorted longest on top, patient IDs
+          on y, distinct event symbols at their weeks, ongoing arrows, arm colors
+          and a legend for every mark'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,8 +156,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; every legend label matches its drawn
-          glyph
+        comment: Title in the mandated format; legend labels are plain reader text
+          and every glyph matches its drawn mark
     data_quality:
       score: 15
       max: 15
@@ -175,15 +174,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial with 25 patients and plausible
-          PR->CR and PR->PD sequences; neutral
+        comment: Invented two-arm oncology trial with 25 patients and plausible PR->CR
+          and PR->PD sequences; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations 6-52 weeks, every event_time within its patient's duration
-          (checked in the data block); the spec has no Check values
+        comment: 'Durations 6-52 weeks; checked in the data block: every event within
+          its patient''s duration, PR before CR before PD, no response before week
+          4; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +194,7 @@ review:
         max: 3
         passed: true
         comment: 'Flat script: role constants, data records, plot; one short pointsOf
-          helper'
+          helper and library callbacks only'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,7 +221,7 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -233,22 +233,24 @@ review:
           patient label), indexAxis ''y'', grouped: false and dataset order for layering'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Native pointStyle variety including star and a triangle rotated into
-          an arrow via rotation; usePointStyle legend
+        passed: true
+        comment: Canvas image pointStyle via a generateLabels override for bar-shaped
+          arm swatches, native star/rectRot pointStyles and a triangle rotated into
+          an arrow, tooltip title/label callbacks naming the patient and week
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T12:51:41Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T01:03:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - custom-legend
   - hover-tooltips
-  - html-export
+  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
