@@ -1,7 +1,7 @@
 """ anyplot.ai
 circos-basic: Circos Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
@@ -40,7 +40,7 @@ GAP_ANGLE = 0.09  # empty wedge between neighbouring hubs
 OUTER_R, INNER_R = 1.0, 0.92  # hub ring
 RIBBON_R = 0.68  # ribbons end just inside the data track
 TRACK_BASE, TRACK_SPAN = 0.74, 0.14  # data track: base radius and full-scale thickness
-LABEL_R = 1.17
+LABEL_R = 1.03  # label anchor distance, just outside the ring
 N_ARC = 60  # points per arc edge
 
 # Columns: set these to your table's column names
@@ -54,52 +54,52 @@ LOAD_FACTOR = "Seats filled (%)"  # role: track_data
 df = pd.DataFrame(
     {
         ORIGIN: [
-            "Atlanta",
-            "Atlanta",
-            "Atlanta",
-            "Atlanta",
-            "Chicago",
-            "Chicago",
-            "Chicago",
-            "Dallas",
-            "Dallas",
-            "Dallas",
-            "Denver",
-            "Denver",
-            "Los Angeles",
-            "Los Angeles",
-            "Los Angeles",
-            "New York",
-            "New York",
-            "New York",
-            "Seattle",
-            "Seattle",
-            "Miami",
-            "Miami",
+            "Arvenholt",
+            "Arvenholt",
+            "Arvenholt",
+            "Arvenholt",
+            "Corvenna",
+            "Corvenna",
+            "Corvenna",
+            "Dunmarrow",
+            "Dunmarrow",
+            "Dunmarrow",
+            "Keldora",
+            "Keldora",
+            "Lorhaven",
+            "Lorhaven",
+            "Lorhaven",
+            "Nyvale",
+            "Nyvale",
+            "Nyvale",
+            "Selmora",
+            "Selmora",
+            "Mirrowby",
+            "Mirrowby",
         ],
         DESTINATION: [
-            "New York",
-            "Miami",
-            "Chicago",
-            "Dallas",
-            "New York",
-            "Denver",
-            "Los Angeles",
-            "Atlanta",
-            "Los Angeles",
-            "Denver",
-            "Seattle",
-            "Los Angeles",
-            "Seattle",
-            "New York",
-            "Chicago",
-            "Los Angeles",
-            "Miami",
-            "Atlanta",
-            "Los Angeles",
-            "Denver",
-            "Atlanta",
-            "New York",
+            "Nyvale",
+            "Mirrowby",
+            "Corvenna",
+            "Dunmarrow",
+            "Nyvale",
+            "Keldora",
+            "Lorhaven",
+            "Arvenholt",
+            "Lorhaven",
+            "Keldora",
+            "Selmora",
+            "Lorhaven",
+            "Selmora",
+            "Nyvale",
+            "Corvenna",
+            "Lorhaven",
+            "Mirrowby",
+            "Arvenholt",
+            "Lorhaven",
+            "Keldora",
+            "Arvenholt",
+            "Nyvale",
         ],
         PASSENGERS: [92, 74, 58, 41, 80, 38, 66, 52, 60, 33, 28, 47, 36, 88, 49, 84, 70, 64, 25, 30, 55, 62],
         LOAD_FACTOR: [88, 91, 84, 79, 86, 72, 90, 81, 87, 70, 66, 78, 74, 93, 85, 92, 89, 90, 68, 71, 83, 88],
@@ -133,28 +133,36 @@ for hub in hubs:
     cursor += span + GAP_ANGLE
 
 
-def ring_sector(start, end, r_out, r_in):
-    angles = np.linspace(start, end, N_ARC)
-    return np.concatenate(
-        [
-            np.column_stack([r_out * np.cos(angles), r_out * np.sin(angles)]),
-            np.column_stack([r_in * np.cos(angles[::-1]), r_in * np.sin(angles[::-1])]),
-        ]
-    )
-
-
 ring_parts, track_bg_parts, track_val_parts, label_rows = [], [], [], []
 for hub in hubs:
     start, end = arcs[hub]
+    angles = np.linspace(start, end, N_ARC)
     for parts, r_out, r_in in (
         (ring_parts, OUTER_R, INNER_R),
         (track_bg_parts, TRACK_BASE + TRACK_SPAN, TRACK_BASE),
         (track_val_parts, TRACK_BASE + TRACK_SPAN * track_share[hub], TRACK_BASE),
     ):
-        xy = ring_sector(start, end, r_out, r_in)
-        parts.append(pd.DataFrame({"x": xy[:, 0], "y": xy[:, 1], "hub": hub, "shape": f"{hub}"}))
+        xy = np.concatenate(
+            [
+                np.column_stack([r_out * np.cos(angles), r_out * np.sin(angles)]),
+                np.column_stack([r_in * np.cos(angles[::-1]), r_in * np.sin(angles[::-1])]),
+            ]
+        )
+        parts.append(pd.DataFrame({"x": xy[:, 0], "y": xy[:, 1], "hub": hub, "shape": hub}))
+    # Name level beside its arc: anchored on the side facing the arc, at one distance from the ring
     mid = (start + end) / 2
-    label_rows.append({"x": LABEL_R * np.cos(mid), "y": LABEL_R * np.sin(mid), "label": hub, "hub": hub})
+    cos_mid, sin_mid = np.cos(mid), np.sin(mid)
+    near_vertical = abs(cos_mid) < 0.25
+    side = "center" if near_vertical else ("left" if cos_mid > 0 else "right")
+    label_rows.append(
+        {
+            "x": LABEL_R * cos_mid,
+            "y": LABEL_R * sin_mid,
+            "label": hub,
+            "ha": side,
+            "va": ("bottom" if sin_mid > 0 else "top") if near_vertical else "center",
+        }
+    )
 
 ring_df = pd.concat(ring_parts, ignore_index=True)
 track_bg_df = pd.concat(track_bg_parts, ignore_index=True)
@@ -184,7 +192,7 @@ for k, (src, tgt, value) in enumerate(zip(flows[ORIGIN], flows[DESTINATION], flo
 
 ribbon_df = pd.concat(ribbon_parts, ignore_index=True)
 
-limit = LABEL_R + 0.3
+limit_x, limit_y = 1.5, 1.27  # the ring fills about two thirds of the canvas width; side room holds the names
 title = "circos-basic · python · plotnine · anyplot.ai"
 caption = (
     "Outer ring: hubs sized by total weekly passengers; ribbons: flows colored by origin, width = passengers\n"
@@ -199,12 +207,11 @@ plot = (
     )
     + geom_polygon(aes(x="x", y="y", group="shape", fill="hub"), data=track_val_df, alpha=0.9, color=PAGE_BG, size=0.2)
     + geom_polygon(aes(x="x", y="y", group="shape", fill="hub"), data=ring_df, alpha=1.0, color=PAGE_BG, size=0.4)
-    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=9, color=INK, fontweight="bold")
     + scale_fill_manual(values=colors, limits=hubs)
     + guides(fill=False)
     + coord_fixed(ratio=1)
-    + scale_x_continuous(limits=(-limit, limit), expand=(0, 0))
-    + scale_y_continuous(limits=(-limit, limit), expand=(0, 0))
+    + scale_x_continuous(limits=(-limit_x, limit_x), expand=(0, 0))
+    + scale_y_continuous(limits=(-limit_y, limit_y), expand=(0, 0))
     + labs(title=title, caption=caption)
     + theme(
         figure_size=(6, 6),
@@ -222,5 +229,8 @@ plot = (
         legend_position="none",
     )
 )
+
+for (ha, va), part in label_df.groupby(["ha", "va"]):
+    plot += geom_text(aes(x="x", y="y", label="label"), data=part, ha=ha, va=va, size=9, color=INK, fontweight="bold")
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in")
