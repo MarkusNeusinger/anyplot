@@ -128,7 +128,26 @@ for (const e of edge) {
 const floorCenter = { x: px(0, 0, -1), y: py(0, 0, -1) };
 const labelGroup = svg.append("g");
 const anchorFor = (vx) => (vx > 0.4 ? "start" : vx < -0.4 ? "end" : "middle");
-function placeAxis({ ticks, point, title, titleOffset, rotate }) {
+const slopeAngle = (from, to) => (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+const edgeAngle = (point) => {
+  const a = slopeAngle(point(-1), point(1));
+  return a > 90 ? a - 180 : a < -90 ? a + 180 : a;
+};
+// x axis along the near floor edge (y = -fy), y axis along the other near floor edge (x = -fx)
+const xPoint = (n) => [px(n, -fy, -1), py(n, -fy, -1)];
+const yPoint = (n) => [px(-fx, n, -1), py(-fx, n, -1)];
+// z axis on the left-hand vertical edge of the far walls
+const zCorner = d3.least(
+  floorCorners.filter(([cx, cy]) => (cx === fx) !== (cy === fy)),
+  ([cx, cy]) => project(cx, cy, -1).sx,
+);
+const zPoint = (n) => [px(zCorner[0], zCorner[1], n), py(zCorner[0], zCorner[1], n)];
+const axes = [
+  { ticks: ticksX, point: xPoint, title: SPEED, titleOffset: 78, rotate: edgeAngle(xPoint) },
+  { ticks: ticksY, point: yPoint, title: SLOPE, titleOffset: 78, rotate: edgeAngle(yPoint) },
+  { ticks: ticksZ, point: zPoint, title: HEART, titleOffset: 110, rotate: -90 },
+];
+for (const { ticks, point, title, titleOffset, rotate } of axes) {
   const a = point(-1);
   const b = point(1);
   const mid = { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
@@ -147,11 +166,9 @@ function placeAxis({ ticks, point, title, titleOffset, rotate }) {
       .style("font-size", "17px")
       .text(num(v));
   }
-  const tx = mid.x + out.x * titleOffset;
-  const ty = mid.y + out.y * titleOffset;
   labelGroup
     .append("text")
-    .attr("transform", `translate(${tx}, ${ty}) rotate(${rotate})`)
+    .attr("transform", `translate(${mid.x + out.x * titleOffset}, ${mid.y + out.y * titleOffset}) rotate(${rotate})`)
     .attr("dy", "0.32em")
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
@@ -159,23 +176,6 @@ function placeAxis({ ticks, point, title, titleOffset, rotate }) {
     .style("font-weight", "600")
     .text(title);
 }
-const slopeAngle = (from, to) => (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
-const edgeAngle = (point) => {
-  const a = slopeAngle(point(-1), point(1));
-  return a > 90 ? a - 180 : a < -90 ? a + 180 : a;
-};
-// x axis along the near floor edge (y = -fy), y axis along the other near floor edge (x = -fx)
-const xPoint = (n) => [px(n, -fy, -1), py(n, -fy, -1)];
-const yPoint = (n) => [px(-fx, n, -1), py(-fx, n, -1)];
-placeAxis({ ticks: ticksX, point: xPoint, title: SPEED, titleOffset: 78, rotate: edgeAngle(xPoint) });
-placeAxis({ ticks: ticksY, point: yPoint, title: SLOPE, titleOffset: 78, rotate: edgeAngle(yPoint) });
-// z axis on the left-hand vertical edge of the far walls
-const zCorner = d3.least(
-  floorCorners.filter(([cx, cy]) => (cx === fx) !== (cy === fy)),
-  ([cx, cy]) => project(cx, cy, -1).sx,
-);
-const zPoint = (n) => [px(zCorner[0], zCorner[1], n), py(zCorner[0], zCorner[1], n)];
-placeAxis({ ticks: ticksZ, point: zPoint, title: HEART, titleOffset: 110, rotate: -90 });
 
 // --- Points: opaque, far to near, size grows with nearness -------------------
 svg
