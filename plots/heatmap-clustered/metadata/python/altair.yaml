@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: heatmap-clustered
 created: '2025-12-25T19:23:15Z'
-updated: '2026-12-19T06:40:57Z'
+updated: '2026-12-26T06:01:20Z'
 generated_by: claude-sonnet
-workflow_run: 50455060084
+workflow_run: 51904928352
 issue: 2021
 language_version: 3.14.11
 library_version: 6.3.0
@@ -15,36 +15,45 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 quality_score: 85
 review:
   strengths:
-  - 'Both dendrograms line up leaf for leaf with their rows and columns: gene labels
-    on the right so the row tree sits flush against the cells and the column tree
-    spans exactly the matrix width'
-  - Imprint diverging field stops centered on zero with domainMid=0, a theme-adaptive
-    page midpoint and interpolate='rgb', plus a color bar titled with its unit, 'Expression
-    (log2 ratio)'
-  - 'Idiomatic Altair dendrograms: mark_rule with x2/y2 segments from scipy''s icoord/dcoord
-    and a reversed scale domain so the row tree grows left'
-  - Takes one long table and computes the clustered order in the plot, with missing
-    cells imputed for the ordering only and left uncolored in the grid
-  - 'Native Altair interactivity in the HTML output: tooltips with gene, sample and
-    expression to two decimals, plus zoom and pan via .interactive()'
+  - 'Idiomatic Altair dendrograms: mark_rule with x2/y2 segments taken from scipy''s
+    icoord/dcoord, a reversed x domain so the row tree grows to the left, and leaves
+    placed on a -0.5 to n-0.5 domain'
+  - 'The diverging field ramp (#AE3030 / page color / #4467A3) has a symmetric domain
+    of -3 to 3 with domainMid=0 and interpolate=''rgb'', so both sides are equally
+    strong. The color bar is titled ''Level (z-score per property)'' with whole-number
+    ticks from -3 to 3'
+  - The family strip touches the row tree and the matrix, one cell per row, in Imprint
+    colors without the diverging scale's blue and red. Its legend sits in the free
+    space beside the column tree, and the color bar under the matrix matches the matrix
+    width
+  - Clustering finds the five families as row blocks; Ambient, Free jazz and Flamenco
+    merge late as the planted outliers. The lowest joints sit at about a tenth of
+    the tree height
+  - Takes one long table and computes the clustered order inside the plot block, with
+    missing cells imputed for the ordering only and left uncolored. resolve_scale(color='independent')
+    keeps the strip, legend and heatmap scales apart
+  - 'Native interactivity in the HTML: tooltips for style, property and level (two
+    decimals) plus .interactive() zoom and pan on the matrix'
   weaknesses:
-  - 'Suggestion: the leaf-level merges of the row dendrogram crowd into a narrow band
-    near the cells (e.g. IL6/VEGFA/JUN); a wider row-tree view would spread the low
-    merge heights further apart.'
-  - 'Suggestion: the color bar panel is much wider and taller than its thin gradient,
-    leaving the lower right of the canvas empty; a compact legend would let the matrix
-    grow.'
+  - 'SC-02 (both): each column dendrogram leaf sits about 10 px left of its cell''s
+    centre on the 2400 px canvas (leaves at x=513…1761, cell centres and ticks at
+    x=523…1771; cells are 96 px wide), so C1''s leaves are not lined up with their
+    columns → shift the column tree about +10 px (+2.5 view px) so each leaf sits
+    on its tick. Likely cause: the opacity-0 mark_point in the corner view sits on
+    its view''s edge, and its symbol radius widens the top row''s bounds compared
+    with the row tree plus strip below; use a mark with no extent (or an empty view)
+    for the corner, or set bounds=''flush'' on the concat.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 2400x2400 square canvas; no pure white.
-      Chrome: bold title "heatmap-clustered · python · altair · anyplot.ai" in near-black at top center; axis titles "Samples" (bottom) and "Genes" (right, rotated) in INK; gene symbols (STAT3 … KRAS) on the right of the matrix and sample labels (Drug A-1 … Ctrl-4 … Drug B-3) below at 45°, in INK_SOFT; color bar on an elevated #FFFDF6 panel with a grey frame at top right, title "Expression (log2 ratio)", ticks -4…6. All readable.
-      Data: 20x15 rect cells in the Imprint diverging field ramp blended in sRGB: matte red #AE3030 for negative, page color at 0, blue #4467A3 for positive, with pale pink and pale blue in between. Reordering groups Drug A, Ctrl and Drug B samples and four gene blocks with clear red/blue patches. Row dendrogram on the left and column dendrogram on top in INK_SOFT 1.5 px rules, flush with the matrix, each leaf aligned with its row or column.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas, with no pure white.
+      Chrome: bold near-black title "heatmap-clustered · python · altair · anyplot.ai" centred at the top. The axis titles "Property of sound" (below) and "Music style" (right, rotated) are in INK. The 14 property names below the matrix are rotated 270° and the 24 style names sit to the right of the matrix, in INK_SOFT. The "Family" legend (five squares) sits top right beside the column tree. The color bar panel under the matrix (elevated #FFFDF6 with a grey frame) carries the title "Level (z-score per property)" and the ticks −3 to 3. All text is readable.
+      Data: a 24x14 field of cells in the Imprint diverging field ramp: matte red #AE3030 for negative values, the page color at 0 and blue #4467A3 for positive values. The domain is symmetric, −3 to 3. Thin INK_SOFT row and column dendrograms sit flush against the strip and the matrix. Rows are reordered into the five family blocks, which the family strip shows in green #009E73 (Rock), plum (Soul and hip-hop), lavender (Electronic), ochre (Jazz) and cyan (Folk). Row leaves line up with their rows. Column leaves sit about 10 px left of their cell centres.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; no pure black.
-      Chrome: title and axis titles in light #F0EFE8; tick labels light grey #B8B7B0; color bar panel #242420 with a light frame, title and labels light. No dark-on-dark text.
-      Data: same red and blue poles with the page-colored dark midpoint (the field ramp's dark stops), so near-zero cells recede into the page and strong values read as deep blue and red; same block structure as light. Dendrograms in light grey clearly visible and aligned as in the light render.
+      Background: warm near-black #1A1A17, with no pure black.
+      Chrome: the title and axis titles are light #F0EFE8 and the tick labels light grey #B8B7B0. The color bar panel is #242420 with a light frame. The legend text is light. No text is dark on dark.
+      Data: the categorical strip and legend colors are identical to the light render. The diverging field ramp uses the dark page as its midpoint, so cells near 0 recede into the page and strong values read as deep red and blue. The block structure is the same as in the light render. The dendrograms are light grey and clearly visible, with the same leaf offset on the column tree.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,50 +65,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, axis titles 12 px, tick labels 10 px, legend 11/10 px
-          at scale 4, the altair reference sizes; all text readable in both themes
+        comment: Title 16, axis titles 12, ticks 10 and legends 11/10 view px at scale
+          4 (altair reference sizes); every text is readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated sample labels clear each other; gene labels, 'Genes' title
-          and the color bar panel all clear
+        comment: Rotated property names, style names, the Family legend and the color
+          bar panel all stand clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 300 opaque cells; dendrogram rules at 1.5 px in INK_SOFT visible
-          on both backgrounds
+        comment: 336 opaque cells; dendrogram rules at 0.8 view px in INK_SOFT are
+          thin and visible on both pages; strip and legend squares are clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp, CVD-safe, no red-green signal
+        comment: Red–blue diverging ramp, CVD-safe; the family strip uses distinct
+          Imprint hues and is also explained by a legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, nothing cut off; matrix with trees fills the left
-          three quarters, title ~58% of the width
+        comment: 2400x2400; trees, strip, matrix, legend and color bar fill the canvas
+          with nothing cut off; the title is about 58 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Genes, Samples and color bar 'Expression (log2 ratio)' with its unit
+        comment: '''Music style'', ''Property of sound'' and the color bar title ''Level
+          (z-score per property)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint diverging stops #AE3030 / page / #4467A3, domainMid=0, interpolate=''rgb'';
+        comment: 'Imprint diverging field stops with the page color as midpoint and
+          sRGB interpolation; the strip uses Imprint colors starting with #009E73;
           backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -107,23 +119,25 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline (theme tokens, elevated legend panel, Imprint
-          ramp), nothing beyond it
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Gene labels moved to the right so both dendrograms sit flush against
-          the matrix with zero spacing and no label gutter between tree and cells
+        comment: Style names moved to the right so the row tree, strip and matrix
+          touch with no gutter; the family legend is tucked into the free space beside
+          the column tree; the color bar is sized to the matrix width
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: The family strip lets the reader check the clusters against the known
+          families at a glance, and the loose fits (Ambient, Free jazz, Flamenco)
+          stand out as late merges
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,30 +145,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Clustermap: heatmap with row and column dendrograms'
+        comment: 'Clustermap: heatmap with row and column dendrograms plus the optional
+          group strip'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 both trees' leaves line up with their rows/columns; C2 rows and
-          columns reordered, blocks emerge; C3 diverging ramp centered on 0 with color
-          bar; C4 merge heights distinct, trees smaller than the matrix; C5 not applicable
-          (no row_group); missing cells imputed for ordering only and left uncolored
+        passed: false
+        comment: 'C1 partly met: row leaves line up, but column leaves sit about 10
+          px left of their cell centres (defect line); C2 both sides reordered, blocks
+          emerge; C3 symmetric diverging ramp from −3 to 3 with zero in the middle,
+          titled z-score per property; C4 thin lines drawn to scale, smaller than
+          the matrix; C5 strip aligned with the rows and explained by a legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Samples on x, genes on y, expression on color; all 300 cells at their
-          values; dendrogram leaves at cell centers
+        comment: Properties on x, styles on y, level as color; every cell at its value;
+          color bar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'heatmap-clustered · python · altair · anyplot.ai'; color bar
-          titled for a reader
+        comment: Mandated title; color bar and Family legend titled for a reader
     data_quality:
       score: 15
       max: 15
@@ -164,22 +179,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four planted co-expression blocks emerge after reordering; distinct
-          merge levels
+        comment: Five graded family blocks, some styles that fit none, distinct merge
+          heights on both trees, and a group strip
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Gene expression with real gene symbols (BRCA1, TP53, STAT3, CD8A…)
-          and Ctrl / Drug A / Drug B samples; plausible and neutral
+        comment: 24 real music styles by 14 sound properties, invented levels; genres
+          are domain terms; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: log2 ratios about -5 to +6, 20x15 inside the Data range; the spec
-          has no Check values
+        comment: Per-property z-scores (computed with mean and std over the 24 styles)
+          within about ±3; 24x14 is inside the Data range; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,13 +204,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions; segment tables built inline
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(11)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,13 +222,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy linkage/dendrogram/pdist and pivot_table; no written-out algorithm
+        comment: scipy linkage/dendrogram/pdist and pivot_table; nothing written out
+          that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 2400x2400 and plot-{THEME}.html, Altair 6 API
+        comment: plot-{THEME}.png and plot-{THEME}.html, Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -223,32 +239,36 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: mark_rule with x2/y2 for dendrogram segments, reversed scale domain
-          for the left-growing tree, sort= lists for the clustered order, domainMid
-          for the diverging scale, hconcat/vconcat composition
+        comment: mark_rule with x2/y2 for tree segments, reversed scale domain, sort=
+          lists for the clustered order, domainMid on a symmetric domain, hconcat/vconcat
+          with resolve_scale(color='independent')
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltips with formatted expression and .interactive() zoom/pan in
-          the HTML
+        comment: Formatted tooltips and .interactive() zoom/pan in the HTML; independent
+          color scale resolution across concatenated views
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
-  rendered_at: '2026-12-19T06:37:17Z'
+  rendered_at: '2026-12-26T05:56:23Z'
 impl_tags:
   dependencies:
   - scipy
   - pillow
   techniques:
   - colorbar
-  - subplots
+  - layer-composition
   - hover-tooltips
   - html-export
+  - custom-legend
   patterns:
   - data-generation
   dataprep:
   - hierarchical-clustering
+  - normalization
+  - wide-to-long
+  - long-to-wide
   styling:
-  - custom-colormap
+  - publication-ready
