@@ -9,11 +9,11 @@ A waterfall chart visualizes how an initial value is affected by a series of int
 - Financial analysis: breaking down revenue to net profit through costs, taxes, and adjustments
 - Inventory management: tracking stock levels through additions and withdrawals over time
 - Project cost tracking: visualizing budget changes through additions and reductions
-- Sales pipeline progression: showing conversion rates and drop-offs through stages
+- Sales pipeline progression: showing how many leads are lost at each stage between first contact and closed deal
 
 ## Data
 
-- `category` (string) - step labels describing each change (e.g., "Starting Balance", "Sales", "Costs", "Taxes", "Net Profit")
+- `category` (string) - step labels describing each change (e.g., "Revenue", "Cost of Goods", "Operating Expenses", "Taxes", "Net Profit")
 - `value` (numeric) - change values (positive for increases, negative for decreases)
 - Size: 5-15 steps
 - Example: quarterly financial breakdown from revenue to net income
@@ -23,8 +23,9 @@ A waterfall chart visualizes how an initial value is affected by a series of int
 - Color positive and negative changes differently (e.g., green for positive, red for negative)
 - Show connecting lines between bars to emphasize the cumulative flow
 - Include distinct start and end total bars (often in a different color like blue or gray)
-- Display running total labels on or near bars for clarity
+- Display running total labels on or near bars for clarity; where a bar carries its change as well, the two can be told apart, for example by an equals sign before the total, but not by parentheses around the total, which mean a negative amount in financial tables
 - First and last bars typically represent totals, middle bars represent changes
+- In example data the two totals fit together: a chart that opens with a balance closes with a balance, and one that ends in net profit starts from the total revenue of the same period, with no further sales added on top, or from the net profit of an earlier period
 
 ## What a good version looks like
 

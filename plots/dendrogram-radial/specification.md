@@ -23,6 +23,7 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 - Root is positioned at the center; leaves are placed at equal angular spacing around the circumference
 - Branch length (radial distance) should be proportional to merge distance/dissimilarity
 - Color branches by cluster assignment using a categorical colormap
+- A known group such as a species or family colors the branches only where each group forms its own branch, apart from a few strays; invented data is made that way. Otherwise the branches carry clusters cut from the tree, named Cluster 1, Cluster 2 and so on, and the outer ring can show the group
 - Optional: add a color-coded ring around the outer edge to encode additional metadata (e.g., species family, department)
 - Consider adding interactive tooltips for leaf labels when the number of leaves exceeds readable text size
 - Compute the hierarchical-clustering linkage (merged pair, merge distance, cluster size per step) from the feature columns; the data holds the measurements, never a finished linkage
@@ -36,4 +37,4 @@ A radial dendrogram renders hierarchical clustering in a circular layout where t
 - A good version shows: the cluster assignment in categorical colors on the branches, as the Notes ask, or on the outer ring, as the Data allows, so each cluster reads as one colored sector of the circle.
 - A good version shows: leaf labels, where drawn, outside their leaves around the circumference, oriented so that neighboring labels fan out around the circle instead of colliding, for instance rotated to follow their branches or set along the rim.
 - A good version shows: the outer ring the Notes allow, if drawn, as a band of colored segments outside the leaves, each segment aligned with its leaf, with a legend for its colors.
-- Expected, not a defect: merges at very uneven radii, junctions crowding toward the rim where similar leaves merge at small distances, long bare branches near the center, and, with hundreds of leaves, leaf labels that are tiny or left out.
+- Expected, not a defect: merges at very uneven radii, junctions crowding toward the rim where similar leaves merge at small distances, long bare branches near the center, ring colors of a known group that alternate where the tree doesn't separate it, and, with hundreds of leaves, leaf labels that are tiny or left out.
