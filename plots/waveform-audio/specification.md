@@ -25,7 +25,7 @@ A time-domain visualization of audio amplitude that displays the raw waveform sh
 - Include a horizontal zero-line for reference
 - X-axis should show time in seconds with appropriate precision
 - Y-axis should display normalized amplitude from -1.0 to +1.0
-- For dense waveforms, use min/max envelope rendering to avoid aliasing artifacts at lower zoom levels, with bins that each span at least one full cycle of the main tone, unless they are narrow enough to draw every cycle
+- For dense waveforms, avoid aliasing artifacts at lower zoom levels: draw every sample, or use min/max envelope rendering with bins that each span at least one full cycle of the lowest strong tone, if there is one, or that are narrow enough, several to a cycle, to draw each cycle evenly
 - Generate synthetic audio data (e.g., a sine wave modulated by an amplitude envelope) rather than loading external audio files
 
 ## What a good version looks like
@@ -34,5 +34,5 @@ A time-domain visualization of audio amplitude that displays the raw waveform sh
 - A good version shows: a y axis that displays the normalized amplitude range from -1.0 to +1.0, as the Notes ask, so the signal's level and headroom can be read against full scale.
 - A good version shows: a horizontal zero line for reference, as the Notes ask, that can still be made out where the waveform is densest, in both themes.
 - A good version shows: a fill, where the waveform is filled, in a semi-transparent color, as the Notes ask, so overlapping regions remain visible.
-- A good version shows: for a dense waveform, an outline that follows the true peaks of every stretch, free of the moiré bands, notches and dropped peaks that plain subsampling or bins shorter than one cycle produce; the min/max envelope the Notes describe provides this.
+- A good version shows: for a dense waveform, an outline that follows the true peaks of every stretch, free of the moiré bands, notches and dropped peaks that come from plain subsampling or from bins shorter than one cycle yet too wide to draw it.
 - Expected, not a defect: individual cycles merging into a solid band where thousands of samples share the width, quiet stretches collapsing onto the zero line, sudden transients, an outline that is not exactly mirror-symmetric, and peaks well inside the range or touching its limits.
