@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -45,11 +45,17 @@ taper = np.exp(-((amp_grid / 330) ** 4))  # few cycles at the highest amplitudes
 base_counts = 5000 * np.exp(-amp_grid / 120) * np.exp(-0.5 * (mean_grid / 100) ** 2) * taper
 cluster = 800 * np.exp(-0.5 * ((amp_grid - 175) / 50) ** 2 - 0.5 * ((mean_grid - 50) / 40) ** 2)
 raw_counts = base_counts + cluster + np.random.exponential(scale=5, size=base_counts.shape) * taper
-cycle_counts = np.clip(np.round(raw_counts).astype(int), 0, None)
 
-# Fewer cycles at high stress range
-mask = np.random.rand(*cycle_counts.shape) < 0.3
-cycle_counts[(amp_grid > 350) & mask] = 0
+# Above 346 MPa the counts keep falling steadily (geometrically) to 3 cycles in the top row
+knee = 346
+knee_row = np.abs(amplitude_centers - knee).argmin()
+knee_level = raw_counts[knee_row].max()
+steps = np.clip(np.arange(len(amplitude_centers)) - knee_row, 0, None)
+level = knee_level * (3 / knee_level) ** (steps / steps.max())
+tail = level[:, None] * np.exp(-0.5 * (mean_grid / 100) ** 2) * (1 + 0.1 * np.random.randn(*raw_counts.shape))
+raw_counts = np.where(amp_grid > knee + 1, tail, raw_counts)
+cycle_counts = np.clip(np.round(raw_counts).astype(int), 0, None)
+cycle_counts[(amp_grid > knee + 1) & (raw_counts < 1.2)] = 0  # the sparsest corner bins stay empty
 
 # One row per occupied bin; zero-count bins are left out so the page shows through
 df = pd.DataFrame(
