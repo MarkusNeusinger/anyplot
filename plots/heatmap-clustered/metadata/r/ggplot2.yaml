@@ -2,54 +2,55 @@ library: ggplot2
 language: r
 specification_id: heatmap-clustered
 created: '2026-09-05T03:18:24Z'
-updated: '2026-09-05T03:31:49Z'
+updated: '2026-12-26T05:54:25Z'
 generated_by: claude-sonnet
-workflow_run: 33940997753
+workflow_run: 51904713342
 issue: 2021
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - Both dendrograms built from hclust() merge heights with geom_segment, leaves aligned
-    with tiles
-  - Ward's-linkage reordering recovers the gene programs and the Control/Treatment
-    split as clean blocks
-  - 'Control/Treatment column strip in #009E73/#C475FD lines up with the top-level
-    column split'
-  - 'Diverging #AE3030 -> theme mid -> #4467A3 scale centered on zero with a color
-    bar'
-  - Theme tokens thread through every text element; both renders legible on the 2400x2400
-    canvas
+  - Both dendrograms are built from hclust() merge heights as geom_segment layers,
+    drawn to scale in thin INK_SOFT lines that read in both themes, with every leaf
+    on its row or column of tiles and the column tree touching the matrix
+  - 'Ward''s-linkage reordering on both axes turns the 24 x 12 table into clear blocks:
+    the four row clusters coincide with the clay-source strip (Marl, River, Volcanic,
+    Hill)'
+  - Clay-source strip sits between the row tree and the matrix, aligned cell by cell,
+    explained by a legend whose square keys match the strip; it skips the blue and
+    the matte red that the color scale owns
+  - 'Diverging #AE3030 -> midpoint -> #4467A3 scale symmetric around zero, with a
+    color bar titled ''Element content (z-score per element)'' that names both the
+    quantity and what the standardization ran over'
+  - Theme tokens thread through every text element; long matrix labels on the right,
+    opposite the row tree, keep the left side clean
+  - Data block reads one table row per cell through named column constants, and a
+    missing cell is drawn gray (na.value) and imputed only for the clustering
   weaknesses:
-  - 'SC-04 (both): the rotated ''Stable'' strip label sits beside the Up rows Gene
-    06-08 instead of the Stable rows, so the key points at the wrong group → label
-    each contiguous run, or use a legend. Likely cause: tapply(row_ann_df$y, row_ann_df$group,
-    mean) averages Gene 19 with Genes 16-20.'
-  - 'SC-02 (both): the row-group strip is explained only by rotated direct labels,
-    with no legend (C5) → a legend for the gene-module colors. Likely cause: fill
-    = I(color) with no guide for the strip.'
-  - 'VQ-03 (both): inside the Down and Up clusters the row dendrogram''s merges are
-    squeezed into about 15 px beside the leaves, with vertical segments overlapping,
-    so their merge heights cannot be told apart (C4) → give the low merges visible
-    spread, e.g. a wider row_dend_width or a sqrt height transform for the drawing.
-    Likely cause: row_h_scale = row_dend_width / max(row_hc$height).'
-  - 'Suggestion: the y gene labels (7 pt) could match the x sample labels (8 pt).'
+  - 'VQ-07 (both): the diverging field ramp''s midpoint is ELEVATED_BG (#FFFDF6 light,
+    #242420 dark) instead of the page color the style guide fixes for fields (#FAF8F1
+    / #1A1A17), so near-zero cells and the color bar''s center do not match the imprint_div
+    fields stops → mid = DIV_MID_FIELDS (the page color); the page-colored tile borders
+    keep near-zero cells visible as a grid. Likely cause: DIV_MID <- ELEVATED_BG.'
+  - 'Suggestion: the sherd labels (7 pt) could match the element labels (8 pt).'
+  - 'Suggestion: the clay-source legend keys sit far from their labels; a smaller
+    legend.key.spacing.x would tie each swatch to its name.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold title and grey subtitle; column dendrogram over a Control (#009E73) / Treatment (#C475FD) column strip with group labels; row dendrogram left, then a row strip with rotated labels 'Down', 'Up', 'Stable'; gene labels right, rotated sample labels below; 'Z-score' color bar at the bottom. All text readable.
-      Data: 20 x 14 red-to-blue diverging tiles with clear Down/Up blocks across the Control/Treatment split; row strip cyan/ochre/rose. The 'Stable' label sits beside the Up rows Gene 06-08 rather than the Stable rows; no legend for the row strip. Within-cluster row-dendrogram merges are crowded near the leaves.
+      Background: warm off-white #FAF8F1 on the 2400x2400 square canvas.
+      Chrome: bold dark title 'heatmap-clustered · r · ggplot2 · anyplot.ai' and grey subtitle 'Invented element contents of pottery sherds, Ward's-linkage clustering on both axes'; column dendrogram in thin grey lines touching the top of the matrix; row dendrogram on the left, its leaves touching a clay-source strip that touches the matrix; sherd labels (Sherd 16 ... Sherd 15) on the right, element names rotated 45 degrees below; bottom legends 'Element content (z-score per element)' color bar with ticks -2..2 and 'Clay source' with square keys River/Marl/Hill/Volcanic. All text readable.
+      Data: 24 x 12 red-to-blue diverging tiles with page-colored gutters; rows fall into four clusters that match the strip (lavender Marl, green River #009E73, cyan Volcanic, ochre Hill); column tree splits Potassium..Aluminium from Calcium..Silicon; the near-zero cells and the color bar center are a slightly lighter cream than the page. No missing cells in the data.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, soft grey labels, strip labels and legend text, light grey dendrograms; no dark-on-dark text.
-      Data: categorical strip colors identical to the light render; diverging ramp with a dark midpoint; same block pattern.
+      Chrome: light title, soft grey subtitle, tick labels and legend text, light grey dendrogram lines; no dark-on-dark text anywhere.
+      Data: strip and legend colors identical to the light render; the diverging ramp runs through a dark midpoint (#242420, a shade above the page) to #AE3030 and #4467A3; same block pattern and same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,53 +62,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text has explicit sizes (title 12, axis text 8/7, legend 8/9)
-          and reads clearly in both themes
+        comment: Explicit sizes (title 12, subtitle 8, ticks 8/7, legend 8/9); all
+          text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legends, strip, dendrograms and labels all clear
-          of each other
+        comment: No collisions between labels, strip, trees and legends
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'VQ-03 defect line: within the Down and Up clusters the row dendrogram''s
-          merges are crushed into ~15 px, vertical segments overlap and their merge
-          heights cannot be told apart (C4); everything else visible in both themes'
+        comment: Thin dendrogram lines visible on both pages; legend keys match the
+          strip
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging scale, no red-green sole signal; strip hues distinct
-          from each other and from the scale
+        comment: Red/blue diverging scale, strip hues distinct from it and from each
+          other
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas well used; matrix dominates, dendrograms
-          smaller, nothing clipped
+        comment: Square canvas well used; matrix dominates, trees smaller, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Gene and sample tick labels self-descriptive; legend titles 'Gene
-          module' and 'Expression (z-score)' carry the unit
+        comment: Self-descriptive sherd and element labels; legend titles name quantity
+          and standardization
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First categorical color #009E73 (Control strip); diverging #AE3030
-          -> theme mid -> #4467A3; both backgrounds correct'
+        passed: false
+        comment: 'Field midpoint is ELEVATED_BG, not the page color (defect line);
+          first strip color #009E73, backgrounds correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,24 +114,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear title/subtitle hierarchy, column strip with group labels above
-          the matrix
+        comment: Title/subtitle hierarchy, INK legend titles over INK_SOFT text, strip
+          set flush between tree and matrix
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Page-colored tile gutters form a clean grid, labels moved to the
-          side opposite the row dendrogram
+        comment: Page-colored tile gutters, both trees flush to the matrix, labels
+          on the side opposite the row tree, legends grouped at the bottom
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Column Control/Treatment strip lines up with the top-level column
-          split, making the clustering's recovery of the design visible
+        comment: Data built so the row clusters recover the clay sources, which the
+          strip makes readable at a glance
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,28 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct clustered heatmap with dendrograms on both axes
+        comment: Clustermap with dendrograms on rows and columns
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'SC-02 defect line: the row-group strip has no legend (C5), only
-          rotated direct labels'
+        comment: Both axes clustered and reordered (C1, C2), color bar title names
+          the z-score per element (C3), trees to scale (C4), strip with legend (C5);
+          missing cells gray (none in the data)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 20x14 grid, every cell at its clustered position; colorbar symmetric
-          around zero
+        comment: Every cell at its clustered position; color bar symmetric around
+          zero with readable ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 'SC-04 defect line: the rotated ''Stable'' strip label sits beside
-          Up rows Gene 06-08, not beside the Stable rows'
+        comment: Mandated title; both legends titled for a reader
     data_quality:
       score: 15
       max: 15
@@ -171,21 +170,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Block structure, unequal clusters and an outlier row (Gene 19) show
-          all aspects of the type
+        comment: Clear blocks, unequal clusters, graded similarity within clusters
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral control/treatment gene-expression scenario
+        comment: Archaeometric pottery provenance by element content, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Per-gene z-scores within about +-2.3; no Check values in the Notes,
-          so none checked
+        comment: z-scores via scale() per element, within about +-2.9; no Check values
+          in the Notes, so none checked
     code_quality:
       score: 10
       max: 10
@@ -195,35 +193,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; no functions (adaptability lines are no CQ-01
-          deduction)
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42)
+        comment: set.seed(3)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg only, both used (tibble via ::)
+        comment: 'ggplot2 and ragg, both used; tibble via ::'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Dendrogram geometry from hclust merge matrix is the needed minimum;
-          no fake UI
+        comment: hclust/dist compute the linkage; one loop per tree turns the merge
+          matrix into segments
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg at 6x6 in, 400 dpi
+        comment: plot-{THEME}.png via ragg at 6x6 in, 400 dpi
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -231,32 +228,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering of geom_tile + geom_segment from hclust
-          output, I() identity fills for the strip
+        comment: Layered geom_tile + geom_segment from hclust output, I() identity
+          fills, right-positioned y axis, ordered guides
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: I() identity fill strips and scale_fill_gradient2 with a theme-adaptive
-          midpoint
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9011b9f6bb
-  last_kept:
-    pr: 22731
-    code: regression
-    note: '#22731 was kept because the review found it worse than the live version
-      here: #009E73 no longer appears: the strip, now the only categorical channel,
-      starts on #BD8233 (VQ-07 2 -> 1) (row strip and Gene module legend, both renders).
-      Keep these as the live version has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T05:49:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - custom-legend
   - layer-composition
-  - annotations
   patterns:
   - data-generation
   - matrix-construction
@@ -264,5 +253,5 @@ impl_tags:
   - hierarchical-clustering
   - normalization
   styling:
-  - custom-colormap
+  - publication-ready
   - minimal-chrome
