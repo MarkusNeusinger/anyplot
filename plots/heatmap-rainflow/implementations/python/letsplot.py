@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -18,6 +18,7 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_label,
+    geom_segment,
     geom_tile,
     ggplot,
     ggsize,
@@ -92,17 +93,23 @@ df = pd.DataFrame({AMPLITUDE: amp_grid[occupied], MEAN: mean_grid[occupied], COU
 # Plot
 LOG_COUNT = "log10 count"
 df[LOG_COUNT] = np.log10(df[COUNT].astype(float))
-amp_step = float(np.diff(np.sort(df[AMPLITUDE].unique())).min())
-mean_step = float(np.diff(np.sort(df[MEAN].unique())).min())
+amp_step = float(np.diff(np.sort(df[AMPLITUDE].dropna().unique())).min())
+mean_step = float(np.diff(np.sort(df[MEAN].dropna().unique())).min())
 ticks = [v for v in COUNT_TICKS if df[COUNT].min() <= v <= df[COUNT].max()]
 
 # Callouts: the peak bin, and the bin that exceeds most what its amplitude row and mean column predict
 peak = df.loc[df[COUNT].idxmax()]
 expected = df.groupby(AMPLITUDE)[COUNT].transform("median") * df.groupby(MEAN)[COUNT].transform("median")
 cluster = df.loc[(df[COUNT] / expected).idxmax()]
+# The peak label stands in a blank strip below the lowest row of bins, joined to the peak bin's lower edge
+bin_bottom = df[AMPLITUDE].min() - amp_step * 0.92 / 2
 peak_label = pd.DataFrame(
-    {MEAN: [peak[MEAN]], AMPLITUDE: [peak[AMPLITUDE] + amp_step * 2.0], "label": [f"Peak: {int(peak[COUNT]):,} cycles"]}
+    {MEAN: [peak[MEAN]], AMPLITUDE: [bin_bottom - amp_step * 1.0], "label": [f"Peak: {int(peak[COUNT]):,} cycles"]}
 )
+peak_line = pd.DataFrame(
+    {MEAN: [peak[MEAN]], AMPLITUDE: [peak[AMPLITUDE] - amp_step * 0.92 / 2], "end": [bin_bottom - amp_step * 0.55]}
+)
+amp_breaks = [float(v) for v in np.arange(0, df[AMPLITUDE].max() + amp_step, 50)]
 cluster_label = pd.DataFrame(
     {MEAN: [cluster[MEAN]], AMPLITUDE: [cluster[AMPLITUDE] + amp_step * 2.2], "label": ["Resonance cluster"]}
 )
@@ -118,6 +125,14 @@ plot = (
         .line(f"Amplitude: @{{{AMPLITUDE}}} MPa")
         .line(f"Mean Stress: @{{{MEAN}}} MPa")
         .line(f"Cycles: @{{{COUNT}}}"),
+    )
+    + geom_segment(
+        aes(x=MEAN, y=AMPLITUDE, xend=MEAN, yend="end"),
+        data=peak_line,
+        inherit_aes=False,
+        color=INK,
+        size=0.8,
+        tooltips="none",
     )
     + geom_label(
         aes(x=MEAN, y=AMPLITUDE, label="label"),
@@ -144,9 +159,10 @@ plot = (
         guide=guide_colorbar(barwidth=18, barheight=280, nbin=256),
     )
     + scale_x_continuous(name=MEAN, format="d", expand=[0.02, 0])
-    + scale_y_continuous(name=AMPLITUDE, format="d", expand=[0.02, 0])
+    + scale_y_continuous(name=AMPLITUDE, format="d", breaks=amp_breaks, expand=[0.02, 0])
     + coord_cartesian(
-        xlim=[df[MEAN].min() - mean_step, df[MEAN].max() + mean_step], ylim=[0, df[AMPLITUDE].max() + amp_step]
+        xlim=[df[MEAN].min() - mean_step, df[MEAN].max() + mean_step],
+        ylim=[bin_bottom - amp_step * 1.9, df[AMPLITUDE].max() + amp_step],
     )
     + labs(
         title=title,
@@ -156,7 +172,7 @@ plot = (
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         plot_title=element_text(size=16, face="bold", color=INK),
         plot_subtitle=element_text(size=11, color=INK_SOFT),
         plot_caption=element_text(size=9, color=INK_MUTED),
