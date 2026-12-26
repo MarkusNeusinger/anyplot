@@ -2,50 +2,50 @@ library: d3
 language: javascript
 specification_id: polar-basic
 created: '2026-07-24T23:52:17Z'
-updated: '2026-12-13T12:36:34Z'
+updated: '2026-12-26T10:13:38Z'
 generated_by: claude-sonnet
-workflow_run: 49109647827
+workflow_run: 51932205766
 issue: 800
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Idiomatic d3.lineRadial with curveLinearClosed draws the closed daily cycle straight
-    from the records, with every hour at its true angle and radius and no smoothing
-    past the values
-  - Angle zero at 12 o'clock running clockwise suits the time-of-day data; spokes
-    every 3 hours with labels from d3.utcFormat give regular, standard angular intervals
-  - An inner-radius offset in the radial scale spreads the low overnight values away
-    from the exact center, as the Notes ask
-  - 'Theme tokens are used for all chrome: ink title, inkSoft labels, grid-token rings
-    and spokes, and page-colored marker outlines that flip correctly between light
-    and dark'
-  - A radial gradient fill of the required area (userSpaceOnUse defs) adds depth without
-    competing with the 3 px brand-green outline
-  - 'Clean adaptable structure: role constants, a single Data block ending in records,
-    plot code that reads only data and constants, and null values filtered out of
-    the marks'
+  - Idiomatic d3.lineRadial draws both the open data line (curveLinear, no overshoot)
+    and the half-circle ring arcs, so every reading sits exactly at its wind angle
+    and speed
+  - Zero sits at the center through scaleLinear().domain([0, topValue]), so twice
+    the speed lies twice as far out; d3.tickStep gives the round 2-knot ring step
+    and the rim at 8 knots just beyond the 7.7 maximum
+  - 'The span is chosen from the data: readings within 180° get the right half circle
+    with 0° at the top running clockwise, the convention of a sailing polar diagram,
+    and the ring labels stand on the upright edge where there is no data'
+  - The subtitle names the radius (boat speed in knots) and the angle reference (0°
+    = into the wind), and an angle axis title sits under the drawing
+  - Theme tokens for all chrome (ink, inkSoft, grid, page-colored marker rims) flip
+    correctly between the two renders; native SVG <title> elements give per-point
+    hover labels in the HTML
+  - 'Clean adaptable structure: role constants for the columns, one Data block, plot
+    code that reads only the data and the constants, nulls filtered out'
   weaknesses:
-  - 'Suggestion: the 2.0 kWh ring label sits just below the 12am hour label at the
-    top spoke; a little more gap between them would separate the two scales more clearly.'
-  - 'Suggestion: the spokes and labels are placed with hand-written Math.sin/Math.cos
-    helpers; d3.pointRadial would express the same polar positions more idiomatically.'
+  - 'Suggestion: the rings could be drawn with d3.arc (innerRadius = outerRadius =
+    the ring radius, endAngle from the span) instead of re-setting the radius of a
+    shared lineRadial generator inside the attr callback.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Bold dark title "Household Energy Use by Hour · polar-basic · javascript · d3 · anyplot.ai" centered at the top, about 75 % of the width. Hour labels 12am/3am/6am/9am/12pm/3pm/6pm/9pm in dark grey around the rim, with 12am at the top running clockwise. Ring labels 0.5, 1.0, 1.5 and "2.0 kWh" go up the 12am spoke. Light grey concentric rings and 8 spokes are visible but lighter than the data. All text is readable, with no overlaps.
-      Data: A closed brand-green (#009E73) radial line, 3 px, with 24 green markers that have white outlines. The fill is a soft green radial gradient. The shape is lopsided, with a morning bulge at 7–8am and the evening peak at 7pm (1.85 kWh), and is smallest overnight. A small inner hole keeps the overnight points off the center. There is no callout.
+      Background: Warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: Bold dark title "Sailing Speed by Wind Angle · polar-basic · javascript · d3 · anyplot.ai" at about 77 % of the width, with a grey subtitle "Boat speed (knots) in 12 knots of wind, 0° = into the wind". The right half circle has 0° at the top and 180° at the bottom, angle labels 0°–180° every 30° outside the rim, ring labels 2, 4, 6, 8 just left of the upright edge, and the angle axis title "True wind angle (°)" centered underneath. Rings and spokes are light grey, fainter than the data but visible. All text is readable, with no overlaps; "0°" and the "8" ring label are close but clear of each other.
+      Data: One open brand-green (#009E73) line, 4 px, with 15 green markers (r 8, page-colored rims) from 5.3 kn at 40° up to 7.7 kn around 110° and down to 5.0 kn at 180°. There is no fill. Zero is at the center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Title in light ink, hour and ring labels in light grey, and dark-grey rings and spokes that are subtle but visible. No text is dark on dark.
-      Data: The line and markers use the same #009E73 as the light render. Marker outlines take the dark page color, and the gradient fill reads as a dark green tint. The shape and positions are the same as in the light render.
+      Background: Warm near-black consistent with #1A1A17, not pure black.
+      Chrome: Title in light ink, subtitle, angle labels and ring labels in light grey, rings and spokes in a subtle dark grey that is still visible. No text is dark on dark.
+      Data: The line and markers are the same #009E73 as in the light render; the marker rims take the dark page color. Shape and positions match the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,52 +57,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: 26px title, 18px hour labels, 15px ring labels.
-          All are at or above the JS references and readable in both themes'
+        comment: 'Explicit sizes: 28px title, 22px subtitle and axis title, 20px angle
+          labels, 17px ring labels; all at or above the d3 references and readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with the data. The 2.0 kWh label
-          is close to 12am but clear of it
+        comment: No text collides with text or data; the ring labels sit on the empty
+          upright edge
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24 sparse points as r=6 markers with page-colored outlines on a 3
-          px line. Prominent in both themes
+        comment: 15 sparse readings as r=8 markers with page-colored rims on a 4 px
+          line; prominent in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with strong contrast on both surfaces. No red-green
+        comment: Single green series with strong contrast on both surfaces; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The polar circle fills the square canvas well, the margins are balanced,
-          and nothing is cut off
+        comment: The half circle with title, labels and axis title spans nearly the
+          full canvas height and is centered horizontally; nothing is cut off; the
+          empty sides are inherent to the permitted half circle
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Ring scale carries its unit (kWh), and the angular labels are clock
-          hours
+        comment: Subtitle names boat speed in knots and the 0° reference; angle axis
+          title 'True wind angle (°)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 is identical in both themes. Backgrounds #FAF8F1 / #1A1A17
-          and chrome tokens are theme-correct'
+        comment: '#009E73 identical in both themes; #FAF8F1 / #1A1A17 backgrounds
+          and theme-correct chrome tokens'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,22 +112,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Radial gradient fill denser toward the rim, and page-colored marker
-          rings, beyond the baseline
+        comment: Title / subtitle / axis-title hierarchy, page-colored marker rims,
+          a grid kept clearly behind a heavier data line
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Unit shown only on the outermost ring label, spokes start at the
-          inner hole, and the grid density is chosen for a 24-hour cycle
+        comment: The circle is trimmed to the half the data uses and centered on the
+          canvas; ring labels placed on the data-free upright edge
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The data is displayed. The shape alone carries the morning and evening
-          peaks, and there is no further hierarchy
+        comment: 'Framed as a sailing polar diagram: the subtitle''s ''0° = into the
+          wind'' lets the viewer read the no-go zone and the beam-reach peak directly
+          from the shape'
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +138,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic polar line chart with angle and radius only. One color, no
-          callouts or reference layers
+        comment: Basic polar line chart, angle and radius only, one color, no reference
+          layers or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible rings lighter than the data (C2), 3-hour labels starting
-          at the top (C3), and a non-compressing radial scale (C4) are all present
+        comment: C1 open line in angle order over a partial turn; C2 round rings fainter
+          than the data with labels, rim 8 just beyond 7.7, radius named in the subtitle;
+          C3 degree labels every 30°, 0° at the top as for a vehicle's bow; C4 zero
+          center, evenly spaced ring labels, data uses most of the radius, no fill;
+          C5 one color, nothing extra
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hour maps to angle and kWh maps to radius. Marks sit at their values,
-          the line is linearly closed with no overshoot, and the ticks are readable
+        comment: Angle maps to theta and speed to radius from a zero center; marks
+          sit at their values with linear links; round ring ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with a descriptive prefix. A single series needs
-          no legend (N/A)
+        comment: Correct title with descriptive prefix; single series needs no legend
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -167,21 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: A cyclical daily pattern with an overnight trough and morning and
-          evening peaks shows the polar form well
+        comment: A part-turn series of readings shows the open-line case and a clear
+          directional shape
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Household hourly energy use is neutral and real-world
+        comment: An invented sailing boat's polar in 12 knots of wind is neutral and
+          real-world
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0.33–1.85 kWh per hour is plausible for a household. The spec has
-          no Check values
+        comment: 'Checked against the requested values: 5.3 kn at 40°, 7.6 kn at 100°,
+          5.0 kn at 180° in the data, and the 40° marker reads at about 5.3 on the
+          rings; 5–7.7 kn is plausible for a cruiser in 12 kn of wind'
     code_quality:
       score: 10
       max: 10
@@ -191,8 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script. pointAt, anchorFor, baselineFor and hourLabel
-          are short helpers above their first use
+        comment: Top-to-bottom script; rad, pointAt, anchorFor and baselineFor are
+          short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,20 +212,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity and no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract with an svg sized from ANYPLOT_SIZE.
-          D3 7 join API, no transitions
+        comment: Mount-node contract with an svg sized from ANYPLOT_SIZE; D3 7 join
+          API; no transitions
     library_mastery:
       score: 6
       max: 10
@@ -227,28 +235,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: d3.lineRadial plus curveLinearClosed, scaleLinear().ticks(), selection.join,
-          d3.range and d3.utcFormat for hour labels
+        comment: d3.lineRadial for data and rings, scaleLinear, d3.tickStep for the
+          ring step, selection.join, d3.range
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.lineRadial and a userSpaceOnUse SVG radialGradient in defs for
-          the area fill
+        comment: d3.lineRadial reused for the half-circle ring arcs; native SVG <title>
+          hover labels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:33:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T10:09:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - layer-composition
+  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - gradient-fill
-  - edge-highlighting
+  - minimal-chrome
