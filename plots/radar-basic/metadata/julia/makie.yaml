@@ -2,53 +2,47 @@ library: makie
 language: julia
 specification_id: radar-basic
 created: '2026-07-24T16:17:13Z'
-updated: '2026-12-09T00:48:49Z'
+updated: '2026-12-26T11:46:48Z'
 generated_by: claude-sonnet
-workflow_run: 48197872437
+workflow_run: 51941185667
 issue: 744
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - 'Library draws the data: poly! and scatter! take the player values directly, closed
-    polygons with alpha 0.25 fills and 3 px strokes as the Notes ask'
-  - Gridline value labels drawn last with a page-colored halo (text! strokecolor =
-    PAGE_BG), so they stay readable where Player A's stroke passes the 80 ring
-  - Imprint palette in canonical order with theme tokens threaded through title, labels,
-    grid and legend; both renders theme-correct
-  - 'Adaptable structure: column constants, one Data block binding a DataFrame, a
-    full 8-position palette and missing-value handling'
-  - Realistic, neutral soccer-player comparison where each player leads on three axes
+  - 'Library draws the data: poly!, lines! and scatter! take the hall ratings directly,
+    closed straight-sided polygons with 0.2 fills'
+  - All fills drawn before every outline, so both outlines keep their legend color
+    through the other hall's fill
+  - Ring step and scale maximum computed from the data (1-2-5 steps), giving rings
+    at 2-10 with values in a sector clear of both outlines
+  - 'Subtitle names the kind of number and the scale: mean listener rating from 0
+    (very weak) to 10 (very strong)'
+  - Realistic, neutral concert-hall acoustics scenario where the two halls have clearly
+    opposite profiles
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 270 px sits between the title (y ~ 90 px)
-    and the Speed label (y ~ 360 px) while the hexagon and the legend are pushed toward
-    the bottom → tighten the top so the chart sits under the title (about -0.15 x
-    SCALE_MAX of headroom). Likely cause: limits!() upper y bound 1.48 * SCALE_MAX
-    against a lower bound of -1.22 * SCALE_MAX.'
   - 'Suggestion: a PolarAxis-based construction would show Makie''s native polar machinery
     for the rings and spokes.'
-  - 'Suggestion: a slightly smaller halo (strokewidth around 4) would leave less of
-    a page-colored patch on the fills around the 20-60 labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'radar-basic · julia · makie · anyplot.ai' top center; six attribute labels (Speed, Passing, Shooting, Defense, Stamina, Vision) in dark ink at the outer spoke ends; bold soft-ink gridline values 20-100 along the Speed spoke, each on a page-colored halo above the polygons; frameless horizontal legend Player A / Player B centered under the chart. An empty band of about 270 px between title and Speed label. All text readable.
-      Data: Player A in #009E73 (green fill alpha 0.25, 3 px stroke, 14 px dots), Player B in #C475FD; hexagonal gridlines and spokes in low-alpha ink; polygons closed.
+      Chrome: bold dark title 'radar-basic · julia · makie · anyplot.ai' with a soft-ink subtitle 'Two concert halls, mean listener rating from 0 (very weak) to 10 (very strong)'; six attribute names (Clarity, Intimacy, Loudness, Warmth, Envelopment, Reverberance) in dark ink outside the outer hexagon, clockwise from the top; bold soft-ink ring values 2-10 between the Loudness and Warmth spokes just inside their rings; frameless horizontal legend Chamber hall / Symphony hall under the chart. All text readable.
+      Data: Chamber hall in #009E73 (fill alpha 0.2, 3.5 px outline, 12 px dots), Symphony hall in #C475FD; both outlines drawn above both fills and keep their color all the way round; hexagonal rings and spokes in low-alpha ink. The web spans about 80 % of the height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, attribute labels and legend text in light ink; gridline values in light soft ink on dark halos; no dark-on-dark text.
+      Chrome: title, attribute names and legend in light ink, subtitle and ring values in light soft ink; no dark-on-dark text.
       Data: same #009E73 and #C475FD as the light render; only the fills' blend with the page, the grid and text flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,69 +50,70 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, category labels 15, gridline values 13 bold, legend 14
-          (x2 at save); all readable in both themes
+        comment: Title 20, subtitle 15, attribute labels 17, bold ring values 15,
+          legend 16 (x2 at save); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Gridline value labels carry a page-colored halo drawn above the polygons,
-          so no stroke crosses the digits; no other collisions
+        comment: Ring values sit in the Loudness-Warmth sector clear of both outlines;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14 px markers and 3 px strokes suit 6 axes x 2 series; legend swatches
-          match fill and stroke in both themes
+        comment: 3.5 px outlines and 12 px corner dots drawn above both fills, so
+          each outline keeps its legend color all the way round; legend line samples
+          match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe; strokes and markers add contrast beyond
-          the fills
+        comment: Green vs lavender is CVD-safe; full-color outlines carry the distinction
+          beyond the fills
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square 2400x2400 canvas; legend now centered under the chart, but
-          an empty band of about 270 px separates the title from the Speed label (defect
-          line)
+        passed: true
+        comment: Square 2400x2400; the web spans about 80 % of the height, labels
+          and legend fit with no empty band
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axis titles on a radar; the six attribute labels and the
-          20-100 gridline values are descriptive
+        comment: Attribute names are readable text; subtitle names the kind of number
+          and the scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Player A #009E73, Player B #C475FD; #FAF8F1 / #1A1A17 backgrounds;
+        comment: 'Chamber hall #009E73, Symphony hall #C475FD; #FAF8F1 / #1A1A17 backgrounds;
           identical data colors in both themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint, explicit sizes; nothing
-          beyond it'
+        comment: 'A decided type hierarchy: bold ink title, soft-ink subtitle, larger
+          attribute names, bold soft-ink ring values'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spines and decorations hidden, low-alpha grid; nothing beyond the
-          baseline
+        comment: All fills drawn before every outline so no outline is tinted; ring
+          values placed in a chosen sector clear of the outlines; attribute labels
+          aligned by angle
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,29 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radar chart; no unasked layers in the render
+        comment: Radar chart with two straight-sided closed polygons; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Translucent filled polygons (alpha 0.25), gridlines at 20-100 with
-          values, outer-edge axis labels, distinct colors + legend, closed polygons;
-          C1-C5 met
+        comment: Spokes from the top clockwise in table order, rings 2-10 with values
+          beside them, names outside the last ring, light fills, legend, subtitle
+          with the kind of number; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices sit on their spokes at their values; shared 0-100 scale
-          from the center, no displacement
+        comment: Corners on their spokes at their values; center at 0, the scale's
+          minimum; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend entries Player A / Player
-          B match the series
+        comment: Mandated title; legend entries Chamber hall / Symphony hall match
+          the series
     data_quality:
       score: 15
       max: 15
@@ -166,20 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two players trade leads across six axes, a real multivariate comparison
+        comment: Two halls with opposite profiles trading leads across six axes, using
+          much of the scale
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Soccer player attribute ratings: plausible and neutral'
+        comment: 'Invented concert halls rated on real acoustic qualities: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 ratings with values 65-90, plausible for player attributes;
-          the spec has no Check values
+        comment: Mean ratings 2.7-8.5 on 0-10; checked the rings land at 2,4,...,10
+          and the Clarity 7.8 / Envelopment 8.5 corners read off correctly; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data block -> Plot -> Save at top level,
-          no functions
+        comment: Imports -> constants -> Data -> Plot -> Save at top level; only a
+          do-block passed to map
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,20 +200,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors (colorant) and DataFrames all used
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no dead code
+        comment: Ring step computed from the data; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) on the 1200x1200
-          square canvas, current API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) on 1200x1200, current
+          API
     library_mastery:
       score: 4
       max: 10
@@ -225,8 +223,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Library draws the data (poly!/scatter! with the values) on an Axis
-          with DataAspect, legend built from plot labels; idiomatic but no more
+        comment: Library draws the data (poly!/lines!/scatter! with the values) on
+          an Axis with DataAspect, Legend from plot labels; idiomatic but no more
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,20 +233,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T00:45:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-26T11:35:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - annotations
+  - manual-ticks
   - layer-composition
   patterns:
-  - iteration-over-groups
   - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
   - minimal-chrome
-  - edge-highlighting
-  - grid-styling
