@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -12,6 +12,7 @@ import sys
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 
+import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
@@ -19,9 +20,9 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_label,
     geom_point,
     geom_segment,
-    geom_text,
     ggplot,
     labs,
     scale_color_manual,
@@ -38,50 +39,72 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
+# Dot width: 46 px at 400 dpi is 8.28 pt
+DOT_SIZE = 4.68
+
 # Imprint palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-DEPARTMENT = "Department"  # role: category
-BEFORE = "Before"  # role: start_value
-AFTER = "After"  # role: end_value
+BOOK = "Book"  # role: category
+CRITICS = "Critics"  # role: start_value
+READERS = "Readers"  # role: end_value
 
-# Data: employee satisfaction before and after policy changes; replace with e.g. df = pd.read_csv("scores.csv")
+# Data: mean rating (0 to 10) of ten invented books by critics and by readers; replace with e.g. df = pd.read_csv("ratings.csv")
 df = pd.DataFrame(
     {
-        DEPARTMENT: ["Engineering", "Marketing", "Sales", "HR", "Finance", "Operations", "Customer Support", "Product"],
-        BEFORE: [65, 58, 72, 45, 68, 52, 40, 75],
-        AFTER: [82, 71, 78, 73, 75, 68, 62, 88],
+        BOOK: [
+            "Salt Harbor Winter",
+            "The Glass Orchard",
+            "Midnight Cartographers",
+            "A Quiet Lighthouse",
+            "Paper Kingdoms",
+            "Ember and Ash",
+            "The Long Meridian",
+            "Hollow Crown Road",
+            "Velvet Archipelago",
+            "Distant Clockwork Sea",
+        ],
+        CRITICS: [5.6, 6.1, 4.4, 7.0, 6.5, 5.2, 8.9, 7.8, 8.2, 8.1],
+        READERS: [8.5, 8.4, 6.2, 8.4, 7.4, 5.3, 8.4, 6.6, 6.3, 5.4],
     }
 )
 
 # Plot: reads only df and the constants above
-df_segments = df.assign(diff=df[AFTER] - df[BEFORE], label_x=(df[BEFORE] + df[AFTER]) / 2).sort_values(
-    "diff", kind="stable"
-)
-df_segments["label"] = df_segments["diff"].map(lambda d: f"{d:+.0f}")
-order = df_segments[DEPARTMENT].tolist()
-df_segments[DEPARTMENT] = pd.Categorical(df_segments[DEPARTMENT], categories=order, ordered=True)
+df_segments = df.assign(diff=(df[READERS] - df[CRITICS]).round(1)).sort_values("diff", kind="stable")
+df_segments["label"] = df_segments["diff"].map(lambda d: "0.0" if d == 0 else f"{d:+.1f}".replace("-", "\u2212"))
+df_segments["label_x"] = df_segments[READERS] + df_segments["diff"].map(lambda d: -0.15 if d < 0 else 0.15)
+df_segments["label_ha"] = df_segments["diff"].map(lambda d: "right" if d < 0 else "left")
+order = df_segments[BOOK].tolist()
+df_segments[BOOK] = pd.Categorical(df_segments[BOOK], categories=order, ordered=True)
 
-df_points = df_segments.melt(id_vars=DEPARTMENT, value_vars=[BEFORE, AFTER], var_name="period", value_name="value")
-df_points["period"] = pd.Categorical(df_points["period"], categories=[BEFORE, AFTER], ordered=True)
+df_points = df_segments.melt(id_vars=BOOK, value_vars=[CRITICS, READERS], var_name="group", value_name="value")
+df_points["group"] = pd.Categorical(df_points["group"], categories=[CRITICS, READERS], ordered=True)
 
-axis_lo = int(df[[BEFORE, AFTER]].min().min() // 10 * 10 - 10)
-axis_hi = int(-(-df[[BEFORE, AFTER]].max().max() // 10) * 10 + 10)
+axis_lo = int(np.floor(df[[CRITICS, READERS]].min().min() - 0.8))
+axis_hi = int(np.ceil(df[[CRITICS, READERS]].max().max() + 0.8))
 
 plot = (
     ggplot()
     + geom_segment(
-        aes(x=BEFORE, xend=AFTER, y=DEPARTMENT, yend=DEPARTMENT), data=df_segments, color=INK_SOFT, size=0.8, alpha=0.5
+        aes(x=CRITICS, xend=READERS, y=BOOK, yend=BOOK), data=df_segments, color=INK_SOFT, size=0.8, alpha=0.5
     )
-    + geom_point(aes(x="value", y=DEPARTMENT, color="period"), data=df_points, size=4.0)
-    + geom_text(aes(x="label_x", y=DEPARTMENT, label="label"), data=df_segments, color=INK_MUTED, size=6.5, nudge_y=0.3)
-    + scale_color_manual(values=IMPRINT_PALETTE, limits=[BEFORE, AFTER])
-    + scale_x_continuous(limits=(axis_lo, axis_hi), breaks=list(range(axis_lo, axis_hi + 1, 10)))
+    + geom_point(aes(x="value", y=BOOK, color="group"), data=df_points, size=DOT_SIZE, stroke=0)
+    + geom_label(
+        aes(x="label_x", y=BOOK, label="label", ha="label_ha"),
+        data=df_segments,
+        color=INK_SOFT,
+        fill=PAGE_BG,
+        size=8,
+        label_size=0,
+        boxstyle="square,pad=0.15",
+    )
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=[CRITICS, READERS])
+    + scale_x_continuous(limits=(axis_lo, axis_hi), breaks=list(range(axis_lo, axis_hi + 1)))
     + labs(
-        x="Satisfaction Score",
-        y=DEPARTMENT,
-        title="Employee Satisfaction · dumbbell-basic · python · plotnine · anyplot.ai",
+        x="Mean rating (0 to 10)",
+        y="",
+        title="Book Ratings · dumbbell-basic · python · plotnine · anyplot.ai",
         color="",
     )
     + theme_minimal()
@@ -95,10 +118,10 @@ plot = (
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_title=element_text(color=INK),
+        legend_title=element_blank(),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_background=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
-        legend_position="right",
+        legend_position="top",
         panel_grid_major_x=element_line(color=INK, size=0.3, alpha=0.10),
         panel_grid_minor=element_blank(),
         panel_grid_major_y=element_blank(),
