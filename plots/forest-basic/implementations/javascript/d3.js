@@ -1,7 +1,7 @@
 // anyplot.ai
 // forest-basic: Meta-Analysis Forest Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -11,56 +11,59 @@ const inkMuted = theme === "dark" ? "#A8A79F" : "#6B6A63";
 // Constants
 const NULL_EFFECT = 1; // a risk ratio of 1 means no effect
 const Z95 = 1.96; // normal quantile behind a 95% interval
-const POOLED_LABEL = "Pooled Estimate";
+const POOLED_LABEL = "Pooled estimate";
+const MAX_RADIUS = 17; // radius of the heaviest trial; area follows weight
 
 // Columns: set these to your data's column names
-const STUDY = "Study"; // role: study
+const STUDY = "Trial"; // role: study
 const EFFECT = "Risk ratio"; // role: effect_size
 const LOWER = "Lower 95% CI"; // role: ci_lower
 const UPPER = "Upper 95% CI"; // role: ci_upper
-const WEIGHT = "Weight (%)"; // role: weight
 
-// Data: replace this block with your own records, one object per study
-// Meta-analysis of 14 RCTs: antihypertensive therapy vs. placebo, risk ratio
-// for stroke incidence, in chronological order of publication.
+// Data: replace this block with your own records, one object per trial
+// Fourteen invented garden trials: risk ratio of slug damage to lettuces with
+// a copper barrier versus none, ordered from the lowest ratio to the highest.
 const data = [
-  { [STUDY]: "Chen 2005", [EFFECT]: 0.85, [LOWER]: 0.62, [UPPER]: 1.16, [WEIGHT]: 4.8 },
-  { [STUDY]: "Patel 2006", [EFFECT]: 0.71, [LOWER]: 0.55, [UPPER]: 0.92, [WEIGHT]: 7.1 },
-  { [STUDY]: "Nakamura 2007", [EFFECT]: 0.93, [LOWER]: 0.68, [UPPER]: 1.27, [WEIGHT]: 5.0 },
-  { [STUDY]: "Kowalski 2008", [EFFECT]: 0.66, [LOWER]: 0.48, [UPPER]: 0.91, [WEIGHT]: 6.3 },
-  { [STUDY]: "Silva 2009", [EFFECT]: 0.79, [LOWER]: 0.61, [UPPER]: 1.02, [WEIGHT]: 8.2 },
-  { [STUDY]: "Andersen 2010", [EFFECT]: 0.58, [LOWER]: 0.39, [UPPER]: 0.86, [WEIGHT]: 4.1 },
-  { [STUDY]: "Martins 2011", [EFFECT]: 0.88, [LOWER]: 0.7, [UPPER]: 1.11, [WEIGHT]: 9.5 },
-  { [STUDY]: "Okafor 2012", [EFFECT]: 0.62, [LOWER]: 0.44, [UPPER]: 0.87, [WEIGHT]: 5.7 },
-  { [STUDY]: "Lindqvist 2013", [EFFECT]: 0.95, [LOWER]: 0.73, [UPPER]: 1.24, [WEIGHT]: 6.9 },
-  { [STUDY]: "Dubois 2014", [EFFECT]: 0.7, [LOWER]: 0.52, [UPPER]: 0.94, [WEIGHT]: 7.8 },
-  { [STUDY]: "Yamamoto 2015", [EFFECT]: 0.81, [LOWER]: 0.64, [UPPER]: 1.03, [WEIGHT]: 10.1 },
-  { [STUDY]: "Novak 2016", [EFFECT]: 0.68, [LOWER]: 0.49, [UPPER]: 0.95, [WEIGHT]: 5.4 },
-  { [STUDY]: "Reyes 2017", [EFFECT]: 0.9, [LOWER]: 0.71, [UPPER]: 1.14, [WEIGHT]: 8.6 },
-  { [STUDY]: "Larsson 2019", [EFFECT]: 0.77, [LOWER]: 0.6, [UPPER]: 0.99, [WEIGHT]: 9.5 },
+  { [STUDY]: "Hartley 2019", [EFFECT]: 0.3, [LOWER]: 0.14, [UPPER]: 0.66 },
+  { [STUDY]: "Brandt 2018", [EFFECT]: 0.37, [LOWER]: 0.18, [UPPER]: 0.78 },
+  { [STUDY]: "Tilley 2021", [EFFECT]: 0.44, [LOWER]: 0.29, [UPPER]: 0.66 },
+  { [STUDY]: "Moreau 2017", [EFFECT]: 0.49, [LOWER]: 0.27, [UPPER]: 0.88 },
+  { [STUDY]: "Ferreira 2020", [EFFECT]: 0.51, [LOWER]: 0.36, [UPPER]: 0.73 },
+  { [STUDY]: "Lindgren 2016", [EFFECT]: 0.58, [LOWER]: 0.36, [UPPER]: 0.95 },
+  { [STUDY]: "Whitcombe 2022", [EFFECT]: 0.6, [LOWER]: 0.45, [UPPER]: 0.81 },
+  { [STUDY]: "Kovacs 2015", [EFFECT]: 0.66, [LOWER]: 0.35, [UPPER]: 1.26 },
+  { [STUDY]: "Aldridge 2020", [EFFECT]: 0.68, [LOWER]: 0.46, [UPPER]: 1.01 },
+  { [STUDY]: "Santos 2018", [EFFECT]: 0.74, [LOWER]: 0.43, [UPPER]: 1.28 },
+  { [STUDY]: "Ndlovu 2022", [EFFECT]: 0.77, [LOWER]: 0.55, [UPPER]: 1.07 },
+  { [STUDY]: "Peretti 2016", [EFFECT]: 0.88, [LOWER]: 0.44, [UPPER]: 1.75 },
+  { [STUDY]: "Gallagher 2019", [EFFECT]: 0.97, [LOWER]: 0.61, [UPPER]: 1.55 },
+  { [STUDY]: "Osei 2017", [EFFECT]: 1.1, [LOWER]: 0.5, [UPPER]: 2.41 },
 ];
 
 // Plot: reads only data and the constants above
-const margin = { top: 110, right: 70, bottom: 110, left: 230 };
+const margin = { top: 100, right: 60, bottom: 110, left: 200 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 // Rows with a complete interval are drawn and pooled; a missing value is skipped
-const drawn = data.filter((d) => d[EFFECT] != null && d[LOWER] != null && d[UPPER] != null);
+const complete = data.filter((d) => d[EFFECT] != null && d[LOWER] != null && d[UPPER] != null);
 
-// Fixed-effect inverse-variance pooling on the log scale
-const pool = drawn.map((d) => {
+// Fixed-effect inverse-variance weights from the intervals, on the log scale
+const drawn = complete.map((d) => {
   const se = (Math.log(d[UPPER]) - Math.log(d[LOWER])) / (2 * Z95);
-  return { w: 1 / (se * se), y: Math.log(d[EFFECT]) };
+  return { ...d, w: 1 / (se * se), y: Math.log(d[EFFECT]) };
 });
-const poolW = d3.sum(pool, (p) => p.w);
-const poolMean = d3.sum(pool, (p) => p.w * p.y) / poolW;
+const poolW = d3.sum(drawn, (d) => d.w);
+const poolMean = d3.sum(drawn, (d) => d.w * d.y) / poolW;
 const poolSe = 1 / Math.sqrt(poolW);
 const pooled = {
+  [STUDY]: POOLED_LABEL,
   [EFFECT]: Math.exp(poolMean),
   [LOWER]: Math.exp(poolMean - Z95 * poolSe),
   [UPPER]: Math.exp(poolMean + Z95 * poolSe),
 };
+const fmt = d3.format(".2f");
+const figures = (d) => `${fmt(d[EFFECT])} (${fmt(d[LOWER])} to ${fmt(d[UPPER])})`;
 
 const rows = [...drawn.map((d) => d[STUDY]), POOLED_LABEL];
 const lows = [...drawn.map((d) => d[LOWER]), pooled[LOWER]];
@@ -72,13 +75,11 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 // Scales
 const x = d3
   .scaleLog()
-  .domain([Math.min(d3.min(lows), NULL_EFFECT) * 0.9, Math.max(d3.max(highs), NULL_EFFECT) * 1.25])
+  .domain([Math.min(d3.min(lows), NULL_EFFECT) * 0.9, Math.max(d3.max(highs), NULL_EFFECT) * 1.1])
   .range([0, iw]);
-const y = d3.scaleBand().domain(rows).range([0, ih]).padding(0.35);
-const r = d3
-  .scaleSqrt()
-  .domain(d3.extent(drawn, (d) => d[WEIGHT]))
-  .range([7, 15]);
+const y = d3.scaleBand().domain(rows).range([0, ih]).padding(0.2);
+// Area proportional to weight: radius grows with the square root, from zero
+const r = d3.scaleSqrt().domain([0, d3.max(drawn, (d) => d.w)]).range([0, MAX_RADIUS]);
 const rowCenter = (name) => y(name) + y.bandwidth() / 2;
 
 // Null-effect reference line
@@ -93,13 +94,13 @@ g.append("line")
 
 g.append("text")
   .attr("x", x(NULL_EFFECT))
-  .attr("y", -16)
+  .attr("y", -14)
   .attr("text-anchor", "middle")
   .attr("fill", inkMuted)
-  .style("font-size", "13px")
-  .text(`RR = ${NULL_EFFECT} (no effect)`);
+  .style("font-size", "16px")
+  .text("No effect");
 
-// Per-study whiskers, end caps and weight-sized markers
+// Per-trial whiskers, end caps and weight-sized markers
 const capH = 7;
 const study = g
   .selectAll("g.study")
@@ -130,14 +131,14 @@ study
 study
   .append("circle")
   .attr("cx", (d) => x(d[EFFECT]))
-  .attr("r", (d) => (d[WEIGHT] == null ? r.range()[0] : r(d[WEIGHT])))
+  .attr("r", (d) => r(d.w))
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
 // Pooled estimate diamond: width spans the CI, height fixed
 const pyc = rowCenter(POOLED_LABEL);
-const halfH = (y.bandwidth() / 2) * 0.8;
+const halfH = (y.bandwidth() / 2) * 0.85;
 g.selectAll("polygon.pooled")
   .data([pooled])
   .join("polygon")
@@ -154,13 +155,26 @@ g.selectAll("polygon.pooled")
   )
   .attr("fill", t.ink);
 
+// Hover: a transparent band over each row, including the diamond's, with name and figures
+g.selectAll("rect.hover")
+  .data([...drawn, pooled])
+  .join("rect")
+  .attr("class", "hover")
+  .attr("x", 0)
+  .attr("y", (d) => y(d[STUDY]))
+  .attr("width", iw)
+  .attr("height", y.bandwidth())
+  .attr("fill", "transparent")
+  .append("title")
+  .text((d) => `${d[STUDY]}: ${figures(d)}`);
+
 // Axes
-const xTicks = [0.4, 0.5, 0.75, 1, 1.5].filter((v) => v >= x.domain()[0] && v <= x.domain()[1]);
+const xTicks = [0.2, 0.5, 1, 2].filter((v) => v >= x.domain()[0] && v <= x.domain()[1]);
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).tickValues(xTicks).tickFormat(d3.format(".2~f")).tickSizeOuter(0));
-xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
+  .call(d3.axisBottom(x).tickValues(xTicks).tickFormat(d3.format("~g")).tickSizeOuter(0));
+xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
 xAxis.selectAll("line").attr("stroke", t.grid);
 xAxis.select(".domain").attr("stroke", t.inkSoft);
 
@@ -168,7 +182,7 @@ const yAxis = g.append("g").call(d3.axisLeft(y).tickSize(0));
 yAxis
   .selectAll("text")
   .attr("fill", (d) => (d === POOLED_LABEL ? t.ink : t.inkSoft))
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .style("font-weight", (d) => (d === POOLED_LABEL ? "600" : "400"));
 yAxis.select(".domain").attr("stroke", t.inkSoft);
 
@@ -176,19 +190,19 @@ yAxis.select(".domain").attr("stroke", t.inkSoft);
 svg
   .append("text")
   .attr("x", margin.left + iw / 2)
-  .attr("y", height - 34)
+  .attr("y", height - 30)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "16px")
-  .text("Risk Ratio (95% CI, log scale)");
+  .style("font-size", "18px")
+  .text("Risk ratio of slug damage, copper barrier to no barrier (95% CI, log scale)");
 
 // Title
 svg
   .append("text")
   .attr("x", width / 2)
-  .attr("y", 50)
+  .attr("y", 46)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "22px")
+  .style("font-size", "20px")
   .style("font-weight", "600")
-  .text("forest-basic · javascript · d3 · anyplot.ai");
+  .text("Copper Barriers Against Slugs · forest-basic · javascript · d3 · anyplot.ai");
