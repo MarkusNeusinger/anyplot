@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -143,14 +143,18 @@ style = Style(
     colors=tuple(IMPRINT_PALETTE[:n_sets] * 2),
     value_colors=(INK,) * 16,
     value_label_font_size=56,
-    opacity=0.45,
-    opacity_hover=0.6,
-    title_font_size=66,
+    opacity=0.25,
+    opacity_hover=0.35,
+    dot_opacity=0,
+    stroke_opacity="1",
+    title_font_size=56,
     value_font_size=60,
-    stroke_width=5,
+    tooltip_font_size=56,
+    stroke_width=10,
 )
 
 title = "venn-basic · python · pygal · anyplot.ai"
+subtitle = f"Channels that survey respondents follow, {sum(regions.values())} people altogether"
 
 
 def circle_points(c, r, baseline):
@@ -175,7 +179,7 @@ chart = pygal.XY(
     show_y_guides=False,
     show_x_labels=False,
     show_y_labels=False,
-    title=title,
+    title=f"{title}\n{subtitle}",
     margin=60,
     explicit_size=True,
     xrange=(x_lo, x_hi),
@@ -205,6 +209,17 @@ counts = [
     {"value": (anchors[m][0] - nudge, anchors[m][1] + nudge), "label": str(count)} for m, count in regions.items()
 ]
 chart.add("Counts", counts, fill=False, stroke=False, show_dots=True, dots_size=0)
+# One invisible hover target per region: its tooltip names the sets and the count
+for members, count in regions.items():
+    only = " only" if len(members) < n_sets else ""
+    chart.add(
+        " and ".join(set_names[i] for i in members) + only,
+        [{"value": anchors[members], "formatter": lambda _, count=count: f"{count} respondents"}],
+        fill=False,
+        stroke=False,
+        show_dots=True,
+        dots_size=45,
+    )
 names = [
     {"value": (p[0] - nudge, p[1] + nudge), "label": f"{name} ({inclusive[frozenset([name])]})"}
     for name, p in zip(set_names, name_pos, strict=True)
