@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circos-basic: Circos Plot
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-26
@@ -135,7 +135,9 @@ for i, name in enumerate(names):
             fillcolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
             line={"color": PAGE_BG, "width": 0.8},
             mode="lines",
-            hoverinfo="name",
+            hoveron="fills",
+            hoverinfo="text",
+            text=name,
             name=name,
             showlegend=False,
         )
@@ -181,7 +183,7 @@ for i, name in enumerate(names):
                 line={"color": line_color, "width": 0.4},
                 hoveron="fills",
                 hoverinfo=hover,
-                hovertext=f"{name}: {track[i]:g}% of beds occupied",
+                text=f"{name}: {track[i]:g}% of beds occupied",
                 showlegend=False,
             )
         )
@@ -214,7 +216,7 @@ for r in np.argsort(-values):
             line={"color": PAGE_BG, "width": 0.4},
             hoveron="fills",
             hoverinfo="text",
-            hovertext=hover,
+            text=hover,
             showlegend=False,
         )
     )
