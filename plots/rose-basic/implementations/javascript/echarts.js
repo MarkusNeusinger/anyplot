@@ -124,6 +124,7 @@ chart.setOption({
         position: "inside",
         formatter: (p) => String(p.value[0]),
         color: t.inkSoft,
+        opacity: 1,
         fontSize: 16,
         backgroundColor: t.pageBg,
         padding: [2, 5],
