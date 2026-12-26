@@ -1,7 +1,7 @@
 """anyplot.ai
 rose-basic: Basic Rose Chart
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 81/100 | Updated: 2026-12-26
+Quality: pending | Updated: 2026-12-26
 """
 
 import os
