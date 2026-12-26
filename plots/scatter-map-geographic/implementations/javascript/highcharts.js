@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-map-geographic: Scatter Map with Geographic Points
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 81/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -40,7 +40,14 @@ const MIN_DEPTH = 5;
 const MAX_DEPTH = 300;
 const POINT_COUNT = 170;
 
-const epicenters = [];
+// Columns
+const LON = "Longitude (°E)"; // role: x
+const LAT = "Latitude (°N)"; // role: y
+const MAGNITUDE = "Magnitude"; // role: size
+const DEPTH = "Depth (km)"; // role: value
+
+// Data
+const data = [];
 for (let i = 0; i < POINT_COUNT; i++) {
   const along = (rand() * 0.9 + i / POINT_COUNT * 0.1 * (POINT_COUNT - 1) / POINT_COUNT) % 1;
   const span = along * (ANCHORS.length - 1);
@@ -61,7 +68,7 @@ for (let i = 0; i < POINT_COUNT; i++) {
   // Gutenberg-Richter-like skew: many small quakes, few large ones.
   const magnitude = Math.min(MAX_MAG, MIN_MAG + -Math.log(1 - rand() * 0.98) * 0.55);
 
-  epicenters.push({ lon, lat, magnitude, depth });
+  data.push({ [LON]: lon, [LAT]: lat, [MAGNITUDE]: magnitude, [DEPTH]: depth });
 }
 
 // --- Helpers: size + color encoding -----------------------------------------
@@ -70,31 +77,27 @@ function sizeForMagnitude(magnitude) {
   return 4 + frac * 16;
 }
 
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function lerpColor(hexA, hexB, frac) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  const rgb = a.map((c, i) => Math.round(c + (b[i] - c) * frac));
-  return `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+// the color at v (0..1) along the [position, hex] stops, blended linearly in sRGB
+function rampAt(stops, v) {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
 }
 
 function colorForDepth(depth, alpha) {
-  const frac = (depth - MIN_DEPTH) / (MAX_DEPTH - MIN_DEPTH);
-  const hex = lerpColor(t.seq[0], t.seq[1], Math.min(1, Math.max(0, frac)));
-  const [r, g, b] = hexToRgb(hex);
+  const [r, g, b] = rampAt(t.seqMarks, (depth - MIN_DEPTH) / (MAX_DEPTH - MIN_DEPTH));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// The Java-Banda segment of the belt (idx 8-9 in ANCHORS) packs the most
-// points into the smallest lon/lat span, so circles blur into a blob there
-// even with alpha blending. Shrink + lighten markers inside that box only.
-const DENSE_ZONE = { lonMin: 100, lonMax: 132, latMin: -12, latMax: 4 };
-function inDenseZone(lon, lat) {
-  return lon >= DENSE_ZONE.lonMin && lon <= DENSE_ZONE.lonMax && lat >= DENSE_ZONE.latMin && lat <= DENSE_ZONE.latMax;
+// Wherever epicenters crowd together (Zagros, Hindu Kush, Java-Banda) circles
+// fuse into a blob even with alpha blending, so markers shrink and lighten in
+// proportion to the number of neighbors within a fixed lon/lat radius.
+const CROWD_RADIUS = 4;
+function neighbors(row) {
+  return data.filter((o) => o !== row && Math.hypot(o[LON] - row[LON], o[LAT] - row[LAT]) < CROWD_RADIUS).length;
 }
 
 // --- Chart -------------------------------------------------------------------
@@ -102,15 +105,15 @@ const epicenterSeries = {
   type: "scatter",
   name: "Epicenters",
   showInLegend: false,
-  data: epicenters.map((e) => {
-    const dense = inDenseZone(e.lon, e.lat);
+  data: data.map((d) => {
+    const crowd = Math.min(1, neighbors(d) / 14);
     return {
-      x: e.lon,
-      y: e.lat,
-      custom: { magnitude: e.magnitude, depth: e.depth },
+      x: d[LON],
+      y: d[LAT],
+      custom: { magnitude: d[MAGNITUDE], depth: d[DEPTH] },
       marker: {
-        radius: sizeForMagnitude(e.magnitude) * (dense ? 0.7 : 1),
-        fillColor: colorForDepth(e.depth, dense ? 0.55 : 0.78),
+        radius: sizeForMagnitude(d[MAGNITUDE]) * (1 - 0.35 * crowd),
+        fillColor: colorForDepth(d[DEPTH], 0.8 - 0.25 * crowd),
         lineColor: t.pageBg,
         lineWidth: 1,
       },
@@ -150,21 +153,46 @@ const magnitudeLegend = [
   marker: { radius: sizeForMagnitude(bin.magnitude), fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 1 },
 }));
 
-// --- Geographic context (SVGRenderer, since highmaps is off-limits) ---------
-// Simplified landmass silhouettes (lon/lat polygons, deliberately coarse —
-// this is visual orientation, not a surveyed coastline) for the regions the
-// belt crosses: S. Europe/N. Africa, Middle East, India, mainland SE Asia,
-// Sumatra, Java. Drawn on chart.events.render via renderer.path() + toPixels()
-// so it re-projects with the axes — a Highcharts-native technique with no
-// direct equivalent in a generic <canvas>-based chart library.
+// Simplified landmass silhouettes (lon/lat polygons, hand-traced and rounded
+// by corner cutting) for the land the belt crosses. Drawn on
+// chart.events.render via renderer.path() + toPixels() so it re-projects with
+// the axes — core Highcharts has no map module.
 const LANDMASSES = [
+  // S. Europe / N. Africa, Middle East, India, mainland SE Asia (coarse)
   [[-20, 50], [-20, 36], [-9, 36], [-9, 30], [10, 30], [10, 36], [20, 36], [20, 32], [36, 32], [36, 42], [20, 44], [0, 44], [-10, 44], [-20, 50]],
   [[36, 32], [36, 12], [44, 12], [50, 18], [56, 25], [56, 32], [70, 38], [75, 38], [75, 30], [68, 24], [60, 25], [50, 30], [44, 30], [36, 32]],
   [[68, 24], [72, 20], [73, 8], [80, 8], [80, 20], [88, 22], [92, 26], [97, 27], [97, 20], [92, 22], [85, 26], [80, 26], [73, 24], [68, 24]],
   [[92, 26], [97, 27], [105, 23], [108, 16], [105, 10], [100, 7], [97, 15], [94, 16], [92, 20], [92, 26]],
-  [[95, 6], [99, 4], [105, -3], [103, -6], [99, 0], [95, 3], [95, 6]],
-  [[105, -6], [112, -8], [115, -9], [114, -7], [108, -6], [105, -6]],
+  // Sumatra
+  [[95.3, 5.6], [98, 4.2], [100.5, 2], [103.5, -0.5], [106, -3], [106, -5.8], [104.5, -5.8], [102, -4], [100.3, -1], [98.5, 1.5], [97, 3], [95.3, 5.6]],
+  // Java and Bali
+  [[105.2, -6.8], [106, -5.9], [108, -6.3], [111, -6.5], [112.5, -6.9], [114.5, -7.7], [115.5, -8.4], [113, -8.4], [110, -8], [107, -7.5], [105.2, -6.8]],
+  // Borneo
+  [[109, 1.6], [111, 1.8], [113.5, 3.2], [116, 6.8], [119, 5.2], [118, 2.5], [117.8, 0.5], [116.5, -2], [116, -3.8], [114, -3.5], [111, -3.2], [110, -2], [109, 1.6]],
+  // Sulawesi
+  [[119.5, -5.5], [120.4, -2.8], [119.8, -0.8], [121, 0.8], [124.8, 1.5], [123, 0], [121.5, -1.2], [123, -3], [122, -4.7], [120.5, -5.5], [119.5, -5.5]],
+  // New Guinea, west to the Banda arc
+  [[131, -0.8], [134, -0.8], [136, -2.5], [139, -3], [141, -2.6], [144.5, -3.8], [146.5, -8], [146.5, -15], [143, -9.2], [141, -9.2], [138, -8.4], [137, -5.5], [133, -4], [131, -0.8]],
+  // Japan (Honshu and Kyushu)
+  [[130.5, 31.5], [132, 33.5], [135, 33.8], [138, 34.6], [140.8, 35.5], [141, 38.5], [142, 40.5], [140, 41], [139.5, 38], [136.5, 37], [135.5, 35.7], [132, 35.5], [130, 33.6], [130.5, 31.5]],
 ];
+
+// Two rounds of corner cutting round the hand-traced vertices into coast-like curves
+function smoothPolygon(points, iterations) {
+  let pts = points;
+  for (let iter = 0; iter < iterations; iter++) {
+    const refined = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i];
+      const [x1, y1] = pts[i + 1];
+      refined.push([x0 + 0.25 * (x1 - x0), y0 + 0.25 * (y1 - y0)]);
+      refined.push([x0 + 0.75 * (x1 - x0), y0 + 0.75 * (y1 - y0)]);
+    }
+    refined.push(refined[0]);
+    pts = refined;
+  }
+  return pts;
+}
 
 function drawGeoContext(chart) {
   if (chart.customGeo) {
@@ -186,7 +214,7 @@ function drawGeoContext(chart) {
   LANDMASSES.forEach((poly) => {
     chart.customGeo.push(
       chart.renderer
-        .path(toPath(poly))
+        .path(toPath(smoothPolygon(poly, 2)))
         .attr({ fill: t.grid, "fill-opacity": 0.4, stroke: t.inkSoft, "stroke-width": 1, "stroke-opacity": 0.35, zIndex: 1 })
         .clip(chart.customClip)
         .add()
@@ -206,8 +234,8 @@ function drawGeoContext(chart) {
   // Callout labeling the densest cluster (Java-Banda) for orientation,
   // anchored above the cluster in open space so it clears both the markers
   // and the trailing Banda-deep point further along the belt.
-  const calloutX = xAxis.toPixels(112) - 10;
-  const calloutY = yAxis.toPixels(8);
+  const calloutX = xAxis.toPixels(108);
+  const calloutY = yAxis.toPixels(7);
   chart.customGeo.push(
     chart.renderer
       .text("Java–Banda cluster", calloutX, calloutY)
@@ -218,6 +246,7 @@ function drawGeoContext(chart) {
 }
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -240,7 +269,7 @@ Highcharts.chart("container", {
     min: -20,
     max: 145,
     tickInterval: 20,
-    title: { text: "Longitude (°E)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: LON, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -253,7 +282,7 @@ Highcharts.chart("container", {
     tickInterval: 10,
     startOnTick: false,
     endOnTick: false,
-    title: { text: "Latitude (°N)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: LAT, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
