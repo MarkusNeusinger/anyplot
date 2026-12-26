@@ -74,7 +74,7 @@ const data = [
 // --- Force-directed layout (Fruchterman-Reingold), computed in-memory ------
 // Highcharts core has no networkgraph module, so the physics simulation runs
 // here and the result is plotted as plain scatter points + line segments.
-let lcgState = 42;
+let lcgState = 586;
 const nextRandom = () => {
   lcgState = (lcgState * 1103515245 + 12345) & 0x7fffffff;
   return lcgState / 0x7fffffff;
@@ -94,8 +94,7 @@ const positions = nodeIds.map(() => ({
 }));
 
 const k = 0.75 * Math.sqrt((FIELD * FIELD) / nodeCount);
-const gravity = 0.09; // pull-to-center so loosely-connected nodes don't drift too far
-const bound = FIELD * 0.38; // hard wall — keeps a single weak leaf from stretching the frame
+const gravity = 0.12; // pull-to-center so loosely-connected nodes don't drift too far
 const iterations = 500;
 let temperature = FIELD / 10;
 
@@ -134,13 +133,13 @@ for (let iter = 0; iter < iterations; iter += 1) {
     disp[i].y -= positions[i].y * gravity;
   }
 
-  // Apply capped displacement, cooling the temperature over time, then clamp
-  // to a hard boundary so no single weakly-attached node can stretch the frame.
+  // Apply capped displacement, cooling the temperature over time. Nothing but
+  // the forces places a node: there is no wall that could line nodes up.
   for (let i = 0; i < nodeCount; i += 1) {
     const dist = Math.sqrt(disp[i].x ** 2 + disp[i].y ** 2) || 0.01;
     const capped = Math.min(dist, temperature);
-    positions[i].x = Math.max(-bound, Math.min(bound, positions[i].x + (disp[i].x / dist) * capped));
-    positions[i].y = Math.max(-bound, Math.min(bound, positions[i].y + (disp[i].y / dist) * capped));
+    positions[i].x += (disp[i].x / dist) * capped;
+    positions[i].y += (disp[i].y / dist) * capped;
   }
   temperature *= 0.99;
 }
@@ -154,10 +153,10 @@ const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
 const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
 positions.forEach((p) => { p.x -= centerX; p.y -= centerY; });
 
-const extent = Math.max(...positions.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) * 1.08;
+// Room beyond the outermost node for its radius and the name beside it.
+const extent = Math.max(...positions.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) * 1.2;
 
 const maxDegree = Math.max(...degree);
-const hubThreshold = 6;
 
 // Chart -------------------------------------------------------------
 const edgeSeriesData = [];
@@ -167,33 +166,29 @@ edges.forEach(([a, b]) => {
   edgeSeriesData.push(null);
 });
 
-// Radial gradient fill (light-to-brand-green) gives every node a subtle 3D
-// lift; hub nodes additionally get a heavier, ink-colored stroke so degree
-// reads through both size AND a second visual channel.
-const nodeFill = {
-  radialGradient: { cx: 0.35, cy: 0.35, r: 0.75 },
-  stops: [
-    [0, Highcharts.color(t.palette[0]).brighten(0.3).get()],
-    [1, t.palette[0]],
-  ],
-};
+// Neutral gray for the lines: the style guide's adaptive "muted" anchor.
+const edgeColor = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
+// Flat solid circles, no ring; the name sits beside each node, on the side
+// that faces the middle of the picture so it stays inside the frame.
 const nodeSeriesData = nodeIds.map((id, i) => {
-  const isHub = degree[i] >= hubThreshold;
-  const radius = 9 + (degree[i] / maxDegree) * 12;
+  const radius = 6 + (degree[i] / maxDegree) * 10;
+  // Label side: the one whose text box holds no other node; inward when both do.
+  const pxPerUnit = 1100 / (2 * extent);
+  const labelWidth = id.length * 7.6 + radius + 8;
+  const blocked = (dir) => positions.some((p, j) => {
+    if (j === i) return false;
+    const dx = (p.x - positions[i].x) * pxPerUnit * dir;
+    return dx > 0 && dx < labelWidth + 12 && Math.abs(p.y - positions[i].y) * pxPerUnit < 18;
+  });
+  const inward = blocked(1) === blocked(-1) ? positions[i].x > 0 : blocked(1);
   return {
     x: positions[i].x,
     y: positions[i].y,
     name: id,
     degree: degree[i],
-    marker: {
-      symbol: "circle",
-      radius,
-      fillColor: nodeFill,
-      lineColor: isHub ? t.ink : t.pageBg,
-      lineWidth: isHub ? 2.5 : 1,
-    },
-    dataLabels: { enabled: isHub, y: -(radius + 6) },
+    marker: { symbol: "circle", radius, fillColor: t.palette[0], lineWidth: 0 },
+    dataLabels: { align: inward ? "right" : "left", verticalAlign: "middle", x: inward ? -(radius + 4) : radius + 4, y: 0 },
   };
 });
 
@@ -209,7 +204,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Software module dependency graph — node size scales with degree",
+    text: "Line = dependency between two software modules · node size = number of links",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false, min: -extent, max: extent },
@@ -218,18 +213,19 @@ Highcharts.chart("container", {
   tooltip: {
     formatter() {
       return this.point.name
-        ? `<b>${this.point.name}</b><br/>connections: ${this.point.degree}`
+        ? `${this.point.name} · ${this.point.degree} ${this.point.degree === 1 ? "link" : "links"}`
         : false;
     },
   },
-  plotOptions: { series: { animation: false } },
+  // Hovering a node leaves every line at full strength.
+  plotOptions: { series: { animation: false, states: { inactive: { opacity: 1 } } } },
   series: [
     {
       name: "Dependencies",
       type: "line",
       data: edgeSeriesData,
-      color: t.grid,
-      lineWidth: 1.5,
+      color: edgeColor,
+      lineWidth: 2,
       marker: { enabled: false },
       enableMouseTracking: false,
       connectNulls: false,
@@ -239,11 +235,12 @@ Highcharts.chart("container", {
       type: "scatter",
       data: nodeSeriesData,
       color: t.palette[0],
-      marker: { symbol: "circle", fillColor: nodeFill, lineColor: t.pageBg, lineWidth: 1 },
+      marker: { symbol: "circle", fillColor: t.palette[0], lineWidth: 0 },
       dataLabels: {
+        enabled: true,
+        allowOverlap: true,
         formatter() { return this.point.name; },
-        style: { color: t.ink, fontSize: "13px", fontWeight: "500", textOutline: "none" },
-        allowOverlap: false,
+        style: { color: t.ink, fontSize: "14px", fontWeight: "500", textOutline: `3px ${t.pageBg}` },
       },
     },
   ],
