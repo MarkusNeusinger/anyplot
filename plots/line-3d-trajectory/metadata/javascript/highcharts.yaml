@@ -2,57 +2,50 @@ library: highcharts
 language: javascript
 specification_id: line-3d-trajectory
 created: '2026-09-10T00:14:22Z'
-updated: '2026-09-10T00:28:04Z'
+updated: '2026-12-26T08:43:34Z'
 generated_by: claude-sonnet
-workflow_run: 34420048490
+workflow_run: 51922142380
 issue: 3182
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/highcharts/plot-dark.html
-quality_score: 80
+quality_score: 88
 review:
   strengths:
-  - Library-drawn line series carry every trajectory point; the hand orthographic
-    projection is the right answer for a core bundle without highcharts-3d
-  - Smooth curve from a fine RK4 step, in an oblique view showing both wings and the
-    transient
-  - Tooltip formatter surfaces unprojected x, y, z and time from per-point custom
-    data
-  - Round, labelled start/end markers anchor the time progression
+  - Library line series carry the path, one short segment per step colored on the
+    theme's marks ramp, with the renderer color bar the library prompt names for the
+    core bundle
+  - One metre takes the same number of pixels on all three axes, so the 36 m circle
+    keeps its true shape; the oblique view is right-handed (x ahead turns counter-clockwise
+    to y left from above)
+  - A box with floor, two back walls and a grid fainter than the line places the path
+    in depth, with round tick values outside the box
+  - Start and End named clear of the path on thin leader lines
+  - Tooltip formatter over per-point custom data gives time, speed and position with
+    one decimal, with stickyTracking and nothing faded
   weaknesses:
-  - 'VQ-07 (both): the time gradient interpolates the legacy two-stop t.seq, the same
-    colors in both themes → the theme''s imprint_seq marks stops from t.seqMarks.
-    Likely cause: hexToRgb(t.seq[0]) / t.seq[1] in timeColor.'
-  - 'SC-02 (both): C3 missed — the time gradient has no color bar or legend; only
-    the subtitle ''color = time progression'' and the start/end labels explain it
-    → a key that names the time variable with its start and end values. Likely cause:
-    legend disabled and no gradient key drawn.'
-  - 'SC-03 (both): the X/Y/Z frame lines carry no tick marks or values, so no coordinate
-    can be read off → a few labelled ticks along each frame axis from the data range.
-    Likely cause: the axis frame is three bare line series.'
-  - 'DQ-03 (code): 4,201 trajectory points, above the spec''s 100-2000 range by about
-    2,200 → at most 2,000 points (−2,200), keeping the step fine enough that the curve
-    stays smooth. Likely cause: STEPS = 4200 at DT = 0.006.'
-  - 'Suggestion: Highcharts.color(c0).tweenTo(Highcharts.color(c1), w) could replace
-    the hand-written RGB interpolation.'
+  - 'Suggestion: thin drop lines from a few points of the path to the floor would
+    make the 9 m loft read more clearly in the still picture.'
+  - 'Suggestion: the Start leader line crosses the floor''s left edge; a slightly
+    different label offset would keep the box edge uncrossed.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: dark bold title 'Lorenz Attractor · line-3d-trajectory · javascript · highcharts · anyplot.ai', gray subtitle 'σ=10, ρ=28, β=8/3 — 4,200 RK4 steps, color = time progression'; dark-gray L-shaped X/Y/Z frame with bold X, Y, Z titles and no tick marks or values; small gray 'start'/'end' labels. All readable.
-      Data: smooth Lorenz butterfly as a line-segment chain from green #009E73 (round start dot, bottom centre) to steel blue (round end dot, right wing); the tightly wound left-wing spiral forms a dense green band.
+      Chrome: dark bold title 'Boomerang Throw · line-3d-trajectory · javascript · highcharts · anyplot.ai'; an orthographic box (floor plus two back walls) with dark-gray edges, a faint gray grid and outward tick marks; tick values 0-30 on 'Ahead of the thrower (m)' and 'Left of the thrower (m)', 0/5/10 on 'Height (m)', axis titles bold and rotated along their edges; color bar 'Speed (m/s)' with ticks 10-25 at the right. All text readable.
+      Data: one smooth left-hand loop from the Start dot (dark navy, 25 m/s) forward, around the far side and back to the End dot (green #009E73, 9 m/s) near the thrower; 'Start' and 'End' labels sit clear of the path on thin leader lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, frame and labels in light ink; no dark-on-dark text.
-      Data: the same green-to-steel-blue colors as the light render (the legacy two-stop ramp, not the theme's dark stops); the blue end is lower in contrast on the dark surface but visible.
+      Chrome: title, axis titles, tick values and box edges in light ink; grid subtle dark gray; color bar title and ticks light. No dark-on-dark text.
+      Data: the same path in the theme's dark marks stops, as a continuous ramp should be: pale blue at 25 m/s through green to olive at 9 m/s; the color bar uses the same stops. All marks visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,70 +53,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 19px, X/Y/Z 16px, start/end 13px; all readable in both themes
+        comment: Title 20px, axis titles and Start/End 16px, ticks 14px as the library
+          prompt sets them; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with data or other text
+        comment: No text collides with text, the path or the box; Start/End labels
+          sit clear of the path on leader lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.2px lines and round start/end dots clearly visible in both themes
+        comment: 3px path and 7px Start/End dots clearly visible in both themes; grid
+          fainter than the line
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp with lightness change, no red-green signal
+        comment: Sequential ramp with a strong lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Attractor and frame use the canvas; nothing cut off
+        comment: Box and color bar use the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X/Y/Z on a dimensionless system; subtitle names the color meaning
+        comment: 'Ahead of the thrower (m), Left of the thrower (m), Height (m), Speed
+          (m/s): quantities with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Gradient uses the legacy two-stop t.seq, same in both themes, instead
-          of the theme's imprint_seq marks stops (defect line)
+        passed: true
+        comment: 'Path and color bar use the theme''s imprint_seq marks stops (t.seqMarks);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clear title/subtitle/label hierarchy, nothing
-          beyond'
+        comment: Axis titles rotated along their edges, a clear ink / ink-soft hierarchy
+          between titles, ticks and the box
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Minimal L-frame is necessary chrome; nothing beyond the baseline
+        comment: Outward tick marks on the box edges, tick labels placed off the box
+          by the edge normal, thin leader lines for Start/End
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Labelled start/end markers in the ramp's end colors anchor the time
-          story
+        comment: The deceleration from 25 to 9 m/s reads along the loop as the boomerang
+          returns near the thrower
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,28 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Connected 3D trajectory in oblique projection
+        comment: One continuous 3D path in an oblique orthographic view
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: the time gradient has no color bar or legend (defect
-          line); C1, C2 and C5 met'
+        passed: true
+        comment: C1 smooth 401-point curve, C2 oblique view, right-handed, C3 floor
+          + two walls with a faint grid, C4 three named axes with units and ticks,
+          C5 speed gradient with a named color bar; Start/End marks
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The frame axes carry no ticks a value can be read off (defect line)
+        passed: true
+        comment: Every point at its projected x, y, z; one metre the same length on
+          all three axes; round ticks on axes and color bar
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; single trajectory needs no series legend
+        comment: Title 'Boomerang Throw · line-3d-trajectory · javascript · highcharts
+          · anyplot.ai'; color bar keys the gradient
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -160,20 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Transient spiral and both wings shown
+        comment: A path that uses all three dimensions, turns and returns, colored
+          by a quantity
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Canonical Lorenz system, neutral
+        comment: 'A boomerang throw: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 4,201 points exceed the spec's 100-2000 range (defect line); sigma,
-          rho, beta canonical
+        passed: true
+        comment: 401 points (in range); 25 to 9 m/s, 36 m circle, 1.8 to 9 to 1.2
+          m height checked in the code and against the axes
     code_quality:
       score: 10
       max: 10
@@ -183,25 +185,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom with short helpers
+        comment: Top to bottom with short helpers; the chart callback draws the renderer
+          color bar the library prompt asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic RK4
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Highcharts global
+        comment: Only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Complexity fits a hand projection in the core bundle; rampAt is the
+          helper the library prompt endorses
       - id: CQ-05
         name: Output & API
         score: 1
@@ -209,41 +213,42 @@ review:
         passed: true
         comment: Mount-node contract, animation off
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Line series carry the data; hand projection as the core bundle requires
+        comment: Line series carry the path; null-gap line series for grid, edges
+          and ticks; tick and axis labels as positioned dataLabels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltip formatter with per-point custom data shows unprojected coordinates
-          and time
+        comment: Tooltip formatter over per-point custom data with stickyTracking
+          and the inactive state switched off
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  last_kept:
-    pr: 22596
-    code: regression
-    note: '#22596 was kept because the review found it worse than the live version
-      here: The previously smooth curve now shows small notches and kinks at the left
-      and right turnarounds of the outer loops (spline smoothing over projected data),
-      which the change request asked to avoid (oute; The round, clearly visible start
-      dot became a tiny, barely visible triangle and the end dot a triangle (start
-      and end markers, both renders). Keep these as the live version has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T08:38:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
+  - colorbar
   - annotations
+  - hover-tooltips
+  - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
+  - grid-styling
   - gradient-fill
