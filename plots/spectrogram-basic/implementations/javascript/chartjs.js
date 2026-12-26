@@ -1,26 +1,28 @@
 // anyplot.ai
 // spectrogram-basic: Spectrogram Time-Frequency Heatmap
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const DYNAMIC_RANGE_DB = 45; // display range below the loudest bin, so the faint harmonic stays visible
+const DYNAMIC_RANGE_DB = 60; // display range below the loudest bin, so the faint upper overtones stay visible
+const TICK_COUNT = 6; // intervals on the time axis, the frequency axis and the color bar
 
 // Columns: set these to your data's column names
 const SIGNAL = "Signal (amplitude)"; // role: signal
 const SAMPLE_RATE = "Sample rate (Hz)"; // role: sample_rate
 
 // Data: replace this block with your own records, one object per sample
-// (machinery vibration during a speed ramp-up: a 20 -> 150 Hz chirp, its 2x
-// bearing-fault harmonic and a noise floor, sampled at 1 kHz for 3 s)
+// (an invented 3 s piano recording at 8 kHz: six single notes C4 E4 G4 C5 G4 E4,
+// one every 0.5 s, each a sharp onset with overtones that fade faster the higher
+// they are, over faint room noise that falls with frequency)
 const data = (() => {
-  const rate = 1000;
+  const rate = 8000;
   const seconds = 3.0;
-  const startFreq = 20;
-  const endFreq = 150;
-  const chirpRate = (endFreq - startFreq) / seconds;
+  const noteSeconds = 0.5;
+  const notes = [262, 330, 392, 523, 392, 330]; // Hz
+  const overtones = 6;
   // Tiny fixed-seed LCG for reproducible noise (the browser has no seeded RNG).
   let lcgState = 42;
   const nextRandom = () => {
@@ -28,11 +30,20 @@ const data = (() => {
     return lcgState / 0x7fffffff;
   };
   const rows = [];
+  let room = 0;
   for (let n = 0; n < Math.round(rate * seconds); n++) {
     const time = n / rate;
-    const phase = 2 * Math.PI * (startFreq * time + (chirpRate * time * time) / 2);
-    const value = Math.sin(phase) + 0.5 * Math.sin(2 * phase) + 0.15 * (nextRandom() * 2 - 1);
-    rows.push({ [SIGNAL]: value, [SAMPLE_RATE]: rate });
+    const noteIndex = Math.min(notes.length - 1, Math.floor(time / noteSeconds));
+    const age = time - noteIndex * noteSeconds;
+    const pitch = notes[noteIndex];
+    let value = 0;
+    for (let h = 1; h <= overtones; h++) {
+      // the higher the overtone, the weaker it starts and the faster it fades
+      value += (Math.exp(-age * (3 + 5 * (h - 1))) / h) * Math.sin(2 * Math.PI * pitch * h * time);
+    }
+    // one-pole low-pass keeps the room noise strong at low and weak at high frequencies
+    room = 0.9 * room + 0.1 * (nextRandom() * 2 - 1);
+    rows.push({ [SIGNAL]: value + 0.12 * room, [SAMPLE_RATE]: rate });
   }
   return rows;
 })();
@@ -42,15 +53,15 @@ const sampleRate = data.find((d) => d[SAMPLE_RATE] != null)[SAMPLE_RATE];
 const signal = Float64Array.from(data, (d) => d[SIGNAL] ?? NaN);
 
 // --- Short-time Fourier transform (windowed DFT) ----------------------------
-const windowSize = Math.min(Math.round(sampleRate / 5), signal.length); // 0.2 s window
-const hopSize = Math.max(1, Math.round(windowSize / 10));
-const maxFreqHz = sampleRate * 0.35;
+const windowSize = Math.min(Math.round(sampleRate / 20), signal.length); // 50 ms window
+const hopSize = Math.max(1, Math.round(windowSize / 5)); // no gap between cells
+const maxFreqHz = sampleRate * 0.375;
 const freqBinWidth = sampleRate / windowSize; // Hz per bin
 const numFreqBins = Math.min(Math.floor(maxFreqHz / freqBinWidth) + 1, Math.floor(windowSize / 2) + 1);
 const numTimeBins = Math.floor((signal.length - windowSize) / hopSize) + 1;
 // Axis bounds: the full signal duration and the top bin's upper edge.
 const xAxisMax = signal.length / sampleRate;
-const yAxisMax = (numFreqBins - 0.5) * freqBinWidth;
+const yAxisMax = (numFreqBins - 1) * freqBinWidth;
 
 const hannWindow = Float64Array.from({ length: windowSize }, (_, n) => 0.5 - 0.5 * Math.cos((2 * Math.PI * n) / (windowSize - 1)));
 
@@ -130,11 +141,10 @@ const spectrogramPlugin = {
     ctx.font = "14px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    const tickCount = 4;
-    for (let i = 0; i <= tickCount; i++) {
-      const ratio = i / tickCount;
-      const value = Math.round(maxDb - DYNAMIC_RANGE_DB * (1 - ratio));
-      ctx.fillText(`${value} dB`, barX + colorbarWidth + 8, barTop + barHeight * (1 - ratio));
+    for (let i = 0; i <= TICK_COUNT; i++) {
+      const ratio = i / TICK_COUNT;
+      const value = Math.round(-DYNAMIC_RANGE_DB * (1 - ratio));
+      ctx.fillText(`${value}`, barX + colorbarWidth + 8, barTop + barHeight * (1 - ratio));
     }
 
     ctx.translate(barX + colorbarWidth + 66, barTop + barHeight / 2);
@@ -142,7 +152,7 @@ const spectrogramPlugin = {
     ctx.textAlign = "center";
     ctx.fillStyle = t.ink;
     ctx.font = "14px sans-serif";
-    ctx.fillText("Power (dB)", 0, 0);
+    ctx.fillText("Power (dB re peak)", 0, 0);
     ctx.restore();
   },
 };
@@ -178,6 +188,12 @@ new Chart(canvas, {
         color: t.ink,
         font: { size: 22 },
       },
+      subtitle: {
+        display: true,
+        text: "Invented piano recording: single notes C4 E4 G4 C5 G4 E4 with their overtones",
+        color: t.inkSoft,
+        font: { size: 16 },
+      },
       legend: { display: false },
       tooltip: { enabled: false },
     },
@@ -186,7 +202,7 @@ new Chart(canvas, {
         type: "linear",
         min: 0,
         max: xAxisMax,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: xAxisMax / TICK_COUNT },
         grid: { display: false },
         border: { color: t.inkSoft },
         title: { display: true, text: "Time (s)", color: t.ink, font: { size: 16 } },
@@ -195,7 +211,7 @@ new Chart(canvas, {
         type: "linear",
         min: 0,
         max: yAxisMax,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: yAxisMax / TICK_COUNT },
         grid: { display: false },
         border: { color: t.inkSoft },
         title: { display: true, text: "Frequency (Hz)", color: t.ink, font: { size: 16 } },
