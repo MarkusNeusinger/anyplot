@@ -1,7 +1,7 @@
 # anyplot.ai
 # circos-basic: Circos Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 88/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 87/100 | Updated: 2026-12-26
 
 using CairoMakie
 using Makie
@@ -170,7 +170,7 @@ end
 
 # Footnote: clarify the encoding without faking interactivity.
 text!(ax, 0.0, -1.42;
-    text = "Ribbon width ∝ $(lowercase(first(split(VALUE, " (")))) · inner bar ∝ $(lowercase(TRACK))",
+    text = "Ribbon width: $(lowercase(VALUE)) · inner bar: $(lowercase(TRACK)), full bar = $max_degree",
     align = (:center, :bottom), color = INK_SOFT, fontsize = 16)
 
 # --- Save ---
