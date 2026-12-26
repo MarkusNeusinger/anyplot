@@ -1,7 +1,7 @@
 """ anyplot.ai
 qrcode-basic: Basic QR Code Generator
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-09
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 81/100 | Updated: 2026-12-26
 """
 
 import os
@@ -50,7 +50,7 @@ MASKS = [
 ]
 
 # Data: the text to encode and the error correction level (L, M, Q or H)
-CONTENT = "https://pyplots.ai"
+CONTENT = "https://anyplot.ai"
 ERROR_CORRECTION = "M"
 
 # Plot: encode CONTENT into the module matrix, then draw it
@@ -213,7 +213,7 @@ fig.update_layout(
         "showline": False,
         "range": [n_modules - 0.5, -0.5],
     },
-    margin={"l": 40, "r": 40, "t": 80, "b": 150},
+    margin={"l": 60, "r": 60, "t": 73, "b": 47},
 )
 
 # Save — square canvas: 600×600 logical → 2400×2400 px at scale=4
