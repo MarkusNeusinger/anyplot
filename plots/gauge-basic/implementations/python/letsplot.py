@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-06
@@ -24,6 +24,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_identity,
     scale_fill_manual,
     theme,
@@ -39,16 +40,17 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 ZONE_INKS = ("#FAF8F1", "#1A1A17")  # zone fills are theme-independent, so their label inks are too
 
-# Imprint palette — semantic exception for gauge zones: a traffic-light ramp from matte red (bad, low)
-# over amber (caution) to brand green (good, high). Zone i of n takes the step i / (n - 1), so three
-# zones are exactly red, amber and green, and more zones take evenly spaced steps between them.
-ZONE_RAMP = [(0.0, "#AE3030"), (0.5, "#DDCC77"), (1.0, "#009E73")]
+# Imprint palette — semantic exception for gauge zones: the comfortable range is green, and the colour
+# runs through amber (caution) to matte red (bad) with each zone's distance from the middle zone, so
+# three zones are exactly amber, green and amber, and neighbours always differ.
+ZONE_RAMP = [(0.0, "#009E73"), (0.5, "#DDCC77"), (1.0, "#AE3030")]
 # A dial without thresholds has no zones: one grey track, the diverging marks midpoint that keeps 3:1
 TRACK = "#6B6A63" if THEME == "light" else "#686762"
 
 # Constants
-ZONE_NAMES = ["Low", "Medium", "High"]  # one name per zone, low to high; another zone count shows each zone's range
-SUBTITLE = "Sales Performance Score"
+ZONE_NAMES = ["Dry", "Comfortable", "Damp"]  # one name per zone, low to high; another zone count shows each range
+SUBTITLE = "Relative humidity in the living room"
+UNIT = "%"
 
 
 def ramp_color(stops, t):
@@ -72,13 +74,14 @@ def label_ink(fill):
 
 
 # Columns: set these to your table's column names
-VALUE = "value"  # role: value
+VALUE = "Relative humidity (%)"  # role: value
 MIN_VALUE = "min_value"  # role: min_value
 MAX_VALUE = "max_value"  # role: max_value
 THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
-df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
+# An invented living-room reading; the limits 30 and 60 % are the US EPA's indoor humidity range
+df = pd.DataFrame({VALUE: [38], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [60]})
 
 # Plot: reads only df and the constants above
 value = df[VALUE].iloc[0]
@@ -89,14 +92,20 @@ thresholds = df[THRESHOLDS].iloc[0].tolist()  # zone boundaries between min and 
 # Gauge geometry parameters
 inner_radius = 0.5
 outer_radius = 1.0
-n_points = 50
+points_per_degree = 2  # fine sampling keeps every arc and the hub smooth at 3200 px
 
 zone_boundaries = [min_value, *thresholds, max_value]
 n_zones = len(zone_boundaries) - 1
-zone_fills = [ramp_color(ZONE_RAMP, i / (n_zones - 1)) for i in range(n_zones)] if n_zones > 1 else [TRACK]
-zone_names = (
-    ZONE_NAMES if len(ZONE_NAMES) == n_zones else [f"{start:g}–{end:g}" for start, end in pairwise(zone_boundaries)]
-)
+zone_ranges = [f"{start:g}–{end:g}" for start, end in pairwise(zone_boundaries)]
+names_fit = len(ZONE_NAMES) == n_zones
+zone_names = ZONE_NAMES if names_fit else zone_ranges
+zone_tips = [
+    f"{name}, {rng}{UNIT}" if names_fit else f"{rng}{UNIT}" for name, rng in zip(zone_names, zone_ranges, strict=True)
+]
+# The middle zone is the comfortable one; the further a zone lies from it, the closer its colour to red
+middle = n_zones // 2
+distances = [abs(i - middle) for i in range(n_zones)]
+zone_fills = [ramp_color(ZONE_RAMP, d / max(max(distances), 2)) for d in distances] if n_zones > 1 else [TRACK]
 
 # Build arc polygon for each zone (semi-circle: 180° → 0°)
 polygons_data = []
@@ -109,6 +118,7 @@ for i in range(len(zone_boundaries) - 1):
     start_angle = 180 - start_ratio * 180
     end_angle = 180 - end_ratio * 180
 
+    n_points = max(12, round((start_angle - end_angle) * points_per_degree))
     angles = [math.radians(end_angle + (start_angle - end_angle) * j / n_points) for j in range(n_points + 1)]
 
     x_outer = [outer_radius * math.cos(a) for a in angles]
@@ -117,14 +127,15 @@ for i in range(len(zone_boundaries) - 1):
     y_inner = [inner_radius * math.sin(a) for a in reversed(angles)]
 
     for j, (x, y) in enumerate(zip(x_outer + x_inner, y_outer + y_inner, strict=True)):
-        polygons_data.append({"x": x, "y": y, "zone": zone_names[i], "index": i, "order": j})
+        polygons_data.append({"x": x, "y": y, "zone": zone_names[i], "tip": zone_tips[i], "index": i, "order": j})
 
 df_polygons = pd.DataFrame(polygons_data)
 
 # Needle
-needle_ratio = (value - min_value) / (max_value - min_value)
+# A value beyond an end stops the needle there; the label keeps the true value
+needle_ratio = min(max((value - min_value) / (max_value - min_value), 0), 1)
 needle_angle = math.radians(180 - needle_ratio * 180)
-needle_length = 0.85
+needle_length = inner_radius - 0.05  # ends just short of the band, clear of the zone names
 df_needle = pd.DataFrame(
     {
         "x": [0],
@@ -136,15 +147,24 @@ df_needle = pd.DataFrame(
 
 # Pivot circle
 circle_r = 0.08
-circle_angles = [2 * math.pi * i / 30 for i in range(31)]
+circle_angles = [2 * math.pi * i / 180 for i in range(181)]
 df_circle = pd.DataFrame(
     {"x": [circle_r * math.cos(a) for a in circle_angles], "y": [circle_r * math.sin(a) for a in circle_angles]}
 )
 
 # Text elements
-df_label = pd.DataFrame({"x": [0], "y": [-0.22], "label": [f"{value:g}%"]})
+df_label = pd.DataFrame({"x": [0], "y": [-0.22], "label": [f"{value:g}{UNIT}"]})
 df_subtitle = pd.DataFrame({"x": [0], "y": [-0.40], "label": [SUBTITLE]})
-df_min_max = pd.DataFrame({"x": [-1.08, 1.08], "y": [-0.08, -0.08], "label": [f"{min_value:g}", f"{max_value:g}"]})
+# Every limit, the scale ends included, is numbered just outside the band at its boundary
+limit_radius = 1.1 * outer_radius
+limit_angles = [math.radians(180 - (b - min_value) / (max_value - min_value) * 180) for b in zone_boundaries]
+df_limits = pd.DataFrame(
+    {
+        "x": [limit_radius * math.cos(a) for a in limit_angles],
+        "y": [limit_radius * math.sin(a) for a in limit_angles],
+        "label": [f"{b:g}" for b in zone_boundaries],
+    }
+)
 
 zone_label_radius = 0.73
 label_char_width = 0.045  # approximate width of one bold zone-label character, in dial radii
@@ -171,13 +191,19 @@ df_zone_labels = pd.DataFrame(df_zone_labels_rows)
 plot = (
     ggplot()
     # Fill by zone name, so the HTML tooltip names the zone; group by position, so equal names never merge arcs
-    + geom_polygon(aes(x="x", y="y", fill="zone", group="index"), data=df_polygons, color=PAGE_BG, size=0.75)
+    + geom_polygon(
+        aes(x="x", y="y", fill="zone", group="index"),
+        data=df_polygons,
+        color=PAGE_BG,
+        size=0.75,
+        tooltips=layer_tooltips().line("@tip"),
+    )
     + scale_fill_manual(values=dict(zip(zone_names, zone_fills, strict=True)))
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_needle, color=INK, size=2.5)
-    + geom_polygon(aes(x="x", y="y"), data=df_circle, fill=INK, color=INK)
+    + geom_polygon(aes(x="x", y="y"), data=df_circle, fill=INK, color=INK, tooltips="none")
     + geom_text(aes(x="x", y="y", label="label"), data=df_label, size=14, color=INK, fontface="bold")
     + geom_text(aes(x="x", y="y", label="label"), data=df_subtitle, size=7, color=INK_MUTED)
-    + geom_text(aes(x="x", y="y", label="label"), data=df_min_max, size=7, color=INK_SOFT)
+    + geom_text(aes(x="x", y="y", label="label"), data=df_limits, size=7, color=INK_SOFT)
     + scale_color_identity()
     + labs(title="gauge-basic · python · letsplot · anyplot.ai")
     + coord_fixed(
@@ -188,6 +214,7 @@ plot = (
         axis_text=element_blank(),
         axis_ticks=element_blank(),
         axis_line=element_blank(),
+        axis_tooltip=element_blank(),
         panel_grid=element_blank(),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
