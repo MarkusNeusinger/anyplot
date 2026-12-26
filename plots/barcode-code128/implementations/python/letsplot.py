@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 barcode-code128: Code 128 Barcode
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-26
@@ -233,11 +233,11 @@ df_title = pd.DataFrame({X: [cx], Y: [127.0], LABEL: ["barcode-code128 · python
 
 plot = (
     ggplot()
-    + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=FILL), data=df_barcode_bg, color="#FFFFFF")
+    + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=FILL), data=df_barcode_bg, size=0)
     + geom_rect(
         aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=FILL),
         data=df,
-        color="#000000",
+        size=0,  # no outline: a stroke would widen every bar beyond its whole modules
         tooltips=layer_tooltips().line(f"@{{{SYMBOL}}}"),
     )
     + scale_fill_identity()
