@@ -39,68 +39,36 @@ df <- tibble::tibble(
 )
 
 # Plot
-# Angle (degrees, 0 = down) and distance to plane coordinates: the half circle
-# is drawn directly, so the flat edge, rings and labels are exact.
-to_xy <- function(angle, radius) {
-    data.frame(
-        x = radius * sin(angle * pi / 180),
-        y = -radius * cos(angle * pi / 180)
-    )
-}
-
 ring_max <- ceiling(max(df[[INTENSITY]], na.rm = TRUE) / RING_STEP) * RING_STEP
-ring_values <- seq(RING_STEP, ring_max, by = RING_STEP)
 angle_range <- range(df[[ANGLE]], na.rm = TRUE)
-arc_angles <- seq(angle_range[1], angle_range[2], length.out = 181)
-
-rings <- do.call(rbind, lapply(ring_values, function(r) {
-    cbind(to_xy(arc_angles, r), ring = r)
-}))
-edge <- data.frame(x = c(-ring_max, ring_max), y = 0)
-line_xy <- to_xy(df[[ANGLE]], df[[INTENSITY]])
-
-label_angles <- seq(
+label_breaks <- seq(
     ceiling(angle_range[1] / LABEL_STEP) * LABEL_STEP,
     floor(angle_range[2] / LABEL_STEP) * LABEL_STEP,
     by = LABEL_STEP
 )
-label_pad <- ring_max * 0.07
-angle_labels <- to_xy(label_angles, ring_max + label_pad)
-angle_labels$text <- paste0(sub("-", "−", label_angles), "°")
-angle_labels$hjust <- 0.5 - 0.5 * sin(label_angles * pi / 180)
-angle_labels$vjust <- 0.5 + 0.5 * cos(label_angles * pi / 180)
 
-ring_labels <- data.frame(x = ring_values, y = ring_max * 0.02, text = ring_values)
-
-p <- ggplot() +
-    geom_path(
-        data = rings, aes(x = x, y = y, group = ring),
-        color = GRID, linewidth = 0.4
+# 0 degrees points straight down: the theta range covers the lower half circle,
+# reversed so negative angles lie to the left.
+p <- ggplot(df, aes(x = .data[[ANGLE]], y = .data[[INTENSITY]])) +
+    geom_path(color = BRAND, linewidth = 1.3, lineend = "round", linejoin = "round") +
+    scale_x_continuous(
+        limits = angle_range, breaks = label_breaks,
+        labels = \(v) paste0(sub("-", "−", v), "°")
     ) +
-    geom_path(data = edge, aes(x = x, y = y), color = GRID, linewidth = 0.4) +
-    geom_path(
-        data = line_xy, aes(x = x, y = y),
-        color = BRAND, linewidth = 1.3, lineend = "round", linejoin = "round"
-    ) +
-    geom_text(
-        data = angle_labels,
-        aes(x = x, y = y, label = text, hjust = hjust, vjust = vjust),
-        color = INK, size = 3.4
-    ) +
-    geom_text(
-        data = ring_labels, aes(x = x, y = y, label = text),
-        color = INK_SOFT, size = 3.2, vjust = 0
-    ) +
-    coord_fixed(
-        xlim = c(-ring_max * 1.18, ring_max * 1.18),
-        ylim = c(-ring_max * 1.2, ring_max * 0.12),
-        expand = FALSE
+    scale_y_continuous(limits = c(0, ring_max), breaks = seq(RING_STEP, ring_max, by = RING_STEP)) +
+    coord_radial(
+        start = pi / 2, end = 3 * pi / 2, reverse = "theta",
+        expand = FALSE, rotate.angle = FALSE, r.axis.inside = 105
     ) +
     labs(title = "Ceiling Lamp Intensity (cd/klm) · polar-basic · r · ggplot2 · anyplot.ai") +
     theme_void(base_size = 8) +
     theme(
         plot.background = element_rect(fill = PAGE_BG, color = PAGE_BG),
         panel.background = element_rect(fill = PAGE_BG, color = NA),
+        panel.grid.major = element_line(color = GRID, linewidth = 0.4),
+        axis.text.theta = element_text(color = INK, size = 10),
+        axis.ticks.length.theta = unit(16, "pt"),
+        axis.text.r = element_text(color = INK_SOFT, size = 9),
         plot.title = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 8)),
         plot.margin = margin(14, 14, 10, 14)
     )
