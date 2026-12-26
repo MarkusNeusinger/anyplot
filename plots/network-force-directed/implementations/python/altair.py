@@ -1,7 +1,7 @@
 """anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Quality: pending | Updated: 2026-12-04
 """
 
 import os
