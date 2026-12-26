@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2026-12-26
 """
 
 import os
@@ -11,6 +11,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.lines import Line2D
+from matplotlib.ticker import MaxNLocator
 
 
 # Theme tokens (prompts/default-style-guide.md "Background" and "Theme-adaptive Chrome")
@@ -20,7 +22,8 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"  # Imprint position 1: the nodes are one series
+# Imprint palette, in canonical order: one color per position, first position on #009E73
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 EDGE_COLOR = INK_MUTED  # the muted anchor: edges sit behind the nodes and carry their weight in width alone
 
 sns.set_theme(
@@ -36,64 +39,64 @@ sns.set_theme(
 
 # Constants
 LAYOUT_STEPS = 300  # Fruchterman-Reingold iterations
-LAYOUT_ASPECT = 1.6  # width over height of the layout box, the shape of the free canvas left of the legends
+LAYOUT_ASPECT = 1.45  # width over height of the layout box, the shape of the free canvas left of the legends
 EDGE_CLEARANCE = 0.2  # layout units (the box is 2 high) a node keeps from edges it does not belong to
 EDGE_PUSH = 50  # strength of the push that keeps that clearance
 EDGE_WIDTHS = (0.6, 6.0)  # line width in points of the lightest and the heaviest edge
 NODE_AREA = 700  # marker area in points² of the node with the largest total; area grows with the total
 
 # Columns: set these to your table's column names
-COUNTRY_A = "Country A"  # role: source
-COUNTRY_B = "Country B"  # role: target
-TRADE = "Trade volume (billion USD)"  # role: weight
+PLAYER_A = "Player A"  # role: source
+PLAYER_B = "Player B"  # role: target
+PASSES = "Passes"  # role: weight
+POSITION_A = "Position A"  # role: source_group
+POSITION_B = "Position B"  # role: target_group
 
-# Data: replace this block with your own edge list, for example df = pd.read_csv("trade.csv")
+# Data: replace this block with your own edge list, for example df = pd.read_csv("passes.csv")
+GK, DEF, MID, ATT = "Goalkeeper", "Defense", "Midfield", "Attack"
 df = pd.DataFrame(
     [
-        ("USA", "China", 580),
-        ("USA", "Canada", 620),
-        ("USA", "Mexico", 550),
-        ("USA", "Japan", 210),
-        ("USA", "Germany", 180),
-        ("USA", "UK", 140),
-        ("China", "Japan", 320),
-        ("China", "S. Korea", 280),
-        ("China", "Germany", 190),
-        ("China", "Australia", 150),
-        ("China", "India", 90),
-        ("Germany", "France", 170),
-        ("Germany", "Netherlands", 200),
-        ("Germany", "UK", 130),
-        ("Germany", "Italy", 140),
-        ("Japan", "S. Korea", 85),
-        ("Japan", "Australia", 70),
-        ("UK", "France", 95),
-        ("UK", "Netherlands", 80),
-        ("France", "Italy", 85),
-        ("France", "Spain", 100),
-        ("India", "USA", 75),
-        ("Brazil", "USA", 65),
-        ("Brazil", "China", 100),
-        ("Canada", "UK", 25),
-        ("Mexico", "Canada", 20),
-        ("India", "Germany", 30),
-        ("S. Korea", "USA", 120),
-        ("Spain", "Mexico", 20),
-        ("Italy", "Spain", 50),
+        ("Brandt", GK, "Kovac", DEF, 24),
+        ("Brandt", GK, "Almeida", DEF, 30),
+        ("Brandt", GK, "Sorensen", DEF, 14),
+        ("Brandt", GK, "Okafor", DEF, 8),
+        ("Kovac", DEF, "Almeida", DEF, 38),
+        ("Kovac", DEF, "Lindqvist", MID, 22),
+        ("Kovac", DEF, "Duarte", MID, 9),
+        ("Almeida", DEF, "Sorensen", DEF, 36),
+        ("Almeida", DEF, "Duarte", MID, 42),
+        ("Sorensen", DEF, "Okafor", DEF, 33),
+        ("Sorensen", DEF, "Marek", MID, 27),
+        ("Okafor", DEF, "Haddad", MID, 20),
+        ("Lindqvist", MID, "Duarte", MID, 31),
+        ("Lindqvist", MID, "Marek", MID, 11),
+        ("Lindqvist", MID, "Petrov", ATT, 18),
+        ("Duarte", MID, "Marek", MID, 40),
+        ("Duarte", MID, "Novak", ATT, 26),
+        ("Duarte", MID, "Ferreira", ATT, 15),
+        ("Marek", MID, "Haddad", MID, 29),
+        ("Marek", MID, "Ferreira", ATT, 28),
+        ("Marek", MID, "Tanaka", ATT, 19),
+        ("Haddad", MID, "Tanaka", ATT, 24),
+        ("Haddad", MID, "Rossi", ATT, 17),
+        ("Petrov", ATT, "Novak", ATT, 21),
+        ("Novak", ATT, "Ferreira", ATT, 13),
+        ("Ferreira", ATT, "Tanaka", ATT, 10),
+        ("Tanaka", ATT, "Rossi", ATT, 3),
     ],
-    columns=[COUNTRY_A, COUNTRY_B, TRADE],
+    columns=[PLAYER_A, POSITION_A, PLAYER_B, POSITION_B, PASSES],
 )
 
 # Plot: reads only df and the constants above
-edges = df.dropna(subset=[TRADE])
-weights = edges[TRADE].to_numpy(dtype=float)
+edges = df.dropna(subset=[PASSES])
+weights = edges[PASSES].to_numpy(dtype=float)
 
 # Weighted degree: the summed weight of every edge that touches a node
-edge_ends = pd.concat([edges.set_index(COUNTRY_A)[TRADE], edges.set_index(COUNTRY_B)[TRADE]])
+edge_ends = pd.concat([edges.set_index(PLAYER_A)[PASSES], edges.set_index(PLAYER_B)[PASSES]])
 totals = edge_ends.groupby(level=0, sort=False).sum()
 names = totals.index
-source = names.get_indexer(edges[COUNTRY_A])
-target = names.get_indexer(edges[COUNTRY_B])
+source = names.get_indexer(edges[PLAYER_A])
+target = names.get_indexer(edges[PLAYER_B])
 
 # Fruchterman-Reingold spring layout: heavier edges pull their ends harder together
 n_nodes = len(names)
@@ -124,15 +127,20 @@ for step in range(LAYOUT_STEPS):
     pos += disp / length[:, None] * np.minimum(length, 0.1 * (1 - step / LAYOUT_STEPS))[:, None]
     pos = np.clip(pos, [-LAYOUT_ASPECT, -1], [LAYOUT_ASPECT, 1])
 
-node_total = f"Total {TRADE[:1].lower()}{TRADE[1:]}"
-nodes = pd.DataFrame({"x": pos[:, 0], "y": pos[:, 1], node_total: totals.to_numpy()})
+node_total = f"Total {PASSES[:1].lower()}{PASSES[1:]}"
+POSITION = "Position"
+positions = pd.concat([edges.set_index(PLAYER_A)[POSITION_A], edges.set_index(PLAYER_B)[POSITION_B]])
+positions = positions.groupby(level=0, sort=False).first().reindex(names)
+groups = list(dict.fromkeys(positions))
+group_colors = dict(zip(groups, IMPRINT, strict=False))
+nodes = pd.DataFrame({"x": pos[:, 0], "y": pos[:, 1], node_total: totals.to_numpy(), POSITION: positions.to_numpy()})
 ends = np.column_stack([source, target]).ravel()
 segments = pd.DataFrame(
-    {"edge": np.repeat(np.arange(len(edges)), 2), "x": pos[ends, 0], "y": pos[ends, 1], TRADE: np.repeat(weights, 2)}
+    {"edge": np.repeat(np.arange(len(edges)), 2), "x": pos[ends, 0], "y": pos[ends, 1], PASSES: np.repeat(weights, 2)}
 )
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
-fig.subplots_adjust(left=0.02, right=0.68, top=0.9, bottom=0.03)
+fig.subplots_adjust(left=0.02, right=0.76, top=0.9, bottom=0.03)
 
 # Edges: one line per edge, its width mapped from the weight by seaborn's size semantic
 sns.lineplot(
@@ -142,7 +150,7 @@ sns.lineplot(
     units="edge",
     estimator=None,
     sort=False,
-    size=TRADE,
+    size=PASSES,
     sizes=EDGE_WIDTHS,
     size_norm=(weights.min(), weights.max()),
     color=EDGE_COLOR,
@@ -160,21 +168,31 @@ sns.scatterplot(
     size=node_total,
     sizes=(0, NODE_AREA),
     size_norm=(0, totals.max()),
-    color=BRAND,
+    hue=POSITION,
+    hue_order=groups,
+    palette=group_colors,
     edgecolor=PAGE_BG,
     linewidth=1.2,
-    legend="brief",
+    legend=False,
     zorder=3,
     ax=ax,
 )
-handles, labels = ax.get_legend_handles_labels()
-# Node areas: every second of seaborn's entries, counted down from the largest, so the circles stay apart
-node_handles = handles[len(edge_handles) :][::-2][::-1]
-node_labels = labels[len(edge_labels) :][::-2][::-1]
+
+# Legend entries: node colors by position, and gray circles for the total, drawn at the nodes' own area
+position_handles = [
+    Line2D([], [], ls="", marker="o", markersize=10, color=group_colors[g], markeredgecolor=PAGE_BG) for g in groups
+]
+levels = MaxNLocator(nbins=4).tick_values(0, totals.max())
+levels = levels[(levels > 0) & (levels <= totals.max())]
+total_handles = [
+    Line2D([], [], ls="", marker="o", color=EDGE_COLOR, markersize=np.sqrt(NODE_AREA * level / totals.max()))
+    for level in levels
+]
+total_labels = [f"{level:g}" for level in levels]
 
 # Style: positions come from the layout, not from data, so no axes are drawn
-pad_x = 0.12 * np.ptp(pos[:, 0])
-pad_y = 0.14 * np.ptp(pos[:, 1])
+pad_x = 0.16 * np.ptp(pos[:, 0])
+pad_y = 0.2 * np.ptp(pos[:, 1])
 ax.set_xlim(pos[:, 0].min() - pad_x, pos[:, 0].max() + pad_x)
 ax.set_ylim(pos[:, 1].min() - pad_y, pos[:, 1].max() + pad_y)
 ax.set_aspect("equal", adjustable="datalim")
@@ -186,6 +204,7 @@ fig.canvas.draw()
 halo = [patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)]
 radii = np.sqrt(NODE_AREA * totals.to_numpy() / totals.max()) / 2
 renderer = fig.canvas.get_renderer()
+free = ax.get_window_extent()  # the space left of the legends and below the title: a label must stay inside it
 t = np.linspace(0, 1, 120)[:, None, None]
 edge_px = ax.transData.transform((pos[source][None] * (1 - t) + pos[target][None] * t).reshape(-1, 2))
 for i, name in enumerate(names):
@@ -213,9 +232,10 @@ for i, name in enumerate(names):
             )
             box = text.get_window_extent(renderer).padded(4)
             inside = (edge_px >= [box.x0, box.y0]).all(axis=1) & (edge_px <= [box.x1, box.y1]).all(axis=1)
+            spill = box.x0 < free.x0 or box.x1 > free.x1 or box.y0 < free.y0 or box.y1 > free.y1
             text.remove()
-            options.append((inside.sum(), reach, -room, label_angle, reach))
-    _, _, _, label_angle, reach = min(options)
+            options.append((spill, inside.sum(), reach, -room, label_angle, reach))
+    *_, label_angle, reach = min(options)
     dx, dy = np.cos(label_angle), np.sin(label_angle)
     ax.annotate(
         name,
@@ -231,36 +251,54 @@ for i, name in enumerate(names):
         zorder=4,
     )
 
-# Legends: one for the edge widths, one for the node areas, each labeled with the values it stands for
+# Legends: three separate boxes in the right column, each labeled with what it explains
 legend_kws = {"fontsize": 9, "title_fontsize": 9, "frameon": True, "borderpad": 0.8}
-edge_legend = ax.legend(
-    edge_handles,
-    edge_labels,
-    title=TRADE,
-    loc="lower left",
-    bbox_to_anchor=(1.02, 0.0),
-    handlelength=3.2,
-    labelspacing=0.7,
-    **legend_kws,
-)
-ax.add_artist(edge_legend)
-largest = max(handle.get_markersize() for handle in node_handles)
-ax.legend(
-    node_handles,
-    node_labels,
-    title=node_total,
-    loc="upper left",
-    bbox_to_anchor=(1.02, 1.0),
-    handleheight=largest / legend_kws["fontsize"],
-    handlelength=largest / legend_kws["fontsize"],
-    labelspacing=0.9,
-    **legend_kws,
-)
-for legend in ax.get_legend(), edge_legend:
+largest = max(handle.get_markersize() for handle in total_handles)
+legends = [
+    ax.legend(
+        position_handles,
+        groups,
+        title=POSITION,
+        loc="upper left",
+        bbox_to_anchor=(1.02, 1.0),
+        labelspacing=0.4,
+        **legend_kws,
+    ),
+    ax.legend(
+        total_handles,
+        total_labels,
+        title=node_total,
+        loc="center left",
+        bbox_to_anchor=(1.02, 0.5),
+        handleheight=largest / legend_kws["fontsize"],
+        handlelength=largest / legend_kws["fontsize"],
+        labelspacing=0.4,
+        **legend_kws,
+    ),
+    ax.legend(
+        edge_handles,
+        edge_labels,
+        title=PASSES,
+        loc="lower left",
+        bbox_to_anchor=(1.02, 0.0),
+        handlelength=3.2,
+        labelspacing=0.35,
+        **legend_kws,
+    ),
+]
+for legend in legends[:-1]:
+    ax.add_artist(legend)
+for legend in legends:
     legend.get_title().set_color(INK)
     for text in legend.get_texts():
         text.set_color(INK_SOFT)
 
-fig.suptitle("network-weighted · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.97)
+fig.suptitle(
+    "Passes in One Match · network-weighted · python · seaborn · anyplot.ai",
+    fontsize=12,
+    fontweight="medium",
+    color=INK,
+    y=0.97,
+)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
